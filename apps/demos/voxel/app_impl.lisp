@@ -81,7 +81,7 @@
 	+home_turn +double_3
 	;how far ahead a ball is thrown from, how fast, and how much of that is up
 	+fire_ahead +double_10 +fire_fast (n2d 360) +fire_up (n2d 20)
-	files (list "lib/gpu/shaders/sky_vertex.shader" (cat *app_root* "lit.shader")) calm_files (list (first files) (cat *app_root* "calm.shader")) +mesh_view 1 +space_maps 4
+	files (list "lib/gpu/shaders/sky_vertex.shader" (cat *app_root* "lit.shader")) +mesh_view 1 +space_maps 4
 	;how far a ray goes in space; the planet there, a place of a name, its middle from the world's in its radii, its
 	;pole, how fast it turns and its weather goes by, times a day; the sun's
 	;light, and what little there is from all about
@@ -329,7 +329,7 @@
 	(defq was scene)
 	(setq scene scene_want)
 	(enum-bind +scene (elem-get *scenes* scene) leaves loose sky round place facing)
-	(setq world_round (if (> round 0) (scene-at round round round)))
+	(setq world_round (if round (apply (const scene-at) round)))
 	(defq scenery (. tumble :scenery world_round))
 	(leaves scenery)
 	(bind '(low high) (. scenery :box))
@@ -344,14 +344,14 @@
 (defun ball-fire ()
 	; (ball-fire)
 	;a ball thrown from the eye to where the pointer is, ahead if that is not
-	;over the picture, once there is a scene. In one that goes round, with no floor, it
+	;over the picture, once there is a scene. In one that goes round up and down, with no floor, it
 	;falls the way that is down as it is thrown
 	(bind '(forward right up) (eye-ways))
 	(bind '(sx sy) (ifn stick (list +double_0 +double_0)))
 	(bind '(w h) size)
 	(defq way (vec-norm (nums-add forward (nums-add (nums-scale right (* sx (view-spread lens w h))) (nums-scale up (* sy lens))))))
 	(if scene (. tumble :fire +works_steel (nums-add eye (nums-scale way +fire_ahead)) (nums-add (nums-scale way +fire_fast) (nums-scale up +fire_up))
-		(and world_round (not (in-space?)) (nums-scale up +double_-1)))))
+		(and world_round (> (second world_round) +double_0) (not (in-space?)) (nums-scale up +double_-1)))))
 
 (defun knocks-heard (dt)
 	; (knocks-heard dt)
@@ -372,8 +372,7 @@
 	(setq lens (+ lens (* (- (elem-get *lenses* lens_step) lens) (if running (min +double_1 (* dt +lens_ease)) +double_1))))
 	(bind '(w h) size)
 	(bind '(forward right up) (eye-ways))
-	;the frame, and once more over a picture of it if its edges are smoothed, once all that
-	;is no edge is covered
+	;the frame, and once more over a picture of it if its edges are smoothed
 	(defq vals (cat (list (list 'eye eye) (list 'forward forward) (list 'right right) (list 'up up)
 				(list 'spread (doubles (view-spread lens w h) lens)) (list 'look look) (list 'mirrors_deep (get :value *mirrors*))
 				(list 'beam_at (lamp-hang dt)) (list 'beam_way forward) (list 'beam (lamp-light))
@@ -383,7 +382,7 @@
 		space (if (in-space?) space_maps (slice blanks 0 -2)) reads (cat (list colours) sheets (. tumble :reads))
 		drawn (lambda (rays whole) (list (list +mesh_view '() (cat vals (list (list 'edge_rays rays))) (cat space (list whole) reads) files))))
 	(if (and (= smooth +smooth_edges) (> sub_frames 1) (. render :gpu?))
-		(. render :frame (cat (list (list +mesh_view '() vals (list +edge_picture) calm_files)) (drawn (dec sub_frames) +edge_picture)) (list (list +edge_pass w h (get :cull render) (drawn 0 (last blanks)))))
+		(. render :frame (drawn (dec sub_frames) +edge_picture) (list (list +edge_pass w h (get :cull render) (drawn 0 (last blanks)))))
 		(sub-frames-frame render (drawn 0 (last blanks)) '() (if (= smooth +smooth_off) 1 sub_frames) frames +mesh_view))
 	(++ frames))
 
@@ -448,7 +447,7 @@
 	(defq service (mail-declare (mail-mbox) "@Voxel" "Voxel 1.0"))
 	(setq *config* (config-kept +config_file +config_version (config-default)))
 	(hold-open "Voxel" "By Chris and Claude" +sizes (. *config* :find :zoom) (. *config* :find :spot))
-	(setq select (task-mboxes +select_size) render (Render-tris *canvas* (first files) (second files)))
+	(setq select (task-mboxes +select_size) render (Render-tris *canvas* (first files) (second files) :flat))
 	(. render :mesh +mesh_view (sky-verts))
 	(hold-ready '())
 	;a world in the air has nothing in the places of what space is drawn of

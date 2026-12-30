@@ -175,9 +175,27 @@ has a nest of its own for each, so of a hundred only those by a place are looked
 It is put as any shape is, but not in another solid.
 
 `nest.shader` goes through the rows, and `shape.shader` says how far off a shape
-a place is and which part it is of. A shape that is one box, not turned in itself,
-or one ball is met by a formula. An app sends two buffers, `(nest-sent)` and the
+a place is and which part it is of. An app sends two buffers, `(nest-sent)` and the
 shapes, and has `(nest-met)` in its shader.
+
+How a ray meets a shape is worked out as the shape is made, and is in it, a `+nest_by`:
+
+*	**whole**: one box, not turned in itself, its edges round or not, or one ball. By one
+	formula.
+
+*	**spans**: a line goes into each part of it once and out once, so where it does is a
+	formula for each. The ray goes to the first part it is in, out of all that is cut there,
+	and on so till nothing is cut where it is. The way it faces there is exact too, that of
+	the part it is on.
+
+*	**steps**: any other, gone along as far at a time as the equation says there is nothing
+	nearer. It is the slowest.
+
+A shape is met by spans if its parts are only put together, none rounded and none a ring or
+a gear, and a solid if all its shapes are and neither what runs into each other nor its cuts
+are soft. So what a scene has a lot of, or is seen all over, walls, arches, pillars and
+towers, is best made so: to cut one thing from another use `(nest-solid)`, not a part that
+is cut, and leave its edges sharp.
 
 A thing is a shape in a place, `(nest-thing at turn shape big own [also stuff])`,
 turned, so big, with two numbers of the app's, and what all of it is of, if that is

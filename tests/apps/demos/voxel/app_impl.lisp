@@ -117,7 +117,12 @@
 		(scene-enter)
 		(assert-true (cat "scene " (str (inc (!))) " is entered in the open, with what is loose in it") (and (= scene (!)) (not (solid-at? eye)) (or (> (. tumble :count) 20) (not loose)))))
 	*scenes*)
-;one that goes round, where it is now: over its side it is in by the other, and there is no way out of it
+;one that goes round along its floor alone: a ball falls to that, and up is out of it
+(setq eye (scene-at 512 60 0))
+(assert-true "a floor that goes round has a top" (and (= (second world_round) +double_0) (= (first (eye-home (scene-at 600 60 0))) (const (n2d -424))) (> (out-by (scene-at 5000 5000 0)) +double_0) (= (out-by (scene-at 5000 60 -9000)) +double_0)))
+;and one that does every way: over its side it is in by the other, and there is no way out of it
+(setq scene_want +vox_scene_shapes)
+(scene-enter)
 (setq eye (nums-scale world_round (const (n2d 0.4375))) fly +fly_hand stick :nil held (list) vel (scene-at 0 0 0) spin (scene-at 0 0 0))
 (assert-true "past the side of a scene that goes round it is in by the other" (vx-near? (nums-scale world_round (const (n2d -0.4375))) (eye-home (nums-add eye (nums-scale world_round +double_1/8)))))
 (assert-true "and as far off as is liked it is not out of it" (= (out-by (scene-at 5000 -5000 9000)) +double_0))

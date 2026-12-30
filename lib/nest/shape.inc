@@ -69,6 +69,14 @@
 	(and (= (length parts) 1) (or (= (defq kind (n2i (first (first parts)))) +nest_kind_ball)
 		(and (= kind +nest_kind_box) (= (abs (elem-get (first parts) +nest_part_turn_w)) +double_1)))))
 
+(defun nest-spans? (parts)
+	; (nest-spans? (part ...)) -> :t | :nil
+	;does a line go into each part and out of it the once, all of them only put together
+	(every (lambda (part)
+			(defq kind (n2i (first part)))
+			(and (/= kind +nest_kind_ring) (/= kind +nest_kind_gear) (= (n2i (elem-get part +nest_part_join)) +nest_join_add) (= (elem-get part +nest_part_round) +double_0)))
+		parts))
+
 (defun nest-shape (&rest parts)
 	; (nest-shape part ...) -> floats
 	;a shape of so many, no more than +nest_parts_most. The box round it is
@@ -85,7 +93,7 @@
 				;both it and what it runs into stand out more there
 				(setq lo (if lo (nums-min (nums-sub lo (doubles more more more)) low) low) hi (if hi (nums-max (nums-add hi (doubles more more more)) high) high))))
 		parts)
-	(nums-convert (cat (nums-scale (nums-add lo hi) +double_1/2) (doubles (n2d (length parts))) (nums-scale (nums-sub hi lo) +double_1/2) (doubles (if (nest-whole? parts) +double_1 +double_0))
+	(nums-convert (cat (nums-scale (nums-add lo hi) +double_1/2) (doubles (n2d (length parts))) (nums-scale (nums-sub hi lo) +double_1/2) (doubles (n2d (cond ((nest-whole? parts) +nest_by_whole) ((nest-spans? parts) +nest_by_spans) (+nest_by_steps))))
 		(apply (const cat) parts)) (floats)))
 
 (defun nest-shape-box (shape)
@@ -118,11 +126,14 @@
 			(defq low (nums-sub mid half) high (nums-add mid half))
 			(setq lo (if lo (nums-min lo low) low) hi (if hi (nums-max hi high) high)))
 		adds)
+	;by its spans if all are, and no edge of it is soft
+	(defq by (if (and (= soft (n2d (ifn cut_soft 0)) +double_0) (every (# (nest-spans? (partition (nums-convert (slice %0 +nest_shape_size -1) (doubles)) +nest_part_size))) (cat adds cuts)))
+		+nest_by_spans +nest_by_steps))
 	(setq lo (nums-sub lo more) hi (nums-add hi more))
 	(lay add_rows adds)
 	(lay cut_rows cuts)
 	(apply (const cat) (cat (list (nums-convert (cat (nums-scale (nums-add lo hi) +double_1/2) (doubles +double_0) (nums-scale (nums-sub hi lo) +double_1/2)) (floats))
-			(floats +float_0 (n2f (nest-length add_rows)) (n2f (nest-length cut_rows)) (n2f soft) (n2f (ifn cut_soft 0))) add_rows cut_rows) adds cuts)))
+			(floats (n2f by) (n2f (nest-length add_rows)) (n2f (nest-length cut_rows)) (n2f soft) (n2f (ifn cut_soft 0))) add_rows cut_rows) adds cuts)))
 
 ;module
 (export-symbols '(nest-part nest-block nest-shape nest-solid nest-shape-box nest-turned-half nest-part-half nest-gear-boxes))

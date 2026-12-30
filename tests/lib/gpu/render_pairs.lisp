@@ -175,3 +175,21 @@
 		(. render :mode :cpu)
 		(assert-list-eq "the CPU has nothing to wait for" '() (. render :ready pairs))
 		(. render :close)))
+
+;a flat frame has no depth: of two squares in the one place the last is seen, and in one
+;that is not the first, as the second is no nearer
+(defq rp_draws (map (# (list 2 '() (list (list 'tint %0)) '() rp_flat)) '((1.0 0.9 0.1) (0.1 0.2 1.0))))
+(each (lambda ((name cull first_seen))
+		(defq canvas (canvas-shared rp_size rp_size 1))
+		(cond
+			((or (= (gpu-format) +gpu_code_none) (not canvas)) (test-skip name "no GPU here, or no shared memory"))
+			(:t (defq render (Render-tris canvas (first rp_flat) (second rp_flat) cull))
+				(def render :clear +argb_black)
+				(. render :mesh 2 (third rp_meshes))
+				(cond
+					((not (rp-until render '(:gpu :gpu_copy))) (assert-eq (cat name ", the GPU draws it") :gpu (get :how render)))
+					((eql (get :how render) :gpu) (test-skip name "drawn straight into the texture, on the GUI's node"))
+					(:t (bind '(r g b) (rp-rgb (rp-pixels canvas rp_size) 80 13 rp_size))
+						(assert-eq name first_seen (> r b))))
+				(. render :close))))
+	'(("of two in one place the first is seen, by depth" :none :t) ("and the last, if it is flat" :flat :nil)))

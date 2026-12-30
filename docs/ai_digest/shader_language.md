@@ -692,7 +692,9 @@ of `lib/gpu/compute.inc`.
 ```
 
 `(shader-gpu-pair vertex pixel [cull flat])` gives a pair the GPU can draw
-with, `:nil` if this node has none. `(gpu-mesh verts)` puts the vertices of
+with, `:nil` if this node has none. One that is flat, or whose cull is `:flat`,
+has no depth and one sample a pixel, not four, for a frame that is all a pixel
+shader, see [`docs/ai_digest/render_farm.md`](render_farm.md). `(gpu-mesh verts)` puts the vertices of
 a mesh on the GPU, the once, and a frame names the mesh and sends none of it.
 `(gpu-draw-frame draws)` is a frame, a list of `(pair mesh vblock pblock
 [pictures inst])`, and `(gpu-frame-jitter frame jx jy)` that very frame, moved

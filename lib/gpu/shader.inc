@@ -96,9 +96,10 @@
 
 ;which triangles of a draw are left out: none, those that face away, their
 ;back to us, or those that face us. As a strip, the native code and the
-;host's pair, src/host/gpu_sdl3.cpp, are given it
+;host's pair, src/host/gpu_sdl3.cpp, are given it. And flat, a strip's alone:
+;none, and no depth either, (shader-gpu-pair)
 (enums +cull 0
-	(enum none back front))
+	(enum none back front flat))
 
 (defq *sh_types* '(:float :int :bool :vec2 :vec3 :vec4 :mat4)
 	*sh_input_types* '(:float :int :vec2 :vec3 :vec4 :mat4)

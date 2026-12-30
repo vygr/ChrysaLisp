@@ -335,6 +335,13 @@ of such a frame is flat, `(shader-gpu-pair vertex pixel :nil :t)`, and its
 pixel shader does not throw a clear pixel away as that of a pair with a
 depth buffer does.
 
+A flat pair is one sample a pixel, where one with a depth buffer has four, for
+the edges of its triangles. The pixel shader is to be run once a pixel all the
+same, but a long one may not be: Voxel's, once it had grown, took 17.4 ms with
+four samples on an M4 and 3.7 flat, the one shorter by some lines 4.3 with
+four. So a frame that is all a pixel shader is drawn flat, and it is timed in
+the kind of draw the app uses.
+
 The texture drawn into is of a canvas that is not on show. When the frame is
 whole the two canvases exchange their textures, `(. canvas :exchange that)`:
 what is shown is never a frame part drawn, nor a texture nothing has been
@@ -933,6 +940,9 @@ told to it, a frame a list of draws. Flight is the whole of one, a draw a
 pair of its own, Mesh one whose scene is another library's. It culls, a
 triangle that faces away is left out, as every mesh is wound so it can be;
 `:front` culls those that face us, `:none` none. A pass's cull is its own.
+`:flat` is for a picture that is all a pixel shader's, a square over all of it:
+it culls none, and has no depth and one sample a pixel, so what is drawn last
+is what is seen. A pass is flat if its own cull says so. Voxel's is.
 
 A draw is `(id vvals pvals [pictures [(vfile pfile) [cull]]])`, its own
 pair if it is not drawn with the render's, and its own cull if not the

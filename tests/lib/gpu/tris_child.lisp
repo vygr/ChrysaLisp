@@ -49,6 +49,8 @@
 		(ct-strip ct_flat ct_key 0 ct_size +argb_blue
 			(list (ct-draw 0 '(1.0 0.0 0.0) 0 ct_size '() '() :front) (ct-draw 1 '(0.0 1.0 0.0) 0 ct_size '() '() :none)))
 		(assert-list-eq "a draw's own cull is not the strip's" (list +argb_blue +argb_green) (ct_at '(1 4) '(6 4)))
+		(ct-strip ct_flat ct_key 0 ct_size +argb_blue (list (ct-draw 0 '(1.0 0.0 0.0) 0 ct_size '() '() :flat) (ct-draw 1 '(0.0 1.0 0.0) 0 ct_size '() '() :flat)))
+		(assert-list-eq "and flat leaves out none" (list +argb_red +argb_green) (ct_at '(1 4) '(6 4)))
 		;the mean of a white picture and one that can not be found, half there,
 		;over the blue
 		(defq ct_white (canvas-shared 2 2 1))

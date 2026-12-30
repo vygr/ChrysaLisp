@@ -10,6 +10,8 @@
 	+vox_lamp_big 8 +vox_lamp_halo 32 +vox_lamp_reach 124
 	;how far the sheets of walls, of veins, of a road and of wood are across
 	+vox_walls_big 64 +vox_veins_big 200 +vox_road_big 32 +vox_wood_big 64
+	;how far a floor's lines and a vault's are apart, and how big a tile is
+	+vox_bay_big 128 +vox_tile_big 16
 	;how far is seen in the air, and in a world that goes round, where the air has a thing
 	;before it would be seen twice
 	+vox_far 1600 +vox_far_round 896
@@ -47,7 +49,10 @@
 	;stained glass
 	(enum ruby sapphire emerald amber violet opal)
 	;red and white blocks by turns, and blue with white lines across it, ./lit.shader
-	(enum chequer lined))
+	(enum chequer lined)
+	;what is of others, by where in the world it is: a floor of tiles, and a vault with
+	;its ribs, ./lit.shader
+	(group worked (enum tiled vaulted)))
 
 ;what is said of each of those, a row of *vox_stuffs*, ./stuff.inc
 (enums +vox_stuff 0

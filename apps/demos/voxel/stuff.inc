@@ -98,7 +98,9 @@
 	(,+vox_mat_violet 0xa848f0 0 15 0 0 ,+vox_finish_clear)
 	(,+vox_mat_opal 0xfff4dc 0 15 0 0 ,+vox_finish_clear)
 	(,+vox_mat_chequer 0xd4513c 1 11 0 0 0)
-	(,+vox_mat_lined 0x5a90c8 4 13 0 0 0))))
+	(,+vox_mat_lined 0x5a90c8 4 13 0 0 0)
+	(,+vox_mat_tiled 0x807c78 3 13 0 0 0)
+	(,+vox_mat_vaulted 0xcfc4b0 0 2 0 0 0))))
 
 (defun vox-shared (w h)
 	; (vox-shared w h) -> canvas

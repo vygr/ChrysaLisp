@@ -13441,6 +13441,14 @@ what the physics may meet a shape by, each a (:box hx hy hz) or a (:sphere r), i
 middle and its turn, where it is not boxes and balls as it is within step or so
 ```
 
+### nest-spans?
+
+```code
+(nest-spans? (part ...)) -> :t | :nil
+
+does a line go into each part and out of it the once, all of them only put together
+```
+
 ### nest-thing
 
 ```code
@@ -18928,10 +18936,13 @@ first, a (shader-gpu-try) each in tasks of their own
 
 a vertex shader and a pixel shader that this node's GPU can draw
 triangles with, (gpu-draw). :nil if it has none. With cull a triangle
-that faces away is left out, :front those that face us. A flat pair
+that faces away is left out, :front those that face us, and a cull of
+:flat is none and flat. A flat pair
 has no depth buffer and puts what it draws where it goes, not over
 what is there: for a frame that is all a pixel shader, which can then
-be drawn some rows at a time. A pixel shader seen through, (defseen),
+be drawn some rows at a time, and it is a sample a pixel: a long shader of
+a pair that is not flat may be run for each of its four, on an M4 four times
+as slow. A pixel shader seen through, (defseen),
 is hidden by what is nearer but hides nothing, (shader-seen). A vertex
 shader whose depth is reversed, (defreversed), has nearer greater,
 (shader-reversed). A pixel shader that reads buffers, (defbuffer), is
@@ -19569,7 +19580,7 @@ the edges of the pixmap, y up, and z of -1 to 1 is in view, nearest
 first. With cull a triangle whose vertices go round clockwise as seen
 is left out, it faces away. A cull of :front leaves out those that go
 round the other way, for a mesh made the other way round, or a view
-that is turned over. Only the pixels of x y x1 y1 are drawn,
+that is turned over, and one of :flat none. Only the pixels of x y x1 y1 are drawn,
 all of the pixmap if they are not given, so that a frame can be drawn
 a part at a time, or by several tasks. A task that draws rows y to y1
 only can have a depth buffer of just those rows, and says so with a
@@ -24714,9 +24725,9 @@ each map of its light. Of (shader-strip), whose lists these are
 ### strip-cull
 
 ```code
-:nil or :none none, :front those that face us, any other those that
+:nil or :none none, :front those that face us, :flat none and with no
 
-face away
+depth, any other those that face away
 ```
 
 ### strip-draws

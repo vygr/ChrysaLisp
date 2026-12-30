@@ -16,7 +16,11 @@
 	nest_spent 0.1
 	;how many rounds of a world that goes round a ray goes through at the most, and how
 	;far on from the side of one it is in the next
-	nest_rounds 8 nest_over_side 0.001)
+	nest_rounds 8 nest_over_side 0.001
+	;how many times over a ray may come out of what is cut from a solid and still be in it
+	nest_cuts 32
+	;how little of a part a ray goes through that is none of it, as where a cut ends with it
+	nest_sliver 0.01)
 
 (defun nest-four :vec4 (:int at)
 	(vec4 (elem-get nest_rows at) (elem-get nest_rows (+ at 1)) (elem-get nest_rows (+ at 2)) (elem-get nest_rows (+ at 3))))
@@ -70,6 +74,143 @@
 		(if (> along out) (return -1.0)))
 	(if (< off nest_spent) along -1.0))
 
+;from where to where on a line, of so much of it, a t t + 2 b t + c is not over 0. Where a is
+;below 0 that is one piece of it only by what so much is of
+(defun nest-curve :vec2 (:float a b c in out)
+	(when (< (abs a) "0.0000001")
+		(if (< (abs b) "0.0000001") (return (if (> c 0.0) (vec2 1.0 -1.0) (vec2 in out))))
+		(defq at (/ (* -0.5 c) b))
+		(return (if (> b 0.0) (vec2 in (min out at)) (vec2 (max in at) out))))
+	(defq deep (- (* b b) (* a c)))
+	(if (< deep 0.0) (return (if (> a 0.0) (vec2 1.0 -1.0) (vec2 in out))))
+	(defq root (sqrt deep) one (/ (- (- b) root) a) two (/ (- root b) a) low (min one two) high (max one two))
+	(cond
+		((> a 0.0) (vec2 (max in low) (min out high)))
+		((> low in) (vec2 in (min out low)))
+		(:t (vec2 (max in high) out))))
+
+;where a ray goes into a part and where out, the first over the last if it does not
+(defun part-span :vec2 (:vec3 p w :int at)
+	(defq kind (int (elem-get nest_shapes at)) size (:xyz (shape-four (+ at +nest_part_size_x))) turn (shape-four (+ at +nest_part_turn_w))
+		q (quatw-back turn (- p (:xyz (shape-four (+ at +nest_part_x))))) v (quatw-back turn w)
+		half (cond
+			((= kind +nest_kind_ball) (vec3 (:x size)))
+			((= kind +nest_kind_rod) (:xyx size))
+			((= kind +nest_kind_cone) (vec3 (max (:x size) (:z size)) (:y size) (max (:x size) (:z size))))
+			(:t size))
+		span (nest-span q (nest-over v) (- half) half) in (:x span) out (:y span))
+	(if (or (= kind +nest_kind_box) (> in out)) (return span))
+	(cond
+		((= kind +nest_kind_ball) (nest-curve (dot v v) (dot q v) (- (dot q q) (* (:x size) (:x size))) in out))
+		((= kind +nest_kind_rod) (nest-curve (dot (:xz v) (:xz v)) (dot (:xz q) (:xz v)) (- (dot (:xz q) (:xz q)) (* (:x size) (:x size))) in out))
+		((= kind +nest_kind_cone)
+			;how big round it is where the ray begins, and how much more for so far on
+			(defq lean (/ (- (:z size) (:x size)) (* 2.0 (:y size))) round (+ (* 0.5 (+ (:x size) (:z size))) (* lean (:y q))) more (* lean (:y v)))
+			(nest-curve (- (dot (:xz v) (:xz v)) (* more more)) (- (dot (:xz q) (:xz v)) (* more round)) (- (dot (:xz q) (:xz q)) (* round round)) in out))
+		((= kind +nest_kind_ellipsoid)
+			(defq to (/ q size) by (/ v size))
+			(nest-curve (dot by by) (dot to by) (- (dot to to) 1.0) in out))
+		;a wedge, by its slope
+		(:t (nest-curve 0.0 (* 0.5 (+ (* (:y v) (:z size)) (* (:z v) (:y size)))) (+ (* (:y q) (:z size)) (* (:z q) (:y size))) in out))))
+
+;the nearest a ray is in any part of a shape, no nearer than from, no further than best
+(defun parts-in :float (:vec3 p w :int at :float from best)
+	(defq parts (int (elem-get nest_shapes (+ at +nest_shape_parts))))
+	(for (n 0 +nest_parts_most)
+		(if (>= n parts) (break))
+		(defq span (part-span p w (+ at +nest_shape_size (* n +nest_part_size))))
+		(if (and (<= (:x span) (:y span)) (> (:y span) (+ from nest_sliver))) (setq best (min best (max from (:x span))))))
+	best)
+
+;the way out of a part at a place on it
+(defun part-out :vec3 (:vec3 p :int at)
+	(defq kind (int (elem-get nest_shapes at)) size (:xyz (shape-four (+ at +nest_part_size_x))) turn (shape-four (+ at +nest_part_turn_w))
+		q (quatw-back turn (- p (:xyz (shape-four (+ at +nest_part_x))))) side (vec3 (if (< (:x q) 0.0) -1.0 1.0) (if (< (:y q) 0.0) -1.0 1.0) (if (< (:z q) 0.0) -1.0 1.0))
+		d (- (abs q) size) flat_off (max (length (:xz q)) nest_near) out (vec3 0.0 (:y side) 0.0))
+	(cond
+		((= kind +nest_kind_ball) (setq out q))
+		((= kind +nest_kind_ellipsoid) (setq out (/ q (* size size))))
+		((= kind +nest_kind_rod) (if (> (- flat_off (:x size)) (:y d)) (setq out (vec3 (:x q) 0.0 (:z q)))))
+		((= kind +nest_kind_cone)
+			;its side, as far off as it leans, or an end
+			(defq lean (/ (- (:z size) (:x size)) (* 2.0 (:y size))) off (/ (- flat_off (+ (* 0.5 (+ (:x size) (:z size))) (* lean (:y q)))) (sqrt (+ 1.0 (* lean lean)))))
+			(if (> off (:y d)) (setq out (vec3 (/ (:x q) flat_off) (- lean) (/ (:z q) flat_off)))))
+		(:t (defq slope (/ (+ (* (:y q) (:z size)) (* (:z q) (:y size))) (length (:yz size))) most (max (:x d) (max (:y d) (:z d))))
+			(cond
+				((and (= kind +nest_kind_wedge) (> slope most)) (setq out (vec3 0.0 (:z size) (:y size))))
+				((>= (:x d) most) (setq out (vec3 (:x side) 0.0 0.0)))
+				((< (:y d) most) (setq out (vec3 0.0 0.0 (:z side)))))))
+	(quatw-turn turn (normalize out)))
+
+;which part of a shape has a place nearest to its outside, by where it begins, and how far
+;off that is, if that is nearer than what was had
+(defun parts-by :vec2 (:vec3 p :int at :vec2 had)
+	(defq parts (int (elem-get nest_shapes (+ at +nest_shape_parts))))
+	(for (n 0 +nest_parts_most)
+		(if (>= n parts) (break))
+		(defq from (+ at +nest_shape_size (* n +nest_part_size)) off (abs (part-off p from)))
+		(if (< off (:y had)) (setq had (vec2 (float from) off))))
+	had)
+
+;the way out of a shape that is met by its spans, at a place on it: of the part whose
+;outside it is on, or into that if it is cut
+(defun spans-out :vec3 (:vec3 p :int at)
+	(defq had (vec2 0.0 100000.0) cut 0.0)
+	(if (> (elem-get nest_shapes (+ at +nest_shape_parts)) 0.5) (return (part-out p (int (:x (parts-by p at had))))))
+	(defq adds (int (elem-get nest_shapes (+ at +nest_shape_size +nest_solid_adds))) rows (+ adds (int (elem-get nest_shapes (+ at +nest_shape_size +nest_solid_cuts))))
+		begin (+ at +nest_shape_size +nest_solid_size) row 0)
+	(for (n 0 +nest_solid_looks)
+		(if (>= row rows) (break))
+		(defq from (+ begin (* row +nest_size)) lo (shape-four from) hi (shape-four (+ from +nest_hi_x)))
+		(cond
+			((> (box-off p (:xyz lo) (:xyz hi)) nest_spent) (setq row (+ (int (:w lo)) (if (< row adds) 0 adds))))
+			(:t (when (> (:w hi) 0.5)
+					(defq got (parts-by p (+ at (int (:w hi)) -1) had))
+					(if (< (:y got) (:y had)) (setq had got cut (if (< row adds) 0.0 1.0))))
+				(setq row (+ row 1)))))
+	(if (> (:x had) 0.5) (* (- 1.0 (* 2.0 cut)) (part-out p (int (:x had)))) (vec3 0.0 1.0 0.0)))
+
+;the furthest a ray is on, from one place on it, before it is out of all the parts of a shape
+;it is in there, that place if it is in none
+(defun parts-out :float (:vec3 p w :int at :float from)
+	(defq parts (int (elem-get nest_shapes (+ at +nest_shape_parts))))
+	(for (n 0 +nest_parts_most)
+		(if (>= n parts) (break))
+		(defq span (part-span p w (+ at +nest_shape_size (* n +nest_part_size))))
+		(if (and (<= (:x span) from) (< from (:y span))) (setq from (:y span))))
+	from)
+
+;how far along a way, no further than so far, a ray meets a shape that is met by its spans,
+;below 0 if it does not: on to where it is in what is put together, out of all that is cut
+;there, and that again till there is nothing cut where it is
+(defun spans-met :float (:vec3 p w :int at :float most)
+	(when (> (elem-get nest_shapes (+ at +nest_shape_parts)) 0.5)
+		(defq got (parts-in p w at 0.0 (+ most 1.0)))
+		(return (if (> got most) -1.0 got)))
+	(defq over (nest-over w) adds (int (elem-get nest_shapes (+ at +nest_shape_size +nest_solid_adds))) rows (+ adds (int (elem-get nest_shapes (+ at +nest_shape_size +nest_solid_cuts))))
+		begin (+ at +nest_shape_size +nest_solid_size) along 0.0 row 0)
+	(for (turn 0 nest_cuts)
+		(defq best (+ most 1.0))
+		(setq row 0)
+		(for (n 0 +nest_solid_looks)
+			(if (>= row adds) (break))
+			(defq from (+ begin (* row +nest_size)) lo (shape-four from) hi (shape-four (+ from +nest_hi_x)) span (nest-span p over (:xyz lo) (:xyz hi)))
+			(cond
+				((or (> (:x span) (:y span)) (or (< (:y span) along) (> (:x span) best))) (setq row (int (:w lo))))
+				(:t (setq row (+ row 1))
+					(if (> (:w hi) 0.5) (setq best (parts-in p w (+ at (int (:w hi)) -1) along best))))))
+		(if (> best most) (return -1.0))
+		(setq along best row adds)
+		(for (n 0 +nest_solid_looks)
+			(if (>= row rows) (break))
+			(defq from (+ begin (* row +nest_size)) lo (shape-four from) hi (shape-four (+ from +nest_hi_x)) span (nest-span p over (:xyz lo) (:xyz hi)))
+			(cond
+				((or (> (:x span) along) (< (:y span) along)) (setq row (+ adds (int (:w lo)))))
+				(:t (setq row (+ row 1))
+					(if (> (:w hi) 0.5) (setq along (parts-out p w (+ at (int (:w hi)) -1) along))))))
+		(if (<= along best) (return along)))
+	along)
+
 ;how far along a way, from in to out, a ray meets a thing, below 0 if it does not
 (defun thing-met :float (:vec3 from way :int at :float in out)
 	(defq on (nest-four at) turn (nest-four (+ at +nest_thing_turn_w)) big (elem-get nest_rows (+ at +nest_thing_big)) shape (int (:w on))
@@ -78,6 +219,11 @@
 		;by its own box, that is turned as it is
 		span (nest-span p (nest-over w) (- (:xyz mid) (:xyz half)) (+ (:xyz mid) (:xyz half)))
 		along (max (/ in big) (:x span)) end (min (/ out big) (:y span)) off 0.0)
+	(when (> (:w half) (+ 0.5 (float +nest_by_whole)))
+		;from where it is in the box, so that a ray from far off is as exact
+		(if (> along end) (return -1.0))
+		(defq got (spans-met (+ p (* w along)) w shape (- end along)))
+		(return (if (< got 0.0) -1.0 (* (+ along got) big))))
 	(when (> (:w half) 0.5)
 		(defq got (whole-met (- p (:xyz mid)) w (:xyz half) (= (int (elem-get nest_shapes (+ shape +nest_shape_size))) +nest_kind_ball)
 			(elem-get nest_shapes (+ shape +nest_shape_size +nest_part_round)) along end))
@@ -165,7 +311,7 @@
 ;how far off a place is a thing is, and what it is of there
 (defun nest-thing-off :vec2 (:vec3 p :int at)
 	(defq in (nest-in p at) shape (int (elem-get nest_rows (+ at +nest_thing_shape))) stuff (elem-get nest_rows (+ at +nest_thing_stuff)) half (shape-four (+ shape +nest_shape_half_x)) got (vec2 0.0))
-	(if (> (:w half) 0.5)
+	(if (= (int (:w half)) +nest_by_whole)
 		(progn (defq part (shape-four (+ shape +nest_shape_size)))
 			(setq got (vec2 (whole-off (- in (:xyz (shape-four shape))) (:xyz half) (= (int (:x part)) +nest_kind_ball) (elem-get nest_shapes (+ shape +nest_shape_size +nest_part_round))) (:w part))))
 		(setq got (shape-at in shape)))
@@ -175,13 +321,14 @@
 ;it is by, else by how far off it four places about that are
 (defun nest-out :vec3 (:vec3 p :int at)
 	(defq in (nest-in p at) shape (int (elem-get nest_rows (+ at +nest_thing_shape))) turn (nest-four (+ at +nest_thing_turn_w)) half (shape-four (+ shape +nest_shape_half_x)) out (vec3 0.0))
-	(when (> (:w half) 0.5)
+	(when (= (int (:w half)) +nest_by_whole)
 		(defq from (- in (:xyz (shape-four shape))))
 		(if (= (int (elem-get nest_shapes (+ shape +nest_shape_size))) +nest_kind_ball) (return (quatw-turn turn (normalize from))))
 		(defq d (- (abs from) (- (:xyz half) (vec3 (elem-get nest_shapes (+ shape +nest_shape_size +nest_part_round))))) edge (max d (vec3 0.0))
 			which (if (> (dot edge edge) "0.0000001") edge
 				(if (and (>= (:x d) (:y d)) (>= (:x d) (:z d))) (vec3 1.0 0.0 0.0) (if (>= (:y d) (:z d)) (vec3 0.0 1.0 0.0) (vec3 0.0 0.0 1.0)))))
 		(return (quatw-turn turn (normalize (* which (vec3 (if (< (:x from) 0.0) -1.0 1.0) (if (< (:y from) 0.0) -1.0 1.0) (if (< (:z from) 0.0) -1.0 1.0)))))))
+	(if (> (:w half) 0.5) (return (quatw-turn turn (spans-out in shape))))
 	(for (n 0 4)
 		(defq to (vec3 (if (or (= n 0) (= n 3)) 1.0 -1.0) (if (or (= n 2) (= n 3)) 1.0 -1.0) (if (or (= n 1) (= n 3)) 1.0 -1.0)))
 		(setq out (+ out (* to (:x (shape-at (+ in (* to 0.02)) shape))))))
@@ -205,5 +352,5 @@
 (defun nest-stuff :int (:vec3 p :int at)
 	(defq stuff (elem-get nest_rows (+ at +nest_thing_stuff)) shape (int (elem-get nest_rows (+ at +nest_thing_shape))))
 	(if (> stuff 0.0) (return (int stuff)))
-	(if (> (elem-get nest_shapes (+ shape +nest_shape_whole)) 0.5) (return (int (elem-get nest_shapes (+ shape +nest_shape_size +nest_part_stuff)))))
+	(if (= (int (elem-get nest_shapes (+ shape +nest_shape_by))) +nest_by_whole) (return (int (elem-get nest_shapes (+ shape +nest_shape_size +nest_part_stuff)))))
 	(int (:y (nest-thing-off p at))))

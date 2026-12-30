@@ -749,6 +749,15 @@ Key points:
 		in the clone the pattern: a height field judged from above, a
 		skirt by the way out of its chunk, as their normals do not say.
 
+	*	A frame that is all a pixel shader's, a square over all of it, is a
+		`Render-tris` of `:flat`: no depth and one sample a pixel. A render
+		of triangles has four, and past some length a shader is run for each:
+		Voxel's went from 4.3 ms to 17.4 on an M4 as it grew, and is 3.7
+		flat (2026-12-30). So time a shader in the kind of draw its app has,
+		and every scene of it, not only the one worked on. `(get :took
+		render)` is how long the app waited, not the GPU's time: count the
+		frames of the real app, its smoothing held.
+
 	*	A draw names a picture once. Drive's mean of two sub-frames named
 		`"p f1"` twice, its three textures from two passes: the GPU drew
 		none of that frame, the render took the GPU to be gone, `:no_gpu`,

@@ -8,8 +8,8 @@
 (import "./clock.inc")
 
 ;what is said of a scene: what puts its leaves in a scenery, what is loose in
-;it, :nil for nothing, what is about it, a +vox_sky, how far it goes round each way,
-;0 if it does not, and where it is entered, the way that is faced there
+;it, :nil for nothing, what is about it, a +vox_sky, how far it goes round along x, y and z,
+;0 a way it does not, :nil for none of them, and where it is entered, the way that is faced there
 (enums +scene 0
 	(enum leaves loose sky round place facing))
 
@@ -222,11 +222,73 @@
 				(++ n))
 			(if place (scene-lamp scenery (+ +vox_mat_hung_first (min (n2i (* (chance 9) +double_4)) (- +vox_mat_hung_last +vox_mat_hung_first))) +vox_lamp_big place)))))
 
+;the hall of pillars: how many bays there are between two wells and how many wells across it,
+;how far it goes round; how high its pillars are, its roof, how big round a barrel of its vault
+;is, a well, a dome, the hole into that and the eye of it; how deep its floor is and how far down
+;the water; and how many of its bays have a lamp
+(defq +wells_across 2 +well_apart (* 4 +vox_bay_big) +pillars_round (* +wells_across +well_apart) +bay_half (/ +vox_bay_big 2)
+	+pillar_high 132 +pillar_roof 240 +vault_big 54 +well_big 104 +dome_big 50 +dome_way 40 +dome_eye 13 +hall_deep 12 +water_down 8
+	+hall_lamps (n2d 0.6) +hall_lamp_up 150
+	;how far one slab of the roof goes into the next, that no light is seen between them
+	+slab_laps (n2d 0.1))
+
+(defun scene-pillars (scenery)
+	; (scene-pillars scenery)
+	;a hall with no end to it along the floor: pillars, each four of them a bay with two barrels
+	;across each other for a roof, wells that are open to the sky over a pool, and domes with an eye
+	(defq shape (# (. scenery :shape %0)) aside (scene-turn :x 90) along (scene-turn :z 90)
+		thick (/ (- +pillar_roof +pillar_high) 2) up (+ +pillar_high thick) well (+ +well_big 1)
+		;a slab over some bays, by half how wide, with barrels under it along both ways, and what else is out of it
+		vault (lambda (half middles &rest more) (shape (nest-solid
+			(list (nest-shape (nest-part +nest_kind_box +vox_mat_limestone (list (+ (n2d half) +slab_laps) thick (+ (n2d half) +slab_laps)) (list 0 up 0))))
+			(list (apply (const nest-shape) (cat more (reduce (# (push %0
+						(nest-part +nest_kind_rod +vox_mat_vaulted (list +vault_big (inc half)) (list %1 +pillar_high 0) :nil :nil aside)
+						(nest-part +nest_kind_rod +vox_mat_vaulted (list +vault_big (inc half)) (list 0 +pillar_high %1) :nil :nil along)))
+					middles (list))))))))
+		plain (vault +bay_half '(0))
+		domed (vault +bay_half '(0) (nest-part +nest_kind_rod +vox_mat_plaster (list +dome_way thick) (list 0 (+ up 4) 0)))
+		open (vault (* 2 +bay_half) (list (neg +bay_half) +bay_half) (nest-part +nest_kind_rod +vox_mat_limestone (list +well_big (* 2 thick)) (list 0 up 0)))
+		dome (shape (nest-solid (list (nest-shape (nest-part +nest_kind_ball +vox_mat_copper (list +dome_big))))
+			(list (nest-shape (nest-part +nest_kind_ball +vox_mat_plaster (list (- +dome_big 4))) (nest-part +nest_kind_box +vox_mat_copper (list +dome_big +dome_big +dome_big) (list 0 (neg +dome_big) 0))
+				(nest-part +nest_kind_rod +vox_mat_gold (list +dome_eye +dome_big) (list 0 +dome_big 0))))))
+		floor_well (shape (nest-solid (list (nest-shape (nest-part +nest_kind_box +vox_mat_tiled (list (* 2 +bay_half) +hall_deep (* 2 +bay_half)))))
+			(list (nest-shape (nest-part +nest_kind_rod +vox_mat_stone_blue (list +well_big (* 2 +hall_deep)))))))
+		pool (shape (nest-shape (nest-part +nest_kind_rod +vox_mat_water (list well 2)))) rim (shape (nest-shape (nest-part +nest_kind_ring +vox_mat_gold (list (+ +well_big 2) 4))))
+		pillar (shape (nest-shape (nest-part +nest_kind_rod +vox_mat_stone_sand '(10 60) '(0 62 0)) (nest-part +nest_kind_cone +vox_mat_gold '(16 5 11) '(0 5 0))
+			(nest-part +nest_kind_rod +vox_mat_gold '(12 2.5) '(0 111 0)) (nest-part +nest_kind_cone +vox_mat_stone_sand '(10 9 15) '(0 121 0))
+			(nest-part +nest_kind_box +vox_mat_limestone '(14 3 14) '(0 131 0))))
+		chain (shape (nest-shape (nest-block +vox_mat_gold '(0.5 16 0.5)))) half (/ +pillars_round 2)
+		spots (map (# (- (+ (* %0 +vox_bay_big) +bay_half) (* 2 +vox_bay_big))) '(0 1 2 3)) wells (list (neg (/ +well_apart 2)) (/ +well_apart 2)))
+	(each (lambda (wx) (each (lambda (wz)
+			(defq put (lambda (kind x y z) (. scenery :put kind (scene-at (+ wx x) y (+ wz z)) :also 1)))
+			(put floor_well 0 (neg +hall_deep) 0)
+			(put open 0 0 0)
+			(put pool 0 (- -2 +water_down) 0)
+			(put rim 0 0 0)
+			(each (lambda (to)
+					(defq to (* to 3 +bay_half))
+					(scene-block scenery +vox_mat_tiled (list (* 4 +bay_half) +hall_deep +bay_half) (list wx (neg +hall_deep) (+ wz to)))
+					(scene-block scenery +vox_mat_tiled (list +bay_half +hall_deep (* 2 +bay_half)) (list (+ wx to) (neg +hall_deep) wz)))
+				'(-1 1))
+			(each (lambda (x) (each (lambda (z)
+					;a pillar to each corner but the one in the well, and what is over each bay that is not
+					(defq px (- x +bay_half) pz (- z +bay_half) far_x (> (abs x) (* 2 +bay_half)) far_z (> (abs z) (* 2 +bay_half)))
+					(unless (= px pz 0) (put pillar px 0 pz))
+					(cond
+						((and far_x far_z) (put domed x 0 z) (put dome x (dec +pillar_roof) z))
+						((or far_x far_z)
+							(put plain x 0 z)
+							(when (< (scene-chance (+ wx x half) 5 (+ wz z half)) +hall_lamps)
+								(put chain x (+ +hall_lamp_up 20) z)
+								(scene-lamp scenery (if (< (scene-chance (+ wx x half) 9 (+ wz z half)) (const (n2d 0.8))) +vox_mat_candle +vox_mat_moonlit) 5 (list (+ wx x) +hall_lamp_up (+ wz z)))))))
+				spots)) spots)) wells)) wells))
+
 ;all there are, by the keys they are on, 1 the first
 (enums +vox_scene 0
-	(enum castle marbles clock shapes))
+	(enum castle marbles clock shapes pillars))
 (defq *scenes* (list
-	(list scene-castle Castle +vox_sky_air 0 '(250 90 330) '(-0.62 -0.1 -0.78))
-	(list scene-marbles Works +vox_sky_air 0 '(150 130 330) '(-0.45 -0.12 -0.9))
-	(list scene-clock Clock +vox_sky_air 0 '(-330 190 -400) '(0.62 -0.06 0.78))
-	(list scene-shapes :nil +vox_sky_air +shapes_round '(-256 -256 -256) '(0.6 -0.1 0.8))))
+	(list scene-castle Castle +vox_sky_air :nil '(250 90 330) '(-0.62 -0.1 -0.78))
+	(list scene-marbles Works +vox_sky_air :nil '(150 130 330) '(-0.45 -0.12 -0.9))
+	(list scene-clock Clock +vox_sky_air :nil '(-330 190 -400) '(0.62 -0.06 0.78))
+	(list scene-shapes :nil +vox_sky_air (list +shapes_round +shapes_round +shapes_round) '(-256 -256 -256) '(0.6 -0.1 0.8))
+	(list scene-pillars :nil +vox_sky_air (list +pillars_round 0 +pillars_round) '(30 60 60) '(0.72 -0.1 0.69))))

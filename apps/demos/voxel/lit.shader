@@ -4,10 +4,11 @@
 ; tree of boxes to the leaf it meets, lib/nest/nest.shader, one from there
 ; to the sun and to each lamp by it, and what is about it.
 ;
-; Drawn again it smooths its edges: the frame it drew is read, and more
-; rays go through each pixel, which is the mean of them all. Before that
-; ./calm.shader is drawn, which covers all that is no edge, so that this is
-; not begun there.
+; Drawn again it smooths its edges: the frame it drew is read, and where a
+; pixel is not like those by it more rays go through that one, and it is
+; the mean of them all. It is the light that is looked at, so the edges of
+; a shade, of what is in a mirror and of a pattern are edges too. What is
+; thinner than a pixel, and was met by none there, is not found.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/nest/nest.shader")
@@ -75,7 +76,8 @@
 ;how many rays more an edge has, none for the frame itself; how far round the pixel the first of those rays is, of the way
 ;from one to the next; and how big a pixel is of the frame, 0 to 1 across it
 (definput :int edge_rays)
-(definput :float edge_from)
+;and how unlike two pixels are that have an edge between them
+(definput :float edge_from edge_least)
 (definput :vec2 pixel)
 
 (defvarying :vec2 screen)
@@ -258,12 +260,26 @@
 (defun mist-at :float (:float gone)
 	(if (= about +vox_sky_space) 0.0 (pow (min 1.0 (/ gone far)) 8.0)))
 
+;how wide the line round a bay is, and a rib where its two barrels meet
+(defconst bay_big (float +vox_bay_big) tile_big (float +vox_tile_big) bay_line 1.5 bay_rib 1.6)
+
+;what a place is of that is of others by where it is: a floor of dark tiles and light by turns,
+;a line of gold round each bay of it, and a vault with a rib of gold up from each pillar
+(defun worked :int (:int of :vec3 p)
+	(if (or (< of +vox_mat_worked_first) (> of +vox_mat_worked_last)) (return of))
+	(defq q (abs (- (mod (:xz p) bay_big) (* 0.5 bay_big))) tile (floor (/ (:xz p) tile_big)))
+	(cond
+		((= of +vox_mat_vaulted) (if (< (abs (- (:x q) (:y q))) bay_rib) +vox_mat_gold +vox_mat_plaster))
+		((> (max (:x q) (:y q)) (- (* 0.5 bay_big) bay_line)) +vox_mat_gold)
+		((< (mod (+ (:x tile) (:y tile)) 2.0) 0.5) +vox_mat_marble)
+		(:t +vox_mat_stone_white)))
+
 ;what is seen by the way in what mirrors only a little: what is there, by its
 ;own colour and what light is all about, with no shadows and no lamps looked for
 (defun glimpse :vec3 (:vec3 from way :float most gone)
 	(defq met (nest-met from way most :nil))
 	(if (< (:y met) 0.0) (return (+ (beyond way) (halos from way most gone))))
-	(defq at (int (:y met)) of (nest-stuff (+ from (* way (:x met))) at) more (stuff-of of +vox_row_light) glow (* (wake-of (elem-get nest_rows (+ at +nest_thing_own)) more) (:z more)))
+	(defq at (int (:y met)) place (+ from (* way (:x met))) of (worked (nest-stuff place at) place) more (stuff-of of +vox_row_light) glow (* (wake-of (elem-get nest_rows (+ at +nest_thing_own)) more) (:z more)))
 	(+ (mix (* (:xyz (stuff-of of +vox_row_shade)) (+ (* 0.6 (mix above haze 0.5)) (* 0.2 light) (* glow 1.3))) (beyond way) (mist-at (+ gone (:x met)))) (halos from way (:x met) gone)))
 
 ;how big a block of a chequer is, and how far apart the lines of what is lined are, and how wide
@@ -389,7 +405,7 @@
 			(break))
 		(setq gone (+ gone along))
 		(defq p (+ from (* way along)) at (int (:y met)) own (elem-get nest_rows (+ at +nest_thing_own)) turn (nest-four (+ at +nest_thing_turn_w))
-			of (nest-stuff p at) stuff (stuff-of of +vox_row_shade) more (stuff-of of +vox_row_light) awake (wake-of own more) glow (* awake (:z more)) finish (as-byte (:x more))
+			of (worked (nest-stuff p at) p) stuff (stuff-of of +vox_row_shade) more (stuff-of of +vox_row_light) awake (wake-of own more) glow (* awake (:z more)) finish (as-byte (:x more))
 			;a lit window that is out is as any other is
 			tone (if (= of +vox_mat_window_lit) (mix (:xyz (stuff-of +vox_mat_window +vox_row_shade)) (:xyz stuff) awake) (:xyz stuff)) shines (if (= look +vox_look_plain) 0 (as-byte (:w stuff)))
 			mirrors (/ (float (logand shines +vox_shine_low)) (float +vox_shine_low)) gloss (float (>> shines (- +vox_gloss_at +vox_mirrors_at)))
@@ -466,11 +482,19 @@
 	(if (> (max (:x left) (max (:y left) (:z left))) 0.0) (setq seen (+ seen (* left (beyond way)))))
 	(min seen (vec3 1.0)))
 
+;how unlike a place in the frame is, as the eye has it
+(defun unlike :float (:vec2 uv :vec3 here)
+	(abs (dot (- (:xyz (texture frame uv)) here) (vec3 0.3 0.59 0.11))))
+
 (defun main :vec4 (:vec2 frag)
 	(defq seen (vec3 0.0) first 0)
 	(when (> edge_rays 0)
-		;the place in a picture of the place on the screen, y down in a picture
-		(setq seen (:xyz (texture frame (vec2 (+ 0.5 (* 0.5 (:x screen))) (- 0.5 (* 0.5 (:y screen)))))) first 1))
+		;the place in a picture of the place on the screen, y down in a picture. What is no
+		;edge is as it was
+		(defq uv (vec2 (+ 0.5 (* 0.5 (:x screen))) (- 0.5 (* 0.5 (:y screen)))) across (vec2 (:x pixel) 0.0) down (vec2 0.0 (:y pixel)))
+		(setq seen (:xyz (texture frame uv)) first 1)
+		(if (< (max (max (unlike (- uv across) seen) (unlike (+ uv across) seen)) (max (unlike (- uv down) seen) (unlike (+ uv down) seen))) edge_least)
+			(return (vec4 seen 1.0))))
 	(for (n 0 rays_most)
 		(if (> n edge_rays) (break))
 		(when (>= n first)

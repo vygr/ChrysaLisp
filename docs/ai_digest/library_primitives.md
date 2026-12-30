@@ -3676,7 +3676,8 @@ shader pairs, meshes, pictures and targets. A node with no GPU has a
 *	**`shader-gpu-pair` / `shader-pair-text`**: A vertex and pixel shader as
 	a pair this GPU draws triangles with, its made text kept by hash.
 
-	*	`(shader-gpu-pair vertex pixel [cull flat]) -> :nil | pair`
+	*	`(shader-gpu-pair vertex pixel [cull flat]) -> :nil | pair`, flat, or a
+		cull of `:flat`, no depth and one sample a pixel
 
 *	**`gpu-pair-free` / `gpu-mesh-free` / `gpu-picture-free` /
 	`gpu-target-free`**: A pipeline pair, mesh, picture or target the GPU
@@ -3696,7 +3697,8 @@ the GPU, the same job and the same answer, held by the app as a render.
 *	**`Render-tris`**: Meshes drawn by a vertex and a pixel shader, a frame
 	a list of draws, each with its own pair and cull if wanted.
 
-	*	`(Render-tris canvas vfile pfile [cull]) -> render`
+	*	`(Render-tris canvas vfile pfile [cull]) -> render`, `:none`, `:front`, or
+		`:flat` for a picture that is all a pixel shader's
 
 *	**`Render-work`**: Children of the app's own, what a frame is given by
 	properties `:jobs_fn`, `:here_fn`, `:reply_fn` and others.

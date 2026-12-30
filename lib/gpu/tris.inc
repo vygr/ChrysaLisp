@@ -99,7 +99,7 @@
 ;a draw's cull that says it has none of its own, the strip's or the pass's
 ;is, and each of +cull, in its order, as (shader-gpu-pair) and
 ;(shader-vp-draw-tris) take it, what (strip-cull) made it of
-(defq +cull_strips 255 +cull_words ''(:nil :t :front))
+(defq +cull_strips 255 +cull_words ''(:nil :t :front :flat))
 
 ;a draw that is the one before but for its mesh and its instances, copied
 ;for each and those put in
@@ -120,9 +120,9 @@
 	(long mesh))
 
 (defun strip-cull (cull)
-	;:nil or :none none, :front those that face us, any other those that
-	;face away
-	(cond ((or (not cull) (eql cull :none)) +cull_none) ((eql cull :front) +cull_front) (+cull_back)))
+	;:nil or :none none, :front those that face us, :flat none and with no
+	;depth, any other those that face away
+	(cond ((or (not cull) (eql cull :none)) +cull_none) ((eql cull :front) +cull_front) ((eql cull :flat) +cull_flat) (+cull_back)))
 
 (defun strip-carry (inst)
 	;where the instances a draw carries are in those of its job, (offset

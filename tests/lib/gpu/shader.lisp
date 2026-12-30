@@ -1,3 +1,5 @@
+;stands on the files of lib/gpu/shaders .shader
+;stands on the files of apps/demos/surface .shader
 ;assures lib/gpu/glsl lib/gpu/msl lib/gpu/spirv lib/gpu/vp
 (report-header "GPU: shader language, type checker")
 
@@ -590,11 +592,11 @@
 (assert-eq "SPIR-V functions" 3 (length (filter (# (= (first %0) 54)) insts)))
 (assert-true "SPIR-V set of components" (and (spvt-has? insts 82) (spvt-has? insts 79 :nil :nil :nil :nil 0 3 4)))
 
-(defq module (shader-spirv (shader-load "apps/demos/surface/surface.shader"))
+(defq prog (shader-load "apps/demos/surface/surface.shader") module (shader-spirv prog)
 	words (spvt-words module) insts (spvt-insts module))
 (assert-true "SPIR-V raymarch stream" insts)
 (assert-list-eq "SPIR-V raymarch ids" (map! (const !) '() 1 (elem-get words 3)) (spvt-ids insts))
-(assert-eq "SPIR-V raymarch functions" 21 (length (filter (# (= (first %0) 54)) insts)))
+(assert-eq "SPIR-V raymarch functions, each it has and the entry" (inc (length (elem-get prog 3))) (length (filter (# (= (first %0) 54)) insts)))
 
 (report-header "GPU: shader language, the inputs block")
 
@@ -763,7 +765,6 @@
 (assert-eq "inputs block size" 64 (first (shader-layout prog)))
 (assert-list-eq "inputs" '(time resolution arg_aa arg_aa_adaptive arg_aa_debug arg_depth
 		arg_aa_limit arg_ao arg_ref arg_shadow arg_bump arg_dis arg_march) (map (const first) (first prog)))
-(assert-eq "functions" 20 (length (elem-get prog 3)))
 (assert-true "GLSL scene" (found? text (join '(
 				"float scene(vec3 p)"
 				"{"
@@ -1057,7 +1058,7 @@
 		(push drawn (defq got (tri-draw pipe ttris :nil cull 3 x y x1 y1)))
 		(assert-eq (cat "the pixels as they were, " title) crc (crc32 got)))
 	'(("all of it" :nil 0 0 20 20 3973177273) ("those that face away left out" :t 0 0 20 20 2764376830)
-		("those that face us left out" :front 0 0 20 20 2496602895)))
+		("those that face us left out" :front 0 0 20 20 2496602895) ("flat, all of it" :flat 0 0 20 20 3973177273)))
 (assert-true "it is a picture" (> (tri-drawn (first drawn)) 100))
 (assert-true "one faced away, and without it the picture is another"
 	(nql (second drawn) (first drawn)))

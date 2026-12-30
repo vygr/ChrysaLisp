@@ -177,3 +177,43 @@
 (ts-is "and one that runs into the next does so as far off as that is felt" '((1.25 1) (0.0 1)) (nest-solid (map (# (nest-shape (nest-part +nest_kind_ball 1 '(1 0 0) %0))) '((0 0 0) (0 5.5 0))) :nil 2.0) '(0 2.75 0) '(0 -1 0))
 (assert-list-eq "the box round what is melted has room for how both swell" '(2.25 1.25 1.25)
 	(map (const n2q) (second (nest-shape-box (nest-shape (nest-part +nest_kind_ball 1 '(1 0 0) '(-1 0 0)) (nest-part +nest_kind_ball 1 '(1 0 0) '(1 0 0) +nest_join_melt 1.0))))))
+
+;one that is met by its spans, against itself met by steps as far as it is off
+(defun ts-both (shape n)
+	; (ts-both shape num) -> (hits unlike leans)
+	;of so many lines at it, how many meet it, how many not at the one place either way, and
+	;how many are told another way out of it: a few, where one goes by an edge
+	(defq stepped (cat shape) lines (floats) turn (quat-unit (doubles (ts-some 1) (ts-some 1) (ts-some 1) (ts-some 1))) hits 0 unlike 0 leans 0)
+	(elem-set stepped +nest_shape_by (n2f +nest_by_steps))
+	(defq sent (nest-sent (list (list (floats) (floats) (doubles)) (list (floats) (floats) (doubles))
+		(progn (defq rows (nest-of (const (doubles (n2d -99) (n2d -99) (n2d -99) (n2d 99) (n2d 99) (n2d 99))))) (list rows (nest-links rows) (nest-thing (doubles +double_1 +double_2 +double_3) turn 0 +double_2 0))))))
+	(times n
+		(defq from (nums-scale (vec-norm (doubles (ts-some 1) (ts-some 1) (ts-some 1))) (const (n2d 40))))
+		(each (# (push lines (n2f %0))) (cat from (vec-norm (nums-sub (doubles (ts-some 6) (ts-some 6) (ts-some 6)) from)))))
+	(bind '(by_spans by_steps) (map (lambda (shape)
+		(defq got (cap (* n 6) (floats)))
+		(times (* n 6) (push got +float_0))
+		(ts-run ts_met '() n (list shape sent lines got))
+		(partition got 6)) (list shape stepped)))
+	(each (lambda ((along id any x y z) (along2 id2 any2 x2 y2 z2))
+			(when (>= along2 +float_0) (++ hits)
+				(if (< (+ (* x x2) (* y y2) (* z z2)) (const (n2f 0.98))) (++ leans)))
+			(if (or (/= id id2) (/= any any2) (> (abs (- along along2)) +float_1/10)) (++ unlike)))
+		by_spans by_steps)
+	(list hits unlike leans))
+
+(defq ts_aside (quat-axis-angle (doubles +double_1 +double_0 +double_0) (* +double_pi +double_1/2)))
+(each (lambda ((name by shape))
+		(assert-eq (cat "how a ray meets " name) by (n2i (elem-get shape +nest_shape_by)))
+		(bind '(hits unlike leans) (ts-both shape 400))
+		(assert-list-eq (cat "it is where it is by steps, " name) '(:t :t :t) (list (> hits 40) (<= unlike 4) (<= leans (/ hits 20)))))
+	(list
+		(list "a vault, a slab with two rods out of it" +nest_by_spans (nest-solid (list (nest-shape (nest-part +nest_kind_box 1 '(6 4 6)))) (list (nest-shape (nest-part +nest_kind_rod 2 '(5 7) '(0 -4 0) :nil :nil ts_aside)
+			(nest-part +nest_kind_rod 2 '(5 7) '(0 -4 0) :nil :nil (quat-axis-angle (doubles +double_0 +double_0 +double_1) (* +double_pi +double_1/2)))))))
+		(list "a dome with an eye" +nest_by_spans (nest-solid (list (nest-shape (nest-part +nest_kind_ball 1 '(6)))) (list (nest-shape (nest-part +nest_kind_ball 2 '(5)) (nest-part +nest_kind_box 1 '(7 6 7) '(0 -6 0)) (nest-part +nest_kind_rod 3 '(2 4) '(0 5 0))))))
+		(list "a pillar, a rod, two cones and a box" +nest_by_spans (nest-shape (nest-part +nest_kind_rod 1 '(2 4)) (nest-part +nest_kind_cone 2 '(4 1 2) '(0 -5 0)) (nest-part +nest_kind_cone 2 '(2 1 4) '(0 5 0)) (nest-part +nest_kind_box 3 '(4 0.5 4) '(0 6.5 0))))
+		(list "a cone to a point, a wedge and an ellipsoid" +nest_by_spans (nest-shape (nest-part +nest_kind_cone 1 '(3 4 0) '(-3 0 0) :nil :nil ts_aside) (nest-part +nest_kind_wedge 2 '(2 3 4) '(4 0 0)) (nest-part +nest_kind_ellipsoid 3 '(2 4 1) '(0 3 3))))))
+(assert-list-eq "a ring, a round edge, and one part cut out of another are met by steps, as is a solid with a soft cut" (list +nest_by_steps +nest_by_steps +nest_by_steps +nest_by_steps)
+	(map (# (n2i (elem-get %0 +nest_shape_by))) (list (nest-shape (nest-part +nest_kind_ring 1 '(4 1))) (nest-shape (nest-block 1 '(3 3 3) 1) (nest-part +nest_kind_ball 1 '(1)))
+		(nest-shape (nest-part +nest_kind_box 1 '(3 3 3)) (nest-part +nest_kind_ball 1 '(1) '(0 0 0) +nest_join_cut))
+		(nest-solid (list (nest-shape (nest-part +nest_kind_box 1 '(3 3 3)))) (list (nest-shape (nest-part +nest_kind_ball 1 '(2)))) 0 1))))

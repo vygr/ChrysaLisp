@@ -2816,7 +2816,7 @@
 	;first. With cull a triangle whose vertices go round clockwise as seen
 	;is left out, it faces away. A cull of :front leaves out those that go
 	;round the other way, for a mesh made the other way round, or a view
-	;that is turned over. Only the pixels of x y x1 y1 are drawn,
+	;that is turned over, and one of :flat none. Only the pixels of x y x1 y1 are drawn,
 	;all of the pixmap if they are not given, so that a frame can be drawn
 	;a part at a time, or by several tasks. A task that draws rows y to y1
 	;only can have a depth buffer of just those rows, and says so with a
@@ -2838,7 +2838,7 @@
 		(list s_ntris s_stride s_tstride s_vw s_vh s_cx0 s_cy0 s_cx1 s_cy1 s_cull s_dy)
 		(list (/ (length tris) tri_size) (* (elem-get place +native_vertex_outs) 8) (* tri_size 8) width height
 			(max x 0) (max y depth_y 0) (min x1 width) (min y1 height)
-			(cond ((not cull) +cull_none) ((eql cull :front) +cull_front) (+cull_back)) depth_y))
+			(cond ((or (not cull) (eql cull :flat)) +cull_none) ((eql cull :front) +cull_front) (+cull_back)) depth_y))
 	(each (# (set-long frame (+ s_vary (* (!) 8)) %0)) offsets)
 	(and (nempty? tris) (nempty? placed)
 		((elem-get fill +native_func) frame placed tris pixmap depth))

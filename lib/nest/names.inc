@@ -53,8 +53,7 @@
 	(enum x y z shape turn_w turn_x turn_y turn_z big own also stuff))
 
 ;a shape, a run of 4 floats at a time: the middle of the box round it and how
-;many parts it has, half its size each way and is it whole, a box square to
-;that or a ball and nothing else, that is met by a formula, then its parts. A part: its kind, how it is put to
+;many parts it has, half its size each way and how a ray meets it, a +nest_by, then its parts. A part: its kind, how it is put to
 ;those before it, how soft, and what it is of; its middle, and how far it is
 ;rounded; its turn; and its size.
 ;One of no parts is a solid, more shapes in the one place, linked: its head, how
@@ -62,7 +61,12 @@
 ;them, and how soft they run into each other, then those rows, a leaf where its
 ;shape begins from the solid's own beginning, and one more, and then those shapes
 (enums +nest_shape 0
-	(enum mid_x mid_y mid_z parts half_x half_y half_z whole))
+	(enum mid_x mid_y mid_z parts half_x half_y half_z by))
+;by steps as far as it is off, as any may be; as one that is whole, a box square to its
+;axes or a ball and nothing else, by a formula; or by where the ray goes into each part of
+;it and out, if none is rounded, soft, a ring or a gear, that may be come out of and gone into again
+(enums +nest_by 0
+	(enum steps whole spans))
 (enums +nest_part 0
 	(enum kind join soft stuff x y z round turn_w turn_x turn_y turn_z size_x size_y size_z spare15))
 (enums +nest_solid 0

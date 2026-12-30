@@ -40,6 +40,11 @@ own, and the things that move.
    a ball taken out of the inside of it, with lamps between them all. A ball that is
    thrown falls the way that is down in the view, till the air has it.
 
+5. **Pillars**: a hall of pillars with no end to it along its floor, that goes round as the
+   shapes do but not up and down. A vault with ribs of gold is over a floor of dark
+   tiles and light, with wells open to the sky over pools, lamps on chains, and copper
+   domes with an eye in them, that are seen from over the roof too.
+
 ## Using It
 
 * The toolbar: the scene, by its key; the mirrors, how many are seen each in the one before
@@ -50,7 +55,7 @@ own, and the things that move.
 
 * The slider under it: the time of day.
 
-* `1` to `4` are the scenes, `L` is the lamp, `Esc` holds it still, `-` and `=`
+* `1` to `5` are the scenes, `L` is the lamp, `Esc` holds it still, `-` and `=`
   are slower and faster, and the wheel is the lens, nearer or further.
 
 * The pointer turns it, the more the further from the middle, W and S thrust
@@ -117,9 +122,14 @@ what is square.
 * A leaf that is one box or one ball is met by a formula, and so is the way it
   faces. The edges of a box may be round.
 
-* Any other is gone through by steps, each as far as the equation says there is
-  nothing nearer, till it is at the surface. The way it faces is by how that
-  changes about the place.
+* One whose parts a line goes into and out of once, blocks, rods, cones, wedges and
+  balls put together or cut out of each other with sharp edges, is met by a formula
+  for each part, and the way it faces is exact too. Walls with arches, vaults,
+  towers and pillars are all so.
+
+* Any other, a ring, a gear, or what is rounded or melted, is gone through by steps,
+  each as far as the equation says there is nothing nearer, till it is at the surface.
+  The way it faces is by how that changes about the place.
 
 ## How A Place Is Lit
 
@@ -129,7 +139,9 @@ what is square.
   mirrors, how sharp a light is in it, how much it glows and how it is finished.
   Veins, bricks, a road's stones and the grain of wood are sheets laid on it, by
   where it is in the leaf, or in the world for a wall of many leaves whose
-  courses are to go on from one to the next.
+  courses are to go on from one to the next. Two materials stand for others by where
+  in the world the place is: a floor of tiles with lines round its bays, and a vault with its
+  ribs.
 
 * **The sun or the moon.** A ray goes that way for 512 units, and what is met
   near the end of that shades less. Glass in the way gives the light its
@@ -162,20 +174,22 @@ and the toolbar has both:
 * **All of it**: the frame is drawn two, three or four times, each moved a part of a pixel,
   and what is shown is their mean.
 
-* **Its edges**: the frame is drawn the once, and then again with that frame to read. First
-  `calm.shader` covers each pixel that is like the four by it, as it is. Then `lit.shader` is
-  drawn as far off, so it is hidden there, and what is left, the edges, has one, two or three
+* **Its edges**: the frame is drawn the once, and then again with that frame to read. A pixel
+  that is like the four by it is as it was. What is left, the edges, has one, two or three
   rays more and is the mean of them. It is the light that is looked at, so the
   edge of a shadow, the lines of a pattern and what is in a mirror are smoothed too. What is
   thinner than a pixel, and was met by no ray, is not found.
 
 Which of one to four it is goes by the time the GPU has, in either way, and is the "AA" of the
 toolbar. The edges cost less for the same picture: on an M4 at 1280 by 960 the sea of shapes is
-4.3 ms with none of it smoothed, 7.1 with its edges at two and 12.6 at four, where all of it is
+3.7 ms with none of it smoothed, 6.2 with its edges at two and 10.7 at four, where all of it is
 drawn two and four times. It is not a tenth of the cost, though a tenth of the pixels are edges,
 as a GPU has pixels in hand by the block, and all of a block waits for the one that has more to
-do. That is why `calm.shader` is one of its own: were `lit.shader` to ask, every block would
-begin it.
+do.
+
+The render is a `:flat` one, `(Render-tris canvas vfile pfile :flat)`, with no depth and one
+sample a pixel, as there is no triangle whose edge is to be smoothed. With the four samples of a
+render of triangles the same shader took 17.4 ms on that M4, not 3.7.
 
 ## Making More Of It
 
@@ -190,7 +204,7 @@ The files are in `apps/demos/voxel`:
 * `heard.inc` what is heard of them.
 
 * `lit.shader` the light, with `space.shader` for the sky of a scene in space
-  and `given.shader`, what is laid on what. `calm.shader` covers what is no edge.
+  and `given.shader`, what is laid on what.
 
 * `app_impl.lisp` the window, the flight and the frame.
 
@@ -213,7 +227,8 @@ another app can have scenes of the same kind.
 2. Name it, at the end of `+vox_scene`, and give it a row at the end of `*scenes*`: that
    function, the class of what is loose in it or `:nil`, what is about it,
    `+vox_sky_air` or `+vox_sky_space`, how far it is from its middle to where it goes
-   round, 0 if it does not, where it is entered and the way that is faced there. In
+   round along x, y and z, `(list 512 0 512)` say, 0 a way it does not and `:nil` if it goes
+   round none, where it is entered and the way that is faced there. In
    space nothing falls.
 
 In a scene that goes round a leaf may lie over a side, and is there by the other too, and

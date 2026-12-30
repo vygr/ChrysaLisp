@@ -13,7 +13,9 @@ frames of triangles on a canvas, drawn with the vertex shader and
 the pixel shader of those two files. A triangle that faces away is
 left out, as every mesh is wound so it can be, :front those that face
 us instead, :none none: a draw of an open mesh says :none for itself,
-(:frame). For the nodes to draw,
+(:frame). :flat is for a picture that is all a pixel shader's, a square
+over all of it: none, and on the GPU no depth and a sample a pixel, and
+then each draw of it and of its passes is so. For the nodes to draw,
 and for the GPU on a node with no GUI, the canvas is one whose pixels
 are shared, (canvas-shared). It starts on the GPU if this node has
 one. A draw may name a pair of shader files of its own, for a scene
