@@ -283,12 +283,153 @@
 								(scene-lamp scenery (if (< (scene-chance (+ wx x half) 9 (+ wz z half)) (const (n2d 0.8))) +vox_mat_candle +vox_mat_moonlit) 5 (list (+ wx x) +hall_lamp_up (+ wz z)))))))
 				spots)) spots)) wells)) wells))
 
+;a city of towers: how far it goes round, half how wide the pavement of a plot is and how high;
+;how many floors the lowest has, how many more the highest may, how many one has that goes in as
+;it goes up, and one with a mast; how many of the low ones are of brick, and of the others of
+;concrete and round; how many plots are parks, and which has the tall tower that swells
+(defq +city_round (* +vox_plots +vox_plot_big) +city_pave (/ (- +vox_plot_big +vox_road_wide) 2) +city_kerb 1
+	+city_floors 5 +city_more (n2d 45) +city_steps 20 +city_mast 34 +city_low 16
+	+city_brick (n2d 0.75) +city_concrete (n2d 0.35) +city_rounds (n2d 0.62) +city_parks (n2d 0.12) *city_swell* '(4 5)
+	;a bridge: how many floors both its towers have at least, how many there are of those
+	;there may be, and half how wide it is
+	+bridge_least 9 +bridge_share (n2d 0.65) +bridge_half 7
+	;how far out a street lamp is from the middle of its plot, and how high; and how far a car
+	;that is parked is from the middle of its road, and how many of the places for one have it
+	+city_lamp_out 52 +city_lamp_up 34 +city_parked 19 +city_cars (n2d 0.55)
+	*city_cars* (list +vox_mat_red +vox_mat_white +vox_mat_blue +vox_mat_yellow +vox_mat_dark))
+
+;what is said of a tower: which +vox_mat its front is, and each (half top) of it from the
+;ground up, half how wide it is and how many floors are under its top. :nil for a park
+(enums +tower 0
+	(enum front tiers))
+
+(defun city-level (floors)
+	; (city-level num) -> num
+	;how high the top of so many floors is
+	(+ +vox_floor_first (* floors +vox_floor_high)))
+
+(defun city-pick (chance things)
+	; (city-pick double (thing ...)) -> thing
+	(elem-get things (min (n2i (* chance (n2d (length things)))) (dec (length things)))))
+
+(defun city-round? (front)
+	(>= front +vox_mat_front_round))
+
+(defun city-tower (x z)
+	; (city-tower num num) -> :nil | tower
+	;the tower of a plot, 0 to +vox_plots each way. Half how wide a front is, is so many of its bays
+	(defq chance (# (scene-chance (+ x %0) %0 (+ z %0))) high (chance 3) floors (+ +city_floors (n2i (* +city_more high (sqrt high))))
+		pick (chance 11) other (chance 17) tall (>= floors +city_steps)
+		tiers (lambda (halves &optional ups) (if tall (map (# (list %0 (/ (* floors %1) 20))) halves (ifn ups '(11 16 20))) (list (list (first halves) floors)))))
+	(cond
+		((< (chance 23) +city_parks) :nil)
+		((and (< floors +city_low) (< pick +city_brick))
+			(list (city-pick other (list +vox_mat_front_red +vox_mat_front_buff +vox_mat_front_brown)) (list (list (city-pick (chance 29) '(36 48)) floors))))
+		((< pick +city_concrete) (list (city-pick other (list +vox_mat_front_concrete +vox_mat_front_pale)) (tiers '(48 32) '(13 20))))
+		((< pick +city_rounds) (list (city-pick other (list +vox_mat_front_round +vox_mat_front_round_pale)) (tiers '(44 38 30))))
+		(:t (list (city-pick other (list +vox_mat_front_dark +vox_mat_front_light)) (tiers (city-pick (chance 29) '((48 40 32) (40 32 24))))))))
+
+(defun city-half (tower floor)
+	; (city-half tower num) -> num
+	;half how wide it is at a floor
+	(first (some (# (if (< floor (second %0)) %0)) (elem-get tower +tower_tiers))))
+
+(defun scene-city (scenery)
+	; (scene-city scenery)
+	;a city with no end to it: a tower to a plot, or a park, with streets between them
+	(defq shape (# (. scenery :shape %0)) dark +vox_mat_dark pale +vox_mat_concrete_pale
+		part (lambda (kind stuff size &optional at turn) (nest-part kind stuff size at :nil :nil turn))
+		half (/ +city_round 2) middle (# (- (+ (* %0 +vox_plot_big) (/ +vox_plot_big 2)) half))
+		put (lambda (id x y z &rest props) (apply (const .) (cat (list scenery :put id (scene-at x y z) :also 1) props)))
+		;what is on the roofs
+		tank (shape (apply (const nest-shape) (cat (map (# (part +nest_kind_box dark '(0.6 5 0.6) (list %0 5 %1))) '(-5 5 -5 5) '(-5 -5 5 5))
+			(list (part +nest_kind_rod +vox_mat_oak '(8 7) '(0 17 0)) (part +nest_kind_cone +vox_mat_slate '(9 3 0.5) '(0 27 0))))))
+		mast (shape (apply (const nest-shape) (cat (list (part +nest_kind_box dark '(6 3 6) '(0 3 0)))
+			(map (# (part +nest_kind_rod (if (= (logand (!) 1) 0) +vox_mat_red +vox_mat_white) (list (- 2.0 (* (n2q (!)) 0.25)) 7) (list 0 %0 0))) '(13 27 41 55 69)))))
+		plant (shape (nest-shape (part +nest_kind_box +vox_mat_concrete '(8 4 5) '(-3 4 4)) (part +nest_kind_box dark '(4 3 4) '(8 3 -7)) (part +nest_kind_rod +vox_mat_chrome '(2 6) '(-7 6 -8))))
+		dome (shape (nest-solid (list (nest-shape (part +nest_kind_ball +vox_mat_copper '(24)))) (list (nest-shape (part +nest_kind_box +vox_mat_copper '(25 25 25) '(0 -25 0))))))
+		spire (shape (nest-shape (part +nest_kind_cone +vox_mat_slate '(27 34 0.5) '(0 34 0)) (part +nest_kind_ball +vox_mat_gold '(2) '(0 69 0))))
+		;what is in the streets
+		post (shape (nest-shape (part +nest_kind_rod dark (list 0.9 (/ (- +city_lamp_up 4) 2)) (list 0 (/ (- +city_lamp_up 4) 2) 0)) (part +nest_kind_cone dark '(2.4 2 1) '(0 2 0))
+			(part +nest_kind_cone dark '(4 1.5 0.5) (list 0 (+ +city_lamp_up 5) 0))))
+		cars (map (lambda (stuff) (shape (apply (const nest-shape) (cat (list (part +nest_kind_box stuff '(9 1.5 3.6) '(0 2.9 0)) (part +nest_kind_box +vox_mat_window '(4.6 1.1 3) '(-0.6 5.4 0)) (part +nest_kind_box stuff '(4.2 0.25 3) '(-0.6 6.7 0)))
+			(map (# (part +nest_kind_rod +vox_mat_lacquer '(1.5 0.6) (list %0 1.5 %1) (scene-turn :x 90))) '(-5.6 5.6 -5.6 5.6) '(-3.3 -3.3 3.3 3.3)))))) *city_cars*)
+		tree (lambda (leaf) (shape (nest-shape (part +nest_kind_rod +vox_mat_bark '(1.1 6) '(0 6 0)) (part +nest_kind_ball leaf '(7) '(0 16 0)) (part +nest_kind_ball leaf '(5) '(4.5 13 2)) (part +nest_kind_ball leaf '(5.4) '(-3.5 14 -3.5)))))
+		trees (map tree (list +vox_mat_leaf +vox_mat_leaf_pale +vox_mat_leaf +vox_mat_blossom))
+		pave (shape (nest-shape (part +nest_kind_box +vox_mat_concrete (list +city_pave +city_kerb +city_pave))))
+		lawn (shape (nest-shape (part +nest_kind_box +vox_mat_grass (list (- +city_pave 6) 0.5 (- +city_pave 6)))))
+		path (shape (nest-shape (part +nest_kind_box +vox_mat_sand (list (- +city_pave 6) 0.3 4)) (part +nest_kind_box +vox_mat_sand (list 4 0.3 (- +city_pave 6)))))
+		pond (shape (nest-shape (part +nest_kind_rod +vox_mat_water '(17 0.8)) (part +nest_kind_ring +vox_mat_limestone '(17.5 1.4))))
+		;a roof with a wall round it, that is a ledge where the tower goes on up out of it
+		roof (lambda (half round floor)
+			(defq kind (if round +nest_kind_rod +nest_kind_box) size (# (if round (list %0 %1) (list %0 %1 %0))))
+			(shape (nest-solid (list (nest-shape (part kind pale (size (+ (n2q half) 1.5) 3) '(0 1 0)))) (list (nest-shape (part kind floor (size (- (n2q half) 2.5) 3) '(0 4 0)))))))
+		ways (list) towers (list))
+	(times +vox_plots (push ways (!)))
+	(setq towers (map (lambda (x) (map (lambda (z) (if (eql (list x z) *city_swell*) :nil (city-tower x z))) ways)) ways))
+	(scene-block scenery +vox_mat_street (list half 8 half) '(0 -8 0))
+	(each (lambda (across) (defq x (!)) (each (lambda (tower)
+			(defq z (!) mx (middle x) mz (middle z) chance (# (scene-chance (+ x %0 40) %0 (+ z %0 40))) swell (and (= x (first *city_swell*)) (= z (second *city_swell*))))
+			(put pave mx 0 mz)
+			(put post (+ mx +city_lamp_out) +city_kerb (+ mz +city_lamp_out))
+			(scene-lamp scenery +vox_mat_street_lamp 3 (list (+ mx +city_lamp_out) (+ +city_lamp_up +city_kerb) (+ mz +city_lamp_out)))
+			;the cars by its kerbs, along one road and the other
+			(each (lambda (to)
+					(if (< (chance (+ 50 (!))) +city_cars)
+						(put (city-pick (chance (+ 60 (!))) cars) (+ mx to) 0 (- mz (/ +vox_plot_big 2) (neg +city_parked)) :turn (scene-turn :y (if (> to 0) 0 180))))
+					(if (< (chance (+ 70 (!))) +city_cars)
+						(put (city-pick (chance (+ 80 (!))) cars) (- mx (/ +vox_plot_big 2) (neg +city_parked)) 0 (+ mz to) :turn (scene-turn :y 90))))
+				'(-30 0 30))
+			(cond
+				(swell
+					;tall, and round, and wider half way up than at its foot, of cones
+					(defq rounds '(34 41 45 44 38 28 16 1) ups '(0 6 14 22 29 35 39 42))
+					(put (shape (apply (const nest-shape) (map! (lambda (r1 r2 u1 u2)
+							(defq y1 (if (= u1 0) 0 (city-level u1)) y2 (city-level u2))
+							(part +nest_kind_cone +vox_mat_front_round (list r1 (/ (n2d (- y2 y1)) +double_2) r2) (list 0 (/ (n2d (+ y1 y2)) +double_2) 0)))
+						(list (most rounds) (rest rounds) (most ups) (rest ups))))) mx 0 mz)
+					(put mast mx (- (city-level (last ups)) 6) mz))
+				((not tower)
+					(put lawn mx +city_kerb mz) (put path mx (+ (n2q +city_kerb) 0.4) mz) (put pond mx (+ +city_kerb 1) mz)
+					(each (lambda ((tx tz))
+							(put (city-pick (chance (+ 90 (!))) trees) (+ mx tx) +city_kerb (+ mz tz) :turn (scene-turn :y (* 40 (!))) :big (+ 0.9 (n2q (chance (+ 110 (!)))))))
+						'((-38 -36) (-14 -38) (15 -35) (37 -39) (-37 -13) (38 -14) (-39 15) (36 16) (-36 38) (-13 36) (14 39))))
+				(:t
+					(bind '(front tiers) tower)
+					(defq from 0 round (city-round? front) wide (first (last tiers)) floors (second (last tiers)) pool :nil)
+					(each (lambda ((wide floors))
+							(defq to (city-level floors) up (/ (n2d (- to from)) +double_2) top (= (!) (dec (length tiers))))
+							(setq pool (and top (not round) (< +city_low floors +city_mast) (< (chance 5) +double_1/2)))
+							(put (shape (nest-shape (if round (part +nest_kind_rod front (list wide up)) (part +nest_kind_box front (list wide up wide))))) mx (+ (n2d from) up) mz)
+							(put (roof wide round (if pool +vox_mat_white +vox_mat_concrete)) mx to mz)
+							(if pool (put (shape (nest-shape (part +nest_kind_box +vox_mat_water (list (- wide 2) 1 (- wide 2))))) mx (+ (n2q to) 1.5) mz))
+							(setq from to))
+						tiers)
+					(cond
+						(pool)
+						((>= floors +city_mast) (put mast mx (inc from) mz))
+						(round (put (if (< (chance 5) +double_1/2) dome spire) mx (inc from) mz))
+						((< front +vox_mat_front_concrete) (put tank (+ mx (/ wide 3)) (inc from) (- mz (/ wide 4))) (put plant (- mx 8) (inc from) (+ mz 10)))
+						((>= wide 24) (put plant mx (inc from) mz)))
+					;trees by the road, where there is the room
+					(if (<= wide 40) (if (<= (first (first tiers)) 40)
+						(each (lambda ((tx tz)) (put (city-pick (chance (+ 90 (!))) trees) (+ mx tx) +city_kerb (+ mz tz) :big 0.8)) '((-49 -30) (-49 0) (-49 30) (49 -30) (49 0)))))
+					;and a bridge over it to the next
+					(defq next (elem-get (elem-get towers (% (inc x) +vox_plots)) z))
+					(when (and next (not round) (not (city-round? (first next))) (>= (defq low (min floors (second (last (second next))))) +bridge_least) (< (chance 7) +bridge_share))
+						(defq floor (+ 2 (n2i (* (n2d low) (+ +double_1/5 (* (chance 9) (const (n2d 0.4))))))) one (+ mx (city-half tower floor)) two (- (+ mx +vox_plot_big) (city-half next floor))
+							long (inc (/ (- two one) 2)))
+						(put (shape (nest-shape (part +nest_kind_box pale (list long 1.2 +bridge_half) '(0 0 0)) (part +nest_kind_box +vox_mat_window (list long 4.6 (dec +bridge_half)) '(0 5.8 0)) (part +nest_kind_box pale (list long 1 +bridge_half) '(0 11.4 0))))
+							(/ (+ one two) 2) (city-level floor) mz)))))
+		across)) towers))
+
 ;all there are, by the keys they are on, 1 the first
 (enums +vox_scene 0
-	(enum castle marbles clock shapes pillars))
+	(enum castle marbles clock shapes pillars city))
 (defq *scenes* (list
 	(list scene-castle Castle +vox_sky_air :nil '(250 90 330) '(-0.62 -0.1 -0.78))
 	(list scene-marbles Works +vox_sky_air :nil '(150 130 330) '(-0.45 -0.12 -0.9))
 	(list scene-clock Clock +vox_sky_air :nil '(-330 190 -400) '(0.62 -0.06 0.78))
 	(list scene-shapes :nil +vox_sky_air (list +shapes_round +shapes_round +shapes_round) '(-256 -256 -256) '(0.6 -0.1 0.8))
-	(list scene-pillars :nil +vox_sky_air (list +pillars_round 0 +pillars_round) '(30 60 60) '(0.72 -0.1 0.69))))
+	(list scene-pillars :nil +vox_sky_air (list +pillars_round 0 +pillars_round) '(30 60 60) '(0.72 -0.1 0.69))
+	(list scene-city :nil +vox_sky_air (list +city_round 0 +city_round) '(0 150 -420) '(0.12 0.02 0.99))))

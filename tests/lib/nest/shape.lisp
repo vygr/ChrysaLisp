@@ -178,6 +178,25 @@
 (assert-list-eq "the box round what is melted has room for how both swell" '(2.25 1.25 1.25)
 	(map (const n2q) (second (nest-shape-box (nest-shape (nest-part +nest_kind_ball 1 '(1 0 0) '(-1 0 0)) (nest-part +nest_kind_ball 1 '(1 0 0) '(1 0 0) +nest_join_melt 1.0))))))
 
+;a world that goes round by 100, a block astride its side, there by both, and rays that go all
+;but along the side, over it by less than a float has: each comes in by the other and meets it
+(defq ts_side (nest-shape (nest-part +nest_kind_box 1 '(8 8 2)))
+	ts_astride (nums-convert (apply (const cat) (map (lambda (x) (doubles (n2d (- x 9)) (const (neg +double_9)) +double_-3 (n2d (+ x 9)) +double_9 +double_3)) '(50 -50))) (floats))
+	ts_rows (nest-fit (nest-rows (nest-order ts_astride)) ts_astride) ts_along (list))
+(each (lambda (x)
+		(each (lambda (lean)
+				(push ts_along (cat (doubles (n2d x) +double_0 (const (n2d -30))) (vec-norm (doubles (n2d lean) +double_0 +double_1)))))
+			'(0.05 0.02 0.001 0.0001 -0.0001 -0.001 -0.02 -0.05)))
+	'(50.0 49.9999 49.99 -49.99 -49.9999 -50.0))
+(defq ts_got (cap (* (length ts_along) 6) (floats)))
+(times (* (length ts_along) 6) (push ts_got +float_0))
+(ts-run ts_met '() (length ts_along) (list ts_side
+	(nest-sent (list (list ts_rows (nest-links ts_rows) (apply (const cat) (map (# (nest-thing (doubles (n2d %0) +double_0 +double_0) (const (doubles +double_0 +double_0 +double_0 +double_1)) 0 +double_1 (!))) '(50 -50))))
+		(list (floats) (floats) (doubles)) (list (floats) (floats) (doubles))) (const (doubles (n2d 100) +double_0 (n2d 100))))
+	(nums-convert (apply (const cat) ts_along) (floats)) ts_got))
+(assert-eq "a ray all but along the side of a world that goes round meets what is astride it" 0
+	(reduce (lambda (n (along &ignore)) (if (> (abs (- along (const (n2f 28)))) +float_1/10) (inc n) n)) (partition ts_got 6) 0))
+
 ;one that is met by its spans, against itself met by steps as far as it is off
 (defun ts-both (shape n)
 	; (ts-both shape num) -> (hits unlike leans)

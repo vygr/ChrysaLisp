@@ -8,10 +8,17 @@
 	+vox_byte 0xff
 	;how big round a lamp is, how far off it the air glows, and how far it lights
 	+vox_lamp_big 8 +vox_lamp_halo 32 +vox_lamp_reach 124
-	;how far the sheets of walls, of veins, of a road and of wood are across
+	;how far the sheets of walls, of veins, of a road and of wood are across. A world that goes
+	;round is to be so many whole ones of each, or what is laid by the world jumps as its side
+	;is gone over; the veins' alone is made to fit, ./given.shader
 	+vox_walls_big 64 +vox_veins_big 200 +vox_road_big 32 +vox_wood_big 64
 	;how far a floor's lines and a vault's are apart, and how big a tile is
 	+vox_bay_big 128 +vox_tile_big 16
+	;a city: how far apart its towers are and how many each way, how wide a road is, how high a
+	;floor is and where the first of them is, over the shops; how wide a bay of a front of brick
+	;is, of concrete and of cladding, and how many there are round a round one
+	+vox_plot_big 160 +vox_plots 8 +vox_road_wide 48 +vox_floor_high 12 +vox_floor_first 18
+	+vox_bay_brick 12 +vox_bay_concrete 16 +vox_bay_clad 8 +vox_bays_round 28
 	;how far is seen in the air, and in a world that goes round, where the air has a thing
 	;before it would be seen twice
 	+vox_far 1600 +vox_far_round 896
@@ -50,9 +57,12 @@
 	(enum ruby sapphire emerald amber violet opal)
 	;red and white blocks by turns, and blue with white lines across it, ./lit.shader
 	(enum chequer lined)
-	;what is of others, by where in the world it is: a floor of tiles, and a vault with
-	;its ribs, ./lit.shader
-	(group worked (enum tiled vaulted)))
+	;what is of others, by where in the world it is: a floor of tiles, a vault with
+	;its ribs, and the streets of a city with what is painted on them, ./lit.shader
+	(group worked (enum tiled vaulted street))
+	;and so are the fronts of a city's towers, with all their windows: of brick, of concrete,
+	;of cladding, and those that are round
+	(group front (enum front_red front_buff front_brown front_concrete front_pale front_dark front_light front_round front_round_pale)))
 
 ;what is said of each of those, a row of *vox_stuffs*, ./stuff.inc
 (enums +vox_stuff 0

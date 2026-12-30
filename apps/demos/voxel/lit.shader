@@ -158,7 +158,7 @@
 		(setq tint (:xyz got) near (min most (+ gone (:w got))))
 		(if (<= near enough) (return (vec3 0.0)))
 		(if (or (< near most) (>= leave left)) (break))
-		(setq gone (+ gone leave) at (nest-home (+ at (* way leave)) round)))
+		(setq gone (+ gone leave) at (nest-next at way over round leave)))
 	(defq got (light-by +nest_in_moves from way over near enough tint))
 	(setq near (min near (:w got)))
 	(if (<= near enough) (return (vec3 0.0)))
@@ -231,7 +231,7 @@
 						(min 1.0 (/ (elem-get nest_rows (+ at +nest_thing_big)) (float +vox_lamp_big))) (- 1.0 (pow (clamp (/ (+ gone been mid) far) 0.0 1.0) 8.0))
 						(max 0.0 (- (/ (- (atan2 end near) (atan2 in near)) near) (/ (- end in) (+ big halo_near))))))))))
 		(if (>= leave left) (break))
-		(setq been (+ been leave) place (nest-home (+ place (* way leave)) round)))
+		(setq been (+ been leave) place (nest-next place way over round leave)))
 	(* out halo_bright))
 
 ;what the lamps by a place light it by: its way out, the way it mirrors the eye, its own
@@ -263,10 +263,74 @@
 ;how wide the line round a bay is, and a rib where its two barrels meet
 (defconst bay_big (float +vox_bay_big) tile_big (float +vox_tile_big) bay_line 1.5 bay_rib 1.6)
 
+;a city: half how wide a road is, half how wide the line down it, how long a dash of that and
+;the gap after it are, how far from a crossing's middle its stripes are, from and to, and
+;how far apart those
+(defconst plot_big (float +vox_plot_big) plots (float +vox_plots) floor_high (float +vox_floor_high) floor_first (float +vox_floor_first)
+	road_half (* 0.5 (float +vox_road_wide)) road_line 0.7 road_dash 16.0 cross_from 28.0 cross_to 38.0 cross_stripe 6.0
+	;how wide a shop's window is and from where to where up it is, and how many of a tower's are lit by night
+	shop_bay 16.0 shop_low 3.5 shop_high 13.5 windows_lit 0.4)
+
+;what a place of the streets is of: the road, with a line down the middle of it in dashes, and
+;stripes to go over it by at each side of each crossing
+(defun street-at :int (:vec3 p)
+	(defq q (abs (- (:xz p) (* plot_big (floor (+ 0.5 (/ (:xz p) plot_big)))))) across (min (:x q) (:y q)) along (max (:x q) (:y q))
+		run (if (< (:x q) (:y q)) (:z p) (:x p)))
+	(cond
+		((> across road_half) +vox_mat_tarmac)
+		((and (> along cross_from) (< along cross_to)) (if (< (mod across cross_stripe) (* 0.5 cross_stripe)) +vox_mat_road_paint +vox_mat_tarmac))
+		((and (> along cross_to) (and (< across road_line) (< (mod run road_dash) (* 0.5 road_dash)))) +vox_mat_road_paint)
+		(:t +vox_mat_tarmac)))
+
+;where on the front of a tower a place is, in the middle of its plot: which bay it is in, on from
+;0 for each side of it, which floor, below 0 the shops, and how far along the bay and up the floor, 0 to 1
+(defun front-at :vec4 (:int of :vec3 p)
+	(defq q (- (mod (:xz p) plot_big) (* 0.5 plot_big)) side_x (> (abs (:x q)) (abs (:y q))) low (< (:y p) floor_first)
+		rise (if low (- (/ (:y p) floor_first) 1.0) (/ (- (:y p) floor_first) floor_high)) wide shop_bay along 0.0)
+	(if (>= of +vox_mat_front_round)
+		(setq along (* (+ 0.5 (/ (atan2 (:y q) (:x q)) edge_turn)) (float +vox_bays_round)))
+		(progn
+			(if (not low) (setq wide (cond ((<= of +vox_mat_front_brown) (float +vox_bay_brick)) ((<= of +vox_mat_front_pale) (float +vox_bay_concrete)) (:t (float +vox_bay_clad)))))
+			;the sides one after another, 32 bays to each
+			(setq along (+ (/ (if side_x (:y q) (:x q)) wide) 16.0 (if side_x 32.0 0.0) (if (> (if side_x (:x q) (:y q)) 0.0) 64.0 0.0)))))
+	(vec4 (floor along) (floor rise) (fract along) (fract rise)))
+
+;a chance of its own that each window has
+(defun front-chance :float (:vec4 at :vec3 p :float more)
+	(defq plot (mod (floor (/ (:xz p) plot_big)) plots))
+	(lattice3 (vec3 (:x at) (+ (:y at) 8.0 more) (+ (:x plot) (* plots (:y plot))))))
+
+;what a place of a tower's front is of: a window, lit by night or not, or what it is built of
+(defun front-of :int (:int of :vec3 p)
+	(defq at (front-at of p) off (abs (- (:z at) 0.5)) rise (:w at) in :nil)
+	(cond
+		((< (:y at) 0.0) (setq in (and (< off 0.44) (and (> (:y p) shop_low) (< (:y p) shop_high)))))
+		((<= of +vox_mat_front_brown) (setq in (and (< off 0.27) (and (> rise 0.27) (< rise 0.8)))))
+		((<= of +vox_mat_front_pale) (setq in (and (< off 0.42) (and (> rise 0.35) (< rise 0.85)))))
+		(:t (setq in (and (< off 0.45) (and (> rise 0.12) (< rise 0.93))))))
+	(if in (return (if (or (< (:y at) 0.0) (< (front-chance at p 0.0) windows_lit)) +vox_mat_window_lit +vox_mat_window)))
+	(cond
+		((= of +vox_mat_front_red) +vox_mat_brick_red)
+		((= of +vox_mat_front_buff) +vox_mat_brick_buff)
+		((= of +vox_mat_front_brown) +vox_mat_brick_brown)
+		((= of +vox_mat_front_concrete) +vox_mat_concrete)
+		((= of +vox_mat_front_pale) +vox_mat_concrete_pale)
+		((or (= of +vox_mat_front_dark) (= of +vox_mat_front_round)) +vox_mat_clad_dark)
+		(:t +vox_mat_clad_pale)))
+
+;the number of its own a place has, by which it comes on as it gets dark: its thing's, or its
+;window's on the front of a tower
+(defun own-of :float (:int of :vec3 p :float own)
+	(if (or (< of +vox_mat_front_first) (> of +vox_mat_front_last)) (return own))
+	(floor (* 289.0 (front-chance (front-at of p) p 97.0))))
+
 ;what a place is of that is of others by where it is: a floor of dark tiles and light by turns,
-;a line of gold round each bay of it, and a vault with a rib of gold up from each pillar
+;a line of gold round each bay of it, a vault with a rib of gold up from each pillar, and a
+;city's streets and fronts
 (defun worked :int (:int of :vec3 p)
-	(if (or (< of +vox_mat_worked_first) (> of +vox_mat_worked_last)) (return of))
+	(if (or (< of +vox_mat_worked_first) (> of +vox_mat_front_last)) (return of))
+	(if (>= of +vox_mat_front_first) (return (front-of of p)))
+	(if (= of +vox_mat_street) (return (street-at p)))
 	(defq q (abs (- (mod (:xz p) bay_big) (* 0.5 bay_big))) tile (floor (/ (:xz p) tile_big)))
 	(cond
 		((= of +vox_mat_vaulted) (if (< (abs (- (:x q) (:y q))) bay_rib) +vox_mat_gold +vox_mat_plaster))
@@ -279,7 +343,7 @@
 (defun glimpse :vec3 (:vec3 from way :float most gone)
 	(defq met (nest-met from way most :nil))
 	(if (< (:y met) 0.0) (return (+ (beyond way) (halos from way most gone))))
-	(defq at (int (:y met)) place (+ from (* way (:x met))) of (worked (nest-stuff place at) place) more (stuff-of of +vox_row_light) glow (* (wake-of (elem-get nest_rows (+ at +nest_thing_own)) more) (:z more)))
+	(defq at (int (:y met)) place (+ from (* way (:x met))) is (nest-stuff place at) of (worked is place) more (stuff-of of +vox_row_light) glow (* (wake-of (own-of is place (elem-get nest_rows (+ at +nest_thing_own))) more) (:z more)))
 	(+ (mix (* (:xyz (stuff-of of +vox_row_shade)) (+ (* 0.6 (mix above haze 0.5)) (* 0.2 light) (* glow 1.3))) (beyond way) (mist-at (+ gone (:x met)))) (halos from way (:x met) gone)))
 
 ;how big a block of a chequer is, and how far apart the lines of what is lined are, and how wide
@@ -336,7 +400,7 @@
 ;three ways, the more the way it faces, clouded, and its veins, dark in what
 ;is light and light in what is dark
 (defun veined :vec3 (:vec3 p s tone)
-	(defq at (/ p veins_big) seen_veins (by-ways s (texture marble_veins (:zy at)) (texture marble_veins (:xz at)) (texture marble_veins (:xy at)))
+	(defq round (nest-around) at (/ p (vec3 (sheet-by veins_big (:x round)) (sheet-by veins_big (:y round)) (sheet-by veins_big (:z round)))) seen_veins (by-ways s (texture marble_veins (:zy at)) (texture marble_veins (:xz at)) (texture marble_veins (:xy at)))
 		vein (if (> (dot tone (vec3 0.3 0.6 0.1)) 0.3) (* tone 0.4) (mix tone (vec3 0.8 0.78 0.7) 0.6)))
 	(mix (* tone (+ 0.72 (* 0.5 (:z seen_veins)))) vein (clamp (+ (* 0.85 (:x seen_veins)) (* 0.5 (:y seen_veins))) 0.0 1.0)))
 
@@ -404,8 +468,8 @@
 			(setq seen (+ seen (* left (beyond way))) left (vec3 0.0))
 			(break))
 		(setq gone (+ gone along))
-		(defq p (+ from (* way along)) at (int (:y met)) own (elem-get nest_rows (+ at +nest_thing_own)) turn (nest-four (+ at +nest_thing_turn_w))
-			of (worked (nest-stuff p at) p) stuff (stuff-of of +vox_row_shade) more (stuff-of of +vox_row_light) awake (wake-of own more) glow (* awake (:z more)) finish (as-byte (:x more))
+		(defq p (+ from (* way along)) at (int (:y met)) turn (nest-four (+ at +nest_thing_turn_w)) is (nest-stuff p at)
+			own (own-of is p (elem-get nest_rows (+ at +nest_thing_own))) of (worked is p) stuff (stuff-of of +vox_row_shade) more (stuff-of of +vox_row_light) awake (wake-of own more) glow (* awake (:z more)) finish (as-byte (:x more))
 			;a lit window that is out is as any other is
 			tone (if (= of +vox_mat_window_lit) (mix (:xyz (stuff-of +vox_mat_window +vox_row_shade)) (:xyz stuff) awake) (:xyz stuff)) shines (if (= look +vox_look_plain) 0 (as-byte (:w stuff)))
 			mirrors (/ (float (logand shines +vox_shine_low)) (float +vox_shine_low)) gloss (float (>> shines (- +vox_gloss_at +vox_mirrors_at)))

@@ -1,7 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Voxel, what a place gives back of a light, a lamp's or the craft's own,
 ; and how much of its own a thing has that is on only by night,
-; ./lit.shader
+; and how big a sheet laid by the world is, ./lit.shader
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/noise.shader")
@@ -17,3 +17,8 @@
 ;and then another, and by day none is
 (defun woken :float (:float dark chance)
 	(ease (* 0.7 chance) (+ 0.08 (* 0.7 chance)) dark))
+
+;how far across a sheet of about so big is, by one way of a world that goes round so far that
+;way, 0 if it does not: so many whole ones go round, and there is no jump in it at the side
+(defun sheet-by :float (:float big round)
+	(if (> round 0.0) (/ round (max 1.0 (floor (+ 0.5 (/ round big))))) big))

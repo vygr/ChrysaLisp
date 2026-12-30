@@ -14,8 +14,8 @@
 (defconst nest_looks 4096 nest_steps 128 nest_near 0.002 nest_wider 0.0002
 	;how near is on it for one that has used up its steps, as one along a hollow may
 	nest_spent 0.1
-	;how many rounds of a world that goes round a ray goes through at the most, and how
-	;far on from the side of one it is in the next
+	;how many rounds of a world that goes round a ray goes through at the most, and by how
+	;little two sides are gone over at the once
 	nest_rounds 8 nest_over_side 0.001
 	;how many times over a ray may come out of what is cut from a solid and still be in it
 	nest_cuts 32
@@ -48,6 +48,16 @@
 
 (defun nest-leave :float (:vec3 at over round)
 	(+ nest_over_side (max 0.0 (min (nest-side-by (:x at) (:x over) (:x round)) (min (nest-side-by (:y at) (:y over) (:y round)) (nest-side-by (:z at) (:z over) (:z round)))))))
+
+;where a ray goes on from in the next round, so far on, (nest-leave): in by the other side of
+;each way it has gone over one, put there and not worked out, as a ray that goes all but
+;along a side is over it by less than a float has, and would never be
+(defun nest-next-by :float (:float at to over round leave)
+	(if (and (> round 0.0) (<= (nest-side-by at over round) leave)) (if (< over 0.0) (* 0.5 round) (* -0.5 round)) to))
+
+(defun nest-next :vec3 (:vec3 at way over round :float leave)
+	(defq to (+ at (* way leave)))
+	(vec3 (nest-next-by (:x at) (:x to) (:x over) (:x round) leave) (nest-next-by (:y at) (:y to) (:y over) (:y round) leave) (nest-next-by (:z at) (:z to) (:z over) (:z round) leave)))
 
 ;how far a place, from its middle, is off a shape that is whole, below 0 in it: a ball,
 ;or a box whose edges are round
@@ -275,7 +285,7 @@
 			(setq got (vec2 (+ gone (:x met)) (:y met)))
 			(break))
 		(if (>= leave left) (break))
-		(setq gone (+ gone leave) at (nest-home (+ at (* way leave)) round)))
+		(setq gone (+ gone leave) at (nest-next at way over round leave)))
 	(if (and any (>= (:y got) 0.0)) (return got))
 	(defq more (nest-run-met from way over +nest_in_moves (if (>= (:y got) 0.0) (:x got) most) any))
 	(if (>= (:y more) 0.0) more got))

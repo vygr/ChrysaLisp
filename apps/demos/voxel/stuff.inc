@@ -100,7 +100,17 @@
 	(,+vox_mat_chequer 0xd4513c 1 11 0 0 0)
 	(,+vox_mat_lined 0x5a90c8 4 13 0 0 0)
 	(,+vox_mat_tiled 0x807c78 3 13 0 0 0)
-	(,+vox_mat_vaulted 0xcfc4b0 0 2 0 0 0))))
+	(,+vox_mat_vaulted 0xcfc4b0 0 2 0 0 0)
+	(,+vox_mat_street 0x383b40 0 2 0 0 0)
+	(,+vox_mat_front_red 0x9e4c38 0 3 0 0 0)
+	(,+vox_mat_front_buff 0xb99b68 0 3 0 0 0)
+	(,+vox_mat_front_brown 0x6e4a3c 0 3 0 0 0)
+	(,+vox_mat_front_concrete 0x9c9b96 0 3 0 0 0)
+	(,+vox_mat_front_pale 0xc9c4b8 0 3 0 0 0)
+	(,+vox_mat_front_dark 0x3a4048 1 10 0 0 0)
+	(,+vox_mat_front_light 0xc6cad0 1 10 0 0 0)
+	(,+vox_mat_front_round 0x3a4048 1 10 0 0 0)
+	(,+vox_mat_front_round_pale 0xc6cad0 1 10 0 0 0))))
 
 (defun vox-shared (w h)
 	; (vox-shared w h) -> canvas

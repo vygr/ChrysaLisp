@@ -19,6 +19,11 @@
 	(map (const first) (shader-textures vl_lit)))
 (assert-list-eq "and all it reads of a world is its shapes and its tree" '(nest_shapes nest_rows) (map (const first) (shader-buffers vl_lit)))
 
+;a sheet that is laid by the world has no jump where the world goes round
+(defq vl_veins (shader-vp-func (shader-load (cat +vox_root "given.shader")) 'sheet-by))
+(assert-list-eq "a world that goes round is so many whole sheets of veins, one that does not has them as big as they are" '(0.0 0.0 0.0 200.0)
+	(cat (map (# (defq n (/ (n2d %0) (vl_veins (const (n2d +vox_veins_big)) (n2d %0)))) (n2q (abs (- n (n2d (n2i (+ n +double_1/2))))))) '(1024 1280 50)) (list (n2q (vl_veins (const (n2d +vox_veins_big)) +double_0)))))
+
 ;what is on only by night, by how dark it is, those that come on first, in the middle and last
 (defq vl_woken (shader-vp-func (shader-load (cat +vox_root "given.shader")) 'woken))
 (assert-list-eq "none is on by day, some at dusk, and all by night" '((0 0 0) (1 0 0) (1 1 1))

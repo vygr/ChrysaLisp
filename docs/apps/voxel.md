@@ -45,6 +45,12 @@ own, and the things that move.
    tiles and light, with wells open to the sky over pools, lamps on chains, and copper
    domes with an eye in them, that are seen from over the roof too.
 
+6. **City**: 64 plots of a city that goes round along its streets. Towers of brick,
+   concrete and glass, square and round, step in as they go up to pools, tanks, masts,
+   domes and spires, with bridges of glass between some, a tall one that swells and comes
+   to a point, parks with ponds, parked cars and street lamps. By night each window comes
+   on by itself.
+
 ## Using It
 
 * The toolbar: the scene, by its key; the mirrors, how many are seen each in the one before
@@ -55,7 +61,7 @@ own, and the things that move.
 
 * The slider under it: the time of day.
 
-* `1` to `5` are the scenes, `L` is the lamp, `Esc` holds it still, `-` and `=`
+* `1` to `6` are the scenes, `L` is the lamp, `Esc` holds it still, `-` and `=`
   are slower and faster, and the wheel is the lens, nearer or further.
 
 * The pointer turns it, the more the further from the middle, W and S thrust
@@ -140,8 +146,9 @@ what is square.
   Veins, bricks, a road's stones and the grain of wood are sheets laid on it, by
   where it is in the leaf, or in the world for a wall of many leaves whose
   courses are to go on from one to the next. Two materials stand for others by where
-  in the world the place is: a floor of tiles with lines round its bays, and a vault with its
-  ribs.
+  in the world the place is: a floor of tiles with lines round its bays, a vault with its
+  ribs, a street with its lines and crossings, and the front of a tower with its windows, so
+  that a tower is a few leaves however many windows it has.
 
 * **The sun or the moon.** A ray goes that way for 512 units, and what is met
   near the end of that shades less. Glass in the way gives the light its
@@ -232,7 +239,9 @@ another app can have scenes of the same kind.
    space nothing falls.
 
 In a scene that goes round a leaf may lie over a side, and is there by the other too, and
-far off is hidden by the haze before a thing would be seen twice.
+far off is hidden by the haze before a thing would be seen twice. How far round it is has to
+be so many whole sheets of all that is laid by the world, 64 units for bricks and slabs, 32 for
+a road, or they jump at the side. The veins are made to fit, `(sheet-by)` of `given.shader`.
 
 The key, the spinner and the physics follow from that. There is nothing to say
 of what is met: `(. scenery :solids)` makes boxes and balls of the same shapes,
