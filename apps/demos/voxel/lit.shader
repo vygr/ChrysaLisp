@@ -151,11 +151,9 @@
 	(vec4 out (if hit best light_free)))
 
 ;how much of a light so far off comes to a place, by way of any glass, its
-;colour that of the glass. That of the sun is less and less in the way from a
-;bit over half of most on, if it fades. Round after round of what is still, if the world
-;goes round
-(defun light-to :vec3 (:vec3 from way :float most :bool fades)
-	(defq over (nest-over way) round (nest-around) at (nest-home from round) enough (if fades (* 0.6 most) (- most 0.001)) gone 0.0 near most tint (vec3 1.0))
+;colour that of the glass. Round after round of what is still, if the world goes round
+(defun light-to :vec3 (:vec3 from way :float most)
+	(defq over (nest-over way) round (nest-around) at (nest-home from round) enough (- most 0.001) gone 0.0 near most tint (vec3 1.0))
 	(for (r 0 nest_rounds)
 		(defq leave (nest-leave at over round) left (- most gone) got (light-by +nest_in_still at way over (min leave left) (- enough gone) tint))
 		(setq tint (:xyz got) near (min most (+ gone (:w got))))
@@ -164,8 +162,46 @@
 		(setq gone (+ gone leave) at (nest-next at way over round leave)))
 	(defq got (light-by +nest_in_moves from way over near enough tint))
 	(setq near (min near (:w got)))
-	(if (<= near enough) (return (vec3 0.0)))
-	(if fades (* (:xyz got) (ease enough most near)) (:xyz got)))
+	(if (<= near enough) (vec3 0.0) (:xyz got)))
+
+;how wide the sun is, for each so far off what is in its way is, wider than it is so that
+;it shows, and how little of it is none; how soft the edge of a loose box is at most, by how
+;thick it is, as walls are built of them, and that of what stands still, as good as any
+(defconst sun_wide 0.02 sun_least 0.02 loose_soft 0.2 still_soft 1000.0)
+
+;what of the sun comes through one run to a place, gone so far from it before: its colour by any
+;glass in the way, and how much of it nothing covers. A thing covers more the further in from its
+;edge the ray goes, over how wide the sun is from there, and what they all cover is added, as two
+;that are against each other cover all of it where they meet. What is in the way is less and
+;less so from a bit over half of most on
+(defun sun-by :vec4 (:int run :vec3 from way over :float gone out most :vec4 had)
+	(defq head (nest-four (* run +nest_run_size)) rows (int (:x head)) count (int (:y head)) things (int (:w head)) row 0 tint (:xyz had) bare (:w had))
+	(for (n 0 nest_looks)
+		(if (or (>= row count) (< bare sun_least)) (break))
+		(defq at (+ rows (* row +nest_size)) lo (nest-four at) hi (nest-four (+ at +nest_hi_x)) span (nest-span from over (:xyz lo) (:xyz hi))
+			in (max (:x span) 0.0) end (min (:y span) out))
+		(cond
+			((or (> (:x lo) (:x hi)) (> in end)) (setq row (int (:w lo))))
+			(:t (setq row (+ row 1))
+				(when (> (:w hi) 0.5)
+					(defq thing (+ things (* (- (int (:w hi)) 1) +nest_thing_size)) got (thing-lets from way thing in end sun_wide gone (if (= run +nest_in_moves) loose_soft still_soft)))
+					(when (< (:x got) 1.0)
+						(defq of (nest-stuff (+ from (* way (:y got))) thing))
+						(if (= (logand (finish-of of) +vox_finish_clear) 0)
+							(setq bare (- bare (* (- 1.0 (:x got)) (- 1.0 (ease (* 0.6 most) most (+ gone (:y got)))))))
+							(setq tint (* tint pane_clear (:xyz (stuff-of of +vox_row_shade))))))))))
+	(vec4 tint bare))
+
+;what of the sun comes to a place, 0 to 1 of each colour, round after round
+(defun sun-to :vec3 (:vec3 from way :float most)
+	(defq over (nest-over way) round (nest-around) at (nest-home from round) gone 0.0 got (sun-by +nest_in_moves from way over 0.0 most most (vec4 1.0)))
+	(for (r 0 nest_rounds)
+		(if (< (:w got) sun_least) (return (vec3 0.0)))
+		(defq leave (nest-leave at over round) left (- most gone))
+		(setq got (sun-by +nest_in_still at way over gone (min leave left) most got))
+		(if (>= leave left) (break))
+		(setq gone (+ gone leave) at (nest-next at way over round leave)))
+	(* (:xyz got) (max (:w got) 0.0)))
 
 ;how a place is lit: p the place, a hair out of what it is on, s its way out, and face the way out of
 ;what it is on, or in; how open it is as it is in that, and does the sun come in to it. And
@@ -173,7 +209,7 @@
 (defun lit-at :vec4 (:vec3 p s face :float opened sunny)
 	(defq facing (* sunny (max (dot s sun) 0.0)) open opened bare (vec3 (if (> facing 0.0) 1.0 0.0)))
 	(when (and (> facing 0.0) (and (/= look +vox_look_unshaded) (/= look +vox_look_plain)))
-		(setq bare (light-to p (normalize sun) shade_far :t)))
+		(setq bare (sun-to p (normalize sun) shade_far)))
 	(when (and (/= look +vox_look_unoccluded) (/= look +vox_look_plain))
 		(setq open (* opened (open-over p face))))
 	(vec4 (+ (* light facing bare) (* (mix (* haze 0.55) (mix above haze 0.5) (+ 0.5 (* 0.5 (:y s)))) 0.7 open)) (max (:x bare) (max (:y bare) (:z bare)))))
@@ -191,7 +227,7 @@
 		strong (* fade (ease beam_edge beam_full (- (dot dir beam_way)))))
 	(if (or (<= (* strong (:x beam)) 0.0) (<= (dot s dir) 0.0)) (return (vec3 0.0)))
 	(defq through (vec3 1.0))
-	(if (/= look +vox_look_unshaded) (setq through (light-to at dir (- d 1.0) :nil)))
+	(if (/= look +vox_look_unshaded) (setq through (light-to at dir (- d 1.0))))
 	(* strong beam through (given-back dir s glance tone tint gloss)))
 
 ;how bright the air glows round a lamp, a small one less, and how near it is all of that;
@@ -254,7 +290,7 @@
 		(setq row (+ row 1))
 		(when (and (> strong 0.0) (and (> facing 0.0) (> d size)))
 			(defq through (vec3 1.0))
-			(if (/= look +vox_look_unshaded) (setq through (light-to at dir (- d size lamp_clear) :nil)))
+			(if (/= look +vox_look_unshaded) (setq through (light-to at dir (- d size lamp_clear))))
 			(if (> (max (:x through) (max (:y through) (:z through))) 0.0)
 				(setq out (+ out (* strong through (:xyz (stuff-of of +vox_row_shade)) (given-back dir s glance tone tint gloss)))))))
 	out)

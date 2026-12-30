@@ -165,7 +165,13 @@ what is square.
 
 * **The sun or the moon.** A ray goes that way for 512 units, and what is met
   near the end of that shades less. Glass in the way gives the light its
-  colour, and it goes on, so the hall's windows lie in colours on its floor.
+  colour, and it goes on, so the hall's windows lie in colours on its floor. Its edge is
+  soft, `(thing-lets)` of `lib/nest/nest.shader`: a box covers more of the sun the
+  further in from its edge the ray goes, which is had from where that goes in and out, over how
+  wide the sun is from there, and a shape met by steps says how near the ray came to it. What all
+  of them cover is added, and a loose box is no softer than a part of how thick it is, or light would
+  come through a wall where two blocks meet. The edge of a hole that is cut in a thing, an arch, is
+  sharp.
 
 * **Hollows.** Two places over it are asked how far off all else is, and one that
   is nearer to something than to here is in a hollow.

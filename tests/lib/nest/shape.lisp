@@ -269,3 +269,35 @@
 	(map (# (n2i (elem-get %0 +nest_shape_by))) (list (nest-shape (nest-part +nest_kind_ring 1 '(4 1))) (nest-shape (nest-block 1 '(3 3 3) 1) (nest-part +nest_kind_ball 1 '(1)))
 		(nest-shape (nest-part +nest_kind_box 1 '(3 3 3)) (nest-part +nest_kind_ball 1 '(1) '(0 0 0) +nest_join_cut))
 		(nest-solid (list (nest-shape (nest-part +nest_kind_box 1 '(3 3 3)))) (list (nest-shape (nest-part +nest_kind_ball 1 '(2)))) 0 1))))
+
+(defun ts-floats (some_of)
+	; (ts-floats (num ...)) -> floats
+	(apply (const floats) (map (const n2f) some_of)))
+
+;what two blocks, one on the other, cover of a wide light, by rays that go up a fifth as fast as along
+(defq ts_lets (ts-kernel (cat (shader-text "lib/nest/nest.shader") {
+(defbuffer rays :float :read)
+(defbuffer answers :float :write)
+(defun main :void (:int i)
+	(defq from (vec3 -100.0 (- (elem-get rays i) 20.0) 0.0) way (normalize (vec3 1.0 0.2 0.0)) things (int (:w (nest-four (* +nest_in_still +nest_run_size)))) covered 0.0)
+	(for (n 0 2)
+		(setq covered (+ covered (- 1.0 (:x (thing-lets from way (+ things (* n +nest_thing_size)) 0.0 500.0 0.02 0.0 0.2))))))
+	(elem-set answers i covered))
+}))
+	ts_block (nest-shape (nest-part +nest_kind_box 1 '(8 8 8))) ts_pair (ts-floats '(-8 -8 -8 8 8 8 -8 8 -8 8 24 8)) ts_rows (nest-fit (apply (const nest-rows) (nest-cut ts_pair)) ts_pair)
+	ts_none (list (floats) (floats) (doubles)) ts_unturned (doubles +double_1 +double_0 +double_0 +double_0)
+	;where each is over the middle of the blocks: all the way up them, just in from the edge of the top one, and out past it
+	ts_ups (ts-floats '(0 2 4 5 6 7 8 9 10 12 16 20 25.2 26)) ts_covers (ts-floats '(0 0 0 0 0 0 0 0 0 0 0 0 0 0))
+	ts_two (nest-sent (list (list ts_rows (nest-links ts_rows)
+	(cat (nest-thing (doubles +double_0 +double_0 +double_0) ts_unturned 0 +double_1 0) (nest-thing (doubles +double_0 (const (n2d 16)) +double_0) ts_unturned 0 +double_1 1))) ts_none ts_none)))
+(ts-run ts_lets '() (length ts_ups) (list ts_block ts_two ts_ups ts_covers))
+(assert-true "no light comes by where two blocks meet" (not (some! (# (< %0 (const (n2f 0.99)))) (list ts_covers) :nil 0 -3)))
+(assert-true "some does just in from an edge" (< +float_1/10 (elem-get ts_covers -3) (const (n2f 0.6))))
+(assert-true "and all of it out past that" (< (last ts_covers) (const (n2f 0.001))))
+;and of one with a hollow in it, or that is round, met by its spans
+(each (lambda ((name shape))
+		(ts-run ts_lets '() (length ts_ups) (list shape ts_two ts_ups ts_covers))
+		(assert-true (cat "its edge is soft too, " name) (< +float_0 (elem-get ts_covers -3) (const (n2f 0.6))))
+		(assert-true (cat "and it is all in the way further in, " name) (> (elem-get ts_covers -5) (const (n2f 0.99)))))
+	(list (list "a solid with a hollow" (nest-solid (list ts_block) (list (nest-shape (nest-part +nest_kind_box 1 '(4 4 4))))))
+		(list "a rod" (nest-shape (nest-part +nest_kind_rod 1 '(8 8))))))

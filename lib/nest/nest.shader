@@ -247,6 +247,92 @@
 		(setq along (+ along off)))
 	(if (< off nest_spent) (* along big) -1.0))
 
+;how far in from the edge of a box, as it is seen along a way, a ray that meets it goes: an edge is
+;where a side it could go in by is by one it could come out by, so where two boxes are
+;against each other there is none
+(defconst nest_deep 1000000.0)
+(defun edge-pair :float (:vec2 a into out)
+	(defq long (length a))
+	(if (< long 0.001) (return nest_deep))
+	(/ (min (+ (* (:y out) (:x a)) (* (:x into) (:y a))) (+ (* (:x out) (:y a)) (* (:y into) (:x a)))) long))
+(defun box-edge :float (:vec3 p w half)
+	(defq a (abs w) q (vec3 (if (< (:x w) 0.0) (- (:x p)) (:x p)) (if (< (:y w) 0.0) (- (:y p)) (:y p)) (if (< (:z w) 0.0) (- (:z p)) (:z p))) into (+ half q) out (- half q))
+	(min (edge-pair (:xy a) (:xy into) (:xy out)) (min (edge-pair (:yz a) (:yz into) (:yz out)) (edge-pair (:xz a) (:xz into) (:xz out)))))
+
+;the same of what is round about its y, by the slice of it the ray goes through: its side, that leans so
+;much out for each so far up, and its ends
+(defun round-edge :float (:vec3 q v :float big high lean)
+	(defq long (length (:xz v)))
+	(if (< long 0.001) (return (- big (length (:xz q)))))
+	(defq over (/ (:xz v) long) on (dot (:xz q) over) up (- (:y q) (* (:y v) (/ on long))) round (+ big (* lean (clamp up (- high) high)))
+		off (abs (- (* (:x q) (:y over)) (* (:z q) (:x over)))))
+	(if (>= off round) (return 0.0))
+	(defq half (vec2 (sqrt (- (* round round) (* off off))) high) at (vec2 on (if (< (:y v) 0.0) (- (:y q)) (:y q))))
+	(min (/ (- round off) (sqrt (+ 1.0 (* lean lean)))) (edge-pair (vec2 long (abs (:y v))) (+ half at) (- half at))))
+
+;the same of a part: of a box, a ball, a rod, a cone, or near enough of an ellipsoid. All in, of any other
+(defun part-edge :float (:vec3 p w :int at)
+	(defq kind (int (elem-get nest_shapes at)) size (:xyz (shape-four (+ at +nest_part_size_x))) turn (shape-four (+ at +nest_part_turn_w))
+		q (quatw-back turn (- p (:xyz (shape-four (+ at +nest_part_x))))) v (quatw-back turn w))
+	(cond
+		((= kind +nest_kind_box) (box-edge q v size))
+		((= kind +nest_kind_ball) (- (:x size) (length (- q (* v (dot q v))))))
+		((= kind +nest_kind_rod) (round-edge q v (:x size) (:y size) 0.0))
+		((= kind +nest_kind_cone) (round-edge q v (* 0.5 (+ (:x size) (:z size))) (:y size) (/ (- (:z size) (:x size)) (* 2.0 (:y size)))))
+		((= kind +nest_kind_ellipsoid)
+			(defq to (/ q size) by (normalize (/ v size)))
+			(* (- 1.0 (length (- to (* by (dot to by))))) (min (:x size) (min (:y size) (:z size)))))
+		(:t nest_deep)))
+
+;the furthest in of those parts of a shape that a ray goes through
+(defun parts-edge :float (:vec3 p w :int at)
+	(defq parts (int (elem-get nest_shapes (+ at +nest_shape_parts))) edge 0.0)
+	(for (n 0 +nest_parts_most)
+		(if (>= n parts) (break))
+		(defq part (+ at +nest_shape_size (* n +nest_part_size)) span (part-span p w part))
+		(if (and (<= (:x span) (:y span)) (> (:y span) 0.0)) (setq edge (max edge (part-edge p w part)))))
+	edge)
+
+;the same of a shape that is met by its spans, of one with some cut out of it by what that is cut
+;from: the edge of a hole is as sharp as can be
+(defun spans-edge :float (:vec3 p w :int at)
+	(if (> (elem-get nest_shapes (+ at +nest_shape_parts)) 0.5) (return (parts-edge p w at)))
+	(defq over (nest-over w) adds (int (elem-get nest_shapes (+ at +nest_shape_size +nest_solid_adds))) begin (+ at +nest_shape_size +nest_solid_size) row 0 edge 0.0)
+	(for (n 0 +nest_solid_looks)
+		(if (>= row adds) (break))
+		(defq from (+ begin (* row +nest_size)) lo (shape-four from) hi (shape-four (+ from +nest_hi_x)) span (nest-span p over (:xyz lo) (:xyz hi)))
+		(cond
+			((or (> (:x span) (:y span)) (< (:y span) 0.0)) (setq row (int (:w lo))))
+			(:t (setq row (+ row 1))
+				(if (> (:w hi) 0.5) (setq edge (max edge (parts-edge p w (+ at (int (:w hi)) -1))))))))
+	edge)
+
+;how much of a light that is wide, so much for each so far off, gone so far before, gets by a thing, 0 to 1, and how far on
+;that is, from in to out. By how far in from its edge the ray is, or how near it was to what it
+;is taken to by steps, over how wide the light is from there. A box is no softer than so much of how
+;thick it is, or light would come by where thin ones are against each other, if it comes along there
+(defun thing-lets :vec2 (:vec3 from way :int at :float in out wide gone softest)
+	(defq on (nest-four at) turn (nest-four (+ at +nest_thing_turn_w)) big (elem-get nest_rows (+ at +nest_thing_big)) shape (int (:w on))
+		p (/ (quatw-back turn (- from (:xyz on))) big) w (quatw-back turn way) mid (shape-four shape) half (shape-four (+ shape +nest_shape_half_x)) edge -1.0 soft nest_deep)
+	(when (< (:w half) 0.5)
+		;by steps
+		(defq span (nest-span p (nest-over w) (- (:xyz mid) (:xyz half)) (+ (:xyz mid) (:xyz half))) along (max (/ in big) (:x span)) end (min (/ out big) (:y span)) least 1.0)
+		(for (n 0 nest_steps)
+			(if (> along end) (break))
+			(defq off (:x (shape-at (+ p (* w along)) shape)))
+			(if (< off (+ nest_near (* along nest_wider))) (return (vec2 0.0 (* along big))))
+			(setq least (min least (/ (* off big) (max 0.0001 (* wide (+ gone (* along big)))))) along (+ along off)))
+		(return (vec2 least (* along big))))
+	(defq along (thing-met from way at in out))
+	(if (< along 0.0) (return (vec2 1.0 out)))
+	(cond
+		((< (:w half) (+ 0.5 (float +nest_by_whole)))
+			(if (= (int (elem-get nest_shapes (+ shape +nest_shape_size))) +nest_kind_ball)
+				(setq edge (- (:x half) (length (- (- p (:xyz mid)) (* w (dot (- p (:xyz mid)) w))))))
+				(setq edge (box-edge (- p (:xyz mid)) w (:xyz half)) soft (* softest (min (:x half) (min (:y half) (:z half)))))))
+		(:t (setq edge (spans-edge p w shape))))
+	(vec2 (- 1.0 (clamp (/ (* edge big) (max 0.0001 (min (* big soft) (* 2.0 wide (+ gone along))))) 0.0 1.0)) along))
+
 ;which of the eight ways of +nest_link a way is
 (defun nest-octant :int (:vec3 way)
 	(+ (if (> (:x way) 0.0) 1 0) (if (> (:y way) 0.0) 2 0) (if (> (:z way) 0.0) 4 0)))
