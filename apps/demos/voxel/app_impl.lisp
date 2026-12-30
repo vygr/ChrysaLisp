@@ -113,6 +113,8 @@
 	lens_step +lens_first lens (elem-get *lenses* +lens_first)
 	;the scene, the one wanted, what is loose in it, its set of that, and all that is of it
 	scene :nil scene_want +vox_scene_castle tumble (Tumble (cat *works_shapes* *castle_shapes* *clock_shapes*)) works :nil world_low :nil world_high :nil world_round :nil
+	;its recordings, and how long since any were last played
+	sounds :nil heard_for +double_0
 	look +vox_look_all smooth +smooth_edges colours :nil blanks (list) sheets :nil
 	;the pictures of space, the stars' and the planet's three, once they are
 	;wanted, and what the frame's shader is told of the planet's look
@@ -129,7 +131,9 @@
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Voxel" (+sym_close +sym_max +sym_min) +event_close)
 	(ui-flow _ (:flow_flags +flow_right_fill)
+		(ui-label _ (:text "Scene" :font :font_body))
 		(. (ui-spinner *scene* (:value 1 :minimum 1 :maximum +vox_scene_size)) :connect +event_scene)
+		(ui-label _ (:text "Mirrors" :font :font_body))
 		(. (ui-spinner *mirrors* (:value +mirrors_first :minimum 1 :maximum 3)) :connect +event_mirrors)
 		(ui-tool-bar *run* (:paper :paper_toolbar2)
 			(ui-buttons (+sym_run_hold) +event_run))
@@ -349,6 +353,13 @@
 	(if scene (. tumble :fire +works_steel (nums-add eye (nums-scale way +fire_ahead)) (nums-add (nums-scale way +fire_fast) (nums-scale up +fire_up))
 		(and world_round (not (in-space?)) (nums-scale up +double_-1)))))
 
+(defun knocks-heard (dt)
+	; (knocks-heard dt)
+	;what knocked, played every so often, from where it was
+	(when (>= (setq heard_for (+ heard_for dt)) +heard_every)
+		(setq heard_for +double_0)
+		(heard-play sounds (heard-knocks (. tumble :heard) eye (second (eye-ways))))))
+
 (defun draw-frame ()
 	; (draw-frame)
 	(bind '(dt seconds) (app-frame-clock running))
@@ -356,6 +367,7 @@
 	(fly-on dt)
 	(if works (. works :step dt))
 	(.-> tumble (:step dt) (:send eye))
+	(knocks-heard dt)
 	;held still there is no time for it to go by, so it is there at once
 	(setq lens (+ lens (* (- (elem-get *lenses* lens_step) lens) (if running (min +double_1 (* dt +lens_ease)) +double_1))))
 	(bind '(w h) size)
@@ -448,7 +460,7 @@
 	(scene-ask (. *config* :find :stage))
 	(view-back)
 	(day-on +double_0)
-	(setq music (Music select +select_music) music_on (. *config* :find :music))
+	(setq sounds (Sounds *heard_files*) music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
 	(app-music-show)
 	(app-run-show *run* running)
@@ -506,6 +518,7 @@
 	(config-save)
 	(. music :stop)
 	(. render :close)
+	(. sounds :close)
 	(setq service :nil)
 	(. *window* :close))
 

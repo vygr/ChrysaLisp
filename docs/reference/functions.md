@@ -20067,12 +20067,28 @@ to the axis or from it, a disc
 and a rect the same as one of the layer under it one with that
 ```
 
+### solids-cone
+
+```code
+(solids-cone foot top half mid turn) -> :nil | ((region mid turn) ...)
+
+a cone, so what is on it slides or rolls down its side: a blade leans on that all round
+it, its wide end is a disc, and its other, or a ball if that is as good as a point. :nil
+for one too flat for it
+```
+
 ### solids-cut
 
 ```code
 (solids-cut shape step) -> ((region mid turn) ...)
 
 one cut up, no cell bigger than step any way
+```
+
+### solids-disc
+
+```code
+(solids-disc radius half mid turn) -> ((region mid turn) ...)
 ```
 
 ### solids-kernel

@@ -190,7 +190,8 @@ of it is put by the other too.
 
 The last is each box and ball that a physics may meet of it. They are made of the
 shape by `(nest-solids shape step)`, `lib/nest/solids.inc`: a box and a ball are as
-they are, a rod is three boxes, and what is cut, sloped or melted is asked of the
+they are, a rod is three boxes, a cone is twelve that lean as its side does, with a disc for
+its foot and a ball for its point, so what is on it slides or rolls down, and what is cut, sloped or melted is asked of the
 same equation the shader has, run on the CPU, a cell so big at a time, and the
 cells that are in it are joined up to boxes. So what is met is what is seen, to
 within a cell.

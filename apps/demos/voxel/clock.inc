@@ -26,8 +26,9 @@
 	+great_teeth 48 +mid_teeth 28 +wheel_half 6 +wheel_open 0.78
 	*great_at* '(-72 106 -96) +mid_from (n2d 0.5) +escape_teeth 15 +escape_big 40 +escape_out 26
 	;the pendulum: how high over the middle wheel it hangs, how long it is, how big
-	;its bob, how far to a side it goes, and how long a tick takes
-	+swing_up 74 +swing_long 196 +bob_big 20 +swing_most (n2d 0.17) +tick_time (n2d 0.16) +swing_out 52 +anchor_lean (n2d 0.6)
+	;its bob, how far to a side it goes, how long a tick takes, how hard it is, and how
+	;big what ticks sounds, and tocks
+	+swing_up 74 +swing_long 196 +bob_big 20 +swing_most (n2d 0.17) +tick_time (n2d 0.16) +tick_hard (n2d 90) +tick_big (n2d 5) +tock_big (n2d 9) +swing_out 52 +anchor_lean (n2d 0.6)
 	;those that lie flat: teeth, half how thick, where the big one is, which way the other is
 	;from it, and how fast it goes round
 	+flat_teeth 52 +flat_small_teeth 30 +flat_half 6 *flat_at* '(50 8 46) +flat_from (n2d 3.4) +flat_speed (n2d 0.22)
@@ -225,6 +226,13 @@
 		(. this :turned (get :big this) flat :nil dt)
 		(. this :turned (get :small this) (clock-mesh flat +flat_teeth +flat_small_teeth +flat_from) :nil dt))
 
+	(defmethod :tick (dt)
+		; (. clock :tick dt)
+		;is it one more tick on in dt: heard at the wheel the pendulum lets go on
+		(defq was (get :gone this) ticks (floor (+ was dt +double_1/2)))
+		(if (> ticks (floor (+ was +double_1/2))) (. (get :tumble this) :sound +tick_hard (elem-get (get :escape this) +tumbled_at) :wood
+			(if (even? (n2i ticks)) +tick_big +tock_big))))
+
 	(defmethod :wake_on ()
 		; (. clock :wake_on)
 		;what sleeps by a wheel that moves is woken, as it would go through it. The box
@@ -268,6 +276,7 @@
 		;all that moves itself on by dt, a double, before the physics is
 		(when (> dt +double_0)
 			(def this :time (+ (get :time this) dt))
+			(. this :tick dt)
 			(if (get :now this) (. this :put_right (clock-now)))
 			(def this :gone (+ (get :gone this) dt) :flat (+ (get :flat this) (* dt +flat_speed)))
 			(. this :turn_all dt)

@@ -42,7 +42,7 @@ own, and the things that move.
 
 ## Using It
 
-* The toolbar: the scene, by its key; how many mirrors are seen each in the one before
+* The toolbar: the scene, by its key; the mirrors, how many are seen each in the one before
   it, 1 to 3; hold it still or go on; how it is drawn, all of it, no shadows, no
   occlusion or plain; what of it is smoothed, nothing, its edges or all; who flies it, itself or you; the
   craft's lamp; and the song before, play or pause and the song after, of the
@@ -184,6 +184,8 @@ The files are in `apps/demos/voxel`:
 
 * `stuff.inc` the table of materials, and `names.inc` their names.
 
+* `heard.inc` what is heard of them.
+
 * `lit.shader` the light, with `space.shader` for the sky of a scene in space
   and `given.shader`, what is laid on what.
 
@@ -262,6 +264,12 @@ balls from the moment a scene is entered. Those cost next to nothing, as nothing
 asks of them but what comes near. No more than 400 thrown are kept, the first the first to
 go, and one that is far out of the scene is gone.
 
+How one is met is said by the table of the shapes, `(Tumble ((shape kind) ...))`: a `:ball`
+rolls, a `:thing` is the box round it, a `:tile` is one that slides on its own kind, and a
+`:solid` is all the boxes and balls that `(nest-solids)` makes of its shape. The last is for
+what a box is wrong for: a ball rolls down the roof of the castle's tower, a cone, where it lay
+in the air on the box round that.
+
 What is at rest is asleep and costs next to nothing, and is woken by what comes
 at it quickly. What comes to rest sleeps as soon as all that it lies by is still too, or
 after a second and a half if they are not.
@@ -296,6 +304,19 @@ after a second and a half if they are not.
 
 * `works.inc`, `castle.inc` and `clock.inc` are what is loose in the first three scenes,
   each a class over `stander.inc`'s, with a table of the shapes it is made of.
+
+### What is heard
+
+A thing that goes another way than it did a frame ago, by more than falling would have it, met
+something, and how much is how hard. `(. tumble :heard)` is all that knocked since it was last
+asked, and `(. tumble :sound hard at kind big)` is anything else to be heard, a pane that breaks
+or a tick of the clock.
+
+`heard.inc` makes sounds of them. What a thing sounds as is by the material of the first part
+of its shape, `*heard_as*`: metal, wood, a tile or glass, and stone for all else. It is as loud
+as it was hard and near, lower the bigger it is, and from its side of the view. No more than
+three are played each 40 ms, the loudest, or a wall that comes down would be a buzz. The
+recordings are `*heard_files*`, of `media/sounds/`.
 
 ## What It Needs
 

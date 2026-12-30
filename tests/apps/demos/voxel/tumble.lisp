@@ -104,6 +104,28 @@
 (assert-true "held in the air, it is on its way still" (notany (# (. vt_things :resting? %0)) (get :things vt_things)))
 (assert-list-eq "and goes on when let" '(:t) (map (# (< (second (elem-get %0 +tumbled_at)) (const (n2d 200)))) (progn (times 10 (. vt_things :step +vt_dt)) (get :things vt_things))))
 
+;a ball let fall on a cone rolls off it, and does not lie on the box round that
+(defq vt_cones (Tumble (list (list (nest-shape (nest-part +nest_kind_ball +vox_mat_chrome '(8))) :ball)
+	(list (nest-shape (nest-part +nest_kind_cone +vox_mat_slate '(40 26 1))) :solid))))
+(vt-world vt_cones :t vt_floor)
+(defq vt_cone (. vt_cones :put 1 (vt-at 64 58 64)))
+(times 240 (. vt_cones :step +vt_dt))
+(assert-true "a cone stands where it is put" (< (vec-dist (elem-get vt_cone +tumbled_at) (vt-at 64 58 64)) +double_2))
+(defq vt_rolled (map (lambda ((x z)) (. vt_cones :put 0 (vt-at (+ 64 x) 104 (+ 64 z)))) '((14 0) (-10 9) (20 -20) (0 -30))))
+(times 600 (. vt_cones :step +vt_dt))
+(assert-list-eq "balls let fall on it are on the floor" '() (filter (# (> (second (elem-get %0 +tumbled_at)) (const (n2d 41)))) vt_rolled))
+(. vt_cones :hold vt_cone :t)
+(assert-eq "held, it is met by nothing" 0 (length (. (. (get :physics vt_cones) :collide) :bodies (first vt_cone))))
+(. vt_cones :hold vt_cone :nil)
+(assert-true "and let go of it is met by all it was" (> (length (. (. (get :physics vt_cones) :collide) :bodies (first vt_cone))) 12))
+
+;what is heard: a ball that falls on the floor, once it is there, and then no more once it rests
+(vt-world vt_things :t vt_floor)
+(. vt_things :fire 0 (vt-at 64 100 64) vt_down)
+(defq vt_loud (map (lambda (_) (length (progn (times 4 (. vt_things :step +vt_dt)) (. vt_things :heard)))) (str-alloc 200)))
+(assert-eq "one in the air is not heard" 0 (reduce (const +) (slice vt_loud 0 8)))
+(assert-true "it is as it lands, and is quiet once it lies still" (and (> (reduce (const +) vt_loud) 0) (= (reduce (const +) (slice vt_loud 150 -1)) 0)))
+
 ;two of the scene's own, asleep, one half in the other
 (defq vt_set (Tumble *vt_shapes*))
 (vt-world vt_set :t vt_floor)

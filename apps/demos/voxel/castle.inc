@@ -48,7 +48,7 @@
 		(map (lambda ((stuff half round)) (list (nest-shape (nest-block stuff half round)) :thing))
 			(list (list +vox_mat_loose_pale *stone_half* +stone_worn) (list +vox_mat_loose_pale (cat (list (/ (first *stone_half*) 2)) (rest *stone_half*)) +stone_worn)
 				(list +vox_mat_loose_dun *stone_half* +stone_worn) (list +vox_mat_loose_pale *wedge_half* +stone_worn) (list +vox_mat_loose_dun *wedge_half* +stone_worn)))
-		(list (list (nest-shape (nest-part +nest_kind_cone +vox_mat_slate (list +tower_roof_big +tower_roof_half 1))) :thing))
+		(list (list (nest-shape (nest-part +nest_kind_cone +vox_mat_slate (list +tower_roof_big +tower_roof_half 1))) :solid))
 		(map (lambda ((stuff half)) (list (nest-shape (nest-block stuff half +stone_worn)) :thing))
 			(list (list +vox_mat_loose_pale *tooth_half*) (list +vox_mat_loose_dun *tooth_half*) (list +vox_mat_loose_pale *tooth_small*) (list +vox_mat_loose_dun *tooth_small*)))
 		(map (# (list %0 :thing)) (apply (const cat) (map (const second) *castle_kits*))))
