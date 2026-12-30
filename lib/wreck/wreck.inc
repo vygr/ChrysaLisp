@@ -2452,9 +2452,8 @@
 (defun wreck-nest (lohi ids)
 	; (wreck-nest lohi ids) -> (ids rows)
 	;boxes ids of a run of them, lo then hi, six numbers each, as a nest for
-	;a line to be tried on, (wreck-nest-ray): in the order they are, as a
-	;building's own has near ones together
-	(list ids (nest-of (apply (const cat) (push (map (# (slice lohi (* %0 +lohi_size) (* (inc %0) +lohi_size))) ids) (doubles))) (map (lambda (_) (!)) ids))))
+	;a line to be tried on, (wreck-nest-ray)
+	(list ids (nest-of (apply (const cat) (push (map (# (slice lohi (* %0 +lohi_size) (* (inc %0) +lohi_size))) ids) (doubles))))))
 
 (defun wreck-nest-ray (from way (ids rows) most)
 	; (wreck-nest-ray from way (ids rows) most) -> ((along id) ...)

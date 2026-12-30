@@ -19,6 +19,8 @@
 	nest_rounds 8 nest_over_side 0.001
 	;how many times over a ray may come out of what is cut from a solid and still be in it
 	nest_cuts 32
+	;how many steps a ray takes at the most through what is glass and hollow
+	nest_through 32
 	;how little of a part a ray goes through that is none of it, as where a cut ends with it
 	nest_sliver 0.01)
 
@@ -312,11 +314,19 @@
 (defun nest-in :vec3 (:vec3 p :int at)
 	(/ (quatw-back (nest-four (+ at +nest_thing_turn_w)) (nest-home (- p (:xyz (nest-four at))) (nest-around))) (elem-get nest_rows (+ at +nest_thing_big))))
 
-;how far on a ray that is at a thing is out of the box round it, that is turned as it is
+;how far on a ray that is at a thing is out of it, for one to be seen through: of the box round
+;it, that is turned as it is, or if it is met by steps, as what is hollow is, out of what is there
 (defun nest-past :float (:vec3 p way :int at)
-	(defq shape (int (elem-get nest_rows (+ at +nest_thing_shape))) mid (:xyz (shape-four shape)) half (:xyz (shape-four (+ shape +nest_shape_half_x))))
-	(max 0.0 (* (:y (nest-span (nest-in p at) (nest-over (quatw-back (nest-four (+ at +nest_thing_turn_w)) way)) (- mid half) (+ mid half)))
-		(elem-get nest_rows (+ at +nest_thing_big)))))
+	(defq shape (int (elem-get nest_rows (+ at +nest_thing_shape))) mid (:xyz (shape-four shape)) sizes (shape-four (+ shape +nest_shape_half_x)) half (:xyz sizes)
+		q (nest-in p at) w (quatw-back (nest-four (+ at +nest_thing_turn_w)) way) past (max 0.0 (:y (nest-span q (nest-over w) (- mid half) (+ mid half)))) along nest_spent)
+	(when (< (:w sizes) 0.5)
+		(for (n 0 nest_through)
+			(if (>= along past) (break))
+			(defq off (:x (shape-at (+ q (* w along)) shape)))
+			(if (> off nest_near) (break))
+			(setq along (+ along (max (- off) nest_spent))))
+		(setq past (min past along)))
+	(* past (elem-get nest_rows (+ at +nest_thing_big))))
 
 ;how far off a place is a thing is, and what it is of there
 (defun nest-thing-off :vec2 (:vec3 p :int at)

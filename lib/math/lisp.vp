@@ -2266,6 +2266,14 @@
 ; it, and a place that is not a number in no view
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(defun nil-answer (this label)
+	;a binding's end that gives back :nil, after this, its lisp
+	(vp-label label)
+	(assign `((,this +lisp_sym_nil)) '(:r1))
+	(class/obj/ref :r1 :r2)
+	(exit `(,this :r1))
+	(vp-ret))
+
 (defun box-answer (this)
 	;the two ends of a box's test, seen and not, after this, its lisp
 	(vp-label 'seen)
@@ -2273,11 +2281,7 @@
 	(class/obj/ref :r1 :r2)
 	(exit `(,this :r1))
 	(vp-ret)
-	(vp-label 'unseen)
-	(assign `((,this +lisp_sym_nil)) '(:r1))
-	(class/obj/ref :r1 :r2)
-	(exit `(,this :r1))
-	(vp-ret))
+	(nil-answer this 'unseen))
 
 (def-func (path-to-absolute "./view_box"))
 	;inputs
@@ -2410,6 +2414,182 @@
 (vp-label 'error)
 	(vp-cpy-rr this :r0)
 	(jump :lisp :repl_error `(,args "(sun-box? lens lo hi)" +error_msg_wrong_types))
+	(signature '(:doubles :doubles :doubles))
+
+(def-func-end)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; a line against a box and against a ball, and a ball against a box, of
+; lib/math/vector.inc, asked of each thing a shot or a step may meet. Each
+; sum in the order the Lisp they took over made it, that
+; tests/lib/math/vector_edges.lisp keeps
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defun length-answer (this d)
+	;a binding's end that gives back a double, after this, its lisp, that is
+	;over the make in a register it leaves, as curve_mix keeps it
+	(vp-cpy-rr this :r10)
+	(call :double :create `(,d) '(:r1))
+	(exit '(:r10 :r1))
+	(vp-ret))
+
+(def-func (path-to-absolute "./ray_box"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r10, :r13-:r14, :d0-:d15
+	;info
+	;(ray-box from way lo hi most) -> :nil | along
+	;how far along a way a line from a place meets the box lo to hi, 0 if it
+	;starts in it, if it does by most: of each axis where it goes in and
+	;comes out, the last it goes in and the first it comes out. An axis it
+	;hardly goes along at all it is between the sides of or is not
+
+	(vp-rdef (this args from way lo hi most sloped) '(:r13 :r10 :r4 :r5 :r6 :r7 :r8 :r9))
+	(vp-ddef (in out far least zero o d l h t))
+
+	(entry `(,this ,args))
+	(gotoif-lisp-args-sig 'error args 5)
+	(assign `((,args +array_begin)) '(:r1))
+	(vp-simd vp-load-rcr '(:r1) (map (# (* %0 +ptr_size)) '(0 1 2 3 4)) `(,from ,way ,lo ,hi ,most))
+	(each (# (doubles-vec %0 3 'error :r1)) (list from way lo hi))
+	(assign `((,most +num_value)) `(,far))
+	(vp-xor-rr sloped sloped)
+	(vp-cvt-rd sloped zero)
+	(vp-cpy-dd zero in)
+	;a millionth
+	(vp-cpy-cr 1 :r1)
+	(vp-cvt-rd :r1 least)
+	(vp-cpy-cr 1000000 :r1)
+	(vp-cvt-rd :r1 t)
+	(vp-div-dd t least)
+	(each (lambda (axis)
+			(defq flat (gensym) next (gensym) first_out (gensym))
+			(vp-simd vp-load-rcd `(,from ,way ,lo ,hi) (list axis) `(,o ,d ,l ,h))
+			(vp-abs-dd d t)
+			(gotoif `(,t < ,least) flat)
+			(vp-simd vp-sub-dd `(,o) `(,l ,h))
+			(vp-simd vp-div-dd `(,d) `(,l ,h))
+			(vp-cpy-dd l t)
+			(vp-min-dd h t)
+			(vp-max-dd h l)
+			(vp-max-dd t in)
+			(gotoif `(,sloped = 0) first_out)
+			(vp-min-dd out l)
+			(vp-label first_out)
+			(vp-cpy-dd l out)
+			(vp-cpy-cr 1 sloped)
+			(goto next)
+			(vp-label flat)
+			(gotoif `(,o < ,l) 'none)
+			(gotoif `(,o > ,h) 'none)
+			(vp-label next))
+		'(0 8 16))
+	(gotoif `(,sloped = 0) 'none)
+	(gotoif `(,in > ,out) 'none)
+	(gotoif `(,in > ,far) 'none)
+
+	(length-answer this in)
+	(nil-answer this 'none)
+
+(vp-label 'error)
+	(vp-cpy-rr this :r0)
+	(jump :lisp :repl_error `(,args "(ray-box from way lo hi most)" +error_msg_wrong_types))
+	(signature '(:doubles :doubles :doubles :doubles :double))
+
+(def-func-end)
+
+(def-func (path-to-absolute "./ray_ball"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r8, :r10, :r13-:r14, :d0-:d15
+	;info
+	;(ray-ball from way mid r most) -> :nil | along
+	;how far along a way, of length 1, a line from a place first meets a
+	;ball, if it does by most: as far as it is nearest the middle, less
+	;half of what of it is in the ball. None from in the ball
+
+	(vp-rdef (this args from way mid r most) '(:r13 :r10 :r4 :r5 :r6 :r7 :r8))
+	(vp-ddef (px py pz wx wy wz near off in t far zero))
+
+	(entry `(,this ,args))
+	(gotoif-lisp-args-sig 'error args 5)
+	(assign `((,args +array_begin)) '(:r1))
+	(vp-simd vp-load-rcr '(:r1) (map (# (* %0 +ptr_size)) '(0 1 2 3 4)) `(,from ,way ,mid ,r ,most))
+	(each (# (doubles-vec %0 3 'error :r1)) (list from way mid))
+	(vp-xor-rr :r1 :r1)
+	(vp-cvt-rd :r1 zero)
+	(vp-simd vp-load-rcd `(,from) '(0 8 16) `(,wx ,wy ,wz))
+	(vp-simd vp-load-rcd `(,mid) '(0 8 16) `(,px ,py ,pz))
+	(vp-simd vp-sub-dd `(,wx ,wy ,wz) `(,px ,py ,pz))
+	(vp-simd vp-load-rcd `(,way) '(0 8 16) `(,wx ,wy ,wz))
+	(pts-dot near px py pz wx wy wz t)
+	(pts-dot off px py pz px py pz t)
+	(vp-cpy-dd near t)
+	(vp-mul-dd near t)
+	(vp-sub-dd t off)
+	(assign `((,r +num_value) (,most +num_value)) `(,in ,far))
+	(vp-mul-dd in in)
+	(vp-sub-dd off in)
+	(gotoif `(,in < ,zero) 'none)
+	(vp-sqrt-dd in in)
+	(vp-sub-dd in near)
+	(gotoif `(,near < ,zero) 'none)
+	(gotoif `(,near > ,far) 'none)
+
+	(length-answer this near)
+	(nil-answer this 'none)
+
+(vp-label 'error)
+	(vp-cpy-rr this :r0)
+	(jump :lisp :repl_error `(,args "(ray-ball from way mid r most)" +error_msg_wrong_types))
+	(signature '(:doubles :doubles :doubles :double :double))
+
+(def-func-end)
+
+(def-func (path-to-absolute "./vec_box"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r6, :r10, :r13-:r14, :d0-:d15
+	;info
+	;(vec-dist-to-box p lo hi) -> length
+	;how far a place is from what of a box is nearest it, 0 in the box
+
+	(vp-rdef (this args p lo hi) '(:r13 :r10 :r4 :r5 :r6))
+	(vp-ddef (px py pz qx qy qz ex ey ez d t))
+
+	(entry `(,this ,args))
+	(gotoif-lisp-args-sig 'error args 3)
+	(assign `((,args +array_begin)) '(:r1))
+	(vp-simd vp-load-rcr '(:r1) `(0 ,+ptr_size ,(* 2 +ptr_size)) `(,p ,lo ,hi))
+	(each (# (doubles-vec %0 3 'error :r1)) (list p lo hi))
+	(vp-simd vp-load-rcd `(,p) '(0 8 16) `(,px ,py ,pz))
+	(vp-simd vp-load-rcd `(,lo) '(0 8 16) `(,qx ,qy ,qz))
+	(vp-simd vp-load-rcd `(,hi) '(0 8 16) `(,ex ,ey ,ez))
+	(vp-simd vp-max-dd `(,px ,py ,pz) `(,qx ,qy ,qz))
+	(vp-simd vp-min-dd `(,ex ,ey ,ez) `(,qx ,qy ,qz))
+	(vp-simd vp-sub-dd `(,px ,py ,pz) `(,qx ,qy ,qz))
+	(pts-dot d qx qy qz qx qy qz t)
+	(vp-sqrt-dd d d)
+	(length-answer this d)
+
+(vp-label 'error)
+	(vp-cpy-rr this :r0)
+	(jump :lisp :repl_error `(,args "(vec-dist-to-box p lo hi)" +error_msg_wrong_types))
 	(signature '(:doubles :doubles :doubles))
 
 (def-func-end)

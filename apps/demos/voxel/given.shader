@@ -1,10 +1,12 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Voxel, what a place gives back of a light, a lamp's or the craft's own,
 ; and how much of its own a thing has that is on only by night,
-; and how big a sheet laid by the world is, ./lit.shader
+; how big a sheet laid by the world is, and the ripples of water,
+; ./lit.shader
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/noise.shader")
+(import "./names.inc")
 
 ;what a place gives back of a light that comes to it from a way: its colour,
 ;the more it faces it, and a glint, the sharper the glossier it is
@@ -22,3 +24,15 @@
 ;way, 0 if it does not: so many whole ones go round, and there is no jump in it at the side
 (defun sheet-by :float (:float big round)
 	(if (> round 0.0) (/ round (max 1.0 (floor (+ 0.5 (/ round big))))) big))
+
+;the ripples of water, three ways they go, each by how many there are of it in a sheet's width
+;along x and z, so that there are whole ones round a world, and how much they bend the way out;
+;and how many of each go by in a turn of the clock, whole ones, the shorter they are the sooner
+(defconst ripple_turn "6.28318531" ripple_big (float +vox_walls_big) ripple_one (vec2 5.0 2.0) ripple_two (vec2 -3.0 6.0) ripple_three (vec2 7.0 -6.0)
+	ripple_go (vec3 5.0 6.0 7.0) ripple_deep 0.004)
+
+(defun rippled :vec3 (:vec3 p :float clock)
+	(defq at (* (:xz p) (/ ripple_turn ripple_big)) gone (* ripple_go (* ripple_turn clock))
+		bend (+ (* ripple_one (cos (- (dot at ripple_one) (:x gone)))) (* ripple_two (cos (- (+ 1.0 (dot at ripple_two)) (:y gone))))
+			(* 0.6 ripple_three (cos (- (+ 2.0 (dot at ripple_three)) (:z gone))))))
+	(* ripple_deep (vec3 (:x bend) 0.0 (:y bend))))

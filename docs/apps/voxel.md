@@ -52,6 +52,15 @@ own, and the things that move.
    flakes of metal in it, and street lamps. By night each window comes
    on by itself.
 
+7. **Garden**: what a leaf can be, on plinths, and no end to it along the ground. A gold
+   knot hangs over a pool with ripples on it, and round that are a ball made four ways,
+   smooth, in cut faces, in small cells and in big ones; a ball of the one sheet, copper on
+   the one side and jade on the other, that never meets itself; drops of chrome run
+   together; a twisted post; balls in balls with a light in the middle; a band with only
+   the one side, and one edge; a sponge, holes in holes, with a bite out of it; and a knot in
+   a bubble. Ropes of stone go over the ways to the next garden, with a hill and a tree in
+   blossom where four of them meet.
+
 ## Using It
 
 * The toolbar: the scene, by its key; the mirrors, how many are seen each in the one before
@@ -62,12 +71,13 @@ own, and the things that move.
 
 * The slider under it: the time of day.
 
-* `1` to `6` are the scenes, `L` is the lamp, `Esc` holds it still, `-` and `=`
+* `1` to `7` are the scenes, `L` is the lamp, `Esc` holds it still, `-` and `=`
   are slower and faster, and the wheel is the lens, nearer or further.
 
 * The pointer turns it, the more the further from the middle, W and S thrust
   it on and back, A and D to the sides, E and Q up and down, and the left and
-  right arrows roll it. Any of the keys that fly it takes it over from
+  right arrows roll it. A turn does not lean it over, and let go of a roll it comes
+  slowly level again. Any of the keys that fly it takes it over from
   itself. It slides along what it meets.
 
 * The left button throws a steel ball to where the pointer is, a press a ball.
@@ -134,7 +144,7 @@ what is square.
   for each part, and the way it faces is exact too. Walls with arches, vaults,
   towers and pillars are all so.
 
-* Any other, a ring, a gear, or what is rounded or melted, is gone through by steps,
+* Any other, a ring, a gear, a knot, a sponge, or what is rounded or melted, is gone through by steps,
   each as far as the equation says there is nothing nearer, till it is at the surface.
   The way it faces is by how that changes about the place.
 
@@ -189,7 +199,8 @@ and the toolbar has both:
   thinner than a pixel, and was met by no ray, is not found.
 
 Which of one to four it is goes by the time the GPU has, in either way, and is the "AA" of the
-toolbar. The edges cost less for the same picture: on an M4 at 1280 by 960 the sea of shapes is
+toolbar. It is to keep up with the display: less under 50 frames a second, and more only where
+the GPU has time in hand. The edges cost less for the same picture: on an M4 at 1280 by 960 the sea of shapes is
 3.7 ms with none of it smoothed, 6.2 with its edges at two and 10.7 at four, where all of it is
 drawn two and four times. It is not a tenth of the cost, though a tenth of the pixels are edges,
 as a GPU has pixels in hand by the block, and all of a block waits for the one that has more to
@@ -272,7 +283,7 @@ night alone. The last goes with any other. The grain of wood is the bits of vein
 and bricks, for what lies, and of veins and slabs, for what stands. A car's paint, flakes of
 metal under a clear coat, is Drive's, `lib/gpu/shaders/paint.shader`: name one in the group
 `coat` of `+vox_mat`. Leaves, rough and mottled, are those of the group `leafy`: the sheet of a
-road's grain, laid on from three sides and a patch of its own to each tree.
+road's grain, laid on from three sides and a patch of its own to each tree. `water` has ripples, that go on as time does.
 
 The sheets those are read from are in `data/`: `marble.cpm` the veins,
 `walls.cpm` the bricks and the slabs, `road.cpm` the tarmac and `wood.cpm` the grain of wood, each by a

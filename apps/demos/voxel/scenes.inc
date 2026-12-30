@@ -426,13 +426,96 @@
 							(/ (+ one two) 2) (city-level floor) mz)))))
 		across)) towers))
 
+;a garden: how far it is to the next, how far out its sculptures are and how high their middles,
+;how big round one is and how high the plinth under it; how big round its pool is and how far
+;down the water; the knot over that, how high, how far round, how far out its strands are and
+;how thick; the ropes over the ways to the next, and the hill at each corner, how big round,
+;how high and how far down its middle is
+(defq +garden_round 512 +garden_out 172 +garden_up 60 +garden_big 28 +garden_plinth 24 +pond_big 95 +pond_down 8
+	+knot_up 116 +knot_out 62 +knot_wide 22 +knot_thick 10 +rope_out 66 +rope_wide 6.5 +rope_thick 6 +rope_turns 7 +hill_big 124 +hill_high 44 +hill_down 12
+	;how high a lantern by the pool is, and how far under the top of a rope one hangs
+	+garden_lamp_up 30 +garden_hang 20)
+
+(defun scene-celled (stuff cells size)
+	; (scene-celled stuff num num) -> (shape ...)
+	;a quarter of a ball, x and z up from 0, in so many cells of a size out from its middle:
+	;as many boxes as there are steps in it, a shape to as many as one may have
+	(defq most (* 4 cells cells) deep (lambda (x y)
+			;how many cells are in it along z there
+			(defq n 0 over (lambda (i) (* (inc (* 2 i)) (inc (* 2 i)))))
+			(while (<= (+ (over x) (over y) (over n)) most) (++ n)) n) boxes (list) half (/ (n2d size) +double_2))
+	(times cells (defq x (!))
+		(times cells (defq y (!) z (deep x y))
+			;the highest of each depth stands for all those under it
+			(and (> z 0) (/= z (deep x (inc y)))
+				(push boxes (nest-part +nest_kind_box stuff (list half (* size (inc y)) (* half (n2d z)))
+					(list (* half (n2d (inc (* 2 x)))) 0 (* half (n2d z))))))))
+	(map (# (apply (const nest-shape) %0)) (partition boxes +nest_parts_most)))
+
+(defun scene-garden (scenery)
+	; (scene-garden scenery)
+	;a garden of what a leaf can be, and no end to it: a pool with a knot over it, eight sculptures
+	;on plinths round that, a rope over each way to the next, and a hill where four of them meet
+	(defq shape (lambda (&rest parts) (. scenery :shape (apply (const nest-shape) parts))) solid (# (. scenery :shape %0)) part (const nest-part)
+		aside (scene-turn :x 90) along (scene-turn :z 90) half (/ +garden_round 2) big +garden_big join_both +nest_join_both cut +nest_join_cut
+		put (lambda (id x y z &rest props) (apply (const .) (cat (list scenery :put id (scene-at x y z)) props)))
+		floor_pool (solid (nest-solid (list (nest-shape (part +nest_kind_box +vox_mat_tiled (list half 12 half) '(0 -12 0))))
+			(list (nest-shape (part +nest_kind_rod +vox_mat_stone_blue (list +pond_big 30))))))
+		;each by formula, as a ray that goes by eight of them, and in the floor, is a good deal quicker so
+		cone (lambda (stuff foot half top y) (part +nest_kind_cone stuff (list foot half top) (list 0 y 0))) stone +vox_mat_stone_white
+		plinth (shape (cone stone 28 1 27 1) (cone stone 25 1.5 21 3.5) (cone stone 21 2.5 18 7.5) (cone stone 18 5 16 15) (cone stone 16 1 18 21) (cone stone 19 1 19 23))
+		;a quarter of a ball four ways, each in a corner of its own: smooth, cut, in cells and in big ones
+		faces (map (# (part +nest_kind_box +vox_mat_blue (list (- big 2) (- big 2) (- big 2)) '(0 0 0) join_both 0 %0)) (list (scene-turn :x 45) (scene-turn :y 45) (scene-turn :z 45)))
+		smooth (list (shape (part +nest_kind_ball +vox_mat_gold (list big)) (part +nest_kind_box +vox_mat_gold (list big big big) (list big 0 big) join_both)))
+		gem (list (shape (part +nest_kind_box +vox_mat_blue (list (- big 2) (- big 2) (- big 2))) (first faces) (second faces) (third faces)
+			(part +nest_kind_box +vox_mat_blue (list big big big) (list big 0 big) join_both)))
+		fine (list (solid (nest-solid (scene-celled +vox_mat_red 7 4)))) coarse (list (solid (nest-solid (scene-celled +vox_mat_white 2 14))))
+		sheet (shape (part +nest_kind_ball +vox_mat_copper (list big)) (part +nest_kind_sheet +vox_mat_copper '(21 1.06) '(0 0 0) join_both) (part +nest_kind_sheet +vox_mat_jade '(21 -1.06) '(0 0 0) cut))
+		drops (apply shape (map (lambda ((size at)) (part +nest_kind_ball +vox_mat_chrome (list size) at (if (= size 13) +nest_join_add +nest_join_melt) 9))
+			'((13 (0 0 0)) (9 (14 9 4)) (8 (-12 12 -6)) (8 (3 -17 8)) (7 (-10 -8 13)) (8 (10 -4 -15)))))
+		post (shape (part +nest_kind_twist +vox_mat_stone_blue '(9 30 0.65) '(0 0 0) +nest_join_add 0 :nil 4))
+		shell (lambda (stuff size thick way) (shape (part +nest_kind_ball stuff (list size)) (part +nest_kind_ball 0 '(0) '(0 0 0) +nest_join_shell thick)
+			(part +nest_kind_rod 0 (list way (* 2 size)) '(0 0 0) cut) (part +nest_kind_rod 0 (list way (* 2 size)) '(0 0 0) cut 0 aside) (part +nest_kind_rod 0 (list way (* 2 size)) '(0 0 0) cut 0 along)))
+		outer (shell +vox_mat_stone_white big 5 14) inner (shell +vox_mat_gold 19 4 9)
+		band (shape (part +nest_kind_band +vox_mat_lacquer '(20 8 1.6 0.5)) (part +nest_kind_strands +vox_mat_gold '(20 8 1.6 0.5)))
+		sponge (shape (part +nest_kind_sponge +vox_mat_brass '(27 3)) (part +nest_kind_ball 0 '(22) '(14 16 27) cut) (part +nest_kind_ball +vox_mat_red '(13) '(14 16 27)))
+		bubble (shape (part +nest_kind_ball +vox_mat_pane (list big)) (part +nest_kind_ball 0 '(0) '(0 0 0) +nest_join_shell 1.5)) kept (shape (part +nest_kind_strands +vox_mat_gold '(12 5 3 1.5)))
+		;a rope stands as a ring half in the ground, with a mound at each foot of it
+		rope (shape (part +nest_kind_strands +vox_mat_stone_cream (list +rope_out +rope_wide +rope_thick +rope_turns) '(0 0 0) +nest_join_add 0 aside))
+		mound (shape (part +nest_kind_ellipsoid +vox_mat_stone_cream '(24 12 20)))
+		lantern (shape (part +nest_kind_cone +vox_mat_gold '(4 2 1.5) '(0 2 0)) (part +nest_kind_rod +vox_mat_gold (list 1 (/ +garden_lamp_up 2)) (list 0 (/ +garden_lamp_up 2) 0)))
+		chain (shape (part +nest_kind_rod +vox_mat_gold (list 0.4 (/ +garden_hang 2)) (list 0 (/ +garden_hang -2) 0)))
+		hill (shape (part +nest_kind_ellipsoid +vox_mat_leaf (list +hill_big (+ +hill_high +hill_down) +hill_big) (list 0 (neg +hill_down) 0)))
+		tree (shape (part +nest_kind_cone +vox_mat_bark '(5 24 2.5) '(0 20 0)) (part +nest_kind_ball +vox_mat_blossom '(20) '(0 54 0)) (part +nest_kind_ball +vox_mat_blossom_pale '(15) '(15 46 6) +nest_join_melt 8)
+			(part +nest_kind_ball +vox_mat_blossom '(14) '(-13 47 9) +nest_join_melt 8) (part +nest_kind_ball +vox_mat_blossom_pale '(14) '(-3 48 -15) +nest_join_melt 8)))
+	(put floor_pool 0 0 0 :also 1)
+	(put (shape (part +nest_kind_rod +vox_mat_water (list (inc +pond_big) 2))) 0 (- -2 +pond_down) 0 :also 1)
+	(put (shape (part +nest_kind_ring +vox_mat_gold (list +pond_big 4.5))) 0 0 0)
+	(put (shape (part +nest_kind_strands +vox_mat_gold (list +knot_out +knot_wide +knot_thick 1.5))) 0 +knot_up 0)
+	(each (lambda (pieces)
+			(defq a (* (n2d (!)) (const (/ +double_pi +double_4))) x (* (cos a) (const (n2d +garden_out))) z (* (sin a) (const (n2d +garden_out))))
+			(put plinth x 0 z :also 1)
+			(each (lambda ((id &optional turn dx dz)) (put id (+ x (n2d (ifn dx 0))) +garden_up (+ z (n2d (ifn dz 0))) :turn (ifn turn (quat-unity)))) pieces))
+		(list (cat (map (# (list %0 (scene-turn :y 0) 2 2)) smooth) (map (# (list %0 (scene-turn :y 90) 2 -2)) gem) (map (# (list %0 (scene-turn :y 180) -2 -2)) fine) (map (# (list %0 (scene-turn :y 270) -2 2)) coarse))
+			(list (list sheet)) (list (list drops)) (list (list post)) (list (list outer) (list inner (scene-turn :y 45)))
+			(list (list band (scene-turn :x 70))) (list (list sponge)) (list (list bubble) (list kept (scene-turn :x 60)))))
+	(scene-lamp scenery +vox_mat_lamp_warm 6 (list (neg +garden_out) +garden_up 0))
+	(put rope 0 0 half) (put rope half 0 0 :turn (scene-turn :y 90))
+	(each (lambda (x) (put mound x 0 half) (put mound half 0 x :turn (scene-turn :y 90))) (list +rope_out (neg +rope_out)))
+	;a lantern on a post at each corner of the pool, and one hung from the top of each rope
+	(each (lambda ((x z stuff)) (put lantern x 0 z) (scene-lamp scenery stuff 5 (list x +garden_lamp_up z)))
+		(list (list 112 46 +vox_mat_lamp_warm) (list -46 112 +vox_mat_lamp_rose) (list -112 -46 +vox_mat_lamp_warm) (list 46 -112 +vox_mat_lamp_lime)))
+	(each (lambda ((x z)) (put chain x +rope_out z) (scene-lamp scenery +vox_mat_lamp_cool 5 (list x (- +rope_out +garden_hang) z))) (list (list 0 half) (list half 0)))
+	(put hill half 0 half) (put tree half (- +hill_high 2) half))
+
 ;all there are, by the keys they are on, 1 the first
 (enums +vox_scene 0
-	(enum castle marbles clock shapes pillars city))
+	(enum castle marbles clock shapes pillars city garden))
 (defq *scenes* (list
 	(list scene-castle Castle +vox_sky_air :nil '(250 90 330) '(-0.62 -0.1 -0.78))
 	(list scene-marbles Works +vox_sky_air :nil '(150 130 330) '(-0.45 -0.12 -0.9))
 	(list scene-clock Clock +vox_sky_air :nil '(-330 190 -400) '(0.62 -0.06 0.78))
 	(list scene-shapes :nil +vox_sky_air (list +shapes_round +shapes_round +shapes_round) '(-256 -256 -256) '(0.6 -0.1 0.8))
 	(list scene-pillars :nil +vox_sky_air (list +pillars_round 0 +pillars_round) '(30 60 60) '(0.72 -0.1 0.69))
-	(list scene-city :nil +vox_sky_air (list +city_round 0 +city_round) '(0 150 -420) '(0.12 0.02 0.99))))
+	(list scene-city :nil +vox_sky_air (list +city_round 0 +city_round) '(0 150 -420) '(0.12 0.02 0.99))
+	(list scene-garden :nil +vox_sky_air (list +garden_round 0 +garden_round) '(70 105 -290) '(-0.24 -0.16 0.96))))

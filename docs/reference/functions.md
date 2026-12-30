@@ -13240,22 +13240,12 @@ is stacked is not in what it is stacked on
 ### nest-cut
 
 ```code
-(nest-cut boxes) -> ((num ...) (num ...))
+(nest-cut boxes) -> (ids firsts)
 
-the things of so many boxes as (nest-order) has them, and how many of each box of
-others are in the first of its two, for (nest-rows): cut where the two have the least
-side, each by how many are in it, so that a ray looks in the fewest. For what is kept
-a while: a big thing is by itself and not in with small ones, and it takes a good
-deal longer to work out
-```
-
-### nest-first
-
-```code
-(nest-first num) -> num
-
-of so many things in a box, 2 or more, how many are in the first of
-the two in it: the most that is a power of two and leaves some
+the things of so many boxes, +nest_box numbers each, in an order that has near ones next
+to each other, and how many of each box of others are in the first of its two, both a
+nums, for (nest-rows): cut where the two have the least side, each by how many are in
+it, so that a ray looks in the fewest: a big thing is by itself and not in with small ones
 ```
 
 ### nest-gear-boxes
@@ -13293,32 +13283,12 @@ the links of each row, +nest_link_size of them, by where the boxes are now, and 
 rows of others told which way their two are. As they move it is as right, and may be slower
 ```
 
-### nest-mids
-
-```code
-(nest-mids boxes) -> (doubles doubles doubles)
-
-twice the middles of all of them, each way
-as doubles, a single pushed to them would be its bits and not its worth
-```
-
 ### nest-of
 
 ```code
-(nest-of doubles [(num ...)]) -> rows
+(nest-of doubles) -> rows
 
-a nest of boxes, +nest_box of each, in the order of ids, those near
-each other together, or cut as a ray would have it if not said, (nest-cut)
-```
-
-### nest-order
-
-```code
-(nest-order boxes) -> (num ...)
-
-the things of so many boxes, +nest_box numbers each, in an order that
-has near ones next to each other: cut in two the way they are spread
-the most, as (nest-rows) will have them, and each half so again
+a nest of boxes, +nest_box of each, (nest-cut)
 ```
 
 ### nest-part
@@ -13360,11 +13330,11 @@ the box of a row, and the thing it is of, -1 for a box of others
 ### nest-rows
 
 ```code
-(nest-rows (num ...) [(num ...)]) -> floats
+(nest-rows ids firsts) -> floats
 
-the rows of a nest of those things, in that order, their boxes yet to
-be fitted, cut as (nest-order) has it, or as (nest-cut) does with its other list. Of
-none it is one row that is never met
+the rows of a nest of those things, in that order, and with so many of each box of others
+in the first of its two, (nest-cut), their boxes yet to be fitted. Of none it is one row
+that is never met
 ```
 
 ### nest-run
@@ -13403,14 +13373,6 @@ cut leaves that as it was
 (nest-shape-box shape) -> (mid half)
 
 the box round a shape, doubles
-```
-
-### nest-side-of
-
-```code
-(nest-side-of (x y z)) -> double
-
-half how much side a box has, how likely a ray is to meet it
 ```
 
 ### nest-singles
@@ -16671,15 +16633,6 @@ that started nodes of its own left one, a test that starts a node which
 starts six more, and nothing else clears it away. The files of the
 links they name go with them. A list of those still to look at, this
 does not call itself
-```
-
-### ray-box
-
-```code
-(ray-box from way lo hi most) -> :nil | along
-
-how far along a way a line from a place meets the box lo to hi, 0 if it
-starts in it, if it does before most
 ```
 
 ### ray-span
@@ -27738,14 +27691,6 @@ it or end in it. The line is cut to each side of the box in turn, and
 touches if anything of it is left
 ```
 
-### vec-dist-to-box
-
-```code
-(vec-dist-to-box p lo hi) -> length
-
-how far a place is from a box, 0 in it
-```
-
 ### vec-face-normal
 
 ```code
@@ -29186,8 +29131,7 @@ own to open, (wreck-section-open)
 (wreck-nest lohi ids) -> (ids rows)
 
 boxes ids of a run of them, lo then hi, six numbers each, as a nest for
-a line to be tried on, (wreck-nest-ray): in the order they are, as a
-building's own has near ones together
+a line to be tried on, (wreck-nest-ray)
 ```
 
 ### wreck-nest-ray

@@ -89,12 +89,6 @@
 	(defq in (nums-dot vel out))
 	(if (< in +double_0) (nums-sub vel (nums-scale out (* in +double_2))) vel))
 
-(defun ball-along (from way mid r far)
-	; (ball-along from way mid r far) -> :nil | along
-	;how far along a way, one long, a ball is first met, no further than far
-	(defq to (nums-sub mid from) near (nums-dot to way) in (- (* r r) (- (nums-dot to to) (* near near))))
-	(and (>= in +double_0) (<= +double_0 (defq along (- near (sqrt in))) far) along))
-
 (defun domes-near (domes p most)
 	; (domes-near domes p most) -> domes
 	;of domes, (zone middle radius), those nearest a place, no more than
@@ -150,6 +144,6 @@
 	)
 
 ;module
-(export-symbols '(shield-mesh domes-near ball-along box-out shield-throws +shield_least +dome_up +dome_collar +kind_shield +kind_ready))
+(export-symbols '(shield-mesh domes-near box-out shield-throws +shield_least +dome_up +dome_collar +kind_shield +kind_ready))
 (export-classes '(Shields))
 (env-pop)

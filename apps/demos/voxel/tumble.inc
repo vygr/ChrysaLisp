@@ -41,7 +41,7 @@
 	;the most there are of those thrown, and of all; steps a second, the
 	;most of them a frame
 	+thrown_most 400 +tumble_room 1536 +tumble_dt (recip (n2d 120)) +tumble_steps 5
-	;how many frames with any on the move till their order is worked out again, (nest-order)
+	;how many frames with any on the move till their order is worked out again, (nest-cut)
 	+tumble_order 60
 	;how fast what falls does, a metre 40 units
 	+tumble_fall (n2d 400) *tumble_falls* (doubles +double_0 (neg +tumble_fall) +double_0) *tumble_floats* (doubles +double_0 +double_0 +double_0)
@@ -485,7 +485,7 @@
 				(nest-boxes flat (get :flat_shapes this) +tumble_margin boxes)
 				;which box is by which is worked out now and then, as it is as right for a while after
 				(when (<= (get :order this) 0)
-					(defq rows (nest-fit (nest-rows (nest-order boxes)) boxes))
+					(defq rows (nest-fit (apply (const nest-rows) (nest-cut boxes)) boxes))
 					(def this :rows rows :links (nest-links rows) :order +tumble_order))
 				(if (get :stirred this) (def this :order (dec (get :order this)) :stirred :nil))
 				(bind '(run body) (nest-run at (nest-fit (get :rows this) boxes) (get :links this) flat))

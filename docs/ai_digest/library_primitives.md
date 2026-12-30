@@ -1819,7 +1819,8 @@ Detail: `docs/ai_digest/gui_views.md`, `docs/ai_digest/gui_composition.md`.
 	*	`(vec-box-round boxes) -> (lo hi)`
 
 *	**`vec-clamp` / `vec-dist-to-box`**: What of a box is nearest a place,
-	that place if it is in it, and how far off that is, 0 in it.
+	that place if it is in it, and how far off that is, 0 in it. A ball meets
+	a box if that is less than its radius. The second is in VP.
 
 	*	`(vec-clamp p lo hi [out]) -> vec`
 
@@ -1890,13 +1891,18 @@ Detail: `docs/ai_digest/gui_views.md`, `docs/ai_digest/gui_composition.md`.
 
 	*	`(vec-sdist p1 p2) -> num`
 
-*	**`ray-span` / `ray-box`**: How far along a way a line from a place goes
-	into a box and comes out, 0 if it starts in it; and where it goes in, if
-	that is no further than `most`.
+*	**`ray-span` / `ray-box` / `ray-ball`**: How far along a way a line from a
+	place goes into a box and comes out, 0 if it starts in it; where it goes
+	in, if that is no further than `most`; and where it first meets a ball, the
+	way one of length 1, none from in the ball. The last two are in VP. Of many
+	boxes ask a nest, `(nest-met)`, and of the bodies of a physics world its
+	`:cast` and `:within`, that take a ball too.
 
 	*	`(ray-span from way lo hi) -> :nil | (in out)`
 
 	*	`(ray-box from way lo hi most) -> :nil | along`
+
+	*	`(ray-ball from way mid r most) -> :nil | along`
 
 *	**Closed curves**, `lib/math/curve.inc`: a curve is two doubles, its xs
 	and zs, a closed line of samples round a loop.
@@ -2673,13 +2679,12 @@ shoves, not a solver; what two things do as they meet is the app's.
 		row low high) -> :nil | row`, `(nest-leaf rows row) -> id`, one at a
 		time, `far` less as something is met
 
-	*	`(nest-order boxes)`, `(nest-rows ids [firsts])`, `(nest-fit rows
-		boxes)`: put in order, laid out, and fitted, which alone is done as
-		things move
+	*	`(nest-cut boxes) -> (ids firsts)`, `(nest-rows ids firsts)`,
+		`(nest-fit rows boxes)`: put in order and cut for a ray, laid out, and
+		fitted, which alone is done as things move
 
-	*	`(nest-cut boxes) -> (ids firsts)`, a better order for a ray, slower
-		to make; `(nest-links rows) -> links`, the row to go on to for each of
-		eight ways a ray may go, for a shader
+	*	`(nest-links rows) -> links`, the row to go on to for each of eight
+		ways a ray may go, for a shader
 
 	*	`(Nest) -> nest`, `lib/nest/boxes.inc`: `(. nest :put lo hi) -> id`
 		`:move` `:drop` `:span` `:ids` `:box` `:rows`
@@ -3786,7 +3791,9 @@ goes round, and stock shapes.
 
 *	**`Detail` / `Details`**: A ladder of rungs of detail, and two of them,
 	the CPU's and the GPU's, of which only the side that holds the frames
-	back moves.
+	back moves. The GPU's steps up only if each second on the way there its
+	frames were waited for next to not at all: at 60 a second nothing else
+	says if it has room for more.
 
 	*	`(Detail least [rung]) -> detail`
 

@@ -106,6 +106,24 @@
 (vx-flown +fly_hand (list +double_0 +double_1) (list))
 (assert-true "less so the nearer the lens" (< +double_0 (second (first (eye-ways))) +double_1/2))
 
+;leant over and let go of it comes slowly level, from upside down as well,
+;but not while it is rolled, nor where there is no level, and a turn to a
+;side does not lean it, though it looks up or down
+(defun vx-leant (axis by dir keys secs)
+	; (vx-leant axis angle dir keys num) -> (lean over)
+	;how high its right side is, and its top, so long after it was turned so
+	(setq fly +fly_hand stick dir held keys eye vx_from turn (quat-axis-angle axis by) spin (scene-at 0 0 0) vel (scene-at 0 0 0))
+	(times (* secs 20) (fly-on +double_1/20))
+	(map! (const second) (list (eye-ways)) 1 -1))
+(defq vx_across (doubles +double_1 +double_0 +double_0) vx_back (doubles +double_0 +double_0 +double_1))
+(assert-true "leant to a side it is partly level in a second" (every (lambda (by) (< +double_1/2 (abs (first (vx-leant vx_back by :nil (list) 1))) (abs (sin by)))) (list +double_1 +double_-1)))
+(assert-true "and all of it in twenty, whichever side, and from upside down" (every (lambda (by) (bind '(lean over) (vx-leant vx_back by :nil (list) 20)) (and (< (abs lean) +double_1/20) (> over (const (n2d 0.99)))))
+	(list +double_1 +double_-1 +double_3 +double_-3 +double_pi)))
+(assert-true "rolled by its key it goes over" (< (second (vx-leant vx_back +double_0 :nil (list +sc_left) 1)) +double_1/2))
+(assert-true "looking straight up it is left as it is" (vx-near? (vx-leant vx_across (/ +double_pi +double_2) :nil (list) 5) (list +double_0 +double_0)))
+(assert-true "turned to a side while it looks up or down it does not lean" (every (lambda ((by way)) (bind '(lean &ignore) (vx-leant vx_across (n2d by) (list (n2d way) +double_0) (list) 3)) (< (abs lean) (const (n2d 0.03))))
+	'((0.8 1) (0.8 -1) (-0.8 1) (-0.8 -1))))
+
 ;far out of the scene by itself it turns for home and goes there
 (setq eye (scene-at 0 40 800) turn (quat-axis-angle (doubles +double_0 +double_1 +double_0) +double_pi) fly +fly_auto spin (scene-at 0 0 0) vel (scene-at 0 0 0))
 (times 200 (fly-on +double_1/10))

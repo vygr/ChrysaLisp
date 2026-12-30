@@ -764,7 +764,11 @@ is done:
 	`rack` run made while there was work not committed, a look at a
 	hidden desktop say, has sent it that work, so after the push it is
 	at no waypoint and does not take the new one: `./rack.sh run sync`
-	says it differs. Bring it level with `~/.ssh/cl_sync.sh`, or a
+	says it differs. `./rack.sh run 'sync -t all -c -v'` names each file and changes
+	nothing: a file sent there before it was ever committed, then renamed or
+	dropped, stays, and a `.vp` left so is built into that machine's boot
+	image, so `mesh` says "on a different build" though every tracked file is
+	the same (2026-12-30). Look at such a file, then move it out of the tree. Bring it level with `~/.ssh/cl_sync.sh`, or a
 	`rack` run, and it then installs by itself. Its member ends for the
 	install, so a `rack` job that was waiting on its session never
 	hears, and the member here stays at that job: end the `rack.sh run`

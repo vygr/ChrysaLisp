@@ -143,10 +143,10 @@
 		(nums-add p1 (nums-scale lv (max +double_0 (min +double_1 (/ (nums-dot (nums-sub p p1) lv) long)))))
 		(cat p1)))
 
-(defun vec-dist-to-box (p lo hi)
-	; (vec-dist-to-box p lo hi) -> length
-	;how far a place is from a box, 0 in it
-	(vec-dist p (vec-clamp p lo hi)))
+(ffi "lib/math/vec_box" vec-dist-to-box)
+; (vec-dist-to-box p lo hi) -> length
+;how far a place is from a box, 0 in it: a ball meets the box if it is less
+;than the ball's radius. In VP, lib/math/lisp.vp
 
 (defun vec-sdist-to-line (p p1 p2)
 	(defq lv (vec-sub p2 p1) c1 (vec-dot (vec-sub p p1) lv))
@@ -425,11 +425,16 @@
 		from way lo hi)
 	(and out (<= in out) (list in out)))
 
-(defun ray-box (from way lo hi most)
-	; (ray-box from way lo hi most) -> :nil | along
-	;how far along a way a line from a place meets the box lo to hi, 0 if it
-	;starts in it, if it does before most
-	(and (defq span (ray-span from way lo hi)) (<= (first span) most) (first span)))
+(ffi "lib/math/ray_box" ray-box)
+; (ray-box from way lo hi most) -> :nil | along
+;how far along a way a line from a place meets the box lo to hi, 0 if it
+;starts in it, if it does by most. In VP, lib/math/lisp.vp
+
+(ffi "lib/math/ray_ball" ray-ball)
+; (ray-ball from way mid r most) -> :nil | along
+;how far along a way, of length 1, a line from a place first meets a ball
+;of a middle and a radius, if it does by most; none from in the ball, as it
+;is only met on the way out. In VP, lib/math/lisp.vp
 
 (defun vec-angle-wrap (a)
 	; (vec-angle-wrap a) -> a

@@ -60,11 +60,13 @@
 	;how fast it flies, units a second, at each step of - and =, and how
 	;soon it gets up to that and eases off, a second; how fast at most it
 	;turns to the pointer and rolls, radians a second, how much of the
-	;picture's middle does neither, and how long it takes to come to a turn
+	;picture's middle does neither, how long it takes to come to a turn, how
+	;fast it comes level again by hand, slower than by itself, and how upright
+	;it is, the up of its top, at the least for a turn not to lean it at all
 	*speeds* (map (const n2d) '(12 24 48 96 192 384)) +speed_first 3 +speed_change +double_1 +speed_ease (n2d 0.6)
 	;the keys that fly it, and so take it over
 	*fly_keys* (list +sc_w +sc_s +sc_a +sc_d +sc_q +sc_e +sc_left +sc_right)
-	+turn_most (n2d 1.2) +roll_most (n2d 1.8) +stick_dead (n2d 0.08) +turn_ease (n2d 0.15)
+	+turn_most (n2d 1.2) +roll_most (n2d 1.8) +stick_dead (n2d 0.08) +turn_ease (n2d 0.15) +level_hand (n2d 0.35) +level_over +double_1/2
 	;finding its own way: how far it looks ahead, how far to a side that is, and
 	;how fast it turns
 	+ahead (n2d 192) +turn_auto (n2d 0.7) +side_look (n2d 0.7) +auto_ease (n2d 0.6) +level_most (n2d 0.7)
@@ -122,7 +124,10 @@
 	select :nil id :t render :nil ladder :nil sub_frames 1
 	given 0 frame_took 0 due 0 frames 0 since (pii-time) began (pii-time) frame_last (pii-time)
 	want +small size +small shown :nil zoom 0 held (list)
-	+rate_least 28 +rate_most 50
+	;it is to keep up with the display: less of it smoothed under the one, more over the other
+	+rate_least 50 +rate_most 58
+	;how long the ripples of water take to be as they were, in seconds
+	+water_turn (n2d 24)
 	music :nil music_on :t
 	;does it all go on, or is it held still
 	running :t
@@ -226,6 +231,18 @@
 	(setq lamp_out (min (max +double_0 (- (open-to right (const (+ +lamp_right +lamp_clear))) +lamp_clear)) (+ lamp_out (* dt +lamp_ease))))
 	(nums-add eye (nums-scale right lamp_out)))
 
+(defun level-asked (across most)
+	; (level-asked across most) -> double
+	;the roll to ask for with a turn to a side, about its own up. Looking up
+	;or down such a turn leans it over: first what undoes that, and with it
+	;what brings it level, most at the most, less the nearer it is to it, all
+	;of it from upside down, and less the more it looks straight up or down,
+	;where there is no level
+	(bind '(forward right up) (eye-ways))
+	(defq lean (second right) over (second up) far (sqrt (+ (* lean lean) (* over over))))
+	(- (/ (* (neg across) (second forward) over) (max (* over over) (const (* +level_over +level_over))))
+		(* most (cond ((>= over +double_0) lean) ((>= lean +double_0) far) ((neg far))))))
+
 (defun home-asked ()
 	; (home-asked) -> (spin vel)
 	;what it asks of the helm from out of the scene: to face its middle, and go to it
@@ -233,7 +250,8 @@
 	(defq to (vec-norm (nums-sub (nums-scale (nums-add world_low world_high) +double_1/2) eye)) behind (< (nums-dot to forward) +double_0)
 		;all it turns if that is behind it, else less the nearer it is to it
 		hard (lambda (x) (max +double_-1 (min +double_1 (if behind (if (< x +double_0) +double_-1 +double_1) (* x +home_turn))))))
-	(list (doubles (* (hard (nums-dot to up)) +turn_auto) (* (neg (hard (nums-dot to right))) +turn_auto) (* (neg (second right)) +level_most))
+	(defq across (* (neg (hard (nums-dot to right))) +turn_auto))
+	(list (doubles (* (hard (nums-dot to up)) +turn_auto) across (level-asked across +level_most))
 		(doubles +double_0 +double_0 (elem-get *speeds* speed))))
 
 (defun auto-asked ()
@@ -251,7 +269,8 @@
 			hard (- +double_1 (/ on (const (* +double_2 +ahead)))))
 		(setq across (cond ((>= east (max west on)) hard) ((>= west on) (neg hard)) (across))
 			rise (cond ((> top (max foot on)) hard) ((> foot on) (neg hard)) (rise))))
-	(list (doubles (* rise +turn_auto) (* (neg across) +turn_auto) (* (neg (second right)) +level_most))
+	(setq across (* (neg across) +turn_auto))
+	(list (doubles (* rise +turn_auto) across (level-asked across +level_most))
 		(doubles +double_0 +double_0 (elem-get *speeds* speed))))
 
 (defun held-way (more less most)
@@ -262,11 +281,13 @@
 (defun hand-asked ()
 	; (hand-asked) -> (spin vel)
 	;what the pointer and the keys ask of the helm, as Fleet's: the pointer
-	;turns it, less the nearer the lens, left and right roll it, W and S
-	;thrust it on and back, A and D to the sides, E and Q up and down
+	;turns it, less the nearer the lens, left and right roll it, and with
+	;neither held it comes slowly level, W and S thrust it on and back, A and
+	;D to the sides, E and Q up and down
 	(defq most (elem-get *speeds* speed) k (* +turn_most (/ lens (elem-get *lenses* +lens_first))))
 	(bind '(sx sy) (ifn stick (list +double_0 +double_0)))
-	(list (doubles (* k (helm-stick sy +stick_dead)) (* (neg k) (helm-stick sx +stick_dead)) (held-way +sc_left +sc_right +roll_most))
+	(defq across (* (neg k) (helm-stick sx +stick_dead)) roll (held-way +sc_left +sc_right +roll_most))
+	(list (doubles (* k (helm-stick sy +stick_dead)) across (if (= roll +double_0) (level-asked across +level_hand) roll))
 		(doubles (held-way +sc_d +sc_a most) (held-way +sc_e +sc_q most) (held-way +sc_w +sc_s most))))
 
 (defun fly-on (dt)
@@ -378,7 +399,7 @@
 				(list 'beam_at (lamp-hang dt)) (list 'beam_way forward) (list 'beam (lamp-light))
 				(list 'edge_least +edge_least) (list 'edge_from (elem-get *edge_turns* (% frames (length *edge_turns*))))
 				(list 'pixel (doubles (recip (n2d w)) (recip (n2d h)))))
-			(list (list 'night night)) (if (in-space?) (space-vals) (air-vals)))
+			(list (list 'night night) (list 'water_clock (- (defq turns (/ seconds +water_turn)) (floor turns)))) (if (in-space?) (space-vals) (air-vals)))
 		space (if (in-space?) space_maps (slice blanks 0 -2)) reads (cat (list colours) sheets (. tumble :reads))
 		drawn (lambda (rays whole) (list (list +mesh_view '() (cat vals (list (list 'edge_rays rays))) (cat space (list whole) reads) files))))
 	(if (and (= smooth +smooth_edges) (> sub_frames 1) (. render :gpu?))

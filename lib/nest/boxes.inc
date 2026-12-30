@@ -23,7 +23,7 @@
 
 (defclass Nest () :nil
 	; (Nest) -> nest
-	(def this :boxes (floats) :spans (list) :free (list) :rows (nest-rows '()) :old :nil :moves 0)
+	(def this :boxes (floats) :spans (list) :free (list) :rows (nest-rows '() '()) :old :nil :moves 0)
 
 	(defmethod :put (lo hi)
 		; (. nest :put lo hi) -> id
@@ -73,7 +73,7 @@
 		; (. nest :rows) -> rows
 		;what is gone through, (nest-met) (nest-touch), as they are now
 		(when (defq old (get :old this))
-			(if (eql old :order) (def this :rows (nest-rows (nest-order (get :boxes this))) :moves 0))
+			(if (eql old :order) (def this :rows (apply (const nest-rows) (nest-cut (get :boxes this))) :moves 0))
 			(nest-fit (get :rows this) (get :boxes this))
 			(def this :old :nil))
 		(get :rows this))

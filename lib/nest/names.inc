@@ -68,12 +68,16 @@
 (enums +nest_by 0
 	(enum steps whole spans))
 (enums +nest_part 0
-	(enum kind join soft stuff x y z round turn_w turn_x turn_y turn_z size_x size_y size_z spare15))
+	(enum kind join soft stuff x y z round turn_w turn_x turn_y turn_z size_x size_y size_z size_w))
 (enums +nest_solid 0
 	(enum adds cuts soft cut_soft))
 (defq +nest_parts_most 8
 	;rows of a solid that are looked at at the most, for one place
 	+nest_solid_looks 256
+	;how many numbers there is to be room for, for each thing and one more, to put them in an order
+	+nest_room 11
+	;how many times over a sponge is let through at the most
+	+nest_sponge_most 4
 	;a tooth of a gear, in its radius over how many it has, twice: how far out
 	;of that radius it goes, how far in, half how wide it is there, and how
 	;much less for each further out
@@ -85,9 +89,19 @@
 ;radius half way up its teeth, half how thick, and how many teeth, the first of
 ;them on x; a wedge, half its size each way, that slopes from its top at its low
 ;z to its foot at its high. Two gears whose teeth are as far apart, by radius over teeth, run together
-;a radius of each apart
+;a radius of each apart. And those a ray meets by steps alone, with a ring and a gear: strands, two that go round
+;one another as they go round a ring laid flat, its radius, how far each is out from the
+;middle of the two, how thick, and how many turns they make in the once round, with a half
+;over the two are the one; a band laid so, its radius, half how wide, half how thick, and its
+;turns, with a half over it has only the one side; a twist, a square post stood on y, half how
+;wide, half how high, and the turns in it; a sheet, all that is to the one side of one that
+;parts all there is in two and never meets itself, how far from a wave of it to the next, and
+;how far out from its middle that side is, with no end to it, so it is to be cut or to be in
+;both; and a sponge, a cube with a ninth of each side let through it and the same of each of
+;the 27 of it, half its size and how many times over
 (enums +nest_kind 0
-	(enum box ball ellipsoid rod cone ring gear wedge))
+	(enum box ball ellipsoid rod cone wedge)
+	(group stepped (enum ring gear strands band twist sheet sponge)))
 
 ;put to those before it: with them; out of them, of what the cut is of, or what
 ;was there if that is 0; only where both are, the edge of either as soft as is said; with them, running into them for

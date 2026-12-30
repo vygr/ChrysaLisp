@@ -41,14 +41,6 @@
 	(progn (defq tfs_ready (partition (nums-convert (shield-mesh +kind_ready) (doubles)) tfs_stride))
 		(list (length tfs_ready) (length (filter (# (= (elem-get %0 +station_vert_kind) +kind_shield)) tfs_ready)) (length (filter (# (= (elem-get %0 +station_vert_kind) +kind_ready)) tfs_ready)))))
 
-;a shot at a ball: the near side of it, none by it, behind or too far
-(defq +tfs_far (n2d 100) tfs_from (doubles +double_0 +double_0 +double_0) tfs_way (doubles +double_1 +double_0 +double_0) tfs_ball (doubles +double_10 +double_0 +double_0))
-(assert-eq "a dome met at its near side" +double_8 (ball-along tfs_from tfs_way tfs_ball +double_2 +tfs_far))
-(assert-list-eq "not by it, nor behind, nor past how far it goes" '(:nil :nil :nil)
-	(list (ball-along (doubles +double_0 +double_3 +double_0) tfs_way tfs_ball +double_2 +tfs_far)
-		(ball-along tfs_from (nums-scale tfs_way +double_-1) tfs_ball +double_2 +tfs_far)
-		(ball-along tfs_from tfs_way tfs_ball +double_2 +double_5)))
-
 ;the bomb thrown back off a shield as fast as it came, and let go once it
 ;is on its way off
 (defq tfs_out (doubles +double_0 +double_1 +double_0) tfs_in (doubles +double_3 (neg +double_4) +double_0))

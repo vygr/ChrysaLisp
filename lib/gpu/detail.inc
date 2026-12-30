@@ -11,6 +11,10 @@
 ; enough under; up, more, when it is far enough over, and further each
 ; time a step up was soon followed by a step down to where it came from,
 ; so it is tried less often, that being forgiven as the minutes go by.
+; More for the GPU is not tried at all while it has no room for it: a
+; frame is shown no faster than the display's, whether it took the GPU a
+; tenth of that or all of it, but one it had time in hand for is waited
+; for next to not at all, and where it has little many are waited for.
 ; The balance starts again at each step. For the first few seconds, and
 ; a few seconds after a step or (:hold), as when a new world is being
 ; made, it is left where it is. The app keeps the rung it ended on and
@@ -32,7 +36,10 @@
 	;a side that has no ladder is slow: the other's steps down if that takes at
 	;least one part in +detail_shares as long, and up if it takes no more than one in
 	;+detail_idle, as it is not what is slow
-	+detail_shares 2 +detail_idle 4)
+	+detail_shares 2 +detail_idle 4
+	;how long in a second, in microseconds, its frames may be waited for by a GPU
+	;that has room for more, a fifth of it
+	+detail_room 200000)
 
 (defclass Detail (least &optional rung) :nil
 	; (Detail least [rung]) -> detail
@@ -177,6 +184,8 @@
 					(setq up_side (not up_side) ladder (if up_side cpu gpu)))
 				(defq reach (. ladder :reach (get :up this) now))
 				(cond
+					;all the seconds on the way there had room, or it begins again
+					((and (not up_side) (> gpu_sum +detail_room)) (setq balance 0))
 					((< balance reach))
 					((. ladder :up now) (setq side (if up_side :cpu :gpu)))
 					((setq balance reach)))))

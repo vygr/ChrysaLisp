@@ -51,17 +51,15 @@ does that as well as VP on the CPU, and both have the same rows.
 How the rows are laid out hangs only on how many things there are, not on where
 they are. That is what makes it cheap for things that move:
 
-*	`(nest-order boxes) -> (id ...)` puts things that are near each other
-	together. It is the slow part, 11 ms for 1,500.
+*	`(nest-cut boxes) -> (ids firsts)` puts things that are near each other
+	together, and says how many of each box of them are in the first of its two:
+	it is cut where the sides of the two, each by how many are in it, come to the
+	least. So a floor is by itself, and not in a box with a few of the small
+	things on it. They are sorted each of the three ways once, and those orders
+	parted as a box is cut, never sorted again. In VP, `(nest-parted)`, 0.27 ms
+	for 900 on an M4. `(nest-of)` uses it.
 
-*	`(nest-cut boxes) -> (ids firsts)` is a better order for a ray, and four to
-	five times as slow to make: each box of things is cut in two where the sides
-	of the two, each by how many are in it, come to the least. So a floor is by
-	itself, and not in a box with a few of the small things on it. `(nest-of)`
-	uses it.
-
-*	`(nest-rows ids [firsts]) -> rows` lays the rows out, cut as `(nest-cut)`
-	says if it is given that.
+*	`(nest-rows ids firsts) -> rows` lays the rows out, cut so.
 
 *	`(nest-fit rows boxes) -> rows` fits every box to what is in it, 4
 	microseconds for 1,500.
@@ -134,7 +132,8 @@ moved by moving the one, and nothing inside is fitted again.
 ## Things Made Of Shapes
 
 `lib/nest/shape.inc` is for what a ray is to see that is no mesh: a shape of up
-to eight parts, each a box, a ball, an ellipsoid, a rod, a cone, a ring, a gear or a wedge.
+to eight parts, each a box, a ball, an ellipsoid, a rod, a cone, a wedge, a ring, a gear, strands, a band,
+a twist, a sheet or a sponge.
 
 ```lisp
 (import "lib/nest/shape.inc")
@@ -162,6 +161,28 @@ A gear is as big round as the middle of its teeth, half so thick, with so many
 teeth, `(list big half teeth)`. Two go round in each other if the sizes of both
 are as their teeth are. `(nest-gear-boxes radius half teeth inner)` is the boxes
 the physics may meet it by.
+
+Strands are two that go round one another as they go round a ring, `(list radius out thick
+turns)`: seven turns is a rope, and one and a half a knot, as with a half over the two
+are the one. A band is as wound, `(list radius half thick turns)`, and with half a turn has
+only the one side; strands of the same radius and turns, as far out as it is wide, are its
+edge. A twist is a square post, `(list half high turns)`. A sheet is all that is to the one
+side of one that never meets itself, `(list wave out)`, and has no end, so it is cut out of
+another part or put where both are: a ball with one side, less another a little further in, is
+a ball of a thin sheet, each side of a material of its own. A sponge is a cube with holes
+through it and through all that leaves, `(list half times)`.
+
+```lisp
+(import "lib/nest/shape.inc")
+;a ball of a thin sheet, one side of a material and the other of another
+(defq marble 1 gold 2)
+(nest-shape (nest-part +nest_kind_ball marble '(28))
+	(nest-part +nest_kind_sheet marble '(21 1) '(0 0 0) +nest_join_both)
+	(nest-part +nest_kind_sheet gold '(21 -1) '(0 0 0) +nest_join_cut))
+```
+
+A ray meets these by steps, with a ring and a gear, so one costs more than a shape of rods,
+cones and blocks, and a solid part for the physics is cut up in boxes.
 
 Where eight are too few, or a cut is to go through all of them, there is a solid:
 

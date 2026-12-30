@@ -19,7 +19,7 @@
 	;rounded, that is over its size
 	(cat (doubles (n2d kind) (n2d (ifn join +nest_join_add)) (n2d (ifn soft 0)) (n2d stuff))
 		(apply (const doubles) (map (const n2d) (ifn place '(0 0 0)))) (doubles (n2d (ifn round 0)))
-		(ifn turn (quat-unity)) (slice (cat (apply (const doubles) (map (const n2d) size)) (const (doubles +double_0 +double_0))) 0 3) (doubles +double_0)))
+		(ifn turn (quat-unity)) (slice (cat (apply (const doubles) (map (const n2d) size)) (const (doubles +double_0 +double_0 +double_0))) 0 4)))
 
 (defun nest-block (stuff half &optional round)
 	; (nest-block stuff (x y z) [round]) -> doubles
@@ -38,6 +38,10 @@
 		((= kind +nest_kind_cone) (doubles (max x z) y (max x z)))
 		((= kind +nest_kind_ring) (doubles (+ x y) y (+ x y)))
 		((= kind +nest_kind_gear) (defq out (+ x (* (/ (* x +double_2) z) (const (n2d +nest_tooth_out))))) (doubles out y out))
+		((= kind +nest_kind_strands) (doubles (+ x y z) (+ y z) (+ x y z)))
+		((= kind +nest_kind_band) (defq reach (vec-length (doubles y z))) (doubles (+ x reach) reach (+ x reach)))
+		((= kind +nest_kind_twist) (defq corner (* x (const (sqrt +double_2)))) (doubles corner y corner))
+		((or (= kind +nest_kind_sheet) (= kind +nest_kind_sponge)) (doubles x x x))
 		((doubles x y z)))))
 
 (defun nest-gear-boxes (radius half teeth inner)
@@ -74,7 +78,7 @@
 	;does a line go into each part and out of it the once, all of them only put together
 	(every (lambda (part)
 			(defq kind (n2i (first part)))
-			(and (/= kind +nest_kind_ring) (/= kind +nest_kind_gear) (= (n2i (elem-get part +nest_part_join)) +nest_join_add) (= (elem-get part +nest_part_round) +double_0)))
+			(and (< kind +nest_kind_stepped_first) (= (n2i (elem-get part +nest_part_join)) +nest_join_add) (= (elem-get part +nest_part_round) +double_0)))
 		parts))
 
 (defun nest-shape (&rest parts)

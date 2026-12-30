@@ -801,7 +801,7 @@
 	;how far along a way a generator is first met, no further than far
 	(defq along :nil)
 	(each (lambda ((z mid r))
-			(and (defq hit (ball-along from way mid r far)) (. shields :up? z) (setq along hit far hit)))
+			(and (defq hit (ray-ball from way mid r far)) (. shields :up? z) (setq along hit far hit)))
 		shield_domes)
 	along)
 

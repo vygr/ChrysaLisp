@@ -80,6 +80,18 @@
 (assert-list-eq "a CPU's ladder that has run out has the GPU's let be, however little it does"
 	(dt-same 12 2) (dt-told dt_ladder 20 10 1 12))
 
+;at 60 a GPU whose frames are waited for has no room, and what it does is let
+;be; one second with no room, and the seconds that had it are to begin again
+(assert-list-eq "fast, but the GPU with no room for more, no step up"
+	(dt-same 30 2) (dt-told (dt-ladder 2) 60 1000 300000 30))
+(assert-list-eq "with room, up as ever"
+	'(2 2 2 2 2 1) (dt-told (dt-ladder 2) 60 1000 60000 6))
+(setq dt_ladder (dt-ladder 2))
+(assert-list-eq "room that comes and goes is none"
+	(dt-same 30 2) (apply (const cat) (map! (lambda () (cat (dt-told dt_ladder 60 1000 60000 2) (dt-told dt_ladder 60 1000 300000 1))) '() 0 10)))
+(assert-list-eq "slow, it steps down as ever"
+	'(2 2 3) (dt-told (dt-ladder 2) 30 1000 900000 3))
+
 ;how far down each is, as a status line says it
 (assert-list-eq "a ladder's status" '("" ", detail less 2/0" ", detail less 1/3")
 	(list (. (Details 4 4) :status) (. (Details 4 4 2 0) :status) (. (Details 4 4 1 3) :status)))

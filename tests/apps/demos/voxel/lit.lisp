@@ -24,6 +24,12 @@
 (assert-list-eq "a world that goes round is so many whole sheets of veins, one that does not has them as big as they are" '(0.0 0.0 0.0 200.0)
 	(cat (map (# (defq n (/ (n2d %0) (vl_veins (const (n2d +vox_veins_big)) (n2d %0)))) (n2q (abs (- n (n2d (n2i (+ n +double_1/2))))))) '(1024 1280 50)) (list (n2q (vl_veins (const (n2d +vox_veins_big)) +double_0)))))
 
+;the ripples of water go on as the clock does, are as they were at its end, and whole across a sheet
+(defq vl_rippled (shader-vp-func (shader-load (cat +vox_root "given.shader")) 'rippled) vl_still (sk-call vl_rippled '(3.0 0.0 7.0) 0.0))
+(assert-true "a quarter of a turn on they are others" (not (sk-near? vl_still (sk-call vl_rippled '(3.0 0.0 7.0) 0.25))))
+(assert-true "a whole turn on, or a sheet to a side, they are the same" (every (# (sk-near? vl_still %0))
+	(list (sk-call vl_rippled '(3.0 0.0 7.0) 1.0) (sk-call vl_rippled (list (n2f (+ 3 +vox_walls_big)) 0.0 7.0) 0.0) (sk-call vl_rippled (list 3.0 0.0 (n2f (- 7 +vox_walls_big))) 0.0))))
+
 ;what is on only by night, by how dark it is, those that come on first, in the middle and last
 (defq vl_woken (shader-vp-func (shader-load (cat +vox_root "given.shader")) 'woken))
 (assert-list-eq "none is on by day, some at dusk, and all by night" '((0 0 0) (1 0 0) (1 1 1))

@@ -66,6 +66,8 @@
 (definput :int mirrors_deep)
 ;how dark it is, 0 by day to 1 by night
 (definput :float night)
+;how far the ripples of water are through their turn, 0 to 1, that begins again as it was
+(definput :float water_clock)
 ;what is about the world, a +vox_sky; and of space, the planet and its look,
 ;./space.shader
 (definput :int about)
@@ -522,6 +524,7 @@
 				(when (/= (logand finish +vox_finish_grained) 0)
 					(defq in_road (grained lay s))
 					(setq s (:xyz in_road) tone (* tone (:w in_road))))
+				(if (= of +vox_mat_water) (setq s (normalize (- s (rippled lay water_clock)))))
 				(when (and (>= of +vox_mat_leafy_first) (<= of +vox_mat_leafy_last))
 					;no two trees have the same patch of it
 					(defq in_leaves (leafed (+ lay (* own leafy_on)) s))

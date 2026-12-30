@@ -274,3 +274,51 @@
 (assert-true "behind, never" (not (ray-span (doubles +double_5 +double_0 +double_0) tr_x tr_lo tr_hi)))
 (assert-eq "met before so far" +double_4 (ray-box (doubles +double_-5 +double_0 +double_0) tr_x tr_lo tr_hi +double_10))
 (assert-true "or not, if further" (not (ray-box (doubles +double_-5 +double_0 +double_0) tr_x tr_lo tr_hi +double_3)))
+(assert-true "a line of no way at all meets none" (not (ray-box (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0) tr_lo tr_hi +double_3)))
+
+;a line and a ball: the near side of it, none by it, behind, too far, or
+;from in it
+(defq tr_from (doubles +double_0 +double_0 +double_0) tr_ball (doubles +double_10 +double_0 +double_0))
+(assert-eq "a ball met at its near side" +double_8 (ray-ball tr_from tr_x tr_ball +double_2 +double_10))
+(assert-eq "just touched, at its side" +double_10 (ray-ball (doubles +double_0 +double_2 +double_0) tr_x tr_ball +double_2 +double_10))
+(assert-list-eq "not by it, behind, past how far it goes, nor from in it" '(:nil :nil :nil :nil)
+	(list (ray-ball (doubles +double_0 +double_3 +double_0) tr_x tr_ball +double_2 +double_10)
+		(ray-ball tr_from (nums-scale tr_x +double_-1) tr_ball +double_2 +double_10)
+		(ray-ball tr_from tr_x tr_ball +double_2 +double_5)
+		(ray-ball tr_ball tr_x tr_ball +double_2 +double_10)))
+(assert-list-eq "off a box's face, its corner, and in it" (list +double_2 +double_3 +double_0)
+	(map (# (vec-dist-to-box %0 tr_lo tr_hi)) (list (doubles +double_0 +double_3 +double_0) (doubles +double_2 +double_3 +double_3) (doubles +double_1/2 +double_0 +double_1))))
+
+;the three as Lisp has them, that the natives are to be the same as, to the
+;bit, of lines most of them aimed near what they are to meet
+(import "lib/math/random.inc")
+(defun tr-box (from way lo hi most)
+	; (tr-box from way lo hi most) -> :nil | along
+	(and (defq span (ray-span from way lo hi)) (<= (first span) most) (first span)))
+(defun tr-round (from way mid r most)
+	; (tr-round from way mid r most) -> :nil | along
+	(defq to (nums-sub mid from) near (nums-dot to way) in (- (* r r) (- (nums-dot to to) (* near near))))
+	(and (>= in +double_0) (<= +double_0 (defq along (- near (sqrt in))) most) along))
+(defun tr-off (p lo hi)
+	; (tr-off p lo hi) -> length
+	(vec-dist p (vec-clamp p lo hi)))
+(defq tr_seed 11)
+(defun tr-some (n)
+	; (tr-some num) -> doubles
+	;a place up to so far each way, in quarters, so that some are on a side
+	(apply (const doubles) (map (lambda (_) (/ (n2d (- (% (>> (setq tr_seed (rnd-hash-next tr_seed)) 8) (* n 8)) (* n 4))) +double_4)) '(0 1 2))))
+(defq tr_met (list 0 0) tr_unlike (list))
+(times 600
+	(defq from (tr-some 6) a (tr-some 3) b (tr-some 3) lo (nums-min a b) hi (nums-max a b) r (abs (first (tr-some 3)))
+		way (nums-sub (tr-some 2) from) long (vec-length way) way (if (> long +double_0) (nums-scale way (/ +double_1 long)) way)
+		want (list (tr-box from way lo hi +double_8) (tr-round from way a r +double_8) (tr-off from lo hi))
+		got (list (ray-box from way lo hi +double_8) (ray-ball from way a r +double_8) (vec-dist-to-box from lo hi)))
+	(each (# (if (elem-get want %0) (elem-set tr_met %0 (inc (elem-get tr_met %0))))) '(0 1))
+	(unless (every (# (if (and %0 %1) (= %0 %1) (eql %0 %1))) want got) (push tr_unlike (list from way lo hi r want got))))
+(assert-list-eq "a native of each is as the Lisp of it" '() tr_unlike)
+(assert-true "with a good part of them met, and a good part not" (every (# (< 100 %0 500)) tr_met))
+(each (# (assert-error (cat "no answer for " (first %0)) (apply (second %0) (rest (rest %0))) {wrong_types}))
+	(list (list "a line from two numbers" ray-box (doubles +double_0 +double_0) tr_x tr_lo tr_hi +double_1)
+		(list "a box of whole numbers" ray-box tr_from tr_x (nums 0 0 0) tr_hi +double_1) (list "no end to the line" ray-box tr_from tr_x tr_lo tr_hi)
+		(list "a ball of no size said" ray-ball tr_from tr_x tr_ball +double_1) (list "a radius of a whole number" ray-ball tr_from tr_x tr_ball 1 +double_1)
+		(list "half a box" vec-dist-to-box tr_from tr_lo) (list "a place that is a list" vec-dist-to-box '(0 0 0) tr_lo tr_hi)))

@@ -111,7 +111,7 @@
 	ts_split (/ ts_n 4) ts_all (map (lambda ((at turn shape big)) (nest-thing at turn (if (= shape 0) 0 (length (first ts_shapes))) big (!))) ts_things)
 	ts_part (lambda (from to)
 		;some of them as one run
-		(defq boxes (slice ts_boxes (* from +nest_box_size) (* to +nest_box_size)) rows (nest-fit (nest-rows (nest-order boxes)) boxes))
+		(defq boxes (slice ts_boxes (* from +nest_box_size) (* to +nest_box_size)) rows (nest-fit (apply (const nest-rows) (nest-cut boxes)) boxes))
 		(list rows (nest-links rows) (apply (const cat) (slice ts_all from to))))
 	;most of them still, no lamps, and the rest what moves
 	ts_sent (nest-sent (list (ts_part 0 (- ts_n ts_split)) (list (floats) (floats) (doubles)) (ts_part (- ts_n ts_split) ts_n)))
@@ -156,6 +156,37 @@
 (assert-list-eq "a part is as long by however few numbers its size is said" (list +nest_part_size +nest_part_size)
 	(map (# (length (nest-part +nest_kind_ball 1 %0))) '((5) (5 0 0))))
 
+;what goes round one another round a ring, twists, winds and is let through, where each can be said
+(ts-is "two strands with no turn, in each, between them and far off" '((-0.5 1) (-0.5 1) (0.5 1) (14.5 1)) (nest-shape (nest-part +nest_kind_strands 1 '(4 1 0.5 0))) '(5 0 0) '(0 0 3) '(4 0 0) '(20 0 0))
+(ts-is "with half a turn one is over the other half way round" '((-0.4961 1) (-0.4961 1)) (nest-shape (nest-part +nest_kind_strands 1 '(4 1 0.5 0.5))) '(-4 1 0) '(-4 -1 0))
+(ts-is "a band, its edge, its face, and that it stands on its edge half way round" '((0.0 1) (0.0 1) (0.0 1)) (nest-shape (nest-part +nest_kind_band 1 '(4 1 0.25 0.5))) '(5 0 0) '(4 0.25 0) '(-4 1 0))
+(ts-is "a post with half a turn in it, its side, its corner an eighth round, and over it" '((0.0 1) (0.0 1) (2.0 1)) (nest-shape (nest-part +nest_kind_twist 1 '(1 3 0.5))) '(1 0 0) (list 1.41421 1.5 0) '(0 5 0))
+;what winds is no fatter for being round than was said, or a ray would step into it
+(ts-is "a twisted post with round edges, its side" '((0.0 1)) (nest-shape (nest-part +nest_kind_twist 1 '(1 3 0.5) '(0 0 0) +nest_join_add 0 :nil 0.5)) '(1.5 0 0))
+(ts-is "a band with round edges, its edge and its face" '((0.0 1) (0.0 1)) (nest-shape (nest-part +nest_kind_band 1 '(4 1 0.25 0.5) '(0 0 0) +nest_join_add 0 :nil 0.5)) '(5.5 0 0) '(4 0.75 0))
+(ts-is "one side of a sheet, on it, out of it and in it" '((0.0 2) (0.7351 2) (-0.7351 2)) (nest-shape (nest-part +nest_kind_ball 1 '(10)) (nest-part +nest_kind_sheet 2 '(8 0) '(0 0 0) +nest_join_both)) '(0 0 0) '(2 0 0) '(-2 0 0))
+(ts-is "a sponge, its middle and a corner of it" '((1.0 1) (-1.0 1)) (nest-shape (nest-part +nest_kind_sponge 1 '(3 1))) '(0 0 0) '(2 2 2))
+(ts-is "and let through again there" '((0.3333 1)) (nest-shape (nest-part +nest_kind_sponge 1 '(3 2))) '(2 2 2))
+(assert-true "the box each is in" (every (# (< (vec-length (nums-sub (nest-part-half %0) (apply (const doubles) (map (const n2d) %1)))) (const (n2d 0.001))))
+	(list (nest-part +nest_kind_strands 1 '(4 1 0.5 0.5)) (nest-part +nest_kind_band 1 '(4 0.3 0.4 0.5)) (nest-part +nest_kind_twist 1 '(1 3 0.5)) (nest-part +nest_kind_sponge 1 '(3 1)))
+	'((5.5 1.5 5.5) (4.5 0.5 4.5) (1.4142 3 1.4142) (3 3 3))))
+
+;how far on a ray is out of what is seen through, from where it meets it
+(defq ts_past (ts-kernel (cat (shader-text "lib/nest/nest.shader") {
+(defbuffer answers :float :write)
+(defun main :void (:int i)
+	(defq way (vec3 1.0 0.0 0.0) got (nest-met (vec3 -10.0 0.0 0.0) way 100.0 :nil))
+	(elem-set answers i (nest-past (+ (vec3 -10.0 0.0 0.0) (* way (:x got))) way (int (:y got)))))
+})))
+(defun ts-through (shape)
+	; (ts-through shape) -> double
+	(defq rows (nest-of (doubles +double_-4 +double_-4 +double_-4 +double_4 +double_4 +double_4)) out (floats +float_0)
+		still (list rows (nest-links rows) (nest-thing (doubles +double_0 +double_0 +double_0) (quat-unity) 0 +double_1 0)) none (list (floats) (floats) (doubles)))
+	(ts-run ts_past '() 1 (list shape (nest-sent (list still none)) out))
+	(n2d (first out)))
+(assert-true "a ball of glass is gone right through, and a bubble only through the wall of it" (every (# (< (abs (- (ts-through %0) (n2d %1))) (const (n2d 0.12))))
+	(list (nest-shape (nest-part +nest_kind_ball 1 '(4))) (nest-shape (nest-part +nest_kind_ball 1 '(4)) (nest-part +nest_kind_ball 0 '(0) '(0 0 0) +nest_join_shell 1))) '(8 1)))
+
 (ts-is "a wedge, its slope, its top edge and over its foot" '((0.0 1) (0.0 1) (1.0 1)) (nest-shape (nest-part +nest_kind_wedge 1 '(3 1 1))) '(0 0 0) '(0 1 -1) (list 0 0.7071 0.7071))
 
 ;a solid of any number is as a shape of the same parts is, that looks at them all
@@ -182,7 +213,7 @@
 ;but along the side, over it by less than a float has: each comes in by the other and meets it
 (defq ts_side (nest-shape (nest-part +nest_kind_box 1 '(8 8 2)))
 	ts_astride (nums-convert (apply (const cat) (map (lambda (x) (doubles (n2d (- x 9)) (const (neg +double_9)) +double_-3 (n2d (+ x 9)) +double_9 +double_3)) '(50 -50))) (floats))
-	ts_rows (nest-fit (nest-rows (nest-order ts_astride)) ts_astride) ts_along (list))
+	ts_rows (nest-fit (apply (const nest-rows) (nest-cut ts_astride)) ts_astride) ts_along (list))
 (each (lambda (x)
 		(each (lambda (lean)
 				(push ts_along (cat (doubles (n2d x) +double_0 (const (n2d -30))) (vec-norm (doubles (n2d lean) +double_0 +double_1)))))

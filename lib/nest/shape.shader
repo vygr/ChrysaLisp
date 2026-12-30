@@ -24,14 +24,64 @@
 		side (* 0.94 (- (:y on) (* size +nest_tooth_wide) (* +nest_tooth_lean (- radius (:x on))))))
 	(max (min (max side (- (:x on) radius (* size +nest_tooth_out))) (- out radius (* -1.0 size +nest_tooth_in))) (- (abs (:y p)) thick)))
 
+;how far a place on the flat is off a box there, half its size each way
+(defun flat-box :float (:vec2 p b)
+	(defq d (- (abs p) b))
+	(+ (min (max (:x d) (:y d)) 0.0) (length (max d (vec2 0.0)))))
+
 ;how far a place is off a wedge: a box cut by the slope from its top at its low z to
 ;its foot at its high
 (defun wedge :float (:vec3 p b)
 	(max (box p b) (/ (+ (* (:y p) (:z b)) (* (:z p) (:y b))) (length (:yz b)))))
 
+;a place by the line of a ring laid flat, what is on it turned so many times in the once
+;round: how far out and how far up it is as that is turned there, and how much of a way
+;there is a way off it, as it winds. What winds is given how round it is, that is taken off it
+;after, (part-off): it is off that far out that it is made less, or it is fatter than it was said,
+;and than what it is all in
+(defun wound :vec3 (:vec3 p :float radius turns)
+	(defq out (max (length (:xz p)) 0.001) a (* turns (atan2 (:z p) (:x p))) c (cos a) s (sin a) flat (vec2 (- out radius) (:y p)) steep (/ (* turns (length flat)) out))
+	(vec3 (+ (* (:x flat) c) (* (:y flat) s)) (- (* (:y flat) c) (* (:x flat) s)) (/ 1.0 (sqrt (+ 1.0 (* steep steep))))))
+
+;how far a place is off what lies wound round a ring, two strands or a band: by the ring
+;all of it is in while that is far off, as by the line in the middle it winds too fast
+(defun strands :float (:vec3 p :float radius wide thick turns round)
+	(defq all (flat_ring p radius (+ wide thick)))
+	(if (> all thick) (return all))
+	(defq at (wound p radius turns))
+	(+ (* (:z at) (- (length (vec2 (- (abs (:x at)) wide) (:y at))) thick round)) round))
+
+(defun band :float (:vec3 p :float radius wide thick turns round)
+	(defq all (flat_ring p radius (+ wide thick)))
+	(if (> all thick) (return all))
+	(defq at (wound p radius turns))
+	(+ (* (:z at) (- (flat-box (:xy at) (vec2 wide thick)) round)) round))
+
+;how far off a square post with so many turns in it, by the rod all of it is in while far off
+(defun twist :float (:vec3 p :float wide high turns round)
+	(defq all (rod p (* 1.4143 wide) high))
+	(if (> all wide) (return all))
+	(defq rate (/ (* turns "3.14159265") high) a (* rate (:y p)) c (cos a) s (sin a) steep (* rate (length (:xz p))))
+	(max (+ (/ (- (flat-box (vec2 (+ (* (:x p) c) (* (:z p) s)) (- (* (:z p) c) (* (:x p) s))) (vec2 wide)) round) (sqrt (+ 1.0 (* steep steep)))) round) (- (abs (:y p)) high)))
+
+;how far out of the side of a sheet that is so far out of its middle, at the least, as it is
+;nowhere steeper than by where it is flat
+(defun sheet :float (:vec3 p :float wave out)
+	(defq rate (/ "6.28318531" wave) a (* p rate))
+	(- (/ (+ (* (sin (:x a)) (cos (:y a))) (* (sin (:y a)) (cos (:z a))) (* (sin (:z a)) (cos (:x a)))) (* "1.7320508" rate)) out))
+
+;how far off a cube with a ninth of each side let through it, so many times over
+(defun sponge :float (:vec3 p :float half times)
+	(defq off (box p (vec3 half)) side (* 2.0 half))
+	(for (n 0 +nest_sponge_most)
+		(if (>= (float n) times) (break))
+		(defq e (- (abs (- (mod (+ p half) side) (* 0.5 side))) (/ side 6.0)))
+		(setq off (max off (- (min (max (:x e) (:y e)) (min (max (:y e) (:z e)) (max (:z e) (:x e)))))) side (/ side 3.0)))
+	off)
+
 ;how far a place is off a part that is at so far on in the shapes, below 0 in it
 (defun part-off :float (:vec3 p :int at)
-	(defq on (shape-four (+ at +nest_part_x)) size (:xyz (shape-four (+ at +nest_part_size_x))) kind (int (elem-get nest_shapes at))
+	(defq on (shape-four (+ at +nest_part_x)) sizes (shape-four (+ at +nest_part_size_x)) size (:xyz sizes) kind (int (elem-get nest_shapes at))
 		q (quatw-back (shape-four (+ at +nest_part_turn_w)) (- p (:xyz on))) out 0.0)
 	(cond
 		((= kind +nest_kind_ball) (setq out (- (length q) (:x size))))
@@ -41,6 +91,11 @@
 		((= kind +nest_kind_ring) (setq out (flat_ring q (:x size) (:y size))))
 		((= kind +nest_kind_gear) (setq out (gear q (:x size) (:y size) (:z size))))
 		((= kind +nest_kind_wedge) (setq out (wedge q size)))
+		((= kind +nest_kind_strands) (setq out (strands q (:x size) (:y size) (:z size) (:w sizes) (:w on))))
+		((= kind +nest_kind_band) (setq out (band q (:x size) (:y size) (:z size) (:w sizes) (:w on))))
+		((= kind +nest_kind_twist) (setq out (twist q (:x size) (:y size) (:z size) (:w on))))
+		((= kind +nest_kind_sheet) (setq out (sheet q (:x size) (:y size))))
+		((= kind +nest_kind_sponge) (setq out (sponge q (:x size) (:y size))))
 		(:t (setq out (box q size))))
 	(- out (:w on)))
 
