@@ -1,5 +1,5 @@
 ;stands on the files of lib/nest .shader
-;assures lib/nest/shape lib/nest/nest
+;assures lib/nest/shape lib/nest/nest lib/nest/names
 (report-header "Shapes built of parts, and what a ray meets of many of them")
 (import "lib/math/random.inc")
 (import "lib/nest/nest.inc")
@@ -76,7 +76,9 @@
 		(if (notany (lambda ((half turn mid)) (every (# (<= (abs %0) (+ %1 (const (n2d 0.001))))) (quat-vec3-rot (quat-conj turn) (nums-sub at mid)) half)) boxes) (++ gaps)))
 	gaps)
 (assert-list-eq "its rim has no gap, though there be a tooth over" '(0 0) (map (const ts-rim) '(16 15)))
-(assert-error "no more parts than there may be" (apply (const nest-shape) (map (lambda (_) ts_ball) '(1 2 3 4 5 6 7 8 9))) "Too many parts")
+(defq ts_balls (list))
+(times (inc +nest_parts_most) (push ts_balls ts_ball))
+(assert-error "no more parts than there may be" (apply (const nest-shape) ts_balls) "Too many parts")
 
 ;what a ray meets of many, balls and boxes turned any way, against a look at each
 (defq ts_met (ts-kernel (cat (shader-text "lib/nest/nest.shader") {
