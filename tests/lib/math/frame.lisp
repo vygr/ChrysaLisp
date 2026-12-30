@@ -16,3 +16,7 @@
 	(tfm-near (frame-out tfm_p (frame-on tfm_a tfm_b)) (frame-out (frame-out tfm_p tfm_b) tfm_a)))
 (assert-true "out of it back is into it" (tfm-near (frame-out tfm_p (frame-back tfm_a)) (frame-in tfm_p tfm_a)))
 (assert-true "its matrix has a place where it does" (tfm-near (slice (mat4x4-vec4-mul (frame-model tfm_a) (cat tfm_p (doubles +double_1))) 0 3) (frame-out tfm_p tfm_a)))
+(bind '(tfm_from tfm_way) (frame-ray tfm_p (tfm-at 2 -3 1) tfm_a))
+(assert-true "a line taken into it goes through the same places" (every (lambda (k)
+		(tfm-near (nums-add tfm_from (nums-scale tfm_way (n2d k))) (frame-in (nums-add tfm_p (nums-scale (tfm-at 2 -3 1) (n2d k))) tfm_a)))
+	'(0 1 -4)))

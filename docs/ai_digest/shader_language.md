@@ -250,7 +250,8 @@ imports, so a change to a library is a change of key, and native code made
 before it is not used.
 
 `lib/gpu/shaders/sdf.shader` is the first library: distance fields for a
-raymarch, `sphere`, `box`, `rounded_cube` and `smin`, and noise, `hash`,
+raymarch, `sphere`, `box`, `rounded_cube`, `ellipsoid`, `rod`, `stood_cone`,
+`flat_ring`, `segment` and `smin`, and noise, `hash`,
 `hash33` and `noise`. The surface and Raymarch demos import it.
 
 What more than one shader does is in one of these, and is imported. None has
@@ -269,6 +270,9 @@ given it:
   plates that is baked.
 
 * `lib/gpu/shaders/kind.shader`: which kind a face is, below.
+
+* `lib/nest/nest.shader` and `lib/nest/shape.shader`: a ray among things that
+  move, boxes in boxes, and what is in each box, `docs/lisp/nest.md`.
 
 The planets that are kept in `cache/planets/` are kept under a hash of
 `noise.shader` too, so a change to it bakes each of them once more.

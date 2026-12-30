@@ -15,11 +15,10 @@
 ;module
 (env-push)
 
-;the cells of the grid of a block, its buildings', metres; and how far out
-;of its block a building may go
-(defq +solids_cell (n2d 32) +solids_out +double_10)
+;how far out of its block a building may go, metres
+(defq +solids_out +double_10)
 
-(defclass City-block (b buildings_of) (Hulls +solids_cell)
+(defclass City-block (b buildings_of) (Hulls)
 	; (City-block b (lambda (b) ...)) -> block
 	;block b, its buildings, (buildings_of b) -> ((n id boxes) ...), asked
 	;for the first time it is
@@ -61,7 +60,7 @@
 (defclass City-solids (buildings_of) :nil
 	; (City-solids (lambda (b) ...)) -> solids
 	;every block of the city, (City-block)
-	(defq world (Hulls +block) blocks (list))
+	(defq world (Hulls) blocks (list))
 	(times (* +blocks +blocks) (push blocks (defq block (City-block (!) buildings_of))) (. world :put block (const (mat4x4-unity))))
 	(def this :world world :blocks blocks)
 

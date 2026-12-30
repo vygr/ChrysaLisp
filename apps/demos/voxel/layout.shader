@@ -41,6 +41,13 @@
 	(or (and (/= (logand which +vox_ends_x) 0) (> (:x off) 0.0)) (and (/= (logand which +vox_ends_y) 0) (> (:y off) 0.0))
 		(and (/= (logand which +vox_ends_z) 0) (> (:z off) 0.0))))
 
+;a place as it is nearest to another, by the ways the world goes round and is
+;there many times; by a way it ends a place is where it is
+(defun round-to :vec3 (:vec3 at by :float side :int which)
+	(defq to (- at (* (floor (+ (/ (- at by) side) 0.5)) side)))
+	(vec3 (if (/= (logand which +vox_ends_x) 0) (:x at) (:x to)) (if (/= (logand which +vox_ends_y) 0) (:y at) (:y to))
+		(if (/= (logand which +vox_ends_z) 0) (:z at) (:z to))))
+
 ;a place on a wall of a world, or a little out of it, held to be in it
 (defun held-in :vec3 (:vec3 at :float side :int which)
 	(defq to (clamp at (vec3 0.0) (vec3 (- side 0.002))))

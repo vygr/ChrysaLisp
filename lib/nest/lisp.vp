@@ -1,0 +1,391 @@
+(include "lib/asm/func.inc")
+(include "class/lisp/class.inc")
+(include "class/floats/class.inc")
+(include "./names.inc")
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; the natives of lib/nest/nest.inc: the boxes of things as they are turned,
+; a nest fitted to them, and gone through for what a line meets or a box
+; touches. What a nest holds of itself, its skips and its leaves, is checked
+; as it is gone by, so one that is not a nest is an error and not a fault
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;the bytes of a row, and of a box as it is given
+(defq +nest_row_bytes (* +nest_size +int_size) +nest_box_bytes (* +nest_box_size +int_size))
+
+(defun nest-floats (base at regs)
+	;floats one after another from at of base, to doubles
+	(each (lambda (r) (vp-load-rcf base (* (+ at (!)) +int_size) (vp-reg-single r))) regs)
+	(each (lambda (r) (vp-cvt-fd (vp-reg-single r) r)) regs))
+
+(defun nest-whole (base at out work)
+	;a whole number a row has as a float
+	(vp-load-rcf base (* at +int_size) (vp-reg-single work))
+	(vp-cvt-fr (vp-reg-single work) out))
+
+(defun nest-span (rows from end work)
+	;where the rows of a nest are and end, whole rows and one at least
+	(assign `((,rows +array_length) (,rows +array_begin)) `(,end ,from))
+	(gotoif `(,end = 0) 'error)
+	(vp-cpy-rr end work)
+	(vp-and-cr (dec +nest_size) work)
+	(gotoif `(,work /= 0) 'error)
+	(vp-shl-cr (log2 +int_size) end)
+	(vp-add-rr from end))
+
+(defun nest-start (row from end at work)
+	;where a row is, none if it is past the last: as a number, before it is
+	;made bytes, that a big one would go round by
+	(gotoif `(,row < 0) 'error)
+	(vp-cpy-rr end work)
+	(vp-sub-rr from work)
+	(vp-shr-cr (log2 +nest_row_bytes) work)
+	(gotoif `(,row >= ,work) 'none)
+	(vp-shl-cr (log2 +nest_row_bytes) row)
+	(vp-cpy-rr from at)
+	(vp-add-rr row at))
+
+(defun nest-answer (this from at)
+	;the row at is of those from a place, as the answer, and none
+	(vp-label 'got)
+	(vp-sub-rr from at)
+	(vp-shr-cr (log2 +nest_row_bytes) at)
+	(vp-push this)
+	(call :num :create `(,at) '(:r1))
+	(vp-pop this)
+	(exit `(,this :r1))
+	(vp-ret)
+	(vp-label 'none)
+	(assign `((,this +lisp_sym_nil)) '(:r1))
+	(class/obj/ref :r1 :r2)
+	(exit `(,this :r1))
+	(vp-ret))
+
+(defun nest-go-on (from at work dwork)
+	;on from a row there is nothing to be had in, always forward
+	(nest-whole at +nest_skip work dwork)
+	(vp-shl-cr (log2 +nest_row_bytes) work)
+	(vp-add-rr from work)
+	(gotoif `(,work <= ,at) 'error)
+	(vp-cpy-rr work at))
+
+(def-func (path-to-absolute "./nest_met"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r11, :r13-:r14, :d0-:d15
+	;info
+	;(nest-met rows row from way far) -> :nil | row
+	;of a nest, the first row from one on that is a thing's, and its box
+	;met by a line from a place no more than far along a way, as (ray-box)
+	;has it, or that starts in it and goes nowhere: gone on from one after
+	;it, with a far that is less if so much is now known, it is all that the
+	;line may meet. A box whose low is over its high is nothing's, never met
+
+	(vp-rdef (this args rows row from way far end start at work) '(:r13 :r10 :r4 :r5 :r6 :r7 :r8 :r9 :r11 :r3 :r2))
+	(vp-ddef (ox oy oz dx dy dz lx ly lz hx hy hz in out eps t))
+
+	(entry `(,this ,args))
+	(gotoif-lisp-args-sig 'error args 5)
+	(assign `((,args +array_begin)) '(:r1))
+	(vp-simd vp-load-rcr '(:r1) (map (# (* %0 +ptr_size)) '(0 1 2 3 4)) `(,rows ,row ,from ,way ,far))
+	(each (# (doubles-vec %0 3 'error :r1)) (list from way))
+	(nest-span rows start end work)
+	(assign `((,row +num_value)) `(,row))
+	(nest-start row start end at work)
+	(vp-simd vp-load-rcd `(,from) '(0 8 16) `(,ox ,oy ,oz))
+	(vp-simd vp-load-rcd `(,way) '(0 8 16) `(,dx ,dy ,dz))
+	;the least a way goes that is not along the box's side, a millionth
+	(vp-cpy-cr 1 work)
+	(vp-cvt-rd work eps)
+	(vp-cpy-cr 1000000 work)
+	(vp-cvt-rd work t)
+	(vp-div-dd t eps)
+
+	(loop-start 'rows)
+		(gotoif `(,at >= ,end) 'none)
+		(nest-floats at +nest_lo_x (list lx ly lz))
+		(nest-floats at +nest_hi_x (list hx hy hz))
+		(gotoifnot `(,lx <= ,hx) 'miss)
+		(vp-xor-rr work work)
+		(vp-cvt-rd work in)
+		(vp-load-rcd far +num_value out)
+		(each (lambda (o d l h)
+				(vp-abs-dd d t)
+				(vpif `(,t < ,eps))
+					(gotoifnot `(,l <= ,o) 'miss)
+					(gotoifnot `(,o <= ,h) 'miss)
+				(else)
+					(vp-simd vp-sub-dd `(,o) `(,l ,h))
+					(vp-simd vp-div-dd `(,d) `(,l ,h))
+					(vp-cpy-dd l t)
+					(vp-min-dd h t)
+					(vp-max-dd l h)
+					(vp-max-dd t in)
+					(vp-min-dd h out)
+				(endif))
+			(list ox oy oz) (list dx dy dz) (list lx ly lz) (list hx hy hz))
+		(gotoifnot `(,in <= ,out) 'miss)
+		(nest-whole at +nest_leaf work t)
+		(gotoif `(,work > 0) 'got)
+		(vp-add-cr +nest_row_bytes at)
+		(continue 'rows)
+	(vp-label 'miss)
+		(nest-go-on start at work t)
+	(loop-end)
+
+	(nest-answer this start at)
+
+(vp-label 'error)
+	(vp-cpy-rr this :r0)
+	(jump :lisp :repl_error `(,args "(nest-met rows row from way far)" +error_msg_wrong_types))
+	(signature '(:FLOATS :num :doubles :doubles :DOUBLE))
+
+(def-func-end)
+
+(def-func (path-to-absolute "./nest_touch"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r7, :r9-:r11, :r13-:r14, :d0-:d15
+	;info
+	;(nest-touch rows row low high) -> :nil | row
+	;of a nest, the first row from one on that is a thing's, and its box
+	;touched by that from low to high
+
+	(vp-rdef (this args rows row low high end start at work) '(:r13 :r10 :r4 :r5 :r6 :r7 :r9 :r11 :r3 :r2))
+	(vp-ddef (ax ay az bx by bz lx ly lz hx hy hz t))
+
+	(entry `(,this ,args))
+	(gotoif-lisp-args-sig 'error args 4)
+	(assign `((,args +array_begin)) '(:r1))
+	(vp-simd vp-load-rcr '(:r1) (map (# (* %0 +ptr_size)) '(0 1 2 3)) `(,rows ,row ,low ,high))
+	(each (# (doubles-vec %0 3 'error :r1)) (list low high))
+	(nest-span rows start end work)
+	(assign `((,row +num_value)) `(,row))
+	(nest-start row start end at work)
+	(vp-simd vp-load-rcd `(,low) '(0 8 16) `(,ax ,ay ,az))
+	(vp-simd vp-load-rcd `(,high) '(0 8 16) `(,bx ,by ,bz))
+
+	(loop-start 'rows)
+		(gotoif `(,at >= ,end) 'none)
+		(nest-floats at +nest_lo_x (list lx ly lz))
+		(nest-floats at +nest_hi_x (list hx hy hz))
+		(each (lambda (a b l h)
+				(gotoifnot `(,l <= ,b) 'miss)
+				(gotoifnot `(,a <= ,h) 'miss))
+			(list ax ay az) (list bx by bz) (list lx ly lz) (list hx hy hz))
+		(nest-whole at +nest_leaf work t)
+		(gotoif `(,work > 0) 'got)
+		(vp-add-cr +nest_row_bytes at)
+		(continue 'rows)
+	(vp-label 'miss)
+		(nest-go-on start at work t)
+	(loop-end)
+
+	(nest-answer this start at)
+
+(vp-label 'error)
+	(vp-cpy-rr this :r0)
+	(jump :lisp :repl_error `(,args "(nest-touch rows row low high)" +error_msg_wrong_types))
+	(signature '(:FLOATS :num :doubles :doubles))
+
+(def-func-end)
+
+(def-func (path-to-absolute "./nest_fit"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r6, :r9-:r11, :r13, :d0-:d12
+	;info
+	;(nest-fit rows boxes) -> rows
+	;each box of a nest made the least that has all in it, by where the
+	;things are now, +nest_box floats each. The last row first, so a box
+	;has what is in it fitted before it
+
+	(vp-rdef (this args rows boxes end start at work boxes_n) '(:r13 :r10 :r4 :r5 :r9 :r11 :r3 :r2 :r6))
+	(vp-ddef (ax ay az bx by bz lx ly lz hx hy hz t))
+	(bind '(sax say saz sbx sby sbz slx sly slz shx shy shz) (map (const vp-reg-single) (list ax ay az bx by bz lx ly lz hx hy hz)))
+	(defq los (map (# (* (+ +nest_lo_x %0) +int_size)) '(0 1 2)) his (map (# (* (+ +nest_hi_x %0) +int_size)) '(0 1 2)))
+
+	(entry `(,this ,args))
+	(gotoif-lisp-args-sig 'error args 2)
+	(assign `((,args +array_begin)) '(:r1))
+	(vp-simd vp-load-rcr '(:r1) `(0 ,+ptr_size) `(,rows ,boxes))
+	(nest-span rows start end work)
+	(assign `((,boxes +array_length) (,boxes +array_begin)) `(,boxes_n ,boxes))
+	(vp-cpy-rr end at)
+	(loop-start 'rows)
+		(vp-sub-cr +nest_row_bytes at)
+		(nest-whole at +nest_leaf work t)
+		(vpif `(,work > 0))
+			;a thing's, its box as it is given. Looked at before it is made more, as
+			;after it one too big may have gone round
+			(gotoif `(,work > ,boxes_n) 'error)
+			(vp-mul-cr +nest_box_size work)
+			(gotoif `(,work > ,boxes_n) 'error)
+			(vp-shl-cr (log2 +int_size) work)
+			(vp-add-rr boxes work)
+			(vp-simd vp-load-rcf `(,work) (map (# (- (* %0 +int_size) +nest_box_bytes)) '(0 1 2 3 4 5)) `(,sax ,say ,saz ,sbx ,sby ,sbz))
+		(else)
+			;the two in it, the next row and the one that goes on to. The one row of
+			;a nest of nothing has none
+			(vp-cpy-rr at work)
+			(vp-add-cr +nest_row_bytes work)
+			(gotoif `(,work >= ,end) 'next)
+			(vp-simd vp-load-rcf `(,work) (cat los his) `(,sax ,say ,saz ,sbx ,sby ,sbz))
+			(vp-load-rcf work (* +nest_skip +int_size) (vp-reg-single t))
+			(vp-cvt-fr (vp-reg-single t) work)
+			(vp-shl-cr (log2 +nest_row_bytes) work)
+			(vp-add-rr start work)
+			(gotoif `(,work <= ,at) 'error)
+			(gotoif `(,work >= ,end) 'error)
+			(vp-simd vp-load-rcf `(,work) (cat los his) `(,slx ,sly ,slz ,shx ,shy ,shz))
+			(vp-simd vp-min-ff `(,slx ,sly ,slz) `(,sax ,say ,saz))
+			(vp-simd vp-max-ff `(,shx ,shy ,shz) `(,sbx ,sby ,sbz))
+		(endif)
+		(vp-simd vp-store-frc `(,sax ,say ,saz ,sbx ,sby ,sbz) `(,at) (cat los his))
+	(vp-label 'next)
+	(loop-until `(,at = ,start))
+
+	(assign `((,args +array_begin)) '(:r1))
+	(vp-load-rcr :r1 0 :r1)
+	(class/obj/ref :r1 :r2)
+	(exit `(,this :r1))
+	(vp-ret)
+
+(vp-label 'error)
+	(vp-cpy-rr this :r0)
+	(jump :lisp :repl_error `(,args "(nest-fit rows boxes)" +error_msg_wrong_types))
+	(signature '(:FLOATS :FLOATS))
+
+(def-func-end)
+
+(def-func (path-to-absolute "./nest_boxes"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r10, :r13, :d0-:d15
+	;info
+	;(nest-boxes things shapes more boxes) -> boxes
+	;the box square to the axes round each of some things, (nest-thing) of
+	;each one after another in a doubles, by the box round its shape,
+	;(nest-shape), as it is turned and as big as it is, and more all round:
+	;to boxes, a floats, +nest_box of each
+
+	(structure slot 0
+		(ptr this args)
+		(double more))
+
+	(vp-rdef (this args things shapes more boxes end shapes_n shape work) '(:r13 :r10 :r4 :r5 :r6 :r7 :r8 :r9 :r3 :r2))
+	(vp-ddef (qw qx qy qz mx my mz hx hy hz t0 t1 t2 at reach big))
+
+	(entry `(,this ,args))
+	(gotoif-lisp-args-sig 'error args 4)
+	(assign `((,args +array_begin)) '(:r1))
+	(vp-simd vp-load-rcr '(:r1) (map (# (* %0 +ptr_size)) '(0 1 2 3)) `(,things ,shapes ,more ,boxes))
+	;as many boxes as there are things
+	(assign `((,things +array_length)) `(,end))
+	(vp-cpy-rr end work)
+	(vp-cpy-cr +nest_thing_size shape)
+	(vp-rem-rr-u shape work)
+	(gotoif `(,work /= 0) 'error)
+	(vp-cpy-rr end work)
+	(vp-div-rr-u shape work)
+	(vp-mul-cr +nest_box_size work)
+	(assign `((,boxes +array_length)) `(,shape))
+	(gotoif `(,shape /= ,work) 'error)
+	(vp-load-rcd more +num_value t0)
+	(vp-alloc slot_size)
+	(assign `(,this ,args) '((:rsp slot_this) (:rsp slot_args)))
+	(vp-store-drc t0 :rsp slot_more)
+	(assign `((,shapes +array_length) (,shapes +array_begin) (,boxes +array_begin) (,things +array_begin)) `(,shapes_n ,shapes ,boxes ,things))
+	(vp-shl-cr (log2 +long_size) end)
+	(vp-add-rr things end)
+
+	(loop-while `(,things /= ,end))
+		(vp-load-rcd things (* +nest_thing_shape +long_size) t0)
+		(vp-cvt-dr t0 shape)
+		(gotoif `(,shape < 0) 'error_frame)
+		(gotoif `(,shape > ,shapes_n) 'error_frame)
+		(vp-cpy-rr shape work)
+		(vp-add-cr +nest_shape_size work)
+		(gotoif `(,work > ,shapes_n) 'error_frame)
+		(vp-shl-cr (log2 +int_size) shape)
+		(vp-add-rr shapes shape)
+		(nest-floats shape +nest_shape_mid_x (list mx my mz))
+		(nest-floats shape +nest_shape_half_x (list hx hy hz))
+		(vp-load-rcd things (* +nest_thing_big +long_size) big)
+		(vp-simd vp-mul-dd `(,big) `(,mx ,my ,mz ,hx ,hy ,hz))
+		(vp-simd vp-load-rcd `(,things) (map (# (* (+ +nest_thing_turn_w %0) +long_size)) '(0 1 2 3)) `(,qw ,qx ,qy ,qz))
+		;the matrix of the turn a row at a time: of each the diagonal, 1 less
+		;twice the squares of the other two, and the two beside it, twice the
+		;product of the two and of w and the third
+		(each (lambda ((p m h) (q n i) (r o j) axis)
+				;the diagonal
+				(vp-cpy-dd q t0) (vp-mul-dd q t0)
+				(vp-cpy-dd r t1) (vp-mul-dd r t1)
+				(vp-add-dd t1 t0) (vp-add-dd t0 t0)
+				(vp-cpy-cr 1 work) (vp-cvt-rd work t1)
+				(vp-sub-dd t0 t1)
+				(vp-cpy-dd t1 at) (vp-mul-dd m at)
+				(vp-abs-dd t1 reach) (vp-mul-dd h reach)
+				;the next, p q less w r, and the one after, p r and w q
+				(each (lambda (a b mid half op)
+						(vp-cpy-dd p t0) (vp-mul-dd a t0)
+						(vp-cpy-dd qw t1) (vp-mul-dd b t1)
+						(op t1 t0) (vp-add-dd t0 t0)
+						(vp-abs-dd t0 t2) (vp-mul-dd half t2) (vp-add-dd t2 reach)
+						(vp-mul-dd mid t0) (vp-add-dd t0 at))
+					(list q r) (list r q) (list n o) (list i j) (list vp-sub-dd vp-add-dd))
+				(vp-load-rcd things (* (+ +nest_thing_x axis) +long_size) t0)
+				(vp-add-dd t0 at)
+				(vp-load-rcd :rsp slot_more t0)
+				(vp-add-dd t0 reach)
+				(vp-cpy-dd at t0) (vp-sub-dd reach t0)
+				(vp-add-dd reach at)
+				(vp-cvt-df t0 (vp-reg-single t0))
+				(vp-cvt-df at (vp-reg-single at))
+				(vp-store-frc (vp-reg-single t0) boxes (* (+ +nest_box_lo_x axis) +int_size))
+				(vp-store-frc (vp-reg-single at) boxes (* (+ +nest_box_hi_x axis) +int_size)))
+			(list (list qx mx hx) (list qy my hy) (list qz mz hz))
+			(list (list qy my hy) (list qz mz hz) (list qx mx hx))
+			(list (list qz mz hz) (list qx mx hx) (list qy my hy))
+			'(0 1 2))
+		(vp-add-cr (* +nest_thing_size +long_size) things)
+		(vp-add-cr +nest_box_bytes boxes)
+	(loop-end)
+
+	(assign '((:rsp slot_this) (:rsp slot_args)) `(,this ,args))
+	(vp-free slot_size)
+	(assign `((,args +array_begin)) '(:r1))
+	(vp-load-rcr :r1 (* 3 +ptr_size) :r1)
+	(class/obj/ref :r1 :r2)
+	(exit `(,this :r1))
+	(vp-ret)
+
+(vp-label 'error_frame)
+	(assign '((:rsp slot_this) (:rsp slot_args)) `(,this ,args))
+	(vp-free slot_size)
+(vp-label 'error)
+	(vp-cpy-rr this :r0)
+	(jump :lisp :repl_error `(,args "(nest-boxes things shapes more boxes)" +error_msg_wrong_types))
+	(signature '(:DOUBLES :FLOATS :DOUBLE :FLOATS))
+
+(def-func-end)

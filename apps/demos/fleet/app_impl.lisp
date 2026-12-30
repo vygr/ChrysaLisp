@@ -1372,10 +1372,10 @@
 	;than far; for show, no turret, and only what it is near
 	(defq along :nil)
 	(each (lambda (n)
-			(defq frame (elem-get wreck_frames n) p (frame-in from frame))
+			(bind '(p w) (frame-ray from way (elem-get wreck_frames n)))
 			;what is loose of it is wherever it has gone, a fighter's anywhere
 			(when (or (and (not show) (nempty? (get :moving (elem-get wrecks n)))) (design-near? (vessel-design n) p (+ far +wrecks_far)))
-				(when (defq hit (. (elem-get wrecks n) :aim p (quat-vec3-rot (quat-conj (second frame)) way) far))
+				(when (defq hit (. (elem-get wrecks n) :aim p w far))
 					(setq along (first hit) far along))))
 		wrecks_hit)
 	(and (not show) (defq hit (shields-aim from way far)) (setq along hit far hit))

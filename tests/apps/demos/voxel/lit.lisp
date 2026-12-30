@@ -21,7 +21,7 @@
 (assert-list-eq "its pictures are the lamps, the table of what a colour is of after them, those of space, the panels of a hull, the veins of stone, walls, a road, and wood"
 	'(lamps colours sky planet_map planet_info planet_cloud panels_bump marble_veins wall_sheet road_grain wood_grain)
 	(map (const first) (shader-textures vl_lit)))
-(assert-list-eq "its buffers are a world's, the tree first" '(tree pool dist_table dist_pool lean_table lean_pool) (map (const first) (shader-buffers vl_lit)))
+(assert-list-eq "its buffers are what falls in a world, then the world's, the tree first" '(nest_shapes nest_rows tree pool dist_table dist_pool lean_table lean_pool) (map (const first) (shader-buffers vl_lit)))
 (assert-list-eq "and each is at its +vox_slot" (list +vox_slot_size +vox_slot_lamps +vox_slot_colours +vox_slot_sky +vox_slot_panels +vox_slot_road +vox_slot_wood)
 	(cat (list (length (shader-textures vl_lit))) (map (# (find %0 (map (const first) (shader-textures vl_lit)))) '(lamps colours sky panels_bump road_grain wood_grain))))
 
@@ -34,6 +34,15 @@
 (assert-true "and out of one that only ends up and down by its top, however far along it that is"
 	(< (abs (- (sk-call vl_out '(512.0 1000.0 512.0) '(0.8 0.6 0.0) 1024.0 +vox_ends_y) 40.0)) 0.1))
 (assert-true "and never out of one that goes round every way" (> (sk-call vl_out '(512.0 512.0 512.0) '(1.0 0.0 0.0) 1024.0 0) 10000.0))
+
+;what moves is where it is nearest the eye, by the ways the world goes round
+(defq vl_round (shader-vp-func (shader-load (cat +vox_root "layout.shader")) 'round-to))
+(assert-true "a place over the seam is by one that is near it, but the ways the world ends"
+	(every (lambda ((at by which to)) (sk-near? to (sk-call vl_round at by 1024.0 which)))
+		(list (list '(17.0 500.0 1000.0) '(1000.0 500.0 20.0) 0 '(1041.0 500.0 -24.0))
+			(list '(17.0 500.0 1000.0) '(1000.0 500.0 20.0) +vox_ends_x '(17.0 500.0 -24.0))
+			(list '(17.0 20.0 1000.0) '(1000.0 1500.0 20.0) +vox_ends_all '(17.0 20.0 1000.0))
+			(list '(1041.0 500.0 30.0) '(1000.0 500.0 20.0) 0 '(1041.0 500.0 30.0)))))
 
 ;from out of it, a ray comes in by the wall it meets last, and one that misses has no way in before its way out
 (defq vl_in (shader-vp-func (shader-load (cat +vox_root "layout.shader")) 'way-in))

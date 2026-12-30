@@ -7720,6 +7720,15 @@ a frame that is on in another, in the one that one is in
 a place in a frame, in the one it is in
 ```
 
+### frame-ray
+
+```code
+(frame-ray from way frame) -> (from way)
+
+a line in the frame a frame is in, a place and its way, in it: what is
+boxes square to a frame of their own is met there, (ray-box)
+```
+
 ### frame-size
 
 ```code
@@ -10639,16 +10648,6 @@ an empty part, so a name with two together came back with one. :nil if
 there are not so many
 ```
 
-### line-region
-
-```code
-(line-region from way) -> (region middle turn)
-
-the box a line is in, for a Collide's :within: as long as it is, along
-it, and +hull_line thick, so it meets what the line goes by, not all
-there is in the box square to the axes a long one is in
-```
-
 ### link-text
 
 ```code
@@ -13227,6 +13226,166 @@ where that gives no roll, its own up kept, the more the nearer: from
 
 ```code
 (nempty? form) -> :t | :nil
+```
+
+### nest-first
+
+```code
+(nest-first num) -> num
+
+of so many things in a box, 2 or more, how many are in the first of
+the two in it: the most that is a power of two and leaves some
+```
+
+### nest-leaf
+
+```code
+(nest-leaf rows row) -> num
+
+the thing a row is of, -1 for a box of others
+```
+
+### nest-length
+
+```code
+(nest-length rows) -> num
+
+how many rows it has
+```
+
+### nest-mids
+
+```code
+(nest-mids boxes) -> (doubles doubles doubles)
+
+twice the middles of all of them, each way
+as doubles, a single pushed to them would be its bits and not its worth
+```
+
+### nest-of
+
+```code
+(nest-of doubles [(num ...)]) -> rows
+
+a nest of boxes, +nest_box of each, in the order of ids, those near
+each other together, or put in one if not said, (nest-order)
+```
+
+### nest-order
+
+```code
+(nest-order boxes) -> (num ...)
+
+the things of so many boxes, +nest_box numbers each, in an order that
+has near ones next to each other: cut in two the way they are spread
+the most, as (nest-rows) will have them, and each half so again
+```
+
+### nest-part
+
+```code
+(nest-part kind stuff (x y z) [(x y z) join soft turn round]) -> doubles
+
+a part, a +nest_kind so big, by as many numbers as that kind has, of a
+stuff, a number of the app's: its
+middle, a +nest_join and how soft that is, its turn, and how far it is
+rounded, that is over its size
+```
+
+### nest-part-half
+
+```code
+(nest-part-half part) -> doubles
+
+half the box round a part each way, as it is before it is turned
+```
+
+### nest-ray
+
+```code
+(nest-ray rows from way far) -> ((along id) ...)
+
+the things whose boxes a line from a place meets, how far along a way,
+0 if it starts in it, no further than that, the nearest first
+```
+
+### nest-row
+
+```code
+(nest-row rows row) -> (lo hi num)
+
+the box of a row, and the thing it is of, -1 for a box of others
+```
+
+### nest-rows
+
+```code
+(nest-rows (num ...)) -> floats
+
+the rows of a nest of those things, in that order, their boxes yet to
+be fitted. Of none it is one row that is never met
+```
+
+### nest-sent
+
+```code
+(nest-sent rows doubles) -> floats
+
+all a shader goes through it by, ./nest.shader: its head, its rows, and
+the things, (nest-thing) of each, one after another
+```
+
+### nest-shape
+
+```code
+(nest-shape part ...) -> floats
+
+a shape of so many, no more than +nest_parts_most. The box round it is
+of those put to it, and as much more as they run into each other; what is
+cut leaves that as it was
+```
+
+### nest-shape-box
+
+```code
+(nest-shape-box shape) -> (mid half)
+
+the box round a shape, doubles
+```
+
+### nest-singles
+
+```code
+(nest-singles doubles) -> floats
+
+boxes as singles, +nest_box of each, each side as far out as it was or
+a hair more, so what met it does still
+```
+
+### nest-thing
+
+```code
+(nest-thing (x y z) turn num num num) -> doubles
+
+a thing as it is sent: where it is and how it is turned, its shape by
+where that begins among the shapes sent, how big it is made, and a
+number of its own
+```
+
+### nest-turned-half
+
+```code
+(nest-turned-half turn half) -> doubles
+
+half the box square to the axes round one that is turned
+```
+
+### nest-within
+
+```code
+(nest-within rows low high) -> (id ...)
+
+the things whose boxes a box touches
 ```
 
 ### net-accept-rpc
@@ -19436,6 +19595,15 @@ each index run once
 the native function for a vertex shader, it places vertices. A vertex
 is attr_slots numbers, its attrs one after another, and what comes
 out for it is out_slots numbers, where it is, 4, then its varyings.
+```
+
+### shape-span
+
+```code
+(shape-span at :nil | turn shape) -> (lo hi)
+
+the box square to the axes round a shape, (bound-bake), put at a place
+and turned
 ```
 
 ### share-acked
@@ -28085,13 +28253,13 @@ shot's blast opens into its parts and a missile's makes dust of, all
 of it
 ```
 
-### wreck-aim-cols
+### wreck-aim-nest
 
 ```code
-(wreck-aim-cols this key f) -> (ids ones cols)
+(wreck-aim-nest this key f) -> (ids rows)
 
-the columns of what key says, made the first time a line is tried on
-them, kept as a mass's boxes never change
+the nest of what key says, made the first time a line is tried on it,
+kept as a mass's boxes never change
 ```
 
 ### wreck-aim-parts
@@ -28317,25 +28485,6 @@ itself; as it has fallen as far as it had to, if what it would have
 come down on is gone further yet, else landed, (wreck-landed); of a
 wreck with no floor, let go of as far down as a thing is,
 (wreck-clump-lost)
-```
-
-### wreck-cols
-
-```code
-(wreck-cols lohi ids) -> (ids ones cols)
-
-boxes ids of a run of them, lo then hi, six numbers each, in columns,
-x0 y0 z0 x1 y1 z1, for a line to be tried on all of them at once,
-(wreck-cols-ray)
-```
-
-### wreck-cols-ray
-
-```code
-(wreck-cols-ray from way (ids ones cols) most) -> ((along id) ...)
-
-the boxes a line meets before most, (wreck-cols), the nearest first,
-how far along each is gone into, 0 if it starts in it
 ```
 
 ### wreck-crushed
@@ -28846,6 +28995,25 @@ there may be more, but those most of which it will make dust of, its
 own to open, (wreck-section-open)
 ```
 
+### wreck-nest
+
+```code
+(wreck-nest lohi ids) -> (ids rows)
+
+boxes ids of a run of them, lo then hi, six numbers each, as a nest for
+a line to be tried on, (wreck-nest-ray): in the order they are, as a
+building's own has near ones together
+```
+
+### wreck-nest-ray
+
+```code
+(wreck-nest-ray from way (ids rows) most) -> ((along id) ...)
+
+the boxes a line meets before most, (wreck-nest), the nearest first,
+how far along each is gone into, 0 if it starts in it
+```
+
 ### wreck-node
 
 ```code
@@ -29268,8 +29436,8 @@ among the rubble, :tree, or of the one it was in, if it was shaken
 
 how far along a way what stands as built is first met, its leaves as
 they are drawn, not the boxes round them, which a balcony or a roof's
-slope makes metres more: each mass the way goes into, its storeys, the
-sections of those standing, and their leaves, the nearest first
+slope makes metres more: each mass the way goes into, its sections
+that stand, and their leaves, the nearest first
 ```
 
 ### wreck-stood?

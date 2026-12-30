@@ -295,8 +295,8 @@
 	;how far along a way a turret is first met, no further than far, its
 	;storeys at places, (at turn) each
 	(defq along :nil)
-	(each (lambda (boxes (at turn))
-			(defq back (quat-conj turn) p (quat-vec3-rot back (nums-sub from at)) w (quat-vec3-rot back way))
+	(each (lambda (boxes frame)
+			(bind '(p w) (frame-ray from way frame))
 			(each (lambda ((lo hi)) (if (defq met (ray-box p w lo hi far)) (setq along met far met))) boxes))
 		(elem-get *turret_boxes* type) places)
 	along)

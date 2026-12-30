@@ -5,9 +5,17 @@ docs/reference/classes/Hulls.cwb
 ```
 
 ```code
-(Hulls cell) -> hulls
+(Hulls) -> hulls
 
-a world of hulls, its grid's cells so big, (Collide)
+a world of hulls, none in it yet
+```
+
+### :bound
+
+```code
+(. hulls :bound id)
+
+the box round one where it is
 ```
 
 ### :drop
@@ -78,6 +86,14 @@ hulls in this one bounded again, by what is in them now
 (. hulls :round) -> (centre :nil bound)
 
 the one bound of all that is in it however it is turned about its z
+```
+
+### :round?
+
+```code
+(. hulls :round? id) -> :t | :nil
+
+is one bounded however it is turned
 ```
 
 ### :shape

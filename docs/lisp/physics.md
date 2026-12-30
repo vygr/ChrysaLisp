@@ -299,7 +299,7 @@ such a thing met as it is drawn:
 ```vdu
 (mesh-solids verts stride) -> (solid ...)
 (Hull solids [deep]) -> hull
-(Hulls cell) -> hulls
+(Hulls) -> hulls
 (. hulls :put hull model) -> id
 (. hulls :place id model) -> hulls
 (. hulls :drop id) -> hulls
@@ -308,15 +308,15 @@ such a thing met as it is drawn:
 ```
 
 A `Hull` is made of a mesh's closed solids, `(mesh-solids)`, the once. Each has
-its bound baked, in a `Collide` of the hull's own, and the planes of its
-faces kept. A solid with a hollow, a bent bar, is cut in halves till no hollow
+its bound baked, in a nest of the hull's own, `docs/lisp/nest.md`, and the
+planes of its faces kept. A solid with a hollow, a bent bar, is cut in halves till no hollow
 left is deeper than `deep`, which is then filled. `Hulls` places them by the
 matrix they are drawn by, many of the one hull if there are, and nothing of the
 shape is given by hand.
 
 *	`(:meet)` is where a line first meets one, 0 to 1 of its way: exact, so a
-	shot that flies far in a frame passes through nothing, however thin. Some 2
-	to 3 us at Fleet's station, 110 hulls and 1,500 solids.
+	shot that flies far in a frame passes through nothing, however thin. Some 1.1
+	us among 110 hulls of 15 solids each, and 1.8 among 1,000.
 
 *	`(:near)` is how far in `r` of one a place is, the one it is most in, and
 	the way out, square to the face it is nearest.

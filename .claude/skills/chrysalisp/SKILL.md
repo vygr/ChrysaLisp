@@ -687,7 +687,10 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 
 *	**A Big Thing of Many Parts Is One Bound to What It Is In,** its parts
 	in a space of their own, in its own frame, and so on down: world,
-	ship, section, solid. The grid of a `Collide` is for the many small
+	ship, section, solid. What a line or a place meets of many boxes is a
+	nest, `lib/nest/`, `docs/lisp/nest.md`: never a loop over the boxes, nor
+	a `Collide` only to be asked of, nor a tree of an app's own. A line
+	into a frame is `(frame-ray)`. The grid of a `Collide` is for the many small
 	things of one space; a body of more than half a cell is on a list met
 	with all, so never put a ship's sections or a city's buildings side by
 	side in one. One test then turns down all of it, and it is moved, or

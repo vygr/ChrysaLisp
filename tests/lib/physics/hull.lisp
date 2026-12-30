@@ -90,7 +90,7 @@
 (assert-true "and on into it, near where it is" (< (const (n2d 0.655)) (. th_bar :meet (th-at 0 -5 0) (th-at 0 38 0)) (const (n2d 0.659))))
 
 ;a world of them, two of the one hull
-(defq th_world (Hulls (const (n2d 20))) th_turned (mat4x4-axes (th-at 0 0 1) (th-at 0 1 0) (th-at -1 0 0) (th-at 100 0 0))
+(defq th_world (Hulls) th_turned (mat4x4-axes (th-at 0 0 1) (th-at 0 1 0) (th-at -1 0 0) (th-at 100 0 0))
 	th_a (. th_world :put th_hull (mat4x4-axes (th-at 1 0 0) (th-at 0 1 0) (th-at 0 0 1) (th-at 0 0 0)))
 	th_b (. th_world :put th_hull th_turned))
 (bind '(th_t th_id) (. th_world :meet (th-at 0 0 50) (th-at 0 0 -100)))
@@ -104,11 +104,12 @@
 (assert-true "and not where it was" (not (. th_world :meet (th-at 100 -50 0) (th-at 0 100 0))))
 (. th_world :drop th_b)
 (assert-true "let go of, met no more" (not (. th_world :near (th-at 0 0 211) +double_5)))
+(assert-eq "nor by a line that leans every way" :nil (. th_world :meet (th-at 20 30 250) (th-at -40 -60 -100)))
 
 ;hulls in hulls: a yard of two of them side by side, that in a world,
 ;turned a quarter about z and moved, what is met there told by its path
 (defq +th_50 (n2d 50) +th_100 (n2d 100) +th_1000 (n2d 1000)
-	th_yard (Hulls +th_50) th_world (Hulls +th_100) th_model (lambda (x a) (mat4x4-axes (doubles (cos a) (sin a) +double_0) (doubles (neg (sin a)) (cos a) +double_0)
+	th_yard (Hulls) th_world (Hulls) th_model (lambda (x a) (mat4x4-axes (doubles (cos a) (sin a) +double_0) (doubles (neg (sin a)) (cos a) +double_0)
 		(th-at 0 0 1) (doubles x +double_0 +double_0)))
 	th_a (. th_yard :put th_hull (th_model +double_0 +double_0)) th_b (. th_yard :put th_hull (th_model +th_100 +double_0))
 	th_in (. th_world :put th_yard (th_model +th_1000 +double_hpi)))
@@ -122,8 +123,9 @@
 (defq th_wide (. (. th_world :refit th_in) :shape))
 (assert-true "one gone, bounded by what is left" (< (second (third th_wide)) (const (n2d 20))))
 (assert-eq "and not met" :nil (. th_world :meet (th-at 2100 0 50) (th-at 0 0 -100)))
+(assert-list-eq "nor by a line that leans, that meets what is left" (list th_in th_a) (rest (. th_world :meet (th-at 2003 5 50) (th-at -6 -10 -100))))
 ;round, turned on with no new bound, every way it may be turned in it
-(defq th_ring (Hulls +th_50) th_c (. th_ring :put th_hull (th_model +th_100 +double_0)) th_turning (Hulls +th_100) th_r (. th_turning :put th_ring (th_model +double_0 +double_0) :round))
+(defq th_ring (Hulls) th_c (. th_ring :put th_hull (th_model +th_100 +double_0)) th_turning (Hulls) th_r (. th_turning :put th_ring (th_model +double_0 +double_0) :round))
 (assert-true "a round one is met however it is turned" (every (lambda (k)
 		(defq a (/ (* (n2d k) +double_2pi) (const (n2d 16))))
 		(. th_turning :place th_r (th_model +double_0 a))

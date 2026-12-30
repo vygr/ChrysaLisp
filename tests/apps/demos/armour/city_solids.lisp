@@ -19,5 +19,6 @@
 (assert-list-eq "the other way, the other" '(44 0 440) (second (tcs_shot 44 0 -1)))
 (. tcs_solids :gone 44 441)
 (assert-list-eq "one broken, the next beyond it" '(45 0 450) (second (tcs_shot 44 0 1)))
+(assert-list-eq "nor by a shot that leans" '(44 0 440) (second (. tcs_solids :meet (nums-add (tcs_mid 44) (tcs_at 70 30 20)) (vec-norm (tcs_at -100 -20 -20)) +tcs_600)))
 (assert-eq "over them all, none" :nil (. tcs_solids :meet (nums-add (tcs_mid 44) (tcs_at 0 60 0)) (tcs_at 1 0 0) +tcs_600))
 (assert-eq "none past how far it goes" :nil (. tcs_solids :meet (nums-add (tcs_mid 44) (tcs_at 0 10 0)) (tcs_at -1 0 0) +double_10))

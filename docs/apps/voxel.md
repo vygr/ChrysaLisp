@@ -7,9 +7,9 @@ paper of its cell, and the attributes are the cell's, 8 by 8 by 8 voxels. No
 triangle is drawn of any of it. A ray for each pixel goes through the bits
 themselves, in shaders written in ChrysaLisp's own shader language.
 
-This is in five parts: what there is to see and how to fly it, what the space
+This is in six parts: what there is to see and how to fly it, what the space
 is made of, how a ray goes through it and is lit, how to add a world, a
-material or a lamp of your own, and what it costs.
+material or a lamp of your own, the things that move, and what it costs.
 
 ## What is in it
 
@@ -49,6 +49,9 @@ material or a lamp of your own, and what it costs.
 * Two sizes of voxel: a cell may be split into eight, each of 8 by 8 by 8
   voxels half as big and with an ink and a paper of its own. It is for what is
   thin or close to, as a rail and its posts, and only there.
+
+* Things that fall: T, or the button by it, throws in forty balls, blocks,
+  rods and carved balusters, 400 at most. See "Things That Move".
 
 * Light: the sun by day and the moon by night, with their shadows, corners
   and hollows that are darker, and lamps in the worlds, balls, square lanterns
@@ -121,13 +124,14 @@ or smooth and round.
 
 * The toolbar: the world, by its key, so 1 to 9 and then 0; hold it still or go on; how it is drawn,
   all of it, no shadows, no occlusion, plain, or how many steps each ray
-  took; who flies it, itself or you; the craft's lamp; the world from outside;
+  took; who flies it, itself or you; the craft's lamp; the world from outside; things thrown in;
   and the song before, play or pause and the song after, of the user's Jukebox
   favourites.
 
 * The slider under it: the time of day.
 
 * `1` to `9` are the worlds, `0` is the garden, `O` goes outside and back in, `L` is the lamp,
+  `T` throws things in,
   `Esc` holds it still, `-` and `=` are slower and faster, and the wheel is the
   lens, nearer or further.
 
@@ -441,6 +445,8 @@ The files are in `apps/demos/voxel`:
   what it is of. `layout.shader`: where a place is in the grids, and the ways in and out of
   the cube. `march.shader`: the ray. `lit.shader`: the light of what it meets.
 
+* `tumble.inc`: the things that move, and the voxels near them as boxes.
+
 * `app_impl.lisp`: the flying, the toolbar and the frames.
 
 ### A new world
@@ -595,6 +601,24 @@ voxel, so what is built has to be laid out with them in mind, as a Spectrum's sc
 
 The tests ask the fields of the halls, the station, the city, the chapel, the library and the garden for cells, and
 fail at one of more than two colours, `tests/apps/demos/voxel/field.lisp`.
+
+## Things That Move
+
+What is carved stays where it is. What moves is not voxels at all: each thing
+is a few plain shapes put together, a ball, a box, a rod, a cone, a ring, each
+of its own material, added to those before it, cut out of them, or melted into
+them. A ray finds the things it is near by a nest of boxes, and then where it
+meets one by how far off its shapes are, `docs/lisp/nest.md`. They are lit,
+throw shadows and are seen in the mirrors as the world is.
+
+They are moved by `lib/physics`, which takes the voxels near each as boxes, a
+block of 32 by 32 by 32 at a time as something comes near it. So they tumble
+down the library's stairs. In space nothing falls, and they drift on as they
+were thrown.
+
+It is `apps/demos/voxel/tumble.inc`, and what the things are is the table
+`*tumble_shapes*` of it. 240 of them take 0.3 to 0.4 ms of a frame to move, and
+0.1 to lay out for the GPU.
 
 ## What it costs
 

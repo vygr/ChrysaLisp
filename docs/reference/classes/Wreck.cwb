@@ -136,7 +136,7 @@
 							:stroke
 							0
 							:text
-							":aim_cols"
+							":aim_nests"
 							:font_size
 							12
 							:pos

@@ -39,6 +39,29 @@
 (defun rounded_cube :float (:vec3 p xt :float r)
 	(- (length (max (+ (- (abs p) xt) (vec3 r)) 0.0)) r))
 
+;field equation for an ellipsoid, r its three radii: near enough outside it for a
+;ray to step by
+(defun ellipsoid :float (:vec3 p r)
+	(defq near (length (/ p r)) steep (length (/ p (* r r))))
+	(if (< steep "0.000001") (- (min (:x r) (min (:y r) (:z r)))) (/ (* near (- near 1.0)) steep)))
+
+;field equation for a rod stood on y, high half how high it is
+(defun rod :float (:vec3 p :float radius high)
+	(defq d (vec2 (- (length (:xz p)) radius) (- (abs (:y p)) high)))
+	(+ (min (max (:x d) (:y d)) 0.0) (length (max d 0.0))))
+
+;field equation for a cone stood on y, high half how high it is, of such a radius
+;at the foot and at the top
+(defun stood_cone :float (:vec3 p :float foot top high)
+	(defq q (vec2 (length (:xz p)) (:y p)) k (vec2 (- top foot) (* 2.0 high))
+		ca (vec2 (- (:x q) (min (:x q) (if (< (:y q) 0.0) foot top))) (- (abs (:y q)) high))
+		cb (+ (- q (vec2 top high)) (* k (clamp (/ (dot (- (vec2 top high) q) k) (dot k k)) 0.0 1.0))))
+	(* (if (and (< (:x cb) 0.0) (< (:y ca) 0.0)) -1.0 1.0) (sqrt (min (dot ca ca) (dot cb cb)))))
+
+;field equation for a ring laid flat
+(defun flat_ring :float (:vec3 p :float radius thick)
+	(- (length (vec2 (- (length (:xz p)) radius) (:y p))) thick))
+
 ;smooth min between two values
 (defun smin :float (:float a b k)
 	(defq h (clamp (+ 0.5 (/ (* 0.5 (- b a)) k)) 0.0 1.0))

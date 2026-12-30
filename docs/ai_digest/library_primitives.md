@@ -2282,12 +2282,16 @@ import, and are told in `lisp_primitives.md`.
 
 	*	`(quat-model q size x y z) -> doubles`
 
-*	**`frame-in` / `frame-out` / `frame-on` / `frame-back` / `frame-model`**: A
+*	**`frame-in` / `frame-ray` / `frame-out` / `frame-on` / `frame-back` /
+	`frame-model`**: A
 	frame, `(at turn)`, where a thing made in a frame of its own is and how it
 	is turned in another, `lib/math/frame.inc`: a place taken into it and out,
 	one that is on another, the one it is in as seen from it, and its matrix.
 
 	*	`(frame-in p frame) -> doubles`
+
+	*	`(frame-ray from way frame) -> (from way)`, a line in it, to be tried
+		on what is square to it, `(ray-box)`
 
 	*	`(frame-out p frame) -> doubles`
 
@@ -2652,12 +2656,35 @@ shoves, not a solver; what two things do as they meet is the app's.
 	`:cast` in pieces of four cells, the nearest first, done at the first
 	its best is met in.
 
+*	**`nest-of` / `nest-ray` / `nest-within` / `nest-met` / `nest-touch` /
+	`Nest`**: Boxes in boxes, `lib/nest/nest.inc`, `docs/lisp/nest.md`: what a
+	line goes through and what a place is near, of any number of things that
+	may move. Rows of eight floats, the same for Lisp, VP and a shader. A big
+	thing's parts, a wreck's sections, a hull's solids are found by it; the
+	many small bodies of one space are a `Collide`'s.
+
+	*	`(nest-of lohi [ids]) -> rows`, of boxes six doubles each
+
+	*	`(nest-ray rows from way far) -> ((along id) ...)`, the nearest first
+
+	*	`(nest-within rows low high) -> (id ...)`
+
+	*	`(nest-met rows row from way far) -> :nil | row`, `(nest-touch rows
+		row low high) -> :nil | row`, `(nest-leaf rows row) -> id`, one at a
+		time, `far` less as something is met
+
+	*	`(nest-order boxes)`, `(nest-rows ids)`, `(nest-fit rows boxes)`: put
+		in order, laid out, and fitted, which alone is done as things move
+
+	*	`(Nest) -> nest`, `lib/nest/boxes.inc`: `(. nest :put lo hi) -> id`
+		`:move` `:drop` `:span` `:ids` `:box` `:rows`
+
 *	**`Hull` / `Hulls`**: A mesh of many solids met as it is drawn,
 	`lib/physics/hull.inc`: the bound of each solid baked to cull by, the
 	planes of its faces the answer.
 
 	*	`(mesh-solids verts stride) -> (doubles ...)`, `(Hull solids [deep
-		baked]) -> hull`, `(Hulls cell) -> hulls`
+		baked]) -> hull`, `(Hulls) -> hulls`
 
 	*	`(hull-bake solids [deep]) -> (shape shapes planes)`, most of what it
 		takes to make a `Hull`, lists and arrays an app can keep and give

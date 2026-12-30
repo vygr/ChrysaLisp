@@ -3,8 +3,8 @@
 (import "./shade_kit.inc")
 
 (defq df_prog (shader-load (sk-file "sdf")))
-(bind '(df_hash df_hash33 df_noise df_sphere df_box df_rounded df_smin df_segment)
-	(map (# (shader-vp-func df_prog %0)) '(hash hash33 noise sphere box rounded_cube smin segment)))
+(bind '(df_hash df_hash33 df_noise df_sphere df_box df_rounded df_smin df_segment df_ellipsoid df_rod df_cone df_ring)
+	(map (# (shader-vp-func df_prog %0)) '(hash hash33 noise sphere box rounded_cube smin segment ellipsoid rod stood_cone flat_ring)))
 
 (assert-true "a ball: its middle, its face, and past it" (sk-near? '(-2.0 0.0 5.0)
 	(map (# (sk-call df_sphere %0 '(1.0 1.0 1.0) 2.0)) '((1.0 1.0 1.0) (1.0 3.0 1.0) (4.0 7.0 3.0)))))
@@ -17,6 +17,17 @@
 (assert-true "and cut back at a corner" (sk-near? 0.366 (sk-call df_rounded '(1.0 2.0 3.0) '(1.0 2.0 3.0) 0.5)))
 (assert-true "a line: beside it, and past each end" (sk-near? '(3.0 5.0 5.0 0.0)
 	(map (# (sk-call df_segment %0 '(1.0 0.0 0.0) '(5.0 0.0 0.0))) '((2.0 0.0 3.0) (8.0 4.0 0.0) (-2.0 0.0 -4.0) (4.0 0.0 0.0)))))
+;radii 1 2 3: at an end of each it is 0, and it is a ball if they are the same
+(assert-true "an ellipsoid: its three ends, and one that is a ball" (sk-near? '(0.0 0.0 0.0 3.0)
+	(cat (map (# (sk-call df_ellipsoid %0 '(1.0 2.0 3.0))) '((1.0 0.0 0.0) (0.0 -2.0 0.0) (0.0 0.0 3.0)))
+		(list (sk-call df_ellipsoid '(3.0 4.0 0.0) '(2.0 2.0 2.0))))))
+(assert-true "a rod: its middle, its side, its end and past its rim" (sk-near? '(-1.0 2.0 1.0 5.0)
+	(map (# (sk-call df_rod %0 1.0 4.0)) '((0.0 0.0 0.0) (0.0 0.0 3.0) (0.0 5.0 0.0) (4.0 8.0 0.0)))))
+;3 at the foot, 0 at the top, 4 high: its side leans 3 along for 4 up
+(assert-true "a cone: under it, over its tip, and square off its side" (sk-near? '(1.0 2.0 5.0)
+	(map (# (sk-call df_cone %0 3.0 0.0 2.0)) '((0.0 -3.0 0.0) (0.0 4.0 0.0) (5.5 3.0 0.0)))))
+(assert-true "a ring: in its hole, in it, and over it" (sk-near? '(3.0 -1.0 2.0)
+	(map (# (sk-call df_ring %0 4.0 1.0)) '((0.0 0.0 0.0) (0.0 0.0 4.0) (4.0 3.0 0.0)))))
 (assert-true "the least of two far apart" (sk-near? '(1.0 1.0) (list (sk-call df_smin 1.0 3.0 0.5) (sk-call df_smin 3.0 1.0 0.5))))
 (assert-true "smooth where they meet, a quarter of k under" (sk-near? 1.875 (sk-call df_smin 2.0 2.0 0.5)))
 

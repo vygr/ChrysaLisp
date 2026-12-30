@@ -12,6 +12,13 @@
 	;a place in the frame a frame is in, in it
 	(quat-vec3-rot (quat-conj turn) (nums-sub p at)))
 
+(defun frame-ray (from way (at turn))
+	; (frame-ray from way frame) -> (from way)
+	;a line in the frame a frame is in, a place and its way, in it: what is
+	;boxes square to a frame of their own is met there, (ray-box)
+	(defq back (quat-conj turn))
+	(list (quat-vec3-rot back (nums-sub from at)) (quat-vec3-rot back way)))
+
 (defun frame-out (p (at turn))
 	; (frame-out p frame) -> doubles
 	;a place in a frame, in the one it is in

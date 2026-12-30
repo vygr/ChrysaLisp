@@ -39,6 +39,8 @@
 
 (import "././physics/world.inc")
 (import "././physics/bake.inc")
+(import "././math/frame.inc")
+(import "././nest/nest.inc")
 
 ;the types of what is in its world: a part, loose, the ground and a
 ;building whole, fixed; an app's own types from +type_size,
@@ -106,16 +108,15 @@
 ;sections that open as they are, not in patches, (wreck-parts); how many
 ;small things a missile's aim looks past, those whose longest side is less
 ;than +aim_small, (:aim_small), and how far past the box of what stands
-;the way is looked along again; how near a way is square to an axis as
-;the least it is taken to lean; and what the columns of boxes kept of a
-;mass are kept by, its number times +aim_masses and a section's, or from
-;+aim_storeys its storeys' and each storey's sections', (wreck-aim-cols)
+;the way is looked along again; and what the nests of boxes kept of a
+;mass are kept by, its number times +aim_masses and a section's, or
+;+aim_sections that of all its sections, (wreck-aim-nest)
 (defq ;a patch loose is of more boxes than one if those are no more than so
 	;much of it
 	+leg_waste (n2d 0.7)
 	;and as far out its mass is, squared, of the square of its size
 	+leg_gyre (/ +double_1 (n2d 18))
-	+aim_past 32 +aim_skip (n2d 0.01) +aim_flat (/ +double_1 (n2d 1000000000)) +aim_masses 0x100000000 +aim_storeys 0x80000000 +aim_small (n2d 2.5) +patch_side (n2d 8) +patch_big (n2d 24) +patch_least 12
+	+aim_past 32 +aim_skip (n2d 0.01) +aim_masses 0x100000000 +aim_sections 0x80000000 +aim_small (n2d 2.5) +patch_side (n2d 8) +patch_big (n2d 24) +patch_least 12
 	;more masses than any wreck has, for (:take_loose)
 	+kin_most 4096
 	;how many steps till what drifts is looked at again, (wreck-strayed)
@@ -2438,43 +2439,33 @@
 		'() 0 (if whole 1 n))
 	(if (nempty? out) (apply (const cat) out) (floats)))
 
-(defun wreck-cols (lohi ids)
-	; (wreck-cols lohi ids) -> (ids ones cols)
-	;boxes ids of a run of them, lo then hi, six numbers each, in columns,
-	;x0 y0 z0 x1 y1 z1, for a line to be tried on all of them at once,
-	;(wreck-cols-ray)
-	(list ids (fill (doubles) (length ids) +double_1)
-		(map (lambda (k) (reduce (lambda (out i) (push out (elem-get lohi (+ (* i +lohi_size) k)))) ids (doubles))) '(0 1 2 3 4 5))))
+(defun wreck-nest (lohi ids)
+	; (wreck-nest lohi ids) -> (ids rows)
+	;boxes ids of a run of them, lo then hi, six numbers each, as a nest for
+	;a line to be tried on, (wreck-nest-ray): in the order they are, as a
+	;building's own has near ones together
+	(list ids (nest-of (apply (const cat) (push (map (# (slice lohi (* %0 +lohi_size) (* (inc %0) +lohi_size))) ids) (doubles))) (map (lambda (_) (!)) ids))))
 
-(defun wreck-cols-ray (from way (ids ones cols) most)
-	; (wreck-cols-ray from way (ids ones cols) most) -> ((along id) ...)
-	;the boxes a line meets before most, (wreck-cols), the nearest first,
+(defun wreck-nest-ray (from way (ids rows) most)
+	; (wreck-nest-ray from way (ids rows) most) -> ((along id) ...)
+	;the boxes a line meets before most, (wreck-nest), the nearest first,
 	;how far along each is gone into, 0 if it starts in it
-	(defq in (nums-scale ones +double_0) out (nums-scale ones most) hits (list))
-	(each (lambda (o d l h)
-			(defq k (/ +double_1 (if (< (abs d) +aim_flat) +aim_flat d)) base (nums-scale ones (neg (* o k)))
-				s0 (nums-add-scaled base l k) s1 (nums-add-scaled base h k))
-			(setq in (nums-max in (nums-min s0 s1)) out (nums-min out (nums-max s0 s1))))
-		from way cols (slice cols 3 -1))
-	(each (# (if (<= %0 %1) (push hits (list %0 %2)))) in out ids)
-	(sort hits (# (if (< (first %0) (first %1)) -1 1))))
+	(map (lambda ((along i)) (list along (elem-get ids i))) (nest-ray rows from way most)))
 
-(defun wreck-aim-cols (this key f)
-	; (wreck-aim-cols this key f) -> (ids ones cols)
-	;the columns of what key says, made the first time a line is tried on
-	;them, kept as a mass's boxes never change
-	(defq kept (get :aim_cols this) cols (. kept :find key))
-	(unless cols (. kept :insert key (setq cols (f))))
-	cols)
+(defun wreck-aim-nest (this key f)
+	; (wreck-aim-nest this key f) -> (ids rows)
+	;the nest of what key says, made the first time a line is tried on it,
+	;kept as a mass's boxes never change
+	(defq kept (get :aim_nests this) nest (. kept :find key))
+	(unless nest (. kept :insert key (setq nest (f))))
+	nest)
 
 (defun wreck-turned-aim (from way mid turn half most)
 	; (wreck-turned-aim from way mid turn half most) -> :nil | along
 	;how far along a way a box is met, its middle, turn and half its size,
 	;:nil a turn if it is square to the world
-	(defq from (nums-sub from mid) lo (nums-scale half +double_-1))
-	(if turn
-		(ray-box (quat-vec3-rot (defq back (quat-conj turn)) from) (quat-vec3-rot back way) lo half most)
-		(ray-box from way lo half most)))
+	(bind '(p w) (if turn (frame-ray from way (list mid turn)) (list (nums-sub from mid) way)))
+	(ray-box p w (nums-scale half +double_-1) half most))
 
 (defun wreck-leaf-aim (this det i from way most)
 	; (wreck-leaf-aim this det i from way most) -> :nil | along
@@ -2491,13 +2482,13 @@
 (defun wreck-section-aim (this det d p from way most)
 	; (wreck-section-aim this det d p from way most) -> :nil | along
 	;how far along a way the first leaf of section p of mass d is
-	(defq best :nil cols (wreck-aim-cols this (+ (* d +aim_masses) p) (lambda ()
+	(defq best :nil nest (wreck-aim-nest this (+ (* d +aim_masses) p) (lambda ()
 		(defq b (* p +sec_size) secs (elem-get det +det_secs) i (elem-get secs (+ b +sec_first)) n (elem-get secs (+ b +sec_leaves)))
-		(wreck-cols (nums-convert (slice (elem-get det +det_boxes) (* i +lohi_size) (* (+ i n) +lohi_size)) (doubles))
+		(wreck-nest (nums-convert (slice (elem-get det +det_boxes) (* i +lohi_size) (* (+ i n) +lohi_size)) (doubles))
 			(map! (const !) '() 0 n)))) i0 (elem-get (elem-get det +det_secs) (+ (* p +sec_size) +sec_first)))
 	(each (lambda ((along i))
 			(and (< along (ifn best most)) (defq at (wreck-leaf-aim this det (+ i0 i) from way (ifn best most))) (setq best at)))
-		(wreck-cols-ray from way cols most))
+		(wreck-nest-ray from way nest most))
 	best)
 
 (defun wreck-stood? (rec)
@@ -2510,27 +2501,22 @@
 	; (wreck-stood-aim this from way far) -> :nil | along
 	;how far along a way what stands as built is first met, its leaves as
 	;they are drawn, not the boxes round them, which a balcony or a roof's
-	;slope makes metres more: each mass the way goes into, its storeys, the
-	;sections of those standing, and their leaves, the nearest first
+	;slope makes metres more: each mass the way goes into, its sections
+	;that stand, and their leaves, the nearest first
 	(defq recs (get :recs this) masses (get :masses this) best :nil)
 	(each (lambda (det mass)
-			(defq box (elem-get det +det_box) d (!) key (+ (* d +aim_masses) +aim_storeys))
+			(defq box (elem-get det +det_box) d (!))
 			(when (and box (ray-box from way (first box) (second box) (ifn best far)))
-				(defq cells (third mass) slabs (elem-get mass +mass_bcells) walls (* (elem-get mass +mass_perim) (elem-get mass +mass_floors))
-					rows (elem-get det +det_srows) met (list))
-				(each (lambda ((& j))
-						(each (lambda ((in p))
-								(defq thing (if (< p walls) (elem-get cells p) (elem-get slabs (- p walls))))
-								(and (>= thing 0) (wreck-stood? (elem-get recs thing)) (push met (list in p))))
-							(wreck-cols-ray from way (wreck-aim-cols this (+ key 1 j) (lambda ()
-								(wreck-cols (elem-get det +det_lohi) (elem-get rows j)))) (ifn best far))))
-					(wreck-cols-ray from way (wreck-aim-cols this key (lambda ()
-						(defq boxes (elem-get det +det_sboxes) ids (filter (# (elem-get boxes %0)) (map! (const !) '() 0 (length boxes))))
-						(wreck-cols (apply (const cat) (map (# (if %0 (cat (first %0) (second %0)) (fill (doubles) +lohi_size +double_0))) boxes)) ids)))
-						(ifn best far)))
-				(each (lambda ((in p))
-						(and (< in (ifn best far)) (defq at (wreck-section-aim this det d p from way (ifn best far))) (setq best at)))
-					(sort met (# (if (< (first %0) (first %1)) -1 1))))))
+				(defq cells (third mass) slabs (elem-get mass +mass_bcells) walls (* (elem-get mass +mass_perim) (elem-get mass +mass_floors)))
+				(some (lambda ((in p))
+						(defq thing (if (< p walls) (elem-get cells p) (elem-get slabs (- p walls))))
+						(and (>= thing 0) (wreck-stood? (elem-get recs thing)) (< in (ifn best far))
+							(defq at (wreck-section-aim this det d p from way (ifn best far))) (setq best at))
+						;none further on is nearer
+						(and best (>= in best)))
+					(wreck-nest-ray from way (wreck-aim-nest this (+ (* d +aim_masses) +aim_sections) (lambda ()
+						(wreck-nest (elem-get det +det_lohi) (apply (const cat) (push (cat (elem-get det +det_srows)) (nums))))))
+						(ifn best far)))))
 		(get :details this) masses)
 	best)
 
@@ -2585,7 +2571,7 @@
 		;have leaves, sboxes the box round them, (wreck-box); the
 		;buildings' hashes, the parts blasted to dust, the things that move
 		;and shake
-		:masses (list) :details (list) :aim_cols (Fmap 1021) :cells (Fmap 31) :dusted (list) :ids (list) :moving (list) :shakes (list)
+		:masses (list) :details (list) :aim_nests (Fmap 1021) :cells (Fmap 31) :dusted (list) :ids (list) :moving (list) :shakes (list)
 		;the still things of a lap left to look at for something under them,
 		;those standing as built, :lap, and rubble, :laid, the lowest last, how many a step, and whether any has moved or gone
 		;since the lap began; how many crashed since asked, and where, (:crashed)

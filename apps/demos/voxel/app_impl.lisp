@@ -18,6 +18,7 @@
 (import "lib/consts/scodes.inc")
 (import "apps/media/jukebox/music.inc")
 (import "./asked.inc")
+(import "./tumble.inc")
 
 ;A world of voxels, a bit each, 1024 of them each way, joined to itself at
 ;every face but those it ends at, +vox_ends, where it may be left and looked
@@ -32,7 +33,7 @@
 
 (enums +event +event_size
 	(enum prev music next)
-	(enum run scene look fly lamp box day))
+	(enum run scene look fly lamp box drop day))
 
 ;the keys the worlds are on, 1 the first of them and 0 the last, and a world's
 ;number on show is its key
@@ -148,7 +149,7 @@
 	;has come and is to be put on and which that is, how many have, and when it was last asked
 	;and those that try its kernels, how many are left
 	jobs :nil tries :nil tries_left 0 carving :nil world_next :nil scene_next :nil worlds_come 0 carve_asked 0
-	world :nil colours :nil blanks (list) sheets :nil scene :nil scene_lost :nil scene_want +vox_scene_isles look +vox_look_all
+	world :nil tumble (Tumble) colours :nil blanks (list) sheets :nil scene :nil scene_lost :nil scene_want +vox_scene_isles look +vox_look_all
 	;the pictures of space, the stars' and the planet's three, once they are
 	;wanted, and what the frame's shader is told of the planet's look
 	space_maps :nil space_look '()
@@ -171,6 +172,8 @@
 		(. (ui-radio-bar *fly* (+sym_full_auto +sym_manual) (:paper :paper_toolbar2)) :connect +event_fly)
 		(. (ui-toggle-bar *lamp* (+sym_media_live)) :connect +event_lamp)
 		(. (ui-toggle-bar *box* (+sym_axis) (:paper :paper_toolbar2)) :connect +event_box)
+		(ui-tool-bar *drop* ()
+			(ui-buttons (+sym_scramble) +event_drop))
 		(ui-grid *music* (:grid_height 1 :font :font_symbol)
 			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
 		(ui-label *status* (:text "..." :font :font_body)))
@@ -183,6 +186,7 @@
 (ui-tool-tips *fly* '("auto" "keys, mouse"))
 (ui-tool-tips *lamp* '("lamp, L"))
 (ui-tool-tips *box* '("outside, O"))
+(ui-tool-tips *drop* '("things, T"))
 (ui-tool-tips *music* '("prev" "play" "next"))
 
 (defun eye-ways ()
@@ -460,14 +464,22 @@
 	(defq was scene was_size voxel_size)
 	(setq world world_next world_next :nil scene scene_next)
 	(size-set (elem-get (elem-get *entries* scene) +entry_voxel))
+	(. tumble :world world (map (# (not (bits? (elem-get (elem-get *entries* scene) +entry_ends) %0))) *ends_ways*) (not (in-space?)))
 	(if (in-space?) (space-made))
 	(if (or (and was (nand boxed (> (out-by eye) +double_0) (every (const =) was_size voxel_size))) (solid-at? eye) (= (first eye) (second eye) (third eye) +double_0)) (world-enter)))
+
+(defun things-drop ()
+	; (things-drop)
+	;some more things let go, ahead of the eye
+	(bind '(forward right up) (eye-ways))
+	(. tumble :drop eye forward right up))
 
 (defun draw-frame ()
 	; (draw-frame)
 	(bind '(dt seconds) (app-frame-clock running))
 	(day-on seconds)
 	(fly-on dt)
+	(.-> tumble (:step dt) (:send eye boxed))
 	;held still there is no time for it to go by, so it is there at once
 	(setq lens (+ lens (* (- (elem-get *lenses* lens_step) lens) (if running (min +double_1 (* dt +lens_ease)) +double_1))))
 	(bind '(w h) size)
@@ -477,7 +489,7 @@
 					(list 'spread (doubles (view-spread lens w h) lens)) (list 'look look)
 					(list 'beam_at (lamp-hang dt)) (list 'beam_way forward) (list 'beam (lamp-light)))
 				(list (list 'ends (world-ends)) (list 'night night) (list 'voxel_size voxel_size) (list 'to_voxels to_voxels)) (if (in-space?) (space-vals) (air-vals)))
-			(cat (list (elem-get world +vox_part_lamps) colours) (if (in-space?) space_maps blanks) sheets (vox-reads world)) files))
+			(cat (list (elem-get world +vox_part_lamps) colours) (if (in-space?) space_maps blanks) sheets (. tumble :reads) (vox-reads world)) files))
 		'() sub_frames frames +mesh_view)
 	(++ frames))
 
@@ -590,6 +602,7 @@
 					((= id +event_fly) (fly-set (. *fly* :get_selected)))
 					((= id +event_lamp) (setq lamp_on (first (. *lamp* :get_states))))
 					((= id +event_box) (box-turn (first (. *box* :get_states))))
+					((= id +event_drop) (things-drop))
 					((= id +event_day) (. day :drag))
 					((app-key? msg)
 						(when (defq key (app-key-held msg))
@@ -597,6 +610,7 @@
 								((<= 0 (defq to (- key +sc_1)) (dec +vox_scene_size)) (scene-ask to))
 								((= key +sc_l) (lamp-set (not lamp_on)))
 								((= key +sc_o) (box-turn (not boxed)))
+								((= key +sc_t) (things-drop))
 								((= key +sc_minus) (setq speed (step-by *speeds* speed -1)))
 								((= key +sc_equals) (setq speed (step-by *speeds* speed 1)))
 								((and (= fly +fly_auto) (find key *fly_keys*)) (fly-set +fly_hand))))

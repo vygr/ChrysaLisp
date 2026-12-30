@@ -45,9 +45,8 @@
 (env-push)
 
 ;the numbers of a corner of the station's meshes and of the stalk's; how
-;deep a hollow of one is filled, and of a section, all of it; the cells
-;of the worlds
-(defq +hulls_vert (+ +station_vert_size 3) +hulls_stalk_vert 7 +hulls_deep +double_1/2 +hulls_full (n2d 1000) +hulls_cell (n2d 100) +hulls_stalk (n2d 300)
+;deep a hollow of one is filled, and of a section, all of it
+(defq +hulls_vert (+ +station_vert_size 3) +hulls_stalk_vert 7 +hulls_deep +double_1/2 +hulls_full (n2d 1000) +hulls_stalk (n2d 300)
 	;how square to the station's axis a face of a drum that is a side is
 	+hulls_side +double_1/2
 	+hulls_frame `'(,+station_x ,+station_y ,+station_z))
@@ -106,7 +105,7 @@
 	;(hull-bake), the same ones in the same order each time, so they can be
 	;kept
 	(defq hull_of (lambda (solids &optional deep) (Hull solids deep (if hulls_bake (hulls_bake solids deep))))
-		world (Hulls +hulls_cell) station (Hulls +hulls_cell) ring (Hulls +hulls_cell) gone (Hulls +hulls_cell)
+		world (Hulls) station (Hulls) ring (Hulls) gone (Hulls)
 		station_id :nil ring_id :nil sections (list) skins (list) homes (list) made (pmap) unturned (station-turned +hulls_frame +double_0)
 		hulls (map (# (hull_of (mesh-solids %0 +hulls_vert) +hulls_deep)) meshes)
 		section (hull_of solids +hulls_full)
@@ -128,7 +127,7 @@
 			(unless (defq of (pfind made sections))
 				(pinsert made sections (setq of (map (lambda ((runs extras walls))
 					(list (hull_of (cat runs extras) +hulls_deep) walls)) sections))))
-			(defq frame (vessel-frame place) own (Hulls +hulls_cell)
+			(defq frame (vessel-frame place) own (Hulls)
 				in (cond (turns ring) (part station) (world)))
 			(push skins (map (lambda ((hull shapes)) (list (. own :put hull unturned) hull shapes)) of))
 			(defq id (. in :put own (frame-model frame)))
