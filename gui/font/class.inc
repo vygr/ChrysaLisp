@@ -23,4 +23,7 @@
 	(dec-method :lisp_glyph_bounds gui/font/lisp_glyph_bounds :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_texture gui/font/lisp_texture :static (:r0 :r1) (:r0 :r1)))
 
-(defcvar 'font_max_word_cache 2048)
+;the most of the textures of text that are kept, in pixels, 4 bytes each: more
+;than a screen of it. By how many there are a line of a game's status is no more
+;than a letter, and 2048 of those are hundreds of MB
+(defcvar 'font_max_cache (* 16 1024 1024))

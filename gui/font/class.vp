@@ -5,6 +5,7 @@
 (include "././pixmap/class.inc")
 (include "././path/class.inc")
 (include "././canvas/class.inc")
+(include "././texture/class.inc")
 
 (gen-create :font)
 	;inputs
@@ -574,15 +575,14 @@
 	;makes a frame for what the making of it, which keeps little, is
 	;called over, and its texture is in :r6, which the derefs leave
 	(structure slot 0
-		(ptr this sym sym_canvas paths info)
-		(pptr bucket))
+		(ptr this sym sym_canvas paths info texture))
 
 	(vp-rdef (this sym) '(:r8 :r9))
 
 	(entry :font :sym_texture `(,this ,sym))
 
 	;look up string in sym map
-	(call :hmap :pfind `((,this +font_sym_map) ,sym) '(& :r1 :r2))
+	(call :hmap :pfind `((,this +font_sym_map) ,sym) '(& :r1 &))
 	(vpif '(:r1 /= 0))
 		(assign '((:r1 +ptr_size)) '(:r1))
 		(class/obj/ref :r1 :r2)
@@ -590,9 +590,17 @@
 		(vp-ret)
 	(endif)
 
+	;all let go of once enough are kept. The end of a task does so too, but
+	;none may end for hours on the node of a game
+	(fn-bind 'sys/statics/statics :r0)
+	(assign '((:r0 statics_font_count)) '(:r0))
+	(vpif '(:r0 >= font_max_cache))
+		(call :font :flush)
+	(endif)
+
 	;create sym canvas
 	(vp-alloc slot_size)
-	(save-fields :rsp '(slot_this slot_sym slot_bucket) `(,this ,sym :r2))
+	(save-fields :rsp '(slot_this slot_sym) `(,this ,sym))
 	(call :font :glyph_info `(,this ,sym) '(:r0 :r1))
 	(assign '(:r1) '((:rsp slot_info)))
 	(call :font :glyph_paths '(:r0 :r1) '(& (:rsp slot_paths) :r2 :r3))
@@ -617,15 +625,25 @@
 	(call :array :deref '((:rsp slot_info)))
 	(call :list :deref '((:rsp slot_paths)))
 	(vpif '(:r6 /= 0))
-		;create new entry
-		(load-fields :rsp '(slot_sym slot_bucket) '(:r1 :r0))
-		(class/obj/ref :r1 :r2)
-		(class/obj/ref :r6 :r2)
-		(call :list :push_back2 '(:r0 :r1 :r6))
-		(fn-bind 'sys/statics/statics :r0)
-		(assign '((:r0 statics_font_count)) '(:r1))
-		(vp-add-cr 1 :r1)
-		(assign '(:r1) '((:r0 statics_font_count)))
+		;create new entry, looked for again as another task may have flushed
+		;the map, or made this one, while it was made here
+		(assign '(:r6) '((:rsp slot_texture)))
+		(load-fields :rsp '(slot_this slot_sym) '(:r0 :r1))
+		(call :hmap :pfind '((:r0 +font_sym_map) :r1) '(& :r1 :r2))
+		(assign '((:rsp slot_texture)) '(:r6))
+		(vpif '(:r1 = 0))
+			(assign '(:r2 (:rsp slot_sym)) '(:r0 :r1))
+			(class/obj/ref :r1 :r2)
+			(class/obj/ref :r6 :r2)
+			(call :list :push_back2 '(:r0 :r1 :r6))
+			;:r6 is kept, and is counted by its size
+			(load-fields :r6 '(+texture_width +texture_height) '(:r1 :r2))
+			(vp-mul-rr :r2 :r1)
+			(fn-bind 'sys/statics/statics :r0)
+			(assign '((:r0 statics_font_count)) '(:r2))
+			(vp-add-rr :r1 :r2)
+			(assign '(:r2) '((:r0 statics_font_count)))
+		(endif)
 	(endif)
 
 	(exit :font :sym_texture '((:rsp slot_this) :r6))

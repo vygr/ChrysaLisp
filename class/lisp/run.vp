@@ -67,7 +67,7 @@
 	;flush interned symbols, nums, font cache and mem blocks
 	(fn-bind 'sys/statics/statics :r0)
 	(assign '((:r0 statics_font_count)) '(:r0))
-	(vpif '(:r0 >= font_max_word_cache))
+	(vpif '(:r0 >= font_max_cache))
 		(call :font :flush)
 	(endif)
 	(fn-bind 'sys/statics/statics :r0)
