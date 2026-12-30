@@ -48,7 +48,8 @@ own, and the things that move.
 6. **City**: 64 plots of a city that goes round along its streets. Towers of brick,
    concrete and glass, square and round, step in as they go up to pools, tanks, masts,
    domes and spires, with bridges of glass between some, a tall one that swells and comes
-   to a point, parks with ponds, parked cars and street lamps. By night each window comes
+   to a point, parks with ponds, parked cars whose paint has
+   flakes of metal in it, and street lamps. By night each window comes
    on by itself.
 
 ## Using It
@@ -268,7 +269,10 @@ world.
 How it is finished is a bit for each way, `+vox_finish`: clear glass, a hull's
 panels, veins, bricks, slabs, a road's grain, a tower's cladding, and lit by
 night alone. The last goes with any other. The grain of wood is the bits of veins
-and bricks, for what lies, and of veins and slabs, for what stands.
+and bricks, for what lies, and of veins and slabs, for what stands. A car's paint, flakes of
+metal under a clear coat, is Drive's, `lib/gpu/shaders/paint.shader`: name one in the group
+`coat` of `+vox_mat`. Leaves, rough and mottled, are those of the group `leafy`: the sheet of a
+road's grain, laid on from three sides and a patch of its own to each tree.
 
 The sheets those are read from are in `data/`: `marble.cpm` the veins,
 `walls.cpm` the bricks and the slabs, `road.cpm` the tarmac and `wood.cpm` the grain of wood, each by a

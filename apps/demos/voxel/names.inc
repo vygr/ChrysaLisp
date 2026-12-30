@@ -43,7 +43,7 @@
 		plaster marble candle moonlit lamp_plain pane panel panel_dark
 		stone_white stone_green stone_cream stone_rose stone_blue stone_sand
 		brick_red brick_buff brick_brown concrete concrete_pale window tarmac road_paint window_lit street_lamp clad_dark clad_pale
-		bark leaf leaf_pale blossom blossom_pale yellow thrust lamp_work
+		bark thrust lamp_work
 		ashlar limestone slate oak lead taper)
 	;a hall's wood, its brass and its lamps, and stone and tiles that have a
 	;shine but are no mirrors, which are what a frame's time goes on
@@ -62,7 +62,11 @@
 	(group worked (enum tiled vaulted street))
 	;and so are the fronts of a city's towers, with all their windows: of brick, of concrete,
 	;of cladding, and those that are round
-	(group front (enum front_red front_buff front_brown front_concrete front_pale front_dark front_light front_round front_round_pale)))
+	(group front (enum front_red front_buff front_brown front_concrete front_pale front_dark front_light front_round front_round_pale))
+	;the leaves of trees, rough and mottled, ./lit.shader
+	(group leafy (enum leaf leaf_pale blossom blossom_pale))
+	;a car's paint, flakes of metal in it under a clear coat, lib/gpu/shaders/paint.shader
+	(group coat (enum coat_red coat_white coat_blue coat_yellow coat_dark coat_silver coat_green)))
 
 ;what is said of each of those, a row of *vox_stuffs*, ./stuff.inc
 (enums +vox_stuff 0

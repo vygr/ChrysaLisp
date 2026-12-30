@@ -13,6 +13,7 @@
 
 (import "lib/nest/nest.shader")
 (import "lib/gpu/shaders/noise.shader")
+(import "lib/gpu/shaders/paint.shader")
 (import "./names.inc")
 (import "./given.shader")
 (import "./space.shader")
@@ -393,6 +394,18 @@
 	(defq w (* s s s s))
 	(/ (+ (* (:x w) across_x) (* (:y w) across_y) (* (:z w) across_z)) (+ (:x w) (:y w) (:z w))))
 
+;how far that sheet is across laid on the leaves of a tree, how much its slopes bend the way
+;out of them, how far on over it each tree's patch is, and the colour a hollow is of theirs, and what stands out
+(defconst leafy_big 56.0 leafy_bend 1.6 leafy_on 7.3 leafy_deep (vec3 0.62 0.74 0.66) leafy_high (vec3 1.32 1.2 0.92))
+
+;what is read of that sheet laid on leaves each of the three ways, as a tree is round and has
+;no face to lay it on: the slope of it along x, y and z, and how high it is, 0 to 1
+(defun leafed :vec4 (:vec3 p s)
+	(defq at (/ p leafy_big) across_x (texture road_grain (:zy at)) across_y (texture road_grain (:xz at)) across_z (texture road_grain (:xy at)))
+	(by-ways s (vec4 0.0 (- (:y across_x) 0.5) (- (:x across_x) 0.5) (:z across_x))
+		(vec4 (- (:x across_y) 0.5) 0.0 (- (:y across_y) 0.5) (:z across_y))
+		(vec4 (- (:x across_z) 0.5) (- (:y across_z) 0.5) 0.0 (:z across_z))))
+
 ;how far the sheet of veins is across
 (defconst veins_big (float +vox_veins_big))
 
@@ -455,6 +468,10 @@
 		(return (vec3 (* -1.0 (/ pip_steep pip_line) (:y at)) 0.0 0.6)))
 	(vec3 0.0))
 
+;a car's paint: how fine its flakes are, how far off they are lost, and how much of its
+;colour is under the coat
+(defconst flake_fine 35.0 flake_far 110.0 coat_under 0.75)
+
 ;what is seen by a place on the screen, -1 to 1 each way
 (defun seen-at :vec3 (:vec2 on)
 	(defq way (normalize (+ forward (* (:x on) (:x spread) right) (* (:y on) (:y spread) up)))
@@ -505,6 +522,10 @@
 				(when (/= (logand finish +vox_finish_grained) 0)
 					(defq in_road (grained lay s))
 					(setq s (:xyz in_road) tone (* tone (:w in_road))))
+				(when (and (>= of +vox_mat_leafy_first) (<= of +vox_mat_leafy_last))
+					;no two trees have the same patch of it
+					(defq in_leaves (leafed (+ lay (* own leafy_on)) s))
+					(setq s (normalize (- s (* leafy_bend (:xyz in_leaves)))) tone (* tone (mix leafy_deep leafy_high (:w in_leaves)))))
 				;wood is of both
 				(defq stony (/= (logand finish +vox_finish_veined) 0) in_courses (/= (logand finish (logior +vox_finish_bricks +vox_finish_slabs)) 0))
 				(cond
@@ -525,8 +546,13 @@
 				(if (not by_world) (setq s (quatw-turn turn s)))
 				(defq out_at (+ p (* s off)) lit (lit-at out_at s) tint (mix (vec3 1.0) tone metal) out (* tone (- 1.0 shine) (:xyz lit)) glance (reflect way s))
 				;the sun itself in it, smaller and brighter the glossier it is
-				(if (> gloss 0.5)
-					(setq out (+ out (* light tint (:w lit) (* gloss gloss 0.006) (pow (max (dot glance sun) 0.0) (pow 2.0 (+ 1.5 (* 0.5 gloss))))))))
+				(cond
+					((and (>= of +vox_mat_coat_first) (<= of +vox_mat_coat_last))
+						;what its coat mirrors is seen by the ray that goes on
+						(setq out (+ (* out coat_under) (coat-seen tone light (vec3 0.0) (* lay flake_fine) 0.0 (max (dot glance sun) 0.0)
+							(* (:w lit) (max (dot s sun) 0.0)) (- 1.0 (ease (* 0.4 flake_far) flake_far gone))))))
+					((> gloss 0.5)
+						(setq out (+ out (* light tint (:w lit) (* gloss gloss 0.006) (pow (max (dot glance sun) 0.0) (pow 2.0 (+ 1.5 (* 0.5 gloss)))))))))
 				(when (/= look +vox_look_plain)
 					(defq matt (* tone (- 1.0 shine)))
 					(setq out (+ out (lamps-at out_at s glance matt tint gloss) (beam-on out_at s glance matt tint gloss))))

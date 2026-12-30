@@ -293,10 +293,13 @@
 	;a bridge: how many floors both its towers have at least, how many there are of those
 	;there may be, and half how wide it is
 	+bridge_least 9 +bridge_share (n2d 0.65) +bridge_half 7
-	;how far out a street lamp is from the middle of its plot, and how high; and how far a car
+	;how far out a street lamp is from the middle of its plot, how high, and how big its ball; how
+	;high its post is, up into the ball, where its collar is, and its hat, down over it; and how far a car
 	;that is parked is from the middle of its road, and how many of the places for one have it
-	+city_lamp_out 52 +city_lamp_up 34 +city_parked 19 +city_cars (n2d 0.55)
-	*city_cars* (list +vox_mat_red +vox_mat_white +vox_mat_blue +vox_mat_yellow +vox_mat_dark))
+	+city_lamp_out 52 +city_lamp_up 34 +city_lamp_big 3 +city_post (- +city_lamp_up 2) +city_collar (- +city_lamp_up 3) +city_hat (+ (n2q +city_lamp_up) 3.5)
+	+city_parked 19 +city_cars (n2d 0.55)
+	*city_cars* (list +vox_mat_coat_red +vox_mat_coat_white +vox_mat_coat_blue +vox_mat_coat_yellow
+		+vox_mat_coat_dark +vox_mat_coat_silver +vox_mat_coat_green))
 
 ;what is said of a tower: which +vox_mat its front is, and each (half top) of it from the
 ;ground up, half how wide it is and how many floors are under its top. :nil for a park
@@ -350,8 +353,8 @@
 		dome (shape (nest-solid (list (nest-shape (part +nest_kind_ball +vox_mat_copper '(24)))) (list (nest-shape (part +nest_kind_box +vox_mat_copper '(25 25 25) '(0 -25 0))))))
 		spire (shape (nest-shape (part +nest_kind_cone +vox_mat_slate '(27 34 0.5) '(0 34 0)) (part +nest_kind_ball +vox_mat_gold '(2) '(0 69 0))))
 		;what is in the streets
-		post (shape (nest-shape (part +nest_kind_rod dark (list 0.9 (/ (- +city_lamp_up 4) 2)) (list 0 (/ (- +city_lamp_up 4) 2) 0)) (part +nest_kind_cone dark '(2.4 2 1) '(0 2 0))
-			(part +nest_kind_cone dark '(4 1.5 0.5) (list 0 (+ +city_lamp_up 5) 0))))
+		post (shape (nest-shape (part +nest_kind_rod dark (list 0.9 (/ +city_post 2)) (list 0 (/ +city_post 2) 0)) (part +nest_kind_cone dark '(2.4 2 1) '(0 2 0))
+			(part +nest_kind_cone dark '(0.9 0.8 1.8) (list 0 +city_collar 0)) (part +nest_kind_cone dark '(4 1.5 0.5) (list 0 +city_hat 0))))
 		cars (map (lambda (stuff) (shape (apply (const nest-shape) (cat (list (part +nest_kind_box stuff '(9 1.5 3.6) '(0 2.9 0)) (part +nest_kind_box +vox_mat_window '(4.6 1.1 3) '(-0.6 5.4 0)) (part +nest_kind_box stuff '(4.2 0.25 3) '(-0.6 6.7 0)))
 			(map (# (part +nest_kind_rod +vox_mat_lacquer '(1.5 0.6) (list %0 1.5 %1) (scene-turn :x 90))) '(-5.6 5.6 -5.6 5.6) '(-3.3 -3.3 3.3 3.3)))))) *city_cars*)
 		tree (lambda (leaf) (shape (nest-shape (part +nest_kind_rod +vox_mat_bark '(1.1 6) '(0 6 0)) (part +nest_kind_ball leaf '(7) '(0 16 0)) (part +nest_kind_ball leaf '(5) '(4.5 13 2)) (part +nest_kind_ball leaf '(5.4) '(-3.5 14 -3.5)))))
@@ -372,7 +375,7 @@
 			(defq z (!) mx (middle x) mz (middle z) chance (# (scene-chance (+ x %0 40) %0 (+ z %0 40))) swell (and (= x (first *city_swell*)) (= z (second *city_swell*))))
 			(put pave mx 0 mz)
 			(put post (+ mx +city_lamp_out) +city_kerb (+ mz +city_lamp_out))
-			(scene-lamp scenery +vox_mat_street_lamp 3 (list (+ mx +city_lamp_out) (+ +city_lamp_up +city_kerb) (+ mz +city_lamp_out)))
+			(scene-lamp scenery +vox_mat_street_lamp +city_lamp_big (list (+ mx +city_lamp_out) (+ +city_lamp_up +city_kerb) (+ mz +city_lamp_out)))
 			;the cars by its kerbs, along one road and the other
 			(each (lambda (to)
 					(if (< (chance (+ 50 (!))) +city_cars)
