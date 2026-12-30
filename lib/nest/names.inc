@@ -21,25 +21,51 @@
 	(enum lo_x lo_y lo_z hi_x hi_y hi_z))
 (defq +nest_box_hi +nest_box_hi_x)
 
-;what is sent to be gone through: how many rows, and where the things begin,
-;then the rows, then the things. In a thing's row is where it is, its shape by
-;where that begins in the shapes, how it is turned, w x y z, how big it is
-;made, 1 as its shape is, and a number of its own
-(enums +nest_head 0
-	(enum rows things spare2 spare3 spare4 spare5 spare6 spare7))
+;what is sent to be gone through: a head to each of a few runs, where its rows
+;begin and how many they are, and where its links and its things do, then those
+;of each. All 0 is a run of nothing
+(enums +nest_run 0
+	(enum rows count links things))
+;which run is which: what is still, lamps, by how far each lights, and what moves,
+;the last, as it is all that is sent anew each frame
+(enums +nest_in 0
+	(enum still lamps moves))
+;and after those heads how far round the world goes each way, x y z, 0 a way it does not
+(defq +nest_round_at (* +nest_in_size +nest_run_size) +nest_round_size 4 +nest_head_size (+ +nest_round_at +nest_round_size))
+
+;a row's links, that the nearer of the two boxes in one can be gone through first
+;and there is still no stack: the row it is in; of a box of others the row of the
+;second in it, the first is the next; and which way it is from that to the second
+;the most, a +nest_way, below 0 if it is back
+(enums +nest_link 0
+	(enum up second way spare))
+(enums +nest_way 1
+	(enum x y z))
+
+;in a thing's row is where it is, its shape by where that begins in the shapes,
+;how it is turned, w x y z, how big it is made, 1 as its shape is, two numbers
+;of the app's, and what all of it is of, 0 for each part what its shape says
 (enums +nest_thing 0
-	(enum x y z shape turn_w turn_x turn_y turn_z big own spare10 spare11))
+	(enum x y z shape turn_w turn_x turn_y turn_z big own also stuff))
 
 ;a shape, a run of 4 floats at a time: the middle of the box round it and how
-;many parts it has, half its size each way and how much of how far off it
-;says it is a ray may go, then its parts. A part: its kind, how it is put to
+;many parts it has, half its size each way and is it whole, a box square to
+;that or a ball and nothing else, that is met by a formula, then its parts. A part: its kind, how it is put to
 ;those before it, how soft, and what it is of; its middle, and how far it is
-;rounded; its turn; and its size
+;rounded; its turn; and its size.
+;One of no parts is a solid, more shapes in the one place, linked: its head, how
+;many rows a nest has of those put together and one of those cut out of all of
+;them, and how soft they run into each other, then those rows, a leaf where its
+;shape begins from the solid's own beginning, and one more, and then those shapes
 (enums +nest_shape 0
-	(enum mid_x mid_y mid_z parts half_x half_y half_z trust))
+	(enum mid_x mid_y mid_z parts half_x half_y half_z whole))
 (enums +nest_part 0
 	(enum kind join soft stuff x y z round turn_w turn_x turn_y turn_z size_x size_y size_z spare15))
+(enums +nest_solid 0
+	(enum adds cuts soft cut_soft))
 (defq +nest_parts_most 8
+	;rows of a solid that are looked at at the most, for one place
+	+nest_solid_looks 256
 	;a tooth of a gear, in its radius over how many it has, twice: how far out
 	;of that radius it goes, how far in, half how wide it is there, and how
 	;much less for each further out
@@ -49,13 +75,14 @@
 ;rod and a cone stood on y, their radius, half how high and the cone's radius
 ;at the top; a ring laid flat, its radius and how thick; a gear laid flat, its
 ;radius half way up its teeth, half how thick, and how many teeth, the first of
-;them on x. Two whose teeth are as far apart, by radius over teeth, run together
+;them on x; a wedge, half its size each way, that slopes from its top at its low
+;z to its foot at its high. Two gears whose teeth are as far apart, by radius over teeth, run together
 ;a radius of each apart
 (enums +nest_kind 0
-	(enum box ball ellipsoid rod cone ring gear))
+	(enum box ball ellipsoid rod cone ring gear wedge))
 
 ;put to those before it: with them; out of them, of what the cut is of, or what
-;was there if that is 0; only where both are; with them, running into them for
+;was there if that is 0; only where both are, the edge of either as soft as is said; with them, running into them for
 ;so far; and all before it but a wall so thick, no kind asked
 (enums +nest_join 0
 	(enum add cut both melt shell))

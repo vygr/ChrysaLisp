@@ -3,9 +3,11 @@
 (import "apps/demos/voxel/works.inc")
 (import "./set_kit.inc")
 
-(defq vw_tumble (sk-tumble *works_shapes* 128) vw_works (Works vw_tumble) vw_curl (first (get :sets vw_works)) vw_wall (second (get :sets vw_works))
+(defq vw_tumble (sk-tumble *works_shapes*) vw_works (Works vw_tumble) vw_curl (first (get :sets vw_works)) vw_wall (second (get :sets vw_works))
 	vw_tiles (first vw_curl) vw_high (map (# (second (elem-get %0 +tumbled_at))) vw_tiles) vw_most +double_0 vw_fell 0)
+(def vw_works :down_for +double_4)
 (assert-true "a curl of a hundred dominoes, asleep where they stand" (and (> (length vw_tiles) 100) (every (# (. vw_tumble :resting? %0)) vw_tiles)))
+(assert-true "and no domino or block is in another" (sk-apart? vw_tumble))
 (defun vw-look ()
 	;the most any domino has gone up over where it stood, but as it is put back
 	(when (/= (elem-get vw_curl +stood_at) +set_rising)
@@ -26,6 +28,6 @@
 
 ;one of its balls off the edge, far under it, is back at its pipe
 (defq vw_ball (last (get :balls vw_works)))
-(stand-put (elem-get vw_ball +tumbled_at) (sk-at 900 -8 900))
+(stand-put (elem-get vw_ball +tumbled_at) (sk-at 390 -108 390))
 (. vw_works :step +sk_dt)
 (assert-true "a ball that fell off the edge is put back" (< (vec-dist (elem-get vw_ball +tumbled_at) (. vw_works :ball_home (dec +marbles))) +double_1))

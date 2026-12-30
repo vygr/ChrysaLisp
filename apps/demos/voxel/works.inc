@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; the works: a machine of marbles in a hall of voxels, all of it shapes of
+; the works: a machine of marbles in a hall, all of it shapes of
 ; parts, lib/nest/shape.inc, moved by lib/physics, ./tumble.inc. Balls roll
 ; down four half pipes and along a trough to a wheel, that lifts them in its
 ; cups and throws them back to the top. A ball starts a curl of dominoes,
@@ -18,8 +18,6 @@
 	(enum marble steel pipe trough shaft post wheel cup stand hoop block block_dark)
 	(group tile (enum tile_red tile_copper tile_gold tile_jade tile_blue tile_plum)))
 (defq
-	;where all of it is from: the middle of the hall's floor
-	*works_at* (map (const n2d) '(512 128 512))
 	;a pipe: half how long, how far down it goes a voxel along, how big a ball
 	;is, how big round the pipe, and how far under its middle what it is cut in
 	;goes, and how wide that is to each side; and the middle of the box it rolls on,
@@ -42,10 +40,12 @@
 	;settles in its cup
 	+cup_near (n2d 0.2) +cup_reach (n2d 13) +cup_throw (n2d 0.35) *throw_to* '(-30 153) +throw_time (n2d 0.7) +cup_settle +double_5
 	+marbles 16
+	;how far under the floor one that fell off it is brought back from
+	+works_under (n2d -100)
 	;the curl: its middle, x and deep, how far out it begins and ends, how far
 	;round it goes, and from where, and how far apart its tiles are
 	+curl_x 96 +curl_z 78 +curl_out (n2d 100) +curl_in (n2d 30) +curl_round (n2d 13.5) +curl_from (n2d 3.3) +curl_apart (n2d 8.5)
-	*tile_half* '(1.3 8 4.5)
+	*tile_half* '(1.8 8.5 5)
 	;how far before the first the ball that starts it waits, and how fast it goes
 	+start_back (n2d 26) +start_speed (n2d 70)
 	;the wall of blocks: where, half a block, how many in its first row
@@ -78,17 +78,17 @@
 			(nest-part +nest_kind_box +vox_mat_walnut '(16 3 7) (list 0 (- 3 (/ +wheel_y 2)) 0) +nest_join_melt 6 :nil 1)) :thing)
 		;what they are thrown through
 		(list (nest-shape (nest-part +nest_kind_ring +vox_mat_gold '(14 1.8) '(0 0 0) :nil :nil (quat-axis-angle (doubles +double_0 +double_0 +double_1) (/ +double_pi +double_2)))) :thing)
-		(list (nest-shape (nest-part +nest_kind_box +vox_mat_satin_white (list +block +block +block) '(0 0 0) :nil :nil :nil 0.6)) :thing)
-		(list (nest-shape (nest-part +nest_kind_box +vox_mat_satin_green (list +block +block +block) '(0 0 0) :nil :nil :nil 0.6)
+		(list (nest-shape (nest-block +vox_mat_satin_white (list +block +block +block) 0.6)) :thing)
+		(list (nest-shape (nest-block +vox_mat_satin_green (list +block +block +block) 0.6)
 			(nest-part +nest_kind_ball +vox_mat_gold '(4.5) '(0 0 9.5) +nest_join_cut) (nest-part +nest_kind_ball +vox_mat_gold '(4.5) '(0 0 -9.5) +nest_join_cut)) :thing))
-	*works_tiles* (map (# (list (nest-shape (nest-part +nest_kind_box %0 *tile_half* '(0 0 0) :nil :nil :nil 0.5)) :tile))
+	*works_tiles* (map (# (list (nest-shape (nest-block %0 *tile_half* 0.5)) :tile))
 		(list +vox_mat_domino_red +vox_mat_domino_copper +vox_mat_domino_gold +vox_mat_domino_jade +vox_mat_domino_blue +vox_mat_domino_plum))
 	*works_shapes* (cat *works_shapes* *works_tiles*))
 
 (defun works-at (x y z)
 	; (works-at x y z) -> doubles
 	;a place from the middle of the hall's floor
-	(apply (const doubles) (map (const +) *works_at* (map (const n2d) (list x y z)))))
+	(doubles (n2d x) (n2d y) (n2d z)))
 
 (defun works-roll (angle)
 	; (works-roll angle) -> doubles
@@ -102,8 +102,9 @@
 
 (defclass Works (tumble) (Stander tumble)
 	; (Works tumble) -> works
-	;all of it put among the things of a world, new
-	(def this :wheel (list) :cups (list) :angle +double_0 :carried (fill (list) +wheel_cups :nil) :balls (list) :start :nil)
+	;all of it put among the things of a world, new. Its dominoes and its wall are
+	;far from each other, and the dominoes are never long still
+	(def this :together :nil :wheel (list) :cups (list) :angle +double_0 :carried (fill (list) +wheel_cups :nil) :balls (list) :start :nil)
 	(. this :pipe +works_trough +trough_mid +trough_long +trough_fall)
 	(each (# (. this :pipe +works_pipe %0 +pipe_long +pipe_fall)) *pipes*)
 	;the trough's end, and those the pipes turn at, a box each
@@ -138,7 +139,7 @@
 		; (. works :bring_back)
 		;a ball knocked out of the hall and off the edge put where it began, at rest
 		(each (lambda (ball)
-				(when (< (second (elem-get ball +tumbled_at)) +double_0)
+				(when (< (second (elem-get ball +tumbled_at)) +works_under)
 					(stand-put (elem-get ball +tumbled_at) (. this :ball_home (!)))
 					(stand-put (. (get :tumble this) :vel ball) (const (doubles +double_0 +double_0 +double_0)))))
 			(get :balls this)))
@@ -161,7 +162,7 @@
 		(while (< round +curl_round)
 			(defq at (place round) way (vec-norm (nums-sub (place (+ round (const (n2d 0.01)))) at)))
 			(if (empty? things)
-				(def this :start (. tumble :put +works_steel (nums-sub (nums-sub at (nums-scale way +start_back)) (doubles +double_0 (n2d (- (second *tile_half*) 5)) +double_0)) :nil :nil :t) :start_way way))
+				(def this :start (. tumble :put +works_steel (nums-sub (nums-sub at (nums-scale way +start_back)) (doubles +double_0 (- (n2d (second *tile_half*)) +double_5) +double_0)) :nil :nil :t) :start_way way))
 			(push things (. tumble :put (+ +works_tile_first (% (/ (length things) 6) (- +works_tile_last +works_tile_first -1))) at (works-facing way) :nil :t))
 			(setq round (+ round (/ +curl_apart (+ +curl_out (* (- +curl_in +curl_out) (/ round +curl_round)))))))
 		(. this :set_of (push things (get :start this))))

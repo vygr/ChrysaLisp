@@ -248,8 +248,8 @@ never go
 
 has it a floor, :t as built: :nil, in space, nothing it falls on or
 is laid flat on, nor any air to slow it, or :things, only what is fixed
-in its world, never asked how high it is, (:height), so what falls
-together falls each for itself, not as a clump,
+in its world, that has no one height, so what falls together falls each
+for itself, not as a clump, and is laid as rubble is,
 said before a building is made live; and how far under its ground,
 what (:foot) says, a thing goes before it is lost, +lost as built,
 or with no gravity either, any way from where it stood
@@ -394,7 +394,8 @@ the names, and where its instance is, (wreck-leaves), (wreck-tree)
 (. wreck :mass tree) -> d
 
 what the first mass of a tree is made of, (wreck-tree), known, none of
-it standing: a kind of thing there are many of, (:loose)
+it standing, and none drawn by (:batches): a kind of thing there are
+many of, (:loose), whose wholes the app draws
 ```
 
 ### :mesh_of
@@ -452,8 +453,9 @@ section, for the app to know
 of a world whose metre is so many units: how heavy a unit each way of
 a thing is, and how fast, in units, a land breaks a section and a
 leaf. What is loose goes by it, how it is thrown, slows, lies and is
-held; how a building stands, and how far a blast reaches, is in the
-app's own numbers
+held. How a building stands, how far a blast reaches, and what falls as
+one, a clump, do not: a floor in such a world is :things, (:floor),
+which has none. (:shots) is said after it
 ```
 
 ### :seen?

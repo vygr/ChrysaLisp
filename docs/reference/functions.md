@@ -13228,6 +13228,15 @@ where that gives no roll, its own up kept, the more the nearer: from
 (nempty? form) -> :t | :nil
 ```
 
+### nest-block
+
+```code
+(nest-block stuff (x y z) [round]) -> doubles
+
+a box whose edges are rounded, that is so big with that, not over it: what
+is stacked is not in what it is stacked on
+```
+
 ### nest-first
 
 ```code
@@ -13261,6 +13270,15 @@ the thing a row is of, -1 for a box of others
 (nest-length rows) -> num
 
 how many rows it has
+```
+
+### nest-links
+
+```code
+(nest-links rows) -> floats
+
+the +nest_link of each row, by where the boxes are now. As they move it is as
+right, and may be slower
 ```
 
 ### nest-mids
@@ -13336,13 +13354,24 @@ the rows of a nest of those things, in that order, their boxes yet to
 be fitted. Of none it is one row that is never met
 ```
 
+### nest-run
+
+```code
+(nest-run num rows links things) -> (head floats)
+
+the head of a run that is put at so many floats on, and all of it: its
+rows, its links and its things, (nest-thing) of each, one after another
+```
+
 ### nest-sent
 
 ```code
-(nest-sent rows doubles) -> floats
+(nest-sent ((rows links things) ...) [(x y z)]) -> floats
 
-all a shader goes through it by, ./nest.shader: its head, its rows, and
-the things, (nest-thing) of each, one after another
+all a shader goes through some nests by, ./nest.shader, a +nest_in each: their
+heads, those not said of nothing, then each, (nest-run). A world may go round, so
+far each way, about 0: all of the first two runs is in one round of it, and what is
+over its side is there twice, once by each
 ```
 
 ### nest-shape
@@ -13372,14 +13401,33 @@ boxes as singles, +nest_box of each, each side as far out as it was or
 a hair more, so what met it does still
 ```
 
+### nest-solid
+
+```code
+(nest-solid (shape ...) [(shape ...) soft cut_soft]) -> floats
+
+shapes linked as one, all in the one place: those put together, running into each
+other so softly if said, with what is cut out of all of them, its edges so soft if
+said. Any number of either, as only those by a place are looked at
+```
+
+### nest-solids
+
+```code
+(nest-solids shape step) -> ((region mid turn) ...)
+
+what the physics may meet a shape by, each a (:box hx hy hz) or a (:sphere r), its
+middle and its turn, where it is not boxes and balls as it is within step or so
+```
+
 ### nest-thing
 
 ```code
-(nest-thing (x y z) turn num num num) -> doubles
+(nest-thing (x y z) turn num num num [num num]) -> doubles
 
 a thing as it is sent: where it is and how it is turned, its shape by
-where that begins among the shapes sent, how big it is made, and a
-number of its own
+where that begins among the shapes sent, how big it is made, two
+numbers of the app's, and what it is of, if not what its shape says
 ```
 
 ### nest-turned-half
@@ -13388,6 +13436,14 @@ number of its own
 (nest-turned-half turn half) -> doubles
 
 half the box square to the axes round one that is turned
+```
+
+### nest-whole?
+
+```code
+(nest-whole? (part ...)) -> :t | :nil
+
+are they all that is in the box round them, one box that is not turned, or one ball
 ```
 
 ### nest-within
@@ -18121,6 +18177,21 @@ the two shaders a scene is drawn with, assembled the first time. Or
 those of an object that has two of its own, their files
 ```
 
+### scenery-images
+
+```code
+(scenery-images round lo hi) -> (doubles ...)
+
+how far on a box is to be put as well as where it is, itself first: a round for
+each side of the world it is over
+```
+
+### scenery-run
+
+```code
+(scenery-run (lo hi ...) (thing ...)) -> (rows links things)
+```
+
 ### screen-children
 
 ```code
@@ -19986,6 +20057,50 @@ to the axis or from it, a disc
 
 ```code
 (solid-verts s) -> doubles
+```
+
+### solids-boxes
+
+```code
+(solids-boxes floats num num) -> ((ya yb (xa xb za zb)) ...)
+
+and a rect the same as one of the layer under it one with that
+```
+
+### solids-cut
+
+```code
+(solids-cut shape step) -> ((region mid turn) ...)
+
+one cut up, no cell bigger than step any way
+```
+
+### solids-kernel
+
+```code
+(solids-kernel) -> (program native)
+```
+
+### solids-part
+
+```code
+(solids-part part) -> :nil | ((region mid turn) ...)
+
+a part that is as it is, :nil for one that is not
+```
+
+### solids-rects
+
+```code
+(solids-rects floats num) -> ((xa xb za zb) ...)
+
+what of a layer is in, a run the same as that of the row before one with it
+```
+
+### solids-runs
+
+```code
+(solids-runs floats) -> ((from to) ...)
 ```
 
 ### sound-add

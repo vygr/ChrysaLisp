@@ -523,6 +523,7 @@
 (defq wt_kind (. wt_shared :mass wt_tree) wt_turn (quat-axis-angle (doubles +double_0 +double_1 +double_0) (const (n2d 0.7))) wt_place (doubles (const (n2d 500)) (const (n2d 300)) (const (n2d 200)))
 	wt_loose (. wt_shared :loose wt_kind (cat wt_place) wt_turn 7) wt_other (. wt_shared :loose wt_kind (doubles +double_0 +double_0 +double_0) (quat-unity) 8))
 (assert-true "two of one kind are two things, asleep" (every (# (. wt_world :asleep? %0)) (list wt_loose wt_other)))
+(assert-eq "and none of its kind is drawn as if it stood" :done (last (elem-get (get :details wt_shared) wt_kind)))
 (. wt_shared :break wt_loose)
 (defq wt_recs (get :recs wt_shared) wt_parts (get :moving wt_shared) wt_middle (nums-scale (doubles wt_x wt_y wt_z) +double_1/2))
 (assert-list-eq "broken it is its sections, that know what they are of, and the other is whole" (list (* wt_floors (+ wt_perim wt_n)) :t :t)

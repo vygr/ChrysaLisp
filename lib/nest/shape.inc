@@ -6,7 +6,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././math/quaternion.inc")
-(import "./names.inc")
+(import "./nest.inc")
 
 ;module
 (env-push)
@@ -20,6 +20,12 @@
 	(cat (doubles (n2d kind) (n2d (ifn join +nest_join_add)) (n2d (ifn soft 0)) (n2d stuff))
 		(apply (const doubles) (map (const n2d) (ifn place '(0 0 0)))) (doubles (n2d (ifn round 0)))
 		(ifn turn (quat-unity)) (slice (cat (apply (const doubles) (map (const n2d) size)) (const (doubles +double_0 +double_0))) 0 3) (doubles +double_0)))
+
+(defun nest-block (stuff half &optional round)
+	; (nest-block stuff (x y z) [round]) -> doubles
+	;a box whose edges are rounded, that is so big with that, not over it: what
+	;is stacked is not in what it is stacked on
+	(nest-part +nest_kind_box stuff (map (# (- (n2d %0) (n2d (ifn round 0)))) half) :nil :nil :nil :nil round))
 
 (defun nest-part-half (part)
 	; (nest-part-half part) -> doubles
@@ -57,31 +63,67 @@
 			(nums-add out (nums-abs (quat-vec3-rot turn way))))
 		'(0 1 2) (doubles +double_0 +double_0 +double_0)))
 
+(defun nest-whole? (parts)
+	; (nest-whole? (part ...)) -> :t | :nil
+	;are they all that is in the box round them, one box that is not turned, or one ball
+	(and (= (length parts) 1) (or (= (defq kind (n2i (first (first parts)))) +nest_kind_ball)
+		(and (= kind +nest_kind_box) (= (abs (elem-get (first parts) +nest_part_turn_w)) +double_1)))))
+
 (defun nest-shape (&rest parts)
 	; (nest-shape part ...) -> floats
 	;a shape of so many, no more than +nest_parts_most. The box round it is
 	;of those put to it, and as much more as they run into each other; what is
 	;cut leaves that as it was
 	(if (> (length parts) +nest_parts_most) (throw "Too many parts for a shape !" (length parts)))
-	(defq lo :nil hi :nil trust +double_1)
+	(defq lo :nil hi :nil)
 	(each (lambda (part)
 			(defq join (n2i (elem-get part +nest_part_join)))
 			(when (or (= join +nest_join_add) (= join +nest_join_melt))
 				(defq mid (slice part +nest_part_x +nest_part_round) more (if (= join +nest_join_melt) (* (elem-get part +nest_part_soft) +double_1/4) +double_0)
 					half (nums-add (nest-turned-half (slice part +nest_part_turn_w +nest_part_size_x) (nest-part-half part)) (doubles more more more))
 					low (nums-sub mid half) high (nums-add mid half))
-				(setq lo (if lo (nums-min lo low) low) hi (if hi (nums-max hi high) high)))
-			;how far off one is said to be may be more than it is
-			(if (= (n2i (first part)) +nest_kind_ellipsoid) (setq trust (const (n2d 0.7)))))
+				;both it and what it runs into stand out more there
+				(setq lo (if lo (nums-min (nums-sub lo (doubles more more more)) low) low) hi (if hi (nums-max (nums-add hi (doubles more more more)) high) high))))
 		parts)
-	(nums-convert (cat (nums-scale (nums-add lo hi) +double_1/2) (doubles (n2d (length parts))) (nums-scale (nums-sub hi lo) +double_1/2) (doubles trust)
+	(nums-convert (cat (nums-scale (nums-add lo hi) +double_1/2) (doubles (n2d (length parts))) (nums-scale (nums-sub hi lo) +double_1/2) (doubles (if (nest-whole? parts) +double_1 +double_0))
 		(apply (const cat) parts)) (floats)))
 
 (defun nest-shape-box (shape)
 	; (nest-shape-box shape) -> (mid half)
 	;the box round a shape, doubles
-	(map (# (nums-convert (slice shape %0 (+ %0 3)) (doubles))) '(0 4)))
+	(map (# (nums-convert (slice shape %0 (+ %0 3)) (doubles))) (list +nest_shape_mid_x +nest_shape_half_x)))
+
+(defun nest-solid (adds &optional cuts soft cut_soft)
+	; (nest-solid (shape ...) [(shape ...) soft cut_soft]) -> floats
+	;shapes linked as one, all in the one place: those put together, running into each
+	;other so softly if said, with what is cut out of all of them, its edges so soft if
+	;said. Any number of either, as only those by a place are looked at
+	(defq cuts (ifn cuts '()) soft (n2d (ifn soft 0)) lo :nil hi :nil more (if (> (length adds) 2) soft (* soft +double_1/4)) more (doubles more more more)
+		boxes (# (reduce (lambda (out shape)
+				(bind '(mid half) (nest-shape-box shape))
+				(cat out (nums-sub mid half) (nums-add mid half))) %0 (doubles)))
+		add_rows (nest-of (boxes adds)) cut_rows (if (empty? cuts) (floats) (nest-of (boxes cuts)))
+		at (+ +nest_shape_size +nest_solid_size (length add_rows) (length cut_rows))
+		;a leaf is where its shape is, not which it is
+		lay (lambda (rows shapes)
+			(defq ats (map (lambda (shape) (defq was at at_next (+ at (length shape))) (setq at at_next) was) shapes))
+			(times (nest-length rows)
+				(when (>= (defq which (nest-leaf rows (!))) 0)
+					(elem-set rows (+ (* (!) +nest_size) +nest_leaf) (n2f (inc (elem-get ats which))))))))
+	(each (lambda (shape)
+			(unless (> (elem-get shape +nest_shape_parts) +float_0) (throw "A solid in a solid !" (length shape))))
+		(cat adds cuts))
+	(each (lambda (shape)
+			(bind '(mid half) (nest-shape-box shape))
+			(defq low (nums-sub mid half) high (nums-add mid half))
+			(setq lo (if lo (nums-min lo low) low) hi (if hi (nums-max hi high) high)))
+		adds)
+	(setq lo (nums-sub lo more) hi (nums-add hi more))
+	(lay add_rows adds)
+	(lay cut_rows cuts)
+	(apply (const cat) (cat (list (nums-convert (cat (nums-scale (nums-add lo hi) +double_1/2) (doubles +double_0) (nums-scale (nums-sub hi lo) +double_1/2)) (floats))
+			(floats +float_0 (n2f (nest-length add_rows)) (n2f (nest-length cut_rows)) (n2f soft) (n2f (ifn cut_soft 0))) add_rows cut_rows) adds cuts)))
 
 ;module
-(export-symbols '(nest-part nest-shape nest-shape-box nest-turned-half nest-part-half nest-gear-boxes))
+(export-symbols '(nest-part nest-block nest-shape nest-solid nest-shape-box nest-turned-half nest-part-half nest-gear-boxes))
 (env-pop)

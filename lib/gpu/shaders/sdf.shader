@@ -40,10 +40,10 @@
 	(- (length (max (+ (- (abs p) xt) (vec3 r)) 0.0)) r))
 
 ;field equation for an ellipsoid, r its three radii: near enough outside it for a
-;ray to step by
+;ray to step by, and in it never more than it is
 (defun ellipsoid :float (:vec3 p r)
-	(defq near (length (/ p r)) steep (length (/ p (* r r))))
-	(if (< steep "0.000001") (- (min (:x r) (min (:y r) (:z r)))) (/ (* near (- near 1.0)) steep)))
+	(defq near (length (/ p r)))
+	(if (< near 1.0) (* (- near 1.0) (min (:x r) (min (:y r) (:z r)))) (/ (* near (- near 1.0)) (length (/ p (* r r))))))
 
 ;field equation for a rod stood on y, high half how high it is
 (defun rod :float (:vec3 p :float radius high)

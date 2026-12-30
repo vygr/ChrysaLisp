@@ -170,7 +170,8 @@ of a floor drawn as boxes.
 	units: how heavy a unit each way of a thing is, and how fast, in units, one
 	lands to break, a section and a leaf. How what is loose is thrown, slows, lies
 	down and is held goes by it. How a building stands does not, nor how far a blast
-	reaches, which the app says as it makes one.
+	reaches, which the app says as it makes one, nor what falls as one, so its floor
+	is `:things`. `(:shots)` is said after it.
 
 A wreck may be in a world of the app's, that has more in it, `(Wreck render ids
 vertex shape within)`, a `Physics`. How its parts, of the kind `:part`, bounce off

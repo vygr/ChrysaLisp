@@ -965,14 +965,14 @@ lights, anything that is numbers and not colours.
   so the other way round, `<<` and then `>>`, is not the same on the CPU, whose
   ints are 64 bits in a register.
 
-A buffer is quicker to read than a picture that holds the same ints: Voxel's
-rays, a texture's four bytes put together as an int against the int itself,
+A buffer is quicker to read than a picture that holds the same ints: the
+rays of a grid Voxel once had, a texture's four bytes put together as an int against the int itself,
 the same frames to the byte, took 23 to 42 parts in 100 longer by the
 texture on an M4 Max, 2026-12-29, and 6 to 34 with only the bytes wanted
 taken from it. So ints go in a buffer.
 
 What is read together is kept together, or a tree costs more than the array it
-replaces. Voxel blended eight blocks that are most often of several cells. With them
+replaces. That grid's rays blended eight blocks that are most often of several cells. With them
 kept by the cell each was behind a pointer of its own, and a frame took some 30 parts in
 100 longer than from the flat array. In pieces of 4 by 4 by 4 of them, with a table small enough to
 stay in the GPU's cache, it is 9 at most. Where the top level's ints were, in pairs, apart or in

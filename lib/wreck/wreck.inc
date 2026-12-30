@@ -820,7 +820,7 @@
 			;the span of those under it, each clipped to its footprint
 			(defq sx0 :nil sx1 :nil sz0 :nil sz1 :nil)
 			(each (lambda ((o &ignore))
-					(and (/= o thing) (defq r (elem-get recs o)) (find (elem-get r +rec_state) '(:still :shake))
+					(and (/= o thing) (< o (length recs)) (defq r (elem-get recs o)) (find (elem-get r +rec_state) '(:still :shake))
 						(bind '(olo ohi) (wreck-bbox this o r))
 						(< (second olo) foot) (> (second ohi) ya)
 						;under it, not beside it: what stands as built by its top,
@@ -1724,7 +1724,7 @@
 				(each (lambda ((o &ignore)) (and (defq y (. tops :find o)) (< y up) (setq top (max top y))))
 					(. world :within (list :box hx half hz) at +type_whole))
 				(each (lambda ((o &ignore))
-						(when (and (defq r (elem-get recs o)) (find (elem-get r +rec_state) '(:still :shake)))
+						(when (and (< o (length recs)) (defq r (elem-get recs o)) (find (elem-get r +rec_state) '(:still :shake)))
 							(bind '(olo ohi) (wreck-bbox this o r))
 							(and (< (defq y (second ohi)) up) (> y top) (< (first olo) (+ cx hx)) (> (first ohi) (- cx hx))
 								(< (third olo) (+ cz hz)) (> (third ohi) (- cz hz)) (setq top y))))
@@ -2302,7 +2302,7 @@
 	;loose, further again shaken; what has nothing to stand on falls
 	;after, (wreck-stands); none of what it moved itself since a time, if
 	;it has been going out since then. How many it broke
-	(defq world (get :world this) mover (. world :mover) recs (get :recs this) broke 0 ends (>= to reach)
+	(defq world (get :world this) mover (. world :mover) recs (get :recs this) broke 0 ends (>= to reach) on (* +blast_on (get :unit this))
 		was (length (get :dusted this)))
 	(def this :blast_reach reach :blasted :t)
 	(unless since (wreck-room this) (setq was (length (get :dusted this))))
@@ -2320,8 +2320,8 @@
 				;over its, is broken, never only pushed
 				(defq far (if (within (first rec) +rung_whole) (wreck-box-near this thing rec at) (vec-dist at (. mover :place thing))) d (/ far reach))
 				(and (>= d +blast_break) (= from +double_0) (within (first rec) +rung_small)
-					(< far (+ (* (vec-length (elem-get rec +rec_dims)) +double_1/2) +blast_on))
-					(< (wreck-box-near this thing rec at) +blast_on)
+					(< far (+ (* (vec-length (elem-get rec +rec_dims)) +double_1/2) on))
+					(< (wreck-box-near this thing rec at) on)
 					(setq far +double_0 d +double_0))
 				(cond
 					;gone over already, or not yet come to
@@ -2680,8 +2680,8 @@
 		; (. wreck :floor floor lost) -> wreck
 		;has it a floor, :t as built: :nil, in space, nothing it falls on or
 		;is laid flat on, nor any air to slow it, or :things, only what is fixed
-		;in its world, never asked how high it is, (:height), so what falls
-		;together falls each for itself, not as a clump,
+		;in its world, that has no one height, so what falls together falls each
+		;for itself, not as a clump, and is laid as rubble is,
 		;said before a building is made live; and how far under its ground,
 		;what (:foot) says, a thing goes before it is lost, +lost as built,
 		;or with no gravity either, any way from where it stood
@@ -2693,14 +2693,15 @@
 		;of a world whose metre is so many units: how heavy a unit each way of
 		;a thing is, and how fast, in units, a land breaks a section and a
 		;leaf. What is loose goes by it, how it is thrown, slows, lies and is
-		;held; how a building stands, and how far a blast reaches, is in the
-		;app's own numbers
+		;held. How a building stands, how far a blast reaches, and what falls as
+		;one, a clump, do not: a floor in such a world is :things, (:floor),
+		;which has none. (:shots) is said after it
 		(defq tuned (nums-scale +tuned unit))
 		;those that are no length: shares, times, angles
 		(each (# (elem-set tuned %0 (elem-get +tuned %0))) *tuned_bare*)
 		(elem-set tuned (const (- +mk_break_section +mk_tuned_first)) section)
 		(elem-set tuned (const (- +mk_break_piece +mk_tuned_first)) piece)
-		(def this :unit unit :density density :tuned tuned)
+		(def this :unit unit :density density :tuned tuned :shot_reach (* +blast_reach unit))
 		this)
 
 	(defmethod :shots (reach)
@@ -3062,8 +3063,11 @@
 	(defmethod :mass (tree)
 		; (. wreck :mass tree) -> d
 		;what the first mass of a tree is made of, (wreck-tree), known, none of
-		;it standing: a kind of thing there are many of, (:loose)
-		(elem-get (first (wreck-mass-of this tree (first (elem-get tree 3)))) +mass_det))
+		;it standing, and none drawn by (:batches): a kind of thing there are
+		;many of, (:loose), whose wholes the app draws
+		(defq d (elem-get (first (wreck-mass-of this tree (first (elem-get tree 3)))) +mass_det))
+		(push (elem-get (get :details this) d) :done)
+		d)
 
 	(defmethod :loose (d at turn id)
 		; (. wreck :loose d at turn id) -> thing

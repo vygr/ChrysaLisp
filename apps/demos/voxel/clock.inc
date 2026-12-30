@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; the works of a clock that stands in a cabinet, ./field.shader, all of it
+; the works of a clock that stands in a cabinet, ./scenes.inc, all of it
 ; shapes of parts, lib/nest/shape.inc, that go where they are put and move
 ; what they meet, (. tumble :drive), ./tumble.inc. A pendulum lets a wheel
 ; go on half a tooth a second, and that turns two more, their teeth in each
@@ -15,12 +15,10 @@
 (import "./castle.inc")
 
 ;the shapes of it, after those of the castle
-(enums +clock +castle_size
+(enums +clock +castle_shapes
 	(enum great mid escape bob anchor hour_hand minute_hand stand stand_high flat flat_small figure figure_dark pane))
 
 (defq
-	;where all of it is from: the middle of the floor
-	*clock_at* (map (const n2d) '(512 160 512))
 	;how far apart the teeth are, in what a wheel's radius is of how many it has, twice
 	+tooth 4
 	;the wheels that stand: how many teeth, where their middles are, half how thick,
@@ -63,7 +61,7 @@
 		(nest-part +nest_kind_cone coat '(5 4.5 3.8) '(0 0.5 0) :nil :nil :nil 0.4)
 		(nest-part +nest_kind_rod +vox_mat_gold '(4.9 0.7) '(0 -1.5 0))
 		(nest-part +nest_kind_ball +vox_mat_satin_cream '(3.4) '(0 7 0))
-		(nest-part +nest_kind_rod hat '(3.3 2.6) '(0 11 0) :nil :nil :nil 0.4)
+		(nest-part +nest_kind_rod hat '(3.3 2.6) '(0 10 0) :nil :nil :nil 0.4)
 		(nest-part +nest_kind_ellipsoid coat '(1.6 4 1.6) '(0 2 5.2))
 		(nest-part +nest_kind_ellipsoid coat '(1.6 4 1.6) '(0 2 -5.2))))
 
@@ -107,13 +105,13 @@
 	(list (clock-figure +vox_mat_domino_red +vox_mat_lacquer) :thing)
 	(list (clock-figure +vox_mat_domino_blue +vox_mat_lacquer) :thing)
 )
-	*clock_kit* (glass-kit +vox_mat_pane +double_1 *panes_across* *panes_cut*)
+	*clock_kit* (glass-kit (list +vox_mat_pane) +double_1 *panes_across* *panes_cut*)
 	*clock_shapes* (cat *clock_shapes* (map (# (list %0 :thing)) (second *clock_kit*))))
 
 (defun clock-at (x y z)
 	; (clock-at x y z) -> doubles
 	;a place from the middle of the floor
-	(nums-add (apply (const doubles) *clock_at*) (doubles (n2d x) (n2d y) (n2d z))))
+	(doubles (n2d x) (n2d y) (n2d z)))
 
 (defun clock-now ()
 	; (clock-now) -> seconds
@@ -138,7 +136,8 @@
 	; (clock-boxes shape) -> ((half turn at) ...)
 	;the box of each part that is put to a shape
 	(filter (const identity) (map (lambda (part)
-			(when (/= (n2i (elem-get part +nest_part_join)) +nest_join_cut)
+			(defq join (n2i (elem-get part +nest_part_join)))
+			(when (or (= join +nest_join_add) (= join +nest_join_melt))
 				(list (nest-part-half part) (slice part +nest_part_turn_w +nest_part_size_x) (slice part +nest_part_x +nest_part_round))))
 		(partition (nums-convert (slice shape +nest_shape_size -1) (doubles)) +nest_part_size))))
 
@@ -152,7 +151,7 @@
 		hung (lambda (which at) (. tumble :drive which at (clock-boxes (first (elem-get (get :kinds tumble) which)))))
 		mid (apply (const clock-at) *mid_at*) out (doubles +double_0 +double_0 (n2d +escape_out)) up (doubles +double_0 (n2d +swing_up) +double_0))
 	(def this :great (wheel +clock_great (apply (const clock-at) *great_at*) +great_teeth +wheel_half (/ (* +great_teeth 3) 2) +clock_deep)
-		:mid (wheel +clock_mid mid +mid_teeth +wheel_half +mid_teeth +clock_deep)
+		:mid (wheel +clock_mid mid +mid_teeth +wheel_half (/ (* +mid_teeth 7) 5) +clock_deep)
 		:escape (wheel +clock_escape (nums-add mid out) +escape_teeth 3 26 +clock_deep +escape_big)
 		:anchor (hung +clock_anchor (nums-add mid (nums-add out up)))
 		:bob (hung +clock_bob (nums-add mid (nums-add up (doubles +double_0 +double_0 (n2d +swing_out)))))
@@ -201,10 +200,10 @@
 		; (. clock :turned thing angle :t | :nil dt [turn])
 		;one put so far round, about what is deep or up, and how fast that is, for what it
 		;meets; lies is how it is turned to begin with, a wheel's that stands
-		(defq spin (elem-get thing +tumbled_spin) was (ifn (elem-get thing +tumbled_seen) angle) axis (if deep +whirl_z +whirl_y)
+		(defq spin (elem-get thing +tumbled_spin) was (ifn (elem-get thing +tumbled_angle) angle) axis (if deep +whirl_z +whirl_y)
 			speed (if (> dt +double_0) (/ (- angle was) dt) +double_0) turn (quat-axis-angle (if deep (const (doubles +double_0 +double_0 +double_1)) (const (doubles +double_0 +double_1 +double_0))) was))
 		(if lies (setq turn (quat-mul turn lies)))
-		(elem-set thing +tumbled_seen angle)
+		(elem-set thing +tumbled_angle angle)
 		(elem-set spin axis speed)
 		(stand-turn spin turn)
 		(if (/= speed +double_0) (push (get :moved this) (list thing (cond (lies) (deep turn))))))
@@ -232,22 +231,24 @@
 		;round a wheel is as it is at any turn of it, those that swing are turned with theirs
 		(defq tumble (get :tumble this) physics (get :physics tumble))
 		(each (lambda ((thing turn))
+				(bind '(mid half) (nest-shape-box (first (elem-get (get :kinds tumble) (elem-get thing +tumbled_which)))))
 				(each (lambda ((other &ignore))
 						(if (. physics :asleep? other) (. tumble :rouse (. physics :info other))))
-					(. physics :within (cat '(:box) (map (const identity) (second (nest-shape-box (first (elem-get (get :kinds tumble) (elem-get thing +tumbled_which)))))))
-						(elem-get thing +tumbled_at) +tumble_loose :nil turn)))
+					(. physics :within (cat '(:box) (map (const identity) half))
+						(nums-add (elem-get thing +tumbled_at) (if turn (quat-vec3-rot turn mid) mid)) +tumble_loose :nil turn)))
 			(get :moved this)))
 
 	(defmethod :ride (dt)
 		; (. clock :ride dt)
-		;the figures' places go round with the wheel, and those that stand are kept at them
-		(defq set (first (get :sets this)) tumble (get :tumble this) k (min +double_1 (* dt +figure_keep)))
+		;the figures' places go round with the wheel, and those that stand are kept at
+		;them, or are back there while others are on their way
+		(defq set (first (get :sets this)) tumble (get :tumble this) k (min +double_1 (* dt +figure_keep)) at_now (elem-get set +stood_at))
 		(enum-bind +stood set things homes)
 		(each (lambda (thing home)
 				(bind '(at turn) (. this :figure_home (!)))
 				(stand-put (first home) at)
 				(stand-put (second home) turn)
-				(when (= (elem-get set +stood_at) +set_up)
+				(when (or (= at_now +set_up) (and (= at_now +set_rising) (/= (elem-get thing +tumbled_quiet) +tumble_held)))
 					(if (. tumble :resting? thing) (. tumble :rouse thing))
 					(defq here (elem-get thing +tumbled_at) more (nums-scale (nums-sub at here) k))
 					(elem-set more 1 +double_0)
@@ -260,7 +261,7 @@
 		;once, so nothing is hit by them
 		(when (> (abs (- now (get :time this))) +clock_out)
 			(def this :time now)
-			(each (# (elem-set (get %0 this) +tumbled_seen :nil)) '(:hour :minute))))
+			(each (# (elem-set (get %0 this) +tumbled_angle :nil)) '(:hour :minute))))
 
 	(defmethod :step (dt)
 		; (. clock :step dt) -> clock

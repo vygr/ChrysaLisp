@@ -146,23 +146,58 @@
 		(++ row))
 	out)
 
-(defun nest-thing (at turn shape big own)
-	; (nest-thing (x y z) turn num num num) -> doubles
+(defun nest-thing (at turn shape big own &optional also stuff)
+	; (nest-thing (x y z) turn num num num [num num]) -> doubles
 	;a thing as it is sent: where it is and how it is turned, its shape by
-	;where that begins among the shapes sent, how big it is made, and a
-	;number of its own
-	(cat (doubles (first at) (second at) (third at) (n2d shape)) turn (doubles (n2d big) (n2d own) +double_0 +double_0)))
+	;where that begins among the shapes sent, how big it is made, two
+	;numbers of the app's, and what it is of, if not what its shape says
+	(cat (doubles (first at) (second at) (third at) (n2d shape)) turn (doubles (n2d big) (n2d own) (n2d (ifn also 0)) (n2d (ifn stuff 0)))))
 
-(defun nest-sent (rows things)
-	; (nest-sent rows doubles) -> floats
-	;all a shader goes through it by, ./nest.shader: its head, its rows, and
-	;the things, (nest-thing) of each, one after another
-	(defq head (floats))
-	(times +nest_head_size (push head +float_0))
-	(elem-set head +nest_head_rows (n2f (nest-length rows)))
-	(elem-set head +nest_head_things (n2f (+ +nest_head_size (length rows))))
-	(cat head rows (nums-convert things (floats))))
+(defun nest-links (rows)
+	; (nest-links rows) -> floats
+	;the +nest_link of each row, by where the boxes are now. As they move it is as
+	;right, and may be slower
+	(defq n (nest-length rows) links (floats) mid (lambda (row axis)
+		(defq at (+ (* row +nest_size) axis))
+		(+ (elem-get rows at) (elem-get rows (+ at +nest_hi_x)))))
+	(times (* n +nest_link_size) (push links +float_0))
+	(times n
+		(defq row (!) at (* row +nest_link_size))
+		(when (= (elem-get rows (+ (* row +nest_size) +nest_leaf)) +float_0)
+			(when (< (defq first_row (inc row)) n)
+				(defq skip (elem-get rows (+ (* first_row +nest_size) +nest_skip)) second_row (n2i skip) most +float_0 way (const (n2f +nest_way_x)))
+				(each (lambda (axis)
+						(defq by (- (mid second_row axis) (mid first_row axis)))
+						(if (> (abs by) most) (setq most (abs by) way (n2f (* (if (< by +float_0) -1 1) (+ axis +nest_way_x))))))
+					'(0 1 2))
+				(elem-set links (+ at +nest_link_second) skip)
+				(elem-set links (+ at +nest_link_way) way)
+				(each (# (elem-set links (+ (* %0 +nest_link_size) +nest_link_up) (n2f row))) (list first_row second_row)))))
+	links)
+
+(defun nest-run (at rows links things)
+	; (nest-run num rows links things) -> (head floats)
+	;the head of a run that is put at so many floats on, and all of it: its
+	;rows, its links and its things, (nest-thing) of each, one after another
+	(defq links_at (+ at (length rows)))
+	(list (floats (n2f at) (n2f (nest-length rows)) (n2f links_at) (n2f (+ links_at (length links))))
+		(cat rows links (nums-convert things (floats)))))
+
+(defun nest-sent (runs &optional round)
+	; (nest-sent ((rows links things) ...) [(x y z)]) -> floats
+	;all a shader goes through some nests by, ./nest.shader, a +nest_in each: their
+	;heads, those not said of nothing, then each, (nest-run). A world may go round, so
+	;far each way, about 0: all of the first two runs is in one round of it, and what is
+	;over its side is there twice, once by each
+	(defq heads (floats) at +nest_head_size parts (list))
+	(each (lambda ((rows links things))
+			(bind '(head body) (nest-run at rows links things))
+			(setq heads (cat heads head) at (+ at (length body)))
+			(push parts body)) runs)
+	(while (< (length heads) +nest_round_at) (push heads +float_0))
+	(setq heads (cat heads (nums-convert (ifn round (const (doubles +double_0 +double_0 +double_0))) (floats)) (const (floats +float_0))))
+	(apply (const cat) (cat (list heads) parts)))
 
 ;module
-(export-symbols '(nest-order nest-rows nest-length nest-leaf nest-row nest-singles nest-of nest-ray nest-within nest-thing nest-sent))
+(export-symbols '(nest-order nest-rows nest-length nest-leaf nest-row nest-singles nest-of nest-ray nest-within nest-thing nest-links nest-run nest-sent))
 (env-pop)

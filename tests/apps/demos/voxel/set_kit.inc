@@ -1,6 +1,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; what the tests of Voxel's sets of loose things share: a world with nothing
-; carved in it, that a set stands in on a floor of one box, and it moved on
+; what the tests of Voxel's sets of loose things share: a world that is a floor
+; of one leaf, that a set stands on, and it moved on
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (defq +sk_dt (recip (n2d 60)) +sk_floor (n2d 400) +sk_deep (n2d 20))
@@ -9,13 +9,12 @@
 	; (sk-at num num num) -> doubles
 	(doubles (n2d x) (n2d y) (n2d z)))
 
-(defun sk-tumble (shapes top)
-	; (sk-tumble shapes top) -> tumble
-	;nothing but a floor, its top so high
-	(defq tumble (Tumble shapes))
-	(. tumble :world (vox-world) '(:nil :nil :nil) :t)
-	(. tumble :wall (sk-at 512 (- top 20) 512) (doubles +sk_floor +sk_deep +sk_floor))
-	tumble)
+(defun sk-tumble (shapes &optional top)
+	; (sk-tumble shapes [top]) -> tumble
+	;nothing but a floor, its top so high, or at 0
+	(defq tumble (Tumble shapes) scenery (. tumble :scenery) top (ifn top 0))
+	(. scenery :put (. scenery :shape (nest-shape (nest-part +nest_kind_box 1 (list +sk_floor +sk_deep +sk_floor)))) (sk-at 0 (- top 20) 0))
+	(. tumble :world scenery :t))
 
 (defun sk-on (set tumble frames &optional each_one)
 	; (sk-on set tumble num [(lambda ())])
@@ -24,6 +23,13 @@
 		(. set :step +sk_dt)
 		(. tumble :step +sk_dt)
 		(if each_one (each_one))))
+
+(defun sk-apart? (tumble)
+	; (sk-apart? tumble) -> :t | :nil
+	;is nothing loose in anything else that is: it would burst out as it is knocked
+	(every (lambda (thing) (or (not (first thing))
+			(notany (lambda ((other deep &ignore)) (and (/= other (first thing)) (> deep +double_1/20))) (. tumble :meets thing +double_0))))
+		(get :things tumble)))
 
 (defun sk-out (set)
 	; (sk-out set) -> num

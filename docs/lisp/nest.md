@@ -114,7 +114,7 @@ moved by moving the one, and nothing inside is fitted again.
 ## Things Made Of Shapes
 
 `lib/nest/shape.inc` is for what a ray is to see that is no mesh: a shape of up
-to eight parts, each a box, a ball, an ellipsoid, a rod, a cone, a ring or a gear.
+to eight parts, each a box, a ball, an ellipsoid, a rod, a cone, a ring, a gear or a wedge.
 
 ```lisp
 (import "lib/nest/shape.inc")
@@ -128,15 +128,74 @@ A part is put to those before it: added, cut out of them, kept only where both
 are, or melted into them. A last one may leave no more of it than a shell. What
 each is of is a number, the app's own, and a cut may show another material.
 
+What is said of how soft a part is put, after how it is put, is how far a melt runs,
+and how round the edge of a cut is, or of what is left where both are. With none said
+a cut is sharp. So each of the three ways to put two solids together, one with the
+other, one out of the other, and only where both are, can be sharp or soft.
+
+A part's edges may be rounded, and that is over its size: a box of 4 rounded by 1
+is 5 to its faces. For what is stacked or stood on a floor there is `(nest-block
+stuff half round)`, a box that is so big with its round edges, not over them. Two
+of those side by side, half and half apart, touch, and are not in each other.
+
 A gear is as big round as the middle of its teeth, half so thick, with so many
 teeth, `(list big half teeth)`. Two go round in each other if the sizes of both
 are as their teeth are. `(nest-gear-boxes radius half teeth inner)` is the boxes
 the physics may meet it by.
 
+Where eight are too few, or a cut is to go through all of them, there is a solid:
+
+```vdu
+(nest-solid (shape ...) [(shape ...) soft cut_soft]) -> shape
+```
+
+The first are put together, running into each other as softly as is said, and the
+second are cut out of all of it, the edges of the cuts as soft as is said last. It
+has a nest of its own for each, so of a hundred only those by a place are looked at.
+It is put as any shape is, but not in another solid.
+
 `nest.shader` goes through the rows, and `shape.shader` says how far off a shape
-a place is and which part it is of. An app sends two buffers, `(nest-sent rows
-things)` and the shapes, and has `(nest-met)` in its shader. Voxel's falling
-things are these, `docs/apps/voxel.md`.
+a place is and which part it is of. A shape that is one box, not turned in itself,
+or one ball is met by a formula. An app sends two buffers, `(nest-sent)` and the
+shapes, and has `(nest-met)` in its shader.
+
+A thing is a shape in a place, `(nest-thing at turn shape big own [also stuff])`,
+turned, so big, with two numbers of the app's, and what all of it is of, if that is
+not for its shape to say. `(nest-run at rows links things)` is one run of them,
+and `(nest-sent runs)` all there are with a head to each: what is still, the
+lamps, and what moves, the last, as it alone is sent again each frame.
+
+`(nest-sent runs (x y z))` is of a world that goes round, so far from its middle to each
+side: what goes out by one is in by the other. A ray goes on from side to side, eight times
+round at most, and a place is by a thing if it is by it over a side. 0 is a way it does not
+go round.
+
+## What Stands Still
+
+`Scenery`, `lib/nest/scenery.inc`, is the things of a scene that do not move, each
+shape kept once however often it is put:
+
+```vdu
+(Scenery [base round]) -> scenery
+(. scenery :shape shape) -> id
+(. scenery :put id at [:turn q :big num :stuff num :own num :also num]) -> scenery
+(. scenery :lamp at stuff size reach [own]) -> scenery
+(. scenery :box) -> :nil | (lo hi)
+(. scenery :sent) -> floats
+(. scenery :solids step (lambda (region at turn))) -> scenery
+```
+
+A `round` is for a world that goes round, as `(nest-sent)` has it, and what lies over a side
+of it is put by the other too.
+
+The last is each box and ball that a physics may meet of it. They are made of the
+shape by `(nest-solids shape step)`, `lib/nest/solids.inc`: a box and a ball are as
+they are, a rod is three boxes, and what is cut, sloped or melted is asked of the
+same equation the shader has, run on the CPU, a cell so big at a time, and the
+cells that are in it are joined up to boxes. So what is met is what is seen, to
+within a cell.
+
+Voxel's scenes are all made so, `docs/apps/voxel.md`.
 
 ## When Not To
 

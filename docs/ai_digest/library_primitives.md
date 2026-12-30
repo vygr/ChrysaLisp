@@ -3643,7 +3643,7 @@ shader pairs, meshes, pictures and targets. A node with no GPU has a
 	one call in a kernel, or two.
 
 	An app with many kernels has them tried side by side first, a
-	`(shader-gpu-try)` of each in a farm of jobs, as Voxel does: it is the
+	`(shader-gpu-try)` of each in a farm of jobs: it is the
 	trial alone, and gives what the kernel is built of.
 
 	*	`(shader-gpu-kernel-tried program) -> :nil | kernel`
