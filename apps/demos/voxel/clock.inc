@@ -22,13 +22,15 @@
 	;how far apart the teeth are, in what a wheel's radius is of how many it has, twice
 	+tooth 4
 	;the wheels that stand: how many teeth, where their middles are, half how thick,
-	;and how much of one is open, but for its spokes
+	;and how much of one is open, but for its spokes; and how far back and out from
+	;them what holds their axles is
 	+great_teeth 48 +mid_teeth 28 +wheel_half 6 +wheel_open 0.78
-	*great_at* '(-72 106 -96) +mid_from (n2d 0.5) +escape_teeth 15 +escape_big 40 +escape_out 26
-	;the pendulum: how high over the middle wheel it hangs, how long it is, how big
+	*great_at* '(-72 106 -96) *stands_out* '(-34 40) +mid_from (n2d 0.5) +escape_teeth 15 +escape_big 40 +escape_out 26
+	;the pendulum: how high over the middle wheel it hangs and how far out, clear of
+	;the axle and what holds it, how long it is, how big
 	;its bob, how far to a side it goes, how long a tick takes, how hard it is, and how
 	;big what ticks sounds, and tocks
-	+swing_up 74 +swing_long 196 +bob_big 20 +swing_most (n2d 0.17) +tick_time (n2d 0.16) +tick_hard (n2d 90) +tick_big (n2d 5) +tock_big (n2d 9) +swing_out 52 +anchor_lean (n2d 0.6)
+	+swing_up 74 +swing_long 186 +bob_big 20 +swing_most (n2d 0.17) +tick_time (n2d 0.16) +tick_hard (n2d 90) +tick_big (n2d 5) +tock_big (n2d 9) +swing_out 58 +anchor_lean (n2d 0.6)
 	;those that lie flat: teeth, half how thick, where the big one is, which way the other is
 	;from it, and how fast it goes round
 	+flat_teeth 52 +flat_small_teeth 30 +flat_half 6 *flat_at* '(50 8 46) +flat_from (n2d 3.4) +flat_speed (n2d 0.22)
@@ -78,13 +80,13 @@
 
 (defq *clock_shapes* (list
 	(list (clock-wheel +great_teeth +wheel_half +wheel_open +vox_mat_brass +vox_mat_brass (nest-part +nest_kind_rod +vox_mat_chrome '(5 44))) :thing)
-	(list (clock-wheel +mid_teeth +wheel_half 0.7 +vox_mat_copper +vox_mat_copper (nest-part +nest_kind_rod +vox_mat_chrome '(4 56) '(0 16 0))) :thing)
+	(list (clock-wheel +mid_teeth +wheel_half 0.7 +vox_mat_copper +vox_mat_copper (nest-part +nest_kind_rod +vox_mat_chrome '(4 42) '(0 2 0))) :thing)
 	(list (nest-shape (nest-part +nest_kind_gear +vox_mat_gold (list +escape_big 3 +escape_teeth)) (nest-part +nest_kind_rod +vox_mat_gold (list 26 9) '(0 0 0) +nest_join_cut)
 		(nest-part +nest_kind_box +vox_mat_gold '(28 2 2.5)) (nest-part +nest_kind_box +vox_mat_gold '(2.5 2 28)) (nest-part +nest_kind_rod +vox_mat_gold '(8 5))) :thing)
 	;the pendulum, about where it hangs
 	(list (nest-shape (nest-part +nest_kind_rod +vox_mat_walnut (list 2.5 (/ +swing_long 2)) (list 0 (/ +swing_long -2) 0))
 		(nest-part +nest_kind_ellipsoid +vox_mat_brass (list +bob_big +bob_big 6) (list 0 (neg +swing_long) 0))
-		(nest-part +nest_kind_rod +vox_mat_chrome '(4 12) '(0 0 -8) :nil :nil +clock_deep)) :thing)
+		(nest-part +nest_kind_rod +vox_mat_chrome '(4 19) '(0 0 -13) :nil :nil +clock_deep)) :thing)
 	;what lets the wheel go, two arms and their pallets
 	(list (nest-shape (nest-part +nest_kind_box +vox_mat_chrome '(16 2.5 2.5) '(-14 -9 0) :nil :nil (quat-axis-angle (doubles +double_0 +double_0 +double_1) +anchor_lean))
 		(nest-part +nest_kind_box +vox_mat_chrome '(16 2.5 2.5) '(14 -9 0) :nil :nil (quat-axis-angle (doubles +double_0 +double_0 +double_1) (neg +anchor_lean)))
@@ -164,7 +166,7 @@
 			(each (lambda (deep)
 					(. tumble :show which (clock-at x (/ y 2) (+ z deep)))
 					(. tumble :wall (clock-at x (/ y 2) (+ z deep)) (doubles +double_8 (n2d (/ y 2)) +double_6)))
-				'(-34 40)))
+				*stands_out*))
 		(list (list +clock_stand *great_at*) (list +clock_stand_high *mid_at*)))
 	(. this :ring)
 	(. this :glass)

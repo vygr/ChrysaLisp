@@ -19,6 +19,13 @@
 (assert-true "a tooth of one wheel is a tooth of the next, the other way" (vk-near? (neg (/ +double_2pi (const (n2d +flat_small_teeth))))
 	(- (clock-mesh (/ +double_2pi (const (n2d +flat_teeth))) +flat_teeth +flat_small_teeth +double_1) (clock-mesh +double_0 +flat_teeth +flat_small_teeth +double_1))))
 (assert-true "the pendulum lets it go on a tick a second" (vk-near? (- (clock-tick +double_5) (clock-tick +double_1)) +double_4))
+;what it swings by, the middle wheel, its axle and what holds that, and the wheel
+;it lets go, is all behind its arm and its bob, however far it has swung
+(defq vk_shape (# (first (elem-get (get :kinds vk_tumble) %0))) vk_mid (third *mid_at*)
+	vk_front (lambda (which axis) (bind '(mid half) (nest-shape-box (vk_shape which))) (+ (elem-get mid axis) (elem-get half axis)))
+	vk_back (reduce! (lambda (least (half & at)) (min least (- (third at) (third half)))) (list (clock-boxes (vk_shape +clock_bob))) +double_0 0 2))
+(assert-true "the pendulum swings clear of what is behind it" (> (+ vk_back (third (elem-get (get :bob vk_clock) +tumbled_at)))
+	(+ (n2d vk_mid) (max (vk_front +clock_mid 1) (+ (vk_front +clock_escape 1) (n2d +escape_out)) (+ (vk_front +clock_stand_high 2) (n2d (last *stands_out*)))))))
 (defq vk_escape (vk-turned :escape) vk_flat (get :flat vk_clock) vk_ring (first (get :sets vk_clock)))
 (sk-on vk_clock vk_tumble 240)
 (assert-true "in four seconds that wheel is four ticks on" (vk-near? (* +double_4 (/ +double_pi (n2d +escape_teeth))) (- (vk-turned :escape) vk_escape)))
