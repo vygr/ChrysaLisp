@@ -12,8 +12,7 @@
 ;and sends them back. Each is kept, lib/files/cache.inc, by its seed and
 ;number, and the files whose code makes them, this file and all it
 ;imports, so each is made the once, Armour keeping +cache_kept bytes of
-;them
-(defq +cache_kept (* 1024 1024 1024))
+;them, jobs.inc
 
 ;the faces of a box a plinth has, (trim-box): all but its underside
 (defq +plinth_faces 61)

@@ -409,10 +409,17 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
 * The machines, `units.inc`: three mechs and a tank, our own designs, `mech.inc`
   and `tank.inc`, of plates, a mesh a bone of a skeleton, the library's
   `lib/physics/bones.inc`, so a bone is an instance of its mesh, each mesh one draw
-  however many have it, and one blown off is an instance less. The scout is half
+  however many have it, and one blown off is an instance less. All of a design
+  but its thighs and shins is the same mesh whatever its seed, so one draw too,
+  and each mesh is made the once, `(mech-part)`: kept in the app's memory, for
+  every city after, and under `cache/armour/` for every run after,
+  `lib/files/cache.inc`. Each shot leaves by a barrel or a tube of its own, all of
+  them in turn, at the places the meshes are made with, `(mech-mouths)`. The
+  scout is half
   your height, quick, two lasers, in squads of two or three; the walker three
   quarters of it, twin guns and missiles; the brawler as tall as you are and
-  slow, a cannon for each arm and missiles; the tank a wedge on four pods of
+  slow, a cannon of six barrels for each arm and
+  missiles; the tank a wedge on four pods of
   track, its turret turning all round, its tracks lying still on the
   ground as it goes over them, each side by how far that side went,
   `(tank-gone)`, so one that turns on the spot runs one side ahead and one back,

@@ -31,12 +31,13 @@
 (bits +unit_type 0 (bit squad machine walker))
 
 ;a make of a machine, (. units :add): its kind, its key, what (mech-make)
-;or (tank-make) gave, mech.inc, its first mesh's id and each mesh's box;
+;or (tank-make) gave, mech.inc, and each of its meshes' ids, the first of a
+;list of them, and box;
 ;a piece of one blown up, (. units :burst): its mesh's id, where it is,
 ;its turn, its velocity, the axis it spins on and how fast, its hash, its
 ;paint, (tail-tone), when it was blown off and its box, (lo hi)
 (enums +make 0
-	(enum kind key made id boxes))
+	(enum kind key made ids boxes))
 (enums +piece 0
 	(enum id at turn vel axis rate hash tail born box))
 
@@ -207,13 +208,14 @@
 					best))))
 
 	(defmethod :parts ()
-		; (. unit :parts) -> ((id at turn) ...)
-		;each bone still on, the mesh it is drawn of, where it is and its turn
-		(raise :rig :made :gone :round :first_id)
+		; (. unit :parts) -> ((id at turn box) ...)
+		;each bone still on, the mesh it is drawn of, where it is, its turn and
+		;that mesh's box
+		(raise :rig :made :gone :round :ids :boxes)
 		(defq unit_of (elem-get made +made_meshes) out (list))
 		(. rig :each (lambda (name at turn)
 			(defq k (some (lambda ((names mesh)) (if (find name names) (!))) unit_of))
-			(push out (list (+ first_id (* k +tank_phases) (if (list? (second (elem-get unit_of k))) (tank-phase (tank-gone name gone round) (elem-get made +made_tank_link)) 0)) at turn))))
+			(push out (list (+ (elem-get ids k) (if (list? (second (elem-get unit_of k))) (tank-phase (tank-gone name gone round) (elem-get made +made_tank_link)) 0)) at turn (elem-get boxes k)))))
 		out)
 
 	(defmethod :tail ()
@@ -228,13 +230,13 @@
 		;each bone still on put in meshes, an Fmap of the instances by the
 		;mesh, (unit-instance)
 		(defq hash (get :hash this) tail (. this :tail))
-		(each (lambda ((id at turn)) (unit-instance meshes id at turn hash tail)) (. this :parts)))
+		(each (lambda ((id at turn &ignore)) (unit-instance meshes id at turn hash tail)) (. this :parts)))
 	)
 
 (defclass Units (render first_id vertex) :nil
 	; (Units render first_id vertex) -> units
 	;the machines of a city, their meshes the render's from first_id on
-	(def this :render render :next first_id :vertex vertex :all (list) :makes (list) :bits (list) :count 0 :instances (Fmap 31)
+	(def this :render render :next first_id :vertex vertex :all (list) :makes (list) :drawn (list) :bits (list) :count 0 :instances (Fmap 31)
 		;which colour its squads begin at
 		:hue (random (length +mech_paints)))
 	;their world, on the flat, over twice as wide as the city, as what is
@@ -248,21 +250,25 @@
 		; (. units :add kind seed x z yaw [design squad]) -> unit
 		;one stood there, of a seed, and a mech's design, its meshes made if
 		;none has that kind and seed yet, a tank's the same for all; of a
-		;squad, a number, its first the first added
-		(raise :render :makes :next :vertex :all :world)
+		;squad, a number, its first the first added. A mesh that makes share,
+		;all of a design's but its legs, is given the render the once, so it
+		;is one draw for all of them
+		(raise :render :makes :vertex :all :world :drawn)
 		(setd design +design_walker)
 		(defq key (if (eql kind :tank) 0 (+ (* seed +design_size) design)) got (some (# (and (eql (elem-get %0 +make_kind) kind) (= (elem-get %0 +make_key) key) %0)) makes))
 		(unless got
 			(defq made (if (eql kind :tank) (tank-make) (mech-make seed design)))
-			(setq got (list kind key made next
-				;the box of each mesh, for (. unit :aim)
-				(map (lambda ((& mesh)) (mesh-box (if (list? mesh) (first mesh) mesh))) (elem-get made +made_meshes))))
-			(push makes got)
-			(each (lambda ((& mesh))
-					(defq id (+ next (* (!) +tank_phases)))
-					(each (# (. render :mesh (+ id (!)) %0 vertex)) (if (list? mesh) mesh (list mesh))))
-				(elem-get made +made_meshes))
-			(def this :next (+ next (* (length (elem-get made +made_meshes)) +tank_phases))))
+			(defq had (map (lambda ((& mesh))
+					(or (some (# (if (eql (first %0) mesh) %0)) drawn)
+						(progn
+							(defq id (get :next this) all_of (if (list? mesh) mesh (list mesh)))
+							(each (# (. render :mesh (+ id (!)) %0 vertex)) all_of)
+							(def this :next (+ id (length all_of)))
+							;and its box, for (. unit :aim)
+							(push drawn (defq new (list mesh id (mesh-box (first all_of)))))
+							new)))
+				(elem-get made +made_meshes)))
+			(push makes (setq got (list kind key made (map (const second) had) (map (const third) had)))))
 		(def this :count (inc (get :count this)))
 		;its paints and how its beacon stands its own, whatever its seed;
 		;its :leader its squad's first, the first's own :nil, as of one of no
@@ -271,7 +277,7 @@
 		;pushed apart
 		(defq aside (* (n2d (% (get :count this) 64)) +unit_aside)
 			unit (Unit kind (elem-get got +make_made) (+ x aside) (+ z aside) yaw (+ (* seed 1000) (get :count this)) (if (eql kind :tank) +design_tank design) world squad))
-		(def unit :first_id (elem-get got +make_id) :boxes (elem-get got +make_boxes) :leader (if squad (first (defq mates (filter (# (eql (get :squad %0) squad)) all))))
+		(def unit :ids (elem-get got +make_ids) :boxes (elem-get got +make_boxes) :leader (if squad (first (defq mates (filter (# (eql (get :squad %0) squad)) all))))
 			;which of its squad it is, the first number none has
 			:slot (if squad (some (lambda (n) (unless (some (# (if (eql (get :slot %0) n) :t)) mates) n)) '(0 1 2 3 4))))
 		;a squad's all the one colour, the next squad's the next
@@ -324,12 +330,12 @@
 			(defq mid (. unit :eye) hash (get :hash unit) bits (get :bits this))
 			(def unit :hurt +float_1 :lit +float_0)
 			(defq tail (. unit :tail))
-			(each (lambda ((id at turn))
+			(each (lambda ((id at turn box))
 					(defq a (* +double_2pi (rnd-unit)) out (* +bit_out (rnd-between +double_1/4 +double_1)))
 					(push bits (list id at turn (doubles (* out (cos a)) (+ +bit_up (* +bit_more (rnd-unit))) (* out (sin a)))
 						(rnd-way) (* +bit_turn (rnd-between +double_1/4 +double_1)) hash tail now
 						;its box, for a shot
-						(elem-get (get :boxes unit) (/ (- id (get :first_id unit)) +tank_phases)))))
+						box)))
 				(. unit :parts)))
 		(. this :remove unit))
 
@@ -431,18 +437,10 @@
 
 	(defmethod :empty ()
 		; (. units :empty) -> units
-		;all gone, and their meshes let go of
-		(raise :render)
-		(each (lambda (make)
-				(enum-bind +make make made id)
-				(each (lambda ((& mesh))
-						(defq i (+ id (* (!) +tank_phases)))
-						(each (lambda (&ignore) (. render :unmesh (+ i (!)))) (if (list? mesh) mesh (list mesh))))
-					(elem-get made +made_meshes)))
-			(get :makes this))
+		;all gone, their meshes kept for the next city's
 		(raise :world)
 		(each (# (. world :remove (get :thing %0))) (get :all this))
-		(def this :all (list) :makes (list) :bits (list) :instances (Fmap 31))
+		(def this :all (list) :bits (list) :instances (Fmap 31))
 		this)
 	)
 

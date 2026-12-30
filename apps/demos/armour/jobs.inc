@@ -10,6 +10,10 @@
 
 (import "lib/task/jobs.inc")
 
+;the most bytes of what it makes Armour keeps, lib/files/cache.inc, its
+;farm's and its machines' meshes, mech.inc, the one figure for them all
+(defq +cache_kept (* 1024 1024 1024))
+
 (defq +bad_job 0x1000 +build_job 0x100 +tree_job 0x100000 +object_job 0x200000 +tree_block 256)
 
 (structure +city_job +job_size

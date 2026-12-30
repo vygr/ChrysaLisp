@@ -119,12 +119,12 @@
 	;a tank: its skeleton, each bone's mesh, ((bone floats) ...), the pods'
 	;a list of one a phase, how long a link is, and its pace, (mech-make)
 	(defq joint (lambda (name parent x y z) (list name parent (vec3-of x y z)))
-		mesh (# (nums-convert (solid-verts %0) (floats))) a +tank_across l +tank_along
+		mesh (lambda (what solid_of) (mech-part (cat "tank " what) (# (nums-convert (solid-verts (solid_of)) (floats))))) a +tank_across l +tank_along
 		bones (bones-make (list (joint :hull :nil 0.0 0.0 0.0) (joint :turret :hull 0.0 2.3 0.5) (joint :gun :turret 0.0 0.55 -0.35)
 			(joint :pod_fl :hull (neg a) 0.0 (neg l)) (joint :pod_fr :hull a 0.0 (neg l)) (joint :pod_bl :hull (neg a) 0.0 l) (joint :pod_br :hull a 0.0 l))))
 	(defq all (first (tank-track)))
-	(list bones (list (list '(:hull) (mesh (tank-hull))) (list '(:turret) (mesh (tank-turret))) (list '(:gun) (mesh (tank-gun)))
-			(list '(:pod_fl :pod_fr :pod_bl :pod_br) (map! (lambda () (mesh (tank-pod (!)))) '() 0 +tank_phases)))
+	(list bones (list (list '(:hull) (mesh "hull" (const tank-hull))) (list '(:turret) (mesh "turret" (const tank-turret))) (list '(:gun) (mesh "gun" (const tank-gun)))
+			(list '(:pod_fl :pod_fr :pod_bl :pod_br) (map! (lambda () (defq phase (!)) (mesh (cat "pod " (str phase)) (# (tank-pod phase)))) '() 0 +tank_phases)))
 		(/ all (floor (+ (/ all (const (n2d +tank_link))) +double_1/2)))
 		(map (const n2d) '(9.0 4.0 0.8 1.3))))
 

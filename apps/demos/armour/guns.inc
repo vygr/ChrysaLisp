@@ -36,7 +36,7 @@
 	*gun_bolts* (map (const (# (cat (list (first %0)) (map! (const n2d) (list %0) 1 -1))))
 		'((1 2.2 2.2 0.667 0.08) (3 0.44 3.0 1.0 0.05) (6 0.28 2.6 1.0 0.05) (2 0.24 3.2 1.0 0.035)))
 	;how wide its bolts are, about its barrel's opening
-	*gun_widths* (map (const n2d) '(0.12 0.2 0.52 0.25))
+	*gun_widths* (map (const n2d) '(0.12 0.2 0.26 0.25))
 	;its missiles: one for how many bolts, how hard in the player's bolts
 	;and how far one reaches, half the player's reaching less; :nil none
 	*gun_missiles* (map (const (# (if %0 (cat (list (first %0)) (map! (const n2d) (list %0) 1 -1))))) '(:nil (8 4.5 14) (8 9 18) :nil))
@@ -44,12 +44,11 @@
 	;the player's do: a brawler's only, and no bolt of any of them, so a
 	;battle is not a city gone by their misses
 	*gun_breaks* '(:nil :nil :t :nil)
-	;where its bolts and its missiles come from, ((bone x y z) ...), turn
-	;and turn about
-	*gun_muzzles* (map (const (# (map (const (lambda ((bone &rest at)) (list bone (apply (const doubles) (map (const n2d) at))))) %0)))
-		'(((:arm_l 0.0 -0.02 -1.7) (:arm_r 0.0 -0.02 -1.7)) ((:arm_l 0.0 0.17 -2.75) (:arm_r 0.0 0.17 -2.75) (:arm_l 0.0 -0.2 -2.75) (:arm_r 0.0 -0.2 -2.75))
-			((:arm_l 0.0 -1.75 -3.4) (:arm_r 0.0 -1.75 -3.4)) ((:gun -1.75 0.0 -3.9) (:gun 1.75 0.0 -3.9))))
-	*gun_racks* (list :nil (defq rack (list :rack (const (doubles +double_0 (n2d 0.4) (n2d -1.1))))) rack :nil)
+	;where its bolts come from, ((bone at) ...), and its missiles, each
+	;barrel and each tube of its own in turn, (mech-mouths)
+	*gun_mouths* (map (const mech-mouths) (list +design_scout +design_walker +design_brawler))
+	*gun_muzzles* (push (map (const first) *gun_mouths*) (map (lambda (at) (list :gun (apply (const doubles) (map (const n2d) at)))) '((-1.75 0.0 -3.83) (1.75 0.0 -3.83))))
+	*gun_racks* (push (map (const second) *gun_mouths*) '())
 	;does each arm fire its two barrels together, two bolts side by side,
 	;the arms in turn: the walker's, its muzzles the upper of each arm then
 	;the lower
@@ -115,7 +114,8 @@
 	;the next arm's upper barrel, or with lower its lower
 	(defq rig (get :rig unit) ways (elem-get *gun_muzzles* (get :design unit)) aim (get :aim unit) tilt (get :pitch unit)
 		arms (if (elem-get *gun_pairs* (get :design unit)) (/ (length ways) 2) (length ways))
-		muzzle (if (eql what :missile) (elem-get *gun_racks* (get :design unit))
+		muzzle (if (eql what :missile)
+			(elem-get (defq tubes (elem-get *gun_racks* (get :design unit))) (% (ifn (get :gun_tube unit) 0) (length tubes)))
 			(elem-get ways (+ (% (ifn (get :gun_next unit) 0) arms) (if lower arms 0)))))
 	(cond
 		((or (get :hidden unit) (not (. rig :on? (first muzzle))))
@@ -154,7 +154,9 @@
 	(bind '(from way) (gun-axis unit what))
 	(defq mark (get :gun_mark unit))
 	(cond
-		((eql what :missile) (list (list from mark)))
+		((eql what :missile)
+			(def unit :gun_tube (inc (ifn (get :gun_tube unit) 0)))
+			(list (list from mark)))
 		(:t (defq aim (get :aim unit) right (doubles (cos aim) +double_0 (sin aim))
 				far (vec-dist from mark) most (* far +gun_meet)
 				side (max (neg most) (min most (nums-dot right (nums-sub from (doubles (get :x unit) +double_0 (get :z unit))))))
