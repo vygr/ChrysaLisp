@@ -69,8 +69,9 @@ material or a lamp of your own, the things that move, and what it costs.
 2. **Clock**: a clock as high as a house in a cabinet of walnut and glass, on an
    island of its own. Its wheels are in each other's teeth and go round as its
    pendulum lets them, and its hands are at the time it is. Two more wheels lie on
-   the floor, with wooden soldiers that ride round on the bigger. The glass comes
-   down where it is hit, and after a while goes back up.
+   the floor, with wooden soldiers that ride round on the bigger. A pane
+   that is hit breaks into shards, and those into bits as they land, and after a
+   while it is whole again.
 
 3. **City**: towers of near 50 floors, the taller ones stepping in as they
    rise, of brick, concrete and cladding, with glazed bridges between them,
@@ -450,7 +451,8 @@ The files are in `apps/demos/voxel`:
   the cube. `march.shader`: the ray. `lit.shader`: the light of what it meets.
 
 * `tumble.inc`: the things that move, and the voxels near them as boxes.
-  `stander.inc`, `works.inc`, `castle.inc` and `clock.inc`: what is made of them.
+  `glass.inc`: panes that break. `stander.inc`, `works.inc`, `castle.inc` and
+  `clock.inc`: what is made of them.
 
 * `solids.shader`: which blocks of a world are solid, all that the physics asks of it.
 
@@ -635,7 +637,20 @@ after a second and a half if they are not.
 
 * `stander.inc` is a set of them that stands itself up again, `(. stander :set_of
   things)`: once one is well out of its place it is down, and a while after no
-  more of it falls each goes back to where it was.
+  more of it falls each goes back to where it was. `(. stander :pane_of d which at
+  turn)` is a pane of glass that is made whole in the same way.
+
+* `glass.inc` is glass that breaks, by `lib/wreck`, as Armour's buildings do: a pane
+  is a mass of it, a shard a section and a bit a leaf, of a wreck in the same
+  physics world as all else, 40 voxels to its metre. `(glass-kit stuff thick across
+  up)` cuts a pane at the places given, each way, and is made once for all panes of
+  that size: its shapes go on the end of the world's table, `(. tumble :glaze kit
+  from)` says which they are, and `(. tumble :pane d which at turn id)` puts one up. A
+  pane stays in its frame, whatever leans on it, till something comes straight at it at
+  more than 60 voxels a second. It is broken as that is about to touch it, so what
+  hit it goes on through and throws the shards about. To the physics a piece is a
+  box, and what is seen has its corners a little out of that, the same for two
+  side by side, so a pane that has just broken has only its cracks to show for it.
 
 * `works.inc`, `castle.inc` and `clock.inc` are the three worlds that have them,
   each a class over that one, with a table of the shapes it is made of.

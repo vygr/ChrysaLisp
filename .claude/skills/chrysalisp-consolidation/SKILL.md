@@ -222,7 +222,8 @@ survey was wrong more often than right:
 How:
 
 *	**Time the stages apart**, each alone, in a scratch file, on one node:
-	`(pii-time)` round each, the whole beside the sum.
+	`(time-it)` round each, `(time-add)` and `(time-report)` for what runs
+	often, the whole beside the sum.
 
 *	**A part of a native field or shader apart**, `(shader-vp-func program
 	'name)`, called from Lisp at many places, less the cost of the call.

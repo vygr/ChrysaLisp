@@ -163,6 +163,21 @@ of a floor drawn as boxes.
 	once it is that far any way from where it stood. Where the ground is, if
 	any, is the app's `:height`, `:foot` and `:land`, as ever.
 
+	`:things` is a floor that is only what is fixed in its world, with no
+	height to ask for: what falls together there falls each for itself.
+
+*	`(. wreck :scale unit density section piece)`, of a world whose metre is so many
+	units: how heavy a unit each way of a thing is, and how fast, in units, one
+	lands to break, a section and a leaf. How what is loose is thrown, slows, lies
+	down and is held goes by it. How a building stands does not, nor how far a blast
+	reaches, which the app says as it makes one.
+
+A wreck may be in a world of the app's, that has more in it, `(Wreck render ids
+vertex shape within)`, a `Physics`. How its parts, of the kind `:part`, bounce off
+each other and off the rest is then the app's to say, `(. physics :boxes)`, and the app
+steps the world while nothing of the wreck's moves. Voxel's panes of glass are so,
+`apps/demos/voxel/glass.inc`.
+
 A thing its class needs to be made with is made before the class: Armour's
 `City-wreck`, `city_wreck.inc`, is given the city's plan.
 
@@ -173,6 +188,10 @@ A thing its class needs to be made with is made before the class: Armour's
 
 *	`(. wreck :make-tree masses tree)`, one hit made its parts, asleep where
 	they stand.
+
+*	`(. wreck :mass tree) -> d` and `(. wreck :loose d at turn id) -> thing`, what is of
+	no building and there are many of: what one is made of, known the once, and one
+	more of it, whole, asleep where it is put. `(. wreck :break thing)` opens it.
 
 *	`(. wreck :plant id parts)` and `(. wreck :fell at r [way blast])`, a tree
 	or a post, and those near a place felled. A tree torn apart by a blast

@@ -22,11 +22,12 @@
 (sk-on vk_clock vk_tumble 240)
 (assert-true "in four seconds that wheel is four ticks on" (vk-near? (* +double_4 (/ +double_pi (n2d +escape_teeth))) (- (vk-turned :escape) vk_escape)))
 (assert-true "and the figures have ridden round on theirs, all of them stood" (and (> (- (get :flat vk_clock) vk_flat) +double_1/2) (= (sk-out vk_ring) 0) (= (elem-get vk_ring +stood_at) +set_up)))
-(defq vk_panes (rest (get :sets vk_clock)))
-(assert-list-eq "twelve lights of glass, all up" '(12 :t) (list (length vk_panes) (every (# (= (sk-out %0) 0)) vk_panes)))
+(defq vk_panes (rest (get :sets vk_clock)) vk_up? (# (= (elem-get %0 +stood_at) +set_up)))
+(assert-list-eq "twelve lights, a pane in each" '(12 :t) (list (length vk_panes) (every vk_up? vk_panes)))
 ;through the lower light at the back, from in the cabinet
-(times 4 (. vk_tumble :fire +works_steel (clock-at (neg +light_mid) 60 100) (sk-at 0 0 480)) (sk-on vk_clock vk_tumble 12))
-(assert-true "a light that is hit breaks, and those of the sides stand" (and (> (sk-out (first vk_panes)) 0) (some! (# (= (sk-out %0) 0)) (list vk_panes) :t 4 -1)))
+(. vk_tumble :fire +works_steel (clock-at (neg +light_mid) 60 100) (sk-at 0 0 480))
+(sk-on vk_clock vk_tumble 20)
+(assert-true "a pane that is hit is in pieces, and no other is" (and (> (length (. vk_tumble :pieces)) 1) (not (vk_up? (first vk_panes))) (some! vk_up? (list vk_panes) :t 1 -1)))
 (assert-list-eq "it comes down, and goes back up" '(:t :t) (sk-back? vk_clock vk_tumble 1 1500))
 
 ;one at no time said is kept to the time it is, though it was held a while

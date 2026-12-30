@@ -90,8 +90,10 @@
 	;of the step
 	(enum dt air keep keep_turn lost now far_x far_z far steep)
 	;the tuning of wreck.inc, each its constant there
-	(enum crash_jolt break_piece break_section settle_speed rest_for rest_speed rest_lean rest_rock
-		flat_near topple_thick topple_cos prop_cos topple_rate topple_most prop_rate prop_most tidy_section half one nought)
+	(group tuned
+		(enum crash_jolt break_piece break_section settle_speed rest_for rest_speed rest_lean rest_rock
+			flat_near topple_thick topple_cos prop_cos topple_rate topple_most prop_rate prop_most))
+	(enum tidy_section half one nought)
 	;kept over a stop
 	(enum speed jolt))
 

@@ -5,13 +5,15 @@ docs/reference/classes/Wreck.cwb
 ```
 
 ```code
-(Wreck render ids [vertex shape]) -> wreck
+(Wreck render ids [vertex shape within]) -> wreck
 
 the buildings made live, none yet, their parts drawn by the render, if
 any: their leaves as the library's, of each shape's mesh, (shape key),
 their instances' meshes with the vertex shader, vertex; their meshes
 numbered from ids, the first +wreck_batch of them the app's own,
-never one a wreck before had
+never one a wreck before had. In a world of its own, or within one of the
+app's, a Physics, that has more in it, how what it is of meets, (. physics
+:boxes), the app's to say
 ```
 
 ### :aim
@@ -245,7 +247,9 @@ never go
 (. wreck :floor floor lost) -> wreck
 
 has it a floor, :t as built: :nil, in space, nothing it falls on or
-is laid flat on, nor any air to slow it,
+is laid flat on, nor any air to slow it, or :things, only what is fixed
+in its world, never asked how high it is, (:height), so what falls
+together falls each for itself, not as a clump,
 said before a building is made live; and how far under its ground,
 what (:foot) says, a thing goes before it is lost, +lost as built,
 or with no gravity either, any way from where it stood
@@ -347,6 +351,16 @@ to look across: (look p size) -> (far seen), how far a place is from
 its eye, and is a thing so big there in its view, or was of late
 ```
 
+### :loose
+
+```code
+(. wreck :loose d at turn id) -> thing
+
+one more of mass d, (:mass), whole, of no building, asleep at a place,
+held, and turned so, its building's number id: as it is broken,
+(:break), its sections come loose, that break in their turn
+```
+
 ### :made
 
 ```code
@@ -372,6 +386,15 @@ as they stand and as they are drawn, their mesh and whether to be
 made again, the instances of leaves none of whose faces are seen,
 which sections are shown, of each leaf its box, key whole and name,
 the names, and where its instance is, (wreck-leaves), (wreck-tree)
+```
+
+### :mass
+
+```code
+(. wreck :mass tree) -> d
+
+what the first mass of a tree is made of, (wreck-tree), known, none of
+it standing: a kind of thing there are many of, (:loose)
 ```
 
 ### :mesh_of
@@ -419,6 +442,18 @@ less to do as it lands; :t if there is more of it to do yet
 
 a thing come to rest, asleep among the rubble, small if a leaf or a
 section, for the app to know
+```
+
+### :scale
+
+```code
+(. wreck :scale unit density section piece) -> wreck
+
+of a world whose metre is so many units: how heavy a unit each way of
+a thing is, and how fast, in units, a land breaks a section and a
+leaf. What is loose goes by it, how it is thrown, slows, lies and is
+held; how a building stands, and how far a blast reaches, is in the
+app's own numbers
 ```
 
 ### :seen?

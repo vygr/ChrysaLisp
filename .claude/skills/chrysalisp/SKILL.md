@@ -833,7 +833,7 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	it stops for few. And a pair of kinds the sweep handles itself is done
 	as it is found, one with a handler after the sweep, so moving one kind
 	of several from a handler to the sweep changes the order, and the bits.
-	Time a section with `(pii-time)` round it before making it VP: a
+	Time a section with `(time-add)` round it before making it VP: a
 	profile that wraps each function puts its own cost on what calls the
 	most, and hid that Armour's carry was mostly walls that shake.
 	What VP does has no Lisp of it beside: each is held by a test to what

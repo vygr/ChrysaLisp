@@ -28981,6 +28981,18 @@ an instance of a shape hiding its faces not of the bits of shown, 0
 none, as its vertex shaders are to
 ```
 
+### wreck-mass-of
+
+```code
+(wreck-mass-of this tree flat) -> (mass box)
+
+a mass of a tree, (wreck-tree), nothing of it standing yet, and the box
+round what it is of, (lo hi), :nil if nothing, its details with the rest
+of the wreck's
+the mass it stands on, if not the ground, and its floors' bay
+squares, where the first starts and how big each is, (wreck-carried?)
+```
+
 ### wreck-mirror
 
 ```code

@@ -81,7 +81,7 @@
 (assert-true "they are sent anew each time, by turns" (and (= (second (second (. vt_things :reads))) (inc vt_gen)) (nql vt_buf (first (second (. vt_things :reads))))))
 (assert-eq "a nest of all there are" (dec (* 2 (. vt_things :count))) (n2i (buf-get (first (second (. vt_things :reads))) 0 +type_float)))
 (times 12 (vt-drop vt_things vt_eye vt_down vt_right vt_up))
-(assert-true "never more than so many" (<= (. vt_things :count) +tumble_most))
+(assert-true "never more than so many" (<= (. vt_things :count) +thrown_most))
 
 ;one that goes round has each the nearest to the eye it is, and in space nothing falls
 (. vt_things :world vt_world '(:t :t :t) :nil)

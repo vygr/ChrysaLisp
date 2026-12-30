@@ -242,7 +242,14 @@
 	;they are in each other says, if that way leans more than 45 degrees,
 	;they close more up and down than across, and they are in each other up
 	;and down less than so many times as far
-	+up_way (n2d 0.7) +up_bias +double_3 +up_most (n2d 0.2))
+	+up_way (n2d 0.7) +up_bias +double_3 +up_most (n2d 0.2)
+	;those of what is loose that a step goes by, (wreck-move), a doubles as
+	;+mk has them from +mk_tuned_first, and which of them are not lengths or
+	;speeds, (:scale)
+	+tuned (doubles +crash_jolt +break_piece +break_section +settle_speed +rest_for +rest_speed +rest_lean +rest_rock
+		+flat_near +topple_thick (cos +topple_from) (cos +prop_from) +topple_rate +topple_most +prop_rate +prop_most)
+	*tuned_bare* (map (# (- %0 +mk_tuned_first)) (list +mk_rest_for +mk_rest_lean +mk_rest_rock +mk_topple_thick +mk_topple_cos +mk_prop_cos
+		+mk_topple_rate +mk_topple_most +mk_prop_rate +mk_prop_most)))
 
 ;the things that move, their leaves placed, and those that stand, in VP,
 ;lib/wreck/lisp.vp
@@ -305,10 +312,10 @@
 	; (wreck-kick this v at blast) -> doubles
 	;the velocity of a part thrown from at: v, and if a blast, out from it,
 	;the nearer the faster, and up, and a little of its own
-	(defq out (nums-add v (doubles (rnd-between +double_-1 +double_1) (rnd-between +double_-1 +double_1) (rnd-between +double_-1 +double_1))))
+	(defq unit (get :unit this) out (nums-add v (nums-scale (doubles (rnd-between +double_-1 +double_1) (rnd-between +double_-1 +double_1) (rnd-between +double_-1 +double_1)) unit)))
 	(when blast
 		(defq d (nums-sub at blast) far (vec-length d)
-			k (* +blast_speed (max (const (n2d 0.15)) (- +double_1 (/ far (get :blast_reach this))))))
+			k (* +blast_speed unit (max (const (n2d 0.15)) (- +double_1 (/ far (get :blast_reach this))))))
 		(if (> far +double_0) (setq out (nums-add out (nums-scale d (/ k far)))))
 		(elem-set out 1 (+ (second out) (* k +blast_lift))))
 	out)
@@ -732,9 +739,9 @@
 	(if (= (first rec) +rung_patch) (wreck-legged this thing rec))
 	(. mover :set thing :accel (get :gravity this) :bounce +bounce :grind +grind
 		;one of boxes off its middle is as hard to turn as the one round it
-		:gyre (if (. world :body thing) +gyre (sqrt (* (nums-dot dims dims) +leg_gyre))) :drag (if (get :floor this) +drag +double_0)
+		:gyre (if (. world :body thing) (* +gyre (get :unit this)) (sqrt (* (nums-dot dims dims) +leg_gyre))) :drag (if (get :floor this) +drag +double_0)
 		;what is small, on a floor, comes to rest where it fell to
-		:settle (if (and (get :floor this) (or (within (first rec) +rung_small) (= (first rec) +rung_size))) +settle_speed +double_0))
+		:settle (if (and (get :floor this) (or (within (first rec) +rung_small) (= (first rec) +rung_size))) (elem-get (get :tuned this) (const (- +mk_settle_speed +mk_tuned_first))) +double_0))
 	(elem-set rec +rec_state :moving)
 	(defq track (wreck-track rec) v (. mover :vel thing))
 	(elem-set track +track_vx (first v)) (elem-set track +track_vy (second v)) (elem-set track +track_vz (third v))
@@ -790,25 +797,26 @@
 	(defq world (get :world this) recs (get :recs this) rec (elem-get recs thing) by (list))
 	(def this :on_by by)
 	(bind '(lo hi) (wreck-bbox this thing rec))
-	(defq region (list :box (max +stand_in (- (* (- (first hi) (first lo)) +double_1/2) +stand_in))
-			(const (* (+ +stand_up +stand_down) +double_1/2))
-			(max +stand_in (- (* (- (third hi) (third lo)) +double_1/2) +stand_in)))
-		at (doubles (* (+ (first lo) (first hi)) +double_1/2) (+ (second lo) (const (* (- +stand_up +stand_down) +double_1/2)))
+	(bind '(up down in lower grow) (nums-scale (const (doubles +stand_up +stand_down +stand_in +stand_lower +stand_grow)) (get :unit this)))
+	(defq region (list :box (max in (- (* (- (first hi) (first lo)) +double_1/2) in))
+			(* (+ up down) +double_1/2)
+			(max in (- (* (- (third hi) (third lo)) +double_1/2) in)))
+		at (doubles (* (+ (first lo) (first hi)) +double_1/2) (+ (second lo) (* (- up down) +double_1/2))
 			(* (+ (third lo) (third hi)) +double_1/2))
-		foot (- (second lo) +stand_lower))
+		foot (- (second lo) lower))
 	(cond
 		;the ground, a plinth or what else is fixed under it holds it, a
 		;building whole only if it is on its top, not against its side
 		((nempty? (defq fixed (filter (lambda ((o &ignore))
-					(or (not (defq top (. (get :whole_tops this) :find o))) (< top (+ (second lo) +stand_up))))
+					(or (not (defq top (. (get :whole_tops this) :find o))) (< top (+ (second lo) up))))
 				(. world :within region at (get :fixed_types this)))))
 			(defq keys (map (lambda ((o &ignore)) (wreck-fixed-key this o)) fixed))
 			(if (every (# %0) keys) (each (# (push by %0)) keys))
 			:t)
 		;parts looked for +stand_grow wider, as a body is +shrink of its part,
 		;those whose part's own box reaches into the slab under it kept
-		(:t (defq xa (+ (first lo) +stand_in) xb (- (first hi) +stand_in) za (+ (third lo) +stand_in) zb (- (third hi) +stand_in)
-				ya (- (second lo) +stand_down) top_most (+ (second lo) +stand_down) mid_twice (+ (second lo) (second hi)))
+		(:t (defq xa (+ (first lo) in) xb (- (first hi) in) za (+ (third lo) in) zb (- (third hi) in)
+				ya (- (second lo) down) top_most (+ (second lo) down) mid_twice (+ (second lo) (second hi)))
 			;the span of those under it, each clipped to its footprint
 			(defq sx0 :nil sx1 :nil sz0 :nil sz1 :nil)
 			(each (lambda ((o &ignore))
@@ -822,7 +830,7 @@
 						(push by o)
 						(setq sx0 (min (ifn sx0 (first ohi)) (max (first olo) xa)) sx1 (max (ifn sx1 (first olo)) (min (first ohi) xb))
 							sz0 (min (ifn sz0 (third ohi)) (max (third olo) za)) sz1 (max (ifn sz1 (third olo)) (min (third ohi) zb)))))
-				(. world :within (list :box (+ (second region) +stand_grow) (+ (third region) +stand_grow) (+ (elem-get region 3) +stand_grow))
+				(. world :within (list :box (+ (second region) grow) (+ (third region) grow) (+ (elem-get region 3) grow))
 					at (get :loose_types this)))
 			(cond
 				((not sx0) :nil)
@@ -959,7 +967,7 @@
 	(if lay (bind '(mid & dims) lay))
 	(defq world (get :world this) half (nums-scale dims (* +double_1/2 +shrink))
 		thing (. world :add :part mid (list :box (first half) (second half) (third half)) :type +type_part
-			:spin (cat +still_spin (if lay (second lay) (quat-unity))) :mass (* (first dims) (second dims) (third dims) +density) :spin_top +tumble_most))
+			:spin (cat +still_spin (if lay (second lay) (quat-unity))) :mass (* (first dims) (second dims) (third dims) (get :density this)) :spin_top +tumble_most))
 	;its origin its own, the world holding mid as its place, moved
 	(unless lay (elem-set rec +rec_origin (cat mid)))
 	(. world :sleep thing)
@@ -1585,7 +1593,7 @@
 				(setq turn (quat-mul q turn)))
 			(defq at (nums-add p (quat-vec3-rot q (nums-sub mid o))) half (nums-scale dims (* +double_1/2 +shrink))
 				piece (. world :add :part at (list :box (first half) (second half) (third half)) :type +type_part
-					:spin (cat +still_spin turn) :mass (* (first dims) (second dims) (third dims) +density) :spin_top +tumble_most))
+					:spin (cat +still_spin turn) :mass (* (first dims) (second dims) (third dims) (get :density this)) :spin_top +tumble_most))
 			(wreck-rec this piece piece_rec)
 			;a leaf's kind its instance's
 			(if single (elem-set piece_rec +rec_kind
@@ -1831,7 +1839,7 @@
 							+clump_round))
 					(cond
 						((wreck-weightless? this) (wreck-parted this got))
-						((and (>= (length got) +clump_least) (< (length (get :clumps this)) +clump_most))
+						((and (nql (get :floor this) :things) (>= (length got) +clump_least) (< (length (get :clumps this)) +clump_most))
 							(wreck-clump this got))
 						((each (lambda ((thing & &))
 								(defq rec (elem-get recs thing))
@@ -2249,7 +2257,7 @@
 				;broken a rung down, a piece a puff of dust, never left to
 				;hang nor woken on and on
 				((and loose (wreck-tipped? rec))
-					(if (< (+ (* (first on) (first on)) (* (second on) (second on))) (const (* +stand_edge +stand_edge)))
+					(if (< (+ (* (first on) (first on)) (* (second on) (second on))) (* +stand_edge +stand_edge (get :unit this) (get :unit this)))
 						(wreck-link this thing (get :on_by this))
 						(unless (wreck-break this thing :nil) (wreck-puff this thing rec))))
 				;off balance it tips over the edge of what holds it, the way
@@ -2549,15 +2557,60 @@
 			(:t (setq out at n +aim_past))))
 	out)
 
-(defclass Wreck (render ids &optional vertex shape) :nil
-	; (Wreck render ids [vertex shape]) -> wreck
+(defun wreck-mass-of (this (keys names & & snames) (bufs hidden secs sl lohi boxes lkeys lplaces (floors perim ni nj square slabs) runs shown srows sboxes far &optional look))
+	; (wreck-mass-of this tree flat) -> (mass box)
+	;a mass of a tree, (wreck-tree), nothing of it standing yet, and the box
+	;round what it is of, (lo hi), :nil if nothing, its details with the rest
+	;of the wreck's
+	;the mass it stands on, if not the ground, and its floors' bay
+	;squares, where the first starts and how big each is, (wreck-carried?)
+	(defq n (* ni nj) walls (* perim floors) total (/ (length secs) +sec_size) d (length (get :masses this))
+		mass (list perim floors (fill (nums) walls -1) (fill (nums) (* n floors) -1) ni nj d :nil square)
+		rows (list) nodes (list))
+	(push (get :masses this) mass)
+	(while (< (length bufs) (length keys)) (push bufs (floats)) (push runs (nums)))
+	(times floors (push rows :t))
+	(times total (push nodes :nil))
+	(push (get :details this) (defq det (list nodes keys perim n rows bufs runs
+		(map (lambda (&) :nil) bufs) (map (# (> (length %0) 0)) bufs) hidden shown
+		boxes lkeys names lplaces secs sl lohi snames)))
+	;each storey's sections and their box, and the mass's of theirs
+	(defq lo :nil hi :nil)
+	(push det srows sboxes)
+	(each (lambda (box)
+			(when box
+				(bind '(a b) box)
+				(setq lo (if lo (nums-min lo a) a) hi (if hi (nums-max hi b) b))))
+		sboxes)
+	;the mass's box, its leaves' as they stand, out as far as a
+	;balcony or an awning, (:draws)
+	(push det (if lo (list (nums-sub lo +box_pad) (nums-add hi +box_pad))))
+	;each storey's floor, :nil to be made, (wreck-floor), and the
+	;floors' mesh, made again if dirty, their key, a slab's, and
+	;the box of each bay square's slab; itself as it is seen far
+	;off, as it was and as it stands, and the square of them it is
+	;in, (wreck-cell)
+	(push det (map (lambda (&) :nil) srows)
+		(list :nil :t (first (wreck-slab det walls)) slabs far (defq now_far (cat far))
+			(and lo (nempty? far) (wreck-cell this d (elem-get det +det_box) now_far))
+			;and its look while whole, (wreck-look-lost)
+			(if look (map (lambda ((key insts)) (list key insts :nil)) look))))
+	(list mass (if lo (list lo hi))))
+
+(defclass Wreck (render ids &optional vertex shape within) :nil
+	; (Wreck render ids [vertex shape within]) -> wreck
 	;the buildings made live, none yet, their parts drawn by the render, if
 	;any: their leaves as the library's, of each shape's mesh, (shape key),
 	;their instances' meshes with the vertex shader, vertex; their meshes
 	;numbered from ids, the first +wreck_batch of them the app's own,
-	;never one a wreck before had
+	;never one a wreck before had. In a world of its own, or within one of the
+	;app's, a Physics, that has more in it, how what it is of meets, (. physics
+	;:boxes), the app's to say
 	(def this :render render :vertex vertex :shape (ifn shape (# %0))
-		:world (defq world (Physics (doubles +double_0 +double_0 +double_0) +wreck_cell))
+		:world (defq world (ifn within (Physics (doubles +double_0 +double_0 +double_0) +wreck_cell)))
+		;how many of the world's units a metre is, how heavy one of them each
+		;way is, and how fast, slow, or hard what is loose does what, (:scale)
+		:unit +double_1 :density +density :tuned (cat +tuned)
 		;each thing's record, by its number
 		:recs (list)
 		;the next mesh's number, and those there are, (:unmesh)
@@ -2605,7 +2658,8 @@
 		:stands_in :nil :mirrored (Fmap 101))
 	;what meets kicked apart at where it meets, not at its middle, one
 	;that lands on another held up by it
-	(each (# (. world :boxes :part %0 +bounce +grind +up_way +up_bias +up_most)) '(:part :ground :whole))
+	(unless within
+		(each (# (. world :boxes :part %0 +bounce +grind +up_way +up_bias +up_most)) '(:part :ground :whole)))
 
 	;what an app's own class, made over this one, gives. A mass is (x0 z0
 	;x1 z1 y0 y1 kind id ...), id its building's number
@@ -2625,11 +2679,28 @@
 	(defmethod :floor (floor lost)
 		; (. wreck :floor floor lost) -> wreck
 		;has it a floor, :t as built: :nil, in space, nothing it falls on or
-		;is laid flat on, nor any air to slow it,
+		;is laid flat on, nor any air to slow it, or :things, only what is fixed
+		;in its world, never asked how high it is, (:height), so what falls
+		;together falls each for itself, not as a clump,
 		;said before a building is made live; and how far under its ground,
 		;what (:foot) says, a thing goes before it is lost, +lost as built,
 		;or with no gravity either, any way from where it stood
 		(def this :floor floor :lost_under lost)
+		this)
+
+	(defmethod :scale (unit density section piece)
+		; (. wreck :scale unit density section piece) -> wreck
+		;of a world whose metre is so many units: how heavy a unit each way of
+		;a thing is, and how fast, in units, a land breaks a section and a
+		;leaf. What is loose goes by it, how it is thrown, slows, lies and is
+		;held; how a building stands, and how far a blast reaches, is in the
+		;app's own numbers
+		(defq tuned (nums-scale +tuned unit))
+		;those that are no length: shares, times, angles
+		(each (# (elem-set tuned %0 (elem-get +tuned %0))) *tuned_bare*)
+		(elem-set tuned (const (- +mk_break_section +mk_tuned_first)) section)
+		(elem-set tuned (const (- +mk_break_piece +mk_tuned_first)) piece)
+		(def this :unit unit :density density :tuned tuned)
 		this)
 
 	(defmethod :shots (reach)
@@ -2960,49 +3031,18 @@
 		;made again, the instances of leaves none of whose faces are seen,
 		;which sections are shown, of each leaf its box, key whole and name,
 		;the names, and where its instance is, (wreck-leaves), (wreck-tree)
-		(bind '(keys names & masses snames) tree)
+		(bind '(& & & masses &ignore) tree)
 		(defq id (elem-get (first ms) 7))
 		;its hash among the live, and what the app does as it is made live,
 		;(:made)
 		(push (get :ids this) id)
 		(. this :made ms)
-		(each (lambda (m (bufs hidden secs sl lohi boxes lkeys lplaces (floors perim ni nj square slabs) runs shown srows sboxes far &optional look))
-				;the mass it stands on, if not the ground, and its floors' bay
-				;squares, where the first starts and how big each is, (wreck-carried?)
-				(defq n (* ni nj) walls (* perim floors) total (/ (length secs) +sec_size) d (length (get :masses this))
-					mass (list perim floors (fill (nums) walls -1) (fill (nums) (* n floors) -1) ni nj d :nil square)
-					rows (list) nodes (list))
-				(push (get :masses this) mass)
-				(while (< (length bufs) (length keys)) (push bufs (floats)) (push runs (nums)))
-				(times floors (push rows :t))
-				(times total (push nodes :nil))
-				(push (get :details this) (defq det (list nodes keys perim n rows bufs runs
-					(map (lambda (&) :nil) bufs) (map (# (> (length %0) 0)) bufs) hidden shown
-					boxes lkeys names lplaces secs sl lohi snames)))
-				;each storey's sections and their box, and the mass's of theirs
-				(defq lo :nil hi :nil)
-				(push det srows sboxes)
-				(each (lambda (box)
-						(when box
-							(bind '(a b) box)
-							(setq lo (if lo (nums-min lo a) a) hi (if hi (nums-max hi b) b))))
-					sboxes)
-				;the mass's box, its leaves' as they stand, out as far as a
-				;balcony or an awning, (:draws)
-				(push det (if lo (list (nums-sub lo +box_pad) (nums-add hi +box_pad))))
-				;each storey's floor, :nil to be made, (wreck-floor), and the
-				;floors' mesh, made again if dirty, their key, a slab's, and
-				;the box of each bay square's slab; itself as it is seen far
-				;off, as it was and as it stands, and the square of them it is
-				;in, (wreck-cell)
-				(push det (map (lambda (&) :nil) srows)
-					(list :nil :t (first (wreck-slab det walls)) slabs far (defq now_far (cat far))
-						(and lo (nempty? far) (wreck-cell this d (elem-get det +det_box) now_far))
-						;and its look while whole, (wreck-look-lost)
-						(if look (map (lambda ((key insts)) (list key insts :nil)) look))))
-				(wreck-whole-stand this det mass -1 id (apply (const cat) srows) +rung_mass (if lo (list lo hi)))
+		(each (lambda (m flat)
+				(bind '(mass box) (wreck-mass-of this tree flat))
+				(defq det (last (get :details this)))
+				(wreck-whole-stand this det mass -1 id (apply (const cat) (elem-get det +det_srows)) +rung_mass box)
 				;all of it drawn as it was sent, none to be looked at, (wreck-show)
-				(each (lambda (&) (elem-set rows (!) :t)) rows))
+				(each (lambda (&) (elem-set (elem-get det +det_rows) (!) :t)) (elem-get det +det_rows)))
 			ms masses)
 		;each mass not on the ground on the roof of the one under it most
 		(defq all (get :masses this) d0 (- (length all) (length ms)) ground (get :ground this))
@@ -3018,6 +3058,27 @@
 					(elem-set (elem-get all me) +mass_low best)))
 			ms)
 		this)
+
+	(defmethod :mass (tree)
+		; (. wreck :mass tree) -> d
+		;what the first mass of a tree is made of, (wreck-tree), known, none of
+		;it standing: a kind of thing there are many of, (:loose)
+		(elem-get (first (wreck-mass-of this tree (first (elem-get tree 3)))) +mass_det))
+
+	(defmethod :loose (d at turn id)
+		; (. wreck :loose d at turn id) -> thing
+		;one more of mass d, (:mass), whole, of no building, asleep at a place,
+		;held, and turned so, its building's number id: as it is broken,
+		;(:break), its sections come loose, that break in their turn
+		(defq det (elem-get (get :details this) d) lohi (elem-get det +det_lohi) ps (apply (const cat) (elem-get det +det_srows)))
+		(bind '(lo hi) (wreck-box lohi ps))
+		(defq dims (nums-sub hi lo) half (nums-scale dims (* +double_1/2 +shrink)) world (get :world this)
+			thing (. world :add :part at (list :box (first half) (second half) (third half)) :type +type_part :spin (cat +still_spin turn)
+				:mass (* (first dims) (second dims) (third dims) (get :density this)) :spin_top +tumble_most))
+		(. world :sleep thing)
+		(wreck-rec this thing (list +rung_mass (list :mass :nil 0 lo hi d -1 ps) :nil -1 id dims (get :kind_plain this)
+			:still :nil :nil :nil +double_0 :nil (nums-scale (nums-add lo hi) +double_1/2) :nil))
+		thing)
 
 	(defmethod :standing (d)
 		; (. wreck :standing d) -> num
@@ -3068,7 +3129,7 @@
 				(unless (defq to (. moved :find h))
 					(defq rec (elem-get recs h) dims (elem-get rec +rec_dims) half (nums-scale dims (* +double_1/2 +shrink)) gone (cat rec))
 					(setq to (. to_world :add :part (cat (. mover :place h)) (list :box (first half) (second half) (third half)) :type +type_part
-						:spin (cat +still_spin (. mover :turned h)) :mass (* (first dims) (second dims) (third dims) +density) :spin_top +tumble_most))
+						:spin (cat +still_spin (. mover :turned h)) :mass (* (first dims) (second dims) (third dims) (get :density this)) :spin_top +tumble_most))
 					(. to_world :sleep to)
 					(elem-set gone +rec_state :gone) (elem-set gone +rec_mass :nil)
 					(elem-set recs h gone)
@@ -3147,7 +3208,7 @@
 					spin (quat-vec3-rot turn (slice (elem-get (get :spins their_mover) h) +whirl_rate_first +whirl_turn_first)) new_rec (cat rec) d (if (within (first rec) +rung_whole) +whole_det +slot_det))
 				(if vel (setq v (nums-add v (nums-add vel (vec-cross-3d round (nums-sub place mid)))) spin (nums-add spin round)))
 				(defq thing (. to_world :add :part place (list :box (first half) (second half) (third half)) :type +type_part :vel v
-					:spin (cat spin (quat-mul turn (. their_mover :turned h))) :mass (* (first dims) (second dims) (third dims) +density) :spin_top +tumble_most))
+					:spin (cat spin (quat-mul turn (. their_mover :turned h))) :mass (* (first dims) (second dims) (third dims) (get :density this)) :spin_top +tumble_most))
 				(elem-set slot d (kin_of (elem-get slot d)))
 				(elem-set new_rec +rec_slot slot)
 				(elem-set new_rec +rec_track :nil)
@@ -3373,20 +3434,19 @@
 			;come to rest or going on, in VP, (wreck-move), which stops
 			;for what is not its to know
 			(defq broke (list) rested (list) going (list) turn (get :turn this) state (nums 0 0 0) crash_at (get :crash_at this) look (. this :look)
+				tuned (get :tuned this))
+			;with no floor nothing leans far enough to be turned over, nor with
+			;nothing pulling is any slow enough to come to rest
+			(unless (get :floor this)
+				(setq tuned (cat tuned))
+				(elem-set tuned (const (- +mk_topple_cos +mk_tuned_first)) +double_-2)
+				(elem-set tuned (const (- +mk_prop_cos +mk_tuned_first)) +double_-2)
+				(if drifts (elem-set tuned (const (- +mk_settle_speed +mk_tuned_first)) +settle_never)))
+			(defq
 				nums (cat (doubles dt (* (second (get :gravity this)) +roll_air dt)
 						(max +double_0 (- +double_1 (* +roll_slow dt))) (max +double_0 (- +double_1 (* +roll_turn dt)))
 						(- (get :ground this) (get :lost_under this)) now (elem-get look +gaze_x) (elem-get look +gaze_z) (elem-get look +gaze_far) (. this :steep))
-					;with no floor nothing leans far enough to be turned over
-					(cond
-						((get :floor this)
-							(const (doubles +crash_jolt +break_piece +break_section +settle_speed +rest_for +rest_speed +rest_lean +rest_rock
-								+flat_near +topple_thick (cos +topple_from) (cos +prop_from) +topple_rate +topple_most +prop_rate +prop_most)))
-						;nor with nothing pulling is any slow enough to come to rest
-						(drifts
-							(const (doubles +crash_jolt +break_piece +break_section +settle_never +rest_for +rest_speed +rest_lean +rest_rock
-								+flat_near +topple_thick +double_-2 +double_-2 +topple_rate +topple_most +prop_rate +prop_most)))
-						((const (doubles +crash_jolt +break_piece +break_section +settle_speed +rest_for +rest_speed +rest_lean +rest_rock
-							+flat_near +topple_thick +double_-2 +double_-2 +topple_rate +topple_most +prop_rate +prop_most))))
+					tuned
 						(doubles (elem-get look +gaze_section)) (const (doubles +double_1/2 +double_1 +double_0 +double_0 +double_0))))
 			(def this :turn (inc turn))
 			(while (/= (defq want (wreck-move (get :places mover) (get :vels mover) (get :spins mover) recs moving

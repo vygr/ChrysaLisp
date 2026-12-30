@@ -7,7 +7,7 @@
 ;
 ; Two wheels lie on the floor and go round for good, and on the big one
 ; stands a ring of figures, that ride on it till they are knocked off and
-; then go back. The cabinet's glass is loose panes, that come down if hit.
+; then go back. The cabinet's glass is panes that break, ./glass.inc.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/math/scalar.inc")
@@ -38,9 +38,10 @@
 	+figures 10 +figure_out (n2d 74) +figure_high 13 +figure_keep +double_4
 	;the dial's middle, how high, and how deep its hands are, one before the other
 	+dial_up 184 +hands_back -184 +hands_apart -5
-	;the glass: how far out it is, half a pane, how many a light has across and up,
-	;the middle of the first of each side's two lights, and where the two rows of them begin
-	+glass_out 176 *glass_half* '(19.9 20.9 1) +glass_across 4 +glass_up 4 +light_mid 88 *lights_low* '(0 184)
+	;the glass: how far out it is, half how thick, where a pane is cut across and
+	;up as it breaks, from its one edge to its other, the middle of the first of
+	;each side's two lights, and of the two rows of them
+	+panes_out 176 *panes_across* (map (const n2d) '(-79.9 -31 22 79.9)) *panes_cut* (map (const n2d) '(-83.9 -47 -4 36 83.9)) +light_mid 88 *lights_up* '(84 268)
 	+clock_deep (quat-axis-angle (doubles +double_1 +double_0 +double_0) (/ +double_pi +double_2))
 	;and how many seconds its hands may be out before they are put right
 	+half_day (n2d (* 12 3600)) +an_hour (n2d 3600) +a_minute (n2d 60) +clock_out +double_2)
@@ -105,7 +106,9 @@
 		(nest-part +nest_kind_rod +vox_mat_copper '(14 7)) (nest-part +nest_kind_ellipsoid +vox_mat_copper '(9 8 9) '(0 6 0))) :thing)
 	(list (clock-figure +vox_mat_domino_red +vox_mat_lacquer) :thing)
 	(list (clock-figure +vox_mat_domino_blue +vox_mat_lacquer) :thing)
-	(list (nest-shape (nest-part +nest_kind_box +vox_mat_pane *glass_half*)) :thing)))
+)
+	*clock_kit* (glass-kit +vox_mat_pane +double_1 *panes_across* *panes_cut*)
+	*clock_shapes* (cat *clock_shapes* (map (# (list %0 :thing)) (second *clock_kit*))))
 
 (defun clock-at (x y z)
 	; (clock-at x y z) -> doubles
@@ -179,17 +182,13 @@
 
 	(defmethod :glass ()
 		; (. clock :glass)
-		;the panes of its back and its two sides, four lights to each
-		(defq tumble (get :tumble this) wide (* 2 (inc (n2i (first *glass_half*)))) high (* 2 (inc (n2i (second *glass_half*)))))
+		;the panes of its back and its two sides, four to each
+		(defq d (. (get :tumble this) :glaze *clock_kit* +clock_pane) aside (quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) (const (/ +double_pi +double_2))))
 		(each (lambda ((x z turn))
 				(times 4
-					(defq side (if (= (% (!) 2) 0) (neg +light_mid) +light_mid) low (elem-get *lights_low* (/ (!) 2)) things (list))
-					(times (* +glass_across +glass_up)
-						(defq along (+ side (/ (* wide (- (* 2 (% (!) +glass_across)) (dec +glass_across))) 2)) up (+ low (/ (* high (inc (* 2 (/ (!) +glass_across)))) 2)))
-						(push things (. tumble :put +clock_pane (if (= x 0) (clock-at along up z) (clock-at x up along)) turn :nil :t)))
-					(. this :set_of things)))
-			(list (list 0 +glass_out :nil) (list +glass_out 0 (quat-axis-angle (doubles +double_0 +double_1 +double_0) (/ +double_pi +double_2)))
-				(list (neg +glass_out) 0 (quat-axis-angle (doubles +double_0 +double_1 +double_0) (/ +double_pi +double_2))))))
+					(defq along (if (= (% (!) 2) 0) (neg +light_mid) +light_mid) up (elem-get *lights_up* (/ (!) 2)))
+					(. this :pane_of d +clock_pane (if (= x 0) (clock-at along up z) (clock-at x up along)) turn)))
+			(list (list 0 +panes_out (quat-unity)) (list +panes_out 0 aside) (list (neg +panes_out) 0 aside))))
 
 	(defmethod :figure_home (i)
 		; (. clock :figure_home i) -> (at turn)
@@ -236,7 +235,7 @@
 				(each (lambda ((other &ignore))
 						(if (. physics :asleep? other) (. tumble :rouse (. physics :info other))))
 					(. physics :within (cat '(:box) (map (const identity) (second (nest-shape-box (first (elem-get (get :kinds tumble) (elem-get thing +tumbled_which)))))))
-						(elem-get thing +tumbled_at) +tumble_thing :nil turn)))
+						(elem-get thing +tumbled_at) +tumble_loose :nil turn)))
 			(get :moved this)))
 
 	(defmethod :ride (dt)
