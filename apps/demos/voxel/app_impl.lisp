@@ -114,7 +114,7 @@
 	;the step of the lens, and the lens, on its way to it
 	lens_step +lens_first lens (elem-get *lenses* +lens_first)
 	;the scene, the one wanted, what is loose in it, its set of that, and all that is of it
-	scene :nil scene_want +vox_scene_castle tumble (Tumble (cat *works_shapes* *castle_shapes* *clock_shapes*)) works :nil world_low :nil world_high :nil world_round :nil
+	scene :nil scene_want +vox_scene_castle tumble (Tumble (cat *works_shapes* *castle_shapes* *clock_shapes* *traffic_shapes*)) works :nil world_low :nil world_high :nil world_round :nil
 	;its recordings, and how long since any were last played
 	sounds :nil heard_for +double_0
 	look +vox_look_all smooth +smooth_edges colours :nil blanks (list) sheets :nil

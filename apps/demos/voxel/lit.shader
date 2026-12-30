@@ -167,14 +167,15 @@
 	(if (<= near enough) (return (vec3 0.0)))
 	(if fades (* (:xyz got) (ease enough most near)) (:xyz got)))
 
-;how a place is lit: p the place, a hair out of what it is on, s its way out. And how
-;much of the sun comes to it, 0 to 1
-(defun lit-at :vec4 (:vec3 p s)
-	(defq facing (max (dot s sun) 0.0) open 1.0 bare (vec3 (if (> facing 0.0) 1.0 0.0)))
+;how a place is lit: p the place, a hair out of what it is on, s its way out, and face the way out of
+;what it is on, or in; how open it is as it is in that, and does the sun come in to it. And
+;how much of the sun comes to it, 0 to 1
+(defun lit-at :vec4 (:vec3 p s face :float opened sunny)
+	(defq facing (* sunny (max (dot s sun) 0.0)) open opened bare (vec3 (if (> facing 0.0) 1.0 0.0)))
 	(when (and (> facing 0.0) (and (/= look +vox_look_unshaded) (/= look +vox_look_plain)))
 		(setq bare (light-to p (normalize sun) shade_far :t)))
 	(when (and (/= look +vox_look_unoccluded) (/= look +vox_look_plain))
-		(setq open (open-over p s)))
+		(setq open (* opened (open-over p face))))
 	(vec4 (+ (* light facing bare) (* (mix (* haze 0.55) (mix above haze 0.5) (+ 0.5 (* 0.5 (:y s)))) 0.7 open)) (max (:x bare) (max (:y bare) (:z bare)))))
 
 ;the least of a lamp's light that is worth a ray
@@ -272,7 +273,13 @@
 (defconst plot_big (float +vox_plot_big) plots (float +vox_plots) floor_high (float +vox_floor_high) floor_first (float +vox_floor_first)
 	road_half (* 0.5 (float +vox_road_wide)) road_line 0.7 road_dash 16.0 cross_from 28.0 cross_to 38.0 cross_stripe 6.0
 	;how wide a shop's window is and from where to where up it is, and how many of a tower's are lit by night
-	shop_bay 16.0 shop_low 3.5 shop_high 13.5 windows_lit 0.4)
+	shop_bay 16.0 shop_low 3.5 shop_high 13.5 windows_lit 0.4
+	;how far back the windows of brick and of concrete are, and how far off that is no more to be seen
+	window_deep 1.5 window_far 900.0)
+
+;how wide a bay of a tower's front that is not round is, by if it is the shops
+(defun front-wide :float (:int of :bool low)
+	(cond (low shop_bay) ((<= of +vox_mat_front_brown) (float +vox_bay_brick)) ((<= of +vox_mat_front_pale) (float +vox_bay_concrete)) (:t (float +vox_bay_clad))))
 
 ;what a place of the streets is of: the road, with a line down the middle of it in dashes, and
 ;stripes to go over it by at each side of each crossing
@@ -289,13 +296,11 @@
 ;0 for each side of it, which floor, below 0 the shops, and how far along the bay and up the floor, 0 to 1
 (defun front-at :vec4 (:int of :vec3 p)
 	(defq q (- (mod (:xz p) plot_big) (* 0.5 plot_big)) side_x (> (abs (:x q)) (abs (:y q))) low (< (:y p) floor_first)
-		rise (if low (- (/ (:y p) floor_first) 1.0) (/ (- (:y p) floor_first) floor_high)) wide shop_bay along 0.0)
+		rise (if low (- (/ (:y p) floor_first) 1.0) (/ (- (:y p) floor_first) floor_high)) along 0.0)
 	(if (>= of +vox_mat_front_round)
 		(setq along (* (+ 0.5 (/ (atan2 (:y q) (:x q)) edge_turn)) (float +vox_bays_round)))
-		(progn
-			(if (not low) (setq wide (cond ((<= of +vox_mat_front_brown) (float +vox_bay_brick)) ((<= of +vox_mat_front_pale) (float +vox_bay_concrete)) (:t (float +vox_bay_clad)))))
-			;the sides one after another, 32 bays to each
-			(setq along (+ (/ (if side_x (:y q) (:x q)) wide) 16.0 (if side_x 32.0 0.0) (if (> (if side_x (:x q) (:y q)) 0.0) 64.0 0.0)))))
+		;the sides one after another, 32 bays to each
+		(setq along (+ (/ (if side_x (:y q) (:x q)) (front-wide of low)) 16.0 (if side_x 32.0 0.0) (if (> (if side_x (:x q) (:y q)) 0.0) 64.0 0.0))))
 	(vec4 (floor along) (floor rise) (fract along) (fract rise)))
 
 ;a chance of its own that each window has
@@ -303,15 +308,16 @@
 	(defq plot (mod (floor (/ (:xz p) plot_big)) plots))
 	(lattice3 (vec3 (:x at) (+ (:y at) 8.0 more) (+ (:x plot) (* plots (:y plot))))))
 
-;what a place of a tower's front is of: a window, lit by night or not, or what it is built of
-(defun front-of :int (:int of :vec3 p)
-	(defq at (front-at of p) off (abs (- (:z at) 0.5)) rise (:w at) in :nil)
+;how far out from the middle of its bay a window is, and from where to where up its floor, all of 1
+(defun front-window :vec3 (:int of :bool low)
 	(cond
-		((< (:y at) 0.0) (setq in (and (< off 0.44) (and (> (:y p) shop_low) (< (:y p) shop_high)))))
-		((<= of +vox_mat_front_brown) (setq in (and (< off 0.27) (and (> rise 0.27) (< rise 0.8)))))
-		((<= of +vox_mat_front_pale) (setq in (and (< off 0.42) (and (> rise 0.35) (< rise 0.85)))))
-		(:t (setq in (and (< off 0.45) (and (> rise 0.12) (< rise 0.93))))))
-	(if in (return (if (or (< (:y at) 0.0) (< (front-chance at p 0.0) windows_lit)) +vox_mat_window_lit +vox_mat_window)))
+		(low (vec3 0.44 (/ shop_low floor_first) (/ shop_high floor_first)))
+		((<= of +vox_mat_front_brown) (vec3 0.27 0.27 0.8))
+		((<= of +vox_mat_front_pale) (vec3 0.42 0.35 0.85))
+		(:t (vec3 0.45 0.12 0.93))))
+
+;what a tower is built of
+(defun front-wall :int (:int of)
 	(cond
 		((= of +vox_mat_front_red) +vox_mat_brick_red)
 		((= of +vox_mat_front_buff) +vox_mat_brick_buff)
@@ -320,6 +326,42 @@
 		((= of +vox_mat_front_pale) +vox_mat_concrete_pale)
 		((or (= of +vox_mat_front_dark) (= of +vox_mat_front_round)) +vox_mat_clad_dark)
 		(:t +vox_mat_clad_pale)))
+
+;what a place of a tower's front is of: a window, lit by night or not, or what it is built of
+(defun front-of :int (:int of :vec3 p)
+	(defq at (front-at of p) low (< (:y at) 0.0) open (front-window of low))
+	(if (and (< (abs (- (:z at) 0.5)) (:x open)) (and (> (:w at) (:y open)) (< (:w at) (:z open))))
+		(return (if (or low (< (front-chance at p 0.0) windows_lit)) +vox_mat_window_lit +vox_mat_window)))
+	(front-wall of))
+
+;a window of brick or of concrete is back from its front, though what is met is flat: from where on
+;the front it is seen, s out of that, how far on along way it is to the window, or to a side of the
+;opening, and which: 0 it is not back, 1 the window, 2 a side across, 3 one up or down. And
+;how open that is to what is about, less by the sides and further in, and does the sun come to it, 1 or 0
+(defun set-back :vec4 (:int of :vec3 p s way :float gone)
+	(defq none (vec4 0.0 0.0 1.0 1.0) in (- (dot way s)))
+	(if (or (< of +vox_mat_front_first) (or (> of +vox_mat_front_pale) (or (> gone window_far) (or (> (abs (:y s)) 0.5) (< in 0.02))))) (return none))
+	(defq q (- (mod (:xz p) plot_big) (* 0.5 plot_big)) side_x (> (abs (:x s)) (abs (:z s))))
+	;by a corner where the two do not agree which side it is of, none
+	(if (/= side_x (> (abs (:x q)) (abs (:y q)))) (return none))
+	(defq at (front-at of p) low (< (:y at) 0.0) open (front-window of low) high (if low floor_first floor_high) wide (front-wide of low)
+		half (* 0.5 (vec2 (* 2.0 (:x open) wide) (* (- (:z open) (:y open)) high)))
+		;where in the opening, from the middle of it, and the ways the eye and the sun go across and up it
+		on (vec2 (* (- (:z at) 0.5) wide) (* (- (:w at) (* 0.5 (+ (:y open) (:z open)))) high))
+		go (vec2 (if side_x (:z way) (:x way)) (:y way)) to_sun (vec2 (if side_x (:z sun) (:x sun)) (:y sun)))
+	(if (or (>= (abs (:x on)) (:x half)) (>= (abs (:y on)) (:y half))) (return none))
+	;the further off the less it is back, so that it is not gone at once
+	(defq sunk (* window_deep (- 1.0 (ease (* 0.5 window_far) window_far gone))) to_side (/ (- (* half (vec2 (if (> (:x go) 0.0) 1.0 -1.0) (if (> (:y go) 0.0) 1.0 -1.0))) on) go)
+		x_to (if (= (:x go) 0.0) far (:x to_side)) y_to (if (= (:y go) 0.0) far (:y to_side)) back (/ sunk in) along (min back (min x_to y_to))
+		what (cond ((= along back) 1.0) ((= along x_to) 2.0) (:t 3.0)) there (+ on (* go along)) down (* along in)
+		;a side so near shuts out this much of what is about
+		gap (- half (abs there)) shut (* 0.5 (- 1.0 (/ gap (sqrt (+ (* gap gap) (* down down) 0.0001)))))
+		openness (if (= what 1.0) (* (- 1.0 (:x shut)) (- 1.0 (:y shut))) (- 1.0 (* 0.55 (/ down (max sunk 0.001)))))
+		out (dot sun s) sunny 0.0)
+	(when (> out 0.0)
+		(defq leaves (abs (+ there (* to_sun (/ down out)))))
+		(if (and (<= (:x leaves) (+ (:x half) 0.001)) (<= (:y leaves) (+ (:y half) 0.001))) (setq sunny 1.0)))
+	(vec4 along what openness sunny))
 
 ;the number of its own a place has, by which it comes on as it gets dark: its thing's, or its
 ;window's on the front of a tower
@@ -399,6 +441,9 @@
 ;how far that sheet is across laid on the leaves of a tree, how much its slopes bend the way
 ;out of them, how far on over it each tree's patch is, and the colour a hollow is of theirs, and what stands out
 (defconst leafy_big 56.0 leafy_bend 1.6 leafy_on 7.3 leafy_deep (vec3 0.62 0.74 0.66) leafy_high (vec3 1.32 1.2 0.92))
+
+;and on the rubber of a tyre, much finer, how much that bends the way out of it, and how light its hollows are, and what stands out
+(defconst tyre_big 6.0 tyre_bend 0.9 tyre_deep 0.6 tyre_high 1.3)
 
 ;what is read of that sheet laid on leaves each of the three ways, as a tree is round and has
 ;no face to lay it on: the slope of it along x, y and z, and how high it is, 0 to 1
@@ -488,15 +533,21 @@
 			(break))
 		(setq gone (+ gone along))
 		(defq p (+ from (* way along)) at (int (:y met)) turn (nest-four (+ at +nest_thing_turn_w)) is (nest-stuff p at)
-			own (own-of is p (elem-get nest_rows (+ at +nest_thing_own))) of (worked is p) stuff (stuff-of of +vox_row_shade) more (stuff-of of +vox_row_light) awake (wake-of own more) glow (* awake (:z more)) finish (as-byte (:x more))
+			;a window that is back from its front, or a side of the opening of it
+			face (nest-out p at) sunk (set-back is p face way gone) which (int (+ (:y sunk) 0.5))
+			own (own-of is p (elem-get nest_rows (+ at +nest_thing_own))) of (if (> which 1) (front-wall is) (worked is p)) stuff (stuff-of of +vox_row_shade) more (stuff-of of +vox_row_light) awake (wake-of own more) glow (* awake (:z more)) finish (as-byte (:x more))
 			;a lit window that is out is as any other is
 			tone (if (= of +vox_mat_window_lit) (mix (:xyz (stuff-of +vox_mat_window +vox_row_shade)) (:xyz stuff) awake) (:xyz stuff)) shines (if (= look +vox_look_plain) 0 (as-byte (:w stuff)))
 			mirrors (/ (float (logand shines +vox_shine_low)) (float +vox_shine_low)) gloss (float (>> shines (- +vox_gloss_at +vox_mirrors_at)))
 			;what mirrors most of what is about it is a metal, its colour in it
 			metal (clamp (- (* 5.0 mirrors) 1.75) 0.0 1.0)
-			s (nest-out p at) off (+ clear_of (* clear_more gone)) behind (+ (dot way s) 0.02))
+			s face off (+ clear_of (* clear_more gone)) behind (+ (dot way s) 0.02))
 		;never seen from behind, as an edge of it may be
 		(if (> behind 0.0) (setq s (normalize (- s (* way behind 1.02)))))
+		(when (> which 0)
+			(cond
+				((= which 3) (setq s (vec3 0.0 (if (> (:y way) 0.0) -1.0 1.0) 0.0)))
+				((= which 2) (setq s (if (> (abs (:x face)) (abs (:z face))) (vec3 0.0 0.0 (if (> (:z way) 0.0) -1.0 1.0)) (vec3 (if (> (:x way) 0.0) -1.0 1.0) 0.0 0.0))))))
 		;how much it mirrors, more the flatter it is looked along
 		(defq flat_on (clamp (- (dot way s)) 0.0 1.0)
 			shine (if (= mirrors 0.0) 0.0 (mix mirrors 1.0 (* (min 1.0 (+ 0.5 (* 2.0 mirrors))) (pow (- 1.0 flat_on) 5.0))))
@@ -516,7 +567,7 @@
 			(:t
 				;what is laid on it: by where it is in the thing, or in the world if it is laid so, as one
 				;wall goes on from another, and which way that faces
-				(defq by_world (> (elem-get nest_rows (+ at +nest_thing_also)) 0.5) lay (if by_world p (nest-in p at)))
+				(defq by_world (> (elem-get nest_rows (+ at +nest_thing_also)) 0.5) lay (if by_world (+ p (* way (:x sunk))) (nest-in p at)))
 				(if (not by_world) (setq s (quatw-back turn s)))
 				(when (/= (logand finish (logior +vox_finish_panels +vox_finish_clad)) 0)
 					(defq in_panel (panelled lay s gone (if (/= (logand finish +vox_finish_clad) 0) clad_big panel_big)))
@@ -529,6 +580,9 @@
 					;no two trees have the same patch of it
 					(defq in_leaves (leafed (+ lay (* own leafy_on)) s))
 					(setq s (normalize (- s (* leafy_bend (:xyz in_leaves)))) tone (* tone (mix leafy_deep leafy_high (:w in_leaves)))))
+				(when (= of +vox_mat_tyre)
+					(defq in_rubber (leafed (* lay (/ leafy_big tyre_big)) s))
+					(setq s (normalize (- s (* tyre_bend (:xyz in_rubber)))) tone (* tone (mix tyre_deep tyre_high (:w in_rubber)))))
 				;wood is of both
 				(defq stony (/= (logand finish +vox_finish_veined) 0) in_courses (/= (logand finish (logior +vox_finish_bricks +vox_finish_slabs)) 0))
 				(cond
@@ -547,7 +601,7 @@
 					(defq dots (pips lay own))
 					(setq s (normalize (+ s (vec3 0.0 (:x dots) (:y dots)))) tone (mix tone pip_tone (:z dots))))
 				(if (not by_world) (setq s (quatw-turn turn s)))
-				(defq out_at (+ p (* s off)) lit (lit-at out_at s) tint (mix (vec3 1.0) tone metal) out (* tone (- 1.0 shine) (:xyz lit)) glance (reflect way s))
+				(defq out_at (+ p (* (if (> which 0) face s) off)) lit (lit-at out_at s (if (> which 0) face s) (:z sunk) (:w sunk)) tint (mix (vec3 1.0) tone metal) out (* tone (- 1.0 shine) (:xyz lit)) glance (reflect way s))
 				;the sun itself in it, smaller and brighter the glossier it is
 				(cond
 					((and (>= of +vox_mat_coat_first) (<= of +vox_mat_coat_last))

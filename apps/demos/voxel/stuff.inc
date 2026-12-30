@@ -116,7 +116,13 @@
 	(,+vox_mat_coat_yellow 0xf0b010 1 15 0 0 0)
 	(,+vox_mat_coat_dark 0x1a1d24 1 15 0 0 0)
 	(,+vox_mat_coat_silver 0x9aa2ac 1 15 0 0 0)
-	(,+vox_mat_coat_green 0x146a3c 1 15 0 0 0))))
+	(,+vox_mat_coat_green 0x146a3c 1 15 0 0 0)
+	(,+vox_mat_signal_red 0xf01408 0 4 90 ,+vox_strong_1 0)
+	(,+vox_mat_signal_amber 0xf08808 0 4 90 ,+vox_strong_1 0)
+	(,+vox_mat_signal_green 0x08d048 0 4 90 ,+vox_strong_1 0)
+	(,+vox_mat_head_lamp 0xfff2d0 2 15 255 0 ,+vox_finish_nightly)
+	(,+vox_mat_tail_lamp 0xd01008 2 15 90 0 ,+vox_finish_nightly)
+	(,+vox_mat_tyre 0x26272a 0 2 0 0 0))))
 
 (defun vox-shared (w h)
 	; (vox-shared w h) -> canvas

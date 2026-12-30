@@ -71,7 +71,7 @@
 	(enum kind join soft stuff x y z round turn_w turn_x turn_y turn_z size_x size_y size_z size_w))
 (enums +nest_solid 0
 	(enum adds cuts soft cut_soft))
-(defq +nest_parts_most 8
+(defq +nest_parts_most 10
 	;rows of a solid that are looked at at the most, for one place
 	+nest_solid_looks 256
 	;how many numbers there is to be room for, for each thing and one more, to put them in an order

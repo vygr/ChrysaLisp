@@ -109,7 +109,8 @@
 	(list (clock-figure +vox_mat_domino_blue +vox_mat_lacquer) :thing)
 )
 	*clock_kit* (glass-kit (list +vox_mat_pane) +double_1 *panes_across* *panes_cut*)
-	*clock_shapes* (cat *clock_shapes* (map (# (list %0 :thing)) (second *clock_kit*))))
+	*clock_shapes* (cat *clock_shapes* (map (# (list %0 :thing)) (second *clock_kit*)))
+	+clock_shapes (+ +castle_shapes (length *clock_shapes*)))
 
 (defun clock-at (x y z)
 	; (clock-at x y z) -> doubles
@@ -239,14 +240,8 @@
 		; (. clock :wake_on)
 		;what sleeps by a wheel that moves is woken, as it would go through it. The box
 		;round a wheel is as it is at any turn of it, those that swing are turned with theirs
-		(defq tumble (get :tumble this) physics (get :physics tumble))
-		(each (lambda ((thing turn))
-				(bind '(mid half) (nest-shape-box (first (elem-get (get :kinds tumble) (elem-get thing +tumbled_which)))))
-				(each (lambda ((other &ignore))
-						(if (. physics :asleep? other) (. tumble :rouse (. physics :info other))))
-					(. physics :within (cat '(:box) (map (const identity) half))
-						(nums-add (elem-get thing +tumbled_at) (if turn (quat-vec3-rot turn mid) mid)) +tumble_loose :nil turn)))
-			(get :moved this)))
+		(defq tumble (get :tumble this))
+		(each (lambda ((thing turn)) (. tumble :rouse_in thing turn)) (get :moved this)))
 
 	(defmethod :ride (dt)
 		; (. clock :ride dt)

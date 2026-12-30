@@ -66,7 +66,11 @@
 	;the leaves of trees, rough and mottled, ./lit.shader
 	(group leafy (enum leaf leaf_pale blossom blossom_pale))
 	;a car's paint, flakes of metal in it under a clear coat, lib/gpu/shaders/paint.shader
-	(group coat (enum coat_red coat_white coat_blue coat_yellow coat_dark coat_silver coat_green)))
+	(group coat (enum coat_red coat_white coat_blue coat_yellow coat_dark coat_silver coat_green))
+	;a road's signals, and the lamps of a car, that come on by night
+	(enum signal_red signal_amber signal_green head_lamp tail_lamp)
+	;the rubber of its tyres, matt, with a fine grain, ./lit.shader
+	(enum tyre))
 
 ;what is said of each of those, a row of *vox_stuffs*, ./stuff.inc
 (enums +vox_stuff 0

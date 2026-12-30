@@ -249,12 +249,37 @@
 		;a box of the scene's own that never moves, met but not seen
 		(. this :met (cat '(:box) (map (const identity) half)) middle turn))
 
-	(defmethod :drive (which at boxes &optional turn)
-		; (. tumble :drive which at ((half turn at) ...) [turn]) -> thing
+	(defmethod :seen_as (thing which)
+		; (. tumble :seen_as thing which)
+		;one that is only seen, seen as another shape
+		(elem-set (elem-get thing +tumbled_shape) 0 (n2d (elem-get (get :shapes_at this) which)))
+		(elem-set (elem-get thing +tumbled_tail) 1 (n2d which))
+		(elem-set thing +tumbled_which which))
+
+	(defmethod :carried ()
+		; (. tumble :carried)
+		;some are carried about by whoever has them, further than a wheel turns: which box is by which is
+		;to be worked out again as often as for what falls
+		(def this :stirred :t))
+
+	(defmethod :rouse_in (thing &optional turn grow)
+		; (. tumble :rouse_in thing [turn grow])
+		;all that sleeps in the box round one that is driven, turned so and so much bigger, woken, as
+		;it would go through it
+		(defq physics (get :physics this))
+		(bind '(mid half) (nest-shape-box (first (elem-get (get :kinds this) (elem-get thing +tumbled_which)))))
+		(each (lambda ((other &ignore))
+				(if (. physics :asleep? other) (. this :rouse (. physics :info other))))
+			(. physics :within (cat '(:box) (map (# (+ %0 (ifn grow +double_0))) half))
+				(nums-add (elem-get thing +tumbled_at) (if turn (quat-vec3-rot turn mid) mid)) +tumble_loose :nil turn)))
+
+	(defmethod :drive (which at boxes &optional turn vel)
+		; (. tumble :drive which at ((half turn at) ...) [turn vel]) -> thing
 		;one of the scene's own that is put where it goes, and how it is turned, by whoever
-		;has it, and moves what it meets, which is met as boxes that are fast to it
+		;has it, and moves what it meets, which is met as boxes that are fast to it; how fast it goes
+		;is held, and the same one's to put
 		(defq thing (. this :show which at turn) physics (get :physics this) spin (elem-get thing +tumbled_spin)
-			id (. physics :add :thing at :nil :spin spin :type +tumble_wall :mask +tumble_loose :kinematic :t :info thing))
+			id (. physics :add :thing at :nil :vel (ifn vel (doubles +double_0 +double_0 +double_0)) :spin spin :type +tumble_wall :mask +tumble_loose :kinematic :t :info thing))
 		(each (lambda ((half turn off)) (. physics :part id (cat '(:box) (map (const identity) half)) turn off)) boxes)
 		thing)
 

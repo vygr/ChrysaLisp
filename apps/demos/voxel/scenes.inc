@@ -6,6 +6,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./clock.inc")
+(import "./traffic.inc")
 
 ;what is said of a scene: what puts its leaves in a scenery, what is loose in
 ;it, :nil for nothing, what is about it, a +vox_sky, how far it goes round along x, y and z,
@@ -297,9 +298,7 @@
 	;high its post is, up into the ball, where its collar is, and its hat, down over it; and how far a car
 	;that is parked is from the middle of its road, and how many of the places for one have it
 	+city_lamp_out 52 +city_lamp_up 34 +city_lamp_big 3 +city_post (- +city_lamp_up 2) +city_collar (- +city_lamp_up 3) +city_hat (+ (n2q +city_lamp_up) 3.5)
-	+city_parked 19 +city_cars (n2d 0.55)
-	*city_cars* (list +vox_mat_coat_red +vox_mat_coat_white +vox_mat_coat_blue +vox_mat_coat_yellow
-		+vox_mat_coat_dark +vox_mat_coat_silver +vox_mat_coat_green))
+	+city_parked 19 +city_cars (n2d 0.55))
 
 ;what is said of a tower: which +vox_mat its front is, and each (half top) of it from the
 ;ground up, half how wide it is and how many floors are under its top. :nil for a park
@@ -355,8 +354,7 @@
 		;what is in the streets
 		post (shape (nest-shape (part +nest_kind_rod dark (list 0.9 (/ +city_post 2)) (list 0 (/ +city_post 2) 0)) (part +nest_kind_cone dark '(2.4 2 1) '(0 2 0))
 			(part +nest_kind_cone dark '(0.9 0.8 1.8) (list 0 +city_collar 0)) (part +nest_kind_cone dark '(4 1.5 0.5) (list 0 +city_hat 0))))
-		cars (map (lambda (stuff) (shape (apply (const nest-shape) (cat (list (part +nest_kind_box stuff '(9 1.5 3.6) '(0 2.9 0)) (part +nest_kind_box +vox_mat_window '(4.6 1.1 3) '(-0.6 5.4 0)) (part +nest_kind_box stuff '(4.2 0.25 3) '(-0.6 6.7 0)))
-			(map (# (part +nest_kind_rod +vox_mat_lacquer '(1.5 0.6) (list %0 1.5 %1) (scene-turn :x 90))) '(-5.6 5.6 -5.6 5.6) '(-3.3 -3.3 3.3 3.3)))))) *city_cars*)
+		cars (map (# (shape (car-shape %0))) *car_coats*)
 		tree (lambda (leaf) (shape (nest-shape (part +nest_kind_rod +vox_mat_bark '(1.1 6) '(0 6 0)) (part +nest_kind_ball leaf '(7) '(0 16 0)) (part +nest_kind_ball leaf '(5) '(4.5 13 2)) (part +nest_kind_ball leaf '(5.4) '(-3.5 14 -3.5)))))
 		trees (map tree (list +vox_mat_leaf +vox_mat_leaf_pale +vox_mat_leaf +vox_mat_blossom))
 		pave (shape (nest-shape (part +nest_kind_box +vox_mat_concrete (list +city_pave +city_kerb +city_pave))))
@@ -517,5 +515,5 @@
 	(list scene-clock Clock +vox_sky_air :nil '(-330 190 -400) '(0.62 -0.06 0.78))
 	(list scene-shapes :nil +vox_sky_air (list +shapes_round +shapes_round +shapes_round) '(-256 -256 -256) '(0.6 -0.1 0.8))
 	(list scene-pillars :nil +vox_sky_air (list +pillars_round 0 +pillars_round) '(30 60 60) '(0.72 -0.1 0.69))
-	(list scene-city :nil +vox_sky_air (list +city_round 0 +city_round) '(0 150 -420) '(0.12 0.02 0.99))
+	(list scene-city Traffic +vox_sky_air (list +city_round 0 +city_round) '(0 150 -420) '(0.12 0.02 0.99))
 	(list scene-garden :nil +vox_sky_air (list +garden_round 0 +garden_round) '(70 105 -290) '(-0.24 -0.16 0.96))))

@@ -49,8 +49,10 @@ own, and the things that move.
    concrete and glass, square and round, step in as they go up to pools, tanks, masts,
    domes and spires, with bridges of glass between some, a tall one that swells and comes
    to a point, parks with ponds, parked cars whose paint has
-   flakes of metal in it, and street lamps. By night each window comes
-   on by itself.
+   flakes of metal in it, and street lamps. Traffic goes round it on the left, keeps off the
+   car ahead, stops at the signals, and turns left at some. A ball in its way is knocked
+   along. The windows of brick and of concrete are set back in their walls, those of glass
+   towers flush. By night each window comes on by itself, and the cars' lamps.
 
 7. **Garden**: what a leaf can be, on plinths, and no end to it along the ground. A gold
    knot hangs over a pool with ripples on it, and round that are a ball made four ways,
@@ -216,7 +218,8 @@ The files are in `apps/demos/voxel`:
 
 * `scenes.inc` the scenes, what stands still of each, and the table of them.
 
-* `works.inc`, `castle.inc` and `clock.inc` what is loose in them.
+* `works.inc`, `castle.inc` and `clock.inc` what is loose in them, and `traffic.inc` a city's
+  cars and signals.
 
 * `stuff.inc` the table of materials, and `names.inc` their names.
 
@@ -346,6 +349,14 @@ after a second and a half if they are not.
 
 * `works.inc`, `castle.inc` and `clock.inc` are what is loose in the first three scenes,
   each a class over `stander.inc`'s, with a table of the shapes it is made of.
+
+* `traffic.inc` is what moves in the city. A car is so far on along a lane, one of the
+  eight roads each of four ways. Every fourth frame it looks about it and picks how much
+  faster or slower to get, by the intelligent driver model of Treiber, Hennecke and Helbing:
+  the more it slows the nearer the car ahead, or the stop for a crossing, and the faster it
+  comes up to that. It goes over a crossing only in its road's turn, once whoever turns before
+  it is round, and if there is room beyond, so none is left stood in the middle. It is
+  put where it goes by `(. tumble :drive ...)`, and moves what it meets.
 
 ### What is heard
 
