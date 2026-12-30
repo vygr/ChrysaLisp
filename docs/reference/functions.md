@@ -13237,6 +13237,18 @@ a box whose edges are rounded, that is so big with that, not over it: what
 is stacked is not in what it is stacked on
 ```
 
+### nest-cut
+
+```code
+(nest-cut boxes) -> ((num ...) (num ...))
+
+the things of so many boxes as (nest-order) has them, and how many of each box of
+others are in the first of its two, for (nest-rows): cut where the two have the least
+side, each by how many are in it, so that a ray looks in the fewest. For what is kept
+a while: a big thing is by itself and not in with small ones, and it takes a good
+deal longer to work out
+```
+
 ### nest-first
 
 ```code
@@ -13277,8 +13289,8 @@ how many rows it has
 ```code
 (nest-links rows) -> floats
 
-the +nest_link of each row, by where the boxes are now. As they move it is as
-right, and may be slower
+the links of each row, +nest_link_size of them, by where the boxes are now, and the
+rows of others told which way their two are. As they move it is as right, and may be slower
 ```
 
 ### nest-mids
@@ -13296,7 +13308,7 @@ as doubles, a single pushed to them would be its bits and not its worth
 (nest-of doubles [(num ...)]) -> rows
 
 a nest of boxes, +nest_box of each, in the order of ids, those near
-each other together, or put in one if not said, (nest-order)
+each other together, or cut as a ray would have it if not said, (nest-cut)
 ```
 
 ### nest-order
@@ -13348,10 +13360,11 @@ the box of a row, and the thing it is of, -1 for a box of others
 ### nest-rows
 
 ```code
-(nest-rows (num ...)) -> floats
+(nest-rows (num ...) [(num ...)]) -> floats
 
 the rows of a nest of those things, in that order, their boxes yet to
-be fitted. Of none it is one row that is never met
+be fitted, cut as (nest-order) has it, or as (nest-cut) does with its other list. Of
+none it is one row that is never met
 ```
 
 ### nest-run
@@ -13390,6 +13403,14 @@ cut leaves that as it was
 (nest-shape-box shape) -> (mid half)
 
 the box round a shape, doubles
+```
+
+### nest-side-of
+
+```code
+(nest-side-of (x y z)) -> double
+
+half how much side a box has, how likely a ray is to meet it
 ```
 
 ### nest-singles

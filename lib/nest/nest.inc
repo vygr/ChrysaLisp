@@ -17,6 +17,11 @@
 ;each box of a nest made the least that has all in it, by where the things
 ;are now, a floats of +nest_box of each. In VP, ./lisp.vp
 
+(ffi (path-to-absolute "./nest_linked") nest-linked)
+; (nest-linked rows links) -> links
+;the +nest_link of each row put in a floats as long as the rows, and the rows of
+;others told which way their two are. In VP
+
 (ffi (path-to-absolute "./nest_boxes") nest-boxes)
 ; (nest-boxes things shapes more boxes) -> boxes
 ;the box round each of some things, (nest-thing) of each one after another in
@@ -77,17 +82,57 @@
 				(push todo (slice some_ids half -1) (slice some_ids 0 half)))))
 	out)
 
-(defun nest-rows (ids)
-	; (nest-rows (num ...)) -> floats
+(defun nest-side-of (size)
+	; (nest-side-of (x y z)) -> double
+	;half how much side a box has, how likely a ray is to meet it
+	(bind '(x y z) size)
+	(+ (* x y) (* y z) (* z x)))
+
+(defun nest-cut (boxes)
+	; (nest-cut boxes) -> ((num ...) (num ...))
+	;the things of so many boxes as (nest-order) has them, and how many of each box of
+	;others are in the first of its two, for (nest-rows): cut where the two have the least
+	;side, each by how many are in it, so that a ray looks in the fewest. For what is kept
+	;a while: a big thing is by itself and not in with small ones, and it takes a good
+	;deal longer to work out
+	(defq mids (nest-mids boxes) lohi (map (lambda (box) (list (slice box 0 +nest_box_hi) (slice box +nest_box_hi -1))) (partition (nums-convert boxes (doubles)) +nest_box_size))
+		ids (list) firsts (list) todo (list (map (lambda (_) (!)) (first mids))))
+	(while (defq some_ids (pop todo))
+		(defq n (length some_ids))
+		(cond
+			((<= n 1) (each (# (push ids %0)) some_ids))
+			(:t (defq least :nil cut 1 order some_ids)
+				(each (lambda (mid)
+						(defq by (sort (cat some_ids) (lambda (a b)
+								(defq p (elem-get mid a) q (elem-get mid b))
+								(cond ((< p q) -1) ((> p q) 1) ((- a b)))))
+							;how much side what is from each on has
+							sides (lambda (all)
+								(bind '(lo hi) (map (const cat) (elem-get lohi (first all))))
+								(map (lambda (id)
+									(bind '(low high) (elem-get lohi id))
+									(nest-side-of (nums-sub (nums-max hi high hi) (nums-min lo low lo)))) all))
+							before (sides by) after (reverse (sides (reverse by))))
+						(times (dec n)
+							(defq k (inc (!)) cost (+ (* (elem-get before (dec k)) (n2d k)) (* (elem-get after k) (n2d (- n k)))))
+							(if (or (not least) (< cost least)) (setq least cost cut k order by))))
+					mids)
+				(push firsts cut)
+				(push todo (slice order cut -1) (slice order 0 cut)))))
+	(list ids firsts))
+
+(defun nest-rows (ids &optional firsts)
+	; (nest-rows (num ...) [(num ...)]) -> floats
 	;the rows of a nest of those things, in that order, their boxes yet to
-	;be fitted. Of none it is one row that is never met
-	(defq rows (floats) at 0 todo (list (length ids)) far (const (n2f 1000000)) close (const (n2f -1000000)))
+	;be fitted, cut as (nest-order) has it, or as (nest-cut) does with its other list. Of
+	;none it is one row that is never met
+	(defq rows (floats) at 0 cuts 0 todo (list (length ids)) far (const (n2f 1000000)) close (const (n2f -1000000)))
 	(while (defq n (pop todo))
 		(defq row (/ (length rows) +nest_size) leaf 0 skip (+ row (max 1 (dec (* 2 n)))))
 		(cond
 			((= n 0))
 			((= n 1) (setq leaf (inc (elem-get ids at)) at (inc at)))
-			(:t (defq half (nest-first n)) (push todo (- n half) half)))
+			(:t (defq half (if firsts (elem-get firsts cuts) (nest-first n))) (++ cuts) (push todo (- n half) half)))
 		(push rows far far far (n2f skip) close close close (n2f leaf)))
 	rows)
 
@@ -99,7 +144,7 @@
 (defun nest-leaf (rows row)
 	; (nest-leaf rows row) -> num
 	;the thing a row is of, -1 for a box of others
-	(dec (n2i (elem-get rows (+ (* row +nest_size) +nest_leaf)))))
+	(max -1 (dec (n2i (elem-get rows (+ (* row +nest_size) +nest_leaf))))))
 
 (defun nest-row (rows row)
 	; (nest-row rows row) -> (lo hi num)
@@ -122,9 +167,9 @@
 (defun nest-of (lohi &optional ids)
 	; (nest-of doubles [(num ...)]) -> rows
 	;a nest of boxes, +nest_box of each, in the order of ids, those near
-	;each other together, or put in one if not said, (nest-order)
+	;each other together, or cut as a ray would have it if not said, (nest-cut)
 	(defq boxes (nest-singles lohi))
-	(nest-fit (nest-rows (ifn ids (nest-order boxes))) boxes))
+	(nest-fit (if ids (nest-rows ids) (apply (const nest-rows) (nest-cut boxes))) boxes))
 
 (defun nest-ray (rows from way far)
 	; (nest-ray rows from way far) -> ((along id) ...)
@@ -155,25 +200,9 @@
 
 (defun nest-links (rows)
 	; (nest-links rows) -> floats
-	;the +nest_link of each row, by where the boxes are now. As they move it is as
-	;right, and may be slower
-	(defq n (nest-length rows) links (floats) mid (lambda (row axis)
-		(defq at (+ (* row +nest_size) axis))
-		(+ (elem-get rows at) (elem-get rows (+ at +nest_hi_x)))))
-	(times (* n +nest_link_size) (push links +float_0))
-	(times n
-		(defq row (!) at (* row +nest_link_size))
-		(when (= (elem-get rows (+ (* row +nest_size) +nest_leaf)) +float_0)
-			(when (< (defq first_row (inc row)) n)
-				(defq skip (elem-get rows (+ (* first_row +nest_size) +nest_skip)) second_row (n2i skip) most +float_0 way (const (n2f +nest_way_x)))
-				(each (lambda (axis)
-						(defq by (- (mid second_row axis) (mid first_row axis)))
-						(if (> (abs by) most) (setq most (abs by) way (n2f (* (if (< by +float_0) -1 1) (+ axis +nest_way_x))))))
-					'(0 1 2))
-				(elem-set links (+ at +nest_link_second) skip)
-				(elem-set links (+ at +nest_link_way) way)
-				(each (# (elem-set links (+ (* %0 +nest_link_size) +nest_link_up) (n2f row))) (list first_row second_row)))))
-	links)
+	;the links of each row, +nest_link_size of them, by where the boxes are now, and the
+	;rows of others told which way their two are. As they move it is as right, and may be slower
+	(if (empty? rows) (floats) (nest-linked rows (cat rows))))
 
 (defun nest-run (at rows links things)
 	; (nest-run num rows links things) -> (head floats)
@@ -199,5 +228,5 @@
 	(apply (const cat) (cat (list heads) parts)))
 
 ;module
-(export-symbols '(nest-order nest-rows nest-length nest-leaf nest-row nest-singles nest-of nest-ray nest-within nest-thing nest-links nest-run nest-sent))
+(export-symbols '(nest-order nest-cut nest-rows nest-length nest-leaf nest-row nest-singles nest-of nest-ray nest-within nest-thing nest-links nest-run nest-sent))
 (env-pop)

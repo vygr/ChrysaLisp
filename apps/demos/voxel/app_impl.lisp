@@ -81,7 +81,7 @@
 	+home_turn +double_3
 	;how far ahead a ball is thrown from, how fast, and how much of that is up
 	+fire_ahead +double_10 +fire_fast (n2d 360) +fire_up (n2d 20)
-	files (list "lib/gpu/shaders/sky_vertex.shader" (cat *app_root* "lit.shader")) +mesh_view 1 +space_maps 4
+	files (list "lib/gpu/shaders/sky_vertex.shader" (cat *app_root* "lit.shader")) calm_files (list (first files) (cat *app_root* "calm.shader")) +mesh_view 1 +space_maps 4
 	;how far a ray goes in space; the planet there, a place of a name, its middle from the world's in its radii, its
 	;pole, how fast it turns and its weather goes by, times a day; the sun's
 	;light, and what little there is from all about
@@ -372,7 +372,8 @@
 	(setq lens (+ lens (* (- (elem-get *lenses* lens_step) lens) (if running (min +double_1 (* dt +lens_ease)) +double_1))))
 	(bind '(w h) size)
 	(bind '(forward right up) (eye-ways))
-	;the frame, and once more over a picture of it if its edges are smoothed
+	;the frame, and once more over a picture of it if its edges are smoothed, once all that
+	;is no edge is covered
 	(defq vals (cat (list (list 'eye eye) (list 'forward forward) (list 'right right) (list 'up up)
 				(list 'spread (doubles (view-spread lens w h) lens)) (list 'look look) (list 'mirrors_deep (get :value *mirrors*))
 				(list 'beam_at (lamp-hang dt)) (list 'beam_way forward) (list 'beam (lamp-light))
@@ -382,7 +383,7 @@
 		space (if (in-space?) space_maps (slice blanks 0 -2)) reads (cat (list colours) sheets (. tumble :reads))
 		drawn (lambda (rays whole) (list (list +mesh_view '() (cat vals (list (list 'edge_rays rays))) (cat space (list whole) reads) files))))
 	(if (and (= smooth +smooth_edges) (> sub_frames 1) (. render :gpu?))
-		(. render :frame (drawn (dec sub_frames) +edge_picture) (list (list +edge_pass w h (get :cull render) (drawn 0 (last blanks)))))
+		(. render :frame (cat (list (list +mesh_view '() vals (list +edge_picture) calm_files)) (drawn (dec sub_frames) +edge_picture)) (list (list +edge_pass w h (get :cull render) (drawn 0 (last blanks)))))
 		(sub-frames-frame render (drawn 0 (last blanks)) '() (if (= smooth +smooth_off) 1 sub_frames) frames +mesh_view))
 	(++ frames))
 

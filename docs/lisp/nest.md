@@ -54,7 +54,14 @@ they are. That is what makes it cheap for things that move:
 *	`(nest-order boxes) -> (id ...)` puts things that are near each other
 	together. It is the slow part, 11 ms for 1,500.
 
-*	`(nest-rows ids) -> rows` lays the rows out.
+*	`(nest-cut boxes) -> (ids firsts)` is a better order for a ray, and four to
+	five times as slow to make: each box of things is cut in two where the sides
+	of the two, each by how many are in it, come to the least. So a floor is by
+	itself, and not in a box with a few of the small things on it. `(nest-of)`
+	uses it.
+
+*	`(nest-rows ids [firsts]) -> rows` lays the rows out, cut as `(nest-cut)`
+	says if it is given that.
 
 *	`(nest-fit rows boxes) -> rows` fits every box to what is in it, 4
 	microseconds for 1,500.
@@ -92,6 +99,19 @@ through one at a time, `far` coming in as they are met:
 `(nest-touch rows row low high)` is the same of a place. Among 1,500 boxes the
 nearest box a line meets is found in 3 microseconds, and what is near a place
 in a sixth of one.
+
+## Links For A Ray
+
+The skips take a ray through the boxes in the one order, whichever way it goes.
+`(nest-links rows) -> links` gives each row eight more, one for each way a ray may
+go along x, y and z: the row to go on to when done with this one, the nearer of two
+always first, and -1 when there are no more. So a shader that is after the nearest
+thing is soon at it, and never goes back up to find its way.
+
+Links are by where the boxes are, so they are made again as the boxes are fitted:
+9 microseconds for 353 things. Old ones still come to every row, in a worse order.
+The leaf of a box of more boxes then says which way its two lie, as a number below
+0, and `(nest-leaf)` is still -1 of it.
 
 ## Things That Come And Go
 

@@ -2,13 +2,15 @@
 
 ;its shaders are found by the folder as it runs
 ;stands on the files of apps/demos/voxel .shader
-;assures apps/demos/voxel/lit apps/demos/voxel/given apps/demos/voxel/space apps/demos/voxel/marble_bake apps/demos/voxel/road_bake apps/demos/voxel/walls_bake apps/demos/voxel/wood_bake
+;assures apps/demos/voxel/lit apps/demos/voxel/calm apps/demos/voxel/given apps/demos/voxel/space apps/demos/voxel/marble_bake apps/demos/voxel/road_bake apps/demos/voxel/walls_bake apps/demos/voxel/wood_bake
 
 (import "tests/lib/gpu/shaders/shade_kit.inc")
 (import "apps/demos/voxel/names.inc")
 
 (defq +vox_root "apps/demos/voxel/" vl_lit (shader-load (cat +vox_root "lit.shader")) vl_sky (shader-load (sk-file "sky_vertex")))
 (assert-true "the frame's shader has a text for each" (every (# (every (const nempty?) (%0 vl_sky vl_lit)))
+	(list shader-glsl-pair shader-msl-pair shader-spirv-pair)))
+(assert-true "and what covers all that is no edge" (every (# (every (const nempty?) (%0 vl_sky (shader-load (cat +vox_root "calm.shader")))))
 	(list shader-glsl-pair shader-msl-pair shader-spirv-pair)))
 (assert-true "and each sheet it lays on, for the tool that makes it" (every (lambda (file)
 		(defq program (shader-load (cat +vox_root file)))

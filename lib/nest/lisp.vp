@@ -273,6 +273,126 @@
 
 (def-func-end)
 
+(def-func (path-to-absolute "./nest_linked"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r11, :r13-:r14, :d0-:d8
+	;info
+	;(nest-linked rows links) -> links
+	;the +nest_link of each row, written over a floats as long as the rows, and
+	;the leaf of each row of others, by where the two boxes in it are. The first
+	;row first, so a box has its own links before it gives them to those in it
+
+	(vp-rdef (this args rows start links end at one two way up work row) '(:r13 :r10 :r1 :r4 :r5 :r9 :r6 :r7 :r8 :r11 :r14 :r3 :r2))
+	(vp-ddef (a b c d by most one_row two_row own))
+	(bind '(s_by s_one s_two s_own) (map (const vp-reg-single) (list by one_row two_row own)))
+
+	(entry `(,this ,args))
+	(gotoif-lisp-args-sig 'error args 2)
+	(assign `((,args +array_begin)) `(,work))
+	(vp-simd vp-load-rcr `(,work) `(0 ,+ptr_size) `(,rows ,links))
+	(assign `((,rows +array_length) (,links +array_length)) `(,start ,end))
+	(gotoif `(,start /= ,end) 'error)
+	(nest-span rows start end work)
+	;a row's links are as many bytes as it is, so as far on from it as those are from the rows
+	(assign `((,links +array_begin)) `(,links))
+	;the first row goes on to nowhere
+	(vp-cpy-cr -1 work)
+	(vp-cvt-rf work s_own)
+	(times +nest_link_size (vp-store-frc s_own links (* (!) +int_size)))
+	(vp-sub-rr start links)
+	(vp-cpy-rr start at)
+	(loop-start 'rows)
+		(nest-whole at +nest_leaf work by)
+		(gotoif `(,work > 0) 'next)
+		;the two in it. The one row of a nest of nothing has none
+		(vp-cpy-rr at one)
+		(vp-add-cr +nest_row_bytes one)
+		(gotoif `(,one >= ,end) 'next)
+		(nest-whole one +nest_skip row by)
+		(vp-cpy-rr row two)
+		(vp-shl-cr (log2 +nest_row_bytes) two)
+		(vp-add-rr start two)
+		(gotoif `(,two <= ,one) 'error)
+		(gotoif `(,two >= ,end) 'error)
+		(vp-cvt-rf row s_two)
+		(vp-cpy-rr one work)
+		(vp-sub-rr start work)
+		(vp-shr-cr (log2 +nest_row_bytes) work)
+		(vp-cvt-rf work s_one)
+		;which way the second is from the first the most, by twice their middles
+		(vp-cpy-cr 0 way)
+		(vp-cpy-cr 1 up)
+		(vp-xor-rr work work)
+		(vp-cvt-rd work most)
+		(each (lambda (axis)
+				(nest-floats one (+ +nest_lo_x axis) (list a))
+				(nest-floats one (+ +nest_hi_x axis) (list b))
+				(nest-floats two (+ +nest_lo_x axis) (list c))
+				(nest-floats two (+ +nest_hi_x axis) (list d))
+				(vp-add-dd b a)
+				(vp-add-dd d c)
+				(vp-sub-dd a c)
+				(vp-abs-dd c b)
+				(vpif `(,b > ,most))
+					(vp-cpy-dd b most)
+					(vp-cpy-cr axis way)
+					;is it up that way
+					(vp-xor-rr up up)
+					(vp-cvt-rd up d)
+					(vpif `(,c > ,d))
+						(vp-cpy-cr 1 up)
+					(endif)
+				(endif))
+			'(0 1 2))
+		(vp-shl-cr (- +nest_pair_size +nest_pair_way_at) row)
+		(vp-add-rr way row)
+		(vp-shl-cr +nest_pair_way_at row)
+		(vp-add-rr up row)
+		(vp-xor-rr work work)
+		(vp-sub-rr row work)
+		(vp-cvt-rf work s_by)
+		(vp-store-frc s_by at (* +nest_leaf +int_size))
+		;for each way a ray may go the nearer goes on to the further, and that on from the box
+		(vp-add-rr links one)
+		(vp-add-rr links two)
+		(vp-cpy-rr at row)
+		(vp-add-rr links row)
+		(times +nest_link_size
+			(defq to (* (!) +int_size))
+			(vp-load-rcf row to s_own)
+			(vp-cpy-cr (!) work)
+			(vp-shr-rr way work)
+			(vp-and-cr 1 work)
+			(vpif `(,work = ,up))
+				(vp-store-frc s_two one to)
+				(vp-store-frc s_own two to)
+			(else)
+				(vp-store-frc s_one two to)
+				(vp-store-frc s_own one to)
+			(endif))
+	(vp-label 'next)
+		(vp-add-cr +nest_row_bytes at)
+	(loop-until `(,at = ,end))
+
+	(assign `((,args +array_begin)) '(:r1))
+	(vp-load-rcr :r1 +ptr_size :r1)
+	(class/obj/ref :r1 :r2)
+	(exit `(,this :r1))
+	(vp-ret)
+
+(vp-label 'error)
+	(vp-cpy-rr this :r0)
+	(jump :lisp :repl_error `(,args "(nest-linked rows links)" +error_msg_wrong_types))
+	(signature '(:FLOATS :FLOATS))
+
+(def-func-end)
+
 (def-func (path-to-absolute "./nest_boxes"))
 	;inputs
 	;:r0 = lisp object (ptr)

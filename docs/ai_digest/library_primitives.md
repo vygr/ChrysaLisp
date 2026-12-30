@@ -2673,8 +2673,13 @@ shoves, not a solver; what two things do as they meet is the app's.
 		row low high) -> :nil | row`, `(nest-leaf rows row) -> id`, one at a
 		time, `far` less as something is met
 
-	*	`(nest-order boxes)`, `(nest-rows ids)`, `(nest-fit rows boxes)`: put
-		in order, laid out, and fitted, which alone is done as things move
+	*	`(nest-order boxes)`, `(nest-rows ids [firsts])`, `(nest-fit rows
+		boxes)`: put in order, laid out, and fitted, which alone is done as
+		things move
+
+	*	`(nest-cut boxes) -> (ids firsts)`, a better order for a ray, slower
+		to make; `(nest-links rows) -> links`, the row to go on to for each of
+		eight ways a ray may go, for a shader
 
 	*	`(Nest) -> nest`, `lib/nest/boxes.inc`: `(. nest :put lo hi) -> id`
 		`:move` `:drop` `:span` `:ids` `:box` `:rows`

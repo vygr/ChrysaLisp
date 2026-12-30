@@ -89,41 +89,34 @@
 		(setq along (+ along off)))
 	(if (< off nest_spent) (* along big) -1.0))
 
-;the row of the box of the two in one that a ray comes to first, or of the other: by
-;which way from one to the other is most of it
-(defun nest-side :int (:vec4 link :int row :vec3 way :bool nearer)
-	(defq along (int (abs (:z link))) go (if (= along +nest_way_x) (:x way) (if (= along +nest_way_y) (:y way) (:z way))) on (> (* go (:z link)) 0.0))
-	(if nearer (if on (+ row 1) (int (:y link))) (if on (int (:y link)) (+ row 1))))
+;which of the eight ways of +nest_link a way is
+(defun nest-octant :int (:vec3 way)
+	(+ (if (> (:x way) 0.0) 1 0) (if (> (:y way) 0.0) 2 0) (if (> (:z way) 0.0) 4 0)))
 
 ;what a ray meets first of a run, that is asked to go so far, or any at all: how
-;far along, below 0 for nothing, and where in the rows that thing is. Down into
-;the nearer of two, up again, and down into the further if that is not past what
-;has been met by then
+;far along, below 0 for nothing, and where in the rows that thing is. Into the nearer
+;of the two in a box that is met, else on to where a row's links say, that is into the
+;further of two once done with the nearer
 (defun nest-run-met :vec2 (:vec3 from way over :int run :float most :bool any)
-	(defq head (nest-four (* run +nest_run_size)) rows (int (:x head)) links (int (:z head)) things (int (:w head))
-		row 0 down :t best most got -1.0)
+	(defq head (nest-four (* run +nest_run_size)) rows (int (:x head)) things (int (:w head)) octant (nest-octant way) links (+ (int (:z head)) octant)
+		row 0 best most got -1.0)
 	(if (< (:y head) 0.5) (return (vec2 -1.0 -1.0)))
 	(for (n 0 nest_looks)
-		(cond
-			(down
-				(defq at (+ rows (* row +nest_size)) lo (nest-four at) hi (nest-four (+ at +nest_hi_x))
-					span (nest-span from over (:xyz lo) (:xyz hi)) in (max (:x span) 0.0) out (min (:y span) best))
-				(cond
-					;one whose low is over its high is nothing's
-					((or (> in out) (> (:x lo) (:x hi))) (setq down :nil))
-					((> (:w hi) 0.5)
-						(defq thing (+ things (* (- (int (:w hi)) 1) +nest_thing_size)) along (thing-met from way thing in out))
-						(when (>= along 0.0)
-							(setq best along got (float thing))
-							(if any (break)))
-						(setq down :nil))
-					(:t (setq row (nest-side (nest-four (+ links (* row +nest_link_size))) row way :t)))))
-			(:t
-				(if (= row 0) (break))
-				(defq up (int (elem-get nest_rows (+ links (* row +nest_link_size)))) link (nest-four (+ links (* up +nest_link_size))))
-				(if (= row (nest-side link up way :t))
-					(setq row (nest-side link up way :nil) down :t)
-					(setq row up)))))
+		(defq at (+ rows (* row +nest_size)) lo (nest-four at) hi (nest-four (+ at +nest_hi_x))
+			span (nest-span from over (:xyz lo) (:xyz hi)) in (max (:x span) 0.0) out (min (:y span) best) leaf (int (:w hi)) on :t)
+		;one whose low is over its high is nothing's
+		(when (and (<= in out) (<= (:x lo) (:x hi)))
+			(cond
+				((> leaf 0)
+					(defq thing (+ things (* (- leaf 1) +nest_thing_size)) along (thing-met from way thing in out))
+					(when (>= along 0.0)
+						(setq best along got (float thing))
+						(if any (break))))
+				(:t (defq pair (- leaf))
+					(setq on :nil row (if (= (logand (>> octant (logand (>> pair +nest_pair_way_at) +nest_pair_ways)) 1) (logand pair 1)) (+ row 1) (>> pair +nest_pair_size))))))
+		(when on
+			(setq row (int (elem-get nest_rows (+ links (* row +nest_link_size)))))
+			(if (< row 0) (break))))
 	(vec2 (if (< got 0.0) -1.0 best) got))
 
 ;the same of all there is to be seen, what is still, round after round of it if the world
@@ -210,4 +203,7 @@
 
 ;what a place on a thing is of: what the thing is, or if that is not said what its shape is there
 (defun nest-stuff :int (:vec3 p :int at)
+	(defq stuff (elem-get nest_rows (+ at +nest_thing_stuff)) shape (int (elem-get nest_rows (+ at +nest_thing_shape))))
+	(if (> stuff 0.0) (return (int stuff)))
+	(if (> (elem-get nest_shapes (+ shape +nest_shape_whole)) 0.5) (return (int (elem-get nest_shapes (+ shape +nest_shape_size +nest_part_stuff)))))
 	(int (:y (nest-thing-off p at))))

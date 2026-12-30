@@ -9,7 +9,8 @@
 ; the next row if its box is met, else its skip, done at the end.
 ;
 ; A leaf is a box with a thing in it and not a box of others: what a row
-; has for it is the thing's number and one more, 0 for a box of others. The skip and the leaf are whole numbers, a float has any to 16
+; has for it is the thing's number and one more, 0 for a box of others, or below 0 once
+; it has links, +nest_link. The skip and the leaf are whole numbers, a float has any to 16
 ; million exactly.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -33,14 +34,17 @@
 ;and after those heads how far round the world goes each way, x y z, 0 a way it does not
 (defq +nest_round_at (* +nest_in_size +nest_run_size) +nest_round_size 4 +nest_head_size (+ +nest_round_at +nest_round_size))
 
-;a row's links, that the nearer of the two boxes in one can be gone through first
-;and there is still no stack: the row it is in; of a box of others the row of the
-;second in it, the first is the next; and which way it is from that to the second
-;the most, a +nest_way, below 0 if it is back
-(enums +nest_link 0
-	(enum up second way spare))
-(enums +nest_way 1
-	(enum x y z))
+;a row's links, that the nearer of the two boxes in one can be gone through first and
+;there is still no stack: where to go on to once done with it, or if it is not met, below
+;0 for nowhere, one for each of the eight ways a ray may go, by the bits x y z, 1 if it
+;goes up that way
+(defq +nest_link_size 8)
+;and the leaf of a row of others is then less than 0 by the second row in it, the first is
+;the next, over these bits: the way that is from the first the most, 0 to 2, and is it up that way
+(bits +nest_pair 0
+	(bit up)
+	(bit way0 way1))
+(defq +nest_pair_way_at +nest_pair_way0_bit +nest_pair_ways 3)
 
 ;in a thing's row is where it is, its shape by where that begins in the shapes,
 ;how it is turned, w x y z, how big it is made, 1 as its shape is, two numbers

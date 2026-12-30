@@ -4,11 +4,10 @@
 ; tree of boxes to the leaf it meets, lib/nest/nest.shader, one from there
 ; to the sun and to each lamp by it, and what is about it.
 ;
-; Drawn again it smooths its edges: the frame it drew is read, and where a
-; pixel is not like those by it more rays go through that one, and it is
-; the mean of them all. It is the light that is looked at, so the edges of
-; a shade, of what is in a mirror and of a pattern are edges too. What is
-; thinner than a pixel, and was met by none there, is not found.
+; Drawn again it smooths its edges: the frame it drew is read, and more
+; rays go through each pixel, which is the mean of them all. Before that
+; ./calm.shader is drawn, which covers all that is no edge, so that this is
+; not begun there.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/nest/nest.shader")
@@ -72,11 +71,11 @@
 (definput :vec2 sky_pixels planet_pixels)
 (definput :float cloud_clock)
 (definput :vec4 storm0 storm1 storm2)
-;how many rays more an edge has, none for the frame itself; how unlike two pixels are that
-;have an edge between them; how far round the pixel the first of those rays is, of the way
+
+;how many rays more an edge has, none for the frame itself; how far round the pixel the first of those rays is, of the way
 ;from one to the next; and how big a pixel is of the frame, 0 to 1 across it
 (definput :int edge_rays)
-(definput :float edge_least edge_from)
+(definput :float edge_from)
 (definput :vec2 pixel)
 
 (defvarying :vec2 screen)
@@ -93,10 +92,15 @@
 		(* light 0.35 (pow (max (dot way sun) 0.0) 24.0))))
 
 ;how open a place is, by how far off all there is two places over it are: as far as
-;they are over it, if nothing else is near
+;they are over it, if nothing else is near. All that is so near the first is as near the
+;second, so where nothing is by that the first is not asked
+(defconst hollow_near 6.0 hollow_far 15.0)
+
 (defun open-over :float (:vec3 p s)
-	(- 1.0 (* 0.45 (clamp (- 1.0 (/ (nest-off (+ p (* s 6.0)) 6.0) 6.0)) 0.0 1.0))
-		(* 0.4 (clamp (- 1.0 (/ (nest-off (+ p (* s 15.0)) 15.0) 15.0)) 0.0 1.0))))
+	(defq wide (nest-off (+ p (* s hollow_far)) hollow_far))
+	(if (>= wide hollow_far) (return 1.0))
+	(- 1.0 (* 0.45 (clamp (- 1.0 (/ (nest-off (+ p (* s hollow_near)) hollow_near) hollow_near)) 0.0 1.0))
+		(* 0.4 (clamp (- 1.0 (/ wide hollow_far)) 0.0 1.0))))
 
 ;one channel of a pixel, 0 to 1, as the byte it is
 (defun as-byte :int (:float c)
@@ -189,13 +193,14 @@
 ;most lamps looked at for a ray, and for a place
 (defconst halo_bright 4.0 halo_near 16.0 lamp_clear 1.0 halos_most 64 lamps_most 24)
 
-;the first row of a run from one on that is a thing's and its box met by a ray that goes so
-;far, below 0 if there is none
-(defun row-met :int (:int run from :vec3 at over :float most)
-	(defq head (nest-four (* run +nest_run_size)) rows (int (:x head)) count (int (:y head)) row from)
+;the first row of the lamps from one on that is a lamp's and met by a ray that goes so far
+;where that glows, below 0 if there is none. A lamp's box is as big as it lights, so each
+;side of any is as much further in as that is more than it glows
+(defun lamp-met :int (:int from :vec3 at over :float most)
+	(defq less (vec3 (- (float +vox_lamp_reach) (float +vox_lamp_halo))) head (nest-four (* +nest_in_lamps +nest_run_size)) rows (int (:x head)) count (int (:y head)) row from)
 	(for (n 0 nest_looks)
 		(if (>= row count) (return -1))
-		(defq to (+ rows (* row +nest_size)) lo (nest-four to) hi (nest-four (+ to +nest_hi_x)) span (nest-span at over (:xyz lo) (:xyz hi)))
+		(defq to (+ rows (* row +nest_size)) lo (nest-four to) hi (nest-four (+ to +nest_hi_x)) span (nest-span at over (+ (:xyz lo) less) (- (:xyz hi) less)))
 		(cond
 			((or (> (:x lo) (:x hi)) (> (max (:x span) 0.0) (min (:y span) most))) (setq row (int (:w lo))))
 			((> (:w hi) 0.5) (return row))
@@ -212,7 +217,7 @@
 	(for (r 0 nest_rounds)
 		(defq leave (nest-leave place over round) left (- along been) here (min leave left) row 0)
 		(for (n 0 halos_most)
-			(setq row (row-met +nest_in_lamps row place over here))
+			(setq row (lamp-met row place over here))
 			(if (< row 0) (break))
 			(defq at (nest-thing-of +nest_in_lamps row) lamp (nest-four at) of (int (:w lamp)) to (- (:xyz lamp) place) mid (dot to way) off (- (dot to to) (* mid mid)))
 			(setq row (+ row 1))
@@ -461,18 +466,11 @@
 	(if (> (max (:x left) (max (:y left) (:z left))) 0.0) (setq seen (+ seen (* left (beyond way)))))
 	(min seen (vec3 1.0)))
 
-;how unlike a place in the frame is, as the eye has it
-(defun unlike :float (:vec2 uv :vec3 here)
-	(abs (dot (- (:xyz (texture frame uv)) here) (vec3 0.3 0.59 0.11))))
-
 (defun main :vec4 (:vec2 frag)
 	(defq seen (vec3 0.0) first 0)
 	(when (> edge_rays 0)
 		;the place in a picture of the place on the screen, y down in a picture
-		(defq uv (vec2 (+ 0.5 (* 0.5 (:x screen))) (- 0.5 (* 0.5 (:y screen)))) across (vec2 (:x pixel) 0.0) down (vec2 0.0 (:y pixel)))
-		(setq seen (:xyz (texture frame uv)) first 1)
-		(if (< (max (max (unlike (- uv across) seen) (unlike (+ uv across) seen)) (max (unlike (- uv down) seen) (unlike (+ uv down) seen))) edge_least)
-			(return (vec4 seen 1.0))))
+		(setq seen (:xyz (texture frame (vec2 (+ 0.5 (* 0.5 (:x screen))) (- 0.5 (* 0.5 (:y screen)))))) first 1))
 	(for (n 0 rays_most)
 		(if (> n edge_rays) (break))
 		(when (>= n first)

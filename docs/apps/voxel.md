@@ -162,17 +162,20 @@ and the toolbar has both:
 * **All of it**: the frame is drawn two, three or four times, each moved a part of a pixel,
   and what is shown is their mean.
 
-* **Its edges**: the frame is drawn the once, and then `lit.shader` is drawn again with that
-  frame to read. A pixel that is like the four by it is left as it is. One that is not has one,
-  two or three rays more and is the mean of them. It is the light that is looked at, so the
+* **Its edges**: the frame is drawn the once, and then again with that frame to read. First
+  `calm.shader` covers each pixel that is like the four by it, as it is. Then `lit.shader` is
+  drawn as far off, so it is hidden there, and what is left, the edges, has one, two or three
+  rays more and is the mean of them. It is the light that is looked at, so the
   edge of a shadow, the lines of a pattern and what is in a mirror are smoothed too. What is
   thinner than a pixel, and was met by no ray, is not found.
 
 Which of one to four it is goes by the time the GPU has, in either way, and is the "AA" of the
 toolbar. The edges cost less for the same picture: on an M4 at 1280 by 960 the sea of shapes is
-9 ms with none of it smoothed, 18 with all of it at two and 15 with its edges at two, 37 and 26
-at four. It is not a tenth of the cost, though a tenth of the pixels are edges, as a GPU has
-pixels in hand by the block, and all of a block waits for the one that has more to do.
+4.3 ms with none of it smoothed, 7.1 with its edges at two and 12.6 at four, where all of it is
+drawn two and four times. It is not a tenth of the cost, though a tenth of the pixels are edges,
+as a GPU has pixels in hand by the block, and all of a block waits for the one that has more to
+do. That is why `calm.shader` is one of its own: were `lit.shader` to ask, every block would
+begin it.
 
 ## Making More Of It
 
@@ -187,7 +190,7 @@ The files are in `apps/demos/voxel`:
 * `heard.inc` what is heard of them.
 
 * `lit.shader` the light, with `space.shader` for the sky of a scene in space
-  and `given.shader`, what is laid on what.
+  and `given.shader`, what is laid on what. `calm.shader` covers what is no edge.
 
 * `app_impl.lisp` the window, the flight and the frame.
 
