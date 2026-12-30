@@ -644,9 +644,12 @@
 		;world's units, not of length 1, then its length
 		(. (get :collide this) :ways))
 
-	(defmethod :cast (from way far &optional r mask)
-		; (. physics :cast from way far [r mask]) -> :nil | (thing t)
-		(if (defq hit (. (get :collide this) :cast from way far r mask))
+	(defmethod :cast (from way far &optional r mask skip)
+		; (. physics :cast from way far [r mask skip]) -> :nil | (thing t)
+		;skip, if said, not met: a thing that moves, its body and its parts,
+		;or a list of things that are fixed, each its own body's number
+		(defq world (get :collide this))
+		(if (defq hit (. world :cast from way far r mask (if (num? skip) (. world :bodies skip) skip)))
 			(list (elem-get (get :things this) (first hit)) (second hit))))
 	)
 

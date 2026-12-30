@@ -46,6 +46,17 @@ never less than the distance finds the least route.
 
 `(graph-nearest g at [ok_fn])` gives the node nearest a place, of those
 `(ok_fn g node)` allows.
+A Nav routed by `nav-route-graph` asks it of its own `:ok_fn`, for
+the node it starts from, each one by the way and the one it ends at: one
+that can not climb starts from the nearest node of the floor, not the
+nearest. With no node that will do it has no route, and is there at once.
+
+A route by `nav-route-graph` leaves out its first node if the Nav is on
+the link from it to the second, within `:near` of it, the nearest node
+behind it. Back to that node and out again is a path that comes back along
+itself, and a follower's aim, so far on along its path, is then where it
+stands: led by `nav-aim-follow` alone it stopped there. The last node is
+left out the same way, if the place it goes to is on the link to it.
 
 ## Paths
 
@@ -214,7 +225,7 @@ of the seed: the same maze for a seed every time and on every machine.
 |---|---|
 | a player | `nav-turn-pointer`, or `nav-aim-pointer` and `nav-up-lean` in a step, its own `:move_fn` for collisions |
 | a fish, a craft | `nav-aim-seek` or a flocking aim of its own, `nav-avoid-field`, `nav-next-wander` |
-| map routing | `nav-route-graph` with a `:cost_fn`, `nav-aim-follow` |
+| map routing | `nav-route-graph` with a `:cost_fn` and an `:ok_fn`, `nav-aim-follow` |
 | a tunnel | `nav-route-graph`, a `:refine_fn` to the middle of the tunnel, heavy damping |
 | a tour guide | `nav-next-tour` and a route between its stops |
 

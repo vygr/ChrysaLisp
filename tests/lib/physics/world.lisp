@@ -207,6 +207,33 @@
 	(eql (str (map (const first) (. tw :within (list :sphere +double_1) (tw-at 40 10 10)))) (str (list tw_s3))))
 (assert-eq "the world's cast, the same" tw_s3 (first (. tw :cast (tw-at 40 10 20) (tw-at 0 0 -1) (const (n2d 20)))))
 
+;a cast skips a thing, its body and its parts: one that looks out from
+;inside itself, and what is past the first a shot meets
+(defq tw (Physics (tw-at 100 100 100) +double_8) tw_reach (const (n2d 50)) tw_fine (const (/ +double_1 (n2d 1000)))
+	tw_gun (. tw :add :ship (tw-at 10 10 10) tw_ball :type +type_a)
+	tw_arm (. tw :part tw_gun (list :sphere +double_1) :nil (tw-at 3 0 0))
+	tw_near (. tw :add :rock (tw-at 20 10 10) tw_ball :type +type_a)
+	tw_far (. tw :add :rock (tw-at 30 10 10) tw_ball :type +type_a))
+(. tw :step +tw_dt)
+(assert-eq "a cast from inside a thing, itself" tw_gun (first (. tw :cast (tw-at 10 10 10) (tw-at 1 0 0) tw_reach)))
+(assert-eq "that thing skipped, its part too, the next" tw_near
+	(first (. tw :cast (tw-at 10 10 10) (tw-at 1 0 0) tw_reach +double_0 :nil tw_gun)))
+(assert-true "and how far to it" (< (abs (- (second (. tw :cast (tw-at 10 10 10) (tw-at 1 0 0) tw_reach +double_0 :nil tw_gun)) +double_9)) tw_fine))
+(assert-eq "the first met skipped, the one past it" tw_far
+	(first (. tw :cast (tw-at 15 10 10) (tw-at 1 0 0) tw_reach +double_0 :nil tw_near)))
+;a fixed thing skipped by its number in a list, as it is its own body: a
+;wall between, and the one behind it
+(defq tw_wall (. tw :fix :chunk :stone (tw-at 25 10 10) (list :box +double_1/2 +double_4 +double_2) :type +type_a)
+	tw_back (. tw :fix :chunk :stone (tw-at 40 10 10) (list :box +double_1/2 +double_4 +double_2) :type +type_a))
+(assert-eq "a wall past the first, met" tw_wall
+	(first (. tw :cast (tw-at 22 10 10) (tw-at 1 0 0) tw_reach)))
+(assert-eq "the wall skipped, the thing behind it" tw_far
+	(first (. tw :cast (tw-at 22 10 10) (tw-at 1 0 0) tw_reach +double_0 :nil (list tw_wall))))
+(assert-eq "both walls skipped, of a ray that meets no other, nothing" :nil
+	(. tw :cast (tw-at 22 13 10) (tw-at 1 0 0) tw_reach +double_0 :nil (list tw_wall tw_back)))
+(assert-eq "one of them skipped, the other" tw_back
+	(first (. tw :cast (tw-at 22 13 10) (tw-at 1 0 0) tw_reach +double_0 :nil (list tw_wall))))
+
 ;pairs of two kinds gathered, not told one at a time: each (:meet) the
 ;nums holds them, three numbers a pair, the thing of the first kind, of
 ;the second, and how many steps, put there by the sweep itself; the same

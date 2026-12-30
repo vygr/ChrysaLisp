@@ -733,12 +733,14 @@
 		;the bodies a ball of r at a place meets, :within
 		(. this :within (list :sphere r) p mask))
 
-	(defmethod :cast (from way far &optional r mask)
-		; (. collide :cast from way far [r mask]) -> :nil | (id t)
+	(defmethod :cast (from way far &optional r mask skip)
+		; (. collide :cast from way far [r mask skip]) -> :nil | (id t)
 		;what a ball of r, 0 if not said, going a way of length 1 from a place
 		;meets first, no further than far, and how far along: a ray, or a
 		;thing of a size swept along it, of those of a type mask has, all if
-		;not said, -1. Sensors it passes through. In pieces of the way, the
+		;not said, -1. Sensors it passes through, and the bodies of skip, a
+		;list of their numbers, (:bodies), if said: the one that casts, from
+		;inside itself, or one a shot has gone through. In pieces of the way, the
 		;nearest first, each +collide_cast_cells long: the broad phase gives
 		;those in the cells of the grid a box round the piece covers,
 		;collide-look, and their bounds are met in VP, collide-cast; done at
@@ -749,8 +751,12 @@
 			ranks (get :flat_ranks this))
 		(while (< at far)
 			(defq end (min far (+ at piece)) half (* (- end at) +double_1/2)
-				hit (collide-cast (collide-cands this (nums-add from (nums-scale way (+ at half)))
-						(nums-add (nums-scale across half) grow))
+				cands (collide-cands this (nums-add from (nums-scale way (+ at half)))
+					(nums-add (nums-scale across half) grow))
+				hit (collide-cast (progn
+						(each (lambda (id) (while (defq i (find id cands))
+							(setq cands (cat (slice cands 0 i) (slice cands (inc i) -1))))) (ifn skip '()))
+						cands)
 					from way (if best (second best) far) r mask (get :flat_centres this) (get :flat_reaches this)
 					ranks (get :flat_types this) (get :flat_halfs this) (get :flat_turns this) (get :flat_turned this)
 					(get :wrap this)))

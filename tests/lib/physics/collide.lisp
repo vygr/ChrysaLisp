@@ -69,6 +69,21 @@
 (assert-true "how far along" (c_near (second (. c_w :cast (c_at -10 0 0) (c_at 1 0 0) +c_100)) +double_9))
 (assert-list-eq "a ray of a mask, the box" (list c_c) (slice (. c_w :cast (c_at -10 0 0) (c_at 1 0 0) +c_100 +double_0 +type_b) 0 1))
 (assert-eq "a ray that meets nothing" :nil (. c_w :cast (c_at -10 5 0) (c_at 1 0 0) +c_100))
+;a body skipped is not met: what casts from inside itself, or what a shot
+;has gone through, and on to the next
+(assert-list-eq "a ray that skips the first meets the second" (list c_b)
+	(slice (. c_w :cast (c_at -10 0 0) (c_at 1 0 0) +c_100 +double_0 :nil (list c_a)) 0 1))
+(assert-list-eq "skips two, the third" (list c_c)
+	(slice (. c_w :cast (c_at -10 0 0) (c_at 1 0 0) +c_100 +double_0 :nil (list c_a c_b)) 0 1))
+(assert-eq "skips all there is, nothing" :nil
+	(. c_w :cast (c_at -10 0 0) (c_at 1 0 0) +c_100 +double_0 :nil (list c_a c_b c_c)))
+(assert-list-eq "from inside one, itself" (list c_a) (slice (. c_w :cast (c_at 0 0 0) (c_at -1 0 0) +c_100) 0 1))
+(assert-eq "from inside one skipped, out of it" :nil
+	(. c_w :cast (c_at 0 0 0) (c_at -1 0 0) +c_100 +double_0 :nil (list c_a)))
+(assert-list-eq "a ball swept skips as a ray does" (list c_b)
+	(slice (. c_w :cast (c_at -10 0 0) (c_at 1 0 0) +c_100 +double_1/2 :nil (list c_a)) 0 1))
+(assert-list-eq "none to skip, as none said" (list c_a)
+	(slice (. c_w :cast (c_at -10 0 0) (c_at 1 0 0) +c_100 +double_0 :nil (list)) 0 1))
 
 ;a big one, met from cells away
 (defq c_big (. c_w :add (c_at 10 0 0) (c_ball 9) (bit-mask +type_a +type_b)))
@@ -93,6 +108,8 @@
 (assert-true "the way across it" (c_near (first (. c_w :apart (c_at 1 0 0) (c_at 99 0 0))) +double_-2))
 (assert-list-eq "near across the edge" '(0 1) (c_ids (. c_w :near (c_at 0 0 50) +double_1)))
 (assert-list-eq "a ray across the edge, the one before it" (list c_b) (slice (. c_w :cast (c_at 90 0 50) (c_at 1 0 0) (const (n2d 20))) 0 1))
+(assert-true "across the edge, that one skipped, not it"
+	(nql (first (. c_w :cast (c_at 90 0 50) (c_at 1 0 0) +c_30 +double_0 :nil (list c_b))) c_b))
 (assert-eq "not round the way it does not wrap" 0
 	(length (. (progn (defq c_v (Collide +double_4 (doubles +c_100 +double_0 +c_100)))
 		(. c_v :add (c_at 0 1 0) (c_ball 1) +type_a) (. c_v :add (c_at 0 99 0) (c_ball 1) +type_a) c_v) :pairs)))

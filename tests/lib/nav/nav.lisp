@@ -131,6 +131,81 @@
 (. n_nav :go (n_at 0 0 2))
 (assert-true "a route by the gap" (some (lambda (p) (n_near p (n_at 2 0 1) +n_eps)) (get :path n_nav)))
 
+;by a graph, from and to the nearest nodes that will do, not the nearest:
+;here is nearest node 0, and a walker that may not start there starts at 3
+(defq n_from (doubles +double_0 +double_0 (n_d 4 10)) n_nav (Nav n_from (n_at 0 0 1)))
+(def n_nav :route_fn nav-route-graph :graph n_g :step +double_10 :smooth 0)
+(. n_nav :go (n_at 2 0 0))
+(assert-true "with none said, from the nearest" (n_near (second (get :path n_nav)) (n_at 0 0 0) +n_eps))
+(defq n_nav (Nav n_from (n_at 0 0 1)))
+(def n_nav :route_fn nav-route-graph :graph n_g :step +double_10 :smooth 0 :ok_fn (lambda (g n) (/= n 0)))
+(. n_nav :go (n_at 2 0 0))
+(assert-true "from the nearest that will do" (n_near (second (get :path n_nav)) (n_at 0 0 1) +n_eps))
+(assert-true "and to the one asked for" (n_near (last (get :path n_nav)) (n_at 2 0 0) +n_eps))
+(defq n_nav (Nav n_from (n_at 0 0 1)))
+(def n_nav :route_fn nav-route-graph :graph n_g :step +double_10 :smooth 0 :ok_fn (lambda (g n) (/= n 2)))
+(. n_nav :go (n_at 2 0 0))
+(assert-true "to the nearest that will do, then on to the place"
+	(and (not (n_near (elem-get (get :path n_nav) -3) (n_at 2 0 0) +n_eps)) (n_near (last (get :path n_nav)) (n_at 2 0 0) +n_eps)))
+(defq n_nav (Nav n_from (n_at 0 0 1)))
+(def n_nav :route_fn nav-route-graph :graph n_g :step +double_10 :smooth 0 :ok_fn (lambda (g n) :nil))
+(. n_nav :go (n_at 2 0 0))
+(assert-eq "none will do, just here" 1 (length (get :path n_nav)))
+;a place by the way, its nearest node not one that will do: by the
+;nearest that will. By the corner node 8 is the middle of the far row, 7
+(defq n_nav (Nav n_from (n_at 0 0 1)))
+(def n_nav :route_fn nav-route-graph :graph n_g :step +double_10 :smooth 0)
+(. n_nav :go (n_at 2 0 0) (list (n_at 2 0 2)))
+(assert-true "by the way, with none said, its nearest" (some (# (n_near %0 (n_at 2 0 2) +n_eps)) (get :path n_nav)))
+(defq n_nav (Nav n_from (n_at 0 0 1)))
+(def n_nav :route_fn nav-route-graph :graph n_g :step +double_10 :smooth 0 :ok_fn (lambda (g n) (< n 8)))
+(. n_nav :go (n_at 2 0 0) (list (n_at 2 0 2)))
+(assert-true "by the way, by the nearest that will do"
+	(and (notany (# (n_near %0 (n_at 2 0 2) +n_eps)) (get :path n_nav))
+		(some (# (or (n_near %0 (n_at 1 0 2) +n_eps) (n_near %0 (n_at 2 0 1) +n_eps))) (get :path n_nav))))
+
+;by a graph, on a link with the nearest node behind: a route back to that
+;node and out again comes back along itself, and one that follows it by
+;nav-aim-follow alone, its aim so far on along the path, has it where it
+;stands, and stops. Three nodes in a line, 4 apart
+(defq n_row (graph) n_pace (const (/ +double_1 (n2d 20)))
+	n_follow (lambda (start goal)
+		;a walker led by the aim alone, a pace a step: where it is after
+		;600, and the least x it was at
+		(defq nav (Nav start (n_at 1 0 0)) at (cat start) least (first start))
+		(def nav :route_fn nav-route-graph :graph n_row :step +double_1/2 :smooth 1 :predict +double_0 :lead_least (const (n2d 0.7)))
+		(. nav :go goal)
+		(times 600
+			(def nav :at at)
+			(defq d (nums-sub (nav-aim-follow nav +double_0) at) l (vec-length d))
+			(if (> l +n_eps) (setq at (nums-add at (nums-scale d (/ (min n_pace l) l)))))
+			(setq least (min least (first at))))
+		(list at least (get :path nav))))
+(each (# (graph-node n_row (n_at %0 0 0))) '(0 4 8))
+(graph-link n_row 0 1)
+(graph-link n_row 1 2)
+(bind '(n_end n_least n_path) (n_follow (n_at 1 0 0) (n_at 8 0 0)))
+(assert-true "on a link, the node behind is no part of the route" (notany (# (< (first %0) +double_1)) n_path))
+(assert-true "it never goes back" (>= n_least +double_1))
+(assert-true "and gets there" (n_near n_end (n_at 8 0 0) +double_1/2))
+(bind '(n_end n_least n_path) (n_follow (n_at 2 0 0) (n_at 8 0 0)))
+(assert-true "nor from half way along it" (and (>= n_least +double_2) (n_near n_end (n_at 8 0 0) +double_1/2)))
+(bind '(n_end n_least n_path) (n_follow (n_at 1 0 0) (n_at 7 0 0)))
+(assert-true "a place on the last link, not on to its node and back" (notany (# (> (first %0) +double_7)) n_path))
+(assert-true "and there" (n_near n_end (n_at 7 0 0) +double_1/2))
+(bind '(n_end n_least n_path) (n_follow (n_at 1 0 2) (n_at 8 0 0)))
+(assert-true "off the link, further than :near, by its nearest node as before"
+	(and (some (# (n_near %0 (n_at 0 0 0) +double_1/2)) n_path) (n_near n_end (n_at 8 0 0) +double_1/2)))
+(bind '(n_end n_least n_path) (n_follow (n_at -1 0 0) (n_at 8 0 0)))
+(assert-true "before the first node, through it" (some (# (n_near %0 (n_at 0 0 0) +double_1/2)) n_path))
+;a link that climbs, a stair: on it, the node at its foot behind
+(defq n_row (graph))
+(each (lambda ((x y)) (graph-node n_row (n_at x y 0))) '((0 0) (4 2) (8 2)))
+(graph-link n_row 0 1)
+(graph-link n_row 1 2)
+(bind '(n_end n_least n_path) (n_follow (doubles +double_1 +double_1/2 +double_0) (n_at 8 2 0)))
+(assert-true "on a link that climbs, the same" (and (>= n_least +double_1) (n_near n_end (n_at 8 2 0) +double_1/2)))
+
 ;a route that comes later: it heads for its goal meanwhile
 (defq n_nav (Nav (n_at 0 0 0) (n_at 0 0 -1)))
 (def n_nav :route_fn (lambda (nav from to via) :nil))

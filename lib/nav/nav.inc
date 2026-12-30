@@ -50,23 +50,43 @@
 	;straight, through the places by the way, its places :step apart
 	(nav-path-resample (cat (list from) via (list to)) (get :step nav)))
 
+(defun nav-on-link (at a b near)
+	; (nav-on-link at a b near) -> :t | :nil
+	;is a place on the link from a to b: past a, no further on than b, and
+	;within near of the line of it
+	(defq ab (nums-sub b a) ll (nums-dot ab ab))
+	(and (> ll +double_0) (< +double_0 (defq along (/ (nums-dot (nums-sub at a) ab) ll))) (<= along +double_1)
+		(< (vec-dist at (nums-add a (nums-scale ab along))) near)))
+
 (defun nav-route-graph (nav from to via)
 	; (nav-route-graph nav from to via) -> path
 	;by the links of the Nav's :graph, the route of least cost, :cost_fn as
 	;graph-route has it, from the node nearest here to the one nearest
-	;there through those nearest the places by the way, its places :step
-	;apart and smoothed :smooth times; just here, if there is none, so it
-	;is there at once and goes on, :next_fn
-	(defq g (get :graph nav) cost_fn (get :cost_fn nav)
-		stops (map (# (graph-nearest g %0)) (cat (list from) via (list to)))
-		nodes (list (first stops)))
+	;there through those nearest the places by the way, of the nodes its
+	;:ok_fn says will do, as graph-nearest has it, all if it has none, one
+	;that can not climb only those of the floor; its places :step
+	;apart and smoothed :smooth times; just here, if there is none, or no
+	;node that will do, so it is there at once and goes on, :next_fn. A
+	;route's first node is left out if here is on the link from it to the
+	;second, within :near, the nearest node behind it: back to it and out
+	;again is a path that comes back along itself, where a follower,
+	;nav-aim-follow, has its aim, so far on along it, no way off, and
+	;stands. Its last likewise, there on the link to it
+	(defq g (get :graph nav) cost_fn (get :cost_fn nav) ok_fn (get :ok_fn nav)
+		stops (map (# (graph-nearest g %0 ok_fn)) (cat (list from) via (list to)))
+		nodes (if (every (const identity) stops) (list (first stops))))
 	(each (lambda (a b)
 			(when nodes
 				(if (defq r (graph-route g a b cost_fn)) (setq nodes (cat nodes (rest r))) (setq nodes :nil))))
 		(slice stops 0 -2) (slice stops 1 -1))
-	(if nodes
-		(nav-path-smooth (nav-path-resample (cat (list from) (graph-places g nodes) (list to)) (get :step nav)) (get :smooth nav))
-		(list (cat from))))
+	(cond
+		(nodes (defq places (graph-places g nodes) near (get :near nav))
+			(and (> (length places) 1) (nav-on-link from (first places) (second places) near)
+				(setq places (rest places)))
+			(and (> (length places) 1) (nav-on-link to (last places) (elem-get places -3) near)
+				(setq places (most places)))
+			(nav-path-smooth (nav-path-resample (cat (list from) places (list to)) (get :step nav)) (get :smooth nav)))
+		((list (cat from)))))
 
 (defun nav-next-tour (nav)
 	; (nav-next-tour nav) -> place

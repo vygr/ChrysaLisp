@@ -253,8 +253,11 @@ sees. It never scans its own list of things.
 	here as to a handler, by `:view` and by `:keep`: a look that may meet
 	both kinds of thing tells them apart by its mask.
 
-*	`(. world :cast from way far [r mask]) -> (thing t) | :nil`, what a ray,
-	or a ball swept along it, meets first. It goes in pieces of the way,
+*	`(. world :cast from way far [r mask skip]) -> (thing t) | :nil`, what a
+	ray, or a ball swept along it, meets first, and never `skip`, if said:
+	a thing that moves, its body and its parts, or a list of fixed things,
+	each the number `:fix` gave. The one that casts, from inside itself,
+	or one a shot has gone through. It goes in pieces of the way,
 	the nearest first, each four cells long: the grid gives the bodies in
 	the cells round a piece, `collide-look`, they are met in VP,
 	`collide-cast`, and it is done at the first piece its best is met in,
