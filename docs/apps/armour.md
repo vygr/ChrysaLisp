@@ -170,7 +170,8 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   its middle lower than the thing's, nor those falling past; held only if its
   middle is over the span of those under it, as its weight is. One on nothing
   falls whole, its lights out, every piece of it, no window lit by night and no
-  sign aglow, its glass still showing the sky; one whose middle is off that
+  sign aglow, its glass still showing the sky, as those of a part of a building
+  go out as it loses a piece, not before the shot lands; one whose middle is off that
   span is set turning over its edge, the way its middle is off, once. One woken
   so that comes to rest again on nothing, pinched by what is round it, or
   caught by an edge, its middle more than 0.3 m off, not fallen since, is
@@ -545,7 +546,7 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   legs forward and back and turn them, and the body turns from the hip to face where the
   pointer is over the picture, slowly, faster the further it is off, to
   120 degrees from the legs, which then step round to follow; it looks down
-  and up as far. Walking forward or back with no turn held, the legs step
+  and up as far. With no turn held, walking or stood still, the legs step
   round to line up with the body, so where you go to, or back away from,
   comes to the middle of the view; left and right turn them by hand. Each step dips and sways the eye, which rides the ground.
   A step's sound, the left foot's `media/sounds/mechs/step_1.wav` and the

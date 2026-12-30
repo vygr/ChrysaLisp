@@ -241,6 +241,34 @@
 (assert-true "each in a box of its own turn, as thin as it is"
 	(every (# (and (elem-get %0 +rec_lay) (< (reduce (const min) (elem-get %0 +rec_dims)) +double_1/10))) ta_panels))
 
+;a building shot at keeps its lights as it is made live and made ready, till
+;the shot lands, near and as far off as its square of the ground is drawn as
+;one, and the one beside it keeps its own after
+(defq ta_lit (City-wreck ta_plan :nil '() 10000000)
+	ta_block (list +double_0 +double_0 +ta_20 +ta_20 +double_0 (const (n2d 17)) (const (n2d +facade_brick)) +double_1/4)
+	ta_beside (cat (elem-set (cat ta_block) +box_id +double_1/2))
+	ta_away (const (n2d 100000)) ta_reach +double_8 ta_hit (doubles +double_10 +double_5 +double_0)
+	ta_lights (lambda (x)
+		;what the pieces are drawn with, the walker so far across
+		(def ta_lit :tidy_x x :tidy_z +double_0 :tidy_far (const (n2d 100)))
+		(. ta_lit :batches)
+		(sort (unique (sort (map (# (first (third %0))) (filter (# (eql (first (elem-get %0 4)) "leaf"))
+			(. ta_lit :draws '() '("dark") '() '("leaf") '("own") :nil :nil :nil '("lit")))) (const cmp))) (const cmp))))
+(each! (# (elem-set ta_beside %0 (+ (elem-get ta_beside %0) (const (n2d 40))))) (list (list 0 2)))
+(each (# (. ta_lit :make-tree (list %0) (tree-load (string-stream (parts-tree-str ta_plan (list %0) (first (parts-building ta_plan (list %0))))))))
+	(list ta_block ta_beside))
+(. ta_lit :batches)
+(assert-eq "two buildings in one square, drawn far off as one mesh" 1 (length (filter (# (eql (third %0) :far)) (get :batches ta_lit))))
+(assert-list-eq "a building shot at is lit as it is made live" '("lit") (ta_lights +double_0))
+(assert-list-eq "and far off" '("lit") (ta_lights ta_away))
+(while (. ta_lit :ready ta_hit ta_reach 100000))
+(assert-list-eq "and as the shot flies" '("lit") (ta_lights +double_0))
+(assert-list-eq "far off too" '("lit") (ta_lights ta_away))
+(. ta_lit :blast ta_hit ta_reach)
+(assert-list-eq "it goes dark as that lands, the one beside it lit yet" '("dark" "lit") (ta_lights +double_0))
+(assert-list-eq "and so far off" '("dark" "lit") (ta_lights ta_away))
+(assert-eq "as two, what is whole and what is not" 2 (length (filter (# (eql (third %0) :far)) (get :batches ta_lit))))
+
 ;a missile goes past a leaf loose however long it is, a bolt meets it
 (defq ta_flown (City-wreck ta_plan :nil '() 10000000) ta_over (doubles +ta_20 (const (n2d 60)) +ta_20))
 (. ta_flown :make-tree (list ta_shed) (tree-load (string-stream (parts-tree-str ta_plan (list ta_shed) (first (parts-building ta_plan (list ta_shed)))))))

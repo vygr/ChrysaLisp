@@ -60,7 +60,7 @@
 (enums +det 0
 	(enum nodes keys perim bays rows bufs runs meshes made hidden shown boxes lkeys names lplaces secs slots lohi snames srows sboxes box floors flat isle))
 (enums +flat 0
-	(enum mesh dirty key slabs was far cell look))
+	(enum mesh dirty key slabs was far cell look nth whole))
 (enums +look 0
 	(enum key insts mesh))
 (enums +isle 0
@@ -70,7 +70,7 @@
 (enums +wave 0
 	(enum at far step broke now fresh))
 (enums +square 0
-	(enum fars mesh dirty lo hi off))
+	(enum fars mesh dirty lo hi off wholes lost_mesh))
 (enums +slot 0
 	(enum name at det lo hi))
 (enums +pile 0
@@ -344,17 +344,18 @@
 (defun wreck-cell (this d box far)
 	; (wreck-cell this d box far) -> cell
 	;the square of the ground, +far_cell a side, a mass's middle is in, the
-	;mass put in it: ((far ...) mesh dirty lo hi), the masses of it as they
-	;are seen far off, (parts-far), all one mesh, made again if dirty, and
-	;the box round them
+	;mass put in it: the masses of it as they are seen far off, (parts-far),
+	;which of them have lost nothing, (wreck-look-lost), those one mesh and
+	;the rest another, made again if dirty, and the box round them
 	(bind '(lo hi) box)
 	(defq m (nums-scale (nums-add lo hi) +double_1/2) cells (get :cells this)
 		k (+ (n2i (floor (/ (first m) +far_cell))) (* (n2i (floor (/ (third m) +far_cell))) 65536)))
 	(cond
 		((defq cell (. cells :find k))
 			(elem-set cell +square_lo (nums-min (elem-get cell +square_lo) lo)) (elem-set cell +square_hi (nums-max (elem-get cell +square_hi) hi)))
-		(:t (. cells :insert k (setq cell (list (list) :nil :t lo hi)))))
+		(:t (. cells :insert k (setq cell (list (list) :nil :t lo hi :nil (list) :nil)))))
 	(push (elem-get cell +square_fars) far)
+	(push (elem-get cell +square_wholes) :t)
 	(elem-set cell +square_dirty :t)
 	cell)
 
@@ -370,8 +371,13 @@
 (defun wreck-look-lost (this det)
 	; (wreck-look-lost this det)
 	;a mass that has lost something is drawn by its leaves from now on, its
-	;look while whole, (:make-tree), let go of
-	(defq flat (elem-get det +det_flat))
+	;look while whole, if it has one, (:make-tree), let go of, and no more
+	;one of the whole, nor of the whole of its square
+	(defq flat (elem-get det +det_flat) cell (elem-get flat +flat_cell))
+	(elem-set flat +flat_whole :nil)
+	(when cell
+		(elem-set (elem-get cell +square_wholes) (elem-get flat +flat_nth) :nil)
+		(elem-set cell +square_dirty :t))
 	(each (# (. this :mesh_of (elem-get %0 +look_mesh) (const (floats)) :nil)) (ifn (elem-get flat +flat_look) '()))
 	(elem-set flat +flat_look :nil))
 
@@ -2014,7 +2020,7 @@
 	(elem-set det1 +det_shown (cat (fill (nums) wa 0) (slice shown wa walls) (fill (nums) ba 0) (slice shown (+ walls ba) total)))
 	(elem-set det1 +det_floors (map (# (if (< (!) low) (floats) %0)) fls))
 	;it is near as it falls, and never seen as far off
-	(elem-set det1 +det_flat (cat (list :nil :t) (slice (elem-get det +det_flat) +flat_key +flat_was) (list (floats) (floats) :nil :nil)))
+	(elem-set det1 +det_flat (cat (list :nil :t) (slice (elem-get det +det_flat) +flat_key +flat_was) (list (floats) (floats) :nil :nil 0 :nil)))
 	(wreck-look-lost this det)
 	(each! (lambda () (wreck-far-show det (!) :nil)) '() wa walls)
 	(each! (lambda () (wreck-far-show det (!) :nil)) '() (+ walls ba) total)
@@ -2388,7 +2394,7 @@
 				on (if (and (>= thing 0) (find (elem-get (elem-get recs thing) +rec_state) '(:still :falling))) 1 0))
 			(when (/= on (elem-get shown p))
 				(elem-set shown p on)
-				(if (elem-get (elem-get det +det_flat) +flat_look) (wreck-look-lost this det))
+				(if (elem-get (elem-get det +det_flat) +flat_whole) (wreck-look-lost this det))
 				(wreck-far-show det p (= on 1))
 				(defq b (* p +sec_size) i (elem-get secs (+ b +sec_at)) end (+ i (elem-get secs (+ b +sec_slots))))
 				(while (< i end)
@@ -2574,7 +2580,7 @@
 		(map (lambda (&) :nil) bufs) (map (# (> (length %0) 0)) bufs) hidden shown
 		boxes lkeys names lplaces secs sl lohi snames)))
 	;each storey's sections and their box, and the mass's of theirs
-	(defq lo :nil hi :nil)
+	(defq lo :nil hi :nil cell :nil)
 	(push det srows sboxes)
 	(each (lambda (box)
 			(when box
@@ -2591,9 +2597,11 @@
 	;in, (wreck-cell)
 	(push det (map (lambda (&) :nil) srows)
 		(list :nil :t (first (wreck-slab det walls)) slabs far (defq now_far (cat far))
-			(and lo (nempty? far) (wreck-cell this d (elem-get det +det_box) now_far))
+			(and lo (nempty? far) (setq cell (wreck-cell this d (elem-get det +det_box) now_far)))
 			;and its look while whole, (wreck-look-lost)
-			(if look (map (lambda ((key insts)) (list key insts :nil)) look))))
+			(if look (map (lambda ((key insts)) (list key insts :nil)) look))
+			;which of its square's it is, and that it has lost nothing yet
+			(if cell (dec (length (elem-get cell +square_fars))) 0) :t))
 	(list mass (if lo (list lo hi))))
 
 (defclass Wreck (render ids &optional vertex shape within) :nil
@@ -3558,10 +3566,11 @@
 		;its leaves' shapes, and the rubble's, each a mesh of
 		;the render's made again only as it changes, so the GPU is given it
 		;the once; and what moves, shakes and flies, carried by the draw.
-		;Each (mesh inst leaf box drop when), box what it is all in, (lo hi),
-		;or :nil for what moves, its box not known, and when, :near what is
+		;Each (mesh inst leaf box drop when whole), box what it is all in, (lo
+		;hi), or :nil for what moves, its box not known, when, :near what is
 		;too small to see in a wide map of the light, :wide what is drawn in
-		;that alone, else in all. A mass whose square of the ground is all so
+		;that alone, else in all, and whole :t if of masses that stand and
+		;have lost nothing. A mass whose square of the ground is all so
 		;far off its leaves are brought to nothing, (:morph), is drawn as
 		;the square is, (wreck-cell), as every one is in the wide map
 		(defq world (get :world this) mover (. world :mover) recs (get :recs this) out (list) render (get :render this) in_use (get :meshes this)
@@ -3570,13 +3579,17 @@
 		;(wreck-drawn), and its floors, (wreck-floor)
 		(defq masses (get :masses this))
 		(. (get :cells this) :each (lambda (k cell)
-			(bind '(fars mesh dirty lo hi &ignore) cell)
-			(when dirty
-				(elem-set cell +square_mesh (setq mesh (mesh_of mesh (apply (const cat) fars) vertex)))
-				(elem-set cell +square_dirty :nil))
+			(bind '(fars & dirty lo hi & wholes &ignore) cell)
 			(defq box (list lo hi) off (>= (. this :morph box) +double_1))
-			(if (= (length cell) 5) (push cell off) (elem-set cell +square_off off))
-			(push out (list (shape "far") mesh :far box :nil (if off :nil :wide)))))
+			(elem-set cell +square_off off)
+			(each (lambda (field whole)
+					(when dirty
+						(defq insts (floats))
+						(each (# (if (eql %1 whole) (setq insts (cat insts %0)))) fars wholes)
+						(elem-set cell field (mesh_of (elem-get cell field) insts vertex)))
+					(if (defq mesh (elem-get cell field)) (push out (list (shape "far") mesh :far box :nil (if off :nil :wide) whole))))
+				(list +square_mesh +square_lost_mesh) '(:t :nil))
+			(elem-set cell +square_dirty :nil)))
 		(each (lambda (det)
 			(unless (eql (defq isle (if (> (length det) +det_isle) (elem-get det +det_isle))) :done)
 				(defq d (!) rows (elem-get det +det_rows))
@@ -3584,7 +3597,7 @@
 				(bind '(& keys & & & & & meshes dirty &ignore) det)
 				;an island's, (wreck-drop), as far down as it has fallen
 				(defq drop (if isle (elem-get isle +isle_dy) +double_0) box (elem-get det +det_box) fl (elem-get det +det_floors) fm (elem-get det +det_flat)
-					cell (elem-get fm +flat_cell) when_at (if cell :near))
+					cell (elem-get fm +flat_cell) when_at (if cell :near) whole (and (not isle) (elem-get fm +flat_whole)))
 				(and isle box (setq box (map (# (nums-sub %0 (doubles +double_0 drop +double_0))) box)))
 				(cond
 				((and cell (elem-get cell +square_off)))
@@ -3593,20 +3606,20 @@
 					(each (lambda (part)
 							(bind '(key insts mesh) part)
 							(unless mesh (elem-set part +look_mesh (setq mesh (mesh_of :nil insts vertex))))
-							(push out (list (shape key) mesh :t box drop when_at)))
+							(push out (list (shape key) mesh :t box drop when_at whole)))
 						(elem-get fm +flat_look)))
 				(:t (each (lambda (key)
 						(defq k (!))
 						(when (elem-get dirty k)
 							(elem-set meshes k (mesh_of (elem-get meshes k) (wreck-drawn (elem-get (elem-get det +det_runs) k) (elem-get det +det_shown) (elem-get (elem-get det +det_bufs) k)) vertex))
 							(elem-set dirty k :nil))
-						(if (defq m (elem-get meshes k)) (push out (list (shape key) m :t box drop when_at))))
+						(if (defq m (elem-get meshes k)) (push out (list (shape key) m :t box drop when_at whole))))
 					keys)
 				(when (elem-get fm +flat_dirty)
 					(each (lambda (f) (unless f (elem-set fl (!) (wreck-floor det (elem-get masses d) (!))))) fl)
 					(elem-set fm +flat_mesh (mesh_of (elem-get fm +flat_mesh) (apply (const cat) fl) vertex))
 					(elem-set fm +flat_dirty :nil))
-				(if (elem-get fm +flat_mesh) (push out (list (shape (elem-get keys (elem-get fm +flat_key))) (elem-get fm +flat_mesh) :t box drop when_at)))))
+				(if (elem-get fm +flat_mesh) (push out (list (shape (elem-get keys (elem-get fm +flat_key))) (elem-get fm +flat_mesh) :t box drop when_at whole)))))
 				;all of it crushed, never drawn again
 				(and isle (empty? (elem-get isle +isle_bands)) (elem-set det +det_isle :done)))
 				(task-slice))
@@ -3663,8 +3676,8 @@
 		(def this :batches out)
 		this)
 
-	(defmethod :draws (vals pvals pics files own_files &optional seen wide from)
-		; (. wreck :draws vals pvals pics files own_files [seen wide from]) -> draws
+	(defmethod :draws (vals pvals pics files own_files &optional seen wide from whole_pvals)
+		; (. wreck :draws vals pvals pics files own_files [seen wide from whole_pvals]) -> draws
 		;this frame's batches as draws of the render, (:batches), each its
 		;mesh and its instances, a mesh's number or carried, the leaves with
 		;the shaders of files, the app's own batches of own_files; only those whose box
@@ -3672,14 +3685,15 @@
 		;leaves in a box each their morph, (:morph); for a wide map of
 		;the light if wide, what is far off as all of it is; and of what it
 		;has taken from other wrecks, (:take_loose), only that from one, if
-		;said, else none of it
+		;said, else none of it; the masses that have lost nothing with
+		;whole_pvals in place of pvals, if given
 		(defq out (list))
-		(each (lambda ((mesh inst leaf box &optional drop at))
+		(each (lambda ((mesh inst leaf box &optional drop at whole))
 			(defq vals (if (and drop (> drop +double_0)) (cat vals (list (list 'drop drop))) vals))
 				(and (nql at (if wide :near :wide)) (or (not seen) (not box) (seen (first box) (second box)))
 					(push out (list (list mesh inst)
 						(if (and (eql leaf :t) box (> (defq m (. this :morph box)) +double_0)) (cat vals (list (list 'morph m))) vals)
-						pvals pics (if leaf files own_files)))))
+						(if (and whole whole_pvals) whole_pvals pvals) pics (if leaf files own_files)))))
 			(if from (ifn (. (get :batches_from this) :find from) '()) (get :batches this)))
 		out)
 

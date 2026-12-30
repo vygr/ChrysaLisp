@@ -198,7 +198,7 @@ far, a whole as many as it is of, but none of those of keep
 ### :draws
 
 ```code
-(. wreck :draws vals pvals pics files own_files [seen wide from]) -> draws
+(. wreck :draws vals pvals pics files own_files [seen wide from whole_pvals]) -> draws
 
 this frame's batches as draws of the render, (:batches), each its
 mesh and its instances, a mesh's number or carried, the leaves with
@@ -207,7 +207,8 @@ the shaders of files, the app's own batches of own_files; only those whose box
 leaves in a box each their morph, (:morph); for a wide map of
 the light if wide, what is far off as all of it is; and of what it
 has taken from other wrecks, (:take_loose), only that from one, if
-said, else none of it
+said, else none of it; the masses that have lost nothing with
+whole_pvals in place of pvals, if given
 ```
 
 ### :dusted

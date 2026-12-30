@@ -2791,8 +2791,9 @@ is hit, then its parts, on a `Physics` world of its own, held up or not.
 
 	*	`(. wreck :step dt now)` `(. wreck :batches)`
 
-	*	`(. wreck :draws vals pvals pics files own_files [seen wide from]) ->
-		draws`, `own_files` the shaders of the app's own batches
+	*	`(. wreck :draws vals pvals pics files own_files [seen wide from
+		whole_pvals]) -> draws`, `own_files` the shaders of the app's own
+		batches, `whole_pvals` the values of what has lost nothing
 
 *	**`wreck-kick` / `wreck-celled` / `wreck-rec` / `wreck-wake` /
 	`wreck-gone` / `wreck-hand` / `wreck-break` / `wreck-tree-break` /

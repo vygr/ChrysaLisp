@@ -284,9 +284,11 @@ pieces at once. `lib/wreck/budget.inc` has one sweep for all of them, a
 
 `(. wreck :batches)` makes a frame's instances, a buffer made again only as
 what is in it changes, and `(. wreck :draws vals pvals pics files own_files
-[seen wide from]) -> draws` gives them as draws of a render, those whose box
-`(seen lo hi)` says is in view; `wide` for a map of the light seen from far
-off.
+[seen wide from whole_pvals]) -> draws` gives them as draws of a render, those
+whose box `(seen lo hi)` says is in view; `wide` for a map of the light seen
+from far off. What stands and has lost nothing is drawn with `whole_pvals` in
+place of `pvals`, if given: a building is made live as a shot sets out for it,
+and Armour's keeps its lights till the shot lands.
 
 `(. wreck :unmesh)` has the render let go of every mesh of it there is, for a
 wreck done with as another takes its place.

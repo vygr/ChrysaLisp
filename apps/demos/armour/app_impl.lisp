@@ -985,6 +985,12 @@
 				(setq step_said next fall_from pace_at fall_start seconds fall_at (+ seconds +step_lead))
 				(sfx-play (. sounds :pick :step (logand (inc next) 1)) :pan (if (odd? next) (neg +step_pan) +step_pan) :volume +step_loud)))))
 
+(defun legs-turn (off)
+	; (legs-turn off) -> double
+	;how fast the legs turn, a second, to a way so far off theirs, slower
+	;the nearer they are
+	(* (if (< off +double_0) (neg +leg_turn) +leg_turn) (min +double_1 (* (abs off) +double_4))))
+
 (defun walk (dt seconds)
 	; (walk dt seconds)
 	;the walker on: its legs, by the arrow keys or the autopilot, its body
@@ -997,12 +1003,10 @@
 			(if (app-held? +sc_down +sc_s) (setq want (neg +walk_back)))
 			(if (app-held? +sc_left +sc_a) (setq turn (neg +leg_turn)))
 			(if (app-held? +sc_right +sc_d) (setq turn +leg_turn))
-			;walking with no turn held, the legs step round to line up with the
-			;body, so the way gone to, or backed away from, is the middle of
-			;the view, slower the nearer they are
-			(when (and (/= want +double_0) (= turn +double_0))
-				(defq off (angle-near (- body legs)))
-				(setq turn (* (if (< off +double_0) (neg +leg_turn) +leg_turn) (min +double_1 (* (abs off) +double_4))))))
+			;with no turn held, walking or stood, the legs step round to line up
+			;with the body, so the way gone to, or backed away from, is the
+			;middle of the view
+			(if (= turn +double_0) (setq turn (legs-turn (angle-near (- body legs))))))
 		(:t ;the autopilot: to the junction it walks to, turning first, slow
 			;while the way is far off its legs
 			(defq tx (line-at (first auto_to)) tz (line-at (second auto_to)) dx (- tx wx) dz (- tz wz))
@@ -1010,7 +1014,7 @@
 				(auto-next)
 				(setq tx (line-at (first auto_to)) tz (line-at (second auto_to)) dx (- tx wx) dz (- tz wz)))
 			(defq off (angle-near (- (atan2 dx (neg dz)) legs)))
-			(setq turn (* (if (< off +double_0) (neg +leg_turn) +leg_turn) (min +double_1 (* (abs off) +double_4)))
+			(setq turn (legs-turn off)
 				want (* +walk_most (max +double_0 (cos (min (abs off) +double_hpi)))))))
 	(setq legs (angle-near (+ legs (* turn dt)))
 		speed (if (> want speed) (min want (+ speed (* +walk_up dt))) (max want (- speed (* +walk_down dt)))))
@@ -2050,9 +2054,10 @@
 	(setq draws (cat draws (leaf-draws wvals pvals pics leaf_files sides eye)
 		(tree-draws wvals pvals pics leaf_files sides eye)
 		(. units :draws wvals pvals pics unit_files)))
-	;what is shot down, its lights out, and where a shot goes
+	;what is shot at, its lights on till a part of it is gone, and where a
+	;shot goes
 	(setq draws (cat draws (. wreck :draws wvals (cat pvals '((lights 0))) pics leaf_files box_files
-			(# (view-box? sides eye %0 %1))))
+			(# (view-box? sides eye %0 %1)) :nil :nil pvals))
 		aim_eye eye aim_way forward aim_right right aim_up up aim_wide spread_x)
 	(defq in_flight (shots-now eye pixel seconds) shots (bolts-draws in_flight view eye +bolt_reversed_files))
 	(bind '(glows_going glows_coming) (bolts-glows in_flight +mesh_glow view eye +glow_reversed_files))
