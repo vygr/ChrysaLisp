@@ -153,6 +153,14 @@ made each frame beside the sweep.
 	down than across and are in each other up and down less than `bias`
 	times as deep, are parted up or down, no deeper than `most`: one that
 	lands on another is held up by it, not pushed out and slid down past.
+	One in several at once is put out of each: every meeting adds to what a
+	thing still has to be moved by only what the others have not given it
+	along that way, so two the same way are no more than the deeper. What
+	is still owed from the step before counts, as it eases in.
+	One given a `:settle`, a speed, `(. mover :set id :settle speed)`, is
+	put up out of a fixed box as any is, but while slower than that no
+	higher out of others that are loose, so a heap does not swell as its
+	pieces, that came to rest in each other, are put apart.
 	They are done before any handler of other kinds is told.
 
 *	A thing's exact shape is a narrow test on its body, `(. (. world

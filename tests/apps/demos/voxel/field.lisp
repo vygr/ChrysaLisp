@@ -1,4 +1,4 @@
-(report-header "Voxel's fields: no cell of its halls, its station, its city, its chapel, its library or its garden is of more than the two colours it can have")
+(report-header "Voxel's fields: no cell of its halls, its station, its city, its chapel, its castle, its clock, its marbles or its garden is of more than the two colours it can have")
 
 ;its shaders are found by the folder as it runs
 ;stands on the files of apps/demos/voxel .shader
@@ -85,16 +85,18 @@
 	(every (# (= (first %0) 0)) (vf-row +vox_scene_chapel '(64 6 1) '(0 0 1) 12)))
 (vf-true "a tower and its spire, a pier and the buttress from it, and the roofs" +vox_scene_chapel
 	(list '(85 4 118) '(0 1 0) 112) (list '(80 4 115) '(0 1 0) 90) (list '(92 4 64) '(0 1 0) 50) (list '(74 48 64) '(1 0 0) 24) (list '(36 50 70) '(1 0 0) 56))
-;the library's first bay has its middle at 8 8 and is one with a well, the next is a reading room, a bay 32 and a storey 16
-(apply (const vf-true) (cat (list "a library, along its shelves and their backs, its floors, its rails, its table and the glass over its doors" +vox_scene_library)
-	(map (# (list (list 21 %0 8) '(0 0 1) 32)) '(0 2 3 4 9 14 15)) (map (# (list (list 22 %0 8) '(0 0 1) 32)) '(3 8 14))
-		(map (# (list (list 23 %0 8) '(0 0 1) 32)) '(7 8 9)) (map (# (list (list 8 %0 8) '(1 0 0) 32)) '(3 4 12 16))
-		(list (list '(15 0 8) '(0 1 0) 18) (list '(8 0 8) '(0 1 0) 18))))
-(vf-true "its stair, the rail round its well, a column in a corner, and a globe" +vox_scene_library
-	(list '(4 3 4) '(1 0 0) 9) (list '(4 6 11) '(1 0 0) 9) (list '(11 1 6) '(0 1 0) 16) (list '(4 1 4) '(0 1 0) 16) (list '(4 10 4) '(0 0 1) 9) (list '(4 14 4) '(0 0 1) 9) (list '(12 1 3) '(0 0 1) 6) (list '(0 1 8) '(1 0 0) 16) (list '(0 2 8) '(1 0 0) 16)
-	(list '(20 1 20) '(0 1 0) 15) (list '(48 1 16) '(0 1 0) 12) (list '(45 5 17) '(1 0 0) 8) (list '(45 1 17) '(1 0 0) 8))
-(assert-list-eq "a well is through each of its floors but the lowest" '(:t :nil :nil)
-	(map (# (> (first (first (vf-row +vox_scene_library (list 10 %0 10) '(0 1 0) 1))) 0)) '(0 16 32)))
+;the middle of the castle, the clock and the machine of marbles is at 64 64, the ground of
+;the castle at 12 and of the others at 16, each on an island
+(each (lambda ((name scene top))
+		(vf-true (cat "the turf of " name " and the earth under it, out to its rim") scene
+			(list (list 8 (- top 1) 64) '(1 0 0) 112) (list (list 64 (- top 1) 8) '(0 0 1) 112) (list (list 44 (- top 1) 24) '(1 0 0) 40)))
+	(list (list "the castle" +vox_scene_castle 12) (list "the clock" +vox_scene_clock 16) (list "the marbles" +vox_scene_works 16)))
+(vf-true "a castle's towers, foot to roof, its gate, and its hall from side to side" +vox_scene_castle
+	(list '(39 12 39) '(0 1 0) 40) (list '(89 12 89) '(0 1 0) 40) (list '(50 14 89) '(1 0 0) 28) (list '(40 14 64) '(1 0 0) 48) (list '(52 12 64) '(0 1 0) 40))
+(vf-true "a clock's cabinet, its floor, its dial and its top" +vox_scene_clock
+	(list '(40 20 64) '(1 0 0) 48) (list '(40 19 64) '(1 0 0) 48) (list '(64 16 42) '(0 1 0) 70) (list '(42 20 42) '(0 1 0) 60) (list '(42 43 42) '(1 0 0) 44))
+(vf-true "the hall of marbles, its floor, a wall and its deck" +vox_scene_works
+	(list '(24 16 64) '(1 0 0) 80) (list '(24 20 64) '(1 0 0) 80) (list '(28 16 64) '(0 1 0) 40) (list '(64 16 28) '(0 1 0) 40))
 ;what is of cut stone has a face to each block, never two of them blended: the corner of a tower, its middle as far from both
 (bind '(vf_faced vf_smooth vf_manner) (map (# (shader-vp-func (shader-load (cat +vox_root "field.shader")) %0)) '(way-faced way-off manner)))
 (defq vf_corner (const (doubles (n2d 290) (n2d 320) (n2d 906))))

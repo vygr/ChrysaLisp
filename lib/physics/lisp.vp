@@ -13,7 +13,7 @@
 (structure slot 0
 	(ptr this args)
 	(ptr places vels shoves kicks spins faces accels flows)
-	(ptr drags tops cruises rates takes aligns follow_rates follows kin live)
+	(ptr drags tops cruises rates takes aligns follow_rates follows kin live settles lifts)
 	(long wrap wx wy wz))
 
 (defun step-get (field obj)
@@ -129,17 +129,19 @@
 	;:r1-:r8, :r10-:r14, :d0-:d15
 	;info
 	;(move-step dt wrap places vels shoves kicks spins faces accels flows
-	;	drags tops cruises rates takes aligns follow_rates follows kin live) -> :nil
+	;	drags tops cruises rates takes aligns follow_rates follows kin live
+	;	settles lifts) -> :nil
 	;the step of a Mover, lib/physics/move.inc, its parts as its :step
 	;has them, the flows those of the bodies, theirs or the mover's flow
-	;function's; wrap its size each way, or no wrap if it has not three
+	;function's; wrap its size each way, or no wrap if it has not three; lifts
+	;how far each is put up by what is fixed, that is 0 again after
 
 	(vp-rdef (places vels shoves none vtable index index_end) '(:r2 :r3 :r4 :r11 :r12 :r13 :r14))
 	(vp-ddef (rate share ax ay az bx by bz speed speed1 work half eps zero one dt))
 
 	(entry '(:r0 :r1))
 
-	(gotoif-lisp-args-sig 'error :r1 20)
+	(gotoif-lisp-args-sig 'error :r1 22)
 
 	(vp-alloc slot_size)
 	(assign '(:r0 :r1) '((:rsp slot_this) (:rsp slot_args)))
@@ -162,7 +164,7 @@
 	(assign '((:r3 +array_length)) `(,index_end))
 	(vp-add-cr (* 2 +long_size) :r2)
 	(vp-cpy-rr :r2 :r6)
-	(vp-cpy-cr 18 :r7)
+	(vp-cpy-cr (/ (- slot_wrap slot_places) +ptr_size) :r7)
 	(vp-cpy-rr :rsp :r8)
 	(vp-add-cr slot_places :r8)
 	(loop-start)
@@ -324,10 +326,27 @@
 		(step-share share rate)
 		(step-load shoves `(,ax ,ay ,az))
 		(step-scale `(,ax ,ay ,az) share)
-		(step-add-to places `(,ax ,ay ,az))
 		(step-load shoves `(,bx ,by ,bz))
 		(vp-simd vp-sub-dd `(,ax ,ay ,az) `(,bx ,by ,bz))
 		(step-store `(,bx ,by ,bz) shoves)
+		;one that is settling, slow, is held up by that and put up out of
+		;what is fixed, but no higher, as things in each other would all be,
+		;and a heap of them grow
+		(step-num 'slot_settles rate)
+		(vpif `(,rate > ,zero))
+			(step-num 'slot_lifts speed1)
+			(vp-store-drr zero :r10 index)
+			(step-load vels `(,bx ,by ,bz))
+			(step-speed `(,bx ,by ,bz) speed)
+			(vpif `(,speed < ,rate))
+				(vp-mul-dd share speed1)
+				(vp-mul-dd dt by)
+				(vp-neg-dd by by)
+				(vp-max-dd speed1 by)
+				(vp-min-dd by ay)
+			(endif)
+		(endif)
+		(step-add-to places `(,ax ,ay ,az))
 		;kept in the box
 		(assign '((:rsp slot_wrap)) '(:r5))
 		(vpif '(:r5 /= 0))
@@ -365,9 +384,10 @@
 	(assign '((:rsp slot_this) (:rsp slot_args)) '(:r0 :r1))
 	(vp-free slot_size)
 (vp-label 'error)
-	(jump :lisp :repl_error '(:r1 "(move-step dt wrap places vels shoves kicks spins faces accels flows drags tops cruises rates takes aligns follow_rates follows kin live)" +error_msg_wrong_types))
+	(jump :lisp :repl_error '(:r1 "(move-step dt wrap places vels shoves kicks spins faces accels flows drags tops cruises rates takes aligns follow_rates follows kin live settles lifts)" +error_msg_wrong_types))
 	(signature '(:DOUBLE :DOUBLES :list :list :list :list :list :list :list :list
-		:DOUBLES :DOUBLES :DOUBLES :DOUBLES :DOUBLES :DOUBLES :DOUBLES :NUMS :NUMS :NUMS))
+		:DOUBLES :DOUBLES :DOUBLES :DOUBLES :DOUBLES :DOUBLES :DOUBLES :NUMS :NUMS :NUMS
+		:DOUBLES :DOUBLES))
 
 (def-func-end)
 
@@ -2179,11 +2199,12 @@
 ;lib/physics/move.inc: the grid's, so the sweep may bounce what it finds,
 ;then the Mover's own, a list it keeps, (hit-bind): each body's velocity,
 ;shove and spin, lists; one over its mass; is it the app's to move; its
-;bounce, grind, grip, top spin and gyre. And the hit: the two bodies, how
+;bounce, grind, grip, top spin and gyre; how far it is put up by what is
+;fixed. And the hit: the two bodies, how
 ;far each reaches to where they meet, how much of the shove, how fast
 ;they were closing, an arm each if it has one, and what the core keeps
 (structure hit grid_size
-	(ptr vels shoves spins inv kin bounce grind grip spin_top gyre movers)
+	(ptr vels shoves spins inv kin bounce grind grip spin_top gyre lifts movers)
 	(long n on a b ra rb ease closing arm_a_on arm_b_on)
 	(long arm_a arm_a1 arm_a2 arm_b arm_b1 arm_b2)
 	(long slide slide1 slide2 dw dw1 dw2))
@@ -2195,7 +2216,7 @@
 	(assign `((,g +obj_vtable) (@ ,(f-path :list :vtable))) `(,item ,work))
 	(gotoif `(,item /= ,work) err)
 	(assign `((,g +array_length)) `(,item))
-	(gotoif `(,item /= 10) err)
+	(gotoif `(,item /= 11) err)
 	(assign `((,g +array_begin)) `(,g))
 	(each (lambda (i field vt)
 			(vp-load-rcr g (* i +long_size) item)
@@ -2205,9 +2226,9 @@
 			(if (= i 0) (vp-cpy-rr work n) (vp-min-rr work n))
 			(assign `((,item +array_begin)) `(,item))
 			(assign `(,item) `((:rsp ,field))))
-		'(0 1 2 3 4 5 6 7 8 9)
-		'(hit_vels hit_shoves hit_spins hit_inv hit_kin hit_bounce hit_grind hit_grip hit_spin_top hit_gyre)
-		'(:list :list :list :doubles :nums :doubles :doubles :doubles :doubles :doubles))
+		'(0 1 2 3 4 5 6 7 8 9 10)
+		'(hit_vels hit_shoves hit_spins hit_inv hit_kin hit_bounce hit_grind hit_grip hit_spin_top hit_gyre hit_lifts)
+		'(:list :list :list :doubles :nums :doubles :doubles :doubles :doubles :doubles :doubles))
 	(assign `(,n) '((:rsp hit_n))))
 
 (defun hit-spin (off err)
@@ -2831,17 +2852,34 @@
 		'(0 1 2)))
 
 (defun boxes-shove (id k err)
-	;the body at id shoved by all the shove it is still owed, the way times
-	;k, a register, as (. mover :shove id d :t). Trashes :r0-:r2 :r13 :r14
-	;:d0
+	;the body at id owed a shove of the way times k, a register, at least: as
+	;much more as what it is owed already, by all it meets, comes short of
+	;that along the way. So one on the floor and in another is put out of
+	;both, where the last it met alone would leave it in the other, and what
+	;is left of a step's is not owed twice. Trashes :r0-:r2 :r13 :r14 :d0-:d3
 	(vp-rdef (body base value) '(:r0 :r1 :r2))
 	(assign `((:rsp ,id) (:rsp hit_shoves)) `(,body ,base))
 	(vp-shl-cr (log2 +long_size) body)
 	(vp-load-rrr base body value)
 	(doubles-vec value 3 err :r13)
+	(meet-const (n2d 0) :d3)
+	(vp-cpy-dd k :d2)
 	(each (lambda (i)
 			(vp-load-rcd :rsp (meet-at boxes_w i) :d0)
-			(vp-mul-dd k :d0)
+			(vp-load-rcd value (* i +long_size) :d1)
+			(vp-mul-dd :d1 :d0)
+			(vp-sub-dd :d0 :d2))
+		'(0 1 2))
+	(vpif `(,k < :d3))
+		(vp-min-dd :d3 :d2)
+	(else)
+		(vp-max-dd :d3 :d2)
+	(endif)
+	(each (lambda (i)
+			(vp-load-rcd :rsp (meet-at boxes_w i) :d0)
+			(vp-mul-dd :d2 :d0)
+			(vp-load-rcd value (* i +long_size) :d1)
+			(vp-add-dd :d1 :d0)
 			(vp-store-drc :d0 value (* i +long_size)))
 		'(0 1 2)))
 
@@ -2985,6 +3023,16 @@
 		(vp-load-rcd :rsp boxes_depth :d8)
 		(vp-neg-dd :d8 :d8)
 		(boxes-shove 'boxes_a :d8 err)
+		;how far up that is, the most of what is fixed
+		(vp-load-rcd :rsp boxes_depth :d8)
+		(vp-load-rcd :rsp (meet-at boxes_w 1) :d9)
+		(vp-mul-dd :d9 :d8)
+		(vp-neg-dd :d8 :d8)
+		(assign '((:rsp boxes_a) (:rsp hit_lifts)) '(:r0 :r1))
+		(vp-shl-cr (log2 +long_size) :r0)
+		(vp-load-rrd :r1 :r0 :d9)
+		(vp-max-dd :d9 :d8)
+		(vp-store-drr :d8 :r1 :r0)
 	(else)
 		(vp-load-rcd :rsp boxes_ma :d9)
 		(vp-load-rcd :rsp boxes_mb :d10)

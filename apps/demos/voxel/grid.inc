@@ -74,23 +74,27 @@
 	(,+vox_mat_lamp_work 0xc8ccd0 0 0 255 ,+vox_strong_work 0)
 	(,+vox_mat_ashlar 0xcdbf9f 0 3 0 0 ,+vox_finish_slabs)
 	(,+vox_mat_limestone 0xe8dcc0 0 4 0 0 0)
-	(,+vox_mat_slate 0x4a5666 0 7 0 0 ,+vox_finish_clad)
+	(,+vox_mat_slate 0x4a5666 0 7 0 0 ,+vox_finish_bricks)
 	(,+vox_mat_oak 0x9a6c3c 0 7 0 0 ,+vox_finish_wood)
 	(,+vox_mat_lead 0x14161a 0 4 0 0 0)
-	(,+vox_mat_taper 0xe0a060 0 0 255 ,+vox_strong_taper ,+vox_finish_nightly)
+	(,+vox_mat_taper 0xd8c8a4 0 0 255 ,+vox_strong_taper ,+vox_finish_nightly)
 	(,+vox_mat_walnut 0x6a4026 0 8 0 0 ,+vox_finish_wood)
 	(,+vox_mat_walnut_up 0x6a4026 0 8 0 0 ,+vox_finish_wood_up)
-	(,+vox_mat_parquet_dark 0x4c2814 3 12 0 0 0)
-	(,+vox_mat_parquet_pale 0x8a5a2e 3 12 0 0 0)
-	(,+vox_mat_brass 0xe0a83c 3 9 0 0 0)
-	(,+vox_mat_carpet 0x6e1420 0 0 0 0 0)
+	(,+vox_mat_parquet_dark 0x4c2814 0 12 0 0 0)
+	(,+vox_mat_parquet_pale 0x8a5a2e 0 12 0 0 0)
+	(,+vox_mat_brass 0xe0a83c 0 9 0 0 0)
 	(,+vox_mat_reading_lamp 0xffb45c 0 0 255 ,+vox_strong_candle 0)
-	(,+vox_mat_bound_red 0x7c1e1a 0 6 0 0 0)
-	(,+vox_mat_bound_green 0x1e4c34 0 6 0 0 0)
-	(,+vox_mat_bound_blue 0x263c6c 0 6 0 0 0)
-	(,+vox_mat_bound_plum 0x5c3a70 0 6 0 0 0)
-	(,+vox_mat_bound_tan 0xa06c38 0 6 0 0 0)
-	(,+vox_mat_bound_cream 0xdccca4 0 3 0 0 0)
+	(,+vox_mat_satin_white 0xdcd6ca 0 12 0 0 ,+vox_finish_veined)
+	(,+vox_mat_satin_cream 0xd9c79a 0 12 0 0 ,+vox_finish_veined)
+	(,+vox_mat_satin_green 0x1d5a44 0 14 0 0 ,+vox_finish_veined)
+	(,+vox_mat_loose_pale 0xc8bca0 0 3 0 0 0)
+	(,+vox_mat_loose_dun 0xb09c78 0 3 0 0 0)
+	(,+vox_mat_domino_red 0xd4513c 0 11 0 0 0)
+	(,+vox_mat_domino_copper 0xb86a30 0 9 0 0 0)
+	(,+vox_mat_domino_gold 0xd8a010 0 12 0 0 0)
+	(,+vox_mat_domino_jade 0x2fa06c 0 12 0 0 0)
+	(,+vox_mat_domino_blue 0x5a90c8 0 13 0 0 0)
+	(,+vox_mat_domino_plum 0x7a4c96 0 11 0 0 0)
 	(,+vox_mat_ruby 0xf02030 0 15 0 0 ,+vox_finish_clear)
 	(,+vox_mat_sapphire 0x2c50ff 0 15 0 0 ,+vox_finish_clear)
 	(,+vox_mat_emerald 0x20c060 0 15 0 0 ,+vox_finish_clear)
@@ -109,7 +113,7 @@
 
 ;what is run to make a world, in this order
 (enums +vox_make 0
-	(enum lamps carve cells inks leans room_x room_y room_z marks seen pieces facets cell_sums split_sums piece_sums facet_sums pack pack_dists pack_leans splits split_prints split_links split split_dists))
+	(enum lamps carve cells inks leans room_x room_y room_z marks seen pieces facets cell_sums split_sums piece_sums facet_sums pack pack_dists pack_leans splits split_prints split_links split split_dists solids))
 
 ;how many rows and how wide each grid is, a +vox_map each
 (defq vox_sizes (list (list +vox_wide +vox_high) (list +vox_cells_wide +vox_cells_high) (list +vox_wide +vox_high) (list +vox_leans_wide +vox_leans_high)
@@ -143,7 +147,9 @@
 		(list "split_prints.shader" +vox_map_cells (list +vox_make_lamps) '())
 		(list "split_links.shader" +vox_map_cells (list) '())
 		(list "split.shader" +vox_map_cells (list +vox_make_lamps) '())
-		(list "split_dists.shader" +vox_map_cells (list +vox_make_lamps) '()))
+		(list "split_dists.shader" +vox_map_cells (list +vox_make_lamps) '())
+		;and what is solid of it, (vox-solids)
+		(list "solids.shader" +vox_map_cells (list +vox_make_cells +vox_make_carve +vox_make_inks +vox_make_lamps) '()))
 	;and of the three that pack, what (vox-pack) is given of each: the run, the one
 	;that says how much each run of +vox_group keeps, the part of the world
 	;it makes, its pool the one after, how many ints of that to each, and to
@@ -195,17 +201,18 @@
 	world)
 
 (defun vox-world ()
-	; (vox-world) -> (canvas buf buf buf buf buf buf num)
+	; (vox-world) -> (canvas buf buf buf buf buf buf buf num)
 	;one with nothing in it, a +vox_part each
 	(defq bufs (map (const vox-ints) (list (* +vox_cells_wide +vox_cells_high 2) +vox_ints (* +vox_pieces +vox_pieces +vox_pieces) +vox_dist_ints
-		(* +vox_pieces +vox_pieces +vox_pieces) +vox_piece_ints)))
-	(unless (every (const identity) bufs) (throw "Voxel, no shared memory for a world !" bufs))
-	(vox-deep (cat (list (vox-shared +vox_lamps_wide +vox_lamps)) bufs '(0))))
+		(* +vox_pieces +vox_pieces +vox_pieces) +vox_piece_ints))
+		solids (vox-ints (* +vox_solid_wide +vox_solids +vox_solids)))
+	(unless (and solids (every (const identity) bufs)) (throw "Voxel, no shared memory for a world !" bufs))
+	(vox-deep (cat (list (vox-shared +vox_lamps_wide +vox_lamps)) bufs (list solids 0))))
 
 (defun vox-reads (world)
 	; (vox-reads world) -> ((buf gen) ...)
 	;its buffers, as a draw has them, (Render-tris)
-	(map! (# (list %0 (elem-get world +vox_part_gen))) (list world) +vox_part_tree +vox_part_gen))
+	(map! (# (list %0 (elem-get world +vox_part_gen))) (list world) +vox_part_tree +vox_part_solids))
 
 (defun vox-keep (world part from n)
 	; (vox-keep world part buffer num) -> :nil | buf
@@ -310,6 +317,19 @@
 	(each (# (if %0 (gpu-buffer-free %0))) made)
 	ok)
 
+(defun vox-solids (world bufs scene)
+	; (vox-solids world bufs scene) -> :nil | buf
+	;what of it is solid to what moves in it, a bit each, put in the world
+	(defq n (* +vox_solid_wide +vox_solids +vox_solids) opens (gpu-buffer (* +vox_mats +int_size)) solids (gpu-buffer (* n +int_size)) told (str-alloc (* +vox_mats +int_size)) out :nil)
+	(when (and opens solids)
+		(each (# (set-int told (* (!) +int_size) (if %0 1 0))) *vox_open*)
+		(gpu-write opens 0 told)
+		(vox-run +vox_make_solids (list (list 'scene scene)) n
+			(cat (map (# (elem-get bufs %0)) (third (elem-get vox_makers +vox_make_solids))) (list opens solids)))
+		(setq out (vox-keep world +vox_part_solids solids n)))
+	(each (# (if %0 (gpu-buffer-free %0))) (list opens solids))
+	out)
+
 (defun vox-carve (world scene)
 	; (vox-carve world scene) -> :t | :nil
 	;a world, a +vox_scene, carved on the GPU and packed, put in place of the
@@ -326,7 +346,7 @@
 				(setq ok (shader-gpu-run-paced program kernel (shader-pack program (cat (list (list 'scene scene)) told))
 					0 n (push (map (# (elem-get bufs %0)) reads) out) pace))))
 		(list kernels vox_makers) 0 +vox_make_pack)
-	(when (setq ok (and ok (every (# (vox-pack world bufs scene %0)) vox_packers)
+	(when (setq ok (and ok (every (# (vox-pack world bufs scene %0)) vox_packers) (vox-solids world bufs scene)
 				(gpu-read (elem-get bufs +vox_make_lamps) 0 (* +vox_lamps_wide +vox_lamps +int_size) (vox-block canvas) 0) :t))
 		(def canvas :picture_gen (inc (ifn (get :picture_gen canvas) 0)))
 		(vox-deep world)
@@ -353,6 +373,12 @@
 	; (vox-cell-index cx cy cz) -> num
 	;which of them all a cell is, as (cell-index) of ./layout.shader says
 	(+ cx (* (logand cz +vox_slices_low) +vox_cells) (* (+ cy (* (>> cz +vox_slices_bits) +vox_cells)) +vox_cells_wide)))
+
+(defun vox-block? (world x y z)
+	; (vox-block? world x y z) -> :t | :nil
+	;is what is there solid to what moves, a place in it that goes round the cube
+	(bind '(x y z) (map (# (/ (logand %0 +vox_low) +vox_solid)) (list x y z)))
+	(bits? (vox-int (elem-get world +vox_part_solids) (+ (/ x +vox_int_bits) (* +vox_solid_wide (+ y (* z +vox_solids))))) (<< 1 (% x +vox_int_bits))))
 
 (defun vox-solid? (world x y z)
 	; (vox-solid? world x y z) -> :t | :nil

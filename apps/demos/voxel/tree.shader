@@ -85,6 +85,8 @@
 		place (elem-get dist_table (piece-index (>> x +vox_dist_piece_bits) (>> y +vox_dist_piece_bits) (>> z +vox_dist_piece_bits)))
 		four (elem-get dist_pool (+ (* place +vox_dist_ints)
 			(logior (logand (>> x 2) 1) (<< (logand y +vox_dist_piece_low) 1) (<< (logand z +vox_dist_piece_low) 4)))))
+	;none is kept where no surface is near: what has nothing in it is as far off as can be, and the rest deep in
+	(if (and (= place 0) (= (blocks-of (elem-get tree (cell-of (* x +vox_dist) (* y +vox_dist) (* z +vox_dist)))) 0)) (return (float +vox_off_most)))
 	(dist-unpack (logand (>> four (* (logand x 3) 8)) +vox_byte)))
 
 ;the way out of a block, the cube going round, and how far off a surface its

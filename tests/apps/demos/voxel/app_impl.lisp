@@ -85,12 +85,15 @@
 (defq vx_night (lamp-light))
 (setq night +double_0)
 (assert-true "it is brighter by night than by day" (every (const >) vx_night (lamp-light)))
-;hung out to the right and below in the open, and held in by a wall: the
+;hung out to the right in the open, and held in by a wall: the
 ;block of voxels at 0 0 0 is 4 by 4 by 1
 (setq eye vx_from turn (quat-unity) lamp_out +double_0)
 (assert-true "it goes out gently" (vx-near? (lamp-hang +double_0) eye))
-(assert-true "to its place, right and below" (vx-near? (nums-sub (lamp-hang +double_1) eye) (doubles +lamp_right (neg +lamp_under) +double_0)))
-(setq eye (doubles +double_-7 +double_6 +double_1/2))
+(assert-true "to its place, at the right" (vx-near? (nums-sub (lamp-hang +double_1) eye) (doubles +lamp_right +double_0 +double_0)))
+(defq vx_level (lamp-hang +double_0))
+(setq turn (quat-axis-angle (doubles +double_1 +double_0 +double_0) +double_1/2))
+(assert-true "tilting the eye does not move it, nor its shadows" (vx-near? (lamp-hang +double_0) vx_level))
+(setq eye (doubles +double_-7 +double_2 +double_1/2) turn (quat-unity))
 (assert-true "a wall there holds it in at once" (< (first (nums-sub (lamp-hang +double_0) eye)) +lamp_right))
 (assert-true "and it is never in one" (not (solid-at? (lamp-hang +double_0))))
 
@@ -129,7 +132,7 @@
 (defun vx-out (of)
 	(setq scene of)
 	(map (# (n2i (out-by %0))) vx_over))
-(assert-list-eq "caves go round every way" '(0 0 0) (vx-out +vox_scene_caves))
+(assert-list-eq "the shapes go round every way" '(0 0 0) (vx-out +vox_scene_shapes))
 (assert-list-eq "halls end only up and down" '(0 6 0) (vx-out +vox_scene_halls))
 (assert-list-eq "and a station every way" '(6 6 6) (vx-out +vox_scene_station))
 (assert-list-eq "there is nothing there, but no further out than it may go" '(0 0 1 1)
@@ -140,9 +143,9 @@
 (assert-list-eq "from out of a station it goes on, and not to its side" (list +double_0 +double_0 (elem-get *speeds* speed)) (second (home-asked)))
 
 ;any of them cut out, and looked at from out of it
-(setq scene +vox_scene_caves)
+(setq scene +vox_scene_shapes)
 (box-turn :t)
-(assert-list-eq "it ends every way then, with its own air about it, and its button says so" '(6 6 6 :nil :t) (cat (vx-out +vox_scene_caves) (list (in-space?) (first (. *box* :get_states)))))
+(assert-list-eq "it ends every way then, with its own air about it, and its button says so" '(6 6 6 :nil :t) (cat (vx-out +vox_scene_shapes) (list (in-space?) (first (. *box* :get_states)))))
 (defq vx_middle (vx-at '(512 512 512)))
 (assert-true "the eye is out of it, and looks at its middle"
 	(and (> (out-by eye) +double_0) (> (nums-dot (first (eye-ways)) (vec-norm (nums-sub vx_middle eye))) (const (n2d 0.99)))))
@@ -160,11 +163,14 @@
 	(progn (defq vx_off (nums-mul (nums-sub vx_middle eye) voxel_size))
 		(and (< (abs (- (vec-length vx_off) (* +orbit +double_3))) +double_1) (> (nums-dot (first (eye-ways)) (vec-norm vx_off)) (const (n2d 0.99))))))
 (assert-true "no further out than it may go" (and (> (out-by eye) +double_0) (not (solid-at? eye))))
+(assert-true "a ball thrown at it from there comes into it by its near side, and past it none is" (and (every (# (<= +double_0 %0 +side)) (ball-from (nums-mul (first (eye-ways)) to_voxels)))
+	(not (ball-from (nums-mul (first (eye-ways)) (nums-scale to_voxels +double_-1))))))
 (defq vx_was vx_from vx_from eye vx_deep (third (vx-flown +fly_hand :nil (list +sc_w))))
 (size-set '(1 1 1))
 (assert-true "and as fast is a third of the voxels, where they are three deep"
 	(< (abs (- (* vx_deep +double_3) (third (vx-flown +fly_hand :nil (list +sc_w))))) +double_1/10))
 (setq vx_from vx_was)
 (box-turn :nil)
-(assert-list-eq "put back, it goes round again, and the eye is in it" '(0 0 0 0) (push (vx-out +vox_scene_caves) (n2i (out-by eye))))
+(assert-list-eq "put back, it goes round again, and the eye is in it" '(0 0 0 0) (push (vx-out +vox_scene_shapes) (n2i (out-by eye))))
+(assert-true "and one is thrown from by the eye" (< (abs (- (vec-dist (ball-from (first (eye-ways))) eye) +fire_ahead)) +double_1/10))
 (setq scene scene_was)

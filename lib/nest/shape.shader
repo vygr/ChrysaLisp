@@ -16,6 +16,14 @@
 (defun shape-four :vec4 (:int at)
 	(vec4 (elem-get nest_shapes at) (elem-get nest_shapes (+ at 1)) (elem-get nest_shapes (+ at 2)) (elem-get nest_shapes (+ at 3))))
 
+;how far a place is off a gear laid flat, by the tooth it is nearest to: that is
+;the sides of one, its top, and the round of it they are on
+(defun gear :float (:vec3 p :float radius thick teeth)
+	(defq step (/ "6.28318531" teeth) a (atan2 (:z p) (:x p)) near (- a (* step (floor (+ (/ a step) 0.5)))) out (length (:xz p))
+		size (/ (* 2.0 radius) teeth) on (vec2 (* out (cos near)) (abs (* out (sin near))))
+		side (* 0.94 (- (:y on) (* size +nest_tooth_wide) (* +nest_tooth_lean (- radius (:x on))))))
+	(max (min (max side (- (:x on) radius (* size +nest_tooth_out))) (- out radius (* -1.0 size +nest_tooth_in))) (- (abs (:y p)) thick)))
+
 ;how far a place is off a part that is at so far on in the shapes, below 0 in it
 (defun part-off :float (:vec3 p :int at)
 	(defq on (shape-four (+ at +nest_part_x)) size (:xyz (shape-four (+ at +nest_part_size_x))) kind (int (elem-get nest_shapes at))
@@ -26,6 +34,7 @@
 		((= kind +nest_kind_rod) (setq out (rod q (:x size) (:y size))))
 		((= kind +nest_kind_cone) (setq out (stood_cone q (:x size) (:z size) (:y size))))
 		((= kind +nest_kind_ring) (setq out (flat_ring q (:x size) (:y size))))
+		((= kind +nest_kind_gear) (setq out (gear q (:x size) (:y size) (:z size))))
 		(:t (setq out (box q size))))
 	(- out (:w on)))
 

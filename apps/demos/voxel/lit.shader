@@ -94,6 +94,11 @@
 (defun home :vec3 (:vec3 p)
 	(* (round-to p eye (float +vox_side) ends) voxel_size))
 
+;a place on one of them, as near that as it comes, as one that falls away from
+;the eye may be further off than half the cube
+(defun home-by :vec3 (:vec3 p :int at)
+	(* (round-to p (/ (:xyz (nest-four at)) voxel_size) (float +vox_side) ends) voxel_size))
+
 ;which of them a ray met, on from this, in place of if it met a voxel that is split
 (defconst thing_from 3.0)
 
@@ -109,7 +114,7 @@
 ;what of a thing's a place is, by its number: a +vox_mat
 (defun thing-of :int (:vec3 p :float which)
 	(defq at (nest-thing (int (+ which 0.5))))
-	(int (:y (shape-at (nest-in (home p) at) (int (elem-get nest_rows (+ at +nest_thing_shape)))))))
+	(int (:y (shape-at (nest-in (home-by p at) at) (int (elem-get nest_rows (+ at +nest_thing_shape)))))))
 
 ;1 for a voxel at a place that goes round the cube, but for the ways the world
 ;ends, else 0; one half as big if split, by its number. Of what is round only
@@ -148,11 +153,10 @@
 ;how open a place that is smooth is, by how far off all surfaces two
 ;places over it are: as far as they are over it, if nothing else is near
 (defun open-over :float (:vec3 p s)
-	(defq not_split (vec4 0.0 0.0 0.0 -1.0))
 	;how far off in voxels is by their own way out of a surface, not by s
 	(defq on (* s to_voxels) far_one (length (* s voxel_size)))
-	(- 1.0 (* 0.45 (clamp (- 1.0 (/ (* far_one (off-at (+ p (* on 6.0)) ends 0 not_split)) 6.0)) 0.0 1.0))
-		(* 0.4 (clamp (- 1.0 (/ (* far_one (off-at (+ p (* on 15.0)) ends 0 not_split)) 15.0)) 0.0 1.0))))
+	(- 1.0 (* 0.45 (clamp (- 1.0 (/ (* far_one (dist-at (+ p (* on 6.0)) ends)) 6.0)) 0.0 1.0))
+		(* 0.4 (clamp (- 1.0 (/ (* far_one (dist-at (+ p (* on 15.0)) ends)) 15.0)) 0.0 1.0))))
 
 ;a row of what an attribute is of
 (defun stuff-of :vec4 (:int of row)
@@ -204,8 +208,8 @@
 		(defq met (met-by at way (- most_in gone) :t (float +vox_face_none) split_shade))
 		(if (= (:w met) 0.0) (return out))
 		(setq gone (+ gone (:x met)))
-		(defq of (if (< (:w met) thing_from) (of-at (floor (+ at (* on (+ (:x met) 0.01)))) :nil) +vox_mat_none))
-		(if (or (>= (:w met) thing_from) (= (logand (finish-of of) +vox_finish_clear) 0))
+		(defq of (if (< (:w met) thing_from) (of-at (floor (+ at (* on (+ (:x met) 0.01)))) :nil) (thing-of (+ at (* on (:x met))) (- (:w met) thing_from))))
+		(if (= (logand (finish-of of) +vox_finish_clear) 0)
 			(return (if fades (* out (ease (* 0.6 most) most gone)) (vec3 0.0))))
 		(setq out (* out pane_clear (:xyz (stuff-of of +vox_row_shade))) at (+ at (* on (+ (:x met) over))) gone (+ gone over))
 		(if (>= gone most) (return out)))
@@ -262,6 +266,10 @@
 
 ;how bright the air glows round a lamp, a small one less, and how near it is all of that; and
 ;the most rooms a ray may go through
+(defconst
+	;how near a lamp nothing is asked to be in its light: what holds it is there,
+	;and would be thrown all over the floor, every nick of it
+	lamp_clear 9.0)
 (defconst halo_bright 4.0 halo_near 16.0 rooms_most 24)
 
 ;the air that glows round the lamps a ray goes by, so far along it: the light
@@ -311,7 +319,7 @@
 				strong (- (/ (* 1.4 fade fade (wake-of hung (stuff-of of +vox_row_light)) (/ (float (as-byte (:y (stuff-of of +vox_row_light)))) (float +vox_strong_1))) (+ 0.2 (/ (* d d) 1600.0))) lamp_least))
 			(when (and (> strong 0.0) (> facing 0.0) (> d size))
 				(defq through (vec3 1.0))
-				(if (/= look +vox_look_unshaded) (setq through (light-to at dir (- d size (* 2.0 (through-one dir))) :nil)))
+				(if (/= look +vox_look_unshaded) (setq through (light-to at dir (- d size lamp_clear) :nil)))
 				(if (> (max (:x through) (max (:y through) (:z through))) 0.0)
 					(setq out (+ out (* strong through (:xyz (stuff-of of +vox_row_shade)) (given-back dir s glance tone tint gloss))))))))))
 	out)
@@ -374,8 +382,10 @@
 	(defq w (* s s s s))
 	(/ (+ (* (:x w) across_x) (* (:y w) across_y) (* (:z w) across_z)) (+ (:x w) (:y w) (:z w))))
 
-;how many voxels the sheet of veins is across
-(defconst veins_big 224.0)
+;how many voxels the sheet of veins is across: as all of these it goes into the
+;cube so many times and no more, or there is a seam where that goes round. An
+;odd many, so pillars a half or a quarter of the cube apart are not all alike
+(defconst veins_big (/ (float +vox_side) (float +vox_veins_round)))
 
 ;the colour of a place of polished stone: the sheet laid on it each of the
 ;three ways, the more the way it faces, clouded, and its veins, dark in what
@@ -406,6 +416,35 @@
 	(defq at (/ p wood_big) level (/= (logand finish +vox_finish_bricks) 0)
 		seen_wood (by-ways s (texture wood_grain (if level (:yz at) (:zy at))) (texture wood_grain (if level (:zx at) (:xz at))) (texture wood_grain (if level (:yx at) (:xy at)))))
 	(* tone (+ 0.7 (* 0.75 (:z seen_wood))) (- 1.0 (min 0.7 (+ (* 0.42 (:x seen_wood)) (* 0.25 (:y seen_wood)))))))
+
+;a domino's dots: how big round one is and how far apart they are, how far
+;from the middle of a tile that of its half is, half how wide its line is and
+;half how long, and how steep the hollow of each is at its edge
+(defconst pip_big 0.95 pip_apart 2.4 pip_half 4.0 pip_line 0.35 pip_line_long 3.6 pip_steep 0.9 pip_soft 0.08
+	pip_tone (vec3 0.94 0.92 0.86))
+
+;is a dot of so many there, by which of the nine places along and across it is
+(defun pip-there :bool (:vec2 which :int many)
+	(defq both (* (:x which) (:y which)))
+	(cond
+		((> both 0.5) (>= many 2))
+		((< both -0.5) (>= many 4))
+		((> (abs (:y which)) 0.5) (>= many 6))
+		((> (abs (:x which)) 0.5) :nil)
+		(:t (= (logand many 1) 1))))
+
+;the dots and the line of a domino, by where on it a place is, x through it, y
+;along it, and which tile it is: how much it leans along and across, and how
+;much of it is white
+(defun pips :vec3 (:vec3 at :float tile)
+	(defq upper (> (:y at) 0.0) many (int (* 6.999 (lattice3 (vec3 tile (if upper 3.0 11.0) 5.0))))
+		on (vec2 (- (abs (:y at)) pip_half) (:z at)) which (clamp (floor (+ (/ on pip_apart) 0.5)) -1.0 1.0)
+		from (- on (* which pip_apart)) off (length from) along (if upper 1.0 -1.0))
+	(if (and (< off (+ pip_big pip_soft)) (pip-there which many))
+		(return (vec3 (* (/ pip_steep pip_big) from (vec2 (- along) -1.0)) (ease (+ pip_big pip_soft) (- pip_big pip_soft) off))))
+	(if (and (< (abs (:y at)) pip_line) (< (abs (:z at)) pip_line_long))
+		(return (vec3 (* -1.0 (/ pip_steep pip_line) (:y at)) 0.0 0.6)))
+	(vec3 0.0))
 
 (defun main :vec4 (:vec2 frag)
 	(defq way (normalize (+ forward (* (:x screen) (:x spread) right) (* (:y screen) (:y spread) up)))
@@ -450,13 +489,11 @@
 			of (cond (moves (thing-of p thing)) ((= ink paper) paper) (smooth (of-round p paper ink split)) ((if split (split-inked cell hx hy hz) (inked (int (:x q)) (int (:y q)) (int (:z q)))) ink) (:t paper)) stuff (stuff-of of +vox_row_shade) more (stuff-of of +vox_row_light) awake (wake-of (+ q 0.5) more) glow (* awake (:z more)) finish (as-byte (:x more))
 			;a lit window that is out is as any other is
 			tone (if (= of +vox_mat_window_lit) (mix (:xyz (stuff-of +vox_mat_window +vox_row_shade)) (:xyz stuff) awake) (:xyz stuff)) shines (if (= look +vox_look_plain) 0 (as-byte (:w stuff)))
-			;no two quite alike, but for mirrors
-			grain (fract (* (sin (dot q (vec3 12.9898 78.233 37.719))) 43758.5453))
 			mirrors (/ (float (logand shines +vox_shine_low)) (float +vox_shine_low)) gloss (float (>> shines (- +vox_gloss_at +vox_mirrors_at)))
 			;what mirrors most of what is about it is a metal, its colour in it
 			metal (clamp (- (* 5.0 mirrors) 1.75) 0.0 1.0)
 			;the way out of it, its face or as if it were smooth
-			lean (cond (moves (vec4 (nest-out (home p) (nest-thing (int (+ thing 0.5)))) 0.0)) (smooth (smooth-at p ends (how-of head) split_at)) (:t (vec4 n 0.0))) s (cond (moves (:xyz lean)) (smooth (normalize (* (:xyz lean) to_voxels))) (:t n))
+			lean (cond (moves (vec4 (nest-out (home-by p (nest-thing (int (+ thing 0.5)))) (nest-thing (int (+ thing 0.5)))) 0.0)) (smooth (smooth-at p ends (how-of head) split_at)) (:t (vec4 n 0.0))) s (cond (moves (:xyz lean)) (smooth (normalize (* (:xyz lean) to_voxels))) (:t n))
 			;the place may be a little under what is smooth, held to a voxel
 			;that is there, and what starts from it is not to
 			off (if smooth (+ clear_of (max 0.0 (- (:w lean)))) 0.02)
@@ -481,8 +518,10 @@
 				(setq from (+ p (* on over)) gone (+ gone over)))
 			(:t
 				;what is laid on it, by where it is in it if it moves, and which way that faces
-				(defq thing_at (nest-thing (int (+ (max thing 0.0) 0.5))) thing_turn (if moves (nest-four (+ thing_at +nest_thing_turn_w)) (vec4 1.0 0.0 0.0 0.0)) lay (if moves (nest-in (home p) thing_at) (+ (- p v) q)))
+				(defq thing_at (nest-thing (int (+ (max thing 0.0) 0.5))) thing_turn (if moves (nest-four (+ thing_at +nest_thing_turn_w)) (vec4 1.0 0.0 0.0 0.0)) lay (if moves (nest-in (home-by p thing_at) thing_at) (+ (- p v) q)))
 				(if moves (setq s (quatw-back thing_turn s)))
+				;no two voxels quite alike, but for mirrors, those of what moves its own
+				(defq grain (fract (* (sin (dot (if moves (+ (floor (- lay (* s 0.25))) (* thing 7.0)) q) (vec3 12.9898 78.233 37.719))) 43758.5453)))
 				(when (/= (logand finish (logior +vox_finish_panels +vox_finish_clad)) 0)
 					(defq in_panel (panelled lay s gone (if (/= (logand finish +vox_finish_clad) 0) clad_big panel_big)))
 					(setq s (:xyz in_panel) tone (* tone (:w in_panel))))
@@ -495,6 +534,11 @@
 					((and stony in_courses) (setq tone (wooded lay s tone finish)))
 					(stony (setq tone (veined lay s tone)))
 					(in_courses (setq tone (walled lay s tone finish))))
+				;no two stones of a wall are quite alike
+				(if (and moves (>= of +vox_mat_loose_first) (<= of +vox_mat_loose_last)) (setq tone (* tone (+ 0.78 (* 0.4 (lattice3 (vec3 thing 2.0 9.0)))))))
+				(when (and moves (>= of +vox_mat_domino_first) (<= of +vox_mat_domino_last) (> (abs (:x s)) 0.9))
+					(defq dots (pips lay thing))
+					(setq s (normalize (+ s (vec3 0.0 (:x dots) (:y dots)))) tone (mix tone pip_tone (:z dots))))
 				(if moves (setq s (quatw-turn thing_turn s)))
 				(defq lit (lit-at p n s v q off face (if smooth (open-over p s) -1.0) split) tint (mix (vec3 1.0) tone metal)
 					out (* tone (mix (+ 0.94 (* 0.12 grain)) 1.0 metal) (- 1.0 shine) (:xyz lit)))

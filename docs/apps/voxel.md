@@ -50,8 +50,9 @@ material or a lamp of your own, the things that move, and what it costs.
   voxels half as big and with an ink and a paper of its own. It is for what is
   thin or close to, as a rail and its posts, and only there.
 
-* Things that fall: T, or the button by it, throws in forty balls, blocks,
-  rods and carved balusters, 400 at most. See "Things That Move".
+* Things that move: a click throws a steel ball where the pointer is, and three
+  of the worlds have a machine, a castle and a clock for it to go at. See "Things
+  That Move".
 
 * Light: the sun by day and the moon by night, with their shadows, corners
   and hollows that are darker, and lamps in the worlds, balls, square lanterns
@@ -65,7 +66,11 @@ material or a lamp of your own, the things that move, and what it costs.
 1. **Isles**: islands that hang in the air, grass over earth over rock, with
    striped hoops between them and a gold ball in each hoop.
 
-2. **Caves**: one cave that goes on every way.
+2. **Clock**: a clock as high as a house in a cabinet of walnut and glass, on an
+   island of its own. Its wheels are in each other's teeth and go round as its
+   pendulum lets them, and its hands are at the time it is. Two more wheels lie on
+   the floor, with wooden soldiers that ride round on the bigger. The glass comes
+   down where it is hit, and after a while goes back up.
 
 3. **City**: towers of near 50 floors, the taller ones stepping in as they
    rise, of brick, concrete and cladding, with glazed bridges between them,
@@ -73,7 +78,10 @@ material or a lamp of your own, the things that move, and what it costs.
    lantern at each corner. As it gets dark its windows and its street lamps
    come on, a few floors and then a few more.
 
-4. **Noise**: what a noise makes of the whole cube.
+4. **Castle**: a castle in a round moat, with a hall whose windows are of
+   stained glass. Its walls, the teeth of its towers, a tower in the yard and the
+   panes of the hall are loose, so they can be knocked down, and each stands
+   itself up again a while after it has stopped falling.
 
 5. **Shapes**: balls, rings, cubes, cubes with a ball cut out of them, and
    ones that melt together, a test of mirrors, metals, chequers and slats.
@@ -99,13 +107,10 @@ material or a lamp of your own, the things that move, and what it costs.
    noon the aisle windows'. By night its lamps are lit, and the glass is
    seen from the lawn.
 
-9. **Library**: books on every wall, and no end to it. Galleries of brass
-   and marble round a well, eight storeys high, and reading rooms with a table under a
-   lamp, turn about, with a door in the middle of each wall and coloured glass
-   in the head of it. A square stair of oak goes round each well, its rail and
-   the gallery's on turned posts of walnut, with the grain along the one and up
-   the other. Each book is as high and as thick as it is, and most
-   are in sets.
+9. **Marbles**: a machine of marbles in a hall with a floor of chequers and a
+   gallery round it. Balls roll down four half pipes to a wheel that lifts them back to the
+   top. One starts a curl of dominoes, dots and all, that stand
+   themselves up again once they are down, as does a wall of blocks.
 
 10. **Garden**: what a voxel can be, on plinths that grow out of the floor, and
    no end to it. A gold knot hangs over a pool with ripples on it, and
@@ -116,7 +121,7 @@ material or a lamp of your own, the things that move, and what it costs.
    side; a sponge, holes in holes, with a bite out of it; and a knot in a bubble. Ropes of
    stone go up out of the hills and over the ways to the next garden.
 
-The caves, the noise, the isles, the shapes and the library go round every way. Leaves and
+The isles and the shapes go round every way. Leaves and
 grass are left as voxels with their edges, and what is built is flat and crisp
 or smooth and round.
 
@@ -124,14 +129,13 @@ or smooth and round.
 
 * The toolbar: the world, by its key, so 1 to 9 and then 0; hold it still or go on; how it is drawn,
   all of it, no shadows, no occlusion, plain, or how many steps each ray
-  took; who flies it, itself or you; the craft's lamp; the world from outside; things thrown in;
+  took; who flies it, itself or you; the craft's lamp; the world from outside;
   and the song before, play or pause and the song after, of the user's Jukebox
   favourites.
 
 * The slider under it: the time of day.
 
 * `1` to `9` are the worlds, `0` is the garden, `O` goes outside and back in, `L` is the lamp,
-  `T` throws things in,
   `Esc` holds it still, `-` and `=` are slower and faster, and the wheel is the
   lens, nearer or further.
 
@@ -139,6 +143,9 @@ or smooth and round.
   it on and back, A and D to the sides, E and Q up and down, and the left and
   right arrows roll it. Any of the keys that fly it takes it over from
   itself. It slides along what it meets.
+
+* The left button throws a steel ball to where the pointer is, a press a ball. At a
+  world cut out and looked at from outside it is thrown in by the side that is met.
 
 * The window's max and min buttons: a size up or down of three, 640 by 480,
   1024 by 768 and 1280 by 960.
@@ -165,11 +172,11 @@ it can go in by one face, through the world, and out by another. `O` again puts
 the world back, and the craft in it.
 
 A world is cut clean where the cube ends. A hill that goes on past the wall is
-seen in section, in the colours it has inside, so the caves are a slab of rock
-sawn through and the halls are a doll's house, all their storeys at once.
+seen in section, in the colours it has inside, so the
+halls are a doll's house, all their storeys at once.
 
 A world that ends may be left without `O`, by the walls it ends at: the station
-by any of them, to look back at it, and the city, the halls, the chapel and the garden by the top. In
+by any of them, to look back at it, as may the clock, the castle and the marbles, and the city, the halls, the chapel and the garden by the top. In
 space the eye may go two cubes out, and as far from any world cut out, but over
 one in the air that is not, a quarter of one.
 Left to itself out there, the craft heads back in.
@@ -225,7 +232,7 @@ docs/diagrams/voxel_cell.cwb
 Five grids of 32 bit ints say all there is to a world. The table of materials
 is one more, two ints to each. Whole, the five are 330 MB, most of that the two
 bits of each voxel. They are only ever that while a world is made: what is kept
-of them, and looked through, is a tree of 25 to 175 MB, see "The tree" below.
+of them, and looked through, is a tree of 25 to 135 MB, see "The tree" below.
 
 ```image
 docs/diagrams/voxel_bits.cwb
@@ -274,7 +281,7 @@ docs/diagrams/voxel_tree.cwb
 
 Every cell has two ints: its own, as above, and where in the pool what it
 keeps is, with a bit for its voxels, one for its inks and one that it is split. An empty cell and one
-that is full of one colour keep nothing, and are about four cells in five even of the caves, and more of the rest.
+that is full of one colour keep nothing, and are more than four cells in five.
 What a ray asks first is the first int, so what is open or solid all through is
 known without going any further.
 
@@ -309,9 +316,9 @@ has. So all that knows nothing of splitting sees a cell as any other.
 
 What is built is of like parts, and two cells that come out the same are kept
 the once. `split_prints.shader` boils each down to two ints, by its two colours and
-how far off the surface is, and of what near to it, at each of its voxels, `(vox-same)` finds the kinds, and only one of each is made. The
-library has 105,000 cells that are split, of 5,200 kinds, and its pool is 42 MB
-where it was 312.
+how far off the surface is, and of what near to it, at each of its voxels, `(vox-same)` finds the kinds, and only one of each is made. A
+library of books that was tried had 105,000 cells that were split, of 5,200 kinds, and its pool was 42 MB
+where it had been 312. The rail of the marbles' gallery and the dial of the clock are split.
 
 A world asks for it cell by cell, see "A new world".
 
@@ -319,14 +326,11 @@ A world asks for it cell by cell, see "A new world".
 
 What is the same in every world is the 19 MB of the cells and the two tables. The rest is by what is there:
 
-* The city, of flat things, and the station have 6 MB more.
+* The city, the station, the castle and the clock, of flat things for the most, have 6 to 8 MB more, and the marbles 14.
 
-* The chapel, the garden and the shapes have 34 to 41.
+* The chapel, the garden and the shapes have 33 to 40.
 
-* The isles have 65, and the noise, the caves and the halls, which have the most
-  surface for their size, 106 to 117.
-
-* The library, with its split cells, has 156.
+* The isles have 64, and the halls, which have the most surface for their size, 116.
 
 ### Who fills them, and who asks
 
@@ -446,6 +450,9 @@ The files are in `apps/demos/voxel`:
   the cube. `march.shader`: the ray. `lit.shader`: the light of what it meets.
 
 * `tumble.inc`: the things that move, and the voxels near them as boxes.
+  `stander.inc`, `works.inc`, `castle.inc` and `clock.inc`: what is made of them.
+
+* `solids.shader`: which blocks of a world are solid, all that the physics asks of it.
 
 * `app_impl.lisp`: the flying, the toolbar and the frames.
 
@@ -599,7 +606,7 @@ voxel, so what is built has to be laid out with them in mind, as a Spectrum's sc
 * What is of two colours, picked voxel by voxel, as grass is, is of one of them
   within a cell of anything else.
 
-The tests ask the fields of the halls, the station, the city, the chapel, the library and the garden for cells, and
+The tests ask the fields of the halls, the station, the city, the chapel, the castle, the clock, the marbles and the garden for cells, and
 fail at one of more than two colours, `tests/apps/demos/voxel/field.lisp`.
 
 ## Things That Move
@@ -612,36 +619,49 @@ meets one by how far off its shapes are, `docs/lisp/nest.md`. They are lit,
 throw shadows and are seen in the mirrors as the world is.
 
 They are moved by `lib/physics`, which takes the voxels near each as boxes, a
-block of 32 by 32 by 32 at a time as something comes near it. So they tumble
-down the library's stairs. In space nothing falls, and they drift on as they
-were thrown.
+block of 32 by 32 by 32 at a time as something comes near it. In space nothing
+falls, and they drift on as they were thrown. In the shapes, that go round every
+way and have no floor, a ball falls the way that was down as it was thrown, into
+the haze, and is gone. No more than 400 thrown are kept, the first the first to go.
 
-It is `apps/demos/voxel/tumble.inc`, and what the things are is the table
-`*tumble_shapes*` of it. 240 of them take 0.3 to 0.4 ms of a frame to move, and
-0.1 to lay out for the GPU.
+What is at rest is asleep and costs next to nothing, and is woken by what comes
+at it quickly. What comes to rest sleeps as soon as all that it lies by is still too, or
+after a second and a half if they are not.
+
+* `tumble.inc` is the things of a world: `(. tumble :put which at)` a loose one,
+  `(:wall middle half)` a box that is met and not seen, `(:drive which at boxes)`
+  one that goes where it is put and moves what it meets, as a wheel does, and
+  `(:fire which from vel)` one thrown.
+
+* `stander.inc` is a set of them that stands itself up again, `(. stander :set_of
+  things)`: once one is well out of its place it is down, and a while after no
+  more of it falls each goes back to where it was.
+
+* `works.inc`, `castle.inc` and `clock.inc` are the three worlds that have them,
+  each a class over that one, with a table of the shapes it is made of.
 
 ## What it costs
 
-A world is 25 to 175 MB, by how much surface it has. It is made once, when it
-is asked for, on an M4 Max in a tenth to a third of a second for most and one or two for the library, once the kernels are built, and only read after
+A world is 25 to 135 MB, by how much surface it has. It is made once, when it
+is asked for, on an M4 Max in a tenth to a quarter of a second, and half a one for the station, once the kernels are built, and only read after
 that, so a frame costs by the pixel: how many steps its ray takes, and how many
 more rays what it meets asks for. While it is made its grids are on the GPU
 whole, some 480 MB of its memory for that moment at most.
 
 The tree is quicker to look through than the pictures the grids once were, for all that it has
 more to follow, and so is how far off a surface is than the planes of blocks it
-once was. On an M4 Max the frame of 1024 by 768 of the nine first worlds it takes longest over, in the halls,
+once was. On an M4 Max the frame of 1024 by 768 it takes longest over, in the halls,
 went from 9.6 ms of the GPU to 8.7 by the first, and to 6.7 by the second.
 
 On an M4 a frame of the station of 900 by 700 pixels takes 2 to 4 ms of the GPU,
 and a window of 1036 by 851 is drawn 52 to 60 times a second, seen from
-outside, in the five worlds that was tried in. The caves and the halls are the
-slow ones, the rock for how long a ray is among it and the halls for their
-mirrors. When it falls behind it draws each pixel fewer times, "AA" on the
+outside, in the five worlds that was tried in. The halls are the
+slow one, for their mirrors. When it falls behind it draws each pixel fewer times, "AA" on the
 toolbar, and more again when it can.
 
-Voxels half as big cost a frame of the library 5 to 25 parts in 100 more than
-the same views with none.
+Voxels half as big cost a frame of that library 5 to 25 parts in 100 more than
+the same views with none. The things that move cost the castle, 509 of them asleep,
+0.45 ms of a frame, and the clock and the marbles, that never stop, 0.3 to 1.
 
 The last way of drawing on the toolbar, how many steps each ray took, shows
 where the time goes: the brighter, the more.

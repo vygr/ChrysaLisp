@@ -28,6 +28,8 @@
 	;voxels the cube is each way, the bits of a place in it, and cells; and how
 	;many voxels there are to a step of what the worlds are made by
 	+vox_side 1024 +vox_low 1023 +vox_cells 128 +vox_cells_low 127 +vox_fine 2
+	;how far is seen, all of it air by then
+	+vox_far 896
 	;the sides of a cube
 	+vox_sides 6 +vox_sided 7 +vox_sided_on 8
 	;voxels a cell is each way, and the bits of that, and a block, and ints to
@@ -55,8 +57,11 @@
 	;how wide a plot of the city is, how high its ground, and a floor of brick
 	;and of the rest, in steps, that its windows wake by too
 	+vox_plot 64 +vox_ground 8 +vox_brick_floor 12 +vox_slab_floor 8
+	;what is solid to what moves is kept by so many voxels each way, how many of
+	;those the cube is, and ints of them it is wide
+	+vox_solid 2 +vox_solids 512 +vox_solid_wide 16
 	;how many voxels the sheets of walls and of a road are across, whole cells
-	+vox_walls_big 64 +vox_road_big 32 +vox_wood_big 64
+	+vox_walls_big 64 +vox_veins_round 5 +vox_road_big 32 +vox_wood_big 64
 	;the colours of the attributes there may be
 	+vox_mats 256)
 
@@ -67,7 +72,7 @@
 
 ;the worlds there are to carve
 (enums +vox_scene 0
-	(enum isles caves towers noise shapes halls station chapel library garden))
+	(enum isles clock towers castle shapes halls station chapel works garden))
 
 ;what is about a world: air, or space with the sun and a planet in it
 (enums +vox_sky 0
@@ -98,9 +103,14 @@
 		brick_red brick_buff brick_brown concrete concrete_pale window tarmac road_paint window_lit street_lamp clad_dark clad_pale
 		bark leaf leaf_pale blossom blossom_pale yellow thrust lamp_work
 		ashlar limestone slate oak lead taper)
-	;a library's wood, its brass, and what its books are bound in
-	(enum walnut walnut_up parquet_dark parquet_pale brass carpet reading_lamp)
-	(group bound (enum bound_red bound_green bound_blue bound_plum bound_tan bound_cream))
+	;a hall's wood, its brass and its lamps, and stone and tiles that have a
+	;shine but are no mirrors, which are what a frame's time goes on
+	(enum walnut walnut_up parquet_dark parquet_pale brass reading_lamp)
+	(group satin (enum satin_white satin_cream satin_green))
+	;the loose stones of a castle
+	(group loose (enum loose_pale loose_dun))
+	;dominoes, whose dots and line are hollows in them, ./lit.shader
+	(group domino (enum domino_red domino_copper domino_gold domino_jade domino_blue domino_plum))
 	;stained glass
 	(enum ruby sapphire emerald amber violet opal))
 
@@ -193,9 +203,10 @@
 
 ;what a world is once made, in the order the frame's shader has them: the
 ;picture of its lamps, then its tree and the pool of that, the table of
-;its pieces of how far off its surface is and those, and the same of its leans; and how many times it was made
+;its pieces of how far off its surface is and those, and the same of its leans; then what of it
+;is solid to what moves, ./solids.shader, that no frame reads; and how many times it was made
 (enums +vox_part 0
-	(enum lamps tree pool dist_table dist_pool lean_table lean_pool gen))
+	(enum lamps tree pool dist_table dist_pool lean_table lean_pool solids gen))
 
 ;what a ray came to a place by: a face of a voxel across x, y or z, none,
 ;or within one, at the surface that goes through it

@@ -114,7 +114,7 @@ moved by moving the one, and nothing inside is fitted again.
 ## Things Made Of Shapes
 
 `lib/nest/shape.inc` is for what a ray is to see that is no mesh: a shape of up
-to eight parts, each a box, a ball, an ellipsoid, a rod, a cone or a ring.
+to eight parts, each a box, a ball, an ellipsoid, a rod, a cone, a ring or a gear.
 
 ```lisp
 (import "lib/nest/shape.inc")
@@ -127,6 +127,11 @@ to eight parts, each a box, a ball, an ellipsoid, a rod, a cone or a ring.
 A part is put to those before it: added, cut out of them, kept only where both
 are, or melted into them. A last one may leave no more of it than a shell. What
 each is of is a number, the app's own, and a cut may show another material.
+
+A gear is as big round as the middle of its teeth, half so thick, with so many
+teeth, `(list big half teeth)`. Two go round in each other if the sizes of both
+are as their teeth are. `(nest-gear-boxes radius half teeth inner)` is the boxes
+the physics may meet it by.
 
 `nest.shader` goes through the rows, and `shape.shader` says how far off a shape
 a place is and which part it is of. An app sends two buffers, `(nest-sent rows

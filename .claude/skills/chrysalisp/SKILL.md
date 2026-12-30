@@ -716,7 +716,9 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	things by `(Body world thing)`; a copy and an I-frame carry it whole,
 	so a seek into it is exact, `docs/ai_digest/motion.md`. `collide.inc` finds what
 	touches, `docs/lisp/collide.md`. `move.inc`, `Mover`, is the one way a thing
-	moves: its velocity, kicks taken up at a rate, shoves eased in, drag
+	moves: its velocity, kicks taken up at a rate, shoves eased in, of boxes
+	that meet several at once no more than the most each way, and not up
+	out of loose ones for one slower than its `:settle`, drag
 	toward still or a flow, a steady acceleration, a top speed, following
 	another, aligning to where it faces, hits between two by their masses,
 	a step of all of them, `docs/lisp/move.md`. A Nav or an app steers, a

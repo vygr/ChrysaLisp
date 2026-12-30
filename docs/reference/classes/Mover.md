@@ -148,7 +148,10 @@ velocity it has, -1 none, and :follow_rate how fast it comes to it, a
 share a second, 0 at once; :kinematic :t or :nil; :pull how hard it
 pulls what is near it, (:attract), its pull's mass, 0 not at all, and
 :pulls_back :t if what it pulls will be told of the same pair the
-other way, so of two such the pair is pulled the once
+other way, so of two such the pair is pulled the once; :settle a speed
+under which its shove holds it up, or puts it up out of a fixed box,
+(:boxes), but no higher, so things in each other as they come to rest
+are not all put up out of that, a heap that grows, 0 never
 ```
 
 ### :shove

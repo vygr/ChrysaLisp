@@ -47,6 +47,8 @@
 (ts-is "a rod stood on y, over it and beside it" '((1.0 1) (2.0 1)) (nest-shape (nest-part +nest_kind_rod 1 '(1 3 0))) '(0 4 0) '(3 1 0))
 (ts-is "a cone, in it and beside its foot" '((-1.0 1) (1.0 1)) (nest-shape (nest-part +nest_kind_cone 1 '(2 1 2))) '(0 0 0) '(3 -1 0))
 (ts-is "a ring, its middle and on it" '((3.0 1) (0.0 1)) (nest-shape (nest-part +nest_kind_ring 1 '(4 1 0))) '(0 0 0) '(0 0 5))
+(ts-is "a gear, on the end of a tooth, over one and beside it, its middle, and between two" '((0.0 1) (2.0 1) (-1.0 1) (0.0 1)) (nest-shape (nest-part +nest_kind_gear 1 '(8 1 16)))
+	'(8.9 0 0) '(8 3 0) '(0 0 0) (list (* 6.9 0.980785) 0 (* 6.9 0.19509)))
 (ts-is "an ellipsoid, on it each way" '((0.0 1) (0.0 1) (0.0 1)) (nest-shape (nest-part +nest_kind_ellipsoid 1 '(1 2 3))) '(1 0 0) '(0 2 0) '(0 0 3))
 (ts-is "one moved, turned a quarter about z and rounded" '((0.0 1) (0.0 1)) (nest-shape (nest-part +nest_kind_box 1 '(1 3 1) '(5 0 0) :nil :nil
 	(quat-axis-angle (doubles +double_0 +double_0 +double_1) (* +double_pi +double_1/2)) 0.5)) '(8.5 0 0) '(5 1.5 0))
@@ -59,6 +61,18 @@
 
 (bind '(ts_mid ts_half) (nest-shape-box (nest-shape (nest-part +nest_kind_ball 1 '(1 0 0) '(3 0 0)) (nest-part +nest_kind_box 1 '(1 2 1)) (nest-part +nest_kind_ball 1 '(9 0 0) '(0 0 0) +nest_join_cut))))
 (assert-list-eq "the box round a shape is of what is put to it, not what is cut" '(1.5 0.0 0.0 2.5 2.0 1.0) (map (const n2q) (cat ts_mid ts_half)))
+(defq ts_gear (nest-gear-boxes +double_8 +double_1 16 +double_4))
+(assert-list-eq "a gear is a box to a tooth and one to two of them of its rim, as far out as they are" '(24 8.9 4.0)
+	(list (length ts_gear) (n2q (+ (first (third (first ts_gear))) (first (first (first ts_gear))))) (n2q (- (first (third (elem-get ts_gear 16))) (first (first (elem-get ts_gear 16)))))))
+(defun ts-rim (teeth)
+	; (ts-rim teeth) -> num
+	;the degrees of its rim, half way out, that are in no box of a gear, 1 inner
+	(defq boxes (slice (nest-gear-boxes +double_8 +double_1 teeth +double_4) teeth -1) gaps 0)
+	(times 360
+		(defq a (* (n2d (!)) (const (/ +double_pi (n2d 180)))) at (doubles (* +double_5 (cos a)) +double_0 (* +double_5 (sin a))))
+		(if (notany (lambda ((half turn mid)) (every (# (<= (abs %0) (+ %1 (const (n2d 0.001))))) (quat-vec3-rot (quat-conj turn) (nums-sub at mid)) half)) boxes) (++ gaps)))
+	gaps)
+(assert-list-eq "its rim has no gap, though there be a tooth over" '(0 0) (map (const ts-rim) '(16 15)))
 (assert-error "no more parts than there may be" (apply (const nest-shape) (map (lambda (_) ts_ball) '(1 2 3 4 5 6 7 8 9))) "Too many parts")
 
 ;what a ray meets of many, balls and boxes turned any way, against a look at each

@@ -69,11 +69,13 @@
 		:faces (list) :accels (list) :flows (list)
 		:inv_mass (doubles) :drag (doubles) :top (doubles) :cruise (doubles) :rate (doubles) :take (doubles) :bounce (doubles)
 		:grind (doubles) :grip (doubles) :spin_top (doubles) :gyre (doubles) :align (doubles) :follows (nums)
-		:follow_rate (doubles) :kinematic (nums) :live (nums) :pull (doubles) :pulls_back (nums) :free (list))
+		:follow_rate (doubles) :kinematic (nums) :live (nums) :pull (doubles) :pulls_back (nums)
+		:settle (doubles) :lift (doubles) :free (list))
 	;what a hit reads and changes, as the native of it takes them, move-hit,
 	;and a world's sweep, to bounce what meets with no handler, (:block)
 	(def this :block (list (get :vels this) (get :shoves this) (get :spins this) (get :inv_mass this) (get :kinematic this)
-		(get :bounce this) (get :grind this) (get :grip this) (get :spin_top this) (get :gyre this)))
+		(get :bounce this) (get :grind this) (get :grip this) (get :spin_top this) (get :gyre this)
+		(get :lift this)))
 
 	(defmethod :add (place &optional vel spin shove)
 		; (. mover :add place [vel spin shove]) -> id
@@ -85,9 +87,9 @@
 				(defq vs (get key this))
 				(if (< id (length vs)) (elem-set vs id v) (push vs v)))
 			'(:places :vels :shoves :kicks :spins :faces :accels :flows :inv_mass :drag :top :cruise :rate :take :bounce
-				:grind :grip :spin_top :gyre :align :follows :follow_rate :kinematic :live :pull :pulls_back)
+				:grind :grip :spin_top :gyre :align :follows :follow_rate :kinematic :live :pull :pulls_back :settle :lift)
 			(list place vel shove (cat +move_none) spin :nil :nil :nil +double_1 +double_0 +double_0 +double_0 +move_rate +double_0
-				+move_bounce +double_0 +double_0 +double_0 +double_0 +double_0 -1 +double_0 0 1 +double_0 0))
+				+move_bounce +double_0 +double_0 +double_0 +double_0 +double_0 -1 +double_0 0 1 +double_0 0 +double_0 +double_0))
 		id)
 
 	(defmethod :remove (id)
@@ -118,7 +120,10 @@
 		;share a second, 0 at once; :kinematic :t or :nil; :pull how hard it
 		;pulls what is near it, (:attract), its pull's mass, 0 not at all, and
 		;:pulls_back :t if what it pulls will be told of the same pair the
-		;other way, so of two such the pair is pulled the once
+		;other way, so of two such the pair is pulled the once; :settle a speed
+		;under which its shove holds it up, or puts it up out of a fixed box,
+		;(:boxes), but no higher, so things in each other as they come to rest
+		;are not all put up out of that, a heap that grows, 0 never
 		(each (lambda ((key val))
 				(case key
 					(:mass (elem-set (get :inv_mass this) id (if (> val +double_0) (recip val) +double_0)))
@@ -260,7 +265,7 @@
 			(get :places this) (get :vels this) (get :shoves this) (get :kicks this) (get :spins this)
 			(get :faces this) (get :accels this) flows (get :drag this) (get :top this) (get :cruise this) (get :rate this)
 			(get :take this) (get :align this) (get :follow_rate this) (get :follows this) (get :kinematic this)
-			(get :live this))
+			(get :live this) (get :settle this) (get :lift this))
 		this)
 	)
 

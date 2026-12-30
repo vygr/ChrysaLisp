@@ -39,13 +39,20 @@
 	(enum mid_x mid_y mid_z parts half_x half_y half_z trust))
 (enums +nest_part 0
 	(enum kind join soft stuff x y z round turn_w turn_x turn_y turn_z size_x size_y size_z spare15))
-(defq +nest_parts_most 8)
+(defq +nest_parts_most 8
+	;a tooth of a gear, in its radius over how many it has, twice: how far out
+	;of that radius it goes, how far in, half how wide it is there, and how
+	;much less for each further out
+	+nest_tooth_out 0.9 +nest_tooth_in 1.1 +nest_tooth_wide 0.74 +nest_tooth_lean 0.36)
 
 ;a box, half its size each way; a ball, its radius; an ellipsoid, its three; a
 ;rod and a cone stood on y, their radius, half how high and the cone's radius
-;at the top; a ring laid flat, its radius and how thick
+;at the top; a ring laid flat, its radius and how thick; a gear laid flat, its
+;radius half way up its teeth, half how thick, and how many teeth, the first of
+;them on x. Two whose teeth are as far apart, by radius over teeth, run together
+;a radius of each apart
 (enums +nest_kind 0
-	(enum box ball ellipsoid rod cone ring))
+	(enum box ball ellipsoid rod cone ring gear))
 
 ;put to those before it: with them; out of them, of what the cut is of, or what
 ;was there if that is 0; only where both are; with them, running into them for

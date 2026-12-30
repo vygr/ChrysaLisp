@@ -1,0 +1,37 @@
+;assures apps/demos/voxel/clock
+(report-header "Voxel's clock: its hands at the time, its wheels in each other's teeth, and its glass")
+(import "apps/demos/voxel/clock.inc")
+(import "./set_kit.inc")
+
+(defun vk-turned (key)
+	; (vk-turned key) -> double
+	;how far round one of it is
+	(elem-get (get key vk_clock) +tumbled_seen))
+(defun vk-near? (a b)
+	; (vk-near? angle angle) -> :t | :nil
+	(< (abs (- a b)) (const (n2d 0.001))))
+
+;at ten past ten, in minutes
+(defq +vk_now (n2d 610) +vk_hour (n2d 60) +vk_half_day (n2d 720) vk_tumble (sk-tumble (cat *works_shapes* *castle_shapes* *clock_shapes*) 160) vk_clock (Clock vk_tumble (* +vk_now +a_minute)))
+(assert-true "the hands are where ten past ten has them" (and (vk-near? (vk-turned :hour) (neg (* +double_2pi (/ +vk_now +vk_half_day))))
+	(vk-near? (neg (* +double_2pi (- (/ +vk_now +vk_hour) +double_10))) (+ (vk-turned :minute) (* +double_2pi +double_10)))))
+(assert-true "a tooth of one wheel is a tooth of the next, the other way" (vk-near? (neg (/ +double_2pi (const (n2d +flat_small_teeth))))
+	(- (clock-mesh (/ +double_2pi (const (n2d +flat_teeth))) +flat_teeth +flat_small_teeth +double_1) (clock-mesh +double_0 +flat_teeth +flat_small_teeth +double_1))))
+(assert-true "the pendulum lets it go on a tick a second" (vk-near? (- (clock-tick +double_5) (clock-tick +double_1)) +double_4))
+(defq vk_escape (vk-turned :escape) vk_flat (get :flat vk_clock) vk_ring (first (get :sets vk_clock)))
+(sk-on vk_clock vk_tumble 240)
+(assert-true "in four seconds that wheel is four ticks on" (vk-near? (* +double_4 (/ +double_pi (n2d +escape_teeth))) (- (vk-turned :escape) vk_escape)))
+(assert-true "and the figures have ridden round on theirs, all of them stood" (and (> (- (get :flat vk_clock) vk_flat) +double_1/2) (= (sk-out vk_ring) 0) (= (elem-get vk_ring +stood_at) +set_up)))
+(defq vk_panes (rest (get :sets vk_clock)))
+(assert-list-eq "twelve lights of glass, all up" '(12 :t) (list (length vk_panes) (every (# (= (sk-out %0) 0)) vk_panes)))
+;through the lower light at the back, from in the cabinet
+(times 4 (. vk_tumble :fire +works_steel (clock-at (neg +light_mid) 60 100) (sk-at 0 0 480)) (sk-on vk_clock vk_tumble 12))
+(assert-true "a light that is hit breaks, and those of the sides stand" (and (> (sk-out (first vk_panes)) 0) (some! (# (= (sk-out %0) 0)) (list vk_panes) :t 4 -1)))
+(assert-list-eq "it comes down, and goes back up" '(:t :t) (sk-back? vk_clock vk_tumble 1 1500))
+
+;one at no time said is kept to the time it is, though it was held a while
+(defq vk_clock (Clock (sk-tumble (cat *works_shapes* *castle_shapes* *clock_shapes*) 160)))
+(def vk_clock :time (- (get :time vk_clock) +an_hour))
+(. vk_clock :step +sk_dt)
+(assert-true "held an hour, its hands are put right, and hit nothing as they are" (and (< (abs (- (get :time vk_clock) (clock-now))) +clock_out)
+	(= (elem-get (elem-get (get :minute vk_clock) +tumbled_spin) +whirl_z) +double_0)))

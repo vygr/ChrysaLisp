@@ -189,7 +189,26 @@
 (assert-list-eq "the VP step gives the Lisp's, every double" '(860 8889079726843226959) (m-digest m_v))
 (assert-true "and they went somewhere" (nql (. m_v :place 0) (. (m-world) :place 0)))
 (assert-error "a part of a body not a doubles" (progn (. m_v :set 2 :accel (list 1 2 3)) (. m_v :step +m_dt))
-	{(move-step dt wrap places vels shoves kicks spins faces accels flows drags tops cruises rates takes aligns follow_rates follows kin live)})
+	{(move-step dt wrap places vels shoves kicks spins faces accels flows drags tops cruises rates takes aligns follow_rates follows kin live settles lifts)})
+
+;one that is settling, slower than it is said to be, is held up by its shove as far as it
+;falls, and no higher; not one that is quicker, nor its own way up, nor off what is fixed,
+;(:lift), as far as that, that once
+(defun m-settle (vel shove lift settle)
+	; (m-settle num num num num) -> (num num)
+	;how far up it goes in a step, and what of its shove is left, thousandths
+	(defq m (Mover) id (. m :add (m_at 0 0 0) (m_at 0 vel 0) :nil (m_at 0 shove 0)))
+	(. m :set id :settle (n2d settle) :rate (/ +double_1 +m_dt) :lift (n2d lift))
+	(. m :step +m_dt)
+	(map (# (n2i (floor (+ (* (second %0) (const (n2d 1000))) +double_1/2)))) (list (. m :place id) (elem-get (get :shoves m) id))))
+(assert-list-eq "one that never settles goes up by all its shove" '(1000 0) (m-settle 0 1 0 0))
+(assert-list-eq "one at rest not at all, and it is not owed it still" '(0 0) (m-settle 0 1 0 2))
+(assert-list-eq "one that falls is held where it was" '(0 0) (m-settle -1.2 1 0 2))
+(assert-list-eq "and by no more than its shove" '(-10 0) (m-settle -1.2 0.01 0 2))
+(assert-list-eq "one on its way up goes on up" '(20 0) (m-settle 1.2 0 0 2))
+(assert-list-eq "one that is quick has all its shove" '(950 0) (m-settle -3 1 0 2))
+(assert-list-eq "one in what is fixed comes up out of that" '(500 0) (m-settle 0 1 0.5 2))
+(assert-list-eq "and is put down as it was" '(-1000 0) (m-settle 0 -1 0 2))
 
 ;the pulls of a step, all in one go, in VP: each pair pulled as the same
 ;sums in Lisp have it, to the bit; no further than the reach; round the

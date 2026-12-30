@@ -351,6 +351,9 @@ and no further. The weakest storey of a mass, too little of its walls left
 for what is over it, drops all of it at once, as one thing, an island, its
 meshes kept by the GPU and only drawn lower, crushed a storey at a time as it
 lands. Rubble is held by what is under its middle, and as that goes it falls.
+What is small and slow is settling, the Mover's `:settle`, `physics.md`: it is put up
+out of what is fixed, the ground, a pavement or a roof, but no higher out of other
+rubble, so a heap whose pieces are in each other does not rise as they are put apart.
 What lands hard breaks a rung down, and what comes to rest sleeps, and costs
 a step nothing.
 

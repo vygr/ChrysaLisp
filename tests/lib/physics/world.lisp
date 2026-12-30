@@ -365,7 +365,8 @@
 ;next, hundreds, the grids made again only now and then: each look as
 ;every box asked by hand
 (defq tw (Physics (tw-at 0 0 0) +double_8) tw_all (list) tw_wrong 0 tw_found 0)
-(defun tw-any (most) (/ (n2d (random (* most 100))) (const (n2d 100))))
+(defq +tw_hundred (n2d 100))
+(defun tw-any (most) (/ (n2d (random (* most 100))) +tw_hundred))
 (times 600
 	(defq op (random 10))
 	(cond
@@ -538,6 +539,37 @@
 (defq tp_low (reduce (const min) (map (# (second (first (. (. tp_world :collide) :aabb %0)))) tp_legs) +double_10))
 (assert-true "an L lies on the floor" (< (const (n2d -0.3)) tp_low +double_1/4))
 (assert-true "and lies still" (and (< (vec-length (. tp_mover :vel tp_ell)) +double_1/2) (< (vec-length (slice (elem-get (get :spins tp_mover) tp_ell) +whirl_rate_first +whirl_turn_first)) +double_1/2)))
+
+;a box in several at once is owed to be put out of each of them, the way each has
+;it, and no more than that where two have it the same way: once the one met last
+;was all it was owed, and one in the floor and in a wall was left in the floor
+(defun tp-owed (&rest walls)
+	; (tp-owed (middle half) ...) -> (num num num)
+	;what a box about 0 0 0, half 1, that is in so many still ones is owed, hundredths
+	(defq world (tp-world) thing (. world :add :part (tw-at 0 0 0) +tp_box :type +type_a :spin (tp-spin (quat-unity))))
+	(. world :boxes :part :floor +double_0 +double_0)
+	(each (lambda ((middle half)) (. world :fix :all :floor (apply (const doubles) (map (const n2d) middle)) (cat '(:box) (map (const n2d) half)) :type +type_a)) walls)
+	(. world :meet)
+	(map (# (n2i (floor (+ (* %0 +tw_hundred) +double_1/2)))) (elem-get (get :shoves (. world :mover)) thing)))
+(defq tp_floor '((0 -1.75 0) (6 1 6)) tp_wall '((-1.75 0 0) (1 6 6)))
+(assert-list-eq "in a floor and in a wall, out of both, whichever is met last" '((25 25 0) (25 25 0))
+	(list (tp-owed tp_floor tp_wall) (tp-owed tp_wall tp_floor)))
+(assert-list-eq "and in two floors, one a little higher, out of the higher and no further" '((0 25 0) (0 25 0))
+	(list (tp-owed tp_floor '((0 -1.875 0) (6 1 6))) (tp-owed '((0 -1.875 0) (6 1 6)) tp_floor)))
+
+;one that is settling is put up out of what is fixed, and not out of another
+(defun tp-settled (settle fixed)
+	; (tp-settled num :t | :nil) -> num
+	;how high a box half 1 comes to be, that is a quarter into one under it, hundredths
+	(defq world (tp-world) mover (. world :mover) thing (. world :add :part (tw-at 0 0 0) +tp_box :type +type_a :mask +type_a :spin (tp-spin (quat-unity))))
+	(. mover :set thing :settle (n2d settle))
+	(. world :boxes :part :floor +double_0 +double_0)
+	(if fixed (. world :fix :all :floor (tw-at 0 -1.75 0) (list :box +double_6 +double_1 +double_6) :type +type_a)
+		(. world :sleep (. world :add :part (tw-at 0 -1.75 0) +tp_box :type +type_a :mask +type_a :spin (tp-spin (quat-unity)))))
+	(times 120 (. world :step +tw_dt))
+	(n2i (floor (+ (* (second (. mover :place thing)) +tw_hundred) +double_1/2))))
+(assert-list-eq "one that settles comes up out of a floor, and stays as it is in another" '(25 25 25 0)
+	(list (tp-settled 0 :t) (tp-settled 2 :t) (tp-settled 0 :nil) (tp-settled 2 :nil)))
 
 ;what never moves gives back little of what comes to it, and more if both are
 ;told to: by the less of the two

@@ -31,7 +31,22 @@
 		((= kind +nest_kind_rod) (doubles x y x))
 		((= kind +nest_kind_cone) (doubles (max x z) y (max x z)))
 		((= kind +nest_kind_ring) (doubles (+ x y) y (+ x y)))
+		((= kind +nest_kind_gear) (defq out (+ x (* (/ (* x +double_2) z) (const (n2d +nest_tooth_out))))) (doubles out y out))
 		((doubles x y z)))))
+
+(defun nest-gear-boxes (radius half teeth inner)
+	; (nest-gear-boxes radius half teeth inner) -> ((half turn at) ...)
+	;a gear laid flat as boxes, half of each, how it is turned and its middle: one
+	;to a tooth, and its rim, or all of it in to the middle if inner is 0, one to
+	;two teeth, or one more if there is one over
+	(defq size (/ (* radius +double_2) (n2d teeth)) out (* size (const (n2d +nest_tooth_out))) in (* size (const (n2d +nest_tooth_in))) root (- radius in)
+		rims (/ (inc teeth) 2) step (/ +double_2pi (n2d teeth)) rim (/ +double_pi (n2d rims)) boxes (list)
+		place (lambda (a mid long wide)
+			(push boxes (list (doubles long half wide) (quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) (neg a))
+				(doubles (* mid (cos a)) +double_0 (* mid (sin a)))))))
+	(times teeth (place (* (n2d (!)) step) (+ radius (/ (- out in) +double_2)) (/ (+ out in) +double_2) (* size (const (n2d +nest_tooth_wide)))))
+	(times rims (place (* (n2d (!)) rim +double_2) (/ (+ root inner) +double_2) (/ (- root inner) +double_2) (* root (/ (sin rim) (cos rim)))))
+	boxes)
 
 (defun nest-turned-half (turn half)
 	; (nest-turned-half turn half) -> doubles
@@ -68,5 +83,5 @@
 	(map (# (nums-convert (slice shape %0 (+ %0 3)) (doubles))) '(0 4)))
 
 ;module
-(export-symbols '(nest-part nest-shape nest-shape-box nest-turned-half))
+(export-symbols '(nest-part nest-shape nest-shape-box nest-turned-half nest-part-half nest-gear-boxes))
 (env-pop)

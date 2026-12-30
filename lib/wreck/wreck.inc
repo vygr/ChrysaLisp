@@ -732,7 +732,9 @@
 	(if (= (first rec) +rung_patch) (wreck-legged this thing rec))
 	(. mover :set thing :accel (get :gravity this) :bounce +bounce :grind +grind
 		;one of boxes off its middle is as hard to turn as the one round it
-		:gyre (if (. world :body thing) +gyre (sqrt (* (nums-dot dims dims) +leg_gyre))) :drag (if (get :floor this) +drag +double_0))
+		:gyre (if (. world :body thing) +gyre (sqrt (* (nums-dot dims dims) +leg_gyre))) :drag (if (get :floor this) +drag +double_0)
+		;what is small, on a floor, comes to rest where it fell to
+		:settle (if (and (get :floor this) (or (within (first rec) +rung_small) (= (first rec) +rung_size))) +settle_speed +double_0))
 	(elem-set rec +rec_state :moving)
 	(defq track (wreck-track rec) v (. mover :vel thing))
 	(elem-set track +track_vx (first v)) (elem-set track +track_vy (second v)) (elem-set track +track_vz (third v))

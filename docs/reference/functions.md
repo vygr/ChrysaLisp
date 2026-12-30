@@ -13237,6 +13237,16 @@ of so many things in a box, 2 or more, how many are in the first of
 the two in it: the most that is a power of two and leaves some
 ```
 
+### nest-gear-boxes
+
+```code
+(nest-gear-boxes radius half teeth inner) -> ((half turn at) ...)
+
+a gear laid flat as boxes, half of each, how it is turned and its middle: one
+to a tooth, and its rim, or all of it in to the middle if inner is 0, one to
+two teeth, or one more if there is one over
+```
+
 ### nest-leaf
 
 ```code

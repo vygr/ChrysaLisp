@@ -74,11 +74,26 @@
 	(if (or (> (:x from) nave_wide) (> (:z from) nave_long) (/= (:y room) 1.0)) (return 0))
 	(logior +vox_lamp_small (lamp-int (vec3 room_mid (float (+ +vox_lamp_halo +vox_cell)) room_mid) +vox_mat_taper)))
 
-;the library's: one in the middle of each bay of each storey, on the rod of a
-;well, or over a table
-(defun library-lamp :int (:vec3 room)
-	(if (or (> (mod (:x room) 2.0) 0.5) (> (mod (:z room) 2.0) 0.5)) (return 0))
-	(lamp-int (vec3 room_mid 80.0 room_mid) +vox_mat_reading_lamp))
+;the works': one on each of its posts
+(defun works-lamp :int (:vec3 room)
+	(defq at (- room 2.0))
+	(if (or (/= (:y room) 1.0) (or (or (< (min (:x at) (:z at)) -0.5) (> (max (:x at) (:z at)) 3.5)) (not (has-lamp (:x at) (:z at))))) (return 0))
+	(lamp-int (vec3 room_mid) +vox_mat_reading_lamp))
+
+;the castle's: two lanterns that hang in its hall, and one on each tower of its gate
+(defun castle-lamp :int (:vec3 room)
+	(defq from (- (* (+ room 0.5) room_steps) keep) side (if (< (:x from) 0.0) -1.0 1.0))
+	(cond
+		((or (> (abs (:x from)) room_steps) (/= (:y room) 1.0)) 0)
+		((< (abs (+ (:z from) great_back)) 1.0) (logior +vox_lamp_small (lamp-int (vec3 room_mid 40.0 room_mid) +vox_mat_lamp_warm)))
+		((< (abs (- (:z from) 96.0)) 1.0) (logior +vox_lamp_small +vox_lamp_box (lamp-int (vec3 (- room_mid (* 16.0 side)) 36.0 (+ room_mid 50.0)) +vox_mat_taper)))
+		(:t 0)))
+
+;the clock's: one hung in each corner of its cabinet
+(defun clock-lamp :int (:vec3 room)
+	(defq from (- (* room room_steps) case_mid) in (- (vec3 (if (< (:x from) 0.0) (- 0.0 case_lamp) case_lamp) case_lamp_high (if (< (:z from) 0.0) (- 0.0 case_lamp) case_lamp)) from))
+	(if (or (< (min (:x in) (min (:y in) (:z in))) 0.0) (>= (max (:x in) (max (:y in) (:z in))) room_steps)) (return 0))
+	(logior +vox_lamp_small (lamp-int (* in (float +vox_fine)) +vox_mat_lamp_warm)))
 
 (defun main :void (:int i)
 	(defq room (vec3 (float (logand i +vox_lamps_low)) (float (>> i (+ +vox_lamps_bits +vox_lamps_bits))) (float (logand (>> i +vox_lamps_bits) +vox_lamps_low)))
@@ -87,7 +102,9 @@
 		((= scene +vox_scene_halls) (setq lamp (hall-lamp room)))
 		((= scene +vox_scene_station) (setq lamp (station-lamp room)))
 		((= scene +vox_scene_chapel) (setq lamp (chapel-lamp room)))
-		((= scene +vox_scene_library) (setq lamp (library-lamp room)))
+		((= scene +vox_scene_works) (setq lamp (works-lamp room)))
+		((= scene +vox_scene_clock) (setq lamp (clock-lamp room)))
+		((= scene +vox_scene_castle) (setq lamp (castle-lamp room)))
 		((and (= scene +vox_scene_towers) (< (:y room) 1.5)) (setq lamp (street-lamp room)))
 		((< (lattice3 (+ seed 5.0)) share)
 			(for (n 0 tries)

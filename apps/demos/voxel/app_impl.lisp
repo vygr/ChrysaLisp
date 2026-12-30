@@ -18,7 +18,7 @@
 (import "lib/consts/scodes.inc")
 (import "apps/media/jukebox/music.inc")
 (import "./asked.inc")
-(import "./tumble.inc")
+(import "./clock.inc")
 
 ;A world of voxels, a bit each, 1024 of them each way, joined to itself at
 ;every face but those it ends at, +vox_ends, where it may be left and looked
@@ -33,7 +33,7 @@
 
 (enums +event +event_size
 	(enum prev music next)
-	(enum run scene look fly lamp box drop day))
+	(enum run scene look fly lamp box day))
 
 ;the keys the worlds are on, 1 the first of them and 0 the last, and a world's
 ;number on show is its key
@@ -63,7 +63,7 @@
 	;side of its middle, from 920 voxels or so on at the first lens, and
 	;nearer at a wider, where it is seen
 	*lenses* (map (const n2d) '(1.0 0.84 0.7 0.6 0.5 0.42 0.35 0.29 0.24 0.2 0.17 0.14 0.12 0.1 0.084 0.07 0.06)) +lens_first 4 +lens_ease +double_8
-	+far (n2d (* 448 +vox_fine)) +side (n2d +vox_side)
+	+far (n2d +vox_far) +side (n2d +vox_side)
 	;how fast it flies, voxels a second, at each step of - and =, and how
 	;soon it gets up to that and eases off, a second; how fast at most it
 	;turns to the pointer and rolls, radians a second, how much of the
@@ -79,17 +79,19 @@
 	;how near a voxel it may come
 	+clear +double_5
 	;the craft's own lamp: its light at night, how much of that it has by
-	;day, when all of it would be too much, how far to the right of the eye and
-	;below it it hangs, as one at the eye has every shadow of its own hidden
-	;behind what casts it, how many steps out to it are looked at for a
-	;wall, and how soon it is put out to where there is room, a second
-	*lamp_light* (map (const n2d) '(1.25 1.15 1.0)) +lamp_day (n2d 0.3) +lamp_right +double_10 +lamp_under +double_6 +lamp_steps 4 +lamp_ease +double_4
+	;day, when all of it would be too much, how far to the right of the eye it
+	;hangs, as one at the eye has every shadow of its own hidden behind what
+	;casts it, how many steps out to it are looked at for a wall, and how many
+	;times the one that has it is halved, and how soon it is put out to where there is room, a second
+	*lamp_light* (map (const n2d) '(1.25 1.15 1.0)) +lamp_day (n2d 0.3) +lamp_right +double_10 +lamp_steps 10 +lamp_halves 6 +lamp_ease +double_4
 	;out of a world: how far out of it the eye may go, of one in space or cut
 	;out and of one in the air, voxels; how far from its middle it goes round it by
 	;itself, and how quickly it comes to that far; how high it is first looked
 	;at from, and how far round from the sun
 	+out_space (n2d (* 2 +vox_side)) +out_air (n2d (/ +vox_side 4)) +orbit (n2d (/ (* 27 +vox_side) 20)) +orbit_high (n2d 0.45) +orbit_round (n2d 0.7)
 	+orbit_ease (n2d (/ +vox_side 4)) +home_turn +double_3
+	;how far ahead a ball is thrown from, how fast, and how much of that is up
+	+fire_ahead +double_10 +fire_fast (n2d 360) +fire_up (n2d 20)
 	files (list "lib/gpu/shaders/sky_vertex.shader" (cat *app_root* "lit.shader")) +mesh_view 1
 	;how far a ray goes in space, or to one cut out, all the way to the cube and across it; the planet
 	;there, a place of a name, its middle from the world's in its radii, its
@@ -114,14 +116,14 @@
 	;another, a +entry each
 	*entries* (list
 		(list '(256 240 256) '(0.6 -0.2 0.8) +vox_sky_air 0 '(1 1 1))
-		(list '(140 200 120) '(0.8 0.2 -0.6) +vox_sky_air 0 '(1 1 1))
+		(list '(412 176 44) '(-0.66 -0.06 0.9) +vox_sky_air +vox_ends_all '(1 1 1))
 		(list '(288 170 288) '(0.4 -0.2 0.9) +vox_sky_air +vox_ends_y '(1 1 1))
-		(list '(256 256 256) '(0.6 0 0.8) +vox_sky_air 0 '(1 1 1))
+		(list '(316 88 496) '(-0.24 -0.05 -1) +vox_sky_air +vox_ends_all '(1 1 1))
 		(list '(256 256 256) '(0.6 -0.1 0.8) +vox_sky_air 0 '(1 1 1))
 		(list '(200 30 230) '(-0.7 0.05 -0.7) +vox_sky_air +vox_ends_y '(1 1 1))
 		(list '(256 288 226) '(0.42 0.12 0.9) +vox_sky_space +vox_ends_all '(1 1 1))
 		(list '(256 64 424) '(0 0.08 -1) +vox_sky_air +vox_ends_y '(1 1 1))
-		(list '(122 158 122) '(0.7 -0.3 0.7) +vox_sky_air 0 '(1 1 1))
+		(list '(272 112 358) '(-0.12 -0.3 -1) +vox_sky_air +vox_ends_all '(1 1 1))
 		(list '(96 214 40) '(0.55 -0.32 0.72) +vox_sky_air +vox_ends_y '(1 1 1))))
 
 (defq
@@ -132,7 +134,7 @@
 	;where the eye is, how it is turned, how it spins and how fast it goes
 	;its own ways, lib/nav/helm.inc, and the pointer over the picture
 	eye (doubles +double_0 +double_0 +double_0) turn (quat-unity)
-	spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0) stick :nil
+	spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0) stick :nil pressed 0
 	fly +fly_auto speed +speed_first
 	;how big a voxel of the world is each way, the least of it 1, how many
 	;there are to 1, and the most of how big, (size-set). A place is in
@@ -149,7 +151,7 @@
 	;has come and is to be put on and which that is, how many have, and when it was last asked
 	;and those that try its kernels, how many are left
 	jobs :nil tries :nil tries_left 0 carving :nil world_next :nil scene_next :nil worlds_come 0 carve_asked 0
-	world :nil tumble (Tumble) colours :nil blanks (list) sheets :nil scene :nil scene_lost :nil scene_want +vox_scene_isles look +vox_look_all
+	world :nil tumble (Tumble (cat *works_shapes* *castle_shapes* *clock_shapes*)) works :nil colours :nil blanks (list) sheets :nil scene :nil scene_lost :nil scene_want +vox_scene_isles look +vox_look_all
 	;the pictures of space, the stars' and the planet's three, once they are
 	;wanted, and what the frame's shader is told of the planet's look
 	space_maps :nil space_look '()
@@ -172,8 +174,6 @@
 		(. (ui-radio-bar *fly* (+sym_full_auto +sym_manual) (:paper :paper_toolbar2)) :connect +event_fly)
 		(. (ui-toggle-bar *lamp* (+sym_media_live)) :connect +event_lamp)
 		(. (ui-toggle-bar *box* (+sym_axis) (:paper :paper_toolbar2)) :connect +event_box)
-		(ui-tool-bar *drop* ()
-			(ui-buttons (+sym_scramble) +event_drop))
 		(ui-grid *music* (:grid_height 1 :font :font_symbol)
 			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
 		(ui-label *status* (:text "..." :font :font_body)))
@@ -186,7 +186,6 @@
 (ui-tool-tips *fly* '("auto" "keys, mouse"))
 (ui-tool-tips *lamp* '("lamp, L"))
 (ui-tool-tips *box* '("outside, O"))
-(ui-tool-tips *drop* '("things, T"))
 (ui-tool-tips *music* '("prev" "play" "next"))
 
 (defun eye-ways ()
@@ -277,18 +276,25 @@
 
 (defun lamp-room (way)
 	; (lamp-room way) -> double
-	;how much of a way out from the eye is clear, 0 to 1, for the lamp
-	(defq n 0)
-	(while (and (< n +lamp_steps) (not (solid-at? (nums-add eye (nums-scale way (/ (n2d (inc n)) (const (n2d +lamp_steps))))))))
-		(++ n))
-	;a step short of a wall
-	(if (= n +lamp_steps) +double_1 (/ (n2d (max 0 (dec n))) (const (n2d +lamp_steps)))))
+	;how much of a way out from the eye is clear, 0 to 1, for the lamp: by
+	;steps, then where in the one that is not by halves, so that it slides
+	;along a wall as the eye turns, as its shadows jump if it does, and a
+	;step short of that
+	(defq clear? (# (not (solid-at? (nums-add eye (nums-scale way %0))))) step (const (recip (n2d +lamp_steps))) room +double_0)
+	(while (and (< room +double_1) (clear? (+ room step))) (setq room (+ room step)))
+	(when (< room +double_1)
+		(times +lamp_halves
+			(setq step (* step +double_1/2))
+			(if (clear? (+ room step)) (setq room (+ room step))))
+		(setq room (- room (const (recip (n2d +lamp_steps))))))
+	(max +double_0 (min room +double_1)))
 
 (defun lamp-hang (dt)
 	; (lamp-hang dt) -> doubles
-	;where the lamp hangs: in at once for a wall, and out again gently
+	;where the lamp hangs: in at once for a wall, and out again gently. It is
+	;at the eye's side, where tilting the eye does not move it
 	(bind '(forward right up) (eye-ways))
-	(defq way (nums-sub (nums-scale right +lamp_right) (nums-scale up +lamp_under)) way (nums-mul way to_voxels) room (lamp-room way))
+	(defq way (nums-mul (nums-scale right +lamp_right) to_voxels) room (lamp-room way))
 	(setq lamp_out (min room (+ lamp_out (* dt +lamp_ease))))
 	(nums-add eye (nums-scale way lamp_out)))
 
@@ -465,20 +471,40 @@
 	(setq world world_next world_next :nil scene scene_next)
 	(size-set (elem-get (elem-get *entries* scene) +entry_voxel))
 	(. tumble :world world (map (# (not (bits? (elem-get (elem-get *entries* scene) +entry_ends) %0))) *ends_ways*) (not (in-space?)))
+	(setq works (case scene (+vox_scene_works (Works tumble)) (+vox_scene_castle (Castle tumble)) (+vox_scene_clock (Clock tumble))))
 	(if (in-space?) (space-made))
 	(if (or (and was (nand boxed (> (out-by eye) +double_0) (every (const =) was_size voxel_size))) (solid-at? eye) (= (first eye) (second eye) (third eye) +double_0)) (world-enter)))
 
-(defun things-drop ()
-	; (things-drop)
-	;some more things let go, ahead of the eye
+(defun ball-from (way)
+	; (ball-from way) -> :nil | place
+	;where one thrown that way, in voxels, from the eye is first seen: by the eye, or if the
+	;world is cut out, or the eye further out than one is kept, where it comes into
+	;the cube, if it does
+	(cond
+		((and (or boxed (tumble-far? eye)) (some (# (nand (< +double_0 %0) (< %0 +side))) eye))
+			(if (defq along (ray-box eye way (const (doubles +double_0 +double_0 +double_0)) (const (doubles +side +side +side)) (* +far_out voxel_most)))
+				(nums-add eye (nums-scale way (+ along +double_1)))))
+		((nums-add eye (nums-scale way +fire_ahead)))))
+
+(defun ball-fire ()
+	; (ball-fire)
+	;a ball thrown from the eye to where the pointer is, ahead if that is not
+	;over the picture, once there is a world. Of one with no up of its own it
+	;falls as the eye has it, down
 	(bind '(forward right up) (eye-ways))
-	(. tumble :drop eye forward right up))
+	(bind '(sx sy) (ifn stick (list +double_0 +double_0)))
+	(bind '(w h) size)
+	(defq way (nums-mul (vec-norm (nums-add forward (nums-add (nums-scale right (* sx (view-spread lens w h))) (nums-scale up (* sy lens))))) to_voxels))
+	(and scene (defq from (ball-from way))
+		(. tumble :fire +works_steel from (nums-add (nums-scale way +fire_fast) (nums-scale up +fire_up))
+			(if (= scene +vox_scene_shapes) (nums-scale up +double_-1)))))
 
 (defun draw-frame ()
 	; (draw-frame)
 	(bind '(dt seconds) (app-frame-clock running))
 	(day-on seconds)
 	(fly-on dt)
+	(if works (. works :step dt))
 	(.-> tumble (:step dt) (:send eye boxed))
 	;held still there is no time for it to go by, so it is there at once
 	(setq lens (+ lens (* (- (elem-get *lenses* lens_step) lens) (if running (min +double_1 (* dt +lens_ease)) +double_1))))
@@ -602,7 +628,6 @@
 					((= id +event_fly) (fly-set (. *fly* :get_selected)))
 					((= id +event_lamp) (setq lamp_on (first (. *lamp* :get_states))))
 					((= id +event_box) (box-turn (first (. *box* :get_states))))
-					((= id +event_drop) (things-drop))
 					((= id +event_day) (. day :drag))
 					((app-key? msg)
 						(when (defq key (app-key-held msg))
@@ -610,7 +635,6 @@
 								((<= 0 (defq to (- key +sc_1)) (dec +vox_scene_size)) (scene-ask to))
 								((= key +sc_l) (lamp-set (not lamp_on)))
 								((= key +sc_o) (box-turn (not boxed)))
-								((= key +sc_t) (things-drop))
 								((= key +sc_minus) (setq speed (step-by *speeds* speed -1)))
 								((= key +sc_equals) (setq speed (step-by *speeds* speed 1)))
 								((and (= fly +fly_auto) (find key *fly_keys*)) (fly-set +fly_hand))))
@@ -621,6 +645,10 @@
 							(setq lens_step (step-by *lenses* lens_step (if (> turns 0) 1 -1)))))
 					((app-on-view? msg +ev_type_mouse)
 						(setq stick (app-stick msg))
+						;the left button a ball, once a press
+						(defq buttons (getf msg +ev_msg_mouse_buttons))
+						(and (bits? buttons +button_left) (not (bits? pressed +button_left)) (ball-fire))
+						(setq pressed buttons)
 						(. *window* :event msg))
 					((app-on-view? msg +ev_type_exit)
 						(setq stick :nil)
