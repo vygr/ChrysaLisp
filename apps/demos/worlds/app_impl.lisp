@@ -39,7 +39,7 @@
 ;over. The same answer is the way the bot, ./bot.inc, takes when it plays.
 
 (enums +event +event_size
-	(enum name experience level run mode light prev music next train))
+	(group tools (enum name experience level run mode light prev music next train)))
 
 ;the timer is last, what is first in the list is what is read first
 (enums +select 0
@@ -71,8 +71,8 @@
 	;as the play is held, for a close look, and by how much a turn of the
 	;wheel is, how much of the frame round a level is
 	;seen with all of it, and the share of the way there the eye goes a
-	;second
-	+seen_near (n2d 5.5) +seen_least (n2d 4) +seen_close (n2d 2) +seen_step (n2d 1.12) +seen_edge +double_1 +eye_ease (n2d 5)
+	;second; and how little it moves in a frame and be still
+	+seen_near (n2d 5.5) +seen_least (n2d 4) +seen_close (n2d 2) +seen_step (n2d 1.12) +seen_edge +double_1 +eye_ease (n2d 5) +eye_rest (n2d 0.001)
 	;how far the box leans for a full tilt, and how fast the tilt follows
 	;the keys, and what is seen of the bot's
 	+lean_far (n2d 0.17) +lean_ease (n2d 7)
@@ -197,7 +197,7 @@
 	;what the bot has learnt of the black ball, a hand in its tilt near that
 	nerve (nerve-load)
 	;what is going on, and for how long
-	act +act_look act_for +double_0 clock +double_0 frame_last (pii-time) behind +double_0
+	act +act_look act_for +double_0 clock +double_0 frame_last (pii-time) began (pii-time) behind +double_0
 	;the keys held, the tilt as it is, and the power the left button uses
 	held (list) pressed 0 glass_held :nil lean_x +double_0 lean_z +double_0
 	;the powers this stack has given, what the panel shows
@@ -517,7 +517,8 @@
 		(setq waited :nil had_powers (list) level (level-at index) next_level :nil ahead :nil
 			phase +double_1 eye_seen (whole-seen) eye_at (middle-of))
 		(level-begin)
-		(setq dark_from (world-look) dark_to dark_from)))
+		(setq dark_from (world-look) dark_to dark_from)
+		(app-wake)))
 
 (defun level-ahead ()
 	; (level-ahead)
@@ -1353,8 +1354,9 @@
 	(cond
 		((. render :busy))
 		((hold-on? (const making)) (setq frame_last (pii-time)))
-		(:t (defq start (pii-time) dt (min +double_1/10 (/ (n2d (- start frame_last)) +double_second)))
-			(setq frame_last start)
+		((app-still? running))
+		(:t (defq start (pii-time) seen_was eye_seen)
+			(bind '(dt &ignore) (app-frame-clock :t))
 			(app-canvas-new)
 			(when (and running level)
 				(setq clock (+ clock dt))
@@ -1362,7 +1364,9 @@
 				(light-on dt)
 				(unless waited (act-on dt) (level-ahead)))
 			;from the one world to the other goes on as the play is held
-			(unless running (setq phase (min +double_1 (+ phase (/ dt fade_long)))))
+			(when (and (not running) (< phase +double_1))
+				(setq phase (min +double_1 (+ phase (/ dt fade_long))))
+				(app-wake))
 			(when level
 				(defq try (try-of level) rolls (and running (not waited) (= act +act_play) (not (. try :aloft?))))
 				(bind '(& & east south) (get :wash try))
@@ -1376,6 +1380,8 @@
 					((happen-roll (elem-get (theme-now) +theme_floor) (if rolls (/ (vec-length (. try :vel)) (. try :top)) +double_0) (and rolls (. try :blown?)) (side-of) (. try :place)
 						(board-used? (board-of level) (. try :cell))))))
 			(and level (not (hold-up?)) (draw-frame dt))
+			;the eye may be still on its way though the play is held
+			(if (> (abs (- eye_seen seen_was)) +eye_rest) (app-wake))
 			(setq given start frame_took (- (pii-time) start)))))
 
 (defun detail-set ()
@@ -1473,6 +1479,8 @@
 					((. *window* :typing msg)
 						(. *window* :event msg))
 					((app-key? msg)
+						;help is up as long as its key is down
+						(app-wake)
 						(when (defq key (app-key-held msg))
 							;one held as the ball fell is not a press
 							(and (= act +act_cleared) (> act_for +party_skip) (setq skipped :t))
@@ -1487,6 +1495,7 @@
 						;none of it for a sweep to the side; held, it is of the look
 						;taken then, and not kept
 						(when (/= turns 0)
+							(app-wake)
 							(defq to (if running seen_want seen_held) step (if (> turns 0) (recip +seen_step) +seen_step))
 							(times (min 8 (abs turns)) (setq to (* to step)))
 							(setq to (max (if running +seen_least +seen_close) (min (whole-seen) to)))
@@ -1505,19 +1514,25 @@
 							((badge-at? :nil mx my) (look-over) (setq glass_held :t))
 							((or (and (badge-at? :t mx my) (switch-shown)) (ball-at? mx my)) (switch-worlds))
 							((bits? buttons +button_left) (look-over)))
+						(if (/= buttons pressed) (app-wake))
 						(setq pressed buttons)
 						(. *window* :event msg))
-					((. *window* :event msg))))
+					((. *window* :event msg)))
+				;its tools change what is seen, held or not
+				(and id (within id +event_tools) (app-wake)))
 			(:t ;the timer, a frame a tick, if the last frame is not still out
 				(defq start (pii-time))
 				(next-frame)
 				(defq took (- (pii-time) start))
 				(app-frame-tick took +pace ladder (elem-get select +select_timer))
-				(when (defq rate (app-frame-rate (hold-up?)))
+				;a child that has died or is too slow is started again
+				(. jobs :refresh +patience_level)
+				(. ways :refresh +patience_way)
+				(defq still (app-still? running))
+				(if still (. *status* :set_text (cat "held" (app-music-status))))
+				(when (defq rate (app-frame-rate (or still (hold-up?))))
 					(if (. ladder :fit rate) (detail-set))
-					(if level (. *status* :set_text (status-text rate)))
-					(. jobs :refresh +patience_level)
-					(. ways :refresh +patience_way)))))
+					(if level (. *status* :set_text (status-text rate)))))))
 	(config-save)
 	(happen-end)
 	(. music :stop)

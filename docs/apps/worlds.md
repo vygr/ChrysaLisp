@@ -70,7 +70,7 @@ a thing happens to you it says what it was.
 | the glass or `H`, held | be played for, a few seconds |
 | the wheel | see more of the level, or less |
 | `Z` | see as much of it as at first |
-| `Esc`, or the play button | hold it, for a close look at the ball, and play on. As all of a level is seen it is that which is held, and space goes from its one world to the other |
+| `Esc`, or the play button | hold it, for a close look at the ball, and play on. As all of a level is seen it is that which is held, and space goes from its one world to the other. A second on it stops drawing, till what is seen is changed |
 
 The two buttons of who plays: it plays by itself, to be watched, or you do,
 as you do the first time.

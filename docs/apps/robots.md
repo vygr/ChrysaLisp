@@ -15,7 +15,7 @@ all are to have a night of it.
 |---|---|
 | the name | a course's seed, or a battle ground's, any name; the same name is the same one for everybody |
 | the number | its grade, 0 to 7, how long and how hard it is, or how large, and how many fight on it |
-| `Esc`, or the first button | hold it, and let it go on |
+| `Esc`, or the first button | hold it, and let it go on; a second on it stops drawing, till what is seen is changed |
 | a right click on one of the squad | that one is followed |
 | a left click on one of the squad, or a tap | it is mended, whole again, even as it burns |
 | a left click on a drone, or a tap | it is shot down |

@@ -46,7 +46,7 @@
 ;opposite the sun.
 
 (enums +event +event_size
-	(enum name prev music next day ride mode))
+	(group tools (enum name prev music next day ride mode)))
 
 ;a chunk known: :out while a child makes it, :mesh once it is the
 ;render's; its mesh's number, its kind, level and place, its box, its
@@ -294,7 +294,7 @@
 	day :nil
 	sun_at (doubles +double_0 +double_1 +double_0) moon_way (doubles +double_0 +double_1 +double_0)
 	sun sun_at haze (doubles +double_1 +double_1 +double_1) above haze daylight haze shine haze night +double_0
-	select :nil id :t render :nil jobs :nil frames 0 since (pii-time) began (pii-time) moved (pii-time)
+	select :nil id :t render :nil jobs :nil frames 0 since (pii-time) began (pii-time) frame_last (pii-time)
 	given 0 frame_took 0 due 0
 	want +small size +small shown :nil zoom 0
 	music :nil music_on :t
@@ -1015,6 +1015,12 @@
 			(if (< (nums-dot d forward) +double_0) (setq far (+ far +behind)))
 			(cond ((= kind +chunk_kind_unit) (- +double_0 +road_first +road_first)) ((= kind +chunk_kind_road) (- far +road_first)) (far)))))
 
+(defun moving? ()
+	; (moving?) -> :t | :nil
+	;the car going on: the ride not held, or the drivers trained watched,
+	;who race whether it is held or not, the hold then only the sound's
+	(or riding (eql mode :train)))
+
 (defun chunk-came (msg)
 	; (chunk-came msg)
 	;a chunk made: its box kept, its mesh given to the render, and its
@@ -1049,7 +1055,10 @@
 			(elem-set known +chunk_held_state :mesh)
 			(elem-set known +chunk_held_box (push (doubles) (slice data 0 +chunk_box_bytes)))
 			(elem-set known +chunk_held_bytes (defq bytes (- (length data) +chunk_box_bytes)))
-			(setq mesh_bytes (+ mesh_bytes bytes)))))
+			(setq mesh_bytes (+ mesh_bytes bytes))
+			;seen though the ride is held, and its shade
+			(unless (moving?) (setq sun_drawn_time 0))
+			(app-wake))))
 
 (defun chunks-trim (drawn wanted)
 	; (chunks-trim drawn wanted)
@@ -1087,7 +1096,7 @@
 	;the sun's map drawn again, if it is on, the sun is up and the map is
 	;not being drawn, once its middle, ahead of the eye, has moved
 	;+sun_moved, the view has turned past +sun_looked, the sun has turned,
-	;or +sun_every has gone: the land drawn near it, its trees, and the
+	;or +sun_every has gone, or, the ride held, a chunk has come: the land drawn near it, its trees, and the
 	;road there, all that can cast a shade on it. Its middle +sun_ahead of
 	;it ahead of the eye, its back a little behind, none of the map wasted
 	;on what is out of view; a turn of the view draws it again before what
@@ -1102,7 +1111,7 @@
 	(when (and sun_on (> (second sun_at) +sun_low) (or gpu (not (. sun_map :busy))) (not sun_pass)
 			(or (not (if gpu sun_gpu_lens (. sun_map :lens))) (> (nums-dot moved moved) (* +sun_moved +sun_moved))
 				(< (nums-dot look sun_drawn_look) +sun_looked)
-				(< (nums-dot sun_at sun_drawn_way) +sun_turned) (> (- now sun_drawn_time) +sun_every)))
+				(< (nums-dot sun_at sun_drawn_way) +sun_turned) (= sun_drawn_time 0) (and (moving?) (> (- now sun_drawn_time) +sun_every))))
 		(defq lens (sun-lens at sun_at +sun_size +sun_deep +sun_texels) vals (list (list 'sun_lens lens))
 			draws (list) flat (land-flat) morphs (land-morphs))
 		(each (lambda (key)
@@ -1541,12 +1550,6 @@
 			(race-gear-on)))
 	(setq pitch (+ pitch (* (min +double_1 (* dt (if (> clutch +double_0) +pitch_shift +pitch_follow))) (- (gear-pitch speed gear) pitch)))))
 
-(defun moving? ()
-	; (moving?) -> :t | :nil
-	;the car going on: the ride not held, or the drivers trained watched,
-	;who race whether it is held or not, the hold then only the sound's
-	(or riding (eql mode :train)))
-
 (defun ride-on (dt)
 	; (ride-on dt)
 	;how far the car has gone driven by hand, (my-drive) keeping it else,
@@ -1575,14 +1578,12 @@
 	; (draw-frame)
 	;the ride on, the chunks it wants asked for, and the frame: those of
 	;them in view, and the sky behind them
-	(defq now (pii-time) dt (min +double_1/10 (/ (n2d (- now moved)) +double_second)))
-	(setq moved now)
+	(bind '(dt seconds) (app-frame-clock (moving?)))
 	(car-on dt)
 	(cars-on dt)
 	(ride-on dt)
 	(cast-on dt)
 	(sound-feed dt)
-	(defq seconds (/ (n2d (- now began)) +double_second))
 	(day-on seconds)
 	;the land's tree, its four roots
 	(defq asks (list))
@@ -1790,7 +1791,11 @@
 		(defq start (pii-time) again shown was_held (hold-up?))
 		(if shown (app-canvas-show))
 		(cond
-			((hold-on? (const making)) (if (getf *canvas* +canvas_pixmap 0) (map-off)))
+			((hold-on? (const making))
+				(setq frame_last (pii-time))
+				(if (getf *canvas* +canvas_pixmap 0) (map-off)))
+			;those that come to watch are told all the same
+			((app-still? (moving?)) (cast-on +double_0))
 			(circuit
 				;the map over the new canvas again
 				(when (or again was_held)
@@ -1887,7 +1892,7 @@
 		(cond
 			((and idx (< idx suns))
 				(. (. sun_map :render) :mail idx msg)
-				(. sun_map :poll))
+				(if (. sun_map :poll) (app-wake)))
 			((progn (if idx (setq idx (- idx suns))) :nil))
 			((not idx)
 				;a frame that was out is whole: the next at once if it took a
@@ -1929,7 +1934,9 @@
 						(and (hand-mode?) (<= (second at) +double_0)
 							(setq wheel_want (mouse-wheel (first at)) foot_want (mouse-foot (second at))))
 						(. *window* :event msg))
-					((. *window* :event msg))))
+					((. *window* :event msg)))
+				;its tools change what is seen, held or not
+				(and id (within id +event_tools) (app-wake)))
 			(:t ;the timer, a frame a tick, if the last is not still out
 				(defq start (pii-time))
 				(next-frame)
@@ -1938,7 +1945,11 @@
 				;GPU's, from given to shown, (Details)
 				(app-frame-tick took +pace detail (elem-get select +select_timer))
 				(. (. sun_map :render) :tick)
-				(when (defq rate (app-frame-rate (and circuit (hold-up?))))
+				;a child that has died or is too slow is started again
+				(. jobs :refresh (const (* 20 +second)))
+				(defq still (app-still? (moving?)))
+				(if still (. *status* :set_text (cat "held" (app-music-status))))
+				(when (defq rate (app-frame-rate (or still (and circuit (hold-up?)))))
 					(and circuit (. detail :fit rate) (detail-set))
 					;short, so the row is never wider than the small frame, and
 					;the window never wider than the picture; the song's title
@@ -1952,8 +1963,7 @@
 							(sub-frames-status render sub_frames)
 							(app-music-status))))
 					(app-music-show)
-					(bar-show)
-					(. jobs :refresh (const (* 20 +second)))))))
+					(bar-show)))))
 	(config-save)
 	(sounds-close)
 	(. music :stop)

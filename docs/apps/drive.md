@@ -334,7 +334,8 @@ view wants to the picture on the screen.
 
 * The toolbar holds the circuit's name, any name, Enter to make it and
   drive it by the autopilot, whatever way of driving was chosen,
-  "boring" the first time; the ride held still or let go on, Esc too; who drives,
+  "boring" the first time; the ride held still or let go on, Esc too, and a
+  second after it is held it stops drawing, till what is seen is changed; who drives,
   the autopilot, manual, or the drivers trained, watched live; and
   the song before, play or pause, and
   the song after, of the user's Jukebox favourites, the song's name shown

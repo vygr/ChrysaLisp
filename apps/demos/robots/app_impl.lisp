@@ -38,8 +38,8 @@
 ;it, ./race.inc, or are two sides on a battle ground, ./battle.inc.
 
 (enums +event +event_size
-	(enum name grade run who again told eye day prev music next drones mode)
-	(erange member +squad_most))
+	(group tools (enum name grade run who again told eye day prev music next drones mode)
+		(erange member +squad_most)))
 
 ;the timer is last, what is first in the list is what is read first
 (enums +select 0
@@ -108,8 +108,9 @@
 	;the eye: how far off what it looks at it may be, how much of that a turn
 	;of the wheel is, how far up it may look down from, radians, how much a
 	;drag over all of the view turns it, how high what it looks at is, and how
-	;fast the keys move it, of how far off it is, a second
-	+eye_least +double_2 +eye_most (n2d 600) +eye_step (n2d 1.12) +eye_low (n2d 0.12) +eye_high (n2d 1.5)
+	;fast the keys move it, of how far off it is, a second; and how little it
+	;moves in a frame and be still
+	+eye_least +double_2 +eye_most (n2d 600) +eye_step (n2d 1.12) +eye_low (n2d 0.12) +eye_high (n2d 1.5) +eye_rest (n2d 0.001)
 	+eye_drag +double_3 +eye_up +double_1/2 +eye_speed (n2d 0.35)
 	;how far the pointer may go, of the view, and it be a click; and how near a
 	;robot that is to be, of how far off it is
@@ -185,8 +186,9 @@
 	;that being made: its number, so a piece of one that has been left is
 	;known, its pieces, their corners as they come, and how many are to come
 	jobs :nil keepers :nil owed +double_0 coming_num 0 coming (list) coming_verts (list) coming_left 0 arms_asked (list)
-	;the play, on or held, for how long it has gone, and when it was moved on
-	running :t clock +double_0 frame_last (pii-time)
+	;the play, on or held, and for how long it has gone; when the last frame was
+	;drawn, and when the frames began, (app-frame-clock)
+	running :t clock +double_0 frame_last (pii-time) began (pii-time)
 	;the eye: who moves it, what it looks at, how it is turned round that and
 	;up over it, from a corner of the squares at first, how far off it is, and
 	;how far along the course the tour is and which way it goes; and how fast it
@@ -450,7 +452,8 @@
 		(course-light course_mesh)
 		(bind '(plan &rest corner) (course-map course))
 		(. minimap :plan plan corner)
-		(setq coming (list) coming_verts (list))))
+		(setq coming (list) coming_verts (list))
+		(app-wake)))
 
 (defun map-show ()
 	; (map-show)
@@ -608,6 +611,7 @@
 (defun eye-zoom (ratio)
 	; (eye-zoom ratio)
 	;nearer what it looks at, over 1, or further: two fingers', and the wheel's
+	(app-wake)
 	(setq eye_off (max +eye_least (min +eye_most (/ eye_off ratio)))))
 
 (defun eye-wheel (turns)
@@ -804,23 +808,27 @@
 	(unless (. render :busy)
 		(if shown (app-canvas-show))
 		(course-lay)
-		(defq start (pii-time))
-		(unless (hold-on? (const making))
-			(defq dt (min +double_1/10 (/ (n2d (- start frame_last)) +double_second)))
-			(app-canvas-new)
-			(when running
-				(game-on dt)
-				(if race (. cast :step dt name course race who (day-clock (. day :at)) (. drones :spots))))
-			;asked by one that joins, going or not
-			(watch-poll watched)
-			(eye-move dt)
-			(and running drones (drones-buzz))
-			(when (and squad (> (- start board_at) +board_rate))
-				(setq board_at start)
-				(if battle (battle-board) (board-show)))
-			(draw-frame)
-			(if squad (map-show)))
-		(setq frame_last start given start frame_took (- (pii-time) start))))
+		;asked by one that joins, going or not
+		(watch-poll watched)
+		(cond
+			((hold-on? (const making)) (setq frame_last (pii-time)))
+			((app-still? running))
+			(:t (defq start (pii-time) look_was eye_look)
+				(bind '(dt &ignore) (app-frame-clock :t))
+				(app-canvas-new)
+				(when running
+					(game-on dt)
+					(if race (. cast :step dt name course race who (day-clock (. day :at)) (. drones :spots))))
+				(eye-move dt)
+				;it may be still on its way though the play is held
+				(if (> (vec-length (nums-sub eye_look look_was)) +eye_rest) (app-wake))
+				(and running drones (drones-buzz))
+				(when (and squad (> (- start board_at) +board_rate))
+					(setq board_at start)
+					(if battle (battle-board) (board-show)))
+				(draw-frame)
+				(if squad (map-show))
+				(setq given start frame_took (- (pii-time) start))))))
 
 (defun detail-set ()
 	;the sub-frames of the GPU's rung
@@ -937,23 +945,29 @@
 					;what is typed in the name is the name's alone
 					((. *window* :typing msg) (. *window* :event msg))
 					((app-key? msg)
+						(app-wake)
 						(when (defq key (app-key-held msg))
 							(cond ((= key +sc_space) (robot-shove)) ((<= +sc_1 key +sc_9) (follow (- key +sc_1))) ((= key +sc_0) (follow 9))))
 						(. *window* :event msg))
 					((and on_view (= type +ev_type_wheel)) (eye-wheel (getf msg +ev_msg_wheel_y)))
 					((and on_view (= type +ev_type_mouse))
+						(if (or dragged (/= (getf msg +ev_msg_mouse_buttons) 0)) (app-wake))
 						(unless (map-drag msg) (eye-drag msg))
 						(. *window* :event msg))
-					((. *window* :event msg))))
+					((. *window* :event msg)))
+				;its tools change what is seen, held or not
+				(and id (within id +event_tools) (app-wake)))
 			(:t ;the timer, a frame a tick, if the last frame is not still out
 				(defq start (pii-time))
 				(next-frame)
 				(app-frame-tick (- (pii-time) start) +pace ladder (elem-get select +select_timer))
-				(when (defq rate (app-frame-rate (hold-up?)))
+				;a child that has died or is too slow is started again
+				(. jobs :refresh +patience)
+				(defq still (app-still? running))
+				(if still (. *status* :set_text (cat "held" (if (> (defq out (. jobs :out)) 0) (cat ", " (str out) " being made") "") (app-music-status))))
+				(when (defq rate (app-frame-rate (or still (hold-up?))))
 					(if (. ladder :fit rate) (detail-set))
-					(. *status* :set_text (status-text rate))
-					;a child that has died or is too slow is started again
-					(. jobs :refresh +patience)))))
+					(. *status* :set_text (status-text rate))))))
 	(config-save)
 	(. music :stop)
 	(each (const sfx-stop) buzz_voices)
