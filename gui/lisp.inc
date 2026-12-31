@@ -302,6 +302,13 @@
 		:border :border_label)
 	(static-qqp (ui-element ,n (Label) ,p ~x)))
 
+(defmacro ui-status (n &optional p &rest x)
+	; (ui-status name [props] [body]) -> status
+	(ui-props p
+		:flow_flags (bit-mask +flow_flag_right +flow_flag_align_vcenter)
+		:border :border_label)
+	(static-qqp (ui-element ,n (Status) ,p ~x)))
+
 (defmacro ui-bar (n s mode &optional p)
 	; (ui-bar name symbols mode [props])
 	;a bar of buttons, one of them selected, or with mode each on or off

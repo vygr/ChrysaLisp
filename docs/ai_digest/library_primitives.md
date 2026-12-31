@@ -1657,6 +1657,9 @@ Macros for assembling declarative widget hierarchies.
 
 	*	`(ui-label name [props] [body ...]) -> label`
 
+	*	`(ui-status name [props] [body ...]) -> status`, a label never as wide
+		as its words, only as its `:min_width` or the room it is given
+
 	*	`(ui-title name [props]) -> title`
 
 	*	`(ui-md name [text_lines] [props] [body ...]) -> md`

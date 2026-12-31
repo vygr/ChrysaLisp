@@ -443,9 +443,15 @@ Key points:
 	swaps a race's state in and out of its env so, `race-state`.
 
 *	A Label is as wide as its words, so status words that change move the
-	window's least. A label of words that change is a subclass whose
-	`:constraint` width is its `:min_width` only, the height its own, the
-	words cut off at its edge: Telemetry's `Status` and `ui-status`.
+	window's least. Words that change are a `ui-status`, `Status` of
+	`gui/label/lisp.inc`: as wide as its `:min_width`, or the room it is
+	given, the words cut off at its edge.
+
+*	The end of a 3D app's window is `(ui-app-view +small ...)` of
+	`lib/gpu/app_view.inc`: its picture, what is over that, and its line of
+	status under it, `*backdrop*`, `*canvas*` and `*status*`. An app writes
+	its title and its bars of tools, no more. `(app-size-set)` has the picture
+	as wide as the bars hold the window, 2026-12-31.
 
 *	A scroll sizes its child, and itself from it, when told how:
 	`:child_fill` the flags of the ways the child fills the view, else it

@@ -248,8 +248,8 @@
 	(ui-title-bar _ "Worlds" (+sym_close +sym_max +sym_min) +event_close)
 	;the stack by its name, any name; the player's experience, how big and
 	;how hard a stack is; which of its levels; the play, held and let go; who plays;
-	;the music, the song last, cut off where the row ends
-	(ui-flow _ (:flow_flags +flow_right_fill)
+	;the music
+	(ui-flow _ (:flow_flags (bit-mask +flow_flag_right +flow_flag_fillh))
 		(. (ui-textfield *name* (:paper +argb_white :font :font_body :hint_text "any name..." :clear_text "" :min_width 110)) :connect +event_name)
 		(. (ui-spinner *experience* (:value 0 :minimum 0 :maximum (dec (length *board_grades*)))) :connect +event_experience)
 		(. (ui-spinner *level* (:value 0 :minimum 0 :maximum (dec +board_levels))) :connect +event_level)
@@ -259,12 +259,10 @@
 			(ui-buttons (+sym_run_hold) +event_run))
 		(. (ui-radio-bar *mode* (+sym_full_auto +sym_manual)) :connect +event_mode)
 		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
-			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
-		(ui-label *status* (:text "..." :font :font_body)))
+			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev)))
 	;where round the light is, which goes on, and is dragged to another
 	(. (ui-slider *light* (:value 0 :maximum +light_steps :portion 1 :min_height 12)) :connect +event_light)
-	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
-		(ui-element *canvas* (app-canvas +small))))
+	(ui-app-view +small))
 
 (def *experience* :tip_text "experience")
 (def *level* :tip_text "level")

@@ -305,15 +305,13 @@
 	;the swim, held and let go; the way of swimming, the auto pilot or the
 	;pointer; the music: the bars of tools each the other toolbar colour
 	;from the last, the first the other from the row's
-	(ui-flow _ (:flow_flags +flow_right_fill)
+	(ui-flow _ (:flow_flags (bit-mask +flow_flag_right +flow_flag_fillh))
 		(ui-tool-bar *swim* (:paper :paper_toolbar2)
 			(ui-buttons (+sym_run_hold) +event_swim))
 		(. (ui-radio-bar *mode* (+sym_full_auto +sym_manual)) :connect +event_mode)
 		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
-			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
-		(ui-label *status* (:text "..." :font :font_body)))
-	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
-		(ui-element *canvas* (app-canvas +small))))
+			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev)))
+	(ui-app-view +small))
 
 (ui-tool-tips *mode* '("auto pilot" "mouse"))
 (ui-tool-tips *music* '("prev" "play" "next"))

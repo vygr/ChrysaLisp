@@ -263,23 +263,6 @@
 	;the rows picked, and the last thing done
 	squad_pick :nil brain_pick :nil brains_words "")
 
-(defclass Status () (Label)
-	; (Status) -> status
-	;a label as wide as its :min_width, or the room it is given, never its
-	;words: what it says changes, the window's least never does, words too
-	;long for it cut off at its edge
-	(defmethod :constraint ()
-		; (. status :constraint) -> (width height)
-		(bind '(& h) (.super this :constraint))
-		(list (+ (* (abs (get :border this)) 2) (ifn (def? :min_width this) 0)) h)))
-
-(defmacro ui-status (n &optional p &rest x)
-	; (ui-status name [props] [body]) -> status
-	(ui-props p
-		:flow_flags (bit-mask +flow_flag_right +flow_flag_align_vcenter)
-		:border :border_label)
-	(static-qqp (ui-element ,n (Status) ,p ~x)))
-
 (defun tables-page (cols &rest tables)
 	; (tables-page cols table ...)
 	;a page of tables side by side, of some columns, (head width) each, with a

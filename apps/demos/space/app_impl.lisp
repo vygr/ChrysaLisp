@@ -340,20 +340,19 @@
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Space" (+sym_close +sym_max +sym_min) +event_close)
-	(ui-flow _ (:flow_flags +flow_right_fill)
+	(ui-flow _ (:flow_flags (bit-mask +flow_flag_right +flow_flag_fillh))
 		;the flight, held and let go; the way of flying, the auto pilot or the
 		;pointer
 		(ui-tool-bar *fly* (:paper :paper_toolbar2)
 			(ui-buttons (+sym_run_hold) +event_fly))
 		(. (ui-radio-bar *mode* (+sym_full_auto +sym_manual)) :connect +event_mode)
 		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
-			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
-		(ui-label *status* (:text "..." :font :font_body)))
-	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
-		(ui-element *canvas* (app-canvas +small)))
-	;the picture's credit, its licence has it seen by all who see it
-	(ui-label _ (:text "Pillars of Creation: NASA, ESA/Hubble and the Hubble Heritage Team"
-		:font :font_small)))
+			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev)))
+	(ui-flow _ (:flow_flags +flow_up_fill)
+		;the picture's credit, its licence has it seen by all who see it
+		(ui-label _ (:text "Pillars of Creation: NASA, ESA/Hubble and the Hubble Heritage Team"
+			:font :font_small))
+		(ui-app-view +small)))
 
 (ui-tool-tips *mode* '("auto pilot" "mouse"))
 (ui-tool-tips *music* '("prev" "play" "next"))

@@ -232,9 +232,8 @@
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Robots" (+sym_close +sym_max +sym_min) +event_close)
 	;the course by its name, any name, and how hard it is; the play, held and
-	;let go; who moves the eye; the music, the song last, cut off where the
-	;row ends
-	(ui-flow _ (:flow_flags +flow_right_fill)
+	;let go; who moves the eye; the music
+	(ui-flow _ (:flow_flags (bit-mask +flow_flag_right +flow_flag_fillh))
 		(. (ui-textfield *name* (:paper +argb_white :font :font_body :hint_text "any name..." :clear_text "" :min_width 110)) :connect +event_name)
 		(. (ui-spinner *grade* (:value 0 :minimum 0 :maximum (dec +grades))) :connect +event_grade)
 		(. (ui-spinner *drones* (:value 0 :minimum 0 :maximum +drones_most)) :connect +event_drones)
@@ -244,16 +243,14 @@
 		(. (ui-radio-bar *told* (+sym_play +sym_pause +sym_down)) :connect +event_told)
 		(. (ui-radio-bar *eye* (+sym_find +sym_full_auto +sym_manual)) :connect +event_eye)
 		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
-			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
-		(ui-label *status* (:text "..." :font :font_body)))
+			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev)))
 	;the time of day, which goes on, and is dragged to another
 	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
 	;the board of the race or of the battle, a button for each of them, (board-lay),
 	;with less room round the words than the theme gives bigger ones
 	(ui-grid *board* (:grid_width 1 :grid_height 0 :font :font_small :ink +argb_black
 			:border_pad (min 2 (get :border_pad *env*)) :border_gap (min 1 (get :border_gap *env*))))
-	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
-		(ui-element *canvas* (app-canvas +small))))
+	(ui-app-view +small))
 
 (def *grade* :tip_text "grade")
 (def *drones* :tip_text "drones")

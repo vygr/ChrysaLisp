@@ -400,10 +400,9 @@
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Drive" (+sym_close +sym_max +sym_min) +event_close)
-	;the circuit, by its name, any name, the music, and how it goes, the
-	;song last, cut off where the row ends, so the row is never wider than
-	;the frame
-	(ui-flow _ (:flow_flags +flow_right_fill)
+	;the circuit, by its name, any name, how it goes, who drives, and the
+	;music
+	(ui-flow _ (:flow_flags (bit-mask +flow_flag_right +flow_flag_fillh))
 		(. (ui-textfield *name* (:paper +argb_white :font :font_body :hint_text "any name..." :clear_text "" :min_width 110)) :connect +event_name)
 		;the ride, held and let go, the music's buttons after; the bars of
 		;tools each the other toolbar colour from the last, so each stands
@@ -413,12 +412,10 @@
 		;who drives: the auto pilot, the hand steering, or the hand all of it
 		(. (ui-radio-bar *mode* (+sym_full_auto +sym_manual +sym_media_live) (:paper :paper_toolbar2)) :connect +event_mode)
 		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar :font :font_symbol)
-			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
-		(ui-label *status* (:text "..." :font :font_body)))
+			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev)))
 	;the time of day, which goes on, and is dragged to another
 	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
-	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
-		(ui-element *canvas* (app-canvas +small))
+	(ui-app-view +small
 		;the map goes in the top right over the picture, (map-place); the
 		;hands in the top left, the wheel and the foot, driven by hand
 		(ui-element *hands* (map-canvas (/ (second +small) +map_part)))))

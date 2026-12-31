@@ -57,3 +57,13 @@
 		(and (view-solid? paper)
 			(or (<= (ifn (get :border_radius this) 0) 0)
 				(and (= (get :border this) 0) (/= paper (ifn (get :paper_window this) 0)))))))
+
+(defclass Status () (Label)
+	; (Status) -> status
+	;a label as wide as its :min_width, or the room it is given, never its
+	;words: what it says changes, the window's least never does, words too
+	;long for it cut off at its edge
+	(defmethod :constraint ()
+		; (. status :constraint) -> (width height)
+		(bind '(& h) (.super this :constraint))
+		(list (+ (* (abs (get :border this)) 2) (ifn (def? :min_width this) 0)) h)))

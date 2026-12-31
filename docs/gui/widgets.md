@@ -534,6 +534,16 @@ text, by default, set to `+flow_flag_right +flow_flag_align_vcenter`.
 
 `:paper :ink :text :font :border :min_width :min_height`
 
+### (ui-status name [props] [body]) -> status
+
+```file
+gui/lisp.inc "macro ui-status" ""
+```
+
+Creates a Status instance, a Label for words that change: it is as wide as its
+`:min_width`, or the room it is given, never its words, which are cut off at its
+edge. So what it says never moves the least size of its window.
+
 ### (ui-button name [props] [body]) -> button
 
 ```file

@@ -7,7 +7,8 @@
 ; (main), its (next-frame) and what it draws are its own.
 ;
 ; They are of the app's own vars, which it has by these names:
-;	*window* *backdrop* *canvas*	its ui's, the canvas the backdrop's child
+;	*window* *backdrop* *canvas* *status*	its ui's, the last three made by
+;				(ui-app-view), the canvas the backdrop's child
 ;	render			the render, its canvas *canvas*
 ;	size want shown zoom	the size there is, the size wanted, the canvas on
 ;				show till a frame of the new one is whole, or :nil, and
@@ -56,6 +57,18 @@
 	(bind '(w h) size)
 	(.-> (Canvas w h 1 +canvas_flag_free)
 		(:set_flags +view_flag_opaque +view_flag_opaque)))
+
+(defmacro ui-app-view (small &rest x)
+	; (ui-app-view small [body])
+	;the last of the window of such an app, under its bars of tools: its
+	;picture, small the least size of it, with what else is over that, and its
+	;line of status under it, *backdrop*, *canvas* and *status*. The words
+	;of the line never make the window wider, (Status), and it is as tall as
+	;they are, so all the rest is the picture's
+	(static-qqp (ui-flow _ (:flow_flags +flow_up_fill)
+		(ui-status *status* (:text "..." :font :font_body))
+		(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first ,small) :min_height (second ,small))
+			(ui-element *canvas* (app-canvas ,small)) ~x))))
 
 (defun app-canvas-new ()
 	; (app-canvas-new)
@@ -217,7 +230,8 @@
 	;the window the size of the frame wanted, now; the canvas of it is made
 	;when the next frame is given, (app-canvas-new). No bigger than the screen
 	;has room for with the window's title and toolbars, its shape kept,
-	;(view-room); its border and shadow may be off the screen. The app's
+	;(view-room); its border and shadow may be off the screen. Where the
+	;toolbars hold the window wider than that, it is as wide as they do. The app's
 	;name, if it is up, is drawn again to fit it, (hold-resize)
 	(bind '(w h) wanted)
 	(defq edge (+ (abs (get :border *window*)) (get :shadow *window*)))
@@ -226,7 +240,8 @@
 	(bind '(w h) (view-room w h 0 (- wh h edge edge)))
 	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
 	(bind '(x y) (. *window* :get_pos))
-	(bind '(& wh) (. *window* :want_size))
+	(bind '(ww wh) (. *window* :want_size))
+	(setq w (max w (- ww edge edge)))
 	(bind '(x y ww wh) (view-fit x y (+ w edge edge) wh edge))
 	(. *window* :change_dirty x y ww wh)
 	(. (ifn shown *canvas*) :change 0 0 w h)
@@ -526,7 +541,7 @@
 		((= id +event_music) (app-music-flip) :t)))
 
 ;module
-(export-symbols '(+app_timer_rate app-canvas app-size-set app-zoom-set app-canvas-new app-canvas-show
+(export-symbols '(+app_timer_rate app-canvas ui-app-view app-size-set app-zoom-set app-canvas-new app-canvas-show
 	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-spot hold-up? hold-fold hold-lines hold-start hold-canvas hold-events hold-show hold-resize hold-say hold-open hold-again hold-done hold-ready hold-culled hold-on?
 	app-frame-pace app-frame-due? app-frame-tick app-frame-rate app-frame-clock +app_awake app_awake app-wake app-still? +app_keep_every app-place-keep app-common app-key? app-key-held app-held? app-on-view? app-stick app-run-show app-music-status app-music-show app-music-flip))
 (env-pop)

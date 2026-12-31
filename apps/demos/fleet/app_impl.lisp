@@ -591,20 +591,18 @@
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Fleet" (+sym_close +sym_max +sym_min) +event_close)
 	;the battle by its name, any name; the flight, held and let go; who
-	;flies and aims; the music, the song last, cut off where the row ends;
+	;flies and aims; the music;
 	;the bars of tools each the other toolbar colour from the last
-	(ui-flow _ (:flow_flags +flow_right_fill)
+	(ui-flow _ (:flow_flags (bit-mask +flow_flag_right +flow_flag_fillh))
 		(. (ui-textfield *name* (:paper +argb_white :font :font_body :hint_text "any name..." :clear_text "" :min_width 110)) :connect +event_name)
 		(ui-tool-bar *fly* (:paper :paper_toolbar2)
 			(ui-buttons (+sym_run_hold) +event_fly))
 		(. (ui-radio-bar *mode* (+sym_full_auto +sym_semi_auto +sym_manual)) :connect +event_mode)
 		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
-			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
-		(ui-label *status* (:text "..." :font :font_body)))
+			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev)))
 	;the time, which goes on, and is dragged to another
 	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
-	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
-		(ui-element *canvas* (app-canvas +small))))
+	(ui-app-view +small))
 
 (ui-tool-tips *mode* '("autopilot" "assisted" "manual"))
 (ui-tool-tips *music* '("prev" "play" "next"))

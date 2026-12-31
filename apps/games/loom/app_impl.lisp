@@ -276,7 +276,7 @@
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar *title* "Loom" (+sym_close +sym_max +sym_min) +event_close)
-	(ui-flow _ (:flow_flags +flow_right_fill)
+	(ui-flow _ (:flow_flags (bit-mask +flow_flag_right +flow_flag_fillh))
 		(ui-tool-bar *levels* ()
 			(ui-buttons (+sym_media_start +sym_media_end) +event_prev))
 		(ui-tool-bar *wads* (:paper :paper_toolbar2)
@@ -293,10 +293,8 @@
 		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar :font :font_symbol)
 			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_song_prev))
 		(ui-grid *time* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
-			(ui-buttons (+sym_pause +sym_step) +event_pause))
-		(ui-label *status* (:text "..." :font :font_body)))
-	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
-		(ui-element *canvas* (app-canvas +small))))
+			(ui-buttons (+sym_pause +sym_step) +event_pause)))
+	(ui-app-view +small))
 
 (ui-tool-tips *levels* '("level before" "level after"))
 (ui-tool-tips *wads* '("next WAD"))

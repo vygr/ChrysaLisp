@@ -200,9 +200,12 @@
 		(assert-list-eq "a size up, asked for as it makes a thing, the rest is there for the app" (list '(1 480 270) (list +event_size +event_close)) (list
 			(cat (list zoom) size)
 			(av_left)))
+		;its window held wider than the size down, as by a toolbar
+		(def *window* :min_width 400)
 		(av_press +event_min)
 		(hold-events)
-		(assert-list-eq "and down" '(0 320 180) (cat (list zoom) size))
+		(assert-list-eq "and down, the view as wide as the window is" '(0 400 180) (cat (list zoom) size))
+		(undef *window* :min_width)
 		(def *window* :hold_sizes :nil)
 		(av_press +event_max)
 		(hold-events)
