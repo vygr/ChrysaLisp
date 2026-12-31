@@ -87,12 +87,6 @@ one that starts at its name's name_size goes on with that set
 the bit of a button from its number, 1 on, as the host tells of a press
 ```
 
-### callback
-
-```code
-(callback lambda env arg ...) -> (#eval `(#apply ,lambda '(,arg ...)) env)
-```
-
 ### case
 
 ```code

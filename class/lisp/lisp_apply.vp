@@ -69,6 +69,110 @@
 
 (def-func-end)
 
+(def-method :lisp :lisp_callback)
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r14, :d0-:d15
+	;info
+	;a function applied in an env that is given, held by the args while it
+	;runs. A lambda has done with its args as its body starts, so they are
+	;the ones after the first two of these, the list begun that much later
+	;till it is back, if no other has a ref to it. A native may keep its
+	;args, or give them back, as (list) does, so it has a list of its own.
+	;The error of a lambda that could not take its args keeps them: the two
+	;before them are then taken out for good, not left for it to hold
+
+	(vp-rdef (this args tmp func env vt1 vt2) '(:r0 :r1 :r2 :r3 :r4 :r5 :r6))
+	(vp-rdef (begin len old_args old_env own held) '(:r5 :r6 :r2 :r3 :r2 :r4))
+
+	(entry :lisp :lisp_callback `(,this ,args))
+
+	(gotoif-lisp-args-len 'error args < 2)
+	(array-bind-args args `(,func ,env))
+
+	;an env is an hmap, nearly always that and nothing built on it
+	(assign `((,env +obj_vtable) (@ ,(f-path :hmap :vtable))) `(,vt1 ,vt2))
+	(gotoif `(,vt1 /= ,vt2) 'inst_of)
+(vp-label 'is_env)
+	(assign `((,this +lisp_environment)) `(,tmp))
+	(assign `(,env) `((,this +lisp_environment)))
+	(vp-push tmp args)
+
+	(assign `((,func +obj_vtable) (@ ,(f-path :func :vtable)) (,args +obj_count)) `(,vt1 ,vt2 ,tmp))
+	(gotoif `(,vt1 = ,vt2) 'own_args)
+	(gotoif `(,tmp /= 1) 'own_args)
+	(load-fields args '(+array_length +array_begin) `(,len ,begin))
+	(vp-sub-cr 2 len)
+	(vp-add-cr (* 2 +ptr_size) begin)
+	(save-fields args '(+array_length +array_begin) `(,len ,begin))
+	(call :lisp :repl_apply `(,this ,args ,func) `(,this ,args))
+	(vp-pop old_env old_args)
+	(assign `(,old_env (,old_args +obj_count)) `((,this +lisp_environment) ,held))
+	(gotoif `(,held /= 1) 'kept)
+	(load-fields old_args '(+array_length +array_begin) `(,len ,begin))
+	(vp-add-cr 2 len)
+	(vp-sub-cr (* 2 +ptr_size) begin)
+	(save-fields old_args '(+array_length +array_begin) `(,len ,begin))
+
+	(exit :lisp :lisp_callback `(,this ,args))
+	(vp-ret)
+
+(vp-label 'kept)
+	(vp-push args)
+	(vp-cpy-rr old_args held)
+	(load-fields held '(+array_length +array_begin) `(,len ,begin))
+	(vp-sub-cr (* 2 +ptr_size) begin)
+	(call :obj :deref `((,begin 0)))
+	(call :obj :deref `((,begin +ptr_size)))
+	(assign `(,begin) `((,held +array_begin)))
+	(vpif `(,len /= 0))
+		(loop-start)
+			(assign `((,begin ,(* 2 +ptr_size))) '(:r0))
+			(assign '(:r0) `((,begin 0)))
+			(vp-add-cr +ptr_size begin)
+			(vp-sub-cr 1 len)
+		(loop-until `(,len = 0))
+	(endif)
+	(vp-pop args)
+	(lisp-this this)
+
+	(exit :lisp :lisp_callback `(,this ,args))
+	(vp-ret)
+
+(vp-label 'own_args)
+	(call :list :slice `(,args 2 (,args +array_length)) `(,args))
+	(assign `((:rsp 0)) `(,tmp))
+	(array-bind-args tmp `(,func))
+	(vp-push args)
+	(lisp-this this)
+	(call :lisp :repl_apply `(,this ,args ,func) `(,this ,args))
+	(vp-pop own)
+	(vp-push args)
+	(call :obj :deref `(,own))
+	(vp-pop old_env old_args args)
+	(lisp-this this)
+	(assign `(,old_env) `((,this +lisp_environment)))
+
+	(exit :lisp :lisp_callback `(,this ,args))
+	(vp-ret)
+
+(vp-label 'inst_of)
+	(vp-push this args)
+	(call :obj :inst_of `(,env (@ ,(f-path :hmap :vtable))) `(& ,tmp))
+	(vp-pop this args)
+	(array-bind-args args `(,func ,env))
+	(gotoif `(,tmp /= 0) 'is_env)
+
+(vp-label 'error)
+	(jump :lisp :repl_error `(,args "(callback lambda env [arg ...])" +error_msg_wrong_types))
+
+(def-func-end)
+
 (def-method :lisp :lisp_mcall)
 	;inputs
 	;:r0 = lisp object (ptr)

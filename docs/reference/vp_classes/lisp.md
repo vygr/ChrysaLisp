@@ -12,6 +12,8 @@ docs/reference/vp_classes/lisp.cwb
 
 ### (bind (sym ...) seq) -> val
 
+### (callback lambda env [arg ...]) -> form
+
 ### (catch form eform) -> 'form
 
 ### (cond [(tst body)] ...) -> 'form

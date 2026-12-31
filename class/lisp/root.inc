@@ -42,6 +42,8 @@
 ; (identity [form]) -> :nil | form
 (ffi "class/lisp/lisp_apply" apply)
 ; (apply lambda seq) -> form
+(ffi "class/lisp/lisp_callback" callback)
+; (callback lambda env [arg ...]) -> form
 (ffi "class/lisp/lisp_repl" repl)
 ; (repl stream name) -> form
 (ffi "class/lisp/lisp_repl_info" repl-info 1)
@@ -633,11 +635,6 @@
 	; (static-qqp form) -> `form
 	;static quasi-quoted, prebind only !
 	(list (const quasi-quote) (prebind %0)))
-
-(defmacro callback (f e &rest args)
-	; (callback lambda env arg ...) -> (#eval `(#apply ,lambda '(,arg ...)) env)
-	(list eval (list quasi-quote (list apply (list 'unquote f) (cat (list quote)
-					(list (map! (lambda (a) (list 'unquote a)) (list args)))))) e))
 
 ;;;;;;;;;;;;;
 ; Debug stubs

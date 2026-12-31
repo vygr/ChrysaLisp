@@ -574,12 +574,11 @@ finds is what its callers have bound.
 
 So a function a library is handed would see the library's own names, as
 they are bound when it runs. `callback` runs it in another environment,
-the caller's, given by `(penv)`. It is no mechanism of its own, only
-`eval` of a quasi-quoted `apply` in that environment, both native and
-fast enough to be the way it is done:
+the caller's, given by `(penv)`. It is a native, an `apply` with the
+environment changed for that one call, and fast enough to be the way it
+is done:
 
 ```vdu
-(macroexpand '(callback f e 1 2))	;(eval `(apply ,f '(,1 ,2)) e)
 (defq secret :caller)
 (defun lib-call (f x) (defq secret :library) (callback f (penv) x))
 (defun lib-direct (f x) (defq secret :library) (f x))
@@ -598,8 +597,9 @@ Every map and set calls back so from its `:each`, `Fmap`, `Fset`,
 `Lmap`, `Lset`, `Xmap`, `Xset` and `Emap` (`lib/collections/`), and from
 `:update` and `:memoize`; so do a tree node's `:each_node` and
 `:walk_nodes` (`lib/collections/tree_node.inc`), and `pipe-run`'s function
-(`lib/task/pipe.inc`). The cost is small: a walk of 111 tree nodes that
-does nothing else takes 18 us by `callback`, 12 us calling straight.
+(`lib/task/pipe.inc`). The cost is small, 15 to 20 ns on an M4 over
+calling straight: a walk of 111 tree nodes that does nothing else takes
+9.3 us, where it took 16.2 as an `eval` of a quasi-quoted `apply`.
 
 ### Closures That Are Not Closures: `env-push` and `env-pop`
 
@@ -1303,7 +1303,7 @@ themselves they look small or strange; their work is the join.
 | `partition` | cuts into runs | sequences and `bind` | a flat `pmap` walked as pairs by `(lambda ((k v)) ...)` | `Fmap`'s `:each` (`lib/collections/fmap.inc`) |
 | a pattern as a list | just data | lists and `bind` | destructuring made as the program runs, and lambdas of it by `exec` | family 4 |
 | `env-push` of an environment | a scope pushed by hand | associations and functions | state of its own for a function, closures without closures | Onslaught's and Motion's components |
-| `callback` | an `eval` of an `apply` | functions and environments | a library's function runs in its caller's scope | every `:each` |
+| `callback` | an `apply` in an environment given | functions and environments | a library's function runs in its caller's scope | every `:each` |
 | `memoize` | a map in a macro | macros, prebind and associations | each place it is written has a cache of its own, made once | `shader-make` (`lib/gpu/shader.inc`) |
 | `case` | a `cond` of keys | `eql` and a `pmap` | the branch found by one lookup, not a chain of tests | `pcase` (`root.inc`) |
 | `char-class` | a string of letters | `memoize`, interning, the iterators and the scanners | a class made once, one object, binary searched by `bfind`, walked by `bskip`, cut at by `split` | `lib/text/charclass.inc` |

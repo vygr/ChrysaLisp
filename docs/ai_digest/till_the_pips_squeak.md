@@ -1182,12 +1182,41 @@ function's speed no longer moves with what was built before it.
 	not what an arm64 needs, and the VP is made once for both. So the op
 	names what is wanted and each translator gives its own figure.
 
-## 15. Where to Look
+## 15. A Function in Another Environment
+
+`(callback f env arg ...)` runs a function a library was given with the
+names of who gave it. It was a macro, an `eval` in that environment of a
+quasi-quoted `apply`: two lists made and let go of for each call, and
+three natives entered. It is one native, `:lisp :lisp_callback`,
+`class/lisp/lisp_apply.vp`. Nanoseconds on an M4, one node, the best of 11,
+some 21 of each of the first four being the loop round it:
+
+| Call                        | Macro | Native |
+|-----------------------------|-------|--------|
+| straight, one argument      | 30    | 30     |
+| `callback`, none            | 102   | 39     |
+| `callback`, one             | 109   | 44     |
+| `callback` of a native, two | 356   | 49     |
+| `Fmap` `:each`, an entry    | 140   | 74     |
+| `Fset` `:each`, an entry    | 95    | 32     |
+
+*	**The arguments are not copied.** They are the native's own list from
+	the third on, so the list is begun two places later while a lambda
+	runs, and put back after. Nothing keeps that list: `&rest` and `&most`
+	are slices. The error of a lambda that could not take its arguments
+	does, so then the first two are taken out for good.
+
+*	**A native may keep its list,** `(list)` gives it back, so one of
+	those is given a list of its own, as is any call by `apply`, whose list
+	is another's.
+
+## 16. Where to Look
 
 | What                                         | Where                            |
 |----------------------------------------------|----------------------------------|
 | The evaluator, args, special forms, lambda   | `class/lisp/repl_eval.vp`        |
 | `(progn)` and the flow forms                 | `class/lisp/lisp_progn.vp`       |
+| `(apply)`, `(callback)`, `(. obj :method)`   | `class/lisp/lisp_apply.vp`       |
 | `:env_push`, `:env_pop`, `:env_bind`         | `class/lisp/env_bind.vp`         |
 | `(lisp-this)`, `(lisp-bind-fresh)`           | `class/lisp/class.inc`           |
 | The two chains, `+lisp_args_pool`, `+lisp_env_pool` | `class/lisp/struct.inc`   |

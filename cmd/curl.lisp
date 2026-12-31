@@ -2,6 +2,11 @@
 (import "lib/net/http.inc")
 (import "lib/net/url.inc")
 
+(defun opt-header (args arg)
+	; (opt-header args arg) -> args
+	;each header given is kept, there may be several
+	(push opt_headers (first args)) (rest args))
+
 (defq usage `(
 (("-h" "--help")
 "Usage: curl [options] [url] ...
@@ -24,8 +29,7 @@
 (("-I" "--head") ,(opt-flag 'opt_head))
 (("-s" "--silent") ,(opt-flag 'opt_s))
 (("-X" "--request") ,(opt-str 'opt_X))
-(("-H" "--header") ,(static-qq (lambda (args arg)
-	(push opt_headers (first args)) (rest args))))
+(("-H" "--header") ,opt-header)
 (("-d" "--data") ,(opt-str 'opt_d))
 (("-k" "--insecure") ,(opt-flag 'opt_k))
 ))

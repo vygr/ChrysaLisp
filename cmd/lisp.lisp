@@ -1,5 +1,10 @@
 (import "lib/task/options.inc")
 
+(defun opt-repl (args arg)
+	; (opt-repl args arg) -> args
+	;all that is left of the line is for the REPL
+	(setq opt_r (join args " ")) '())
+
 (defq usage `(
 (("-h" "--help")
 "Usage: lisp [options] [path] ...
@@ -10,7 +15,7 @@
 
     If no paths given on command line
     then will REPL from stdin.")
-(("-r" "--repl") ,(static-qq (lambda (args arg) (setq opt_r (join args " ")) '())))
+(("-r" "--repl") ,opt-repl)
 ))
 
 (defun main ()
