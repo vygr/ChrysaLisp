@@ -28,7 +28,7 @@
 
 (enums +event +event_size
 	(enum prev music next)
-	(enum run scene mirrors look smooth fly lamp day))
+	(group seen (enum run scene mirrors look smooth fly lamp day)))
 
 ;the timer is last, what is first in the list is what is read first, and
 ;a frame can take longer than a tick
@@ -447,6 +447,7 @@
 				(unless (eql scene scene_want) (scene-enter))
 				(hold-on? (const making)))
 			(setq frame_last (pii-time)))
+		((app-still? running))
 		(:t (defq start (pii-time))
 			(if shown (app-canvas-show))
 			(app-canvas-new)
@@ -505,6 +506,7 @@
 					((= id +event_day) (. day :drag))
 					((app-key? msg)
 						(when (defq key (app-key-held msg))
+							(app-wake)
 							(cond
 								((<= 0 (defq to (- key +sc_1)) (dec +vox_scene_size)) (scene-ask to))
 								((= key +sc_l) (lamp-set (not lamp_on)))
@@ -515,22 +517,27 @@
 					((app-on-view? msg +ev_type_wheel)
 						;none of it for a sweep to the side
 						(when (/= (defq turns (getf msg +ev_msg_wheel_y)) 0)
-							(setq lens_step (step-by *lenses* lens_step (if (> turns 0) 1 -1)))))
+							(setq lens_step (step-by *lenses* lens_step (if (> turns 0) 1 -1)))
+							(app-wake)))
 					((app-on-view? msg +ev_type_mouse)
 						(setq stick (app-stick msg))
 						;the left button a ball, once a press
 						(defq buttons (getf msg +ev_msg_mouse_buttons))
-						(and (bits? buttons +button_left) (not (bits? pressed +button_left)) (ball-fire))
+						(and (bits? buttons +button_left) (not (bits? pressed +button_left)) (app-wake) (ball-fire))
 						(setq pressed buttons)
 						(. *window* :event msg))
 					((app-on-view? msg +ev_type_exit)
 						(setq stick :nil)
 						(. *window* :event msg))
-					((. *window* :event msg))))
+					((. *window* :event msg)))
+				;its tools change what is seen, held or not
+				(and id (within id +event_seen) (app-wake)))
 			(:t (defq start (pii-time))
 				(next-frame)
 				(app-frame-tick (- (pii-time) start) +pace ladder (elem-get select +select_timer))
-				(when (defq rate (app-frame-rate (hold-up?)))
+				(defq still (app-still? running))
+				(if still (. *status* :set_text (cat "held" (app-music-status))))
+				(when (defq rate (app-frame-rate (or still (hold-up?))))
 					(if (. ladder :fit rate) (setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
 					(. *status* :set_text (cat (str rate) " frames a second, " (. render :how) ", "
 						(tenths (/ (get :took render) 100)) " ms" (sub-frames-status render (if (= smooth +smooth_off) 1 sub_frames)) (app-music-status)))))))

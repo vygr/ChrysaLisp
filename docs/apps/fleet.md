@@ -17,7 +17,8 @@ their compartments, and what is hit opens there and shows what is inside.
 * `W` flies on and `S` back, `A` and `D` to the left and the right. Let go and
   it eases to a stop. The left and right arrows roll it.
 
-* `Esc`, or the toolbar's first button, holds it all still and lets it go on.
+* `Esc`, or the toolbar's first button, holds it all still and lets it go on. A
+  second on it stops drawing, till what is seen is changed.
 
 * The left button or `Space` fires the guns, the right button or `M` a
   missile. The sight goes to what is under it, and the shots meet there. A

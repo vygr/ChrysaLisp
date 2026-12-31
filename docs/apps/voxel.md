@@ -74,7 +74,8 @@ own, and the things that move.
 * The slider under it: the time of day.
 
 * `1` to `7` are the scenes, `L` is the lamp, `Esc` holds it still, `-` and `=`
-  are slower and faster, and the wheel is the lens, nearer or further.
+  are slower and faster, and the wheel is the lens, nearer or further. A second
+  after it is held it stops drawing, till what is seen is changed.
 
 * The pointer turns it, the more the further from the middle, W and S thrust
   it on and back, A and D to the sides, E and Q up and down, and the left and

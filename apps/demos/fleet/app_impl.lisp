@@ -3579,6 +3579,7 @@
 	(cond
 		((. render :busy))
 		((hold-on? (const making)) (setq frame_last (pii-time)))
+		((app-still? flying))
 		(:t (defq start (pii-time))
 			(if shown (app-canvas-show))
 			;a name typed, the battle of it, what is made for it said
@@ -3586,6 +3587,8 @@
 				(hold-again)
 				(name-set name_next)
 				(hold-done)
+				;it may have been long in the making
+				(app-wake)
 				(setq name_next :nil start (pii-time)))
 			(app-canvas-new)
 			(draw-frame)
@@ -3703,15 +3706,20 @@
 					((= id +event_name)
 						;a name, the battle of it from its start, at the next frame
 						(defq typed (get :clear_text *name*))
-						(if (nempty? (rnd-name-key typed)) (setq name_next typed)))
+						(when (nempty? (rnd-name-key typed))
+							(setq name_next typed)
+							(app-wake)))
 					((= id +event_fly)
 						;held or let go, and the place kept at once
 						(setq flying (not flying))
+						(app-wake)
 						(app-run-show *fly* flying)
 						(config-save))
-					((= id +event_day) (. day :drag))
+					((= id +event_day) (. day :drag) (app-wake))
 					((= id +event_mode)
-						(setq mode (elem-get modes (. *mode* :get_selected))))
+						(setq mode (elem-get modes (. *mode* :get_selected)))
+						;the sight comes or goes
+						(app-wake))
 					;what is typed in the name is the name's alone
 					((. *window* :typing msg)
 						(. *window* :event msg))
@@ -3741,11 +3749,13 @@
 				;a child of the farm that has died or is too slow is
 				;started again, its job given out again
 				(if jobs (. jobs :refresh (const (* 30 +second))))
-				(when (defq rate (app-frame-rate (hold-up?)))
+				(defq still (app-still? flying))
+				;what the farm is at is said till it is done
+				(and still (not jobs) (. *status* :set_text (cat "held" (app-music-status))))
+				(when (defq rate (app-frame-rate (or still (hold-up?))))
 					(setq seen_rate rate)
 					(if (eql (. ladder :fit rate) :gpu)
 						(setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
-					;what the farm is at is said till it is done
 					(unless jobs (. *status* :set_text (cat (str rate) " frames a second, "
 							(str (n2i (vec-length vel))) " m/s, day " (str (n2i (* (. day :at) (const (n2d 100))))) "%, orbit "
 							(str (n2i (/ (* (- planet_far +double_1) +planet_radius) +thousand))) " km, " (. render :how)

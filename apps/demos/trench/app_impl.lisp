@@ -862,8 +862,8 @@
 	(bind '(y v) (spring-step cy cvy want_y dt +spring_k))
 	(setq cy (max (neg +fly_high) (min (- +trench_deep +keep_off) y)) cvy v)
 	;the engine at the pitch of the speed, its echo off the trench's walls,
-	;quieter in the cockpit
-	(if engine (. engine :feed (* +engine_loud (+ +double_1 (* surge +surge_most)))
+	;quieter in the cockpit, and silent while the flight is held
+	(if engine (. engine :feed (if flying (* +engine_loud (+ +double_1 (* surge +surge_most))) +double_0)
 		(/ speed +cruise) +engine_echo dt)))
 
 (defun blast (at seconds &optional shards sparks scale)
@@ -2593,7 +2593,7 @@
 	;the next frame, if the last is whole, and the first of a trench once
 	;all of it has come
 	(and shown (not (. render :busy)) (app-canvas-show))
-	(unless (or (. render :busy) (hold-on? (const making)))
+	(unless (or (. render :busy) (hold-on? (const making)) (app-still? flying))
 		(defq start (pii-time))
 		(app-canvas-new)
 		(draw-frame)
@@ -2700,6 +2700,8 @@
 							+trench_vertex)
 						(elem-set build_ids k mesh_next)
 						(setq mesh_next (inc mesh_next)))
+					;seen though the flight is held
+					(app-wake)
 					(jobs-order)
 					(when (= out 0) (. jobs :close) (setq jobs :nil))))
 			((= idx +select_tip) (. *window* :tip msg))
@@ -2720,6 +2722,7 @@
 						;another level picked, the station from its start at it,
 						;all of it whole
 						(setq flying (not flying))
+						(app-wake)
 						(when (and flying (/= level_picked level))
 							(setq level level_picked)
 							(place-start)
@@ -2759,7 +2762,12 @@
 				(next-frame)
 				(defq took (- (pii-time) start))
 				(app-frame-tick took +pace ladder (elem-get select +select_timer))
-				(when (defq rate (app-frame-rate (hold-up?)))
+				;a child of the farm that has died or is too slow is
+				;started again, its job given out again
+				(if jobs (. jobs :refresh (const (* 30 +second))))
+				(defq still (app-still? flying))
+				(if still (. *status* :set_text (cat "held" (app-music-status))))
+				(when (defq rate (app-frame-rate (or still (hold-up?))))
 					(defq made (reduce (# (if %1 (inc %0) %0)) had 0))
 					(if (. ladder :fit rate) (detail-set))
 					(if frame_log (frame-log rate since))
@@ -2768,8 +2776,7 @@
 							(if (< made +ring_chunks) (cat ", " (str made) " of " (str +ring_chunks) " made") "")
 							(if (> detail 0) (cat ", less " (str detail)) "")
 							(sub-frames-status render sub_frames)
-							(app-music-status)))
-					(if jobs (. jobs :refresh (const (* 30 +second))))))))
+							(app-music-status)))))))
 	(config-save)
 	(. music :stop)
 	(if engine (. engine :close))
