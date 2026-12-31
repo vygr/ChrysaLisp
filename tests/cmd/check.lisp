@@ -153,6 +153,14 @@
 	(cc-check "style" "(if a (progn b c))" "(if (not a) b c)" "(cond ((a) b))" "(if a (progn b) c)"
 		"(cond ((a) b) (:t c))" "(cond)" "(if (not a) b)" "(ifn a (progn b c))" "(ifn (not a) b c)"
 		"(condn ((a) b))" "(condn ((a) b) (:t c))" "(ifn (not a) b)" "(ifn a b c)"))
+(assert-list-eq "style: an ifn with no else, which gives its test, only where what it gives is lost: of a body and not its last, of a while, a cond that is lost, an each's function; not given to a function, kept, or the last of a defun or of a when that is"
+	'("(1)" "(2)" "(3)" "(4)" "(5)" "(6)")
+	(map (# (first (split %0 " ")))
+		(cc-check "style" "(defun f (a) (ifn a (progn b c)) a)" "(while a (ifn (not a) b))" "(when z (cond (a (ifn a (progn b c))) (b)))"
+			"(each (lambda (a) (ifn a (progn b c))) s)" "(each (# (ifn (not %0) b)) s)" "(defun f (a) (if z (ifn a (progn b c)) a) a)"
+			"(f (ifn a (progn b c)))" "(defq x (ifn a (progn b c)))" "(defun f (a) (ifn a (progn b c)))"
+			"(defun f (a) (when z (ifn (not a) b)))" "(defun f (a) (cond (a (ifn a (progn b c))) (b)))"
+			"(map (lambda (a) (ifn a (progn b c))) s)" "(while (ifn a (progn b c)) d)")))
 (assert-list-eq "style: a when, or an if with no else, of an and and one form; not with two forms, nor an if with an else; a not of an or, an and, an eql, and an = of two; not an = of three, a nql, nor a not of two"
 	'("(1) style: (when (and ...) form) is an (and ... form)"
 		"(2) style: (if (and ...) form) is an (and ... form)" "(7) style: (not (or ...)) is a (nor ...)"

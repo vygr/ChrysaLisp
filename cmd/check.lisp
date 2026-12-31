@@ -209,7 +209,9 @@
     style   (if tst (progn ...)) with no else, a (when);
             (if (not tst) form else ...), an (ifn), and
             with no else an (unless); the same of an (ifn),
-            the other way about; a (cond) or a (condn) of
+            the other way about, one with no else only where
+            what it gives is not used, as it gives its test
+            if that is so and an (unless) gives :nil; a (cond) or a (condn) of
             one clause; and (when (and ...) form), or an
             (if) of one with no else, the (and) with the
             form as the last of it; (not (or ...)), a (nor),
@@ -343,6 +345,12 @@
 ;where a class of characters is, of what a function is given, from 1
 (defq *class_at* (scatter (Fmap 11) "bskip" 1 "bskipn" 1 "rbskip" 1 "rbskipn" 1
 		"bfind" 2 "split" 2 "trim" 2 "trim-start" 2 "trim-end" 2))
+
+;where the body of a form begins, of what is in it, its head 0
+(defq *body_at* (scatter (Fmap 11) "top" 0 "clause" 1 "progn" 1 "#" 1 "each" 1 "each!" 1 "reach" 1
+		"cond" 1 "condn" 1
+		"when" 2 "unless" 2 "if" 2 "ifn" 2 "while" 2 "until" 2 "times" 2 "let" 2 "let*" 2 "lambda" 2
+		"defun" 3 "defmacro" 3 "defmethod" 3))
 
 (defun found (file node name &rest text)
 	;kept till the file has been gone through, what is not to be said of
@@ -1387,7 +1395,26 @@
 		(or (func? v) (and (list? v) (nempty? v) (eql (first v) (first (get 'swap)))))
 		f))
 
-(defun check-style (file node forms head)
+(defun value-lost? (head forms node lost)
+	; (value-lost? head forms node lost) -> :t | :nil
+	;is what a node gives sure to be used by nothing: it is one of a body,
+	;and not the last, or the last of one that is itself lost. The head is
+	;of the form it is in, "top" of a file and "clause" of a (cond)'s
+	(defq at (find node forms) from (. *body_at* :find head))
+	(cond
+		((or (nil? at) (nil? from) (< at from)) :nil)
+		((find head '("while" "until" "times")) :t)
+		;a clause gives what its (cond) does
+		((find head '("cond" "condn")) lost)
+		;the function given to one of these, what it gives
+		((find head '("each" "each!" "reach")) (= at from))
+		;an (if)'s second form is no part of the body that its else is
+		((and (find head '("if" "ifn")) (= at from)) lost)
+		((/= at (dec (length forms))) :t)
+		((find head '("defun" "defmacro" "defmethod")) :nil)
+		(lost)))
+
+(defun check-style (file node forms head lost)
 	;an (ifn) has the test of an (if) the other way about, and a (condn)
 	;that of a (cond): what is said of the one is said of the other, with
 	;the form that it is turned to the other of the pair too
@@ -1396,14 +1423,17 @@
 		runs (if (eql head "if") "when" "unless") runs_not (if (eql head "if") "unless" "when"))
 	(cond
 		((and (find head '("if" "ifn")) (= (length forms) 3) (tree-form? (third forms) "progn"))
-			(found file node "style" "(" head " tst (progn ...)) with no else is a (" runs ")"))
+			(if (or lost (eql head "if"))
+				(found file node "style" "(" head " tst (progn ...)) with no else is a (" runs ")")))
 		;with an else it is the other of the pair. With none it is not: an
 		;(ifn) with no else gives its test when that is not :nil, where an
-		;(if) gives :nil, so it is the (when) or the (unless)
+		;(if) gives :nil, so it is the (when) or the (unless), and of an
+		;(ifn) only where what it gives is lost
 		((and (find head '("if" "ifn")) (> (length forms) 3) (tree-form? (second forms) "not"))
 			(found file node "style" "(" head " (not tst) form else ...) is an (" other " tst form else ...)"))
 		((and (find head '("if" "ifn")) (= (length forms) 3) (tree-form? (second forms) "not"))
-			(found file node "style" "(" head " (not tst) form) with no else is a (" runs_not " tst form)"))
+			(if (or lost (eql head "if"))
+				(found file node "style" "(" head " (not tst) form) with no else is a (" runs_not " tst form)")))
 		;(when (and a b) form) is (and a b form), and so is an (if) of one
 		;with no else: the (and) gives the last of its tests if every one
 		;before is so, and :nil if not, as the (when) does of its one form
@@ -2182,7 +2212,7 @@
 			;stops, and the test of the tree finds it
 			(defq *found* (list) off (Fset 11))
 			(catch (progn
-				(defq whole (tree-read in) top (first whole) todo (list top)
+				(defq whole (tree-read in) top (first whole) todo (list (list top "top" :t))
 					;a shader is asked only what holds of its language
 					is_shader (ends-with ".shader" file)
 					checks (if is_shader (apply (const pset) (filter (# (pfind checks %0)) +check_shader)) checks)
@@ -2236,9 +2266,11 @@
 					(each (lambda (path) (. (import-defuns path) :each (# (. *defuns* :insert %0 %1))))
 						(imports-of file top))
 					(defuns-of top))
-				(while (defq nodes (pop todo))
+				(while (defq entry (pop todo))
 					(task-slice)
-					(defq quoted :nil)
+					;the nodes in a form, its head and if what it gives is lost
+					(bind '(nodes in_head in_lost) entry)
+					(defq quoted :nil in_forms (forms-of nodes))
 					(each (lambda (node)
 							(defq at (!) was quoted)
 							;a thing with a quote before it is a list, or code that is
@@ -2262,9 +2294,9 @@
 							(if (pfind checks "number") (check-number file node))
 							(and is_shader (pfind checks "places") (check-places file node))
 							(when (defq kids (tree-form? node))
-								(push todo kids)
-								(defq forms (forms-of kids)
+								(defq forms (forms-of kids) lost (value-lost? in_head in_forms node in_lost)
 									head (and (nempty? forms) (eql (first (first forms)) :symbol) (third (first forms))))
+								(push todo (list kids (if (find in_head '("cond" "condn")) "clause" (ifn head "")) lost))
 								(when head
 									(if (pfind checks "progn") (check-progn file forms head))
 									(if (pfind checks "class") (check-class file forms head))
@@ -2291,7 +2323,7 @@
 									(if (pfind checks "collect") (check-collect file forms))
 									(if (pfind checks "reverse") (check-reverse file forms head))
 									(if (pfind checks "width") (check-width file forms head))
-									(if (pfind checks "style") (check-style file node forms head))
+									(if (pfind checks "style") (check-style file node forms head lost))
 									(if (pfind checks "doc") (check-doc file node forms head nodes at))
 									(and (pfind checks "enum") (eql head "enums") (check-enum file node forms))
 									(if (pfind checks "capture") (check-capture file forms head))

@@ -446,7 +446,8 @@ check and what it found. It must say nothing. `-c` names the checks to run:
 *	`style`, `(if tst (progn ...))` with no else, a `(when)`; `(if (not tst)
 	form else ...)`, an `(ifn)`, and with no else an `(unless)`, not an
 	`(ifn)`: `(ifn 7 1)` is 7 where `(if (not 7) 1)` is `:nil`; the same of
-	an `(ifn)`, the other way about; a `(cond)` or a `(condn)` of one
+	an `(ifn)`, the other way about, but one with no else only where nothing
+	uses what it gives, for that reason; a `(cond)` or a `(condn)` of one
 	clause; and `(when (and a b) form)`, or an `(if)` of one with no else,
 	which is `(and a b form)`.
 

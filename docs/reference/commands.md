@@ -271,7 +271,9 @@ Usage: check [options] [path] ...
     style   (if tst (progn ...)) with no else, a (when);
             (if (not tst) form else ...), an (ifn), and
             with no else an (unless); the same of an (ifn),
-            the other way about; a (cond) or a (condn) of
+            the other way about, one with no else only where
+            what it gives is not used, as it gives its test
+            if that is so and an (unless) gives :nil; a (cond) or a (condn) of
             one clause; and (when (and ...) form), or an
             (if) of one with no else, the (and) with the
             form as the last of it; (not (or ...)), a (nor),
