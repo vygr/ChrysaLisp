@@ -73,12 +73,15 @@
 	(and (= (length parts) 1) (or (= (defq kind (n2i (first (first parts)))) +nest_kind_ball)
 		(and (= kind +nest_kind_box) (= (abs (elem-get (first parts) +nest_part_turn_w)) +double_1)))))
 
-(defun nest-spans? (parts)
-	; (nest-spans? (part ...)) -> :t | :nil
-	;does a line go into each part and out of it the once, all of them only put together
+(defun nest-spans? (parts &optional join)
+	; (nest-spans? (part ...) [join]) -> :t | :nil
+	;does a line go into each part and out of it the once, all of them put to the
+	;first the one way, only put together if not said, and none of them softly
+	(setd join +nest_join_add)
 	(every (lambda (part)
 			(defq kind (n2i (first part)))
-			(and (< kind +nest_kind_stepped_first) (= (n2i (elem-get part +nest_part_join)) +nest_join_add) (= (elem-get part +nest_part_round) +double_0)))
+			(and (< kind +nest_kind_stepped_first) (= (n2i (elem-get part +nest_part_join)) (if (= (!) 0) +nest_join_add join))
+				(or (= join +nest_join_add) (= (elem-get part +nest_part_soft) +double_0)) (= (elem-get part +nest_part_round) +double_0)))
 		parts))
 
 (defun nest-shape (&rest parts)
@@ -97,7 +100,7 @@
 				;both it and what it runs into stand out more there
 				(setq lo (if lo (nums-min (nums-sub lo (doubles more more more)) low) low) hi (if hi (nums-max (nums-add hi (doubles more more more)) high) high))))
 		parts)
-	(nums-convert (cat (nums-scale (nums-add lo hi) +double_1/2) (doubles (n2d (length parts))) (nums-scale (nums-sub hi lo) +double_1/2) (doubles (n2d (cond ((nest-whole? parts) +nest_by_whole) ((nest-spans? parts) +nest_by_spans) (+nest_by_steps))))
+	(nums-convert (cat (nums-scale (nums-add lo hi) +double_1/2) (doubles (n2d (length parts))) (nums-scale (nums-sub hi lo) +double_1/2) (doubles (n2d (cond ((nest-whole? parts) +nest_by_whole) ((nest-spans? parts) +nest_by_spans) ((nest-spans? parts +nest_join_both) +nest_by_shared) (+nest_by_steps))))
 		(apply (const cat) parts)) (floats)))
 
 (defun nest-shape-box (shape)

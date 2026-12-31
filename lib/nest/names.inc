@@ -64,9 +64,10 @@
 	(enum mid_x mid_y mid_z parts half_x half_y half_z by))
 ;by steps as far as it is off, as any may be; as one that is whole, a box square to its
 ;axes or a ball and nothing else, by a formula; or by where the ray goes into each part of
-;it and out, if none is rounded, soft, a ring or a gear, that may be come out of and gone into again
+;it and out, if none is rounded, soft, a ring or a gear, that may be come out of and gone into again:
+;of those put together, or of what is in every one of them, a cut stone, a lens
 (enums +nest_by 0
-	(enum steps whole spans))
+	(enum steps whole spans shared))
 (enums +nest_part 0
 	(enum kind join soft stuff x y z round turn_w turn_x turn_y turn_z size_x size_y size_z size_w))
 (enums +nest_solid 0

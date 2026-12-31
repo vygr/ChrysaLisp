@@ -17,11 +17,11 @@ own, and the things that move.
 
 ## The Scenes
 
-1. **Castle**: a yard with a round tower to each corner, a gate with an arch
-   through it, and a great hall, its windows of stained glass, its slate roof on
-   beams and pillars. The ramparts, the teeth of the towers and a tower in the
-   yard are of loose blocks, and can be knocked down, and the glass breaks along
-   its leads. Each stands itself up again a while after it has stopped falling.
+1. **Shapes**: a sea of shapes with no end to it and no floor, that goes round: out by
+   one side is in by the other. Balls, rings, cubes, cubes cut to slats, a ball melted
+   into a ring, rings linked in each other, a block bored through each way and one with
+   a ball taken out of the inside of it, with lamps between them all. A ball that is
+   thrown falls the way that is down in the view, till the air has it.
 
 2. **Marbles**: a machine of marbles in a hall of arches. Balls roll down half
    pipes to a wheel that lifts them back to the top. One starts a curl of
@@ -34,11 +34,11 @@ own, and the things that move.
    soldiers that ride round on the bigger. A pane that is hit breaks into shards,
    and those into bits as they land, and after a while it is whole again.
 
-4. **Shapes**: a sea of shapes with no end to it and no floor, that goes round: out by
-   one side is in by the other. Balls, rings, cubes, cubes cut to slats, a ball melted
-   into a ring, rings linked in each other, a block bored through each way and one with
-   a ball taken out of the inside of it, with lamps between them all. A ball that is
-   thrown falls the way that is down in the view, till the air has it.
+4. **Castle**: a yard with a round tower to each corner, a gate with an arch
+   through it, and a great hall, its windows of stained glass, its slate roof on
+   beams and pillars. The ramparts, the teeth of the towers and a tower in the
+   yard are of loose blocks, and can be knocked down, and the glass breaks along
+   its leads. Each stands itself up again a while after it has stopped falling.
 
 5. **Pillars**: a hall of pillars with no end to it along its floor, that goes round as the
    shapes do but not up and down. A vault with ribs of gold is over a floor of dark
@@ -63,6 +63,17 @@ own, and the things that move.
    a bubble. Ropes of stone go over the ways to the next garden, with a hill and a tree in
    blossom where four of them meet.
 
+8. **Glass**: what solid glass does to what is behind it. On plinths, before a wall and a
+   row of columns, a ball that has it all upside down, a block of bottle glass, a lens, a
+   cut stone and a ring. In front of those are three balls alike but for how much each
+   bends, as water does, glass and a diamond, and one of chrome.
+
+9. **Crown**: a crown on a cushion of purple velvet, with a gold cord and tassels, on a
+   table of pale marble, with candles about it that are lit by night. Cut stones are strewn
+   over both, of four cuts and nine kinds, each bending light as much as the real one
+   does and lying on a side of its own, and a string of pearls goes over the cushion's
+   edge.
+
 ## Using It
 
 * The toolbar: the scene, by its key; the mirrors, how many are seen each in the one before
@@ -73,7 +84,7 @@ own, and the things that move.
 
 * The slider under it: the time of day.
 
-* `1` to `7` are the scenes, `L` is the lamp, `Esc` holds it still, `-` and `=`
+* `1` to `9` are the scenes, `L` is the lamp, `Esc` holds it still, `-` and `=`
   are slower and faster, and the wheel is the lens, nearer or further. A second
   after it is held it stops drawing, till what is seen is changed.
 
@@ -191,6 +202,16 @@ what is square.
 * **Glass** is not the end of a ray. A little of what is before it is seen in
   it, and the ray goes on through, tinted, from where it is out of the pane.
 
+* **Solid glass** bends it. The ray is turned as it goes in, by how much slower light is
+  in it than in the air, and as it comes out, and where it meets a side from within too
+  much along to get out it is turned back in, six times at the most. It is tinted by how
+  far it went in there for how big the thing is, so a small stone is as red as a great one. Where it comes out is by a formula, for a ball, a block, or what is
+  in every one of its parts, as a lens and a cut stone are. All its colours are bent alike.
+  What the sun does through it is only near enough: brighter behind the middle of it.
+
+* **Velvet** is dark looked straight into and bright where it is seen from the side, as its
+  pile is.
+
 * **The haze**, more the further off it is. In space there is none.
 
 ## How Its Edges Are Smoothed
@@ -281,7 +302,10 @@ world.
 2. Give it a row at the end of `*vox_stuffs*` in `stuff.inc`, in the same order:
    its name, its colour, how much it mirrors and how sharp a light is in it, 0
    to 15 each, how much it glows, 0 to 255, how strongly it lights, 0 for what
-   is no lamp, and how it is finished.
+   is no lamp, and how it is finished. Of what is clear the number for how strongly it
+   lights is how much slower light is in it, `+vox_slow_water`, `+vox_slow_glass`,
+   `+vox_slow_diamond` or 100 times what a book says, and 0 for a pane, that is too thin
+   to bend what is seen through it.
 
 ```vdu
 (,+vox_mat_stone_green 0x1d5a44 3 14 0 0 ,+vox_finish_veined)
@@ -354,7 +378,7 @@ after a second and a half if they are not.
   box, and what is seen has its corners a little out of that, the same for two
   side by side, so a pane that has just broken has only its cracks to show for it.
 
-* `works.inc`, `castle.inc` and `clock.inc` are what is loose in the first three scenes,
+* `works.inc`, `castle.inc` and `clock.inc` are what is loose in scenes 2, 4 and 3,
   each a class over `stander.inc`'s, with a table of the shapes it is made of.
 
 * `traffic.inc` is what moves in the city. A car is so far on along a lane, one of the

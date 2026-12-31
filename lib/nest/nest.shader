@@ -21,6 +21,8 @@
 	nest_cuts 32
 	;how many steps a ray takes at the most through what is glass and hollow
 	nest_through 32
+	;and how many more bring one that has come out of it back onto it
+	nest_onto 3
 	;how little of a part a ray goes through that is none of it, as where a cut ends with it
 	nest_sliver 0.01)
 
@@ -134,6 +136,18 @@
 		(if (and (<= (:x span) (:y span)) (> (:y span) (+ from nest_sliver))) (setq best (min best (max from (:x span))))))
 	best)
 
+;where a ray is in every one of the parts of a shape, from and to, the first over the last if it
+;never is, and by which of them it goes in, and out
+(defun shared-span :vec4 (:vec3 p w :int at)
+	(defq parts (int (elem-get nest_shapes (+ at +nest_shape_parts))) got (vec4 -100000.0 100000.0 0.0 0.0))
+	(for (n 0 +nest_parts_most)
+		(if (>= n parts) (break))
+		(defq from (+ at +nest_shape_size (* n +nest_part_size)) span (part-span p w from))
+		(if (> (:x span) (:y span)) (return (vec4 1.0 -1.0 0.0 0.0)))
+		(if (> (:x span) (:x got)) (setq got (vec4 (:x span) (:y got) (float from) (:w got))))
+		(if (< (:y span) (:y got)) (setq got (vec4 (:x got) (:y span) (:z got) (float from)))))
+	got)
+
 ;the way out of a part at a place on it
 (defun part-out :vec3 (:vec3 p :int at)
 	(defq kind (int (elem-get nest_shapes at)) size (:xyz (shape-four (+ at +nest_part_size_x))) turn (shape-four (+ at +nest_part_turn_w))
@@ -196,6 +210,9 @@
 ;below 0 if it does not: on to where it is in what is put together, out of all that is cut
 ;there, and that again till there is nothing cut where it is
 (defun spans-met :float (:vec3 p w :int at :float most)
+	(when (= (int (elem-get nest_shapes (+ at +nest_shape_by))) +nest_by_shared)
+		(defq in_all (shared-span p w at) begins (max 0.0 (:x in_all)))
+		(return (if (or (> begins (min most (:y in_all))) (<= (:y in_all) nest_sliver)) -1.0 begins)))
 	(when (> (elem-get nest_shapes (+ at +nest_shape_parts)) 0.5)
 		(defq got (parts-in p w at 0.0 (+ most 1.0)))
 		(return (if (> got most) -1.0 got)))
@@ -293,9 +310,18 @@
 		(if (and (<= (:x span) (:y span)) (> (:y span) 0.0)) (setq edge (max edge (part-edge p w part)))))
 	edge)
 
+;the same of what is in every part: how far through it the ray goes, over how much less that is
+;for each so far to the side, as the side it goes in by and the one it comes out by lean
+(defun shared-edge :float (:vec3 p w :int at)
+	(defq got (shared-span p w at))
+	(if (>= (:x got) (:y got)) (return 0.0))
+	(defq into (part-out (+ p (* w (:x got))) (int (:z got))) out (part-out (+ p (* w (:y got))) (int (:w got))) by_in (min -0.001 (dot into w)) by_out (max 0.001 (dot out w)))
+	(/ (- (:y got) (:x got)) (max 0.001 (length (- (/ into by_in) (/ out by_out))))))
+
 ;the same of a shape that is met by its spans, of one with some cut out of it by what that is cut
 ;from: the edge of a hole is as sharp as can be
 (defun spans-edge :float (:vec3 p w :int at)
+	(if (= (int (elem-get nest_shapes (+ at +nest_shape_by))) +nest_by_shared) (return (shared-edge p w at)))
 	(if (> (elem-get nest_shapes (+ at +nest_shape_parts)) 0.5) (return (parts-edge p w at)))
 	(defq over (nest-over w) adds (int (elem-get nest_shapes (+ at +nest_shape_size +nest_solid_adds))) begin (+ at +nest_shape_size +nest_solid_size) row 0 edge 0.0)
 	(for (n 0 +nest_solid_looks)
@@ -405,6 +431,7 @@
 (defun nest-past :float (:vec3 p way :int at)
 	(defq shape (int (elem-get nest_rows (+ at +nest_thing_shape))) mid (:xyz (shape-four shape)) sizes (shape-four (+ shape +nest_shape_half_x)) half (:xyz sizes)
 		q (nest-in p at) w (quatw-back (nest-four (+ at +nest_thing_turn_w)) way) past (max 0.0 (:y (nest-span q (nest-over w) (- mid half) (+ mid half)))) along nest_spent)
+	(if (= (int (:w sizes)) +nest_by_shared) (setq past (max 0.0 (:y (shared-span q w shape)))))
 	(when (< (:w sizes) 0.5)
 		(for (n 0 nest_through)
 			(if (>= along past) (break))
@@ -413,6 +440,26 @@
 			(setq along (+ along (max (- off) nest_spent))))
 		(setq past (min past along)))
 	(* past (elem-get nest_rows (+ at +nest_thing_big))))
+
+;how far on a ray that goes into a thing, from a place on it, is where it comes out of what is
+;there: by a formula of a ball, a box, any one part and what is in every part, back from the
+;box it is in where its edges are round, and of any other by steps as far as it is in, and then onto it
+(defun nest-leaves :float (:vec3 p way :int at)
+	(defq shape (int (elem-get nest_rows (+ at +nest_thing_shape))) mid (:xyz (shape-four shape)) sizes (shape-four (+ shape +nest_shape_half_x)) half (:xyz sizes) big (elem-get nest_rows (+ at +nest_thing_big))
+		q (nest-in p at) w (quatw-back (nest-four (+ at +nest_thing_turn_w)) way))
+	(if (or (= (int (:w sizes)) +nest_by_shared) (and (= (int (:w sizes)) +nest_by_spans) (= (int (elem-get nest_shapes (+ shape +nest_shape_parts))) 1)))
+		(return (* big (max 0.0 (:y (shared-span q w shape))))))
+	(defq end (max 0.0 (:y (nest-span q (nest-over w) (- mid half) (+ mid half)))) along (min end nest_spent))
+	(when (= (int (:w sizes)) +nest_by_whole)
+		(return (* big (- end (max 0.0 (whole-met (- (+ q (* w end)) mid) (- w) half (= (int (elem-get nest_shapes (+ shape +nest_shape_size))) +nest_kind_ball)
+			(elem-get nest_shapes (+ shape +nest_shape_size +nest_part_round)) 0.0 end))))))
+	(for (n 0 nest_through)
+		(defq off (:x (shape-at (+ q (* w along)) shape)))
+		(if (or (> off (- nest_near)) (>= along end)) (break))
+		(setq along (min end (+ along (max (- off) nest_near)))))
+	(for (n 0 nest_onto)
+		(setq along (clamp (- along (:x (shape-at (+ q (* w along)) shape))) 0.0 end)))
+	(* big along))
 
 ;how far off a place is a thing is, and what it is of there
 (defun nest-thing-off :vec2 (:vec3 p :int at)

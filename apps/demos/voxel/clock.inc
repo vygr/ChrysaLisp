@@ -224,8 +224,8 @@
 		(. this :turned (get :great this) great :t dt +clock_deep)
 		(. this :turned (get :bob this) swing :t dt)
 		(. this :turned (get :anchor this) swing :t dt)
-		(. this :turned (get :hour this) (neg (* (/ time +half_day) +double_2pi)) :t dt)
-		(. this :turned (get :minute this) (neg (* (/ time +an_hour) +double_2pi)) :t dt)
+		(. this :turned (get :hour this) (* (/ time +half_day) +double_2pi) :t dt)
+		(. this :turned (get :minute this) (* (/ time +an_hour) +double_2pi) :t dt)
 		(. this :turned (get :big this) flat :nil dt)
 		(. this :turned (get :small this) (clock-mesh flat +flat_teeth +flat_small_teeth +flat_from) :nil dt))
 

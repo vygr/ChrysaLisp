@@ -70,7 +70,16 @@
 	;a road's signals, and the lamps of a car, that come on by night
 	(enum signal_red signal_amber signal_green head_lamp tail_lamp)
 	;the rubber of its tyres, matt, with a fine grain, ./lit.shader
-	(enum tyre))
+	(enum tyre)
+	;what is clear and solid, that bends what is seen through it, by how much slower light is in it
+	(enum drop crystal bottle diamond)
+	(group gem (enum gem_ruby gem_sapphire gem_emerald gem_topaz gem_amethyst gem_aqua gem_garnet gem_peridot))
+	;cloth, brighter where it is looked along, as its pile is seen from the side, ./lit.shader
+	(group velvet (enum velvet_purple velvet_red ermine))
+	;cream looked into, rose and green toward its edge, ./lit.shader
+	(enum pearl)
+	;of a candle, that is lit by night
+	(enum flame))
 
 ;what is said of each of those, a row of *vox_stuffs*, ./stuff.inc
 (enums +vox_stuff 0
@@ -82,6 +91,10 @@
 	;and in the row under that, over how much it glows, how strongly a lamp of
 	;it lights, and what of that is 1
 	+vox_strong_at 8 +vox_strong_1 16 +vox_strong_candle 100 +vox_strong_work 72 +vox_strong_taper 40
+	;or, of what is clear, how much slower light is in it than in the air, so many for as
+	;fast, 0 for a pane, that is thin and bends nothing
+	+vox_slow_1 100 +vox_slow_water 133 +vox_slow_glass 150 +vox_slow_quartz 154 +vox_slow_beryl 158
+	+vox_slow_topaz 162 +vox_slow_olivine 167 +vox_slow_corundum 177 +vox_slow_garnet 179 +vox_slow_diamond 242
 	;and over that how it is finished, the bits of +vox_finish
 	+vox_finish_at 16)
 

@@ -127,6 +127,25 @@
 ;how much of a light comes through a pane of glass, and how far past one a ray goes on from
 (defconst pane_clear 0.92 pane_past 0.02)
 
+;glass that is solid: how thick a thing as big as its shape is to have all of its colour, one made
+;smaller being as deep a colour, how many times a ray in it is
+;turned back in by its sides at the most, and what of the sun comes through it where it is met
+;at a slant, and straight on
+(defconst solid_deep 40.0 solid_turns 6 solid_dim 0.12 solid_bright 1.7)
+
+;how much slower light is in what is clear than in the air, 0 for a pane, that bends nothing
+(defun slow-of :float (:int of)
+	(/ (float (as-byte (:y (stuff-of of +vox_row_light)))) (float +vox_slow_1)))
+
+;the colour of what is seen by so much of a stuff
+(defun deep-tint :vec3 (:vec3 tone :float thick)
+	(exp (* (log (max tone (vec3 0.01))) (/ thick solid_deep))))
+
+;what of the sun a thing of solid glass lets by to a place, by how straight on it is met: it is
+;brought together behind the middle of it, and away from its edge. As it looks, and not as it goes
+(defun solid-lets :vec3 (:vec3 p way tone :int at)
+	(* tone (mix solid_dim solid_bright (pow (abs (dot way (nest-out p at))) 3.0))))
+
 ;what of a light comes through one run to a place from so far off: its colour by any
 ;glass in the way, and how far off the nearest that is no glass is, light_free if none.
 ;In any order, and done once one is as near as enough, as none of it comes then
@@ -189,7 +208,10 @@
 						(defq of (nest-stuff (+ from (* way (:y got))) thing))
 						(if (= (logand (finish-of of) +vox_finish_clear) 0)
 							(setq bare (- bare (* (- 1.0 (:x got)) (- 1.0 (ease (* 0.6 most) most (+ gone (:y got)))))))
-							(setq tint (* tint pane_clear (:xyz (stuff-of of +vox_row_shade))))))))))
+							(progn
+								(defq through (:xyz (stuff-of of +vox_row_shade)))
+								(if (> (slow-of of) 0.0) (setq through (mix (vec3 1.0) (solid-lets (+ from (* way (:y got))) way through thing) (- 1.0 (:x got)))))
+								(setq tint (* tint pane_clear through)))))))))
 	(vec4 tint bare))
 
 ;what of the sun comes to a place, 0 to 1 of each colour, round after round
@@ -481,6 +503,12 @@
 ;and on the rubber of a tyre, much finer, how much that bends the way out of it, and how light its hollows are, and what stands out
 (defconst tyre_big 6.0 tyre_bend 0.9 tyre_deep 0.6 tyre_high 1.3)
 
+;and of velvet, whose pile is dark looked down into, and bright from the side
+(defconst velvet_big 24.0 velvet_bend 0.35 velvet_into 0.55 velvet_along 2.4)
+
+;and of a pearl: what of its colour there is toward its edge, and past that at it
+(defconst pearl_rose (vec3 1.1 0.72 0.82) pearl_green (vec3 0.6 0.9 0.86))
+
 ;what is read of that sheet laid on leaves each of the three ways, as a tree is round and has
 ;no face to lay it on: the slope of it along x, y and z, and how high it is, 0 to 1
 (defun leafed :vec4 (:vec3 p s)
@@ -592,14 +620,29 @@
 			((/= (logand finish +vox_finish_clear) 0)
 				;glass: a glimpse of what it mirrors, more of that the flatter it
 				;is looked along, the sun in it, and on through it, tinted
-				(defq back (+ 0.04 (* 0.96 (pow (- 1.0 (max 0.02 flat_on)) 5.0))) glance (reflect way s) out_at (+ p (* s off)))
+				(defq slow (slow-of of) flat (/ (- slow 1.0) (+ slow 1.0)) least (if (> slow 0.0) (* flat flat) 0.04)
+					back (+ least (* (- 1.0 least) (pow (- 1.0 (max 0.02 flat_on)) 5.0))) glance (reflect way s) out_at (+ p (* s off)))
 				(if (and (> (* back (max (:x left) (max (:y left) (:z left)))) 0.03) (/= look +vox_look_plain))
 					(setq seen (+ seen (* left back (glimpse out_at glance (- far gone) gone)))))
 				(setq seen (+ seen (* left light 0.8 (pow (max (dot glance sun) 0.0) 700.0)))
-					left (* left pane_clear (- 1.0 back) tone))
-				;from where it is out of that, so that nothing by it is gone past
-				(defq over (+ (nest-past p way at) pane_past))
-				(setq from (+ p (* way over)) gone (+ gone over)))
+					left (* left pane_clear (- 1.0 back)))
+				(cond
+					((> slow 0.0)
+						;bent as it goes in, on in it, turned back by each side it meets too much along,
+						;and bent as it comes out
+						(defq in_way (:xyz (bent-into way s (/ 1.0 slow))) in_at p thick 0.0 side s)
+						(for (n 0 solid_turns)
+							(defq inside (nest-leaves in_at in_way at))
+							(setq in_at (+ in_at (* in_way inside)) thick (+ thick inside) side (nest-out in_at at))
+							(defq out_way (bent-into in_way (- side) slow))
+							(when (> (:w out_way) 0.0)
+								(setq in_way (:xyz out_way))
+								(break))
+							(setq in_way (reflect in_way side)))
+						(setq way in_way from (+ in_at (* side off)) gone (+ gone thick) left (* left (deep-tint tone (/ thick (elem-get nest_rows (+ at +nest_thing_big)))))))
+					(:t ;from where it is out of that, so that nothing by it is gone past
+						(defq over (+ (nest-past p way at) pane_past))
+						(setq left (* left tone) from (+ p (* way over)) gone (+ gone over)))))
 			(:t
 				;what is laid on it: by where it is in the thing, or in the world if it is laid so, as one
 				;wall goes on from another, and which way that faces
@@ -619,6 +662,10 @@
 				(when (= of +vox_mat_tyre)
 					(defq in_rubber (leafed (* lay (/ leafy_big tyre_big)) s))
 					(setq s (normalize (- s (* tyre_bend (:xyz in_rubber)))) tone (* tone (mix tyre_deep tyre_high (:w in_rubber)))))
+				(when (and (>= of +vox_mat_velvet_first) (<= of +vox_mat_velvet_last))
+					(setq s (normalize (- s (* velvet_bend (:xyz (leafed (* lay (/ leafy_big velvet_big)) s))))) tone (* tone (mix velvet_into velvet_along (pow (- 1.0 flat_on) 2.0)))))
+				(when (= of +vox_mat_pearl)
+					(setq tone (* tone (mix (mix pearl_green pearl_rose (ease 0.05 0.45 flat_on)) (vec3 1.0) (ease 0.35 0.9 flat_on)))))
 				;wood is of both
 				(defq stony (/= (logand finish +vox_finish_veined) 0) in_courses (/= (logand finish (logior +vox_finish_bricks +vox_finish_slabs)) 0))
 				(cond

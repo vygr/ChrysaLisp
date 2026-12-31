@@ -731,7 +731,7 @@ Key points:
 		map without anisotropy. So a texture pays when it holds a finished
 		result, all layers baked, colour and slope, read once or twice a
 		pixel; per pixel noise as the demos use it, gated by distance,
-		stays computed. At most 8 textures a pair.
+		stays computed. At most 16 textures a pair.
 
 	*	A draw of a `Render-tris` may name a shader pair of its own,
 		`(id vvals pvals [pictures [vfile pfile]])`, and a mesh of

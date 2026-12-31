@@ -36,3 +36,10 @@
 		bend (+ (* ripple_one (cos (- (dot at ripple_one) (:x gone)))) (* ripple_two (cos (- (+ 1.0 (dot at ripple_two)) (:y gone))))
 			(* 0.6 ripple_three (cos (- (+ 2.0 (dot at ripple_three)) (:z gone))))))
 	(* ripple_deep (vec3 (:x bend) 0.0 (:y bend))))
+
+;the way a ray goes on by, over a side that faces s, back at it, into what light is so much
+;slower in, as a part of how slow it is where it comes from, and 1 with it, or -1 if none gets over
+(defun bent-into :vec4 (:vec3 way s :float part)
+	(defq c (abs (dot way s)) k (- 1.0 (* part part (- 1.0 (* c c)))))
+	(if (< k 0.0) (return (vec4 way -1.0)))
+	(vec4 (normalize (+ (* way part) (* s (- (* part c) (sqrt k))))) 1.0))

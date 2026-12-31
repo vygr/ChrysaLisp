@@ -34,3 +34,11 @@
 	'((0.5 0.0 0.0) (0.0 0.0 0.0) (0.0 0.0 0.0)) '((0.0 1.0 0.0) (1.0 0.0 0.0) (0.0 -1.0 0.0))))
 (assert-list-eq "a glint where the eye's ray is mirrored to the light, none of what is matt, and none to speak of off that way" '(:t :t :t)
 	(list (> (second (vl-given +vl_up +vl_up 15.0)) 0.5) (= (second (vl-given +vl_up +vl_up 0.0)) 0.0) (< (second (vl-given +vl_up '(0.8 0.6 0.0) 15.0)) 0.01)))
+
+;into glass and out of it, light 1.5 times as slow in it: straight on, and at a slant whose sine is 0.6, then 0.8
+(defq vl_bent (shader-vp-func (shader-load (cat +vox_root "given.shader")) 'bent-into) vl_flat '(0.0 -1.0 0.0))
+(assert-list-eq "straight on it is not bent, at a slant its sine is a part as much in glass, and as much more out of it, and past where that is over 1 it does not get out" '(:t :t :t :nil)
+	(map (lambda ((want way part))
+			(defq got (sk-call vl_bent way +vl_up part))
+			(and (> (elem-get got 3) 0.0) (if (sk-near? want (slice got 0 3)) :t)))
+		(list (list vl_flat vl_flat 1.5) '((0.4 -0.9165 0.0) (0.6 -0.8 0.0) 0.6667) '((0.6 -0.8 0.0) (0.4 -0.9165 0.0) 1.5) '((0.0 0.0 0.0) (0.8 -0.6 0.0) 1.5))))

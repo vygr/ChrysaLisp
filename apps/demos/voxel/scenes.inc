@@ -7,6 +7,7 @@
 
 (import "./clock.inc")
 (import "./traffic.inc")
+(import "lib/math/curve.inc")
 
 ;what is said of a scene: what puts its leaves in a scenery, what is loose in
 ;it, :nil for nothing, what is about it, a +vox_sky, how far it goes round along x, y and z,
@@ -506,14 +507,224 @@
 	(each (lambda ((x z)) (put chain x +rope_out z) (scene-lamp scenery +vox_mat_lamp_cool 5 (list x (- +rope_out +garden_hang) z))) (list (list 0 half) (list half 0)))
 	(put hill half 0 half) (put tree half (- +hill_high 2) half))
 
+;a row of plinths and what is on them: how far apart, how high, and how big round
+(defq +glass_apart 105 +glass_high 34 +glass_big 34)
+
+;how a stone is cut: its block, half of that, and how far down the middle of that is, that is flat over and
+;under; then its sides, a row to each two that face away from each other: which way round, how steep, in degrees,
+;0 flat and 90 upright, and how far out from its middle each is as high as that, the one that faces up and the
+;one that faces down. +cut_none is one there is not. It lies on the first, so that has one that faces down
+(defq +cut_none 200
+	;round, eight sides over and under, one that is long and in steps, one that is square, three
+	;sided, and one as it grew, a point on six sides
+	*cut_round* '((36 19 36) -7 (0 40 32 32) (45 40 32 32) (90 40 32 32) (135 40 32 32) (180 40 32 32) (225 40 32 32) (270 40 32 32) (315 40 32 32))
+	*cut_steps* '((26 15 36) -5 (0 50 28 28) (180 50 28 28) (90 50 38 38) (270 50 38 38) (45 90 40 40) (135 90 40 40) (0 30 36 36) (180 30 36 36))
+	*cut_square* '((28 18 28) -7 (0 45 31 31) (90 45 31 31) (180 45 31 31) (270 45 31 31) (45 38 41 41) (135 38 41 41) (225 38 41 41) (315 38 41 41))
+	*cut_three* '((44 17 44) -6 (180 42 200 24) (300 42 200 24) (60 42 200 24) (0 42 24 200) (120 42 24 200) (240 42 24 200) (180 90 38 200) (300 90 38 200) (60 90 38 200))
+	*cut_grown* '((20 36 20) 10 (0 90 17 17) (60 90 17 17) (120 90 17 17) (0 52 34 200) (60 52 34 200) (120 52 34 200) (180 52 34 200) (240 52 34 200) (300 52 34 200)))
+
+(defun scene-cut (stuff cut)
+	; (scene-cut stuff ((x y z) down (round steep over under) ...)) -> shape
+	;a stone, what is in its block and between each two of its sides
+	(bind '(block down &rest sides) cut)
+	(apply (const nest-shape) (cat (list (nest-part +nest_kind_box stuff block (list 0 down 0)))
+		(map (lambda ((round steep over under))
+			(defq turn (quat-mul (scene-turn :y round) (scene-turn :z steep)) lean (sin (* (n2d steep) (const (/ +double_pi (n2d 180))))) over (* (n2d over) lean) under (* (n2d under) lean))
+			(nest-part +nest_kind_box stuff (list +cut_none (/ (+ over under) +double_2) +cut_none)
+				(quat-vec3-rot turn (doubles +double_0 (/ (- over under) +double_2) +double_0)) +nest_join_both 0 turn))
+			sides))))
+
+(defun scene-lie (cut)
+	; (scene-lie ((x y z) down (round steep over under) ...)) -> (high turn)
+	;how high the middle of a stone is that lies on the first of its sides that faces down, and how it is turned to
+	(bind '(round steep & under) (third cut))
+	(list (* (n2d under) (sin (* (n2d steep) (const (/ +double_pi (n2d 180)))))) (quat-mul (scene-turn :z (neg steep)) (scene-turn :y (neg round)))))
+
+(defun shape-of-stone (cut scenery)
+	; (shape-of-stone cut scenery) -> id
+	;one of that cut, a diamond's till it is said what it is of
+	(. scenery :shape (scene-cut +vox_mat_diamond cut)))
+
+(defun scene-glass (scenery)
+	; (scene-glass scenery)
+	;what solid glass does to what is behind it: a ball, a block, a lens, a stone and a ring of it on
+	;plinths, on a floor of chequers, before a wall of columns
+	(defq shape (lambda (&rest parts) (. scenery :shape (apply (const nest-shape) parts))) part (const nest-part) big +glass_big
+		put (lambda (id x y z &rest props) (apply (const .) (cat (list scenery :put id (scene-at x y z)) props)))
+		plinth (shape (part +nest_kind_rod +vox_mat_stone_white (list 26 (/ +glass_high 2)))) up (+ +glass_high big)
+		column (map (# (shape (part +nest_kind_rod %0 '(13 80)))) (list +vox_mat_stone_rose +vox_mat_gold +vox_mat_stone_blue +vox_mat_red +vox_mat_stone_green)))
+	;its top is in the middle of a row of chequers, not where one ends
+	(put (shape (part +nest_kind_box +vox_mat_chequer '(420 24 300))) 0 -24 0)
+	(put (shape (part +nest_kind_box +vox_mat_brick_buff '(420 80 10))) 0 80 -260 :also 1)
+	(times 13 (put (elem-get column (% (!) (length column))) (* 60 (- (!) 6)) 80 -200))
+	(each (lambda ((id &optional turn)) (defq x (* +glass_apart (- (!) 2)))
+			(put plinth x (/ +glass_high 2) 0) (put id x up 0 :turn (ifn turn (quat-unity))))
+		(list (list (shape (part +nest_kind_ball +vox_mat_crystal (list big))))
+			(list (shape (part +nest_kind_box +vox_mat_bottle '(25 33 25) '(0 0 0) :nil :nil :nil 2)) (scene-turn :y 30))
+			(list (shape (part +nest_kind_ball +vox_mat_crystal '(60) '(0 0 -50)) (part +nest_kind_ball +vox_mat_crystal '(60) '(0 0 50) +nest_join_both)))
+			(list (. scenery :shape (scene-cut +vox_mat_diamond *cut_round*)))
+			(list (shape (part +nest_kind_ring +vox_mat_crystal '(24 9))) (scene-turn :x 75))))
+	;three alike but for how much each bends, as water does, glass and a diamond, and one that is a mirror
+	(each (# (put (shape (part +nest_kind_ball %0 '(18))) (- (* 50 (!)) 100) 18 90)) (list +vox_mat_drop +vox_mat_crystal +vox_mat_diamond))
+	(put (shape (part +nest_kind_ball +vox_mat_chrome '(26))) 75 26 90)
+	;what is behind the glass is lit by night, and three of a colour each are over it, by day too
+	(each (# (scene-lamp scenery +vox_mat_street_lamp 5 (list %0 110 -150))) '(-180 -60 60 180))
+	(each (# (scene-lamp scenery %0 5 (list (* 130 (- (!) 1)) 125 45))) (list +vox_mat_lamp_cool +vox_mat_lamp_warm +vox_mat_lamp_rose)))
+
+;a cushion of velvet: half how far it is flat each way, how far its edges are rounded, and how far the
+;dome of it goes along and up, all about its middle, which is as high as its edge is round
+(defq +cushion_flat 120 +cushion_round 36 +cushion_dome 165 +cushion_up 58 +cushion_mid 37 +cushion_out (+ +cushion_flat +cushion_mid)
+	;the stones strewn about: how far apart, how many each way of the middle, how far their
+	;places are from even, how big they are, and how far one sinks in velvet
+	+strewn_apart 36 +strewn_each 7 +strewn_uneven (n2d 10) +strewn_big 0.3 +strewn_sunk (n2d 1.5)
+	;how far a cut stone is from its middle to its furthest corner, and a strewn one
+	+cut_wide (n2d 56) +strewn_wide (n2d 17)
+	;and how much of that a candle has
+	+candle_room 0.35
+	;the crown: how far round it is, how high its foot is, and how far out from that stones are strewn; and the table
+	+crown_big 60 +crown_foot 88 +crown_clear (n2d 82) +table_big 275)
+
+(defun cushion-top (x z)
+	; (cushion-top x z) -> :nil | (at up)
+	;the place on the cushion that is over there, or on the table if it is well past its edge, and the way
+	;out of it, :nil where a stone would roll off
+	(defq far (max (abs x) (abs z)) out (/ (+ (* x x) (* z z)) (const (n2d (* +cushion_dome +cushion_dome)))) up (if (< out +double_1) (* (const (n2d +cushion_up)) (sqrt (- +double_1 out))) +double_0))
+	(cond
+		((> far (const (n2d (+ +cushion_out 24)))) (list (doubles x +double_0 z) (doubles +double_0 +double_1 +double_0)))
+		((> far (const (n2d (- +cushion_flat 4)))) :nil)
+		((> up (const (n2d +cushion_mid)))
+			(list (doubles x (+ up (const (n2d +cushion_mid))) z)
+				(vec-norm (doubles (/ x (const (n2d (* +cushion_dome +cushion_dome)))) (/ up (const (n2d (* +cushion_up +cushion_up)))) (/ z (const (n2d (* +cushion_dome +cushion_dome))))))))
+		((list (doubles x (const (n2d (* 2 +cushion_mid))) z) (doubles +double_0 +double_1 +double_0)))))
+
+(defun cushion-over (x z size)
+	; (cushion-over x z size) -> num
+	;how high the middle of a ball so big is that lies there, on the cushion, on its round edge or on the table by it
+	(defq far (max (abs x) (abs z)) round (+ size (const (n2d (+ +cushion_mid 2)))) past (max +double_0 (- far (const (n2d +cushion_flat)))))
+	(cond
+		((>= past round) size)
+		((max (+ (const (n2d +cushion_mid)) (sqrt (- (* round round) (* past past))))
+			(if (defq top (cushion-top x z)) (+ (second (first top)) size) +double_0)))))
+
+(defun scene-string (places apart)
+	; (scene-string (place ...) num) -> (place ...)
+	;as many places as there is room for so far apart, evenly, along a line that ends where it began
+	(defq longs (map! (const vec-dist) (list places (rest places))) total (reduce (const +) longs) n (n2i (/ total apart)) apart (/ total (n2d n)) at +double_0 out (list))
+	(each! (lambda (from to long)
+			(while (< at long)
+				(push out (nums-add from (nums-scale (nums-sub to from) (/ at long))))
+				(setq at (+ at apart)))
+			(setq at (- at long)))
+		(list places (rest places) longs))
+	;by a hair it may come to its beginning again
+	(slice out 0 n))
+
+;a string of pearls: how big they are, and the way it lies, x and z, from its clasp on the table, up over the cushion's
+;edge, behind the diamond there and down again
+(defq +pearl_big (n2d 4.5) +pearl_steps 24
+	*pearls_way* '((0 214) (26 206) (40 184) (34 150) (33 116) (22 88) (0 78) (-22 86) (-33 114) (-36 150) (-41 184) (-26 207) (0 214)))
+
+(defun scene-crown (scenery)
+	; (scene-crown scenery)
+	;a crown, about its middle, z out of its front: a band with stones let into it, on ermine, four crosses, and between them
+	;four points with a pearl to each, two arches of pearls over a cap of velvet, and an orb
+	(defq shape (lambda (&rest parts) (. scenery :shape (apply (const nest-shape) parts))) part (const nest-part) gold +vox_mat_gold
+		put (lambda (id round out high &rest props)
+			;one so far out, that way round, its own z turned to face out, then as it is turned
+			(defq a (* (n2d round) (const (/ +double_pi (n2d 180)))) turn (ifn (defq more (find :turn props)) (scene-turn :y round) (quat-mul (scene-turn :y round) (elem-get props (inc more)))))
+			(apply (const .) (cat (list scenery :put id (doubles (* (n2d out) (sin a)) (+ (n2d high) (const (n2d +crown_foot))) (* (n2d out) (cos a)))) props (list :turn turn))))
+		stone (shape-of-stone *cut_round* scenery) steps (shape-of-stone *cut_steps* scenery) flat (scene-turn :x 90) pearl (shape (part +nest_kind_ball +vox_mat_pearl '(3))))
+	(put (shape (part +nest_kind_ring +vox_mat_ermine '(62 7))) 0 0 5)
+	(put (. scenery :shape (nest-solid (list (nest-shape (part +nest_kind_rod gold '(62 11)))) (list (nest-shape (part +nest_kind_rod gold '(58 20)))))) 0 0 20)
+	(defq bead (shape (part +nest_kind_ring gold '(62 2.2))))
+	(put bead 0 0 10) (put bead 0 0 31)
+	(put (shape (part +nest_kind_ellipsoid +vox_mat_velvet_red '(56 44 56))) 0 0 26)
+	;the band's stones, a diamond at the front
+	(each (lambda ((cut stuff big)) (put cut (* 30 (!)) 62 20.5 :turn flat :big big :stuff stuff))
+		(list (list stone +vox_mat_diamond 0.3) (list steps +vox_mat_gem_emerald 0.22) (list stone +vox_mat_gem_ruby 0.2) (list steps +vox_mat_gem_sapphire 0.22)
+			(list stone +vox_mat_diamond 0.2) (list steps +vox_mat_gem_emerald 0.22) (list stone +vox_mat_gem_ruby 0.26) (list steps +vox_mat_gem_sapphire 0.22)
+			(list stone +vox_mat_diamond 0.2) (list steps +vox_mat_gem_emerald 0.22) (list stone +vox_mat_gem_ruby 0.2) (list steps +vox_mat_gem_sapphire 0.22)))
+	(defq cross (shape (part +nest_kind_box gold '(4 13 2)) (part +nest_kind_box gold '(11 4 2))) point (shape (part +nest_kind_cone gold '(6 10 1))))
+	(each (# (put cross %0 62 44) (put stone %0 64 44 :turn flat :big 0.17 :stuff +vox_mat_diamond)
+			(put point (+ %0 45) 60 41) (put pearl (+ %0 45) 60 54 :big 1.5))
+		'(0 90 180 270))
+	;half a ring each, stood up
+	(defq arch (shape (part +nest_kind_ring gold '(59 3)) (part +nest_kind_box gold '(70 8 35) '(0 0 35) +nest_join_cut)))
+	(each (# (put arch %0 0 33 :turn flat)
+			(each (lambda (deg) (defq a (* (n2d deg) (const (/ +double_pi (n2d 180)))))
+				(put pearl (+ %0 90) (* (cos a) (const (n2d 63))) (+ (* (sin a) (const (n2d 63))) (const (n2d 33)))))
+				'(38 50 62 74 106 118 130 142)))
+		'(0 90))
+	(put (shape (part +nest_kind_ball gold '(9))) 0 0 101)
+	(put (shape (part +nest_kind_ring gold '(9 1.2))) 0 0 101)
+	(put (shape (part +nest_kind_box gold '(2 9 2)) (part +nest_kind_box gold '(7 2 2) '(0 2 0))) 0 0 118)
+	(put stone 0 3 120 :turn flat :big 0.09 :stuff +vox_mat_diamond))
+
+(defun scene-gems (scenery)
+	; (scene-gems scenery)
+	;a crown on a cushion of purple velvet, on a table of pale marble, and cut stones strewn over them, and a string of pearls
+	(defq shape (lambda (&rest parts) (. scenery :shape (apply (const nest-shape) parts))) part (const nest-part) gold +vox_mat_gold out +cushion_out flat +cushion_flat
+		put (lambda (id x y z &rest props) (apply (const .) (cat (list scenery :put id (scene-at x y z)) props)))
+		cuts (list *cut_round* *cut_steps* *cut_square* *cut_three*) shapes (map (# (shape-of-stone %0 scenery)) cuts) lies (map (const scene-lie) cuts)
+		pearl (shape (part +nest_kind_ball +vox_mat_pearl (list +pearl_big)))
+		string (scene-string (map (lambda ((x z)) (doubles x (cushion-over x z +pearl_big) z)) (curve-through *pearls_way* +pearl_steps)) (* +pearl_big +double_2))
+		;where candles stand, and the room each has
+		candles '((-210 100) (-165 190) (165 190) (210 100) (210 -110) (-210 -110))
+		;the great ones, before the crown and by the cushion: a cut, of what, where, how far round and how big
+		great (list (list 0 +vox_mat_diamond 0 108 200 0.55) (list 1 +vox_mat_gem_emerald -62 88 30 0.55) (list 0 +vox_mat_gem_ruby 72 86 80 0.5) (list 2 +vox_mat_gem_sapphire 100 50 250 0.5)
+			(list 3 +vox_mat_gem_topaz -100 40 130 0.5) (list 0 +vox_mat_diamond -80 215 60 0.9) (list 3 +vox_mat_gem_aqua 70 212 20 0.8) (list 0 +vox_mat_gem_ruby 0 248 100 0.6) (list 1 +vox_mat_gem_amethyst 222 20 100 0.55))
+		lay (lambda (cut stuff x z turned big)
+			;one lying where it is, turned so far round, a little way in if that is velvet
+			(when (defq top (cushion-top x z))
+				(bind '(at up) top)
+				(bind '(high turn) (elem-get lies cut))
+				(. scenery :put (elem-get shapes cut) (nums-add at (nums-scale up (- (* high (n2d big)) (if (> (second at) +double_0) +strewn_sunk +double_0))))
+					:turn (quat-mul (quat-between (const (doubles +double_0 +double_1 +double_0)) up) (quat-mul (scene-turn :y turned) turn)) :big big :stuff stuff))))
+	(put (shape (part +nest_kind_rod +vox_mat_stone_white (list +table_big 6) '(0 -6 0))) 0 0 0 :also 1)
+	(put (shape (part +nest_kind_ring gold (list +table_big 5) '(0 -5 0))) 0 0 0 :also 1)
+	(put (shape (part +nest_kind_box +vox_mat_velvet_purple (list flat 1 flat) '(0 0 0) :nil :nil :nil +cushion_round)
+		(part +nest_kind_ellipsoid +vox_mat_velvet_purple (list +cushion_dome +cushion_up +cushion_dome) '(0 0 0) +nest_join_melt 6)) 0 +cushion_mid 0)
+	;a cord round its edge, and a tassel to each corner
+	(defq cord (shape (part +nest_kind_rod gold (list 3 flat))) bend (shape (part +nest_kind_ring gold (list +cushion_mid 3)))
+		tassel (shape (part +nest_kind_ball gold '(6) '(0 35 0)) (part +nest_kind_ring gold '(4 1.5) '(0 29 0)) (part +nest_kind_cone gold '(8 14 3) '(0 15 0))))
+	(each (# (put cord 0 +cushion_mid (* %0 out) :turn (scene-turn :z 90)) (put cord (* %0 out) +cushion_mid 0 :turn (scene-turn :x 90))) '(-1 1))
+	(each (lambda ((x z)) (put bend (* x flat) +cushion_mid (* z flat)) (put tassel (* x (+ flat 34)) 0 (* z (+ flat 34)))) '((-1 -1) (-1 1) (1 -1) (1 1)))
+	(scene-crown scenery)
+	(each (lambda ((cut stuff x z turned big)) (lay cut stuff (n2d x) (n2d z) turned big)) great)
+	(each (# (. scenery :put pearl %0)) string)
+	(. scenery :put (shape (part +nest_kind_ball gold '(5.5))) (first string))
+	;then the small, wherever there is room, by the place alone
+	(each! (lambda () (defq row (!))
+		(each! (lambda ()
+			(defq col (!) x (+ (n2d (* col +strewn_apart)) (* (- (scene-chance col row 1) +double_1/2) +strewn_uneven)) z (+ (n2d (* row +strewn_apart)) (* (- (scene-chance col row 2) +double_1/2) +strewn_uneven))
+				away (sqrt (+ (* x x) (* z z))) pick (scene-chance col row 3))
+			(and (< +crown_clear away (const (n2d (- +table_big 15))))
+				(every (lambda ((& & gx gz & big)) (> (vec-length (doubles (- x (n2d gx)) (- z (n2d gz)))) (+ (* (n2d big) +cut_wide) +strewn_wide))) (cat great (map (lambda ((cx cz)) (list :nil :nil cx cz :nil +candle_room)) candles)))
+				(every (lambda ((px & pz)) (> (vec-length (doubles (- x px) (- z pz))) (+ +pearl_big +strewn_wide))) string)
+				(lay (n2i (* (scene-chance col row 4) (const (n2d 3.99)))) (+ +vox_mat_gem_first (n2i (* (scene-chance col row 5) (const (n2d 7.99))))) x z (n2i (* pick (const (n2d 360)))) +strewn_big)))
+			'() (neg +strewn_each) (inc +strewn_each)))
+		'() (neg +strewn_each) (inc +strewn_each))
+	;candles about its edge, lit by night, each flame clear of its candle, whose shade is the wider the nearer it is
+	(defq stick (shape (part +nest_kind_rod gold '(2 14) '(0 18 0)) (part +nest_kind_cone gold '(14 4 3) '(0 4 0)) (part +nest_kind_cone gold '(3 4 7) '(0 34 0))
+			(part +nest_kind_rod +vox_mat_plaster '(3.5 9) '(0 47 0)) (part +nest_kind_rod +vox_mat_dark '(0.5 3) '(0 58 0)))
+		flame (shape (part +nest_kind_ellipsoid +vox_mat_flame '(2.5 6 2.5))))
+	(each (lambda ((x z)) (put stick x 0 z)
+			;the flame is of the lamp's own number, by which it comes on
+			(defq at (scene-at x 67 z) own (length (get :lamps scenery)))
+			(. scenery :lamp at +vox_mat_flame 7 +vox_lamp_reach own) (. scenery :put flame at :own own)) candles)
+	(each (lambda ((stuff x y z)) (scene-lamp scenery stuff 5 (list x y z)))
+		(list (list +vox_mat_lamp_warm 0 245 105) (list +vox_mat_lamp_cool -125 190 50) (list +vox_mat_lamp_rose 125 190 50) (list +vox_mat_lamp_warm 0 215 -125))))
+
 ;all there are, by the keys they are on, 1 the first
 (enums +vox_scene 0
-	(enum castle marbles clock shapes pillars city garden))
+	(enum shapes marbles clock castle pillars city garden glass gems))
 (defq *scenes* (list
-	(list scene-castle Castle +vox_sky_air :nil '(250 90 330) '(-0.62 -0.1 -0.78))
+	(list scene-shapes :nil +vox_sky_air (list +shapes_round +shapes_round +shapes_round) '(-256 -256 -256) '(0.6 -0.1 0.8))
 	(list scene-marbles Works +vox_sky_air :nil '(150 130 330) '(-0.45 -0.12 -0.9))
 	(list scene-clock Clock +vox_sky_air :nil '(-330 190 -400) '(0.62 -0.06 0.78))
-	(list scene-shapes :nil +vox_sky_air (list +shapes_round +shapes_round +shapes_round) '(-256 -256 -256) '(0.6 -0.1 0.8))
+	(list scene-castle Castle +vox_sky_air :nil '(250 90 330) '(-0.62 -0.1 -0.78))
 	(list scene-pillars :nil +vox_sky_air (list +pillars_round 0 +pillars_round) '(30 60 60) '(0.72 -0.1 0.69))
 	(list scene-city Traffic +vox_sky_air (list +city_round 0 +city_round) '(0 150 -420) '(0.12 0.02 0.99))
-	(list scene-garden :nil +vox_sky_air (list +garden_round 0 +garden_round) '(70 105 -290) '(-0.24 -0.16 0.96))))
+	(list scene-garden :nil +vox_sky_air (list +garden_round 0 +garden_round) '(70 105 -290) '(-0.24 -0.16 0.96))
+	(list scene-glass :nil +vox_sky_air :nil '(0 95 260) '(0 -0.12 -1))
+	(list scene-gems :nil +vox_sky_air :nil '(0 215 330) '(0 -0.34 -1))))

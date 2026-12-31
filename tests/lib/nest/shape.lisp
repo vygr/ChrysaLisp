@@ -187,14 +187,25 @@
 	(defq way (vec3 1.0 0.0 0.0) got (nest-met (vec3 -10.0 0.0 0.0) way 100.0 :nil))
 	(elem-set answers i (nest-past (+ (vec3 -10.0 0.0 0.0) (* way (:x got))) way (int (:y got)))))
 })))
-(defun ts-through (shape)
-	; (ts-through shape) -> double
+(defun ts-through (shape &optional by)
+	; (ts-through shape [by]) -> double
 	(defq rows (nest-of (doubles +double_-4 +double_-4 +double_-4 +double_4 +double_4 +double_4)) out (floats +float_0)
 		still (list rows (nest-links rows) (nest-thing (doubles +double_0 +double_0 +double_0) (quat-unity) 0 +double_1 0)) none (list (floats) (floats) (doubles)))
-	(ts-run ts_past '() 1 (list shape (nest-sent (list still none)) out))
+	(ts-run (ifn by ts_past) '() 1 (list shape (nest-sent (list still none)) out))
 	(n2d (first out)))
 (assert-true "a ball of glass is gone right through, and a bubble only through the wall of it" (every (# (< (abs (- (ts-through %0) (n2d %1))) (const (n2d 0.12))))
 	(list (nest-shape (nest-part +nest_kind_ball 1 '(4))) (nest-shape (nest-part +nest_kind_ball 1 '(4)) (nest-part +nest_kind_ball 0 '(0) '(0 0 0) +nest_join_shell 1))) '(8 1)))
+
+;where a ray that is in it comes out of a shape, of each way there is to be told it
+(defq ts_leaves (ts-kernel (cat (shader-text "lib/nest/nest.shader") {
+(defbuffer answers :float :write)
+(defun main :void (:int i)
+	(elem-set answers i (nest-leaves (vec3 -1.0 0.0 0.0) (vec3 1.0 0.0 0.0) (int (:w (nest-four (* +nest_in_still +nest_run_size)))))))
+})))
+(assert-list-eq "what is seen through is come out of at its own side, not that of the box it is in" '(:t :t :t :t :t) (map (# (if (< (abs (- (ts-through %0 ts_leaves) (n2d %1))) (const (n2d 0.02))) :t))
+	(list (nest-shape (nest-part +nest_kind_ball 1 '(4))) (nest-shape (nest-part +nest_kind_box 1 '(3 1 1) '(0 -1.5 0) :nil :nil :nil 1)) (nest-shape (nest-part +nest_kind_cone 1 '(3 2 1)))
+		(nest-shape (nest-part +nest_kind_ball 1 '(5) '(-3 0 0)) (nest-part +nest_kind_ball 1 '(5) '(3 0 0) +nest_join_both)) (nest-shape (nest-part +nest_kind_ring 1 '(1 1))))
+	'(5.0 4.866 3.0 3.0 1.0)))
 
 (assert-list-eq "a wedge, its slope, its top edge and over its foot" '() (ts-is "a wedge, its slope, its top edge and over its foot" '((0.0 1) (0.0 1) (1.0 1)) (nest-shape (nest-part +nest_kind_wedge 1 '(3 1 1))) '(0 0 0) '(0 1 -1) (list 0 0.7071 0.7071)))
 
@@ -262,7 +273,7 @@
 		by_spans by_steps)
 	(list hits unlike leans))
 
-(defq ts_aside (quat-axis-angle (doubles +double_1 +double_0 +double_0) (* +double_pi +double_1/2)))
+(defq ts_aside (quat-axis-angle (doubles +double_1 +double_0 +double_0) (* +double_pi +double_1/2)) ts_aslant (quat-axis-angle (doubles +double_0 +double_1 +double_0) (* +double_pi +double_1/4)))
 (each (lambda ((name by shape))
 	(bind '(hits unlike leans) (ts-both shape 400))
 	(assert-list-eq (cat "met by its spans, it is where it is by steps, " name) (list by :t :t :t)
@@ -272,7 +283,9 @@
 			(nest-part +nest_kind_rod 2 '(5 7) '(0 -4 0) :nil :nil (quat-axis-angle (doubles +double_0 +double_0 +double_1) (* +double_pi +double_1/2)))))))
 		(list "a dome with an eye" +nest_by_spans (nest-solid (list (nest-shape (nest-part +nest_kind_ball 1 '(6)))) (list (nest-shape (nest-part +nest_kind_ball 2 '(5)) (nest-part +nest_kind_box 1 '(7 6 7) '(0 -6 0)) (nest-part +nest_kind_rod 3 '(2 4) '(0 5 0))))))
 		(list "a pillar, a rod, two cones and a box" +nest_by_spans (nest-shape (nest-part +nest_kind_rod 1 '(2 4)) (nest-part +nest_kind_cone 2 '(4 1 2) '(0 -5 0)) (nest-part +nest_kind_cone 2 '(2 1 4) '(0 5 0)) (nest-part +nest_kind_box 3 '(4 0.5 4) '(0 6.5 0))))
-		(list "a cone to a point, a wedge and an ellipsoid" +nest_by_spans (nest-shape (nest-part +nest_kind_cone 1 '(3 4 0) '(-3 0 0) :nil :nil ts_aside) (nest-part +nest_kind_wedge 2 '(2 3 4) '(4 0 0)) (nest-part +nest_kind_ellipsoid 3 '(2 4 1) '(0 3 3))))))
+		(list "a cone to a point, a wedge and an ellipsoid" +nest_by_spans (nest-shape (nest-part +nest_kind_cone 1 '(3 4 0) '(-3 0 0) :nil :nil ts_aside) (nest-part +nest_kind_wedge 2 '(2 3 4) '(4 0 0)) (nest-part +nest_kind_ellipsoid 3 '(2 4 1) '(0 3 3))))
+		(list "what is in a box, a box turned in it, a ball and a rod" +nest_by_shared (nest-shape (nest-part +nest_kind_box 1 '(5 5 5)) (nest-part +nest_kind_box 2 '(5 5 5) '(0 0 0) +nest_join_both 0 ts_aslant)
+			(nest-part +nest_kind_ball 3 '(6) '(1 0 0) +nest_join_both) (nest-part +nest_kind_rod 4 '(5.5 4.5) '(0 0 0) +nest_join_both)))))
 (assert-list-eq "a ring, a round edge, and one part cut out of another are met by steps, as is a solid with a soft cut" (list +nest_by_steps +nest_by_steps +nest_by_steps +nest_by_steps)
 	(map (# (n2i (elem-get %0 +nest_shape_by))) (list (nest-shape (nest-part +nest_kind_ring 1 '(4 1))) (nest-shape (nest-block 1 '(3 3 3) 1) (nest-part +nest_kind_ball 1 '(1)))
 		(nest-shape (nest-part +nest_kind_box 1 '(3 3 3)) (nest-part +nest_kind_ball 1 '(1) '(0 0 0) +nest_join_cut))

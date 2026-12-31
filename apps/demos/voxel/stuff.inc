@@ -10,7 +10,8 @@
 ;what each +vox_mat is, a +vox_stuff each: which it is, its colour, how much it mirrors and how sharp the
 ;sun is in it, 0 to 15 each, how much it glows, 0 to 255, and, of a lamp,
 ;how strongly it lights what is about it, +vox_strong_1 for as much as its
-;colour says; and how it is finished, the bits of +vox_finish
+;colour says, or, of what is clear and solid, how much slower light is in it, a +vox_slow; and
+;how it is finished, the bits of +vox_finish
 (defq *vox_stuffs* (static-qq (
 	(,+vox_mat_none 0x000000 0 0 0 0 0)
 	(,+vox_mat_grass 0x5aa63c 0 0 0 0 0)
@@ -122,7 +123,24 @@
 	(,+vox_mat_signal_green 0x08d048 0 4 90 ,+vox_strong_1 0)
 	(,+vox_mat_head_lamp 0xfff2d0 2 15 255 0 ,+vox_finish_nightly)
 	(,+vox_mat_tail_lamp 0xd01008 2 15 90 0 ,+vox_finish_nightly)
-	(,+vox_mat_tyre 0x26272a 0 2 0 0 0))))
+	(,+vox_mat_tyre 0x26272a 0 2 0 0 0)
+	(,+vox_mat_drop 0xe4f4ff 0 15 0 ,+vox_slow_water ,+vox_finish_clear)
+	(,+vox_mat_crystal 0xf2faf8 0 15 0 ,+vox_slow_glass ,+vox_finish_clear)
+	(,+vox_mat_bottle 0x78d8a0 0 15 0 ,+vox_slow_glass ,+vox_finish_clear)
+	(,+vox_mat_diamond 0xf8fbff 0 15 0 ,+vox_slow_diamond ,+vox_finish_clear)
+	(,+vox_mat_gem_ruby 0xe81430 0 15 0 ,+vox_slow_corundum ,+vox_finish_clear)
+	(,+vox_mat_gem_sapphire 0x2450f0 0 15 0 ,+vox_slow_corundum ,+vox_finish_clear)
+	(,+vox_mat_gem_emerald 0x18c860 0 15 0 ,+vox_slow_beryl ,+vox_finish_clear)
+	(,+vox_mat_gem_topaz 0xffb030 0 15 0 ,+vox_slow_topaz ,+vox_finish_clear)
+	(,+vox_mat_gem_amethyst 0x9444e8 0 15 0 ,+vox_slow_quartz ,+vox_finish_clear)
+	(,+vox_mat_gem_aqua 0x70dcec 0 15 0 ,+vox_slow_beryl ,+vox_finish_clear)
+	(,+vox_mat_gem_garnet 0xc03018 0 15 0 ,+vox_slow_garnet ,+vox_finish_clear)
+	(,+vox_mat_gem_peridot 0xa8e030 0 15 0 ,+vox_slow_olivine ,+vox_finish_clear)
+	(,+vox_mat_velvet_purple 0x5c2090 0 0 0 0 0)
+	(,+vox_mat_velvet_red 0xa81830 0 0 0 0 0)
+	(,+vox_mat_ermine 0xe8e2d4 0 0 0 0 0)
+	(,+vox_mat_pearl 0xb4a89c 2 9 0 0 0)
+	(,+vox_mat_flame 0xffa040 0 0 255 ,+vox_strong_candle ,+vox_finish_nightly))))
 
 (defun vox-shared (w h)
 	; (vox-shared w h) -> canvas

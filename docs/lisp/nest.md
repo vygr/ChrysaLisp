@@ -196,7 +196,8 @@ has a nest of its own for each, so of a hundred only those by a place are looked
 It is put as any shape is, but not in another solid.
 
 `nest.shader` goes through the rows, and `shape.shader` says how far off a shape
-a place is and which part it is of. An app sends two buffers, `(nest-sent)` and the
+a place is and which part it is of. `(nest-leaves)` is how far on a ray that is in a thing
+comes out of it, for glass that bends what is seen through it. An app sends two buffers, `(nest-sent)` and the
 shapes, and has `(nest-met)` in its shader.
 
 How a ray meets a shape is worked out as the shape is made, and is in it, a `+nest_by`:
@@ -208,6 +209,10 @@ How a ray meets a shape is worked out as the shape is made, and is in it, a `+ne
 	formula for each. The ray goes to the first part it is in, out of all that is cut there,
 	and on so till nothing is cut where it is. The way it faces there is exact too, that of
 	the part it is on.
+
+*	**shared**: what is in every one of its parts, each put to the first by
+	`+nest_join_both`, a cut stone or a lens. A ray goes in by the last of them it goes
+	into, and out by the first it comes out of.
 
 *	**steps**: any other, gone along as far at a time as the equation says there is nothing
 	nearer. It is the slowest.

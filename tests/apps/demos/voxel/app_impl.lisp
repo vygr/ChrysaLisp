@@ -118,6 +118,9 @@
 (times 200 (fly-on +double_1/10))
 (assert-true "left to itself far out it comes back" (< (out-by eye) (const (n2d 400))))
 
+(assert-true "each cut of stone lies on a side that it has, not in the air"
+	(every (lambda ((block & &rest sides)) (bind '(high &ignore) (scene-lie (cat (list block 0) sides))) (< high (n2d (apply (const max) block))))
+		(list *cut_round* *cut_steps* *cut_square* *cut_three* *cut_grown*)))
 (assert-list-eq "the scenes that are not entered, or not in the open, or without what is loose in them" '()
 	(filter (const identity) (map (lambda ((& loose &ignore))
 			(setq scene :nil scene_want (!) eye (scene-at 0 0 0))

@@ -14,8 +14,11 @@
 ;at ten past ten, in minutes
 (defq +vk_now (n2d 610) +vk_hour (n2d 60) +vk_half_day (n2d 720) vk_tumble (sk-tumble (cat *works_shapes* *castle_shapes* *clock_shapes*)) vk_clock (Clock vk_tumble (* +vk_now +a_minute)))
 (def vk_clock :down_for +double_4)
-(assert-true "the hands are where ten past ten has them" (and (vk-near? (vk-turned :hour) (neg (* +double_2pi (/ +vk_now +vk_half_day))))
-	(vk-near? (neg (* +double_2pi (- (/ +vk_now +vk_hour) +double_10))) (+ (vk-turned :minute) (* +double_2pi +double_10)))))
+(assert-true "the hands are where ten past ten has them" (and (vk-near? (vk-turned :hour) (* +double_2pi (/ +vk_now +vk_half_day)))
+	(vk-near? (* +double_2pi (- (/ +vk_now +vk_hour) +double_10)) (- (vk-turned :minute) (* +double_2pi +double_10)))))
+;who faces the dial looks along z, so x is to their left
+(assert-list-eq "seen from before the dial, one is up to the left and one up to the right" '((:t :t) (:nil :t))
+	(map (# (map! (# (if (> %0 +double_0) :t)) (list (quat-vec3-rot (quat-axis-angle (doubles +double_0 +double_0 +double_1) (vk-turned %0)) (doubles +double_0 +double_1 +double_0))) 0 2)) '(:hour :minute)))
 (assert-true "a tooth of one wheel is a tooth of the next, the other way" (vk-near? (neg (/ +double_2pi (const (n2d +flat_small_teeth))))
 	(- (clock-mesh (/ +double_2pi (const (n2d +flat_teeth))) +flat_teeth +flat_small_teeth +double_1) (clock-mesh +double_0 +flat_teeth +flat_small_teeth +double_1))))
 (assert-true "the pendulum lets it go on a tick a second" (vk-near? (- (clock-tick +double_5) (clock-tick +double_1)) +double_4))
