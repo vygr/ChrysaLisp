@@ -26,8 +26,10 @@
 	(ui-flow _ (:flow_flags +flow_right_fill)
 		(. (ui-radio-bar *mode* ("One task" "All nodes") (:font :font_body)) :connect +event_mode)
 		(ui-label _ (:text "Shapes" :font :font_body))
-		(. (ui-slider *shapes* (:maximum (- +max_shapes +min_shapes) :portion 100
-					:value 180 :min_width 256)) :connect +event_shapes))
+		;the slider as tall as it is, not as the row
+		(ui-flow _ (:flow_flags (bit-mask +flow_flag_right +flow_flag_lastw +flow_flag_align_vcenter))
+			(. (ui-slider *shapes* (:maximum (- +max_shapes +min_shapes) :portion 100
+						:value 180 :min_width 256)) :connect +event_shapes)))
 	(ui-label *status* (:text "..." :font :font_body))
 	(ui-element *canvas* (rows-canvas +scene_width +scene_height)))
 

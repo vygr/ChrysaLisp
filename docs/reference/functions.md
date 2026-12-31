@@ -788,7 +788,7 @@ apps are closed and it goes, the node with it
 ### action-resized
 
 ```code
-the host window is a new size
+the host window is a new size, kept when it has been so for a while
 ```
 
 ### action-shown
@@ -5322,6 +5322,32 @@ an object identifier as it is written, 1.2.840.10045.2.1
 a thing with its head, as it was signed
 ```
 
+### desktop-keep
+
+```code
+(desktop-keep home size)
+
+what it is opened at from now on
+```
+
+### desktop-left
+
+```code
+(desktop-left size width height full) -> (width height full)
+
+what a window of that size is, now it is told to be this one
+```
+
+### desktop-size
+
+```code
+(desktop-size home width height) -> (width height full)
+
+as it was left, or the size given. It is read before there is a lock
+service to ask, so with no lock, and a file that does not read is one
+never written
+```
+
 ### desktop?
 
 ```code
@@ -5392,7 +5418,8 @@ line how wide all of them are. Those further off are to be put first
 (dia-doc parts [pad]) -> doc
 
 a document of parts, each a group or a shape, as big as they are and
-pad round them, default 12. Nothing behind them, the page shows. It is
+pad round them, default 12. Its paper is put in as it is saved,
+(diagram-save), or is a :background put in the doc before. It is
 one picture, so its parts are one group, as a board inserting it or
 opening it has it, and taken apart by an ungroup
 ```
@@ -5585,7 +5612,8 @@ its own name, as make all docs runs it
 ```code
 (diagram-save doc file)
 
-a diagram saved, a document of a whiteboard
+a diagram saved, a document of a whiteboard, on the paper its inks are
+for, whatever the page it is shown on: white, or a background of its own
 ```
 
 ### diff-hunk
@@ -6075,9 +6103,9 @@ shared root of a GUI's node, and a name is found where it is used
 ```code
 (env-theme name) -> ((old new) ...)
 
-the symbol fonts of the user's *env* are those of the theme, each the
-size it was, and so on this task's root. Those that changed, the font
-that was and the one that is
+the user's *env* has the look of the theme, but for what is their own,
+and so has this task's root. The symbol fonts that changed, the font that
+was and the one that is: a symbol font not of the theme is the size it was
 ```
 
 ### env?
@@ -13047,6 +13075,15 @@ somewhere within :wander of its :home, level with it, one that
 (:wander_ok nav place) says will do, of a few tried
 ```
 
+### nav-on-link
+
+```code
+(nav-on-link at a b near) -> :t | :nil
+
+is a place on the link from a to b: past a, no further on than b, and
+within near of the line of it
+```
+
 ### nav-path-ahead
 
 ```code
@@ -13116,9 +13153,16 @@ the way along a path at its place i, of length 1
 
 by the links of the Nav's :graph, the route of least cost, :cost_fn as
 graph-route has it, from the node nearest here to the one nearest
-there through those nearest the places by the way, its places :step
-apart and smoothed :smooth times; just here, if there is none, so it
-is there at once and goes on, :next_fn
+there through those nearest the places by the way, of the nodes its
+:ok_fn says will do, as graph-nearest has it, all if it has none, one
+that can not climb only those of the floor; its places :step
+apart and smoothed :smooth times; just here, if there is none, or no
+node that will do, so it is there at once and goes on, :next_fn. A
+route's first node is left out if here is on the link from it to the
+second, within :near, the nearest node behind it: back to it and out
+again is a path that comes back along itself, where a follower,
+nav-aim-follow, has its aim, so far on along it, no way off, and
+stands. Its last likewise, there on the link to it
 ```
 
 ### nav-route-line
@@ -18203,7 +18247,7 @@ out of it or it is gone from the screen, else the one the mouse is on
 ### setoffset
 
 ```code
-adjust text offset
+adjust text offset, so the cursor is in the room there is for text
 ```
 
 ### sfx-ask
@@ -19866,6 +19910,88 @@ v, the low bits of a number of two's complement, as that number
 (size-said bytes) -> str
 
 so many bytes as a person says them, to a tenth
+```
+
+### skin-corner?
+
+```code
+(skin-corner? location side side1) -> :t | :nil
+
+a corner is round if both of its sides are on the outside of the group
+```
+
+### skin-drop
+
+```code
+(skin-drop kind col mark down) -> canvas
+
+a window's own button, a drop of coloured glass, mark if its sign is on it
+```
+
+### skin-grey
+
+```code
+(skin-grey n) -> argb
+```
+
+### skin-kept
+
+```code
+(skin-kept key make) -> obj
+
+what (make) gave for this key the first time. It is held from then on,
+as a texture is there only as long as its canvas
+```
+
+### skin-lit
+
+```code
+(skin-lit greys col plain) -> greys
+
+the greys of a sheet for a colour. A blit only ever darkens, so a colour
+with more in it than the face is had from a lighter one, all its greys as
+much more, in few steps so that few are kept. What would be brighter than
+white, an edge, is darker by half as much, and so is still seen. plain is
+a face all of the colour asked for, with no light on it
+```
+
+### skin-made
+
+```code
+(skin-made greys border radius location shadow dark alpha) -> (canvas corner)
+
+the sheet and how big a corner of it is. shadow is how wide its shadow is
+all round and dark how dark, alpha how solid its face, of 255. What is
+seen through has none of its shadow nor its edge behind it, they are
+drawn round it
+```
+
+### skin-mix
+
+```code
+(skin-mix col to f) -> argb
+```
+
+### skin-over
+
+```code
+(skin-over col wash) -> argb
+
+a colour with a wash that is see-through over it
+```
+
+### skin-shape
+
+```code
+(skin-shape x y x1 y1 r location) -> path
+```
+
+### skin-tint
+
+```code
+(skin-tint greys col) -> argb
+
+what a sheet is blitted in for its face to be of a colour
 ```
 
 ### sky-verts
@@ -26372,6 +26498,14 @@ gave for it: its mailbox is 0 if it could not
 so many tenths as a number to one place, 41.2; short, with no .0
 ```
 
+### text-left
+
+```code
+where in the field its text starts, past whatever border and room the
+
+user's look has: what is drawn or pressed on is measured from there
+```
+
 ### text-most
 
 ```code
@@ -26400,18 +26534,56 @@ list of draws keeps while it has it, and its size
 ```code
 (theme-current home) -> name
 
-the theme a user has, home is usr/<user>/. The first if none was
-ever chosen, or if what the file says is not a theme. The file is the
-name and no more, it is read by every app as it starts, and there is
-nothing in it to go wrong
+what a user has, home is usr/<user>/. It is read by every app as it
+starts, before there is a lock service to ask, so with no lock, and a
+file that does not read is one never written
 ```
 
 ### theme-file
 
 ```code
-(theme-file name) -> symbols_file
+(theme-file symbols) -> file
 
-the font of a theme, that of the first if there is none of that name
+the font of that name, that of the first if there is none
+```
+
+### theme-looks
+
+```code
+(theme-looks) -> (look ...)
+
+the names of the themes there are, in order
+```
+
+### theme-named
+
+```code
+(theme-named look symbols) -> name
+
+the two of a choice as the one str
+```
+
+### theme-parts
+
+```code
+(theme-parts name) -> (look symbols)
+
+the two of a choice, one there is no such of the one who has not chosen has
+```
+
+### theme-path
+
+```code
+(theme-path look) -> file
+```
+
+### theme-props
+
+```code
+(theme-props look file) -> ((key val) ...)
+
+the names of a theme and their values, its fonts made, file the font of
+its symbols
 ```
 
 ### theme-save
@@ -26419,7 +26591,7 @@ the font of a theme, that of the first if there is none of that name
 ```code
 (theme-save home name)
 
-the theme a user has from now on
+what a user has from now on
 ```
 
 ### time-as-clock
@@ -27013,6 +27185,14 @@ transfer a list of [key val]
 
 an atom, its tag and itself. A float is a double and a double a
 fixed, as their types have it
+```
+
+### tree-bin-blk
+
+```code
+(tree-bin-blk stream size) -> str
+
+all of so many bytes, a stream that ends before them is a tree cut short
 ```
 
 ### tree-bin-get
@@ -27782,6 +27962,15 @@ held down comes again and again, and not one typed in a text field of
 the app's *window*, which keeps if Esc is down
 ```
 
+### view-filled
+
+```code
+(view-filled view) -> :nil | argb
+
+what is under all that is in a Flow or a Grid, its :filled, a colour or
+the name of one the theme has, :paper_page
+```
+
 ### view-fit
 
 ```code
@@ -27789,8 +27978,8 @@ the app's *window*, which keeps if Esc is down
 
 as far as the screen lets it, and as it is with no screen to fit, a node
 with no GUI, whose (gui-info) is :nil, or a GUI with no screen open.
-With edge so much of each side may be off it, a window's border and
-shadow, what is within them on it
+So much of each side as edge may be off it, what is within that on it: a
+window's border and shadow, the user's, if it is not said
 ```
 
 ### view-follow
@@ -27824,6 +28013,12 @@ which keeps the same share of a distance near and far
 where w by h goes about the pointer, :center, or with its :top, :left,
 :bottom or :right there, as far as the screen lets it, (view-fit),
 with edge so much of each side may be off it
+```
+
+### view-location
+
+```code
+(view-location child flags)
 ```
 
 ### view-look
@@ -27918,6 +28113,14 @@ it, and it again from that, rounded down twice, could be a pixel short
 the four sides of a frame that is spread_x wide either way and spread_y
 high at a distance of 1 along forward, each side the way into the view
 across it, of length 1: left, right, bottom, top
+```
+
+### view-solid?
+
+```code
+(view-solid? col) -> :t | :nil
+
+is a colour one that nothing is seen through
 ```
 
 ### view-spread
@@ -28519,9 +28722,9 @@ lost no longer
 (wreck-cell this d box far) -> cell
 
 the square of the ground, +far_cell a side, a mass's middle is in, the
-mass put in it: ((far ...) mesh dirty lo hi), the masses of it as they
-are seen far off, (parts-far), all one mesh, made again if dirty, and
-the box round them
+mass put in it: the masses of it as they are seen far off, (parts-far),
+which of them have lost nothing, (wreck-look-lost), those one mesh and
+the rest another, made again if dirty, and the box round them
 ```
 
 ### wreck-cell-holder
@@ -29034,7 +29237,8 @@ never looked for, (wreck-islands); none by, what is fixed holds it
 (wreck-look-lost this det)
 
 a mass that has lost something is drawn by its leaves from now on, its
-look while whole, (:make-tree), let go of
+look while whole, if it has one, (:make-tree), let go of, and no more
+one of the whole, nor of the whole of its square
 ```
 
 ### wreck-loose-dust?

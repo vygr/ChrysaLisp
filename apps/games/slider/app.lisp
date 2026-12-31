@@ -53,12 +53,12 @@
 		(def btn :text (get-char-for-val val))
 		(if (= val *blank_value*)
 			(def btn :paper +argb_grey2)
-			(def btn :paper (get :paper_toolbar *env*)))
+			(view-variant btn :paper :paper_toolbar))
 		(.-> btn (:constrain :t) :dirty)
 		(++ i))
-	(if (every eql *board* *solved_board*)
-		(def *status* :text "SOLVED!" :paper +argb_green)
-		(def *status* :text " " :paper (get :paper_window *env*)))
+	(defq solved (every eql *board* *solved_board*))
+	;the theme's green, that a link has
+	(def (view-variant *status* :ink (if solved :ink_link :ink_window)) :text (if solved "SOLVED!" " "))
 	(.-> *status* :layout :dirty))
 
 (defun swap-tiles (i1 i2)

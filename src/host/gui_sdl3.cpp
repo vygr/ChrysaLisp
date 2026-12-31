@@ -216,7 +216,11 @@ void host_gui_init(host_gui_rect *rect, uint64_t flags)
 	SDL_SetRenderVSync(renderer, 1);
 	backbuffer = create_backbuffer(rect->w, rect->h);
 	SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
-	if (flags) SDL_HideCursor();
+	if (flags & host_gui_init_pointer)
+	{
+		SDL_HideCursor();
+		if (!hidden) host_gui_sdl3_window = window;
+	}
 #if defined(__APPLE__)
 	// a finger that rests on a trackpad while another moves is taken by the
 	// Mac for a hand lying on it, and is cancelled: it is seen to lift, and
@@ -236,15 +240,17 @@ void host_gui_init(host_gui_rect *rect, uint64_t flags)
 	// unless it is hidden
 	if (hidden) return;
 	SDL_RaiseWindow(window);
-	// CL_FULLSCREEN asks for the desktop to have the whole screen from the
-	// start, as it has when its window is told to by hand. The GUI is told
-	// the new size as it is of any other
-	if (SDL_getenv("CL_FULLSCREEN")) SDL_SetWindowFullscreen(window, true);
+	// the desktop has the whole screen from the start if it had when it was
+	// last left, or CL_FULLSCREEN asks for it, as when its window is told to
+	// by hand. The GUI is told the new size as it is of any other
+	if ((flags & host_gui_init_full) || SDL_getenv("CL_FULLSCREEN")) SDL_SetWindowFullscreen(window, true);
 }
 
 void host_gui_deinit()
 {
 	gui_lend(false);
+	host_gui_sdl3_pointer(NULL);
+	host_gui_sdl3_window = NULL;
 	SDL_ShowCursor();
 	if (backbuffer)
 	{

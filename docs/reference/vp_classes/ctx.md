@@ -6,7 +6,7 @@ docs/reference/vp_classes/ctx.cwb
 
 ## Lisp Bindings
 
-### (ctx-blit view mth texture col x y w h [sx sy])
+### (ctx-blit view mth texture col x y w h [sx sy [sw sh]])
 
 ### (ctx-box view mth x y w h)
 
@@ -31,6 +31,8 @@ inputs
 :r10 = height (pixels)
 :r11 = sx (pixels)
 :r12 = sy (pixels)
+outputs
+:r1 = 0, else the blit's entry in the list (ptr)
 trashes
 :r1-:r5, :r7-:r8, :d0-:d15
 ```

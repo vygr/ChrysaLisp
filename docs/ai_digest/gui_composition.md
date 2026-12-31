@@ -29,6 +29,15 @@ with a host-specific graphics backend through an array of function pointers
 5. **`view_flag_opaque`:** If this flag is set, the view's entire bounding box
    is considered its opaque region.
 
+   A class says what of it is solid by its `:solid`, `:nil`, `:t`, or a box and
+   how round its corners are, `(x y width height radius location)`, and
+   `:mark_solid`, called as it is laid out, tells the compositor. It is the
+   partner of `:draw`: a class that draws itself another way has a `:solid` of
+   its own. Too little costs time, most on a machine with no GPU; too much
+   leaves what was there before showing. A thing with round corners is seen
+   through, as to cut what is under it into the regions round them takes longer
+   than to draw it, but for a window, most of it one plain middle.
+
 6. **Clipping:** Drawing operations are clipped to specific rectangular areas
    to ensure views don't draw outside their designated visible portions.
 
@@ -162,6 +171,10 @@ and `:clr_opaque`, which mark nothing, so a selection drawn once stayed
 drawn and the new one was left unpainted under the text. The apps that
 call `:underlay`, Terminal, Editor, Viewer and Hexview, now mark the Edit
 dirty after it.
+
+A list is played once for each rectangle of the view that is to be drawn, and an
+entry that has none of it in that rectangle is passed over: a page cut into many
+by what is over it does not cost all of its words each time.
 
 `:change_dirty` ends in `:dirty_all`, so the view and those in it draw
 again. A move and nothing else is `:move_dirty`, which keeps their lists; a

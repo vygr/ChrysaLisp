@@ -10,6 +10,10 @@
 (assert-list-eq "a bar asked for is one of its bars, in order" (list hc_one hc_two)
 	(. (. hc_chart :get_bar_grid) :children))
 
+(assert-list-eq "a bar alone has round ends, those of a chart are one trough, round where it is outside"
+	(list :nil (+ +flag_location_left +flag_location_right +flag_location_top) (+ +flag_location_left +flag_location_right +flag_location_bottom))
+	(progn (. hc_chart :layout_bars) (cat (list (. (Progress) :groups)) (map (# (def? :location %0)) (list hc_one hc_two)))))
+
 (defun hc-show (bar val)
 	; (hc-show bar val) -> (value maximum other)
 	;the bar at val, and what each bar is then out of

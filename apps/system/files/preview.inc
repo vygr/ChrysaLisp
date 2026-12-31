@@ -26,6 +26,14 @@
 	(some (lambda ((test make)) (if (test file) (make file most_w most_h)))
 		(cat *file_previewers* *file_previewers_last*)))
 
+(defun preview-page (view most_w)
+	; (preview-page view most_w) -> page
+	;what is to be read, on a page as the theme has them, most_w wide
+	(def (defq page (Flow)) :flow_flags +flow_down_fill :min_width most_w :filled :paper_page)
+	(view-variant page :paper :paper_page)
+	(view-variant view :ink :ink_page)
+	(. page :add_child view))
+
 (defun canvas-fit (canvas most_w &optional most_h)
 	; (canvas-fit canvas most_w [most_h]) -> canvas
 	;the canvas, or a smaller copy of it, (. canvas :resize), no wider than

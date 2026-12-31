@@ -85,6 +85,10 @@ Let's jump straight in and show the Grid class:
 gui/grid/lisp.inc
 ```
 
+A Grid or a Flow given a `:filled`, a colour or the name of one the theme has,
+`:filled :paper_page`, paints that under all that is in it, and only then has it
+anything of its own to draw.
+
 This class uses two properties `:grid_width` and `:grid_height` to control the
 position of child widgets. It does not give a default value to these on
 construction, these are normally set using the UI builder macros, more to come
@@ -101,6 +105,48 @@ of this container should be.
 For a more involved layout, take a look at the [Flow](../reference/classes/Flow.md) widget,
 `gui/flow/lisp.inc`, this allows you to specify a direction of flow (or none),
 as well as various options for stretching and alignment of the child widgets.
+
+### Where a widget is in its group
+
+As a Grid or a Flow lays out its children it tells each that is one of a group,
+a button, which sides of it are on the outside, its `:location`:
+`+flag_location_left`, `_right`, `_top` and `_bottom` of `lib/gui/skin.inc`, or
+`+flag_location_all` for one alone. The widget's `:draw` goes by them, so the
+left button of a bar has its left corners round and the right one its right, a
+keypad is one shape with four round corners, and what belongs together is seen
+to, with nothing said by the app.
+
+A bar of several groups has a `(ui-buttons)` for each, given the event of its
+first button:
+
+```code
+(ui-tool-bar *main_toolbar* ()
+	(ui-buttons (+sym_undo +sym_redo) +event_undo)
+	(ui-buttons (+sym_cut +sym_copy +sym_paste) +event_cut))
+```
+
+A radio bar has its buttons by its index of them, so it is one bar, and a button
+that begins a group is told so, `(def button :group_start :t)`. A theme with no
+round corners, Classic, shows no groups.
+
+### A row with a slider in it
+
+A row makes all in it as high as the highest. A slider keeps its own height in a
+flow of its own, in the row:
+
+```code
+(ui-flow _ (:flow_flags +flow_right_fill)
+	(ui-label _ (:text "size"))
+	(ui-flow _ (:flow_flags (bit-mask +flow_flag_right +flow_flag_lastw +flow_flag_align_vcenter))
+		(ui-slider *size* (:value 0 :maximum 100 :portion 10))))
+```
+
+### Size a view where it is
+
+The room round words, `:border_pad`, and a view's font are the theme's, found up
+through what the view is in. So `(. view :pref_size)` is asked of a view that is
+in its window already: one asked before it is added has none of them, and is
+smaller than it will be.
 
 ## UI builder macros
 
@@ -515,6 +561,9 @@ A button with `:highlighted` of `:t` is lit, as one that is on or chosen of seve
 is: `(def (. button :dirty) :highlighted :t)`. A bar of them does so by itself,
 `ui-radio-bar` and `ui-toggle-bar`.
 
+The `:paper` an app gives a button is what it is filled with, that very colour.
+One with none has the theme's, with its light and shade.
+
 Button allows `:flow_flags` that control position and alignment of the label
 text, by default, set to `+flow_flag_down +flow_flag_align_hcenter
 +flow_flag_align_vcenter`.
@@ -709,14 +758,16 @@ forms.
 #### Properties
 
 `:vslider :hslider :child :min_width :min_height :child_fill :fit_width
-:fit_height :fit_min`
+:fit_height :fit_min :fit_most`
 
 `:child_fill` is the scroll flags of the ways its child fills the view, at
 least the view less a slider; else the child is its own `:pref_size`.
 `:fit_width` and `:fit_height` are a percentage of the child the scroll is
 to be: a minimum on a way it has no slider, a want on a way it has one, and
-a minimum on both with `:fit_min`. Given any of them, the scroll sizes its
-child as it is given it and each time it is laid out, `(. scroll :fit)`.
+a minimum on both with `:fit_min`. `:fit_most` is the widest `:fit_width`
+makes it, in pixels, however wide its child. Given any of them, the scroll
+sizes its child as it is given it and each time it is laid out, `(. scroll
+:fit)`.
 
 Scroll flags defined in `gui/scroll/class.inc`.
 

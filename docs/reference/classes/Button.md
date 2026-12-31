@@ -12,10 +12,46 @@ docs/reference/classes/Button.cwb
 with :highlighted :t it is drawn brighter, as one that is on is
 ```
 
+### :constraint
+
+```code
+(. button :constraint) -> (width height)
+
+a picture has no words. Those of a button that may be one in another
+theme are measured before it is laid out
+```
+
 ### :draw
 
 ```code
 (. button :draw) -> button
+```
+
+### :drop
+
+```code
+(. button :drop) -> :nil | (kind argb)
+
+one of a window's own, drawn as a picture
+```
+
+### :face
+
+```code
+(. button :face) -> argb
+
+the colour of its face, 0 if it has none: its paper, or if that is
+clear, one of a bar, the user's for a bar
+```
+
+### :groups
+
+### :inset
+
+```code
+(. button :inset) -> (left top right bottom)
+
+the user's room round a group, on the sides that are its outside
 ```
 
 ### :layout
@@ -58,5 +94,11 @@ with :highlighted :t it is drawn brighter, as one that is on is
 
 ```code
 (. button :show_tip) -> button
+```
+
+### :solid
+
+```code
+(. button :solid) -> :nil | :t | (x y width height radius location)
 ```
 

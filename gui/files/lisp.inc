@@ -12,16 +12,20 @@
 (import "lib/consts/symbols.inc")
 
 ;the toggle of a folder, the symbols its title bar has, drawn small
-(defq +files_shut (num-to-utf8 +sym_next) +files_open (num-to-utf8 +sym_up))
+(defq +files_shut (num-to-utf8 +sym_next) +files_open (num-to-utf8 +sym_up)
+	;the widest it asks to be for its names, in letters: one very long name
+	;is scrolled to, and does not make the window of it
+	+files_most 32)
 
 (defclass Files (title event) (Flow)
 	; (Files title event) -> files
 	(defq my_id (. this :get_id))
-	(ui-root root (Flow) (:flow_flags +flow_down_fill :paper +argb_grey14)
+	(ui-root root (Flow) (:flow_flags +flow_down_fill :paper :paper_title)
 		(ui-title-bar _ title (+sym_next +sym_up) my_id)
 		(ui-scroll file_tree_scroll +scroll_flag_both (:fit_width 75 :fit_min :t)
-			(ui-flow file_tree (:flow_flags +flow_down :min_width 0 :paper +argb_white :font :font_medium_terminal))))
-	(ui-root backdrop (Backdrop) (:paper +argb_white))
+			(ui-flow file_tree (:flow_flags +flow_down :min_width 0 :paper :paper_page :ink :ink_page :font :font_medium_terminal))))
+	(ui-root backdrop (Backdrop) (:paper :paper_page))
+	(def file_tree_scroll :fit_most (* +files_most (first (font-glyph-bounds (get :font_medium_terminal *env*) "0"))))
 	(. this :add_child root)
 	(. this :add_child backdrop)
 	(lower :file_tree_scroll :file_tree (:flow_flags +flow_stack_fill :action_event event :selected_node :nil))

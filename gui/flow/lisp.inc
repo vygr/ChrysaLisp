@@ -33,6 +33,18 @@
 		(each (# (def (. %0 :dirty) :highlighted %1)) (. this :children) states)
 		this)
 
+	(defmethod :draw ()
+		; (. flow :draw) -> flow
+		;with :filled a colour that is under what is in it, else nothing is
+		(when (defq col (view-filled this))
+			(bind '(w h) (. this :get_size))
+			(.-> this (:ctx_set_color col) (:ctx_filled_box 0 0 w h)))
+		this)
+
+	(defmethod :solid ()
+		; (. flow :solid) -> :t | :nil
+		(and (defq col (view-filled this)) (view-solid? col)))
+
 	(defmethod :constraint ()
 		; (. flow :constraint) -> (width height)
 		(raise :flow_flags (pw 0 ph 0
@@ -53,6 +65,22 @@
 		(raise :flow_flags (children (. this :children) end (dec (length children))
 				x (if (bits? flow_flags +flow_flag_left) fw 0)
 				y (if (bits? flow_flags +flow_flag_up) fh 0)))
+		;those beside each other that are of a group are told which of them is
+		;at each end, a row's are all at its top and foot, a column's its sides
+		(defq shown (filter (# (not (bits? (. %0 :get_flags) +view_flag_hidden))) children)
+			sides (cond
+				((bits? flow_flags +flow_flag_right) (list +flag_location_left +flag_location_right))
+				((bits? flow_flags +flow_flag_left) (list +flag_location_right +flag_location_left))
+				((bits? flow_flags +flow_flag_down) (list +flag_location_top +flag_location_bottom))
+				((bits? flow_flags +flow_flag_up) (list +flag_location_bottom +flag_location_top))))
+		(when sides
+			(bind '(before after) sides)
+			(each (lambda (child)
+					(when (. child :groups)
+						(defq i (!) location (- +flag_location_all before after))
+						(if (or (= i 0) (def? :group_start child) (not (. (elem-get shown (dec i)) :groups))) (++ location before))
+						(if (or (= (inc i) (length shown)) (def? :group_start (defq beside (elem-get shown (inc i)))) (not (. beside :groups))) (++ location after))
+						(view-location child location))) shown))
 		(each (lambda (child)
 				(cond
 					((bits? (. child :get_flags) +view_flag_hidden)
@@ -105,4 +133,4 @@
 								(if (bits? flow_flags +flow_flag_up)
 									(setq ch (+ cy ch) cy 0))))
 						(. child :set_bounds cx cy cw ch)))) children)
-		this))
+		(. this :mark_solid)))

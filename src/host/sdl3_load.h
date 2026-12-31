@@ -68,6 +68,7 @@
 	X(SDL_GetDesktopDisplayMode) \
 	X(SDL_GetError) \
 	X(SDL_GetGPUShaderFormats) \
+	X(SDL_GetGlobalMouseState) \
 	X(SDL_GetKeyboardFocus) \
 	X(SDL_GetPointerProperty) \
 	X(SDL_GetPrimaryDisplay) \
@@ -79,7 +80,9 @@
 	X(SDL_GetTicks) \
 	X(SDL_GetTicksNS) \
 	X(SDL_GetTouchDeviceType) \
+	X(SDL_GetWindowFlags) \
 	X(SDL_GetWindowFromID) \
+	X(SDL_GetWindowPosition) \
 	X(SDL_GetWindowProperties) \
 	X(SDL_GetWindowSize) \
 	X(SDL_HideCursor) \
@@ -209,6 +212,7 @@ SDL3_CALLS(SDL3_DECLARE)
 #define SDL_GetDesktopDisplayMode cl_SDL_GetDesktopDisplayMode
 #define SDL_GetError cl_SDL_GetError
 #define SDL_GetGPUShaderFormats cl_SDL_GetGPUShaderFormats
+#define SDL_GetGlobalMouseState cl_SDL_GetGlobalMouseState
 #define SDL_GetKeyboardFocus cl_SDL_GetKeyboardFocus
 #define SDL_GetPointerProperty cl_SDL_GetPointerProperty
 #define SDL_GetPrimaryDisplay cl_SDL_GetPrimaryDisplay
@@ -220,7 +224,9 @@ SDL3_CALLS(SDL3_DECLARE)
 #define SDL_GetTicks cl_SDL_GetTicks
 #define SDL_GetTicksNS cl_SDL_GetTicksNS
 #define SDL_GetTouchDeviceType cl_SDL_GetTouchDeviceType
+#define SDL_GetWindowFlags cl_SDL_GetWindowFlags
 #define SDL_GetWindowFromID cl_SDL_GetWindowFromID
+#define SDL_GetWindowPosition cl_SDL_GetWindowPosition
 #define SDL_GetWindowProperties cl_SDL_GetWindowProperties
 #define SDL_GetWindowSize cl_SDL_GetWindowSize
 #define SDL_HideCursor cl_SDL_HideCursor

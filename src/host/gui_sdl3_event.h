@@ -6,6 +6,75 @@
 #include <string.h>
 #include <stdlib.h>
 #include "gui_event.h"
+#ifdef __APPLE__
+#include <objc/message.h>
+#include <objc/runtime.h>
+#endif
+
+/* The desktop draws its own pointer, and the system's is not to be seen on
+   it. On a Mac SDL does not hide it: it gives the window a pointer with
+   nothing in it. The Mac forgets that now and then and has the arrow back,
+   and keeps it now and then when the pointer has gone onto another window,
+   as SDL is only told of that if the mouse moves on its own. So once a frame
+   the Mac is asked what is under the pointer, and it is hidden while that is
+   the desktop and this is the program in front, and else is the arrow again.
+   The Mac counts each hide and show, so each is told once. No window, and it
+   is shown. */
+
+static SDL_Window *host_gui_sdl3_window = NULL;
+
+static void host_gui_sdl3_pointer(SDL_Window *window)
+{
+#ifdef __APPLE__
+	typedef struct { double x, y; } point;
+	static bool hidden = false;
+	static float at_x = -1.0f, at_y = -1.0f;
+	static int same = 0;
+	Class cursors = (Class)objc_getClass("NSCursor");
+	bool hide = false;
+	float x = 0.0f, y = 0.0f;
+	/* it is asked of the window server, which has its hands full while a
+	   window is dragged: so not while a button is held, what is under the
+	   pointer is then what it was, and if it has not moved only now and then,
+	   as a window may have come or gone there */
+	if (window)
+	{
+		if (SDL_GetGlobalMouseState(&x, &y)) return;
+		if (x == at_x && y == at_y && ++same < 30) return;
+		at_x = x;
+		at_y = y;
+		same = 0;
+	}
+	id nswindow = window ? (id)SDL_GetPointerProperty(SDL_GetWindowProperties(window),
+		SDL_PROP_WINDOW_COCOA_WINDOW_POINTER, NULL) : NULL;
+	if (nswindow)
+	{
+		id app = ((id (*)(Class, SEL))objc_msgSend)((Class)objc_getClass("NSApplication"), sel_registerName("sharedApplication"));
+		int left = 0, top = 0, w = 0, h = 0;
+		SDL_GetWindowPosition(window, &left, &top);
+		SDL_GetWindowSize(window, &w, &h);
+		if (x >= (float)left && y >= (float)top && x < (float)(left + w) && y < (float)(top + h)
+			&& ((BOOL (*)(id, SEL))objc_msgSend)(app, sel_registerName("isActive")))
+		{
+			/* in its place, but another window may be over it there */
+			point at = ((point (*)(Class, SEL))objc_msgSend)((Class)objc_getClass("NSEvent"), sel_registerName("mouseLocation"));
+			hide = ((long (*)(Class, SEL, point, long))objc_msgSend)((Class)objc_getClass("NSWindow"),
+				sel_registerName("windowNumberAtPoint:belowWindowWithWindowNumber:"), at, 0)
+				== ((long (*)(id, SEL))objc_msgSend)(nswindow, sel_registerName("windowNumber"));
+		}
+	}
+	if (hide == hidden || !cursors) return;
+	hidden = hide;
+	((void (*)(Class, SEL))objc_msgSend)(cursors, sel_registerName(hide ? "hide" : "unhide"));
+	if (!hide)
+	{
+		id arrow = ((id (*)(Class, SEL))objc_msgSend)(cursors, sel_registerName("arrowCursor"));
+		((void (*)(id, SEL))objc_msgSend)(arrow, sel_registerName("set"));
+	}
+#else
+	(void)window;
+#endif
+}
 
 /* which way a wheel scrolls. On a desktop the window system has turned the
    wheel the way its user set it before SDL sees it. On a bare display there
@@ -208,10 +277,21 @@ static bool host_gui_sdl3_next(host_gui_event *out)
 			out->x = host_gui_sdl3_hidden ? 1 : 0;
 			return true;
 		case SDL_EVENT_WINDOW_RESIZED:
+		case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
+		case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:
+		{
+			/* the size may be told before the window says it has the whole
+			   screen, so it is told again when it does */
+			SDL_Window *sized = SDL_GetWindowFromID(e.window.windowID);
+			if (!sized) break;
+			int w = 0, h = 0;
+			SDL_GetWindowSize(sized, &w, &h);
 			out->type = host_gui_event_resized;
-			out->x = e.window.data1;
-			out->y = e.window.data2;
+			out->x = w;
+			out->y = h;
+			out->kind = (SDL_GetWindowFlags(sized) & SDL_WINDOW_FULLSCREEN) ? host_gui_kind_full : host_gui_kind_window;
 			return true;
+		}
 		case SDL_EVENT_WINDOW_SHOWN:
 		case SDL_EVENT_WINDOW_RESTORED:
 			out->type = host_gui_event_shown;
@@ -326,7 +406,12 @@ static uint64_t host_gui_sdl3_poll(void *handle)
 	static bool have_pending = false;
 	SDL_PumpEvents();
 	if (!have_pending) have_pending = host_gui_sdl3_next(&pending);
-	if (!have_pending) return 0;
+	if (!have_pending)
+	{
+		/* all of a frame's are done with */
+		host_gui_sdl3_pointer(host_gui_sdl3_window);
+		return 0;
+	}
 	if (handle)
 	{
 		memcpy(handle, &pending, sizeof(host_gui_event));

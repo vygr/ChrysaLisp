@@ -12,6 +12,10 @@
 		; (. slider :draw) -> slider
 		(defq maximum (get :maximum this) portion (get :portion this) col (get :paper this))
 		(bind '(w h) (. this :get_size))
+		(defq radius (ifn (get :border_radius this) 0) thumb (ifn (get :paper_thumb this) col))
+		;a round trough is a shade over what it is on, and a scroll's is over
+		;what it scrolls: on its own paper none of that is seen through it
+		(if (> radius 0) (.-> this (:ctx_set_color col) (:ctx_filled_box 0 0 w h)))
 		(. this :ctx_trough col 0 0 w h)
 		;elevator, the color, a pixel clear of the edge all round
 		(. this :ctx_set_color (if (= (get :state this) 0) col (canvas-brighter col)))
@@ -23,14 +27,18 @@
 						(setq portion (max (- h 2) (/ (* w portion) (+ maximum portion)))
 							w (/ (* (get :value this) (- w portion)) maximum)))
 					(:t (setq portion w w 0)))
-				(. this :ctx_filled_box (+ w 2) 2 (- portion 2) (- h 4)))
+				(if (> radius 0)
+					(. this :ctx_skin :flat 0 h thumb (+ w 2) 2 (- portion 2) (- h 4))
+					(. this :ctx_filled_box (+ w 2) 2 (- portion 2) (- h 4))))
 			(:t (-- h 2)
 				(cond
 					((> maximum 0)
 						(setq portion (max (- w 2) (/ (* h portion) (+ maximum portion)))
 							h (/ (* (get :value this) (- h portion)) maximum)))
 					(:t (setq portion h h 0)))
-				(. this :ctx_filled_box 2 (+ h 2) (- w 4) (- portion 2)))))
+				(if (> radius 0)
+					(. this :ctx_skin :flat 0 w thumb 2 (+ h 2) (- w 4) (- portion 2))
+					(. this :ctx_filled_box 2 (+ h 2) (- w 4) (- portion 2))))))
 
 	(defmethod :constraint ()
 		; (. slider :constraint) -> (width height)

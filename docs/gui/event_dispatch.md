@@ -82,7 +82,8 @@ shutdown. Use it for your close button.
 
 * `+event_theme`, the theme of the desktop is now this one, the name follows
 the action. Passed on to `(. window :event)`, as any event the application
-does not act on is, the window swaps the fonts of its symbols.
+does not act on is, the window finds its papers, inks, fonts and borders again,
+lays itself out and draws.
 
 * `+event_layout`, the space it has is not what it was, lay out again. Sent to
 all when the host window is resized.

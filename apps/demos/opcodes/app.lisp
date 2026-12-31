@@ -62,8 +62,10 @@
 	(ui-flow _ (:flow_flags +flow_right_fill)
 		(. (ui-radio-bar *mode* ("One task" "All nodes") (:font :font_body)) :connect +event_mode)
 		(ui-label _ (:text "Opcodes" :font :font_body))
-		(. (ui-slider *count* (:maximum (- +max_opcodes +min_opcodes) :portion 30
-					:value 15 :min_width 256)) :connect +event_count))
+		;the slider as tall as it is, not as the row
+		(ui-flow _ (:flow_flags (bit-mask +flow_flag_right +flow_flag_lastw +flow_flag_align_vcenter))
+			(. (ui-slider *count* (:maximum (- +max_opcodes +min_opcodes) :portion 30
+						:value 15 :min_width 256)) :connect +event_count)))
 	(ui-label *status* (:text "..." :font :font_body))
 	(ui-element *canvas* (rows-canvas +scene_width +scene_height)))
 

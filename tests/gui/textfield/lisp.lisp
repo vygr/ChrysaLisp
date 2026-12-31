@@ -3,6 +3,7 @@
 (import "usr/env.inc")
 (import "gui/lisp.inc")
 (import "service/clipboard/app.inc")
+(import "././ctx/draws.inc")
 
 (ui-window tf_window ()
 	(ui-textfield tf_field (:clear_text "" :hint_text "a hint")))
@@ -69,7 +70,9 @@
 (assert-list-eq "nothing pasted over it leaves nothing" '("" 0 0) (tf-now))
 
 (tf-type "mouse in here")
-(defq tf_x (# (+ (get :offset (get :label_text tf_field))
+;where its text starts, past the border and room the look has
+(defun tf-left () (+ (first (. (get :label_flow tf_field) :get_pos)) (first (. (get :label_text tf_field) :get_pos))))
+(defq tf_x (# (+ (tf-left) (get :offset (get :label_text tf_field))
 		(first (font-glyph-bounds (get :font tf_field) (slice "mouse in here" 0 %0))))))
 (tf-mouse :mouse_down (+ (tf_x 5) 2))
 (defq tf_press (tf-now))
@@ -80,4 +83,17 @@
 (tf-mouse :mouse_up 0)
 (tf-mouse :mouse_move (+ (tf_x 8) 2))
 (assert-list-eq "a drag before the start is the start, let go of, it moves no more" '(0 0) (list tf_start (get :cursor tf_field)))
+;the cursor is drawn last, in the gap before the letter it is at
+(defun tf-cursor () (second (last (draws-filled (draws-of tf_field)))))
+(defq tf_gap (first (font-glyph-bounds (get :font tf_field) "")))
+(assert-list-eq "the cursor is with the words however much room the look has round them" (list (+ 4 tf_gap) (+ 18 tf_gap))
+	(map (lambda (pad)
+			(def tf_field :border_pad pad)
+			(. tf_window :constrain :t)
+			(tf-cursor)) '(6 20)))
+(tf-type "words and words and more words than there is room for in it, and then some more")
+(defq tf_end (tf-cursor) tf_wide (first (. (get :label_flow tf_field) :get_size)))
+(times (length (. tf_field :get_text)) (tf-key +key_left))
+(assert-list-eq "typed past its end the cursor is at the end of the room there is, and back at the start of it" (list (- (+ 20 tf_wide) 4) (+ 18 tf_gap))
+	(list tf_end (tf-cursor)))
 (mail-send (mail-here "@Clipboard") "end")

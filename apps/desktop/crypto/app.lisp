@@ -120,7 +120,7 @@
 	; Controls Bar: Status & Refresh
 	(ui-flow *ctrl_bar* (:flow_flags +flow_right_fill)
 		(. (ui-button *btn_refresh* (:text "Refresh")) :connect +event_refresh)
-		(ui-label *status_label* (:text "Connecting..." :flow_flags +flow_flag_align_vcenter :paper +argb_grey15)))
+		(ui-label *status_label* (:text "Connecting..." :flow_flags +flow_flag_align_vcenter)))
 	; Hero Card: Coin Header
 	(ui-flow *hero_head* (:flow_flags +flow_right_fill)
 		(ui-label *hero_symbol* (:text "#1  BTC" :font :font_sub_title))

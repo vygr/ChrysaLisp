@@ -35,9 +35,10 @@
 		(bind '(w h) (. this :get_size))
 		(if (/= (logand state +text_state_highlight) 0)
 			(setq paper (get :paper_highlight this)))
-		(if (/= (logand state +text_state_selected) 0)
-			(setq paper (canvas-darker paper)))
 		(.-> this (:ctx_set_color paper) (:ctx_filled_box 0 0 w h))
+		;picked, a wash of the theme's over it
+		(if (/= (logand state +text_state_selected) 0)
+			(.-> this (:ctx_set_color (get :paper_select this)) (:ctx_filled_box 0 0 w h)))
 		(when (and text (if (eql (def? :text_cache this) text)
 					(defq texture (font-sym-texture font sym_cache))
 					(defq texture (font-sym-texture font (set this :text_cache text :sym_cache (sym (text-most text)))))))

@@ -35,8 +35,10 @@
 				(:paper :paper_toolbar2)) :connect +event_style)
 		(. (ui-radio-bar *mode* ("One task" "All nodes") (:font :font_body)) :connect +event_mode)
 		(ui-label _ (:text "Bubbles" :font :font_body))
-		(. (ui-slider *count* (:maximum (- +max_bubbles +min_bubbles) :portion 300
-					:value 450 :min_width 128)) :connect +event_count))
+		;the slider as tall as it is, not as the row
+		(ui-flow _ (:flow_flags (bit-mask +flow_flag_right +flow_flag_lastw +flow_flag_align_vcenter))
+			(. (ui-slider *count* (:maximum (- +max_bubbles +min_bubbles) :portion 300
+						:value 450 :min_width 128)) :connect +event_count)))
 	(ui-label *status* (:text "..." :font :font_body))
 	(ui-scroll *image_scroll* +scroll_flag_both
 		(:min_width +min_width :min_height +min_height :want_width +width :want_height +height)

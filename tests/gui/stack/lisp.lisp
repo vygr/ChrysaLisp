@@ -52,3 +52,9 @@
 (bind '(sk_x sk_y sk_w sk_h) (. sk_bar :get_bounds))
 (assert-list-eq "the tabs along the top, and every page all of what is under them" (list '(0 0 200) (list 0 sk_h) (list 0 0 200 (- 100 sk_h)) (list 0 0 200 (- 100 sk_h)))
 	(cat (list (list sk_x sk_y sk_w) (. (. sk_stack :get_stack_flow) :get_pos)) (map (# (. %0 :get_bounds)) (. sk_stack :get_stack_children))))
+
+;a window's frame may be thick, a tab in it has a button's
+(ui-window sk_thick (:border 7)
+	(ui-stack sk_tabs '("one" "two") :nil (ui-label _ (:text "a")) (ui-label _ (:text "b"))))
+(assert-list-eq "a tab has the border of a button, not that of its window" (list (get :border_button *env*) 7)
+	(list (get :border (first (. (. sk_tabs :get_radio_bar) :children))) (get :border sk_thick)))

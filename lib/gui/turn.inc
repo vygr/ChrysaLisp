@@ -10,8 +10,9 @@
 (import "gui/lisp.inc")
 (import "././consts/numbers.inc")
 
-;the steps of a slider, all the way round
-(defq +turn_steps 1000)
+;the steps of a slider, all the way round, and how wide its thumb is in
+;them, enough to take hold of
+(defq +turn_steps 1000 +turn_thumb 50)
 
 (defun turn-step (angle)
 	; (turn-step angle) -> num
@@ -27,9 +28,12 @@
 				(def (defq label (Label)) :text name
 					:flow_flags (bit-mask +flow_flag_right +flow_flag_align_vcenter))
 				(view-variant label :border :border_label)
-				(def (defq slider (Slider)) :value 0 :maximum +turn_steps :portion 10 :paper +argb_green)
+				(def (defq slider (Slider)) :value 0 :maximum +turn_steps :portion +turn_thumb)
+				(view-variant slider :paper :paper_slider)
+				;as high as a slider is, in the middle of the row its name is as high as
+				(def (defq row (Flow)) :flow_flags (bit-mask +flow_flag_right +flow_flag_lastw +flow_flag_align_vcenter))
 				(. names :add_child label)
-				(. bars :add_child slider)
+				(. bars :add_child (. row :add_child slider))
 				(. slider :connect (. this :get_id))
 				slider)
 			'("X rot:" "Y rot:" "Z rot:")))

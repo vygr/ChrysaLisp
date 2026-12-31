@@ -5,7 +5,7 @@
 	(enum link)
 	(enum back forward))
 
-(ui-window *window* (:paper +argb_grey15)
+(ui-window *window* ()
 	(ui-title-bar _ "Docs" (+sym_close +sym_max +sym_min) +event_close)
 	(ui-flow _ (:flow_flags +flow_right_fill)
 		(ui-tool-bar *history_toolbar* (:paper :paper_toolbar2)
@@ -16,7 +16,7 @@
 			(ui-buttons (+sym_whole_words +sym_regexp +sym_ignore_case +sym_find_down +sym_find_up) +event_whole_words))
 		(. (ui-textfield *find_text* (:paper +argb_white
 					:hint_text "find" :clear_text "")) :connect +event_find_down))
-	(ui-flow *doc_flow* (:flow_flags +flow_right_fill :paper :paper_toolbar)
+	(ui-flow *doc_flow* (:flow_flags +flow_right_fill)
 		(ui-files *file_selector* "Project" +event_file_folder_action :nil)
 		(ui-scroll *page_scroll* +scroll_flag_both (:min_width 128 :min_height 128 :fit_width 100))))
 

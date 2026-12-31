@@ -71,16 +71,19 @@
 		;its width: the least the scroll may be on a way it has no slider,
 		;what it would like, :want_width, on a way it has one. With :fit_min
 		;the least on both: a scroll that is not what fills its flow is laid
-		;out at its least, what it would like sizes only the window. Done as it is
+		;out at its least, what it would like sizes only the window. :fit_most
+		;is the widest its :fit_width makes it, whatever is in it. Done as it is
 		;laid out, and by its owner once what it scrolls has changed, before
 		;the window is fitted to what it would like
 		(raise :child :hslider :vslider)
 		(defq fills (def? :child_fill this) fw (def? :fit_width this) fh (def? :fit_height this)
-			least (def? :fit_min this))
+			least (def? :fit_min this) most (def? :fit_most this))
 		(when (and child (or fills fw fh))
 			(bind '(pw ph) (. child :pref_size))
 			;of its own size, not of what it fills, which is of the scroll's
-			(if fw (def this (if (and hslider (not least)) :want_width :min_width) (/ (* pw fw) 100)))
+			(when fw
+				(defq fit (/ (* pw fw) 100))
+				(def this (if (and hslider (not least)) :want_width :min_width) (if most (min fit most) fit)))
 			(if fh (def this (if (and vslider (not least)) :want_height :min_height) (/ (* ph fh) 100)))
 			(when fills
 				(bind '(w h) (. this :view_size))

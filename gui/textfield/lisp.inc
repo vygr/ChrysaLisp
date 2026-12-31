@@ -11,17 +11,27 @@
 ;module
 (env-push)
 
+(defq ;how wide the cursor is
+	+cursor_width 2)
+
+(defun text-left ()
+	;where in the field its text starts, past whatever border and room the
+	;user's look has: what is drawn or pressed on is measured from there
+	(raise :label_flow :label_text)
+	(+ (first (. label_flow :get_pos)) (first (. label_text :get_pos))))
+
 (defun setoffset ()
-	;adjust text offset
-	(raise :clear_text :label_text :font :border :cursor)
+	;adjust text offset, so the cursor is in the room there is for text
+	(raise :clear_text :label_flow :label_text :font :cursor)
 	(bind '(tw th) (font-glyph-bounds font (slice clear_text 0 cursor)))
-	(bind '(w h) (. this :get_size))
-	(defq offset (get :offset label_text) border (abs border))
+	(bind '(w h) (. label_flow :get_size))
+	;no text at all is as wide as the gap a font has before its first letter
+	(defq offset (get :offset label_text) gap (first (font-glyph-bounds font "")))
 	(cond
-		((> (+ tw offset (* border 2) 2) w)
-			(setq offset (- w tw border 2)))
-		((< (- (+ tw offset) border) 0)
-			(setq offset (- 2 tw border))))
+		((> (+ tw offset +cursor_width) w)
+			(setq offset (- w tw +cursor_width)))
+		((< (+ tw offset) gap)
+			(setq offset (- gap tw))))
 	(set label_text :offset offset))
 
 (defun drop-selected ()
@@ -46,7 +56,7 @@
 	;the last layout. If the text was set since, (:set_text), to one that is
 	;shorter, a place past its end is its end
 	(raise :text :font :label_text)
-	(defq rx (- (getf event +ev_msg_mouse_rx) (get :offset label_text)) at -1)
+	(defq rx (- (getf event +ev_msg_mouse_rx) (text-left) (get :offset label_text)) at -1)
 	(while (and (<= (++ at) (length text))
 			(> rx (first (font-glyph-bounds font (slice text 0 at))))))
 	(max 0 (min (dec at) (length (get :clear_text this)))))
@@ -62,21 +72,27 @@
 		;drawn, in the window it is in. Laid out it may be in nothing yet,
 		;a window of a page of Docs that is being made
 		(def this :ink (get (if (get :hinting this) :ink_hint :ink_no_hint) this))
-		(.super this :draw)
+		(def this :paper (get :paper_field this))
 		(bind '(w h) (. this :get_size))
+		(if (> (ifn (get :border_radius this) 0) 0)
+			(progn (defq gap (ifn (get :border_gap this) 0))
+				(. this :ctx_skin :border_skin_sunk (abs (get :border this)) (get :border_radius this)
+					(get :paper_field this) gap gap (- w gap gap) (- h gap gap)))
+			(.super this :draw))
 		(raise :font :text :cursor :anchor :label_text)
 		(when text
-			(defq offset (get :offset label_text))
+			;the cursor is in the gap before the letter it is at
+			(defq left (- (+ (text-left) (get :offset label_text)) +cursor_width))
 			(bind '(tw th) (font-glyph-bounds font (slice text 0 cursor)))
 			(when (/= cursor anchor)
 				(bind '(sw &ignore) (font-glyph-bounds font (slice text 0 (min anchor cursor))))
 				(bind '(sw1 &ignore) (font-glyph-bounds font (slice text 0 (max anchor cursor))))
 				(.-> this
 					(:ctx_set_color (get :ink_hint this))
-					(:ctx_filled_box (- (+ sw offset) 2) (>>> (- h th) 1) (- sw1 sw -2) th)))
+					(:ctx_filled_box (+ left sw) (>>> (- h th) 1) (+ (- sw1 sw) +cursor_width) th)))
 			(.-> this
 				(:ctx_set_color (get :ink this))
-				(:ctx_filled_box (- (+ tw offset) 2) (>>> (- h th) 1) 2 th)))
+				(:ctx_filled_box (+ left tw) (>>> (- h th) 1) +cursor_width th)))
 		this)
 
 	(defmethod :layout ()
@@ -91,6 +107,10 @@
 			(def this :text (pad "" (length text) "******************"))
 			(def this :text text))
 		(.super this :layout))
+
+	(defmethod :solid ()
+		; (. textfield :solid) -> :t | :nil
+		(and (<= (ifn (get :border_radius this) 0) 0) (view-solid? (ifn (get :paper_field this) 0))))
 
 	(defmethod :constraint ()
 		; (. textfield :constraint) -> (width height)

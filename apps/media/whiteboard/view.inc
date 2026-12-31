@@ -65,8 +65,12 @@
 	;one is moved, :on_bar. Chris, of bars that moved the paper: "they just
 	;don't marry up with what you do in the app."
 	;:bare, and it has no bars: a board that is all there is on the screen
+	;
+	;The corner where the bars meet has a piece of its own, of the frame's
+	;colour, or the desk is seen in it
 	(def this :child :nil :min_width 0 :min_height 0 :on_bar :nil :bare :nil
-		:vslider (Slider) :hslider (Slider))
+		:vslider (Slider) :hslider (Slider) :corner (Backdrop))
+	(. this :add_front (get :corner this))
 	(each (# (. %0 :connect (. this :get_id)) (. this :add_front %0))
 		(list (get :vslider this) (get :hslider this)))
 
@@ -95,6 +99,7 @@
 			sw (if bare 0 (first (. vslider :get_constraint))) sh (if bare 0 (second (. hslider :get_constraint))))
 		(. vslider :set_bounds (- w sw) 0 sw (- h sh))
 		(. hslider :set_bounds 0 (- h sh) (- w sw) sh)
+		(. (get :corner this) :set_bounds (- w sw) (- h sh) sw sh)
 		(when (defq child (get :child this))
 			(bind '(cw ch) (. child :get_size))
 			(. child :set_bounds (/ (- (- w sw) cw) 2) (/ (- (- h sh) ch) 2) cw ch))

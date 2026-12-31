@@ -1,0 +1,15 @@
+(report-header "Desktop: the size of its window, kept and opened at again")
+
+(import "lib/gui/desktop.inc")
+
+(defq dt_home "tests/scratch/desktop/" dt_file (cat dt_home +desktop_file))
+(if (pii-fstat dt_file) (pii-remove dt_file))
+(assert-list-eq "one never sized is the size given" '(1280 960 :nil) (desktop-size dt_home 1280 960))
+(assert-list-eq "sized, it is that, on the whole screen it is still what it was before" '((1500 1000 :nil) (1500 1000 :t))
+	(list (desktop-left '(1280 960 :nil) 1500 1000 :nil) (desktop-left '(1500 1000 :nil) 2560 1440 :t)))
+(assert-list-eq "each is kept, and one too small to be found again is the least there is" '((1500 1000 :nil) (1500 1000 :t) (320 240 :nil))
+	(map (lambda (size) (desktop-keep dt_home size) (desktop-size dt_home 1280 960))
+		'((1500 1000 :nil) (1500 1000 :t) (12 9 :nil))))
+(save "Nonsense" dt_file)
+(assert-list-eq "a file that does not read is one never written" '(1280 960 :nil) (desktop-size dt_home 1280 960))
+(pii-remove dt_file)

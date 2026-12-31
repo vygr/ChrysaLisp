@@ -615,6 +615,11 @@ is done:
 	built `GUI=sdl` opens a real window on the user's desktop, as one did
 	2026-12-20. Run that one with `SDL_VIDEODRIVER=dummy` set.
 
+*	**A hidden desktop does not show what a GPU's drawing costs.** Its frames are
+	never put on a screen, and with `SDL_VIDEO_DRIVER=dummy` there is no GPU at all: Edit
+	in a new look was quick there and slow under the user's mouse, 2026-12-31. The cost of a
+	redraw is counted, the entries played, or timed on the Pi's `GUI=fb`.
+
 *	**The slow machine test.** `rack -e -n 4 -g ...` is the same hidden
 	desktop run by the emulator, on the VP64 boot image, with 4 nodes: a
 	fast machine about as slow as a Raspberry Pi 4, a plain loop some 19
@@ -663,7 +668,8 @@ is done:
 	imports. It does not read again what the desktop had at its start,
 	which is more than it looks: everything under `gui/` and
 	`service/gui/`, `lib/consts/symbols.inc`, the fonts, the host
-	program, and whatever the GUI itself imports, which includes
+	program, the themes, and whatever the GUI itself imports, which includes
+	`lib/files/files.inc` and `lib/gui/skin.inc`, and
 	`lib/cwb/doc.inc` by way of `lib/image/cwb.inc`, and
 	`lib/math/vector.inc` by way of `lib/image/jpg.inc`, which every 3D
 	demo stands on: `ray-box` moved there stopped Armour so, 2026-12-22,
@@ -727,7 +733,9 @@ is done:
 	`+dia_gold` `+dia_grey` `+dia_red` and `+dia_ink`, a colour of its
 	own only where it has one, and puts a raw shape by `(dia-shape)`, a
 	dashed line by `(cwb-d-dashes)`, never into the scene's lists by
-	hand (2026-12-08). A change to a script or the library that is to
+	hand (2026-12-08). `(diagram-save)` puts it on white paper, what the
+	palette is for, so a dark theme's page does not hide its lines; one of
+	other inks has its own `:background` put in its doc. A change to a script or the library that is to
 	draw the same is proved by every `.cwb` the same to the byte.
 
 *	The commit message carries what was run, on what, and what was not

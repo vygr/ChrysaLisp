@@ -13,6 +13,9 @@
 ;the kind of a pointer, and the name of each, in their order
 (enums +gui_kind 0
 	(enum mouse pen eraser touch))
+;the kind of a resize, the window as it was dragged, or the whole screen
+(enums +gui_kind_resize 0
+	(enum window full))
 ;a pointer's id is its device above, its contact below, the bits it is up by
 (defq +gui_kind_names ''(:mouse :pen :eraser :touch) +gui_device_shift 24)
 

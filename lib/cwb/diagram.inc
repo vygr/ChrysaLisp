@@ -194,7 +194,8 @@
 (defun dia-doc (parts &optional pad)
 	; (dia-doc parts [pad]) -> doc
 	;a document of parts, each a group or a shape, as big as they are and
-	;pad round them, default 12. Nothing behind them, the page shows. It is
+	;pad round them, default 12. Its paper is put in as it is saved,
+	;(diagram-save), or is a :background put in the doc before. It is
 	;one picture, so its parts are one group, as a board inserting it or
 	;opening it has it, and taken apart by an ungroup
 	(defq doc (cwb-doc 16 16))
@@ -418,7 +419,9 @@
 
 (defun diagram-save (doc file)
 	; (diagram-save doc file)
-	;a diagram saved, a document of a whiteboard
+	;a diagram saved, a document of a whiteboard, on the paper its inks are
+	;for, whatever the page it is shown on: white, or a background of its own
+	(if (= (. doc :find :background) 0) (. doc :insert :background +dia_paper))
 	(cwb-save doc (file-stream file +file_open_write)))
 
 (defun diagram (name doc)

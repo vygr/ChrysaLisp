@@ -155,25 +155,34 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r12, :d0-:d15
+	;:r1-:r14, :d0-:d15
 
 	(entry :ctx :lisp_blit '(:r0 :r1))
 
-	(gotoif-lisp-args-sig 'error1 :r1 8 10)
+	(gotoif-lisp-args-sig 'error1 :r1 8 12)
 
 	(assign '((:r1 +array_length)) '(:r2))
 	(gotoif '(:r2 = 9) 'error1)
+	(gotoif '(:r2 = 11) 'error1)
 
 	(vp-push :r0)
 	(vpif '(:r2 = 8))
 		(list-bind-args :r1 '(:r0 :r1 :r2 :r7 :r8 :r9 :r10) '(:view & :obj :num :num :num :num :num))
 		(vp-xor-rr :r11 :r11)
 		(vp-xor-rr :r12 :r12)
-	(else)
+		(vp-cpy-rr :r9 :r13)
+		(vp-cpy-rr :r10 :r14)
+	(elseif '(:r2 = 10))
 		(list-bind-args :r1 '(:r0 :r1 :r2 :r7 :r8 :r9 :r10 :r11 :r12) '(:view & :obj :num :num :num :num :num :num :num))
+		(vp-cpy-rr :r9 :r13)
+		(vp-cpy-rr :r10 :r14)
+	(else)
+		(list-bind-args :r1 '(:r0 :r1 :r2 :r7 :r8 :r9 :r10 :r11 :r12 :r13 :r14) '(:view & :obj :num :num :num :num :num :num :num :num :num))
 	(endif)
 	(vp-push :r0)
 	(call :ctx :blit (method-input :ctx :blit))
+	;a part of the texture of another size is stretched to its place
+	(assign '(:r13 :r14) `((:r1 ,(+ (* 5 +long_size) host_gui_rect_w) i) (:r1 ,(+ (* 5 +long_size) host_gui_rect_h) i)))
 	(vp-pop :r1)
 	(class/obj/ref :r1 :r2)
 	(vp-pop :r0)
@@ -182,7 +191,7 @@
 	(vp-ret)
 
 (vp-label 'error1)
-	(jump :lisp :repl_error '(:r1 "(ctx-blit view mth texture col x y w h [sx sy])" +error_msg_wrong_types))
-	(signature '(:view :sym :obj :NUM :NUM :NUM :NUM :NUM :NUM :NUM))
+	(jump :lisp :repl_error '(:r1 "(ctx-blit view mth texture col x y w h [sx sy [sw sh]])" +error_msg_wrong_types))
+	(signature '(:view :sym :obj :NUM :NUM :NUM :NUM :NUM :NUM :NUM :NUM :NUM))
 
 (def-func-end)

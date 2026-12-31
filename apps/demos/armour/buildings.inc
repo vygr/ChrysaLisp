@@ -298,7 +298,7 @@
 ;out of its wall and past a corner, so no face of it is in a wall's
 (defq +band (n2d 0.15) +band_out (n2d 0.12) +cornice_high (n2d 0.7) +cornice_out (n2d 0.4)
 	+plinth_high (n2d 1.2) +plinth_out (n2d 0.15) +parapet (n2d 0.3) +fin (n2d 0.15) +fin_out (n2d 0.5)
-	+balcony_out (n2d 1.3) +balcony_slab (n2d 0.15) +railing (n2d 1.0) +sheet_thick (n2d 0.05) +eaves (n2d 0.5) +pitch (n2d 0.18)
+	+balcony_out (n2d 1.3) +balcony_slab (n2d 0.15) +railing (n2d 1.0) +skin_thick (n2d 0.05) +eaves (n2d 0.5) +pitch (n2d 0.18)
 	+post (n2d 0.4) +lift_high (n2d 3.5) +plant_room (n2d 10) +mast_least (n2d 12) +mast_more (n2d 24)
 	+parapet_tower (n2d 1.5) +parapet_wall (n2d 0.9) +parapet_flats (n2d 0.6) +brick_cornice (n2d 0.9)
 	+stub (n2d 0.35) +stub_proud (n2d 0.05)
@@ -570,7 +570,7 @@
 									;from without and within: as a leaf one sheet, behind
 									;the side seen from without, out to the front's back
 									(defq along (vec-norm (doubles (- px1 px0) +double_0 (- pz1 pz0))) back (nums-scale along +double_-1)
-										out (if *leaf_face* (- +balcony_out +sheet_thick) +balcony_out) sx (* nx out) sz (* nz out))
+										out (if *leaf_face* (- +balcony_out +skin_thick) +balcony_out) sx (* nx out) sz (* nz out))
 									(each (lambda ((qx qz without within))
 											(defq side (list (doubles qx yt qz) (doubles (+ qx sx) yt (+ qz sz))
 												(doubles (+ qx sx) (+ yt +railing) (+ qz sz)) (doubles qx (+ yt +railing) qz)))

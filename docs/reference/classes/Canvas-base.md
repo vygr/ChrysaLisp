@@ -156,6 +156,14 @@ a space turned to that way and made narrower by 1 less f squared
 along it and by its root across: so the span has the one number, f
 ```
 
+### :solid
+
+```code
+(. canvas :solid) -> :t | :nil
+
+what is in its pixels only its app knows, and says by the flag
+```
+
 ### :swap
 
 ```code

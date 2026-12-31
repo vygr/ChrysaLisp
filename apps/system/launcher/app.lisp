@@ -98,8 +98,10 @@
 					:connect +event_toggle)
 				(ui-title title (:text app_name :paper :paper_title)))
 			(ui-grid app_grid (:grid_width columns)
+				;smaller than a button is, and closer: with every category open
+				;it is to fit the height of a desktop
 				(each (lambda (app)
-						(. (ui-button _ (:text app)) :connect +event_launch))
+						(. (ui-button _ (:text app :font :font_body :border_pad 1)) :connect +event_launch))
 					apps)))
 		(. app_grid :set_flags (if collapsed +view_flag_hidden 0) +view_flag_hidden)
 		(. *main_flow* :add_child cat_flow)))

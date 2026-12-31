@@ -71,9 +71,9 @@
 				(def btn :text (char val) :paper +argb_green :ink +argb_white)))
 		(.-> btn (:constrain :t) :dirty)
 		(++ i))
-	(if all_matched
-		(def *status* :text (cat "WINNER! Score: " (str *score*)) :paper +argb_green)
-		(def *status* :text (cat "Score: " (str *score*)) :paper (get :paper_window *env*)))
+	;the theme's green, that a link has
+	(def (view-variant *status* :ink (if all_matched :ink_link :ink_window))
+		:text (cat (if all_matched "WINNER! " "") "Score: " (str *score*)))
 	(.-> *status* :layout :dirty))
 
 (defun scramble ()

@@ -17,23 +17,15 @@
 				;measure and configure the Vdu
 				(bind '(w h) (. buffer :get_size))
 				(def (defq vdu (Vdu))
-					:font (get :font_terminal_small page) :vdu_width 80 :vdu_height h
-					:paper 0 :ink +argb_blue)
-				(bind '(tw th) (. vdu :pref_size))
-				(def vdu :vdu_width w)
+					:font (get :font_terminal_small page) :vdu_width w :vdu_height h
+					:paper 0)
+				(view-variant vdu :ink :ink_code)
 				(bind '(rw rh) (. vdu :pref_size))
 				(.-> vdu (:change 0 0 rw rh))
 				(.-> buffer (:set_cursor 0 100000) (:vdu_load vdu 0 0 :text))
 
-				;embed in horizontal scroll only if wider than standard width
-				(defq widget vdu)
-				(when (> rw tw)
-					(def (defq scroll (Scroll +scroll_flag_horizontal))
-						:min_width tw :fit_height 100)
-					(. scroll :add_child vdu)
-					(setq widget scroll))
 				(def (defq text (Text)) :text "")
-				(.-> page (:add_child widget) (:add_child text))
+				(. (page-add page vdu) :add_child text)
 
 				;reset the stream for the next code block
 				(setq *mem_stream* :nil))

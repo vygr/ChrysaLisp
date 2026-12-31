@@ -24,7 +24,6 @@
 	+md_terminal_font "fonts/Hack-Regular.ctf"
 	+md_symbol_font "fonts/Symbols.ctf"
 	+md_min_cell_width 96
-	+md_link_color +argb_green6
 	;an item of a list: a * or a -, or a letter or a digit and a point,
 	;1. or a. or 1.2., then a blank
 	+md_item "^\\s*((\\p\\.)+\\s+|[*-]\\s+)")
@@ -164,12 +163,12 @@
 		((bits? state +state_bold_italic) (def text :font (get :font_bold_italic flow)))
 		((bits? state +state_bold) (def text :font (get :font_bold flow)))
 		((bits? state +state_italic) (def text :font (get :font_italic flow))))
-	(if (bits? state +state_code) (def text :ink +argb_blue :font (get :font_terminal flow)))
+	(if (bits? state +state_code) (def (view-variant text :ink :ink_code) :font (get :font_terminal flow)))
 	(if (bits? state +state_strike) (def text :ink +argb_grey8))
 	(if (bits? state +state_highlight) (def text :paper +argb_yellow :ink +argb_black))
-	;a link is green, whatever else it is. Blue is what is quoted as code,
+	;a link is of its own colour, whatever else it is. Blue is what is quoted as code,
 	;and a link to a document is often its name in code quotes
-	(if link (def text :ink +md_link_color))
+	(if link (view-variant text :ink :ink_link))
 	text)
 
 (defun md-scale (s zoom)
@@ -200,7 +199,7 @@
 (defun under-line (this size &optional container)
 	(when (and size (> size 0))
 		(raise :zoom)
-		(def (defq backdrop (Backdrop)) :paper +argb_black :min_height (max 1 (md-scale size zoom)))
+		(def (view-variant (defq backdrop (Backdrop)) :paper :ink_hint) :min_height (max 1 (md-scale size zoom)))
 		(. (ifn container this) :add_child backdrop)))
 
 (defun word-parts (word font room)

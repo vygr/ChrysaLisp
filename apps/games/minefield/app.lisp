@@ -25,9 +25,54 @@
 				(ui-label right_pad (:text "" :min_width 25))))
 		(ui-label status_bar (:text " "))))
 
+;the inks of 1 to 8 mines, on a light paper and on a dark one
+(defq +cell_inks_light ''(0xff0000ff 0xff006600 0xffff0000 0xff800080 0xff000000 0xff700000 0xff404040 0xff007a90)
+	+cell_inks_dark ''(0xff7ab8ff 0xff86efac 0xffff8080 0xffe0a0ff 0xffffd080 0xffffa070 0xffe8eaee 0xff67e8f9)
+	;how high and wide a cell is, opened or not
+	+cell_size 34)
+
 (defun colorize (value)
-	(elem-get '(+argb_black 0x000000ff 0x00006600 0x00ff0000 +argb_magenta
-			+argb_black 0x00700000 +argb_grey1 0x0002bbdd +argb_black) value))
+	(if (< 0 value +cell_mine)
+		;by the green of the paper, the most of how bright it is
+		(elem-get (if (> (logand (>> (get :paper_window *window*) 8) 0xff) 0x7f) +cell_inks_light +cell_inks_dark) (dec value))
+		+argb_black))
+
+(defun cell-view (view text)
+	; (cell-view view text) -> view
+	;a cell of the board: a button till it is opened, then a label
+	(def view :text text :border_pad 0 :min_width +cell_size :min_height +cell_size
+		:flow_flags (logior +flow_flag_align_hcenter +flow_flag_align_vcenter))
+	view)
+
+(defun cell-closed (cell text)
+	; (cell-closed cell text) -> button
+	(def (defq button (cell-view (Button) text)) :border 1
+		:min_width (const (- +cell_size 2)) :min_height (const (- +cell_size 2)))
+	(. button :connect (+ +event_click cell)))
+
+(defun cell-open (cell value)
+	; (cell-open cell value) -> label
+	(def (defq label (cell-view (Label) (cond ((= value 0) "") ((= value +cell_mine) "X") ((str value)))))
+		:border 0 :ink (colorize value) :paper (if (= value +cell_mine) +argb_red 0))
+	(if (< 0 value +cell_mine) (. label :connect (+ +event_click cell)))
+	label)
+
+(defun board-show (cells)
+	; (board-show cells)
+	;the board of these, and the window made to fit it
+	(bind '(gw gh &ignore) difficulty)
+	(if game_grid (. game_grid :sub))
+	(setq game_grid (Grid))
+	(def game_grid :grid_width gw :grid_height gh)
+	(view-variant game_grid :paper :paper_toolbar)
+	(view-variant game_grid :font :font_window)
+	(each (# (. game_grid :add_child %0)) cells)
+	;it is in the window as it is measured, where its cells find their look
+	(. view :add_child game_grid)
+	(bind '(w h) (. game_grid :pref_size))
+	(. game_grid :change 0 0 w h)
+	(def view :min_width w :min_height h)
+	(. *window* :fit))
 
 (defun is-game-over? (&optional lost)
 	(defq message "")
@@ -39,44 +84,11 @@
 	(. status_bar :set_text message))
 
 (defun rebuild-board ()
-	(bind '(gw gh nm) difficulty)
-	(. game_grid :sub)
-	(setq game_grid (Grid))
-	(defq gwh (* gw gh))
-	; (ui-grid game_grid (:grid_width 1 :grid_height 5)
-	(each! (lambda (e v) (defq value :nil)
-			(cond
-				((eql e "f")
-					(. (defq mc (Button)) :connect (+ +event_click (!)))
-					(def mc :text "F" :border 1 :flow_flags
-							(logior +flow_flag_align_hcenter +flow_flag_align_vcenter) :min_width 32 :min_height 32)
-					(. game_grid :add_child mc))
-				((eql e "b")
-					(. (defq mc (Button)) :connect (+ +event_click (!)))
-					(def mc :text "" :border 1 :flow_flags
-							(logior +flow_flag_align_hcenter +flow_flag_align_vcenter) :min_width 32 :min_height 32)
-					(. game_grid :add_child mc))
-				((eql e "r")
-					(if (< 0 v +cell_mine)
-						(. (defq mc (Label)) :connect (+ +event_click (!)))
-						(defq mc (Label)))
-					(def mc :text
-							(cond
-								((= (defq value v) 0) "")
-								((< 0 value +cell_mine) (str value))
-								((= value +cell_mine) "X"))
-						:flow_flags (logior +flow_flag_align_hcenter +flow_flag_align_vcenter)
-						:border 0 :ink (colorize value) :paper (if (= value +cell_mine) +argb_red (get :paper_toolbar *env*)) :min_width 32 :min_height 32)
-					(. game_grid :add_child mc))
-				(:t :nil))) (list game_map game_board) 0 gwh)
-	(def game_grid :grid_width gw :grid_height gh)
-	(view-variant game_grid :paper :paper_toolbar)
-	(view-variant game_grid :font :font_window)
-	(bind '(w h) (. game_grid :pref_size))
-	(. game_grid :change 0 0 w h)
-	(def view :min_width w :min_height h)
-	(. view :add_child game_grid)
-	(. *window* :fit))
+	(board-show (map (lambda (state value)
+			(case state
+				("f" (cell-closed (!) "F"))
+				("b" (cell-closed (!) ""))
+				(:t (cell-open (!) value)))) game_map game_board)))
 
 (defun clicked-blank (cell)
 	(defq work (list cell))
@@ -108,21 +120,7 @@
 
 (defun board-layout ((gw gh nm))
 	(. across :sub)
-	(setq game_grid (Grid))
-	(defq gwh (* gw gh))
-	; (ui-grid game_grid (:grid_width 1 :grid_height 5)
-	(each! (lambda () (. (defq mc (Button)) :connect (+ (!) +event_click))
-			(def mc :text "" :border 1 :flow_flags
-					(logior +flow_flag_align_hcenter +flow_flag_align_vcenter) :min_width 32 :min_height 32)
-			(. game_grid :add_child mc)) '() 0 gwh)
-	(def game_grid :grid_width gw :grid_height gh)
-	(view-variant game_grid :paper :paper_toolbar)
-	(view-variant game_grid :font :font_window)
-	(bind '(w h) (. game_grid :pref_size))
-	(. game_grid :change 0 0 w h)
-	(def view :min_width w :min_height h)
-	(. view :add_child game_grid)
-	(. *window* :fit))
+	(board-show (map! (# (cell-closed (!) "")) '() 0 (* gw gh))))
 
 (defun main ()
 	(defq started :nil game (list) game_board (list) game_adj (list) game_map (list)

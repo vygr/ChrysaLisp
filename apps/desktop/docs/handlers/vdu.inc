@@ -26,12 +26,10 @@
 				(bind '(w h) (. buffer :get_size))
 				(def (defq vdu (Vdu))
 					:font (get :font_terminal_small page)
-					:vdu_width 80
+					:vdu_width w
 					:vdu_height h
 					:paper 0
 					:ink +argb_black)
-				(bind '(tw th) (. vdu :pref_size))
-				(def vdu :vdu_width w)
 				(bind '(rw rh) (. vdu :pref_size))
 				(.-> vdu (:change 0 0 rw rh))
 				(.-> buffer (:set_cursor 0 100000)
@@ -44,13 +42,7 @@
 					:min_height rh)
 				(def (defq text (Text)) :text "")
 				(. backdrop :add_child vdu)
-				(when (> rw tw)
-					(def (defq scroll (Scroll +scroll_flag_horizontal))
-						:min_width tw
-						:fit_height 100)
-					(. scroll :add_child backdrop)
-					(setq backdrop scroll))
-				(.-> page (:add_child backdrop) (:add_child text))
+				(. (page-add page backdrop) :add_child text)
 
 				;reset the stream for the next code block
 				(setq *mem_stream* :nil))

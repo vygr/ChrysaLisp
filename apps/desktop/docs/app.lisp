@@ -38,17 +38,21 @@
 (defun config-save ()
 	(config-keep +config_file (scatter *config* :zoom (get :zoom *window*))))
 
-;lisp handler environment and embedded enum override !
+;lisp handler environment and embedded enum override ! The events of an app
+;shown in a page are all 0, so it does nothing. Any other set is as it is
+;written, the libraries the app loads count by theirs
+(defq true-enums enums)
 (redefmacro enums (name base &rest lines)
 	; (enums name base [(enum field ...)] ...)
-	(defq syms (list) values (list))
-	(each (# (each! (#
-					(push syms (sym (cat name "_" %0)))
-					(push values 0))
-				(list %0) 1)) lines)
-	(push syms (sym (cat name "_size")))
-	(push values 0)
-	(static-qq (bind ',syms ',values)))
+	(ifn (eql name '+event) (cat (list 'true-enums name base) lines)
+		(defq syms (list) values (list))
+		(each (# (each! (#
+						(push syms (sym (cat name "_" %0)))
+						(push values 0))
+					(list %0) 1)) lines)
+		(push syms (sym (cat name "_size")))
+		(push values 0)
+		(static-qq (bind ',syms ',values))))
 
 ((# (def (penv) '*handler_env* (env))
 		(def *handler_env* 'enums enums)))
@@ -61,6 +65,24 @@
 		(. handlers :insert state handler))
 	handler)
 
+(defun page-add (page view)
+	; (page-add page view) -> page
+	;put on the page, and if it is wider, in a scroll as wide as the page. It
+	;is on it as it is measured, as what it does not set it finds there
+	(. page :add_child view)
+	(defq width (get :min_width page))
+	(when (> (first (. view :pref_size)) width)
+		(def (defq scroll (Scroll +scroll_flag_horizontal)) :min_width width :fit_height 100)
+		(. page :add_child scroll)
+		(. scroll :add_child view))
+	page)
+
+(defun state-failed (state line)
+	; (state-failed state line) -> state
+	;what comes after a line that went wrong: the rest of its block is gone
+	;over, so the end of it is not taken for the start of another
+	(if (eql (eql state :text) (if (match? line "^\\s*```") :t)) :skip :text))
+
 (defun populate-page (file)
 	(setq *last_widget* :nil)
 	(when file
@@ -70,7 +92,7 @@
 			:vdu_width 80 :vdu_height 1)
 		(ui-root page_flow (Flow) (:flow_flags +flow_right_fill
 				:font (create-font +doc_font (page-scale 18))
-				:paper (get :paper *window*))
+				:filled :paper_page :paper :paper_page :ink :ink_page)
 			(ui-label _ (:min_width +margin_width))
 			(ui-flow page (:flow_flags +flow_down_fill
 					:font_bold (create-font +doc_font_bold (page-scale 18))
@@ -81,13 +103,15 @@
 					:font_terminal_small (get :font vdu)
 					:min_width (first (. vdu :pref_size))))
 			(ui-label _ (:min_width +margin_width)))
+		;on the user's root till it is shown, for what is measured on it
+		(. (env-root) :add_back page_flow)
 		(defq state :text)
 		(with-read-lock file
 			(lines! (lambda (line)
 					(task-slice)
 					(catch (setq state ((handler-func state)
 								state page (trim-end line "\r")))
-						(progn (prin %0) (print) (setq state :text) :t))
+						(progn (prin %0) (print) (setq state (state-failed state line)) :t))
 					:nil)
 				(file-stream file)))
 		(catch ((handler-func state) state page "```")

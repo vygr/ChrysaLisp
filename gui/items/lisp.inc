@@ -76,11 +76,10 @@
 			(setq w (max w (first (. (second (first held)) :pref_size)))))
 		(list w (* (get :item_count this) (ifn (def? :item_h this) 0))))
 
-	(defmethod :layout ()
-		; (. items :layout) -> items
-		;opaque only of a paper of its own, which it draws
-		(defq col (def? :paper this))
-		(. this :set_flags (if (and col (= (>> col 24) 0xff)) +view_flag_opaque 0) +view_flag_opaque))
+	(defmethod :solid ()
+		; (. items :solid) -> :t | :nil
+		;only of a paper of its own, which it draws
+		(and (def? :paper this) (.super this :solid)))
 
 	(defmethod :draw ()
 		; (. items :draw) -> items

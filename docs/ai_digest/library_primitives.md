@@ -1523,24 +1523,70 @@ Detail: `docs/ai_digest/symbol_font.md`.
 
 ## Desktop Themes
 
-A theme is which symbol font the toolbars are drawn with, kept per user in
-`usr/<user>/theme` and changed while apps run.
+`lib/gui/theme.inc`. A theme is the look of every view: its papers, inks and fonts,
+how wide its edges are, how round its corners, and the greys its widgets are drawn in. Each is a
+file, `lib/gui/themes/<name>.tre`, Slate and Classic, and a new one is there to be
+chosen by being there. It has every name the others have,
+`tests/lib/gui/theme.lisp` holds it to that. Which of the four symbol fonts is
+beside it, so any theme may have any symbols. What a user chose, in the Themes
+app, is in `usr/<user>/theme.tre`; one who has not has Slate and Light. It is one
+str as it is passed about, `"Slate,Light"`.
 
-*	**`*themes*`**: Each theme, its name and its symbol font, the first the
-	one a user who has not chosen has.
+What a user's own `env.inc` says otherwise is laid over the theme and is left by a
+change of it. A change is seen at once: the GUI sends every window `+event_theme`,
+and `(. window :event)` finds its look again, lays it out and draws. An app does
+nothing for it but pass on the events it does not know. What it gave a view by
+the name of a variant, `:font :font_small`, follows the theme; a value of its
+own, `+argb_white`, stays.
 
-*	**`theme-file`**: The font of a theme.
+*	**`theme-looks`**: The names of the themes there are.
 
-	*	`(theme-file name) -> symbols_file`
+	*	`(theme-looks) -> (look ...)`
 
-*	**`theme-current` / `theme-save`**: The theme a user has, and setting
+*	**`theme-props`**: The names of a theme and their values, its fonts made.
+
+	*	`(theme-props look symbols_file) -> ((key val) ...)`
+
+*	**`theme-named` / `theme-parts`**: The two of a choice as one str, and
+	that as the two.
+
+	*	`(theme-named look symbols) -> name`
+
+	*	`(theme-parts name) -> (look symbols)`
+
+*	**`theme-file`**: The font of a name of symbols.
+
+	*	`(theme-file symbols) -> file`
+
+*	**`theme-current` / `theme-save`**: The choice a user has, and setting
 	it.
 
 	*	`(theme-current home) -> name`
 
 	*	`(theme-save home name)`
 
-Detail: `docs/ai_digest/symbol_font.md`.
+*	**`:ctx_skin`**: A box drawn as the theme has it, any size, in a colour: the
+	nine sections of a sheet, `lib/gui/skin.inc`, made the once in white and greys
+	for its greys, border, radius and place in a group, and kept for all the
+	apps of a node. `style` is the property with its greys, `:border_skin_raised`, or `:flat`.
+	With `plain` its face is just that colour.
+
+	*	`(. view :ctx_skin style border radius col x y width height [location shadow dark plain]) -> view`
+
+*	**`:ctx_blit`** takes the size of the part of the texture last, and stretches it to the place
+	if it is another.
+
+	*	`(. view :ctx_blit tid col x y w h [sx sy [sw sh]]) -> view`
+
+*	**`desktop-size` / `desktop-keep`**: `lib/gui/desktop.inc`, the size the host
+	window was left at, or that it had the whole screen, kept in
+	`usr/<user>/desktop.tre`, and what a desktop is opened at.
+
+	*	`(desktop-size home width height) -> (width height full)`
+
+	*	`(desktop-keep home size)`
+
+Detail: `docs/gui/widgets.md`, `docs/ai_digest/symbol_font.md`.
 
 ## UI Declarative Tree Builders
 
@@ -1679,8 +1725,8 @@ Macros for assembling declarative widget hierarchies.
 	*	`(view-resolve view) -> view`
 
 *	**`env-props` / `env-theme`**: The properties of views in the user's
-	`*env*`, those the screen has, and the symbol fonts of a theme put in
-	place of those there, the ones that changed given back.
+	`*env*`, those the screen has, and the look of a theme put in
+	place of what is there, the symbol fonts that changed given back.
 
 	*	`(env-props) -> ((key val) ...)`
 

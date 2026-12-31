@@ -8,6 +8,9 @@ docs/reference/classes/Spinner.cwb
 
 ```code
 (Spinner) -> spinner
+
+the two are as low as their symbols, one over the other, so that a
+spinner is no taller than a button beside it
 ```
 
 ### :action

@@ -257,6 +257,11 @@
 (defclass Canvas-base () (View)
 	(def this :paper 0)
 
+	(defmethod :solid ()
+		; (. canvas :solid) -> :t | :nil
+		;what is in its pixels only its app knows, and says by the flag
+		(or (.super this :solid) (bits? (. this :get_flags) +view_flag_opaque)))
+
 	(defmethod :draw ()
 		; (. canvas :draw) -> canvas
 		;its texture, or for a canvas that is only ever shown, with no

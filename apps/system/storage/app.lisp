@@ -93,25 +93,27 @@
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Storage" (+sym_close) +event_close)
+	;what is watched, played and stepped through, then snapshots of the store
+	;of this system: one taken, the one picked put back, or dropped, and the
+	;name a new one is given
 	(ui-flow _ (:flow_flags +flow_right_fill)
-		;what is watched, played and stepped through, on the left
 		(ui-tool-bar *debug* ()
-			(ui-buttons (+sym_media_play +sym_media_pause +sym_media_start +sym_media_back +sym_media_on +sym_media_end
-					+sym_media_live +sym_media_record +sym_find +sym_media_join +sym_laptop) +event_play))
-		;the scenes, and Run, on the right
-		(ui-flow _ (:flow_flags +flow_left_fill)
-			(ui-tool-bar *tests* (:paper :paper_toolbar2)
-				(ui-buttons (+sym_play_all +sym_open +sym_save) +event_run))
-			;the scenes there are as it starts, (ui-radio-bar) takes its names as written
-			(. (ui-element *scene* (Radiobar *scenes*) (:paper :paper_toolbar2 :font :font_body
-						:border :border_button)) :connect +event_scene)
-			(ui-backdrop _ (:paper :paper_toolbar))))
-	;snapshots of the store of this system: one taken, the one picked put
-	;back, or dropped, and the name a new one is given
-	(ui-flow _ (:flow_flags +flow_right_fill)
+			(ui-buttons (+sym_media_play +sym_media_pause) +event_play)
+			(ui-buttons (+sym_media_start +sym_media_back +sym_media_on +sym_media_end) +event_start)
+			(ui-buttons (+sym_media_live +sym_media_record +sym_find) +event_live)
+			(ui-buttons (+sym_media_join +sym_laptop) +event_join))
 		(ui-tool-bar *snapbar* (:paper :paper_toolbar2)
 			(ui-buttons (+sym_save +sym_undo +sym_delete) +event_snap_take))
 		(ui-textfield *snap_name* (:paper +argb_white :hint_text "the name of a new snapshot" :clear_text "" :min_width 200)))
+	;the scenes, and Run, then a recording's file
+	(ui-flow _ (:flow_flags +flow_right_fill)
+		;the scenes there are as it starts, (ui-radio-bar) takes its names as written
+		(. (ui-element *scene* (Radiobar *scenes*) (:paper :paper_toolbar2 :font :font_button
+					:border :border_button)) :connect +event_scene)
+		(ui-tool-bar *tests* (:paper :paper_toolbar2)
+			(ui-buttons (+sym_play_all) +event_run)
+			(ui-buttons (+sym_open +sym_save) +event_rec_open))
+		(ui-backdrop _ (:paper :paper_toolbar)))
 	(. (ui-slider *timeline* (:value 0 :maximum 0 :portion 1 :min_height 18 :paper :paper_toolbar2)) :connect +event_timeline)
 	(ui-label *status* (:text "..." :font :font_body))
 	;the members and objects, and beside them what was done, two widgets so

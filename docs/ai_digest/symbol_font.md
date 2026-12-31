@@ -105,10 +105,10 @@ for anything that kept a code.
 repo are not what the symbols make, so the two can not drift apart. Run
 `symbols` and commit what it writes.
 
-## Themes
+## The Four Fonts
 
-A theme is the same symbols with another weight of stroke, and other ends
-and corners. They are a list in `lib/gui/symbol_set.inc`, and `symbols`
+There are four of it, the same symbols with another weight of stroke, and other
+ends and corners. They are a list in `lib/gui/symbol_set.inc`, and `symbols`
 makes a font for each:
 
 | font | stroke | ends and corners |
@@ -121,16 +121,15 @@ makes a font for each:
 There is one set, and a small arrow is one of it at a small size. The
 arrows of a spinner, the toggle of a folder in the files widget and of a
 category in the launcher are `prev`, `next`, `up` and `down`, from the
-bold font, `(get :font_tiny_symbol *env*)`, at 10 pixels, whatever the theme.
+bold font, `(get :font_tiny_symbol *env*)`, at 10 pixels, whichever the user has.
 At that size a line is a pixel, and the bold one is the one that is
-seen. A change of theme leaves them as they are.
+seen. Another choice leaves them as they are.
 
-Which theme a desktop has is chosen in the Themes app, and is kept for
-the user, `usr/<user>/theme`. A change is seen at once: the GUI sends
-every window the action `+event_theme`, and `(. window :event)` swaps the
-window's symbol fonts for the new theme's, lays it out and draws it. An
-app does nothing for this but pass on the events it does not know, as
-they all do. `lib/gui/theme.inc`.
+Which of the four a desktop has, Light, Regular, Bold or Sharp, is chosen in the
+Themes app beside its theme, and any theme may have any of them. The two are
+kept for the user in `usr/<user>/theme.tre`, `lib/gui/theme.inc`; one who has not
+chosen has Slate and Light. A change is seen at once, see Desktop Themes of
+`library_primitives.md`.
 
 ## How the font is made
 

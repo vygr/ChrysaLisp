@@ -32,3 +32,14 @@
 (. fl_docs :empty)
 (. fl_docs :populate "docs/gui" '(".md"))
 (assert-list-eq "with another root, what is under it is in, and what was in is out" '(:t :nil) (fl-found '("docs/gui/event_dispatch.md" "docs/ai_digest/summary.md")))
+
+;one very long name does not make the window of it
+(defun fl-wide (names)
+	(def (defq view (Files "names" 0)) :paper 0)
+	(each (# (. view :add_route %0)) names)
+	(ui-window fl_window3 () (ui-element _ view))
+	(. (get :file_tree_scroll view) :fit)
+	(def? :min_width (get :file_tree_scroll view)))
+(defq fl_letter (first (font-glyph-bounds (get :font_medium_terminal *env*) "0")) fl_least (fl-wide '("a/short")))
+(assert-list-eq "a list of files is as wide as its names want, and no wider than the most of it" (list :t (* +files_most fl_letter) (* +files_most fl_letter))
+	(list (< 0 fl_least (* +files_most fl_letter)) (fl-wide (list (cat "a/" (pad "" 100 "long")))) (fl-wide (list (cat "a/" (pad "" 300 "long"))))))

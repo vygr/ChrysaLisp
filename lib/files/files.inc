@@ -47,8 +47,9 @@
 	(and (> (length root) 1) (ends-with "/" root) (setq root (slice root 0 -2)))
 	(defq stack (list root) paths (list))
 	(while (setq root (pop stack))
-		;not what is built, nor this machine's store
-		(unless (or (starts-with "./obj" root) (starts-with "./storage" root))
+		;not what is built, nor what the apps made and keep, nor this
+		;machine's store
+		(unless (some (# (starts-with %0 root)) '("./obj" "./cache" "./storage"))
 			(each! (lambda (file type)
 					(cond
 						((or (eql type "f") (eql type "l"))

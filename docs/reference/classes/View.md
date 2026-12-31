@@ -132,12 +132,25 @@ override the default 'this' env with a View component
 a panel that stands up or is sunk, by its edges. They are a little
 brighter and a little darker than its face, enough to be seen
 and no more
+With a :border_radius, the user's, it is a sheet, and
+one with no paper at all is not drawn
 ```
 
 ### :ctx_set_color
 
 ```code
 (. view :ctx_set_color col) -> view
+```
+
+### :ctx_skin
+
+```code
+(. view :ctx_skin style border radius col x y width height [location shadow dark plain]) -> view
+
+a box in a colour, the nine sections of a sheet stretched to it,
+lib/gui/skin.inc. style is the property that has its greys,
+:border_skin_raised, or :flat. Its face is seen through as the colour is.
+plain is filled with just that colour, but for its edge
 ```
 
 ### :ctx_trough
@@ -147,7 +160,7 @@ and no more
 
 a trough for something to move in, a slider's or a progress bar's:
 a shade darker than col with a thin edge a shade darker again, and
-no black line
+no black line. Those of a group are one trough, round only outside
 ```
 
 ### :dirty
@@ -228,6 +241,14 @@ no black line
 (. view :get_size) -> (width height)
 ```
 
+### :groups
+
+```code
+(. view :groups) -> :t | :nil
+
+is it one of a group with those of its like beside it
+```
+
 ### :hide
 
 ```code
@@ -244,6 +265,14 @@ no black line
 
 ```code
 (. view :layout) -> view
+```
+
+### :mark_solid
+
+```code
+(. view :mark_solid) -> view
+
+what is solid of it told to the compositor, as it is laid out
 ```
 
 ### :mouse_inside
@@ -304,6 +333,22 @@ draws of it and the views in it kept, their :draw not run
 
 ```code
 (. view :set_size width height) -> view
+```
+
+### :solid
+
+```code
+(. view :solid) -> :nil | :t | (x y width height radius location)
+
+what of it nothing is seen through, as it is drawn in the theme
+there is: none, all, or a box with the round corners of its place in
+a group. A class that draws itself another way says so by its own.
+A box with round corners is two regions to the compositor, and to
+cut what is under by them is longer than to draw it for a thing as
+small as a button, so only a window, most of it one plain middle,
+gives one: any other with round corners is seen through.
+What is under it is not drawn, which without a GPU is most of the
+time a window takes: all that is solid is to be said, and no more
 ```
 
 ### :sub

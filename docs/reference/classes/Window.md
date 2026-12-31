@@ -104,21 +104,25 @@ One that has placed itself, a place of its own to go back to, says
 is, :middle
 ```
 
+### :solid
+
+```code
+(. window :solid) -> :nil | :t | (x y width height radius location)
+
+all but its shadow, and its corners if they are round
+```
+
 ### :theme
 
 ```code
 (. window :theme name) -> window
 
-the theme of the desktop is now this one. Each symbol font this
-task has is changed for the same size of the new theme's, here
-and in every view of the window that holds it, then the window is
-laid out again and drawn. A view has a font, not the name of one,
-so it is by which font it is that one is found. What an app made
-with another font, of its own, is left as it is
-the user's *env* has the theme's fonts, the screen has them already,
-and each view given a variant finds it again, (view-resolve). One
-given a font of the theme by hand, not by its variant, is found by
-which font it is
+the theme of the desktop is now this one, lib/gui/theme.inc. The
+user's *env* has its look, the screen has it already, and each view
+given a variant finds it again, (view-resolve). A symbol font given
+by hand, not by its variant, is found by which font it is. What an
+app made with a value of its own is left as it is. Then the window is
+laid out again and drawn
 ```
 
 ### :tip

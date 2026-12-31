@@ -76,18 +76,22 @@
 
 (defun env-theme (name)
 	; (env-theme name) -> ((old new) ...)
-	;the symbol fonts of the user's *env* are those of the theme, each the
-	;size it was, and so on this task's root. Those that changed, the font
-	;that was and the one that is
-	(defq file (theme-file name) swaps (list))
+	;the user's *env* has the look of the theme, but for what is their own,
+	;and so has this task's root. The symbol fonts that changed, the font that
+	;was and the one that is: a symbol font not of the theme is the size it was
+	(bind '(look symbols) (theme-parts name))
+	(defq file (theme-file symbols) own (get :look_own *env*) swaps (list)
+		were (map (# (get %0 *env*)) +theme_fonts))
 	(def *env* :symbol_file file)
-	(each (lambda (key)
-			(when (defq old (get key *env*))
-				(defq new (create-font file (second (font-info old))))
-				(unless (eql new old)
-					(def *env* key new)
+	(each (lambda ((key val)) (unless (find key own) (def *env* key val)))
+		(theme-props look file))
+	(each (lambda (key old)
+			(when old
+				(if (or (find key own) (eql (get key *env*) old))
+					(def *env* key (create-font file (second (font-info old)))))
+				(unless (eql (defq new (get key *env*)) old)
 					(push swaps (list old new)))))
-		+theme_fonts)
+		+theme_fonts were)
 	(setq *env_props* :nil)
 	(if *env_root* (each (lambda ((key val)) (def *env_root* key val)) (env-props)))
 	swaps)
@@ -214,7 +218,8 @@
 (defmacro ui-window (n &optional p &rest x)
 	; (ui-window name [props] [body]) -> window
 	;a window chooses its plain properties from the variants on the
-	;screen, which draws itself by its own
+	;screen, which draws itself by its own. Its border is of the window alone:
+	;a button made by hand in it, a tab, finds a button's
 	(ui-props p
 		:font :font_window
 		:ink :ink_window
@@ -223,7 +228,7 @@
 		:shadow :shadow_window
 		:zoom 1.0)
 	(static-qqp (progn (ui-root ,n (Window) ,p
-				(ui-flow _ (:flow_flags +flow_down_fill) ~x)) (window-attach ,n))))
+				(ui-flow _ (:flow_flags +flow_down_fill :border :border_button) ~x)) (window-attach ,n))))
 
 (defmacro ui-files (n t e &optional p)
 	; (ui-files name title event [props]) -> files
@@ -263,9 +268,10 @@
 
 (defmacro ui-buttons (s e &optional p)
 	; (ui-buttons symbols event [props])
+	;they are a group, drawn as one: a bar of several groups has one each
 	(setq s (ui-symbols s))
 	(ui-props p
-		:text %0)
+		:text %0 :group_start (= (!) 0))
 	(static-qqp (each! (# (. (ui-button __ ,p) :connect (if (< ,e 0) ,e (+ (!) ,e)))) (list '(~s)))))
 
 (defmacro ui-title-bar (n s b e &optional p)

@@ -13,16 +13,7 @@
 		(:t (defq canvas :nil)
 			(with-read-lock line
 				(setq canvas (canvas-load line +load_flag_shared)))
-			(when canvas
-				;embed in horizontal scroll only if wider than standard width
-				(defq tw (get :min_width page))
-				(bind '(rw rh) (. canvas :pref_size))
-				(when (> rw tw)
-					(def (defq scroll (Scroll +scroll_flag_horizontal))
-						:min_width tw :fit_height 100)
-					(. scroll :add_child canvas)
-					(setq canvas scroll))
-				(. page :add_child canvas))
+			(if canvas (page-add page canvas))
 			state)))
 
 ;module

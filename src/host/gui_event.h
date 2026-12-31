@@ -51,6 +51,17 @@ enum
 #define host_gui_kind_eraser 2
 #define host_gui_kind_touch 3
 
+/* the kind of a resize: the window is as it was dragged, or has the whole
+   screen. Set in every one */
+#define host_gui_kind_window 0
+#define host_gui_kind_full 1
+
+/* what host_gui_init is told: the desktop draws its own pointer, so the
+   system's is hidden, and its window is to have the whole screen from the
+   start. The GUI is told the size it then has as it is of any other */
+#define host_gui_init_pointer 1
+#define host_gui_init_full 2
+
 /* A pointer event is of a pen or a finger. x and y are where it is. Down
    and up are when it touches and lifts, a motion between them is of one
    that touches, any other of one only near. buttons is those it has, each

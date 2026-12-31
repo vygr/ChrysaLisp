@@ -59,6 +59,8 @@
 (. gs_two :fit)
 (assert-list-eq "one both ways would like three quarters of its child's width, and is not held to it, unless told its fit is the least it may be"
 	'((:nil 300) 300) (list (slice gs_like 0 2) (def? :min_width gs_two)))
+(defq gs_mosts (map (# (def gs_two :fit_most %0) (. gs_two :fit) (def? :min_width gs_two)) '(120 300 500)))
+(assert-list-eq "it is no wider than the most it is given, and as wide as its child has it if that is less" '(120 300 300) gs_mosts)
 ;what it scrolls fills it, at least the view less its slider, and the
 ;scroll is sized by what it scrolls alone, not by what it fills
 (bind '(gs_fill gs_filler) (gs-sized +scroll_flag_vertical 100 50))

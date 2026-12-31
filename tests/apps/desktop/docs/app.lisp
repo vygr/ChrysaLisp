@@ -55,6 +55,68 @@ The end of it.
 (assert-list-eq "a document with nothing in it is an empty page" '() (da-kinds da_file))
 (pii-remove da_file)
 
+;a block that goes wrong is gone over to its end, and only it
+(assert-list-eq "after a line that failed: the text goes on, a block is skipped, its end ends it"
+	'(:text :skip :skip :text) (map (const state-failed) '(:text :text :vdu :vdu) '("words" "```vdu" "code" "```")))
+(assert-list-eq "what is skipped is all up to the end of the block" '(:skip :text)
+	(map (# ((handler-func :skip) :skip :nil %0)) '("# not a heading" "```")))
+
+;an app shown in a page has no events, and the libraries it loads count
+(enums +event +event_size
+	(enum da_one da_two))
+(enums +da_set 3
+	(enum one two))
+(assert-list-eq "the events of an app in a page are 0, any other set is as it is written" '(0 0 3 4 5)
+	(list +event_da_one +event_da_two +da_set_one +da_set_two +da_set_size))
+
+;every app the documents show, a line of a widget block each, loads in a
+;page as the app reads it
+;stands on the files of docs .md
+;stands on the files of apps widgets.inc
+(defq select (task-mboxes +select_size) da_shown (list))
+(each (lambda (file)
+		(defq da_in :nil)
+		(lines! (# (if da_in (push da_shown %0)) (setq da_in (starts-with "```widget" %0)) :nil) (file-stream file)))
+	(files-all "docs" '(".md")))
+(defun da-page (width)
+	; (da-page width) -> page
+	;an empty page, on the user's root as one being made is
+	(def (defq page (Flow)) :min_width width :flow_flags +flow_down_fill)
+	(. (env-root) :add_back page)
+	page)
+(assert-true "the documents show some apps" (nempty? da_shown))
+(each (lambda (line)
+		(test-note line)
+		(assert-list-eq (cat "shown in a page: " line) '(:widget 1)
+			(progn (defq da_page (da-page 4096))
+				(list ((handler-func :widget) :widget da_page line) (length (. da_page :children))))))
+	(usort da_shown))
+
+;what is as wide as a page is put on it as it is, wider and it is in a
+;scroll that is no wider than the page
+(defun da-put (page)
+	; (da-put page) -> ((scroll width) ...)
+	;each thing on a page, is it in a scroll, and how wide it is
+	(map (# (list (if (Scroll? %0) :t) (first (. %0 :pref_size)))) (. page :children)))
+(assert-list-eq "what is wider than the page is in a scroll as wide as the page" '((:nil 99) (:nil 100) (:t 100))
+	(progn (defq da_page (da-page 100))
+		(each (lambda (width)
+				(def (defq da_view (Backdrop)) :min_width width :min_height 10 :paper +argb_black)
+				(page-add da_page da_view)) '(99 100 101))
+		(da-put da_page)))
+(assert-list-eq "so is an app of the documents' too wide for one" '((:t 100))
+	(progn (defq da_page (da-page 100))
+		((handler-func :widget) :widget da_page (first da_shown))
+		(da-put da_page)))
+;measured with the padding it is shown with: a pixel less and it is in a scroll
+(defq da_page (da-page 4096))
+((handler-func :widget) :widget da_page (first da_shown))
+(defq da_wide (second (first (da-put da_page))))
+(assert-list-eq "an app is measured as it is shown" '(:t :nil)
+	(map (lambda (width)
+			((handler-func :widget) :widget (defq da_page (da-page width)) (first da_shown))
+			(first (first (da-put da_page)))) (list (dec da_wide) da_wide)))
+
 ;its fonts are of the user's, the bold and italic named from the plain
 (assert-list-eq "each font it asks for is there" '()
 	(filter (# (= (age %0) 0)) (list +doc_font +doc_font_bold +doc_font_italic +doc_font_bold_italic +terminal_font +symbol_font)))

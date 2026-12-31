@@ -33,8 +33,9 @@
 (. tx_text :set_bounds 0 0 40 20)
 (def tx_text :text "x")
 (defun tx-paper (paper state)
-	(def tx_text :paper paper :state state :paper_highlight 0xffc06020)
+	(def tx_text :paper paper :state state :paper_highlight 0xffc06020 :paper_select 0x80102030)
 	(draws-filled (draws-of tx_text)))
-(assert-list-eq "all of it its paper, a half as bright when it is selected, the highlight's when that is what it is, both, that a half as bright, and pressed alone, no other"
-	'(((0xff406080 0 0 40 20)) ((0xff203040 0 0 40 20)) ((0xffc06020 0 0 40 20)) ((0xff603010 0 0 40 20)) ((0xff406080 0 0 40 20)))
+(assert-list-eq "all of it its paper, the theme's wash over that when it is selected, the highlight's when that is what it is, both, the wash over that, and pressed alone, no other"
+	'(((0xff406080 0 0 40 20)) ((0xff406080 0 0 40 20) (0x80102030 0 0 40 20)) ((0xffc06020 0 0 40 20))
+		((0xffc06020 0 0 40 20) (0x80102030 0 0 40 20)) ((0xff406080 0 0 40 20)))
 	(map (# (tx-paper 0xff406080 %0)) (list 0 +text_state_selected +text_state_highlight (bit-mask +text_state_highlight +text_state_selected) +text_state_pressed)))

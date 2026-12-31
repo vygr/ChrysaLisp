@@ -135,12 +135,14 @@ is from +route_boxes down, which rule and is it the other way round
 ### :cast
 
 ```code
-(. collide :cast from way far [r mask]) -> :nil | (id t)
+(. collide :cast from way far [r mask skip]) -> :nil | (id t)
 
 what a ball of r, 0 if not said, going a way of length 1 from a place
 meets first, no further than far, and how far along: a ray, or a
 thing of a size swept along it, of those of a type mask has, all if
-not said, -1. Sensors it passes through. In pieces of the way, the
+not said, -1. Sensors it passes through, and the bodies of skip, a
+list of their numbers, (:bodies), if said: the one that casts, from
+inside itself, or one a shot has gone through. In pieces of the way, the
 nearest first, each +collide_cast_cells long: the broad phase gives
 those in the cells of the grid a box round the piece covers,
 collide-look, and their bounds are met in VP, collide-cast; done at

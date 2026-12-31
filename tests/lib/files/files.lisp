@@ -29,3 +29,10 @@
 (each (const pii-remove) (list fc_from fc_to))
 (assert-list-eq "a size as a person says it, to a tenth" '("0 B" "1023 B" "1.0 KB" "146.4 KB" "1.0 MB" "4.0 GB")
 	(map (const size-said) '(0 1023 1024 150001 1048576 4294967296)))
+;a file of its own in the folder the apps keep what they made in
+(defq fl_made (cat "cache/files_test_" (str (pii-pid)) ".txt"))
+(save "made" fl_made)
+(assert-list-eq "the files of the tree are without what the apps made, which are there if asked for" '(:nil :t)
+	(list (some (# (if (starts-with "./cache/" %0) %0)) (files-all "."))
+		(if (find fl_made (files-all "cache")) :t)))
+(pii-remove fl_made)

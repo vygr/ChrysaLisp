@@ -41,7 +41,8 @@
 	(defmethod :emit () (def this :told (inc (get :told this))) this))
 (defun bt-mouse (x y) (setf-> (str-alloc +ev_msg_mouse_size) (+ev_msg_mouse_rx x) (+ev_msg_mouse_ry y)))
 (defq bt_paper 0xff808080)
-(ui-window bt_round ()
+;square, whatever theme it is run in
+(ui-window bt_round (:border_radius 0 :border_gap 0 :border_pad 0)
 	(ui-element bt_told (Bt-told) (:text "one" :flow_flags (bit-mask +flow_flag_align_vcenter +flow_flag_align_hcenter)
 		:paper bt_paper :border 3)))
 (.-> bt_told (:constrain :t) (:set_bounds 0 0 40 20) :layout)
@@ -69,3 +70,17 @@
 (assert-list-eq "it stands up, is sunk while it is down, and is brighter, its edges too, if lit"
 	(list (list bt_paper (canvas-tint bt_paper)) (list bt_paper (canvas-shade bt_paper)) (list bt_lit (canvas-tint bt_lit)))
 	(list (bt-colors 1 :nil) (bt-colors -1 :nil) (bt-colors 1 :t)))
+
+;what is round has a pad in it, and there is room asked for that and the words
+(ui-window bt_pads (:border_radius 6 :border_gap 2 :border_pad 6)
+	(ui-element bt_padded (Button) (:text "one")))
+(defun bt-room (border paper)
+	; (bt-room border paper) -> :t | :nil
+	;are its words given all the width they are, at the size it asks for
+	(def bt_padded :border border :paper paper :paper_bar bt_paper)
+	(. bt_padded :constrain :t)
+	(bind '(w h) (. bt_padded :pref_size))
+	(.-> bt_padded (:set_bounds 0 0 w h) :layout)
+	(>= (first (. (get :label_flow bt_padded) :get_size)) (first (. (get :label_text bt_padded) :get_constraint))))
+(assert-list-eq "with an edge or none, a paper or none, its words have the room they need" '(:t :t :t :t)
+	(list (bt-room 1 bt_paper) (bt-room 0 bt_paper) (bt-room 1 0) (bt-room 0 0)))

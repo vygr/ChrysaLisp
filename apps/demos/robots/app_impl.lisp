@@ -248,8 +248,10 @@
 		(ui-label *status* (:text "..." :font :font_body)))
 	;the time of day, which goes on, and is dragged to another
 	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
-	;the board of the race or of the battle, a button for each of them, (board-lay)
-	(ui-grid *board* (:grid_width 1 :grid_height 0 :font :font_small :ink +argb_black))
+	;the board of the race or of the battle, a button for each of them, (board-lay),
+	;with less room round the words than the theme gives bigger ones
+	(ui-grid *board* (:grid_width 1 :grid_height 0 :font :font_small :ink +argb_black
+			:border_pad (min 2 (get :border_pad *env*)) :border_gap (min 1 (get :border_gap *env*))))
 	(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first +small) :min_height (second +small))
 		(ui-element *canvas* (app-canvas +small))))
 

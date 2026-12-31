@@ -15,8 +15,10 @@
 (import "././net/app.inc")
 (import "usr/env.inc")
 (import (get :keyboard_map *env*))
+(import "./struct.inc")
 (import "./actions.inc")
 (import "lib/text/searching.inc")
+(import "lib/gui/desktop.inc")
 
 (enums +select 0
 	(enum main timer mouse))
@@ -35,7 +37,9 @@
 ;frame rate
 (defq +rate (/ +second 60)
 	;the least time the apps on this node are left between two GUI frames
-	+min_gap (/ +second 240))
+	+min_gap (/ +second 240)
+	;how long the host window is let be a size before that is kept
+	+desktop_still +second)
 
 (defun mouse-type (view)
 	;the picture of the mouse, by the view it is on
@@ -73,6 +77,14 @@
 	;close is one of the events every app has, service/gui/lisp.inc
 	(and (nql child *mouse*) (defq mbox (. child :find_owner))
 		(mail-send mbox (action-msg +event_close (. child :get_id)))))
+
+(defun desktop-settle (still)
+	; (desktop-settle still)
+	;the host window's new size kept, once it has been that for so long
+	(when (and *desktop_new* (>= (- (pii-time) *desktop_time*) still))
+		(if (nql (str *desktop_new*) (str *desktop_size*))
+			(desktop-keep (get :home *env*) (setq *desktop_size* *desktop_new*)))
+		(setq *desktop_new* :nil)))
 
 (defun close-apps (quit)
 	;send quit action to all GUI apps
@@ -191,14 +203,17 @@
 		service (mail-declare (task-mbox) "@Gui" "GUI Service 0.2")
 		*running* :t *quitting* :nil *old_mouse_x* -1 *old_mouse_y* -1
 		*mouse_type* +mouse_type_arrow *mouse_x* 0 *mouse_y* 0 *mouse_buttons* 0 *mouse_id* 0
-		*mods* 0 *key_dispatch* (Fmap) *focus* :nil)
+		*mods* 0 *key_dispatch* (Fmap) *focus* :nil
+		;the host window as it is kept, what it has been made since, and when
+		*desktop_size* (desktop-size (get :home *env*) (get :window_width *env*) (get :window_height *env*))
+		*desktop_new* :nil *desktop_time* 0)
 	;init screen widget. It has the user's properties, which each window
 	;finds what it does not set itself on, and then its own look, item 118
 	(defq *screen* (Backdrop))
 	(each (lambda ((key val)) (def *screen* key val)) (env-props))
 	(def *screen* :style :grid :paper +argb_grey2 :ink +argb_grey1)
-	(. (gui-init (. *screen* :change (get :window_x *env*) (get :window_y *env*) (get :window_width *env*) (get :window_height *env*))) :dirty_all)
-	(gui-update 0 0 0)
+	(. (gui-init (. *screen* :change (get :window_x *env*) (get :window_y *env*) (first *desktop_size*) (second *desktop_size*))) :dirty_all)
+	(gui-update 0 0 (if (third *desktop_size*) +gui_update_full 0))
 	;init mouse widget
 	(defq *mouse* (canvas-load "media/images/mice.cpm" 0))
 	(setf *mouse* +view_owner_id (elem-get select +select_mouse) 0)
@@ -240,11 +255,11 @@
 							;an app that was still starting when the quit came
 							(if *quitting* (close-app view)))
 						(+gui_rpc_type_theme
-							;the screen has the theme's fonts, and every window is
-							;told, each finds them again and swaps its own
+							;the screen has the look of the theme, and every window is
+							;told, each finds it again
 							(defq name (slice msg +gui_rpc_size -1))
 							(env-theme name)
-							(each (# (def *screen* %0 (get %0 *env*))) +theme_fonts)
+							(each (lambda ((key val)) (def *screen* key val)) (env-props))
 							(each (lambda (child)
 									(if (defq to (. child :find_owner))
 										(mail-send to (cat (action-msg +event_theme (. child :get_id)) name))))
@@ -296,6 +311,7 @@
 								(dispatch msg type))))
 					(when last_motion
 						(dispatch last_motion +gui_ev_mouse_motion))
+					(desktop-settle +desktop_still)
 					;remove orphans
 					(each (# (unless (and (defq owner (. %0 :find_owner)) (mail-validate owner))
 								(.-> %0 :hide :sub))) (defq children (screen-children)))
@@ -313,6 +329,7 @@
 					(defq took (- (pii-time) frame_start))
 					(mail-timeout (elem-get select +select_timer)
 						(max +min_gap took (- +rate took)) 0)))))
+	(desktop-settle 0)
 	(setq service :nil)
 	(mail-timeout (elem-get select +select_timer) 0 0)
 	(each (# (. %0 :sub)) (screen-children))

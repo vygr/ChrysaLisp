@@ -52,7 +52,7 @@
 
 ;;;; ── widget tree ────────────────────────────────────────────────────────────
 
-(ui-window *window* (:paper +argb_grey15)
+(ui-window *window* ()
 	(ui-title-bar *title* "Chat" (+sym_close +sym_max +sym_min) +event_close)
 	; single toolbar: [Dial] [Hangup] then name textfield fills the rest
 	(ui-flow _ (:flow_flags +flow_right_fill)
@@ -63,18 +63,17 @@
 	; main body: left channel list + right history pane
 	(ui-flow *main_split* (:flow_flags +flow_right_fill)
 		; left panel: vertically scrollable channel list
-		(ui-scroll *channel_scroll* +scroll_flag_vertical (:min_width 200 :min_height 420 :child_fill +scroll_flag_horizontal)
-			(ui-flow *channel_flow* (:flow_flags +flow_down_fill :paper +argb_grey15)))
+		(ui-scroll *channel_scroll* +scroll_flag_vertical (:min_width 200 :min_height 420 :child_fill +scroll_flag_both)
+			(ui-flow *channel_flow* (:flow_flags +flow_down :filled :paper_page :paper :paper_page :ink :ink_page)))
 		; right panel: history + bottom-pinned input bar
 		(ui-flow _ (:flow_flags +flow_up_fill)
-			(ui-flow *input_bar* (:flow_flags +flow_right_fill :border 1
-					:paper +argb_white :ink +argb_black :font :font_button)
+			(ui-flow *input_bar* (:flow_flags +flow_right_fill :border 1 :font :font_button)
 				(ui-label _ (:text "Chat:" :font :font_bold))
 				(ui-tool-bar *attach_toolbar* () (ui-buttons (+sym_open) +event_attach))
 				(. (ui-textfield *chat_text* (:flow_flags +flow_right_fill :hint_text "Type markdown message..." :clear_text ""))
 					:connect +event_send))
-			(ui-scroll *chat_scroll* +scroll_flag_vertical (:min_width 480 :min_height 380 :child_fill +scroll_flag_horizontal)
-				(ui-flow *chat_flow* (:flow_flags +flow_down_fill :paper +argb_grey15))))))
+			(ui-scroll *chat_scroll* +scroll_flag_vertical (:min_width 480 :min_height 380 :child_fill +scroll_flag_both)
+				(ui-flow *chat_flow* (:flow_flags +flow_down :filled :paper_page :paper :paper_page :ink :ink_page))))))
 
 ;;;; ── config ─────────────────────────────────────────────────────────────────
 
@@ -167,7 +166,8 @@
 	(and (starts-with +chat_tag_kept name) (defq under (find "_" (slice name (const (length +chat_tag_kept)) -1)))
 		(setq name (slice name (+ (const (inc (length +chat_tag_kept))) under) -1)))
 	(defq view (Flow))
-	(def view :flow_flags +flow_down_fill :paper +argb_grey15)
+	(def view :flow_flags +flow_down_fill)
+	(view-variant view :paper :paper_page)
 	(def (defq md (Md)) :page_width page_w :zoom 1.0 :base_font_size 13)
 	(. view :add_child md)
 	(cond
@@ -176,7 +176,8 @@
 					lines (list "" "---"))))
 		((defq shown (file-preview path (max 64 (- page_w 24))))
 			(. md :populate_lines (list (cat "**" sender "** *sent* `" name "`") ""))
-			(def (defq frame (Flow)) :flow_flags +flow_right :paper +argb_grey15)
+			(def (defq frame (Flow)) :flow_flags +flow_right)
+			(view-variant frame :paper :paper_page)
 			(. frame :add_child shown)
 			(. view :add_child frame))
 		(:t (. md :populate_lines (list (cat "**" sender "** *sent* `" name "`") ""
@@ -280,7 +281,7 @@
 			(view-variant row_btn :font :font_button)
 			(. row_btn :connect (+ +event_channel_select idx))
 			(defq del_btn (Button))
-			(def del_btn :text "x" :ink +argb_black)
+			(def del_btn :text "x")
 			(. del_btn :connect (+ +event_channel_delete idx))
 			(. row_flow :add_child del_btn)
 			(. row_flow :add_child row_btn)

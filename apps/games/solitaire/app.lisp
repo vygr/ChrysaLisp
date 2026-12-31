@@ -34,7 +34,7 @@
 	(or (and (>= x 2) (<= x 4))
 		(and (>= y 2) (<= y 4))))
 
-(ui-window *window* (:paper +argb_grey1 :resizable :nil)
+(ui-window *window* (:resizable :nil)
 	(ui-title-bar *title* "Peg Solitaire" (+sym_close) +event_close)
 	(ui-tool-bar *toolbar* ()
 		(ui-buttons (+sym_reset +sym_undo) +event_reset))
@@ -88,11 +88,12 @@
 						(def btn :paper +argb_grey6))))
 			(.-> btn (:constrain :t) :dirty))
 		(++ i))
-	(if *game_over*
-		(def *status* :text (if (and (= *pegs_left* 1) (= (elem-get *board* 24) +state_peg))
-				"Perfect! (Center)" "Finished!")
-			:paper +argb_green)
-		(def *status* :text (cat "Pegs: " (str *pegs_left*)) :paper (get :paper_window *env*)))
+	;the theme's green, that a link has
+	(def (view-variant *status* :ink (if *game_over* :ink_link :ink_window))
+		:text (cond
+			((not *game_over*) (cat "Pegs: " (str *pegs_left*)))
+			((and (= *pegs_left* 1) (= (elem-get *board* 24) +state_peg)) "Perfect! (Center)")
+			("Finished!")))
 	(.-> *status* :layout :dirty))
 
 (defun update-gamestate ()

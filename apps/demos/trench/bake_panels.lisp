@@ -25,5 +25,5 @@
 	(sheet-bake (cat +data file) +size +size +shader
 		(list (list 'which (n2d which)) (list 'design_pixels (const (n2d (/ +size +tiles)))))))
 
-(time-it "panel bump baked" (bake +sheet_bump "panel_bump.cpm"))
-(time-it "panel paint baked" (bake +sheet_paint "panel_paint.cpm"))
+(time-it "panel bump baked" (bake +skin_bump "panel_bump.cpm"))
+(time-it "panel paint baked" (bake +skin_paint "panel_paint.cpm"))

@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
 	:width 178
-	:height 499
-	:background 0
+	:height 533
+	:background 4294967295
 	:style :plain
 	:grid 32
-	:next_id 42
+	:next_id 44
 	:items
 	((:list 1)
 		((:list 7)
@@ -164,13 +164,13 @@
 							:id
 							10
 							:items
-							((:list 27)
+							((:list 29)
 								((:list 11)
 									:shape
 									:id
 									15
 									:d
-									"M 8 0 L 143.42114 0 A 8 8 0 0 1 151.42114 8 L 151.42114 425 A 8 8 0 0 1 143.42114 433 L 8 433 A 8 8 0 0 1 0 425 L 0 8 A 8 8 0 0 1 8 0 Z"
+									"M 8 0 L 143.42114 0 A 8 8 0 0 1 151.42114 8 L 151.42114 459 A 8 8 0 0 1 143.42114 467 L 8 467 A 8 8 0 0 1 0 459 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -495,7 +495,7 @@
 									:stroke
 									0
 									:text
-									":min_height"
+									":border_radius"
 									:font_size
 									12
 									:pos
@@ -515,7 +515,7 @@
 									:stroke
 									0
 									:text
-									":min_width"
+									":min_height"
 									:font_size
 									12
 									:pos
@@ -535,7 +535,7 @@
 									:stroke
 									0
 									:text
-									":paper"
+									":min_width"
 									:font_size
 									12
 									:pos
@@ -544,12 +544,52 @@
 										302.00000
 									)
 								)
-								((:list 13)
+								((:list 15)
 									:shape
 									:id
 									35
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":paper"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										319.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									36
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":paper_thumb"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										336.00000
+									)
+								)
+								((:list 13)
+									:shape
+									:id
+									37
 									:d
-									"M 0 316 L 151.42114 316"
+									"M 0 350 L 151.42114 350"
 									:stroke
 									4282140240
 									:width
@@ -562,7 +602,7 @@
 								((:list 17)
 									:shape
 									:id
-									36
+									38
 									:kind
 									:text
 									:fill
@@ -578,47 +618,7 @@
 									:pos
 									((:list 2)
 										12.00000
-										332.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									37
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									:constraint
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										351.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									38
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									:draw
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										368.00000
+										366.00000
 									)
 								)
 								((:list 15)
@@ -632,7 +632,7 @@
 									:stroke
 									0
 									:text
-									:mouse_down
+									:constraint
 									:font_size
 									12
 									:pos
@@ -652,7 +652,7 @@
 									:stroke
 									0
 									:text
-									:mouse_move
+									:draw
 									:font_size
 									12
 									:pos
@@ -672,13 +672,53 @@
 									:stroke
 									0
 									:text
-									:mouse_up
+									:mouse_down
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
 										419.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									42
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:mouse_move
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										436.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									43
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:mouse_up
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										453.00000
 									)
 								)
 							)

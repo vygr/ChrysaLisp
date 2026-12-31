@@ -2,7 +2,7 @@
 	:version 1
 	:width 606
 	:height 295
-	:background 0
+	:background 4294967295
 	:style :plain
 	:grid 32
 	:next_id 53

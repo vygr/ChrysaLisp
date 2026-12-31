@@ -68,3 +68,9 @@ a window of a page of Docs that is being made
 (. textfield :set_text text) -> textfield
 ```
 
+### :solid
+
+```code
+(. textfield :solid) -> :t | :nil
+```
+

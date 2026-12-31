@@ -50,7 +50,8 @@
 	(ui-title-bar *title* "Mesh" (+sym_close +sym_max +sym_min) +event_close)
 	(ui-flow _ (:flow_flags +flow_right_fill)
 		(ui-tool-bar *main_toolbar* ()
-			(ui-buttons (+sym_mode +sym_auto) +event_mode))
+			(ui-buttons (+sym_mode) +event_mode)
+			(ui-buttons (+sym_auto) +event_auto))
 		(. (ui-radio-bar *style_toolbar* (+sym_plain +sym_grid +sym_axis)
 				(:paper :paper_toolbar2)) :connect +event_style)
 		;what draws the faces, the nodes, a strip each, or the GPU

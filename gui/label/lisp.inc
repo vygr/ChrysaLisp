@@ -32,16 +32,28 @@
 
 	(defmethod :constraint ()
 		; (. label :constraint) -> (width height)
-		(defq border (abs (get :border this)))
+		(defq border (abs (get :border this)) pad (ifn (get :border_pad this) 0)
+			pad (if (or (/= border 0) (= (logand (>>> (get :paper this) 24) 0xff) 0)) pad 0))
 		(bind '(w h) (. (get :label_flow this) :get_constraint))
-		(list (+ (* border 2) (max w (ifn (def? :min_width this) 0)))
-			(+ (* border 2) (max h (ifn (def? :min_height this) 0)))))
+		(list (+ (* border 2) (* pad 2) (max w (ifn (def? :min_width this) 0)))
+			(+ (* border 2) pad (max h (ifn (def? :min_height this) 0)))))
 
 	(defmethod :layout ()
 		; (. label :layout) -> label
-		(defq border (abs (get :border this)))
+		(defq border (abs (get :border this)) pad (ifn (get :border_pad this) 0))
+		(if (or (/= border 0) (= (logand (>>> (get :paper this) 24) 0xff) 0)) (setq pad (max border pad)) (setq pad border))
 		(bind '(w h) (. this :get_size))
 		(.-> (get :label_flow this)
-			(:set_bounds border border (- w (* border 2)) (- h (* border 2)))
+			(:set_bounds pad border (- w (* pad 2)) (- h (* border 2)))
 			(:constrain :t))
-		(.super this :layout)))
+		(.super this :layout))
+
+	(defmethod :solid ()
+		; (. label :solid) -> :t | :nil
+		;as (:ctx_panel) draws it: with round corners in the theme and no
+		;border it is still a square, but words on the window's own paper have
+		;none drawn
+		(defq paper (get :paper this))
+		(and (view-solid? paper)
+			(or (<= (ifn (get :border_radius this) 0) 0)
+				(and (= (get :border this) 0) (/= paper (ifn (get :paper_window this) 0)))))))

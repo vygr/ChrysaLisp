@@ -1,0 +1,41 @@
+;Slate: dark, for long hours, charcoal with light ink and one blue. Every
+;theme has all of these names, lib/gui/theme.inc
+((:Emap 67)
+	:version 100
+	;a window, its title, its bars and what is scrolled. A paper of 0 is what
+	;is under it
+	:paper_window 0xff262a32 :paper_title 0
+	:paper_toolbar 0 :paper_toolbar2 0
+	:paper_slider 0xff262a32 :paper_thumb 0xff5b6373 :paper_trough 0x18ffffff
+	:ink_window 0xffe8eaee :ink_hint 0xff7d8594 :ink_no_hint 0xffe8eaee
+	;what is marked, picked, pointed at and pressed
+	:paper_highlight 0xff6a5a1c :paper_select 0x7038bdf8 :paper_accent 0x5038bdf8
+	:paper_hover 0x18ffffff :paper_press 0x30ffffff
+	;a page to read, a field to type in, a button by itself, one of a bar and
+	;one of a title, and a tool tip
+	:paper_page 0xff1d2026 :ink_page 0xffdfe3ea :ink_code 0xff7dd3fc :ink_link 0xff86efac
+	:paper_field 0xff1a1d23 :paper_button 0xff343944
+	:paper_bar 0xff2e333d :paper_bar_title 0xff2b3039
+	:paper_tip 0xff4b5466 :ink_tip 0xfff2f4f7
+	;the glass of a window's own buttons, 0 for their symbols as they are
+	:paper_close 0xffff5f57 :paper_min 0xfffebc2e :paper_max 0xff28c840
+	;the sign of a warning, its mark is a shade of it
+	:paper_warning 0xfffebc2e
+	;how wide an edge is, less than 0 is sunk
+	:border_window 3 :border_label 0 :border_button 1 :border_textfield -1
+	:border_title 0 :border_title_buttons 1
+	;how round a corner is, and the room between groups and round words. No
+	;radius is boxes with square corners, and none of the skins below
+	:border_radius 6 :border_radius_window 10 :border_gap 2 :border_pad 4
+	;the greys of each skin, lib/gui/skin.inc
+	:border_skin_raised ((:list 5) 0xa2 0xf0 0xd4 0xac 0x98)
+	:border_skin_down ((:list 5) 0xa2 0x78 0xa8 0x7c 0x88)
+	:border_skin_sunk ((:list 5) 0xa2 0x60 0xd0 0x98 0xa4)
+	:border_skin_window ((:list 5) 0xa2 0xe8 0xc0 0xa2 0xa2)
+	:border_skin_title ((:list 5) 0xa2 0xe0 0xb0 0xb4 0x9c)
+	;how wide a window's shadow is, and how dark, of 255
+	:shadow_window 8 :shadow_dark 0x80
+	;a font and its size, or of the symbol font the user has, its size
+	:font_title ((:list 2) "fonts/OpenSans-Bold.ctf" 16)
+	:font_button ((:list 2) "fonts/OpenSans-Regular.ctf" 18)
+	:font_title_buttons 18 :font_symbol 22)

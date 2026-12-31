@@ -71,10 +71,11 @@ this frame's instances, by their meshes: each mass's standing, by
 its leaves' shapes, and the rubble's, each a mesh of
 the render's made again only as it changes, so the GPU is given it
 the once; and what moves, shakes and flies, carried by the draw.
-Each (mesh inst leaf box drop when), box what it is all in, (lo hi),
-or :nil for what moves, its box not known, and when, :near what is
+Each (mesh inst leaf box drop when whole), box what it is all in, (lo
+hi), or :nil for what moves, its box not known, when, :near what is
 too small to see in a wide map of the light, :wide what is drawn in
-that alone, else in all. A mass whose square of the ground is all so
+that alone, else in all, and whole :t if of masses that stand and
+have lost nothing. A mass whose square of the ground is all so
 far off its leaves are brought to nothing, (:morph), is drawn as
 the square is, (wreck-cell), as every one is in the wide map
 ```

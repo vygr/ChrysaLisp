@@ -25,6 +25,8 @@ static bool host_gui_sdl2_next(host_gui_event *out)
 				out->type = host_gui_event_resized;
 				out->x = e.window.data1;
 				out->y = e.window.data2;
+				SDL_Window *sized = SDL_GetWindowFromID(e.window.windowID);
+				out->kind = (sized && (SDL_GetWindowFlags(sized) & SDL_WINDOW_FULLSCREEN)) ? host_gui_kind_full : host_gui_kind_window;
 				return true;
 			}
 			if (e.window.event == SDL_WINDOWEVENT_SHOWN || e.window.event == SDL_WINDOWEVENT_RESTORED)

@@ -1,0 +1,18 @@
+(report-header "File previews: the first lines of a text, in cells on a page")
+(import "usr/env.inc")
+(import "gui/lisp.inc")
+(import "apps/system/files/preview.inc")
+
+(defq pt_file (cat "tests/scratch/files_text_" (str (pii-pid)) ".zzz"))
+(defun pt-made (text)
+	; (pt-made text) -> page
+	(save text pt_file)
+	(file-preview pt_file 180 100))
+(defq pt_page (pt-made (join (map! (# (cat "line " (str (!)))) '() 0 40) "\n")) pt_vdu (first (. pt_page :children)))
+(assert-true "one view of all its lines, on a page" (and (Flow? pt_page) (= 1 (length (. pt_page :children))) (Vdu? pt_vdu)))
+(assert-list-eq "the paper and ink of a page, as wide as it was given, its first 24 lines" (list (get :paper_page *env*) (get :ink_page *env*) 180 24)
+	(list (get :paper pt_page) (get :ink pt_vdu) (first (. pt_page :pref_size)) (get :vdu_height pt_vdu)))
+(assert-list-eq "a line far too long makes it no wider, and a file of one line is a line high" '(180 1)
+	(progn (defq pt_long (pt-made (pad "" 500 "wide \t")))
+		(list (first (. pt_long :pref_size)) (get :vdu_height (first (. pt_long :children))))))
+(pii-remove pt_file)

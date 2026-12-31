@@ -97,7 +97,10 @@ of other kinds is told
 ### :cast
 
 ```code
-(. physics :cast from way far [r mask]) -> :nil | (thing t)
+(. physics :cast from way far [r mask skip]) -> :nil | (thing t)
+
+skip, if said, not met: a thing that moves, its body and its parts,
+or a list of things that are fixed, each its own body's number
 ```
 
 ### :collide

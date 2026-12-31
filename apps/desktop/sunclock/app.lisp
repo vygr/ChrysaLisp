@@ -200,7 +200,7 @@
 			(. (ui-button *btn_next_d* (:text "+1d")) :connect +event_btn_next_d)
 			;a symbol, play or pause: the two are one size, words were not
 			(. (ui-button *btn_play* (:text (num-to-utf8 +sym_play) :font :font_symbol)) :connect +event_btn_play))
-		(ui-label *utc_time_label* (:text "UTC: 00:00:00" :paper +argb_grey15)))
+		(ui-label *utc_time_label* (:text "UTC: 00:00:00")))
 	; Hero Card: Selected City Details
 	(ui-flow _ (:flow_flags +flow_right_fill)
 		(ui-label *hero_city* (:text "London, UK" :font :font_sub_title))

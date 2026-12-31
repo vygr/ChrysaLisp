@@ -9,6 +9,7 @@
 #include <memory>
 #include <stdio.h>
 #include <stdlib.h>
+#include "gui_stretch.h"
 
 typedef uint32_t pixel_t;
 typedef uint8_t alpha_t;
@@ -88,7 +89,12 @@ void host_gui_init(host_gui_rect *rect, uint64_t flags)
 	renderer = SDL_CreateRenderer(window, nullptr);
 	SDL_SetRenderVSync(renderer, 1);
 	SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
-	if (flags) SDL_HideCursor();
+	if (flags & host_gui_init_pointer)
+	{
+		SDL_HideCursor();
+		host_gui_sdl3_window = window;
+	}
+	if (flags & host_gui_init_full) SDL_SetWindowFullscreen(window, true);
 #else
 	SDL_SetMainReady();
 	SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS);
@@ -104,7 +110,8 @@ void host_gui_init(host_gui_rect *rect, uint64_t flags)
 				SDL_RENDERER_ACCELERATED | SDL_RENDERER_PRESENTVSYNC | SDL_RENDERER_TARGETTEXTURE);
 	SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_NONE);
 	SDL_SetRenderTarget(renderer, 0);
-	if (flags) SDL_ShowCursor(SDL_DISABLE);
+	if (flags & host_gui_init_pointer) SDL_ShowCursor(SDL_DISABLE);
+	if (flags & host_gui_init_full) SDL_SetWindowFullscreen(window, SDL_WINDOW_FULLSCREEN_DESKTOP);
 #endif
 }
 
@@ -120,6 +127,8 @@ void host_gui_deinit()
 
 	//this code is just so we can see the output !
 #if _HOST_GUI == 4
+	host_gui_sdl3_pointer(NULL);
+	host_gui_sdl3_window = NULL;
 	SDL_ShowCursor();
 	SDL_DestroyRenderer(renderer);
 	SDL_DestroyWindow(window);
@@ -367,6 +376,12 @@ void host_gui_blit(void *handle, const host_gui_rect *srect, const host_gui_rect
 	}
 	if (dr.w > clip.w) dr.w = clip.w;
 	if (dr.h > clip.h) dr.h = clip.h;
+	if (srect->w != drect->w || srect->h != drect->h)
+	{
+		gui_stretch_source source = {(const uint8_t*)t->data, t->w, t->h, t->s, t->m, t->rb, t->g};
+		gui_stretch(&source, srect, drect, &dr, (uint8_t*)backbuffer, scr_stride);
+		return;
+	}
 	//blit the rect
 	pixel_t *dst = (pixel_t*)((uint8_t*)backbuffer +
 		dr.y * scr_stride + dr.x * sizeof(pixel_t));
@@ -430,10 +445,10 @@ void host_gui_blit(void *handle, const host_gui_rect *srect, const host_gui_rect
 				alpha_t sa = (alpha_t)(sca >> 8);
 				if (sa != 0)
 				{
+					//the grey has its alpha in it already
 					uint32_t tc = sca & 0xff;
-					uint32_t combined_a = (sa * (tc + 1)) >> 8;
-					pixel_t sg = ((combined_a * t->g) >> 8) & 0xff00;
-					pixel_t srb = ((combined_a * t->rb) >> 8) & 0xff00ff;
+					pixel_t sg = ((tc * t->g) >> 8) & 0xff00;
+					pixel_t srb = ((tc * t->rb) >> 8) & 0xff00ff;
 					if (sa != 0xff)
 					{
 						pixel_t da = 0xff - sa;

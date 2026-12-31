@@ -125,7 +125,7 @@
 ;left set, and a window that had been to no shadow and back left the old
 ;picture in its edge
 (defun nd-solid? (window) (/= 0 (logand (. window :get_flags) +view_flag_opaque)))
-(ui-window nd_win2 (:min_width 0 :min_height 0 :paper 0xffc0c0c0)
+(ui-window nd_win2 (:min_width 0 :min_height 0 :paper 0xffc0c0c0 :border_radius_window 0)
 	(ui-backdrop _ (:paper +argb_grey1 :style :plain :min_width 100 :min_height 60)))
 (bind '(nd_w nd_h) (. nd_win2 :pref_size))
 (. nd_win2 :change 0 0 nd_w nd_h)

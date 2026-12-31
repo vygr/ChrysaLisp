@@ -42,3 +42,13 @@ docs/reference/classes/Label.cwb
 a label lays its text out once, so lay it out again for a new one
 ```
 
+### :solid
+
+```code
+(. label :solid) -> :t | :nil
+
+as (:ctx_panel) draws it: with round corners in the theme and no
+border it is still a square, but words on the window's own paper have
+none drawn
+```
+

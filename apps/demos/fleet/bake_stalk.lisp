@@ -24,5 +24,5 @@
 	(sheet-bake (cat +data file) +wide +long +shader
 		(list (list 'which (n2d which)) (list 'pixels (const (doubles (n2d +wide) (n2d +long)))))))
 
-(time-it "stalk bump baked" (bake +sheet_bump "stalk_bump.cpm"))
-(time-it "stalk paint baked" (bake +sheet_paint "stalk_paint.cpm"))
+(time-it "stalk bump baked" (bake +skin_bump "stalk_bump.cpm"))
+(time-it "stalk paint baked" (bake +skin_paint "stalk_paint.cpm"))

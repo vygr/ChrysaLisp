@@ -123,6 +123,8 @@
 	;:r10 = height (pixels)
 	;:r11 = sx (pixels)
 	;:r12 = sy (pixels)
+	;outputs
+	;:r1 = 0, else the blit's entry in the list (ptr)
 	;trashes
 	;:r1-:r5, :r7-:r8, :d0-:d15
 
@@ -142,7 +144,7 @@
 		(ctx-rect (* 5 +long_size))
 	(endif)
 
-	(exit :ctx :blit '())
+	(exit :ctx :blit '(:r1))
 	(vp-ret)
 
 (def-func-end)

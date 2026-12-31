@@ -18,6 +18,6 @@
 (assert-error "a box short of a side" (. cx_view :ctx_box 1 2 3) "(ctx-box view mth x y w h) wrong_types")
 (assert-error "a side that is a str" (. cx_view :ctx_filled_box 1 2 "3" 4) "(ctx-filled-box view mth x y w h) wrong_types")
 (assert-error "a region by name" (. cx_view :ctx_filled_region :opaque) "(ctx-filled-region view mth region) wrong_types")
-(assert-error "a width that is a str" (. cx_view :ctx_blit cx_texture 0 0 0 "1" 1) "(ctx-blit view mth texture col x y w h [sx sy]) wrong_types")
+(assert-error "a width that is a str" (. cx_view :ctx_blit cx_texture 0 0 0 "1" 1) "(ctx-blit view mth texture col x y w h [sx sy [sw sh]]) wrong_types")
 (assert-error "where across in a texture and not where down" (. cx_view :ctx_blit cx_texture 0 0 0 1 1 5)
-	"(ctx-blit view mth texture col x y w h [sx sy]) wrong_types")
+	"(ctx-blit view mth texture col x y w h [sx sy [sw sh]]) wrong_types")

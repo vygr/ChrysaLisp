@@ -31,9 +31,9 @@
 ;is passed it does its part
 (defq ev_event (cat (setf-> (str-alloc +ev_msg_theme_size)
 			(+ev_msg_type +ev_type_action) (+ev_msg_target_id +event_theme)
-			(+ev_msg_action_source_id (. ev_window :get_id))) "Sharp"))
-(assert-eq "the name of the theme is after the action" "Sharp" (slice ev_event +ev_msg_theme_name -1))
-(. ev_window :theme "Regular")
+			(+ev_msg_action_source_id (. ev_window :get_id))) "Slate,Sharp"))
+(assert-eq "the name of the theme is after the action" "Slate,Sharp" (slice ev_event +ev_msg_theme_name -1))
+(. ev_window :theme "Slate,Regular")
 (. ev_window :event ev_event)
 (assert-true "a window passed the event has the theme's symbols"
 	(eql (get :font (penv ev_title)) (create-font (theme-file "Sharp") (second (font-info (get :font (penv ev_title)))))))

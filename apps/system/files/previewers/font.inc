@@ -13,10 +13,9 @@
 					(setq s (inc s))))
 			(when (nempty? codes)
 				(each (lambda (c)
-						(def (defq label (Label)) :text (num-to-utf8 c) :font font :border 0
-							:ink +argb_black :paper +argb_white :flow_flags +flow_flag_align_hcenter)
+						(def (defq label (Label)) :text (num-to-utf8 c) :font font :border 0 :border_pad 0
+							:paper 0 :flow_flags +flow_flag_align_hcenter)
 						(. sheet :add_child label))
 					codes)
-				(def sheet :grid_width 8 :grid_height (/ (+ (length codes) 7) 8) :paper +argb_white)
-				(def sheet :min_width most_w)
-				sheet))))
+				(def sheet :grid_width 8 :grid_height (/ (+ (length codes) 7) 8))
+				(preview-page sheet most_w)))))

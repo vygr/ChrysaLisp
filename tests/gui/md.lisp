@@ -73,8 +73,8 @@
 (def (defq md_md (Md)) :page_width 640 :link_event 99)
 (. md_md :populate_lines (list "As stated in its own documentation ([`lisp.md`](../lisp/lisp.md)), and **in bold ([`a b.md`](c.md))**."))
 (defq md_links (filter (const Link?) (. md_md :flatten)))
-(assert-list-eq "a link whose text is quoted as code is a link, to where it says, and is green, not the blue of code"
-	(list (list "lisp.md" "../lisp/lisp.md" +argb_green6) (list "a" "c.md" +argb_green6) (list "b.md" "c.md" +argb_green6))
+(assert-list-eq "a link whose text is quoted as code is a link, to where it says, and of the colour of a link, not of code"
+	(list (list "lisp.md" "../lisp/lisp.md" (get :ink_link *env*)) (list "a" "c.md" (get :ink_link *env*)) (list "b.md" "c.md" (get :ink_link *env*)))
 	(map (# (list (trim (str (get :text %0))) (get :link %0) (get :ink %0))) md_links))
 (assert-list-eq "a bracket a link is written against sits against it, both sides"
 	'("documentation " "(" "lisp.md" "), ") (slice (md-texts md_md) 5 9))

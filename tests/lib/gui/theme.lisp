@@ -1,21 +1,27 @@
-(report-header "Theme: which symbol font a desktop has, kept, and swapped in a window that is open")
+(report-header "Theme: what a desktop looks like and its symbol font, kept, and changed in a window that is open")
 
 (import "usr/env.inc")
 (import "gui/lisp.inc")
 
-;the themes, and the one a user has
-(assert-true "the first of the themes is Light, and every theme's font is there" (and (eql (first (first *themes*)) "Light")
-	(every (lambda ((name symbols)) (pii-fstat symbols)) *themes*)))
-(assert-list-eq "the font of a theme, and of one that is not, the first's" '("fonts/Symbols-Light.ctf" "fonts/Symbols-Light.ctf") (map (const theme-file) '("Light" "Nope")))
+;the symbol fonts, the themes there are, and the two a user has
+(assert-true "the first of the symbol fonts is Light, and each one's font is there" (and (eql (first (first +theme_symbols)) "Light")
+	(every (lambda ((name symbols)) (pii-fstat symbols)) +theme_symbols)))
+(assert-list-eq "the font of one, and of one that is not, the first's" '("fonts/Symbols-Light.ctf" "fonts/Symbols-Light.ctf") (map (const theme-file) '("Light" "Nope")))
+(assert-list-eq "the themes are the files there are of them, in order" '("Classic" "Slate") (theme-looks))
+(defun th-keys (look) (sort (map (# (str (first %0))) (theme-props look (theme-file "Light")))))
+(assert-list-eq "every theme has the names the first has, one with less would be left with some of the last" '()
+	(filter (# (nql (str (th-keys %0)) (str (th-keys +theme_look)))) (theme-looks)))
+(assert-list-eq "a choice is two in one, and what there is none of is who has not chosen's" '(("Classic" "Bold") ("Slate" "Bold") ("Classic" "Light") ("Slate" "Light"))
+	(map (const theme-parts) (list (theme-named "Classic" "Bold") "Nope,Bold" "Classic,Nope" "")))
 (defq th_home "tests/scratch/theme/")
-(if (pii-fstat (cat th_home "theme")) (pii-remove (cat th_home "theme")))
+(if (pii-fstat (cat th_home "theme.tre")) (pii-remove (cat th_home "theme.tre")))
 (defq th_named (list (theme-current th_home)))
-(theme-save th_home "Sharp")
+(theme-save th_home "Classic,Sharp")
 (push th_named (theme-current th_home))
-(save "Nonsense" (cat th_home "theme"))
-(assert-list-eq "a user who never chose has the first, one that is chosen is kept, and a file that names no theme is the first" '("Light" "Sharp" "Light")
+(save "Nonsense" (cat th_home "theme.tre"))
+(assert-list-eq "a user who never chose has the first, what is chosen is kept, and a file that does not read is one never written" '("Slate,Light" "Classic,Sharp" "Slate,Light")
 	(push th_named (theme-current th_home)))
-(pii-remove (cat th_home "theme"))
+(pii-remove (cat th_home "theme.tre"))
 
 ;a window, with a bar of symbols, a label in a font of its own, and one in
 ;the font of text. It is not on a screen, a swap is of what it holds
@@ -27,20 +33,43 @@
 	(ui-label th_mine (:text "x" :font th_own))
 	(ui-label th_text (:text "words" :font :font_body)))
 (defq th_regular (theme-file "Regular") th_bold (theme-file "Bold")
-	th_was (get :font_symbol *env*) th_body (get :font_body *env*))
-;the test has the theme of whoever runs it, start from one that is known
-(. th_window :theme "Regular")
+	th_body (get :font_body *env*) th_own_look (get :look_own *env*) th_before (theme-current (get :home *env*)))
+;the test has the theme of whoever runs it, start from one that is known, and
+;with nothing of their own of it
+(def *env* :look_own '())
+(. th_window :theme "Classic,Regular")
 (assert-true "the bar has the symbol font of the theme"
 	(eql (get :font th_bar) (create-font th_regular 28)))
-(. th_window :theme "Bold")
+(. th_window :theme "Classic,Bold")
 (assert-list-eq "the theme is changed, the bar has the new one's, the same size, the buttons of the title a size of their own, and the task's own name for the font is the new one"
 	(map (# (create-font th_bold %0)) '(28 22 28)) (list (get :font th_bar) (get :font (penv th_title)) (get :font_symbol *env*)))
 (assert-list-eq "a font the app made for itself is left, and the font of text is" (list th_own th_body) (list (get :font th_mine) (get :font th_text)))
 ;as an event, as the GUI sends it to a window
 (. th_window :event (cat (setf-> (str-alloc +ev_msg_theme_size)
 			(+ev_msg_type +ev_type_action) (+ev_msg_target_id +event_theme)
-			(+ev_msg_action_source_id (. th_window :get_id))) "Light"))
+			(+ev_msg_action_source_id (. th_window :get_id))) "Classic,Light"))
 (assert-true "the event does it" (eql (get :font th_bar) (create-font "fonts/Symbols-Light.ctf" 28)))
+;all of the look goes with it, and what is in the window stays where it is on
+;the screen though its edge is another width
+(defun th-look ()
+	; (th-look) -> (paper ink radius where)
+	(bind '(x y) (. th_window :get_pos))
+	(defq edge (+ (abs (get :border th_window)) (get :shadow th_window)))
+	(list (get :paper th_window) (get :ink th_window) (get :border_radius th_bar) (list (+ x edge) (+ y edge))))
+(defun th-said (look at)
+	; (th-said look at) -> (paper ink radius where)
+	;the same of the theme's own file
+	(defq props (scatter (Fmap)) held (each (lambda ((key val)) (. props :insert key val)) (theme-props look th_bold)))
+	(push (gather props :paper_window :ink_window :border_radius) at))
+(bind '(th_pw th_ph) (. th_window :pref_size))
+(. th_window :change 40 30 th_pw th_ph)
+(defq th_at (last (th-look)))
+(assert-list-eq "a theme changes its papers, its inks and its corners, and back, with what is in the window where it was" (map (# (th-said %0 th_at)) '("Slate" "Classic"))
+	(map (# (. th_window :theme (theme-named %0 "Light")) (th-look)) '("Slate" "Classic")))
+(def *env* :look_own '(:paper_window) :paper_window 0xff123456)
+(. th_window :theme "Slate,Light")
+(assert-list-eq "but for what the user has of their own" (list 0xff123456 (second (th-said "Slate" th_at))) (slice (th-look) 0 2))
+(def *env* :look_own '())
 (assert-true "the smallest symbols are the bold font, whatever the theme"
 	(eql (get :font_tiny_symbol *env*) (create-font "fonts/Symbols-Bold.ctf" 10)))
 
@@ -55,7 +84,7 @@
 		:border :border_window :shadow :shadow_window)
 	(ui-flow _ (:flow_flags +flow_down_fill)))
 (window-attach th_tw)
-(. th_tw :theme "Light")
+(. th_tw :theme "Classic,Light")
 (assert-eq "a new theme tells the app" 1 th_told)
 
 ;a composite says what a role is for those in it. A button names :border_button,
@@ -123,5 +152,8 @@
 				:font (get :font_editor *env*)))))
 (window-attach th_zw)
 (def th_zv :font (defq th_zf (create-font th_ef (+ th_es 4))))
-(. th_zw :theme "Bold")
+(. th_zw :theme "Slate,Bold")
 (assert-eq "a new theme leaves an app's own font" th_zf (get :font th_zv))
+;what the user had is put back for the modules after this one
+(def *env* :look_own th_own_look)
+(env-theme th_before)

@@ -5,9 +5,10 @@
 (ui-window *window* ()
 	(ui-title-bar *title* "Template" (+sym_close +sym_max +sym_min) +event_close)
 	(ui-tool-bar *main_toolbar* ()
-		(ui-buttons (+sym_undo +sym_redo +sym_rewind +sym_cut +sym_copy +sym_paste) +event_undo))
+		(ui-buttons (+sym_undo +sym_redo +sym_rewind) +event_undo)
+		(ui-buttons (+sym_cut +sym_copy +sym_paste) +event_cut))
 	(ui-stack *stack_flow* '("main" "settings" "status" "info") :nil
-		(ui-grid *main_widget* (:grid_width 2 :grid_height 2 :paper +argb_orange)
+		(ui-grid *main_widget* (:grid_width 2 :grid_height 2 :filled :paper_window :paper :paper_button)
 			(. (ui-button *b1* (:text "1")) :connect +event_button_1)
 			(. (ui-button *b2* (:text "2")) :connect +event_button_2)
 			(. (ui-button *b3* (:text "3")) :connect +event_button_3)

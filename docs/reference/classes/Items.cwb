@@ -2,7 +2,7 @@
 	:version 1
 	:width 178
 	:height 482
-	:background 0
+	:background 4294967295
 	:style :plain
 	:grid 32
 	:next_id 41
@@ -572,7 +572,7 @@
 									:stroke
 									0
 									:text
-									:layout
+									:refresh
 									:font_size
 									12
 									:pos
@@ -592,7 +592,7 @@
 									:stroke
 									0
 									:text
-									:refresh
+									:set_bounds
 									:font_size
 									12
 									:pos
@@ -612,7 +612,7 @@
 									:stroke
 									0
 									:text
-									:set_bounds
+									:set_count
 									:font_size
 									12
 									:pos
@@ -632,7 +632,7 @@
 									:stroke
 									0
 									:text
-									:set_count
+									:show
 									:font_size
 									12
 									:pos
@@ -652,7 +652,7 @@
 									:stroke
 									0
 									:text
-									:show
+									:solid
 									:font_size
 									12
 									:pos

@@ -1,0 +1,41 @@
+;Classic: grey panels with square bevelled edges, what every desktop had
+;till v8.3. Every theme has all of these names, lib/gui/theme.inc
+((:Emap 67)
+	:version 100
+	;a window, its title, its bars and what is scrolled. A paper of 0 is what
+	;is under it
+	:paper_window 0xffc0c0c0 :paper_title 0xffe0e0e0
+	:paper_toolbar 0xffc0c0c0 :paper_toolbar2 0xffa0a0a0
+	:paper_slider 0xffe0e0e0 :paper_thumb 0xffe0e0e0 :paper_trough 0
+	:ink_window 0xff000000 :ink_hint 0xff808080 :ink_no_hint 0xff000000
+	;what is marked, picked, pointed at and pressed
+	:paper_highlight 0xfffffdaf :paper_select 0x80000000 :paper_accent 0
+	:paper_hover 0 :paper_press 0
+	;a page to read, a field to type in, a button by itself, one of a bar and
+	;one of a title, and a tool tip
+	:paper_page 0xffffffff :ink_page 0xff000000 :ink_code 0xff0000ff :ink_link 0xff006000
+	:paper_field 0xffffffff :paper_button 0xffc0c0c0
+	:paper_bar 0 :paper_bar_title 0
+	:paper_tip 0xffffffff :ink_tip 0xff000000
+	;the glass of a window's own buttons, 0 for their symbols as they are
+	:paper_close 0 :paper_min 0 :paper_max 0
+	;the sign of a warning, its mark is a shade of it
+	:paper_warning 0xffffc800
+	;how wide an edge is, less than 0 is sunk
+	:border_window 1 :border_label 0 :border_button 1 :border_textfield -1
+	:border_title 1 :border_title_buttons 1
+	;how round a corner is, and the room between groups and round words. No
+	;radius is boxes with square corners, and none of the skins below
+	:border_radius 0 :border_radius_window 0 :border_gap 0 :border_pad 0
+	;the greys of each skin, lib/gui/skin.inc
+	:border_skin_raised ((:list 5) 0xa2 0xf0 0xd4 0xac 0x98)
+	:border_skin_down ((:list 5) 0xa2 0x78 0xa8 0x7c 0x88)
+	:border_skin_sunk ((:list 5) 0xa2 0x60 0xd0 0x98 0xa4)
+	:border_skin_window ((:list 5) 0xa2 0xe8 0xc0 0xa2 0xa2)
+	:border_skin_title ((:list 5) 0xa2 0xe0 0xb0 0xb4 0x9c)
+	;how wide a window's shadow is, and how dark, of 255
+	:shadow_window 5 :shadow_dark 0x80
+	;a font and its size, or of the symbol font the user has, its size
+	:font_title ((:list 2) "fonts/OpenSans-Bold.ctf" 20)
+	:font_button ((:list 2) "fonts/OpenSans-Regular.ctf" 18)
+	:font_title_buttons 22 :font_symbol 28)

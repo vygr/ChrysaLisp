@@ -67,7 +67,9 @@ content.
 
 * **Section Handler Modules:** Located in `apps/desktop/docs/handlers/`:
 	`text.inc`, `code.inc`, `vdu.inc`, `file.inc`, `widget.inc`, `lisp.inc`,
-	`lispq.inc`, `info.inc`, `image.inc`.
+	`lispq.inc`, `info.inc`, `image.inc`, and `skip.inc`, which goes over the
+	rest of a section whose handler threw, so the page after it is as it was
+	written.
 
 ### 4. Dynamic Section Handling
 
@@ -371,7 +373,8 @@ The Docs application provides nine dedicated section handlers:
 	vectorized string operations (`splice`, `reduce!`).
 
 * **Isolated Execution Environment (`*handler_env*`):** A dedicated evaluation
-	environment with an overridden `enums` macro allows live code blocks (`:lisp`, `:lispq`,
+	environment with an `enums` macro that makes the events of an app, and only
+	those, 0, allows live code blocks (`:lisp`, `:lispq`,
 	`:widget`) to instantiate interactive widgets with isolated event IDs, preventing
 	embedded components from interfering with host application navigation.
 

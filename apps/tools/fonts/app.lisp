@@ -17,8 +17,9 @@
 (defun win-refresh (ctf)
 	;a font of the host's, (create-font) reads it, so files only
 	(defq font (create-font ctf 42) grid_width 8 grid_height 0
-		ranges (reverse (font-glyph-ranges font)) symbol_grid (Grid)
-		drawn_rows (list))
+		ranges (reverse (font-glyph-ranges font)) drawn_rows (list)
+		;the code of each row, and beside them the characters, a group
+		symbols (Flow) code_grid (Grid) symbol_grid (Grid))
 	(setq *file* ctf)
 	(def *window_title* :text (cat "Fonts -> " (path-stem ctf)))
 	(while (defq s (pop ranges) e (pop ranges))
@@ -27,25 +28,23 @@
 				(unless (find c drawn_rows)
 					(push drawn_rows c)
 					(setq grid_height (inc grid_height))
-					(def (defq l (Label))
-						:border 0
-						:flow_flags (const (logior +flow_flag_right +flow_flag_align_vcenter))
-						:text (num-to-hex-str c))
+					(def (defq l (Label)) :border 0 :min_width 56 :text (num-to-hex-str c)
+						:flow_flags (const (bit-mask +flow_flag_align_hcenter +flow_flag_align_vcenter)))
 					(view-variant l :font :font_small_terminal)
-					(. symbol_grid :add_child l)
+					(. code_grid :add_child l)
 					(each! (lambda () (def (. (defq l (Button)) :connect +event_copy)
-								:border 1
-								:flow_flags +flow_flag_align_hcenter
-								:text (num-to-utf8 (!))
-								:tip_text (num-to-hex-str (!)))
+								:border 1 :border_pad 2 :border_gap 0
+								:flow_flags (const (bit-mask +flow_flag_align_hcenter +flow_flag_align_vcenter))
+								:text (num-to-utf8 (!)) :tip_text (num-to-hex-str (!)))
 							(. symbol_grid :add_child l)) '() c (+ c grid_width)))) '() 0 n))
-	(def symbol_grid
-		:grid_width (inc grid_width)
-		:grid_height grid_height
-		:font font)
+	(def code_grid :grid_width 1 :grid_height grid_height)
+	(def symbol_grid :grid_width grid_width :grid_height grid_height :font font)
 	(view-variant symbol_grid :paper :paper_toolbar)
-	(. *symbol_scroll* :add_child symbol_grid)
-	(def *symbol_scroll* :want_height (min (second (. symbol_grid :get_size)) 720))
+	;as tall as each other, so a row of one is beside its row of the other
+	(def symbols :flow_flags +flow_right_fill)
+	(.-> symbols (:add_child code_grid) (:add_child symbol_grid))
+	(. *symbol_scroll* :add_child symbols)
+	(def *symbol_scroll* :want_height (min (second (. symbols :get_size)) 720))
 	(. *window* :fit))
 
 ;the font shown, opened by the file picker, which keeps where fonts were

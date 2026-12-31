@@ -5,7 +5,8 @@
 (import "gui/lisp.inc")
 (import "././ctx/draws.inc")
 
-(ui-window lb_window ()
+;square, whatever theme it is run in
+(ui-window lb_window (:border_radius 0 :border_gap 0 :border_pad 0)
 	(ui-label lb_label (:text "words" :border 3 :min_width 100 :min_height 40)
 		(ui-view lb_in (:min_width 11 :min_height 60))))
 (bind '(lb_tw lb_th) (font-glyph-bounds (get :font lb_label) "words"))

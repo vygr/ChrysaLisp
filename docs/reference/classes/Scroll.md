@@ -48,7 +48,8 @@ scroll is sized by it, a percentage of its own size, :fit_width of
 its width: the least the scroll may be on a way it has no slider,
 what it would like, :want_width, on a way it has one. With :fit_min
 the least on both: a scroll that is not what fills its flow is laid
-out at its least, what it would like sizes only the window. Done as it is
+out at its least, what it would like sizes only the window. :fit_most
+is the widest its :fit_width makes it, whatever is in it. Done as it is
 laid out, and by its owner once what it scrolls has changed, before
 the window is fitted to what it would like
 ```

@@ -133,8 +133,8 @@
 			"(print (list (length bite_was) (length bite_is) (eql (str bite_was) (str bite_is)) bite_hit bite_kept (eql (str bite_was) (str (wa-ids))) (get :rub_mode *board*)))")))
 (assert-eq "the eraser bites, in the app: the box is another thing with the middle gone, no mode is kept, undo has the box back, and a mode that was kept once is not taken"
 	"(1 1 :nil :nil :nil :t :bite)" (last wa_out))
-(assert-true "the window has a size it wants, no wider than a small screen"
-	(progn (defq wa_size (first (read (string-stream (first wa_out))))) (and (> (first wa_size) 400) (< (first wa_size) 1000))))
+(assert-true "the window has a size it wants, no wider than the desktop is till it is sized"
+	(progn (defq wa_size (first (read (string-stream (first wa_out))))) (and (> (first wa_size) 400) (< (first wa_size) (get :window_width *env*)))))
 (assert-eq "the ink bar sets the pen, the mode bar an ellipse, and it is filled with the right button's pen, white to begin with" (str (list :t :fellipse +argb_white)) (second wa_out))
 (assert-eq "the words in the text field are put down where the pen goes down" "((1 2 3) \qHello\q)" (third wa_out))
 (assert-eq "the right button moves what it is on, whatever the mode, by how far it is dragged, and puts it at the back, and a drag selects nothing"
@@ -512,22 +512,37 @@
 (assert-eq "what is seen goes the way the two fingers went; twice as far apart it is zoomed, not quite twice as the first twelfth is let go by; let go it is on its way to twice and gets there; and nothing of the board was done: no box, no palette, nothing selected"
 	"((0 0 1.00000 :nil) (-60 -40 1.00000 :nil) 1.85184 2.00000 2.00000 :t () 0 0)" (last wa_out))
 
+;the bars are of groups, and their buttons are the events of the app one after another all the same
+(defq wa_out (wa-run (cat
+			"(defun wa-run? (bar event size) (defq want (dec event)) (and (= (length (. bar :children)) size) (every (# (= (first (get :targets %0)) (++ want))) (. bar :children))))"
+			"(defun wa-starts (bar) (defq at -1) (reduce (# (++ at) (if (def? :group_start %1) (push %0 at) %0)) (. bar :children) (list)))"
+			"(print (list (wa-run? *main_toolbar* +event_undo 13) (wa-run? *tool_toolbar* +event_ruler 7) (wa-run? *selection_toolbar* +event_group 12)))"
+			"(print (map (const wa-starts) (list *main_toolbar* *tool_toolbar* *selection_toolbar* *mode_toolbar* *ink_toolbar*)))")))
+(assert-eq "each button of a bar is the event after the one before it, whatever group it is in" "(:t :t :t)" (first wa_out))
+(assert-eq "where the groups of each bar begin" "((0 2 6 8 11) (0 5) (0 2 4 6 9) (1 5 9 10) (8))" (second wa_out))
+
 ;max is the board and nothing else, all of the screen: no title, no toolbars, no bars, the paper the size of the screen. The palette has one more thing to do then, the window back
 (defq wa_out (wa-run (cat
 			"(setq *margin* 240) (. *board* :new 400 300) (board-resized) (bind (quote (w h)) (. *window* :pref_size)) (. *window* :change 30 40 w h)"
 			"(defun wa-look () (list (. *window* :get_bounds) (length (. (get :child *window*) :children)) (canvas-size) (if (get :bare *image_scroll*) :bare) (if (get :on_window *board*) :t)"
 			" (length (. (Palette *board* 100 100) :get_cells))))"
-			"(defq w0 (wa-look)) (full-screen 1280 800) (defq w1 (wa-look))"
+			;the piece in the corner between the ends of the bars, and where it is to be
+			"(defun wa-meet () (bind (quote (vx vy vw vh)) (. (get :vslider *image_scroll*) :get_bounds)) (bind (quote (hx hy hw hh)) (. (get :hslider *image_scroll*) :get_bounds))"
+			" (list (> vw 0) (> hh 0) (eql (str (list vx hy vw hh)) (str (. (get :corner *image_scroll*) :get_bounds)))))"
+			"(defq c0 (wa-meet))"
+			"(defq w0 (wa-look)) (full-screen 1280 800) (defq w1 (wa-look) c1 (slice (. (get :corner *image_scroll*) :get_bounds) 2 -1))"
 			;where the frame the board lies in is on the screen: the window's place and the frame's place in it
 			"(bind (quote (wx wy ww wh)) (. *window* :get_bounds)) (bind (quote (fx fy fw fh)) (. *window* :get_relative *image_scroll*))"
 			"(defq on (list (+ wx fx) (+ wy fy) fw fh) off (list (< wx 0) (< wy 0) (> ww 1280) (> wh 800)))"
 			;the menu's window cell asks, and it is done on the next tick
 			"((get :on_window *board*)) (defq asked *full_go*) (full-window) (defq w2 (wa-look))"
-			"(print (list (eql (str w0) (str w2)) asked (rest w0))) (print (list on off (rest w1)))")))
+			"(print (list (eql (str w0) (str w2)) asked (rest w0))) (print (list on off (rest w1))) (print (list c0 c1))")))
 (assert-eq "a window: a title, three rows, the inks on the row of the selection, and the board in it, a paper of 400 by 300, bars, and 42 cells on the menu, the sixteen pens, the three widths of the toolbar, the swatches and the cross among them. Made all of the screen and back it is that again, and the menu's window cell asked for it"
 	"(:t :t (5 (400 300) :nil :nil 42))" (first wa_out))
 (assert-eq "all of the screen: the frame the board lies in is the screen, and the rest of the window is off its edges, nothing taken out of it; the paper is the size of the screen, no bars, and one more cell on the menu, the window back"
 	"((0 0 1280 800) (:t :t :t :t) (5 (1280 800) :bare :t 43))" (second wa_out))
+(assert-eq "the corner where the bars meet has a piece that fills it, and none when there are no bars"
+	"((:t :t :t) (0 0))" (third wa_out))
 
 ;the board turned a quarter, about the middle of the paper, which is then the other way up
 (defq wa_out (wa-run (cat

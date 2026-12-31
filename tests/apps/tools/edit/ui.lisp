@@ -10,12 +10,14 @@
 (eu-does +event_max)
 (defq eu_most (list (eu-shown) (get :vdu_height *vdu_lines*)))
 (eu-does +event_min)
-(assert-list-eq "the most, a line number to each line, and the least" (list (list (list +vdu_max_width +vdu_max_height) +vdu_max_height) (list +vdu_min_width +vdu_min_height))
-	(list eu_most (eu-shown)))
+;the least is what its toolbars need, which is more in some themes
+(defq eu_least (list (max +vdu_min_width (first (eu-shown))) +vdu_min_height))
+(assert-list-eq "the most, a line number to each line, and the least, which is no more than half as wide" (list (list (list +vdu_max_width +vdu_max_height) +vdu_max_height) eu_least :t)
+	(list eu_most (eu-shown) (<= (first (eu-shown)) (/ +vdu_max_width 2))))
 
 ;a text of 100 lines, wider than is shown
 (ek-text (join (map! (# (cat (str (!)) (pad "" 98 "x"))) '() 0 100) "\n") 0 0)
-(assert-list-eq "the sliders are of what is shown" (list +vdu_min_width +vdu_min_height)
+(assert-list-eq "the sliders are of what is shown" eu_least
 	(list (get :portion *xslider*) (get :portion *yslider*)))
 (def *yslider* :value 30)
 (eu-does +event_yscroll)

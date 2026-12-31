@@ -37,7 +37,11 @@
 	(ui-title-bar *title* "Whiteboard" (+sym_close +sym_max +sym_min) +event_close)
 	(ui-flow _ (:flow_flags +flow_right_fill)
 		(ui-tool-bar *main_toolbar* ()
-			(ui-buttons (+sym_undo +sym_redo +sym_new +sym_open +sym_insert +sym_save +sym_clear +sym_cut +sym_media_join +sym_copy +sym_eraser +sym_mic +sym_mute) +event_undo))
+			(ui-buttons (+sym_undo +sym_redo) +event_undo)
+			(ui-buttons (+sym_new +sym_open +sym_insert +sym_save) +event_new)
+			(ui-buttons (+sym_clear +sym_cut) +event_clear)
+			(ui-buttons (+sym_media_join +sym_copy +sym_eraser) +event_share)
+			(ui-buttons (+sym_mic +sym_mute) +event_voice))
 		(. (ui-radio-bar *style_toolbar* (+sym_plain +sym_grid +sym_lines +sym_axis)
 				(:paper :paper_toolbar2)) :connect +event_style)
 		(ui-tool-bar *snap_toolbar* ()
@@ -54,14 +58,17 @@
 				(:paper :paper_toolbar2)) :connect +event_mode)
 		(. (ui-radio-bar *radius_toolbar* (+sym_small +sym_medium +sym_large)) :connect +event_radius)
 		(ui-tool-bar *tool_toolbar* (:paper :paper_toolbar2)
-			(ui-buttons (+sym_ruler +sym_protractor +sym_full_protractor +sym_set_square +sym_set_square45 +sym_menu +sym_palette) +event_ruler))
+			(ui-buttons (+sym_ruler +sym_protractor +sym_full_protractor +sym_set_square +sym_set_square45) +event_ruler)
+			(ui-buttons (+sym_menu +sym_palette) +event_menu))
 		(. (ui-textfield *text_field* (:paper +argb_white :hint_text "words to put down" :clear_text ""
 					:min_width 160)) :connect +event_text))
 	(ui-flow _ (:flow_flags +flow_right_fill)
 		(ui-tool-bar *selection_toolbar* ()
-			(ui-buttons (+sym_group +sym_ungroup +sym_delete +sym_duplicate +sym_to_front +sym_to_back
-					+sym_align_left +sym_align_hcenter +sym_align_right
-					+sym_align_top +sym_align_vcenter +sym_align_bottom) +event_group))
+			(ui-buttons (+sym_group +sym_ungroup) +event_group)
+			(ui-buttons (+sym_delete +sym_duplicate) +event_delete)
+			(ui-buttons (+sym_to_front +sym_to_back) +event_to_front)
+			(ui-buttons (+sym_align_left +sym_align_hcenter +sym_align_right) +event_align_left)
+			(ui-buttons (+sym_align_top +sym_align_vcenter +sym_align_bottom) +event_align_top))
 		;the inks on the same row, Chris: "the toolbar getting a bit big"
 		(. (ui-radio-bar *ink_toolbar* (+sym_pen +sym_pen +sym_pen +sym_pen +sym_pen +sym_pen +sym_pen +sym_pen
 					+sym_pen +sym_pen +sym_pen +sym_pen +sym_pen +sym_pen +sym_pen +sym_pen)
@@ -73,6 +80,13 @@
 			(ui-element *board_view* (Board-view *board*))
 			;what is round the document, the desk it lies on
 			(ui-backdrop *backdrop* (:paper 0xffa8acb0)))))
+
+;a radio bar is of one pick, and is still drawn as groups: these begin one.
+;Select, what draws a line, what draws a shape, text, the eraser; the pens and
+;the markers
+(each (lambda ((bar starts))
+		(each (# (def (elem-get (. bar :children) %0) :group_start :t)) starts))
+	(list (list *mode_toolbar* '(1 5 9 10)) (list *ink_toolbar* '(8))))
 
 (ui-tool-tips *main_toolbar*
 	'("undo" "redo" "new" "open" "insert" "save" "clear" "crop" "share" "copies" "teachers" "voice" "mute"))

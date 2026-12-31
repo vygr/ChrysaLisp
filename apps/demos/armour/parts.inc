@@ -28,7 +28,7 @@
 ;square of a plane faces are filed under to meet, and how many squares
 ;there may be either way of 0
 (defq +parts_vert 12 +parts_quad 72 +parts_near (n2d 0.002) +parts_axis (n2d 0.99) +slab_pieces 2
-	+parts_far (n2d 1000000000) +parts_mm (n2d 1000) +sheet_most (n2d 4)
+	+parts_far (n2d 1000000000) +parts_mm (n2d 1000) +skin_most (n2d 4)
 	+meet_cell +double_2 +meet_half 8192 +meet_span 16384 +top_near (n2d 0.05))
 
 ;the library of leaves, each leaf a shape of it and an instance
@@ -163,13 +163,13 @@
 
 (defun parts-sheet-leaf (ps n plane kind id)
 	; (parts-sheet-leaf ps n plane kind id) -> node
-	;a leaf of a face, a sheet +sheet_thick deep behind it, closed: its
+	;a leaf of a face, a sheet +skin_thick deep behind it, closed: its
 	;face, its back the other way round, and a side at each edge, facing
 	;out, marked as a box's are in the plane its way is nearest
 	;its corners going round as it faces, so its sides face out
 	(if (< (vec-dot (vec-cross-3d (nums-sub (third ps) (first ps)) (nums-sub (last ps) (second ps))) n) +double_0)
 		(setq ps (reverse ps)))
-	(defq s (solid-make) back (nums-scale n (neg +sheet_thick)) bs (map (# (nums-add %0 back)) ps)
+	(defq s (solid-make) back (nums-scale n (neg +skin_thick)) bs (map (# (nums-add %0 back)) ps)
 		hook *leaf_face* cut *live_cut*)
 	(setq *leaf_face* :nil *live_cut* :nil)
 	(trim-face s ps n plane kind id)
@@ -191,14 +191,14 @@
 	;where a sheet is cut across, as shares of its two edges from p along e
 	;and from r along f: at the lines of the bays and storeys that e is
 	;along, if f is along the same span; else into even pieces no longer
-	;than +sheet_most, a roof's slope, a gable; :nil if not cut
+	;than +skin_most, a roof's slope, a gable; :nil if not cut
 	(cond
 		((and (defq lines (cut-along p e cuts))
 				(defq a (some (# (if (> (abs %0) +cut_tiny) (!))) e))
 				(<= (abs (- (elem-get r a) (elem-get p a))) +cut_tiny)
 				(<= (abs (- (elem-get f a) (elem-get e a))) +cut_tiny))
 			lines)
-		((> (defq n (n2i (ceil (/ (max (vec-length e) (vec-length f)) +sheet_most)))) 1)
+		((> (defq n (n2i (ceil (/ (max (vec-length e) (vec-length f)) +skin_most)))) 1)
 			(defq out (list) i -1)
 			(while (<= (setq i (inc i)) n) (push out (/ (n2d i) (n2d n))))
 			out)))
@@ -209,7 +209,7 @@
 	;shed's roof and its gable ends: cut at the lines of the bays and
 	;storeys where it is square to them, else into even pieces, each piece
 	;a leaf of the section its middle is on, (live-part), a sheet
-	;+sheet_thick deep behind it, closed, its face as the building has it.
+	;+skin_thick deep behind it, closed, its face as the building has it.
 	;A face not square, half a gable, is cut by shares of its edges
 	(bind '(cuts frame sections) *parts_making*)
 	(bind '(p0 p1 p2 p3) ps)

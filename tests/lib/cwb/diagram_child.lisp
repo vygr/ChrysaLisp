@@ -1,5 +1,6 @@
 (report-header "Whiteboard diagrams: the child that makes those of the docs, on a node with no desktop")
 (import "lib/task/jobs.inc")
+(import "lib/cwb/diagram.inc")
 
 ;a script that makes a board's diagram, and one that goes wrong
 (defq dc_out "tests/scratch/diagram_child.cwb"
@@ -19,6 +20,11 @@
 		(setq dc_said (slice msg +job_reply_size -1))
 		(. herd :answered msg)))
 (assert-true "a script's diagram is made and saved" (> (age dc_out) 0))
+(defq dc_paper 0xff102030 dc_doc (cwb-doc 20 20))
+(assert-list-eq "it is on white paper, one with a paper of its own keeps that" (list +dia_paper dc_paper)
+	(list (. (cwb-load (file-stream dc_out)) :find :background)
+		(progn (diagram-save (. dc_doc :insert :background dc_paper) dc_out)
+			(. (cwb-load (file-stream dc_out)) :find :background))))
 (assert-list-eq "what went wrong with another is said, by its file, and nothing of the one that did not" '(:t :nil)
 	(map (# (if (found? dc_said %0) :t)) (list dc_bad dc_good)))
 (each (const pii-remove) (list dc_out dc_good dc_bad))

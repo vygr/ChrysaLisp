@@ -246,14 +246,17 @@
 				(+ev_msg_pointer_ry (- y (getf view +view_ctx_y 0)))))))
 
 (defun action-resized ()
-	;the host window is a new size
+	;the host window is a new size, kept when it has been so for a while
+	(setq *desktop_new* (desktop-left *desktop_size* (getf msg +gui_event_x) (getf msg +gui_event_y)
+			(= (getf msg +gui_event_kind) +gui_kind_resize_full))
+		*desktop_time* (pii-time))
 	(.-> *screen*
 		(:set_bounds 0 0 (getf msg +gui_event_x) (getf msg +gui_event_y))
 		(:set_flags +view_flag_dirty_all +view_flag_dirty_all))
 	(each (lambda (child)
 			(mail-send (. child :find_owner) (action-msg +event_layout (. child :get_id))))
 		(screen-children))
-	(gui-update *mouse_x* *mouse_y* 1))
+	(gui-update *mouse_x* *mouse_y* +gui_update_resize))
 
 (defun action-shown ()
 	;the host window is on show again

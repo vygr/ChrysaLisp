@@ -14,6 +14,7 @@
 		:stack_flow stack_flow
 		:radio_bar radio_bar
 		:stack_children (list))
+	(view-variant radio_bar :paper :paper_toolbar)
 	(.super this :add_child radio_bar)
 	(.super this :add_child stack_flow)
 	(. radio_bar :connect (. this :get_id))

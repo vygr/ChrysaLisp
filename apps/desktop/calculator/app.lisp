@@ -35,8 +35,6 @@
 
 	; Static references
 	+operators ''("=" "+" "-" "*" "/" "%" "AND" "OR" "XOR")
-	+disabled_color +argb_grey4
-	+disabled_ink_color (get :ink_hint *env*)
 	+digit_list (static-q (map identity "0123456789ABCDEF"))
 	+calculator_font (create-font "fonts/Hack-Regular.ctf" 22)
 
@@ -99,8 +97,8 @@
 	(. (ui-radio-bar base_bar ("dec" "hex" "bin" "oct")
 			(:paper :paper_toolbar2 :font +calculator_font))
 		:connect +event_base_change)
-	(ui-label *display* (:text "0" :paper +argb_white :flow_flags +flow_flag_align_hright :font +calculator_font))
-	(ui-grid button_grid (:grid_width 4 :grid_height 0 :paper :paper_toolbar :font +calculator_font)
+	(ui-label *display* (:text "0" :border :border_textfield :paper :paper_field :flow_flags (bit-mask +flow_flag_align_hright +flow_flag_align_vcenter) :font +calculator_font))
+	(ui-grid button_grid (:grid_width 4 :grid_height 0 :paper :paper_button :font +calculator_font)
 		(each (lambda (text)
 				(defq button (ui-button _ (:text text)))
 				(. button :connect +event_button)
@@ -188,21 +186,15 @@
 					"0")
 				(format-number (str-to-num-base *current_number* *base*) *base*)))))
 
-(defun update-button-states ()
-	(defq is_hex (= *base* 16))
-	(each (lambda (button)
-			(def (. button :dirty) :disabled (not is_hex)
-				:paper (if is_hex (get :paper_toolbar *env*) +disabled_color)
-				:ink (if is_hex (get :ink_window *env*) +disabled_ink_color)))
-		*hex_buttons*)
+(defun button-able (button able)
+	;a button that may be pressed in this base, or one that may not
+	(def (. button :dirty) :disabled (not able))
+	(view-variant button :paper (if able :paper_button :paper_toolbar))
+	(view-variant button :ink (if able :ink_window :ink_hint)))
 
-	(each (lambda (button)
-			(defq button_val (str-to-num (get :text button))
-				is_enabled (< button_val *base*))
-			(def (. button :dirty) :disabled (not is_enabled)
-				:paper (if is_enabled (get :paper_toolbar *env*) +disabled_color)
-				:ink (if is_enabled (get :ink_window *env*) +disabled_ink_color)))
-		*other_base_buttons*))
+(defun update-button-states ()
+	(each (# (button-able %0 (= *base* 16))) *hex_buttons*)
+	(each (# (button-able %0 (< (str-to-num (get :text %0)) *base*))) *other_base_buttons*))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Input Handling

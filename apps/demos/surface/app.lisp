@@ -90,7 +90,9 @@
 				(view-variant slider :paper :paper_slider)
 				(. *names* :add_child (make-label (str name)))
 				(. *values* :add_child label)
-				(. *sliders* :add_child slider)
+				;the slider as tall as it is, not as the row
+				(def (defq row (Flow)) :flow_flags (bit-mask +flow_flag_right +flow_flag_lastw +flow_flag_align_vcenter))
+				(. *sliders* :add_child (. row :add_child slider))
 				(push controls (list name type lo hi slider label val init))))
 		(first program)))
 

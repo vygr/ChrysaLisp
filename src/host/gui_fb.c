@@ -22,6 +22,7 @@
 #include <linux/kd.h>
 #include <linux/vt.h>
 #include "gui_event.h"
+#include "gui_stretch.h"
 
 #define DEBUG   1      /* asserts, and the console put back to text if it crashes */
 
@@ -443,10 +444,9 @@ static void blit_colorblend(Drawable *ts, const SDL_Rect *srect, Drawable *td, c
             uint16_t sca = *src++;
             alpha_t sa = (alpha_t)(sca >> 8);
             if (sa != 0) {
-                uint32_t tc = sca & 0xff;
-                uint32_t combined_a = (sa * (tc + 1)) >> 8;
-                pixel_t srb = ((combined_a * (ts->color & 0xff00ff)) >> 8) & 0xff00ff;
-                pixel_t sg =  ((combined_a * (ts->color & 0x00ff00)) >> 8) & 0x00ff00;
+                uint32_t tc = sca & 0xff;   /* it has its alpha in it already */
+                pixel_t srb = ((tc * (ts->color & 0xff00ff)) >> 8) & 0xff00ff;
+                pixel_t sg =  ((tc * (ts->color & 0x00ff00)) >> 8) & 0x00ff00;
                 if (sa != 0xff) {
                     pixel_t da = 0xff - sa;
                     pixel_t drb = *dst;
@@ -471,10 +471,15 @@ void host_gui_blit(void *handle, const SDL_Rect *srect, const SDL_Rect *drect)
 {
 	Texture *t = (Texture*)handle;
     unassert(t);
-    unassert(srect->w == drect->w);
-    unassert(srect->h == drect->h);
     SDL_Rect *cr = get_clip_rect(drect);
     if (!cr) return;
+    if (srect->w != drect->w || srect->h != drect->h) {
+        gui_stretch_source source = {t->pixels, t->width, t->height, t->pitch, t->mode,
+            t->color & 0xff00ff, t->color & 0x00ff00};
+        SDL_Rect seen = {cr->x, cr->y, cr->x + cr->w, cr->y + cr->h};
+        gui_stretch(&source, srect, drect, &seen, bb.pixels, bb.pitch);
+        return;
+    }
     SDL_Rect sr2 = *srect;
     if (clip.x > drect->x) sr2.x += clip.x - drect->x;
     if (clip.y > drect->y) sr2.y += clip.y - drect->y;

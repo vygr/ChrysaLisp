@@ -284,6 +284,33 @@ Key points:
 *	Use `(const ...)` for compile-time values and reference other
 	widgets' properties directly, e.g. `(:paper (get :paper *other*))`.
 
+*	**Groups in a bar.** A `(ui-buttons)` for each group, in the one
+	`(ui-tool-bar)`, each with the event of its first button, so the tips and
+	`:set_states` still go by position. `Flow` and `Grid` tell each button
+	where it is, `:location`, and it draws its corners by that; an app says
+	only where a group begins. In a radio bar, `(def button :group_start :t)`.
+	One button with nothing to do with those beside it is a group of one.
+
+*	**A dark theme and a light one** (Chris, 2026-12-31: Slate is the default,
+	Classic is there). No colour of an app's own under words or as their ink
+	but where both are its own: a page is `:filled :paper_page :paper :paper_page
+	:ink :ink_page`, a line that says all went well is in `:ink :ink_link`, the
+	theme's green, never a bar of `+argb_green`. A row of words that are one
+	text is one view, a `Vdu` or an `Md` on a page, not a `Label` a line with
+	a paper: each is drawn as a box of its own.
+
+*	**A slider in a row** is in a flow of its own there, `(bit-mask
+	+flow_flag_right +flow_flag_lastw +flow_flag_align_vcenter)`, or the row
+	makes it as high as the words beside it.
+
+*	**A view is measured in its window.** `:border_pad`, `:border_gap` and the
+	fonts are found up through its parents, so `(. view :pref_size)` of one
+	not added yet is too small: add it, then ask. Minefield's board shrank at
+	each click so.
+
+*	A grid of small words, `:font_small`, has less room round them than the
+	theme gives big ones, `:border_pad (min 2 (get :border_pad *env*))`.
+
 *	`ui-tool-tips` attaches a list of hover tips to a toolbar or stack. A
 	tip is a hint of one or two words, `"play, Esc"`, never a sentence: what
 	a button does in full is in the app's doc.
@@ -535,7 +562,7 @@ Key points:
 
 		- `(get :font_window *env*)` (18 Regular): Default window font inherited by views.
 
-		- `(get :font_title *env*)` (20 Bold): Window title bar text.
+		- `(get :font_title *env*)` (Bold, the theme's size): Window title bar text.
 
 		- `(get :font_sub_title *env*)` (16 Bold): Section headers, hero title labels.
 
@@ -543,7 +570,7 @@ Key points:
 
 		- `(get :font_body *env*)` (14 Regular): Primary text, markdown documents.
 
-		- `(get :font_button *env*)` (18 Regular, 13 for the user Test): Interactive text buttons, inputs, category selectors.
+		- `(get :font_button *env*)` (Regular, the theme's size, 13 for the user Test): Interactive text buttons, inputs, category selectors.
 
 		- `(get :font_small *env*)` (12 Regular): Secondary info, timestamps, status bars, metadata.
 

@@ -21,7 +21,7 @@
 					" (import {gui/lisp.inc})"
 					" (catch (progn (ui-window us_win () (ui-title-bar _ {t} (+sym_close) 0)"
 					" (ui-tool-bar us_bar () (ui-buttons (+sym_undo) 1)))"
-					" (. us_win :theme {Bold})"
+					" (. us_win :theme {Classic,Bold})"
 					" (print (get :home *env*) { } (first (font-info (get :font us_bar)))))"
 					" (progn (print %0) :t))")))
 		(assert-eq (cat "the environment of " user " loads, and a window of theirs takes a theme")

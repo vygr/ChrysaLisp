@@ -34,14 +34,6 @@ items
 its paper behind the items, if it has its own
 ```
 
-### :layout
-
-```code
-(. items :layout) -> items
-
-opaque only of a paper of its own, which it draws
-```
-
 ### :refresh
 
 ```code
@@ -76,5 +68,13 @@ owner lays out what it is in, (.-> scroll :layout :dirty_all)
 
 the views of the items its parent shows, those it has kept, the
 others asked for, and those it has that are out of sight let go
+```
+
+### :solid
+
+```code
+(. items :solid) -> :t | :nil
+
+only of a paper of its own, which it draws
 ```
 

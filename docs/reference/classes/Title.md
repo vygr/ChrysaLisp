@@ -10,6 +10,14 @@ docs/reference/classes/Title.cwb
 (Title) -> title
 ```
 
+### :draw
+
+```code
+(. title :draw) -> title
+```
+
+### :groups
+
 ### :mouse_down
 
 ```code
@@ -20,5 +28,11 @@ docs/reference/classes/Title.cwb
 
 ```code
 (. title :mouse_move event) -> title
+```
+
+### :solid
+
+```code
+(. title :solid) -> :t | :nil
 ```
 

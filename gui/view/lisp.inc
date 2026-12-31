@@ -1,14 +1,26 @@
 ;lisp bindings
 (import "service/gui/lisp.inc")
 (import "./struct.inc")
+(import "lib/gui/skin.inc")
+
+(defun view-solid? (col)
+	; (view-solid? col) -> :t | :nil
+	;is a colour one that nothing is seen through
+	(= (logand (>>> col 24) 0xff) 0xff))
+
+(defun view-filled (view)
+	; (view-filled view) -> :nil | argb
+	;what is under all that is in a Flow or a Grid, its :filled, a colour or
+	;the name of one the theme has, :paper_page
+	(if (sym? (defq col (def? :filled view))) (get col view) col))
 
 (defun view-fit (x y w h &optional edge)
 	; (view-fit x y w h [edge]) -> (x y w h)
 	;as far as the screen lets it, and as it is with no screen to fit, a node
 	;with no GUI, whose (gui-info) is :nil, or a GUI with no screen open.
-	;With edge so much of each side may be off it, a window's border and
-	;shadow, what is within them on it
-	(setd edge 0)
+	;So much of each side as edge may be off it, what is within that on it: a
+	;window's border and shadow, the user's, if it is not said
+	(setd edge (+ (abs (get :border_window *env*)) (get :shadow_window *env*)))
 	(bind '(& & sw sh) (ifn (gui-info) '(0 0 0 0)))
 	(cond
 		((or (<= sw 0) (<= sh 0)) (list x y w h))
@@ -45,6 +57,12 @@
 		(:bottom (setq y (- my h -1)))
 		(:right (setq x (- mx w -1))))
 	(view-fit x y w h edge))
+
+(defun view-location (child flags)
+	; (view-location child flags)
+	(unless (eql (def? :location child) flags)
+		(def child :location flags)
+		(. child :dirty)))
 
 (defclass View () :nil
 	; (View) -> view
@@ -228,17 +246,30 @@
 		; (. view :ctx_trough col x y width height) -> view
 		;a trough for something to move in, a slider's or a progress bar's:
 		;a shade darker than col with a thin edge a shade darker again, and
-		;no black line
-		(defq trough (canvas-darker col))
-		(.-> this (:ctx_set_color (canvas-darker trough)) (:ctx_box x y width height)
-			(:ctx_set_color trough) (:ctx_filled_box (inc x) (inc y) (- width 2) (- height 2))))
+		;no black line. Those of a group are one trough, round only outside
+		(defq trough (canvas-darker col) radius (ifn (get :border_radius this) 0))
+		(if (> radius 0)
+			(. this :ctx_skin :flat 0 (min width height) (ifn (get :paper_trough this) 0x18000000) x y width height
+				(ifn (def? :location this) +flag_location_all))
+			(.-> this (:ctx_set_color (canvas-darker trough)) (:ctx_box x y width height)
+			(:ctx_set_color trough) (:ctx_filled_box (inc x) (inc y) (- width 2) (- height 2)))))
 
 	(defmethod :ctx_panel (col flags depth x y width height)
 		; (. view :ctx_panel col flags depth x y width height) -> view
 		;a panel that stands up or is sunk, by its edges. They are a little
 		;brighter and a little darker than its face, enough to be seen
 		;and no more
-		(defq abs_depth (abs depth))
+		;With a :border_radius, the user's, it is a sheet, and
+		;one with no paper at all is not drawn
+		(defq abs_depth (abs depth) radius (ifn (get :border_radius this) 0))
+		(cond
+			((= (logand (>>> col 24) 0xff) 0) (setq flags 0 depth 0))
+			;words on the window's own paper, there already
+			((and (> radius 0) (= depth 0) (= col (ifn (get :paper_window this) 0))) (setq flags 0))
+			((and (> radius 0) (/= depth 0))
+				(. this :ctx_skin (if (> depth 0) :border_skin_raised :border_skin_sunk) abs_depth radius col x y width height
+					+flag_location_all 0 0 :t)
+				(setq flags 0 depth 0)))
 		(when (/= flags 0)
 			;fill middle
 			(.-> this
@@ -266,9 +297,37 @@
 					(:ctx_filled_box (- (+ x width) abs_depth) (+ y abs_depth) abs_depth (- height abs_depth abs_depth)))))
 		this)
 
-	;;;;;;;;;;;;;;
-	; size metrics
-	;;;;;;;;;;;;;;
+	(defmethod :groups ()
+		; (. view :groups) -> :t | :nil
+		;is it one of a group with those of its like beside it
+		:nil)
+
+	(defmethod :ctx_skin (style border radius col x y w h &optional location shadow dark plain)
+		; (. view :ctx_skin style border radius col x y width height [location shadow dark plain]) -> view
+		;a box in a colour, the nine sections of a sheet stretched to it,
+		;lib/gui/skin.inc. style is the property that has its greys,
+		;:border_skin_raised, or :flat. Its face is seen through as the colour is.
+		;plain is filled with just that colour, but for its edge
+		(setd location +flag_location_all shadow 0 dark 0)
+		(defq alpha (logand (>>> col 24) 0xff)
+			radius (min radius (- (/ w 2) shadow) (- (/ h 2) shadow)))
+		(when (and (> alpha 0) (> w 0) (> h 0))
+			(defq greys (skin-lit (ifn (get style this) +skin_flat) col plain))
+			(bind '(canvas corner) (skin-made greys border radius location shadow dark alpha))
+			(defq tid (getf canvas +canvas_texture 0) tint (skin-tint greys col) size (+ corner corner +skin_middle)
+				cw (min corner (/ w 2)) ch (min corner (/ h 2)) mw (- w cw cw) mh (- h ch ch)
+				x1 (+ x cw) x2 (+ x1 mw) y1 (+ y ch) y2 (+ y1 mh) sx (- size cw) sy (- size ch))
+			(.-> this (:ctx_blit tid tint x y cw ch 0 0) (:ctx_blit tid tint x2 y cw ch sx 0)
+				(:ctx_blit tid tint x y2 cw ch 0 sy) (:ctx_blit tid tint x2 y2 cw ch sx sy))
+			(when (> mw 0)
+				(.-> this (:ctx_blit tid tint x1 y mw ch corner 0 +skin_middle ch)
+					(:ctx_blit tid tint x1 y2 mw ch corner sy +skin_middle ch)))
+			(when (> mh 0)
+				(.-> this (:ctx_blit tid tint x y1 cw mh 0 corner cw +skin_middle)
+					(:ctx_blit tid tint x2 y1 cw mh sx corner cw +skin_middle)))
+			(and (> mw 0) (> mh 0)
+				(. this :ctx_blit tid tint x1 y1 mw mh corner corner +skin_middle +skin_middle)))
+		this)
 
 	(defmethod :constraints ()
 		; (. view :constraints) -> view
@@ -333,9 +392,38 @@
 
 	(defmethod :layout ()
 		; (. view :layout) -> view
-		(if (= (>> (get :paper this) 24) 0xff)
-			(. this :set_flags +view_flag_opaque +view_flag_opaque)
-			this))
+		(. this :mark_solid))
+
+	(defmethod :solid ()
+		; (. view :solid) -> :nil | :t | (x y width height radius location)
+		;what of it nothing is seen through, as it is drawn in the theme
+		;there is: none, all, or a box with the round corners of its place in
+		;a group. A class that draws itself another way says so by its own.
+		;A box with round corners is two regions to the compositor, and to
+		;cut what is under by them is longer than to draw it for a thing as
+		;small as a button, so only a window, most of it one plain middle,
+		;gives one: any other with round corners is seen through.
+		;What is under it is not drawn, which without a GPU is most of the
+		;time a window takes: all that is solid is to be said, and no more
+		(view-solid? (get :paper this)))
+
+	(defmethod :mark_solid ()
+		; (. view :mark_solid) -> view
+		;what is solid of it told to the compositor, as it is laid out
+		(defq solid (. this :solid))
+		(. this :set_flags (if (and solid (not (list? solid))) +view_flag_opaque 0) +view_flag_opaque)
+		(. this :clr_opaque)
+		(when (list? solid)
+			(bind '(x y w h r location) solid)
+			(setq r (max 0 (min r (/ w 2) (/ h 2))))
+			(defq l (if (or (skin-corner? location +flag_location_left +flag_location_top)
+						(skin-corner? location +flag_location_left +flag_location_bottom)) r 0)
+				l1 (if (or (skin-corner? location +flag_location_right +flag_location_top)
+						(skin-corner? location +flag_location_right +flag_location_bottom)) r 0))
+			;all but the columns its corners are in, then those between them
+			(and (> (- w l l1) 0) (> h 0) (. this :add_opaque (+ x l) y (- w l l1) h))
+			(and (> (+ l l1) 0) (> (- h r r) 0) (. this :add_opaque x (+ y r) w (- h r r))))
+		this)
 
 	(defmethod :change (x y width height &optional flag)
 		; (. view :change x y width height [flag]) -> view

@@ -49,6 +49,12 @@
 	(defmethod :draw ()
 		; (. window :draw) -> window
 		(bind '(w h) (. this :get_size))
+		(defq radius (ifn (get :border_radius_window this) 0))
+		(cond ((> radius 0)
+			;a soft shadow that falls a little below it, and a round box
+			(. this :ctx_skin :border_skin_window 1 radius (get :paper this) 0 0 w h
+				+flag_location_all (get :shadow this) (ifn (get :shadow_dark this) 0x48)))
+		(:t
 		;panel
 		(. this :ctx_panel (get :paper this) 1 (get :border this)
 			(defq shadow (get :shadow this)) shadow (- w (* shadow 2)) (- h (* shadow 2)))
@@ -56,7 +62,7 @@
 		(defq col 0x80000000)
 		(while (and (/= col 0) (>= (-- shadow) 0))
 			(.-> this (:ctx_set_color col) (:ctx_box shadow shadow (- w (* shadow 2)) (- h (* shadow 2))))
-			(setq col (logand 0xff000000 (+ (>> col 1) (>> col 4)))))
+			(setq col (logand 0xff000000 (+ (>> col 1) (>> col 4)))))))
 		this)
 
 	(defmethod :add_child (child)
@@ -81,17 +87,17 @@
 		(when child
 			(. child :set_bounds (+ border shadow) (+ border shadow)
 				(- w (* 2 (+ border shadow))) (- h (* 2 (+ border shadow)))))
-		;adjust window transparency details based on color and shadow. Each
-		;way is said in full, a window that was all solid, with no shadow,
-		;and now has one is not all solid still: the flag that says it is
-		;was left set, and what was behind its shadow was not drawn again
+		(. this :mark_solid))
+
+	(defmethod :solid ()
+		; (. window :solid) -> :nil | :t | (x y width height radius location)
+		;all but its shadow, and its corners if they are round
+		(raise :shadow (radius (ifn (get :border_radius_window this) 0)))
+		(bind '(w h) (. this :get_size))
 		(cond
-			((/= (>> (get :paper this) 24) 0xff)
-				(.-> this (:set_flags 0 +view_flag_opaque) :clr_opaque))
-			((= shadow 0)
-				(. this :set_flags +view_flag_opaque +view_flag_opaque))
-			(:t (.-> this (:set_flags 0 +view_flag_opaque) :clr_opaque
-					(:add_opaque shadow shadow (- w (* 2 shadow)) (- h (* 2 shadow)))))))
+			((not (view-solid? (get :paper this))) :nil)
+			((= shadow radius 0) :t)
+			((list shadow shadow (- w shadow shadow) (- h shadow shadow) radius +flag_location_all))))
 
 	(defmethod :drag_mode (rx ry)
 		; (. window :drag_mode rx ry) -> (drag_mode drag_offx drag_offy)
@@ -143,26 +149,28 @@
 
 	(defmethod :theme (name)
 		; (. window :theme name) -> window
-		;the theme of the desktop is now this one. Each symbol font this
-		;task has is changed for the same size of the new theme's, here
-		;and in every view of the window that holds it, then the window is
-		;laid out again and drawn. A view has a font, not the name of one,
-		;so it is by which font it is that one is found. What an app made
-		;with another font, of its own, is left as it is
-		;the user's *env* has the theme's fonts, the screen has them already,
-		;and each view given a variant finds it again, (view-resolve). One
-		;given a font of the theme by hand, not by its variant, is found by
-		;which font it is
-		(defq swaps (env-theme name))
+		;the theme of the desktop is now this one, lib/gui/theme.inc. The
+		;user's *env* has its look, the screen has it already, and each view
+		;given a variant finds it again, (view-resolve). A symbol font given
+		;by hand, not by its variant, is found by which font it is. What an
+		;app made with a value of its own is left as it is. Then the window is
+		;laid out again and drawn
+		(raise :border :shadow)
+		(defq views (. this :flatten) swaps (env-theme name) edge (+ (abs border) shadow))
 		(view-resolve this)
 		(when (nempty? swaps)
 			(each (lambda (view)
-					(when (def? :font view)
+					(when (and (def? :font view) (not (find :font (ifn (def? :variants view) '()))))
 						(defq font (get :font view))
 						(some (lambda ((old new)) (if (eql font old) (def view :font new))) swaps)))
-				(. this :flatten)))
-		(bind '(x y) (. this :get_pos))
-		(bind '(w h) (. this :get_size))
+				views))
+		;what is within its edge stays where it was and the size it was, or as
+		;big as it now has to be
+		(raise :border :shadow (wider (- (+ (abs border) shadow) edge)))
+		(bind '(x y w h) (. this :get_bounds))
+		(bind '(pw ph) (. this :pref_size))
+		(setq x (- x wider) y (- y wider) w (max pw (+ w wider wider)) h (max ph (+ h wider wider)))
+		(unless (get :resizable this) (setq w pw h ph))
 		;and the app told, as of a window sized by hand, what is in it may have
 		;a new size: a vdu has to count its columns and rows again
 		(.-> this (:change_dirty x y w h :t) :emit))

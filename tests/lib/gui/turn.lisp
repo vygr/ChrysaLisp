@@ -9,6 +9,10 @@
 (ui-window tu_window ()
 	(. (ui-element tu_turn (Turn)) :connect 4000))
 (defq tu_sliders (get :sliders tu_turn) tu_places (# (map (# (get :value %0)) tu_sliders)))
+;the theme's colour, and as high as they are to be, not as the names are
+(. tu_window :change 0 0 400 200)
+(assert-list-eq "its sliders are the theme's, and their own height" (list (get :paper_slider *env*) (second (. (Slider) :pref_size)))
+	(list (get :paper (first tu_sliders)) (second (. (first tu_sliders) :get_size))))
 (assert-list-eq "it starts not turned" (list +double_0 +double_0 +double_0) (. tu_turn :get_turn))
 (. tu_turn :set_turn +double_pi +double_hpi +double_0)
 (assert-list-eq "set, it is what was set, and the sliders show it" (list (list +double_pi +double_hpi +double_0) '(500 250 0)) (list (. tu_turn :get_turn) (tu_places)))

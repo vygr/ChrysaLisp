@@ -908,6 +908,8 @@ a bar of buttons, one of them selected, or with mode each on or off
 
 ```code
 (ui-buttons symbols event [props])
+
+they are a group, drawn as one: a bar of several groups has one each
 ```
 
 ### ui-canvas
@@ -1084,7 +1086,8 @@ button is in it, the role its buttons name, :border_button
 (ui-window name [props] [body]) -> window
 
 a window chooses its plain properties from the variants on the
-screen, which draws itself by its own
+screen, which draws itself by its own. Its border is of the window alone:
+a button made by hand in it, a tab, finds a button's
 ```
 
 ### unless
