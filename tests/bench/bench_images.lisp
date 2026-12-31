@@ -7,7 +7,7 @@
 (import "lib/streams/lz4.inc")
 (import "lib/streams/huffman.inc")
 
-(defq bi_png "screen_shot_9.png" bi_jpg "docs/history/press/1994-06_edge_cover.jpg"
+(defq bi_png "screen_shot_6.png" bi_jpg "docs/history/press/1994-06_edge_cover.jpg"
 	bi_prog "tests/system/data/jpg_420_prog.jpg" bi_text (load "docs/ai_digest/async_pipelines.md"))
 (defun bi-pixels (file) (bind '(w h &ignore) (canvas-info file)) (* w h))
 (defun bi-pack (fn text &rest args)

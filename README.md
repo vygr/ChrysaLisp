@@ -35,12 +35,6 @@ Measured with the system's own tools, on a laptop of today, a laptop of 2018 and
 
 ![](./screen_shot_6.png)
 
-![](./screen_shot_7.png)
-
-![](./screen_shot_8.png)
-
-![](./screen_shot_9.png)
-
 ## Demonstration Videos
 
 Explore ChrysaLisp in action on our YouTube channel: [ChrysaLisp OS on YouTube](https://www.youtube.com/channel/UCp8kzLGrGC5BaAItw6-LnkQ)
