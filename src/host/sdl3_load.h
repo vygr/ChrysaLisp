@@ -9,6 +9,14 @@
 #ifndef SDL3_LOAD_H
 #define SDL3_LOAD_H
 
+//what came with SDL 3.4: a host built with an older one is without it, and
+//without the GPU, HOST_GUI_GPU of gui_sdl3.cpp
+#if SDL_VERSION_ATLEAST(3, 4, 0)
+#define SDL3_CALLS_3_4(X) X(SDL_CreateGPURenderer)
+#else
+#define SDL3_CALLS_3_4(X)
+#endif
+
 #define SDL3_CALLS(X) \
 	X(SDL_AcquireGPUCommandBuffer) \
 	X(SDL_AddAtomicInt) \
@@ -29,7 +37,7 @@
 	X(SDL_CreateGPUComputePipeline) \
 	X(SDL_CreateGPUDeviceWithProperties) \
 	X(SDL_CreateGPUGraphicsPipeline) \
-	X(SDL_CreateGPURenderer) \
+	SDL3_CALLS_3_4(X) \
 	X(SDL_CreateGPUSampler) \
 	X(SDL_CreateGPUShader) \
 	X(SDL_CreateGPUTexture) \

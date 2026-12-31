@@ -972,6 +972,13 @@ M4. It says `INSTALL: OK` or `INSTALL: FAILED`. The mesh's tests and
 `cl_test.sh -b` do not show it: they build with each machine's own native
 image, never with the snapshot's.
 
+*	A machine here has a `sdl3_prefix`, the SDL3 built for it, and a
+	stranger's has not: after a change to `src/host/` that names a call of
+	SDL3, and before a release, a new clone from GitHub is installed on the
+	Pi with none, on its system's own SDL 3.2. From v7.6 to v8.2 no Debian
+	13 could build the host, and nothing here showed it (2026-12-31). A call
+	that came later than 3.2 goes in `SDL3_CALLS_3_4` of `sdl3_load.h`.
+
 *	Every function an install binds is in the VP64 boot image,
 	`+boot_extras` of `lib/asm/boot_image.inc` beside `sys/` and `class/`. An
 	install runs this tree's Lisp on the snapshot's image before it has

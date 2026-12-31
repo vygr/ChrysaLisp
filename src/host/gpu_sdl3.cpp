@@ -87,12 +87,14 @@ void host_gpu_quiet()
 // the device, made the first time it is asked for. It asks for no more than
 // is used: one SDL makes for itself wants depth clamping and the like, which
 // a small GPU may not have, the Raspberry Pi 4 has no depth clamp, and SDL
-// then picks a software device in its place
+// then picks a software device in its place. What says so came with SDL 3.4,
+// so on an older one there is none, as gui_sdl3.cpp has it, HOST_GUI_GPU
 
 SDL_GPUDevice *host_gpu_device()
 {
 	if (device_tried) return device;
 	device_tried = true;
+#if SDL_VERSION_ATLEAST(3, 4, 0)
 	host_gpu_quiet();
 	// SDL makes no device till its video is up. A desktop has it up, a node
 	// with none has it up with no window: on a Mac the system's own, Metal
@@ -123,6 +125,7 @@ SDL_GPUDevice *host_gpu_device()
 	device = SDL_CreateGPUDeviceWithProperties(props);
 	SDL_DestroyProperties(props);
 	if (!device) SDL_Log("gpu: %s", SDL_GetError());
+#endif
 	return device;
 }
 
