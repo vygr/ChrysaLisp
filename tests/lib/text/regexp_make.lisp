@@ -1,0 +1,31 @@
+(report-header "Regexp: a pattern's own native code finds what the engine does")
+
+;assures lib/text/regexp_scan
+(import "lib/text/regexp.inc")
+(import "lib/text/regexp_make.inc")
+
+;the pattern with its own code and without, two engines as each keeps its own
+(defq rm_plain (Regexp 11) rm_own (Regexp 11)
+	rm_texts (list "" "a" "ab12 cd_3" "  foo-bar-baz qux" "aaa bbb\nccc 12.5\n\nx" "abcdefgh ijklm" "\nab\n" "12.34.56"
+		(cat "a" (char 0) "b 1" (char 0)) (cat (char 233) "ab" (char 200) " 9")))
+
+(defun rm-differ (pattern to_line)
+	; (rm-differ pattern to_line) -> (text ...)
+	;the texts it does not find the same in, all if it got no code
+	(defq plain (. rm_plain :compile pattern :nil to_line)
+		own (regexp-native (. rm_own :compile pattern :nil to_line)))
+	(filter (lambda (text)
+			(nand (func? (elem-get own 11))
+				(eql (str (. rm_plain :search text plain)) (str (. rm_own :search text own)))
+				(eql (. rm_plain :match? text plain) (. rm_own :match? text own)))) rm_texts))
+
+;each kind of step, a class more than there are registers for, the ways a
+;failure goes on, the 0 after a text's last that a class not of it holds
+(each (lambda (pattern)
+		(assert-list-eq pattern '() (cat (rm-differ pattern :nil) (rm-differ pattern :t))))
+	'("\\w\\w\\w\\s+\\w\\w" "\\w+-\\w+-\\w+" "\\w+\\s+\\w+" "[0-9]+\\.[0-9]+" "(\\w+)-(\\w+)"
+		"^ab" "ab$" "^\\s*$" "!\\w+!" "[^a-c]+" "a[^ ]b" "a.*" ".*" "\\s?\\d" "\\s*$" "foo-\\S+"
+		"[a-c]+[0-2]*\\s*[d-f]*_?[3-5]?[x-z]*"))
+
+;one with an alternative in it is left as it was
+(assert-eq "no chain, no code" 0 (elem-get (regexp-native (. rm_own :compile "(a|b)+c")) 11))

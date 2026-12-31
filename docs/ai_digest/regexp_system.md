@@ -124,6 +124,20 @@ whichever runs it:
   alternative at the top, `required-literal`, is looked for first, in
   registers, and a text or a line without it is not run at all.
 
+* **A chain with native code of its own**, `(regexp-native meta)` of
+  `lib/text/regexp_make.inc`, for one that is to be run over much text. Each step
+  is written out as the VP of just that test, by the macros of
+  `lib/text/regexp_scan.inc`, one after another in one function: no kind is
+  looked up as it runs, only the classes' tables, which it is given. It also
+  knows where to go on from after a failure. A class of one character is a
+  compare; in a row of tests of one character each, one the classes before it
+  hold all of failing means no match has that character, so the next place is past it. The
+  function is kept in `obj/<cpu>/<abi>/lib/text/jit/`, named by a hash of its
+  steps and of what writes them, so patterns that come to the same steps
+  share one, and one no longer wanted may just be deleted. Making it takes a few ms,
+  so it is asked for, not done by `:compile`: `grep` does after a MB. The
+  rest is as before, and one that is no chain is left as it was.
+
 A class is a table to the native, `class-table`, a byte for each character
 there is, made as the pattern is compiled: a test is one load. It was a
 binary search of the class, a call a character. The texts of a chain's

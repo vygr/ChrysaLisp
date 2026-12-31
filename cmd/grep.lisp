@@ -141,6 +141,18 @@
 ;call (hit at line) for each line of a file that matches, till it gives
 ;other than :nil, at its number if -n: a block of whole lines at a time
 ;searched as one text
+;so much searched and the pattern is worth native code of its own, that takes
+;some 4ms to make the first time a machine meets it and 1ms after
+(defq +grep_own 0x100000 searched 0)
+
+(defun grep-own (size)
+	;one looked for by a text it holds is not run enough to gain
+	(when (and searched (> (setq searched (+ searched size)) +grep_own))
+		(setq searched :nil)
+		(when (and meta (< (length (last meta)) 2))
+			(import "lib/text/regexp_make.inc")
+			(regexp-native meta))))
+
 (defun grep-blocks (stream hit)
 	(defq at 1 done :nil)
 	(while (and (not done) (defq text (read-lines stream +grep_block)))
@@ -154,6 +166,7 @@
 			(partition (lines-matching (if opt_i (to-lower text) text) meta) 2)))
 		(count-to (length text))
 		(++ at)
+		(grep-own (length text))
 		(task-slice))
 	done)
 

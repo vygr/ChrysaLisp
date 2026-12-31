@@ -23,4 +23,5 @@
 ;literal, no program at all; a chain of steps, none ever taken back; and
 ;plain literals, any of them. The last is not in the pattern compiled,
 ;that has the tier an older native runs it by, but known by its words
-(defq +rx_tier_program 0 +rx_tier_literal 1 +rx_tier_chain 2 +rx_tier_words 3)
+(defq +rx_tier_program 0 +rx_tier_literal 1 +rx_tier_chain 2 +rx_tier_words 3
+	+rx_tier_made 4)

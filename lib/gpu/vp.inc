@@ -8,6 +8,7 @@
 
 (import "././consts/numbers.inc")
 (import "./shader.inc")
+(import "././asm/jit.inc")
 (import "sys/math/trashes.inc")
 (import "gui/pixmap/struct.inc")
 (import "class/buf/lisp.inc")
@@ -2257,25 +2258,6 @@
 } (sv-pieces-text)))
 	(list text frame_size))
 
-(defun sv-native (name text)
-	; -> :nil | func
-	;the native function of this name, assembled from the text if this
-	;CPU has not got it yet
-	(bind '(& *cpu* *abi*) (map (const sym) (split (load-path) "/")))
-	(defq obj (cat "obj/" *cpu* "/" *abi* "/" name))
-	;the lock is held to bind as well, so that no task can load a
-	;function that another is part way through writing. Its pieces are
-	;saved before it, so if it is there they are
-	(lock-claim-rpc obj)
-	(when (= (age obj) 0)
-		(save text (cat obj ".vp"))
-		(within-compile-env (lambda ()
-				(reach (# (vp-translate-save %0)) (vp-compile (cat obj ".vp"))))))
-	(defq func (if (/= (age obj) 0) (ffi name)))
-	(lock-release-rpc obj)
-	(unless func (sh-err "could not assemble" name))
-	func)
-
 (defun sv-name (letter program)
 	;the name of the native function of a program, from the hash of its
 	;source, and which make of this back end it is, and of the translator
@@ -2325,7 +2307,7 @@
 	(defq name (sv-name "s" program))
 	(or (sv-kept name) (progn
 		(bind '(text frame_size) (sv-source (shader-full program) name))
-		(sv-keep name (sv-native name text) (list frame_size)))))
+		(sv-keep name (jit-native name text) (list frame_size)))))
 
 (defun shader-vp-vertex (program)
 	; (shader-vp-vertex program) -> (place frame_size attr_slots out_slots)
@@ -2336,7 +2318,7 @@
 	(defq name (sv-name "v" program))
 	(or (sv-kept name) (progn
 		(bind '(text frame_size attr_slots out_slots) (sv-vertex-source (shader-full program) name))
-		(sv-keep name (sv-native name text) (list frame_size attr_slots out_slots)))))
+		(sv-keep name (jit-native name text) (list frame_size attr_slots out_slots)))))
 
 ;the most of a task's stack that the frame of a function may take, bytes, a
 ;third of the tk_stack_size of sys/task/class.inc
@@ -2586,7 +2568,7 @@
 	(defq name (sv-name "k" program))
 	(or (sv-kept name) (progn
 		(bind '(text frame_size) (sv-kernel-source (shader-full program) name))
-		(sv-keep name (sv-native name text) (list frame_size)))))
+		(sv-keep name (jit-native name text) (list frame_size)))))
 
 (defun shader-vp-run (program native frame from to bufs)
 	; (shader-vp-run program native frame from to (str | nums ...)) -> :nil
@@ -2625,7 +2607,7 @@
 	(shader-func program name)
 	(defq native_name (cat (sv-name "f" program) "_" (str name)))
 	(elem-get (ifn (sv-kept native_name)
-			(sv-keep native_name (sv-native native_name (sv-func-source (shader-full program) name native_name)) (list)))
+			(sv-keep native_name (jit-native native_name (sv-func-source (shader-full program) name native_name)) (list)))
 		+native_func))
 
 (defun shader-vp-fill (program)
@@ -2635,7 +2617,7 @@
 	(defq name (sv-name "t" program))
 	(or (sv-kept name) (progn
 		(bind '(text frame_size params vary_slots) (sv-fill-source (shader-full program) name))
-		(sv-keep name (sv-native name text) (list frame_size params vary_slots)))))
+		(sv-keep name (jit-native name text) (list frame_size params vary_slots)))))
 
 (defun shader-vp-pipeline (vertex pixel)
 	; (shader-vp-pipeline vertex pixel) -> pipeline

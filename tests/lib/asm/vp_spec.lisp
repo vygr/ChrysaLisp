@@ -2,7 +2,7 @@
 (report-header "VP: what an instruction does is the same on every machine, docs/vm/vp_vm.md")
 
 ;VP functions written here, assembled for the CPU this node is on as the
-;shader back end does it, lib/gpu/vp.inc (sv-native), and run: on each
+;shader back end does it, lib/asm/jit.inc (jit-native), and run: on each
 ;native host, the VP64 emulator and the machines of QEMU this checks the
 ;translator of that CPU against the spec
 

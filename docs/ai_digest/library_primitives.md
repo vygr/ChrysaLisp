@@ -4172,6 +4172,11 @@ substitution.
 
 	*	`(replace-edits text match_lst compiled) -> ((start end rep_str) ...)`
 
+*	**`regexp-native`**: A compiled pattern's own native code, for much text,
+	`lib/text/regexp_make.inc`.
+
+	*	`(regexp-native meta) -> meta`
+
 *	**`escape-regexp`**: Escapes regex metacharacters in a literal string.
 
 	*	`(escape-regexp str) -> str`

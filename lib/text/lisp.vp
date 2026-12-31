@@ -1,5 +1,6 @@
 (include "lib/asm/func.inc")
 (include "class/nums/class.inc")
+(include "class/func/class.inc")
 (include "class/lisp/class.inc")
 
 (def-func (path-to-absolute "./csr_sort"))
@@ -359,7 +360,7 @@
 ;the frame of the regexp natives: the program and its work, the text of a
 ;run, what a run of lines keeps, and the list the matches go in
 (structure slot 0
-	(ptr this args text prog cls block cur nxt stack endtr seen first lines out ml need ftab tabs words)
+	(ptr meta this args text prog cls block cur nxt stack endtr seen first lines out ml need ftab tabs words made)
 	(long tl len slots pay rsize cap si s end step curn nxtn sp matched over i way li j last mode tier skip wordn)
 	(struct rec (* +rx_rec_longs +long_size)))
 
@@ -415,6 +416,7 @@
 
 (defun rx-meta ()
 	;a compiled pattern's parts, :r3, to the frame, then its work made
+	(assign '(:r3) '((:rsp slot_meta)))
 	(assign '((:r3 +array_begin)) '(:r9))
 	(assign '((:r9 64)) '(:r5))
 	(assign '(:r5) '((:rsp slot_need)))
@@ -432,6 +434,20 @@
 	(assign '(:r10 :r9) '((:rsp slot_words) (:rsp slot_wordn)))
 	(vpif '(:r9 /= 0))
 		(vp-cpy-cr +rx_tier_words :r5)
+	(endif)
+	;a chain with native code of its own, (regexp-native)
+	(assign '((:rsp slot_meta)) '(:r9))
+	(assign '((:r9 +array_length)) '(:r10))
+	(vpif '(:r10 > 12))
+		(assign '((:r9 +array_begin)) '(:r9))
+		(assign '((:r9 88)) '(:r9))
+		(assign '((:r9 +obj_vtable)) '(:r10))
+		(assign `((@ ,(f-path :func :vtable))) '(:r11))
+		(vpif '(:r10 = :r11))
+			(assign '((:r9 +num_value)) '(:r9))
+			(assign '(:r9) '((:rsp slot_made)))
+			(vp-cpy-cr +rx_tier_made :r5)
+		(endif)
 	(endif)
 	(assign '(:r7 :r8 :r6 :r5) '((:rsp slot_way) (:rsp slot_first) (:rsp slot_slots) (:rsp slot_tier)))
 	(rx-setup))
@@ -737,6 +753,13 @@
 		(loop-end)
 	(elseif `(:r9 = ,+rx_tier_chain))
 		(rx-chain)
+	(elseif `(:r9 = ,+rx_tier_made))
+		;the chain as a function of its own, lib/text/regexp_scan.inc
+		(assign '((:rsp slot_text) (:rsp slot_si) (:rsp slot_tl) (:rsp slot_ftab) (:rsp slot_endtr) (:rsp slot_made))
+			'(:r0 :r1 :r2 :r3 :r4 :r5))
+		(vp-add-cr +str_data :r0)
+		(vp-call-r :r5)
+		(assign '(:r0) '((:rsp slot_end)))
 	(elseif `(:r9 = ,+rx_tier_words))
 		(rx-words)
 	(else)

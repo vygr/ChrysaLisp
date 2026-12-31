@@ -958,7 +958,7 @@ All in `sys/lisp.inc`.
 ### Distributed JIT Compilation Pipeline
 
 A shader's native is assembled at run time under a lock on its obj path,
-`sv-native` in `lib/gpu/vp.inc`: `(lock-claim-rpc obj)`, then if `(age obj)`
+`jit-native` in `lib/asm/jit.inc`: `(lock-claim-rpc obj)`, then if `(age obj)`
 is 0 its VP saved, `vp-compile`d and translated `(within-compile-env ...)`,
 the `ffi` bind under the same lock, `(lock-release-rpc obj)`.
 

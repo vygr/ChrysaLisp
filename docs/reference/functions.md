@@ -16966,6 +16966,16 @@ the right, a column of two pixels a sample, joined to the one before
 (reflow words line_width [indent tab_width]) -> lines
 ```
 
+### regexp-native
+
+```code
+(regexp-native meta) -> meta
+
+a compiled pattern that is a chain given native code of its own, kept
+for all who have it: made the first time a machine meets it, and found
+after. One that can not be is left as it is
+```
+
 ### replace-compile
 
 ```code
@@ -17716,6 +17726,16 @@ still be one line
 each of a run a draw of its own, for the nodes
 ```
 
+### rx-scan
+
+```code
+the function of a chain. A step is (kind index one bound least most
+
+sure to): a class's place, its one character or -1, and where a failure
+goes; a literal's is its characters' codes in index. The run_step is the
+first to take any if it is a run, else -1
+```
+
 ### s-arc
 
 ```code
@@ -18259,6 +18279,28 @@ the tokens of a line as (kind start end), as the Lisp reader would see
 them. instr is the class of the closing char if in a string.
 ```
 
+### scan-line-edge
+
+```code
+on past if the place is an end of the text, or a line feed is beside it
+```
+
+### scan-look
+
+```code
+ch not 0 if it is in the class of an index, by a register of its table
+
+if it was given one
+```
+
+### scan-make
+
+```code
+(scan-make) -> str
+
+which make of this file and of what it stands on, worked out once a node
+```
+
 ### scan-name
 
 ```code
@@ -18266,6 +18308,33 @@ them. instr is the class of the closing char if in a string.
 
 a name a form is given: a string without its quotes, a quoted symbol
 without its quote, the path of a (path-to-absolute "name")
+```
+
+### scan-steps
+
+```code
+(scan-steps prog classes) -> (run_step (step ...))
+
+the steps of a chain as (rx-scan) takes them. Where a failure goes is
+what is known of the places between: after a run, the first to take any,
+none in it will do; in tests of one character each, each of a class in
+the one that failed, none up to that character will
+```
+
+### scan-take
+
+```code
+a test's characters, from least to most of them, 1 or -1 all there
+
+are; sure if the first is known to pass
+```
+
+### scan-test
+
+```code
+the character at the place is one the test passes, or on to a label.
+
+bound if the 0 after a text's last would pass it
 ```
 
 ### scatter
@@ -25502,15 +25571,6 @@ the name of the native function of a program, from the hash of its
 source, and which make of this back end it is, and of the translator
 of this CPU and the ops it knows: a VP64 function of the ops as they
 were numbered before is not the function now
-```
-
-### sv-native
-
-```code
--> :nil | func
-
-the native function of this name, assembled from the text if this
-CPU has not got it yet
 ```
 
 ### sv-pieces-text

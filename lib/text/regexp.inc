@@ -518,7 +518,8 @@
 								((= tier +rx_tier_literal) "")
 								((nempty? words) (words-tables words))
 								((apply (const cat) (map (const class-table) (cat (list cls) (slice classes 0 looked))))))
-							words held)) :t))
+							;its own native code, (regexp-native), none yet
+							words 0 held)) :t))
 			;every task of a node has the one engine, that is there as long as
 			;the node is: full, it starts again. A meta in use is its user's too
 			(when (>= (. meta_cache :size) +metas_kept)
@@ -537,7 +538,7 @@
 		(unless (defq meta (. literal_cache :find text))
 			(setq meta (if (eql text "")
 					(cat (slice (defq empty (. this :compile "")) 0 2) (list +rx_way_in "") (slice empty 4 9)
-						(list +class_none (list) ""))
+						(list +class_none (list) 0 ""))
 					(. this :compile (escape-regexp text))))
 			(. literal_cache :insert text meta))
 		meta)
