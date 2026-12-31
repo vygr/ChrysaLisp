@@ -104,16 +104,6 @@
 	av_dt
 	(< (abs (- (av-ms av_now) (av-ms av_was))) 10)))
 
-;held, and nothing changed: frames for a while, then none, the clock waiting
-(assert-true "going, never still" (not (app-still? :t)))
-(assert-true "just held, frames are still given" (not (app-still? :nil)))
-(setq app_awake 0 began (- began +second) frame_last (- frame_last +second) av_was (- frame_last began))
-(assert-list-eq "a while on, it is still, and its clock has not moved" (list :t av_was) (list (app-still? :nil) (- frame_last began)))
-(app-wake)
-(assert-true "something changed, frames are given again" (not (app-still? :nil)))
-(setq app_awake 0)
-(assert-true "let go, it is not still" (not (app-still? :t)))
-
 ;the place kept as it goes
 (defq kept "(1 2)" kept_at (pii-time) av_saves 0)
 (defun av-save () (setq av_saves (inc av_saves) kept_at (pii-time)))
@@ -279,6 +269,14 @@
 		(hold-done)
 		(assert-true "all made, no wait and no pixmap" (and (< (- (pii-time) av_from) 100000) (not (getf *canvas* +canvas_pixmap 0))))
 
+		;held, and nothing changed: frames for a while, then none, the clock waiting
+		(setq app_awake 0 began (- began +second) frame_last (- frame_last +second) av_was (- frame_last began))
+		(assert-list-eq "a while on, it is still, and its clock has not moved" (list :t av_was) (list (app-still? :nil) (- frame_last began)))
+		(app-wake)
+		(assert-true "something changed, frames are given again" (not (app-still? :nil)))
+		(setq app_awake 0)
+		(assert-true "let go, it is not still" (not (app-still? :t)))
+
 		;an app whose farm makes what it draws: (hold-on?) asked before each frame,
 		;no wait in it, what is being made now and how many are left its to say
 		(defq av_left 3 av_asked 0)
@@ -286,6 +284,8 @@
 		(setq av_last *canvas*)
 		(hold-again)
 		(assert-true "held, none is" (and (hold-up?) (hold-on? (const av-making))))
+		(setq app_awake 0)
+		(assert-true "nor is it still, so it has its first frame though it opened held" (not (app-still? :nil)))
 		(assert-true "its last frame still up, as it may all be kept" (eql *canvas* av_last))
 		(def *window* :hold_from (- (pii-time) +hold_quiet 1))
 		(assert-list-eq "not soon here, so said, on a canvas of its own" '(:t :t) (list

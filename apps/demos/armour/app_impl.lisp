@@ -200,8 +200,9 @@
 	name "first light" seed 0 plan :nil city_ids :nil had :nil built :nil bad_had :nil built_next 5000000
 	;the blocks near: of each, :nil, or how many of its buildings' objects
 	;are still to come and those come, each (n lo hi id), its place in its
-	;block, its bounds and its number; and those all come, (bi0 bj0 bi1 bj1)
-	nears :nil near_shown :nil
+	;block, its bounds and its number; those all come, (bi0 bj0 bi1 bj1);
+	;and when they were last looked over, (near-update)
+	nears :nil near_shown :nil near_at 0
 	;the shots at buildings waiting for their sub-objects from the farm,
 	;each (job at quiet), and the buildings broken into them, (id b n)
 	tree_shots (list) trees_asked (list) trees_come (list) shots_out (list) broken (list) tiles_out (Fmap 11)
@@ -774,7 +775,10 @@
 				(elem-set nears b :nil)))
 		(list nears))
 	(when (nempty? asks) (jobs-open) (. jobs :add asks) (jobs-order))
-	(if all (setq near_shown want)))
+	(when all
+		;others are drawn in their place, seen though the walk is held
+		(unless (eql (str want) (str near_shown)) (app-wake))
+		(setq near_shown want)))
 
 (defun leaf-sheets (sheets)
 	;the whole shapes of a building's own, a sheet's, as the library has
@@ -2153,7 +2157,7 @@
 	;the next frame, if the last is whole, and the first of a city once all
 	;of it has come
 	(and shown (not (. render :busy)) (app-canvas-show))
-	(unless (or (. render :busy) (hold-on? (const making)))
+	(unless (or (. render :busy) (hold-on? (const making)) (app-still? walking))
 		(defq start (pii-time))
 		(app-canvas-new)
 		(draw-frame)
@@ -2260,6 +2264,8 @@
 							(tile-came t))
 						(:t (. render :mesh (+ city_ids k) mesh +ground_vertex)
 							(elem-set had k :t)))
+					;seen though the walk is held
+					(app-wake)
 					(jobs-order)))
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_main)
@@ -2274,10 +2280,12 @@
 							(city-set typed)
 							(place-start)
 							(units-set)
-							(jobs-order)))
+							(jobs-order)
+							(app-wake)))
 					((= id +event_walk)
 						;held or let go, and the place kept at once
 						(setq walking (not walking))
+						(app-wake)
 						(app-run-show *walk* walking)
 						(config-save))
 					((= id +event_mode)
@@ -2287,7 +2295,9 @@
 							(setq auto_from :nil auto_to (list
 								(max 1 (min (dec +blocks) (n2i (floor (+ (/ (+ wx +city_half) +block) +double_1/2)))))
 								(max 1 (min (dec +blocks) (n2i (floor (+ (/ (+ wz +city_half) +block) +double_1/2)))))))))
-					((= id +event_day) (. day :drag))
+					((= id +event_day)
+						(. day :drag)
+						(app-wake))
 					;what is typed in the name is the name's alone
 					((. *window* :typing msg)
 						(. *window* :event msg))
@@ -2317,7 +2327,18 @@
 				(next-frame)
 				(defq took (- (pii-time) start))
 				(app-frame-tick took +pace ladder (elem-get select +select_timer))
-				(when (defq rate (app-frame-rate (hold-up?)))
+				;once a second, held or not: the buildings near, and the farms
+				(cond
+					((hold-up?) (setq near_at (pii-time)))
+					((> (- (pii-time) near_at) +second)
+						(setq near_at (pii-time))
+						(near-update)
+						(jobs-idle)
+						(if jobs (. jobs :refresh (const (* 30 +second))))
+						(if way_jobs (. way_jobs :refresh (const (* 3 +second))))))
+				(defq still (app-still? walking))
+				(if still (. *status* :set_text (cat "held" (app-music-status))))
+				(when (defq rate (app-frame-rate (or still (hold-up?))))
 					(defq made (+ (reduce (# (if %1 (inc %0) %0)) had 0) (reduce (# (if %1 (inc %0) %0)) built 0))
 						clock (n2i (day-clock (. day :at))))
 					;fewer sub-frames for a fall are not the ladder's to count on
@@ -2325,8 +2346,6 @@
 					(case (. ladder :fit rate)
 						(:gpu (setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
 						(:cpu (effects-set)))
-					(near-update)
-					(jobs-idle)
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(pad (str (/ clock 60)) 2 "0") ":" (pad (str (% clock 60)) 2 "0") ", "
 							(str (n2i (abs speed))) " m/s, " (. render :how) ", effects " (str (. (. ladder :cpu) :rung))
@@ -2335,9 +2354,7 @@
 							", armour " (str (n2i (ceil (/ (* (max +double_0 armour) (const (n2d 100))) +armour_full)))) "%"
 							(if (> units_down 0) (cat ", " (str units_down) " down") "")
 							(if (> falls 0) (cat ", fallen " (str falls)) "")
-							(app-music-status)))
-					(if jobs (. jobs :refresh (const (* 30 +second))))
-					(if way_jobs (. way_jobs :refresh (const (* 3 +second))))))))
+							(app-music-status)))))))
 	(config-save)
 	(units-quiet)
 	(. sounds :close)

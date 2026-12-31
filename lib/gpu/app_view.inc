@@ -432,8 +432,9 @@
 	; (app-still? going) -> :t | :nil
 	;held, and nothing of it changed for a while: no frame is to be given, the
 	;clock waiting, (app-frame-clock), and the render lets its farm go if that
-	;is long, (:tick), the next frame making it again
-	(if going (app-wake))
+	;is long, (:tick), the next frame making it again. Never while the app's
+	;name is up, (hold-up?), so one that opens held has its first frame
+	(if (or going (hold-up?)) (app-wake))
 	(when (> (pii-time) app_awake)
 		(app-frame-clock :nil)
 		:t))

@@ -832,6 +832,14 @@ module. When a facility gets a home and a test of its own, take its old
 checks out of the other modules in the same batch. A function used as a
 tool inside another test is not a repeat.
 
+*	**A change does not bring a check by itself** (the user, 2026-12-31, the
+	day after the suite was cut from 19,916 to 11,499). One goes in only if
+	it would catch a fault that could really be made and that nothing else
+	would, in the module of the file it is of. What was timed or looked at
+	once, to see that a change works, is said in the commit and is no check.
+	With a change, look at what is there first: change a check, or take one
+	out, before adding one.
+
 *	**A module of an app tests what is the app's own** (the user,
 	2026-12-30), never the library again: not that a mesh is closed, a body
 	falls or a store reads back, when `tests/lib/` has it. What an app's

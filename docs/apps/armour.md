@@ -603,6 +603,8 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   set on the ground under it and the body kept level, so it never falls.
   The arrow keys walk, the pointer aims, the body turning slowly to face it.
   Esc, or the toolbar's first button, holds it all still and lets it go on.
+  A second on it stops drawing, till its size, the time of day or anything
+  else seen is changed, or it is let go.
 
 * Enemy mechs walk the same way, of a seeded variety: their legs'
   proportions, knees forward or back, the body's shape, its armour and arm
