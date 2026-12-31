@@ -135,7 +135,9 @@ behind it.
 
 ## Using it
 
-* The toolbar: Auto pilot and Mouse; the song before, play or pause and the
+* The toolbar: the first button, or Esc, holds the flight and lets it go, all of
+  it still, a blast half gone off too, and still drawn, at any size; Auto pilot
+  and Mouse; the song before, play or pause and the
   song after, of the user's Jukebox favourites, the ones it has kept.
 
 * The window's max and min buttons: a size up or down of three, 640 by

@@ -6,6 +6,7 @@
 (import "gui/lisp.inc")
 (import "lib/files/config.inc")
 (import "lib/task/away.inc")
+(import "./words.inc")
 
 (enums +event +event_size
 	(enum refresh unit_toggle city_search)
@@ -20,6 +21,9 @@
 	*quick_cities* '("London" "Tokyo" "New York" "Paris" "Sydney" "Cairo")
 	*btn_city_0* :nil *btn_city_1* :nil *btn_city_2* :nil
 	*btn_city_3* :nil *btn_city_4* :nil *btn_city_5* :nil)
+
+;the longest words wttr.in has for a weather, the window has room for them
+(defq +longest_desc "Moderate or heavy snow in area with thunder")
 
 (defun config-default ()
 	(scatter (Emap)
@@ -136,6 +140,7 @@
 		(ui-label *temp_label* (:text "00 C" :font :font_display
 				:flow_flags (logior +flow_flag_align_hcenter +flow_flag_align_vcenter)))
 		(ui-label *condition_label* (:text "Patchy rain nearby" :font :font_sub_title
+				:min_width (first (font-glyph-bounds (get :font_sub_title *env*) +longest_desc))
 				:flow_flags (logior +flow_flag_align_hcenter +flow_flag_align_vcenter)))
 		(ui-label *feels_label* (:text "Feels like 00 C" :font :font_small
 				:flow_flags (logior +flow_flag_align_hcenter +flow_flag_align_vcenter)))
@@ -152,18 +157,30 @@
 	(ui-grid _ (:grid_width 3)
 		(ui-flow _ (:flow_flags +flow_down_fill)
 			(ui-label *fc_d1_date* (:text "00-00" :font :font_sub_title :flow_flags +flow_flag_align_hcenter))
-			(ui-label *fc_d1_desc* (:text "Patchy rain nearby" :font :font_tiny :flow_flags +flow_flag_align_hcenter))
-			(ui-label *fc_d1_temp* (:text "00 / 00 C" :font :font_small :flow_flags +flow_flag_align_hcenter)))
+			(ui-label *fc_d1_temp* (:text "00 / 00 C" :font :font_small :flow_flags +flow_flag_align_hcenter))
+			(ui-flow *fc_d1_desc* (:flow_flags +flow_down_fill)
+				(ui-label _ (:text "Patchy rain nearby" :font :font_tiny :flow_flags +flow_flag_align_hcenter))
+				(ui-label _ (:text "" :font :font_tiny :flow_flags +flow_flag_align_hcenter))))
 		(ui-flow _ (:flow_flags +flow_down_fill)
 			(ui-label *fc_d2_date* (:text "00-00" :font :font_sub_title :flow_flags +flow_flag_align_hcenter))
-			(ui-label *fc_d2_desc* (:text "Patchy rain nearby" :font :font_tiny :flow_flags +flow_flag_align_hcenter))
-			(ui-label *fc_d2_temp* (:text "00 / 00 C" :font :font_small :flow_flags +flow_flag_align_hcenter)))
+			(ui-label *fc_d2_temp* (:text "00 / 00 C" :font :font_small :flow_flags +flow_flag_align_hcenter))
+			(ui-flow *fc_d2_desc* (:flow_flags +flow_down_fill)
+				(ui-label _ (:text "Patchy rain nearby" :font :font_tiny :flow_flags +flow_flag_align_hcenter))
+				(ui-label _ (:text "" :font :font_tiny :flow_flags +flow_flag_align_hcenter))))
 		(ui-flow _ (:flow_flags +flow_down_fill)
 			(ui-label *fc_d3_date* (:text "00-00" :font :font_sub_title :flow_flags +flow_flag_align_hcenter))
-			(ui-label *fc_d3_desc* (:text "Patchy rain nearby" :font :font_tiny :flow_flags +flow_flag_align_hcenter))
-			(ui-label *fc_d3_temp* (:text "00 / 00 C" :font :font_small :flow_flags +flow_flag_align_hcenter))))
+			(ui-label *fc_d3_temp* (:text "00 / 00 C" :font :font_small :flow_flags +flow_flag_align_hcenter))
+			(ui-flow *fc_d3_desc* (:flow_flags +flow_down_fill)
+				(ui-label _ (:text "Patchy rain nearby" :font :font_tiny :flow_flags +flow_flag_align_hcenter))
+				(ui-label _ (:text "" :font :font_tiny :flow_flags +flow_flag_align_hcenter)))))
 	; Row 6: Status footer
 	(ui-label *status_label* (:text "Ready" :font :font_small :flow_flags +flow_flag_align_hcenter)))
+
+(defun show-words (flow text)
+	;the words of a text in the labels of a flow, a line of them each
+	(defq labels (. flow :children)
+		lines (words-lines text (get :font (first labels)) (first (. flow :get_size)) (length labels)))
+	(each (# (. %0 :set_text (if (< (!) (length lines)) (elem-get lines (!)) ""))) labels))
 
 (defun update-ui-labels ()
 	(when *weather_data*
@@ -188,13 +205,13 @@
 			(bind '(dt2 mx2 mn2 mxf2 mnf2 desc2 &ignore) d2)
 			(bind '(dt3 mx3 mn3 mxf3 mnf3 desc3 &ignore) d3)
 			(. *fc_d1_date* :set_text (if (>= (length dt1) 5) (slice dt1 5 -1) dt1))
-			(. *fc_d1_desc* :set_text desc1)
+			(show-words *fc_d1_desc* desc1)
 			(. *fc_d1_temp* :set_text (if *unit_c* (cat mx1 " / " mn1 " C") (cat mxf1 " / " mnf1 " F")))
 			(. *fc_d2_date* :set_text (if (>= (length dt2) 5) (slice dt2 5 -1) dt2))
-			(. *fc_d2_desc* :set_text desc2)
+			(show-words *fc_d2_desc* desc2)
 			(. *fc_d2_temp* :set_text (if *unit_c* (cat mx2 " / " mn2 " C") (cat mxf2 " / " mnf2 " F")))
 			(. *fc_d3_date* :set_text (if (>= (length dt3) 5) (slice dt3 5 -1) dt3))
-			(. *fc_d3_desc* :set_text desc3)
+			(show-words *fc_d3_desc* desc3)
 			(. *fc_d3_temp* :set_text (if *unit_c* (cat mx3 " / " mn3 " C") (cat mxf3 " / " mnf3 " F"))))
 		(render-weather-icon *icon_canvas* code)
 		(. *status_label* :set_text (cat "Updated for " area))))

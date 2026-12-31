@@ -101,7 +101,7 @@
 (defun visit-time (least more)
 	; (visit-time least more) -> num
 	;so long from now, at random
-	(+ (pii-time) least (random more)))
+	(+ (field-time) least (random more)))
 
 (defun visit-met (v thing way depth stands)
 	; (visit-met v thing way depth stands)
@@ -125,7 +125,7 @@
 		visit_at (nums-add eye (nums-add (nums-scale forward (* +visit_from +come_from))
 			(nums-scale (if visit_across right up) (* visit_side +visit_from +come_from))))
 		visit_way (vec-norm (nums-sub eye visit_at)) visit_phase :come visit_beam +double_0 visit_alarm 0 visit_goal :nil
-		visit_until (+ (pii-time) +come_long)
+		visit_until (+ (field-time) +come_long)
 		visit_up (cat up)
 		;a thing of the field's world, moved as it steers, set wobbling by a
 		;hit off its middle: of no shape of its own, its parts bodies of it,
@@ -284,7 +284,7 @@
 	;looking at it, leaving; or away, till it comes again. Never in a rock:
 	;out of each it is in, of the rocks' world, lib/physics, so it slides
 	;round them
-	(defq now (pii-time))
+	(defq now (field-time))
 	(cond
 		((eql visit_phase :away)
 			(cond
@@ -376,7 +376,7 @@
 	;away it bolts, away from the ship and out to its side. Hit as it goes,
 	;its lights red again
 	(when (and visitor (< (sqrt (nums-dot (defq d (way-from-eye visit_at at)) d)) (get :size visitor)))
-		(defq now (pii-time))
+		(defq now (field-time))
 		(setq visit_alarm (+ now +startle_long +alarm_long))
 		(unless (find visit_phase '(:startled :leave))
 			(setq visit_phase :startled visit_until (+ now +startle_long)))
@@ -389,7 +389,7 @@
 	;lights, while it is hit
 	(defq out (list))
 	(when visitor
-		(defq mats (list (visitor-placed)) red (> visit_alarm (pii-time)))
+		(defq mats (list (visitor-placed)) red (> visit_alarm (field-time)))
 		(. visitor :walk_nodes
 			(lambda (node &)
 				(if (def? :spin node) (. node :set_rotation +double_0 (* seconds (get :spin node)) +double_0))
