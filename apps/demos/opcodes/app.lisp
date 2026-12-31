@@ -66,8 +66,8 @@
 		(ui-flow _ (:flow_flags (bit-mask +flow_flag_right +flow_flag_lastw +flow_flag_align_vcenter))
 			(. (ui-slider *count* (:maximum (- +max_opcodes +min_opcodes) :portion 30
 						:value 15 :min_width 256)) :connect +event_count)))
-	(ui-label *status* (:text "..." :font :font_body))
-	(ui-element *canvas* (rows-canvas +scene_width +scene_height)))
+	(ui-element *canvas* (rows-canvas +scene_width +scene_height))
+	(ui-label *status* (:text "..." :font :font_body)))
 
 (defun set-count ()
 	;as many opcodes as the slider says, the first of them stay

@@ -39,11 +39,13 @@
 		(ui-flow _ (:flow_flags (bit-mask +flow_flag_right +flow_flag_lastw +flow_flag_align_vcenter))
 			(. (ui-slider *count* (:maximum (- +max_bubbles +min_bubbles) :portion 300
 						:value 450 :min_width 128)) :connect +event_count)))
-	(ui-label *status* (:text "..." :font :font_body))
-	(ui-scroll *image_scroll* +scroll_flag_both
-		(:min_width +min_width :min_height +min_height :want_width +width :want_height +height)
-		(ui-backdrop *backdrop* (:paper +argb_black :ink +argb_grey8)
-			(ui-element *canvas* (rows-canvas +width +height)))))
+	;the line of status under the picture, that has the rest
+	(ui-flow _ (:flow_flags +flow_up_fill)
+		(ui-label *status* (:text "..." :font :font_body))
+		(ui-scroll *image_scroll* +scroll_flag_both
+			(:min_width +min_width :min_height +min_height :want_width +width :want_height +height)
+			(ui-backdrop *backdrop* (:paper +argb_black :ink +argb_grey8)
+				(ui-element *canvas* (rows-canvas +width +height))))))
 
 (defun bubble-count ()
 	(+ +min_bubbles (get :value *count*)))

@@ -38,8 +38,8 @@
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Raymarch" (+sym_close) +event_close)
-	(ui-label *status* (:text "..." :font :font_body))
-	(ui-element *canvas* (ifn shared_canvas (Canvas +width +height))))
+	(ui-element *canvas* (ifn shared_canvas (Canvas +width +height)))
+	(ui-label *status* (:text "..." :font :font_body)))
 
 ;how far the light swings across
 (defq +light_swing (n2d 0.15))
