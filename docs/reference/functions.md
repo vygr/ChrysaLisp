@@ -1517,6 +1517,22 @@ how fast it goes then
 the children are handed a str of their own
 ```
 
+### assert-asks
+
+```code
+(assert-asks elem) -> (before after)
+
+what an element asks of the character before a place, and after
+```
+
+### assert-holds?
+
+```code
+(assert-holds? elem before after) -> :t | :nil
+
+a group's edge always
+```
+
 ### atom?
 
 ```code
@@ -3697,6 +3713,17 @@ from, ^, $ of a test that takes a line feed, or a word's edge of one
 that may take none, or that takes some of a word and some not, or \B
 ```
 
+### chain-program
+
+```code
+(chain-program steps classes) -> (prog classes)
+
+a chain's steps as the program they were made from, or one that finds
+the same: a step that takes a count of characters is a test and the
+splits round it, the most first, and a literal a test each character.
+The classes are those of the tests and of a word's edges, each the once
+```
+
 ### chain-steps
 
 ```code
@@ -3772,6 +3799,12 @@ and Impulse Tracker's: :t while it is off
 (chan-unflag chan key bits)
 ```
 
+### char-beside
+
+```code
+(char-beside code) -> bits
+```
+
 ### char-class
 
 ```code
@@ -3780,6 +3813,16 @@ and Impulse Tracker's: :t while it is off
 create char class
 these are sorted interned char strings
 can be searched with (bfind)
+```
+
+### char-kinds
+
+```code
+(char-kinds classes) -> (kinds firsts)
+
+the kind of each character there is, two that no class tells apart of
+one kind, and the first of each. The 0 is by itself, the first kind, as
+it is what is past the end of a text
 ```
 
 ### charge-bars
@@ -10554,6 +10597,16 @@ VP blocks open in it. A tab less for each switch not yet at a case, but
 for the switch that k is a case or the end of
 ```
 
+### kinds-order
+
+```code
+(kinds-order machine letter) -> (kind ...)
+
+the order the kinds are best numbered in: those that leave a search
+where it is, no match begun, then by the state each goes to, and the 0
+last, so where most of a text is passed over one compare tells
+```
+
 ### lambda-func?
 
 ```code
@@ -10900,6 +10953,31 @@ frame said a block could be, what was got by then is written. The
 sum of a block and of the content, the content's size and a
 dictionary's id are passed over, not looked at, so what comes after
 the frame is next in in_stream
+```
+
+### machine
+
+```code
+(machine ways start keeps asks on) -> :nil | (edge starts states)
+
+starts and each state's rows are of a (target hit) for each kind
+every state from a start element on. ways finds the tests from one, on
+is how far past a test that passes is, keeps and asks what an assert
+asks of the character passed and the next. A state is what is so at the
+edge of the text, :t a hit, then its rows; edge and starts the state to
+begin in, at an edge or by the character passed
+```
+
+### machine-joined
+
+```code
+(machine-joined machine order) -> machine
+```
+
+### machine-rows
+
+```code
+(machine-rows machine) -> num
 ```
 
 ### macro-func?
@@ -17022,9 +17100,18 @@ is not \s, but \u, a letter of no case is \l
 ```code
 (regexp-native meta) -> meta
 
-a compiled pattern that is a chain given native code of its own, kept
-for all who have it: made the first time a machine meets it, and found
-after. One that can not be is left as it is
+a compiled pattern given native code of its own, of its states, kept
+for all who have it by the name of its program and of what writes it:
+made the first time a machine meets it, and found after. One of too
+many states is left as it is
+```
+
+### regexp-states
+
+```code
+(regexp-states prog classes) -> :nil | (kinds forward back)
+
+the machines of a program, :nil if there are too many states
 ```
 
 ### replace-compile
@@ -17698,6 +17785,16 @@ that was slower when it was timed, a shape near the edge of a slice is worked
 on by both sides of it. Or, to ask if they are ready, each of no rows
 ```
 
+### rows-joined
+
+```code
+(rows-joined rows order) -> ((last target hit) ...)
+
+a row for each kind of character, by its number of the order, those side
+by side that are alike one, by the last of them; the last kind, the 0,
+by itself
+```
+
 ### rows-said
 
 ```code
@@ -17777,14 +17874,13 @@ still be one line
 each of a run a draw of its own, for the nodes
 ```
 
-### rx-scan
+### rx-walk
 
 ```code
-the function of a chain. A step is (kind index one bound least most
+the function of a program's states. A machine is (edge starts states),
 
-sure to): a class's place, its one character or -1, and where a failure
-goes; a literal's is its characters' codes in index. The run_step is the
-first to take any if it is a run, else -1
+the state to begin in at the text's edge, or by the character passed,
+and each state (at_edge rows), a row (last target hit)
 ```
 
 ### s-arc
@@ -18330,20 +18426,6 @@ the tokens of a line as (kind start end), as the Lisp reader would see
 them. instr is the class of the closing char if in a string.
 ```
 
-### scan-line-edge
-
-```code
-on past if the place is an end of the text, or a line feed is beside it
-```
-
-### scan-look
-
-```code
-ch not 0 if it is in the class of an index, by a register of its table
-
-if it was given one
-```
-
 ### scan-make
 
 ```code
@@ -18359,39 +18441,6 @@ which make of this file and of what it stands on, worked out once a node
 
 a name a form is given: a string without its quotes, a quoted symbol
 without its quote, the path of a (path-to-absolute "name")
-```
-
-### scan-steps
-
-```code
-(scan-steps prog classes) -> (run_step (step ...))
-
-the steps of a chain as (rx-scan) takes them. Where a failure goes is
-what is known of the places between: after a run, the first to take any,
-none in it will do; in tests of one character each, each of a class in
-the one that failed, none up to that character will
-```
-
-### scan-take
-
-```code
-a test's characters, from least to most of them, 1 or -1 all there
-
-are; sure if the first is known to pass
-```
-
-### scan-test
-
-```code
-the character at the place is one the test passes, or on to a label.
-
-bound if the 0 after a text's last would pass it
-```
-
-### scan-word-edge
-
-```code
-on past if the place is a whole word's edge, or a \b or a \B
 ```
 
 ### scatter
@@ -22531,6 +22580,15 @@ them where they were
 
 ```code
 start a child, where the farm says
+```
+
+### state-of
+
+```code
+(state-of froms beside) -> index
+
+the state of these elements and what is beside the place, a new one if
+it is not known, none of no element
 ```
 
 ### stdio-get-args
@@ -28512,6 +28570,56 @@ entry each, as a bundle has them. Nothing is translated or saved: what
 is done with them, and where it is kept, is the caller's
 ```
 
+### walk-begin
+
+```code
+the state to begin in at a place, by the character beside it, none
+
+looked at if it is the one whatever that is
+```
+
+### walk-label
+
+```code
+(walk-label tag index) -> sym
+
+the label of a state, or of the end of them all, -1
+```
+
+### walk-often
+
+```code
+(walk-often kind_of) -> (sum ...)
+
+how much of a text is of the kinds before each, and of them all
+```
+
+### walk-rows
+
+```code
+(walk-rows tag rows ends leaf)
+
+on by the character's kind in ch: some of the rows left go at each
+branch, and (leaf target hit end) writes what is done at the one it
+comes to, end if that is the last. The last row is not gone to past the leaf if it may be the end
+```
+
+### walk-split
+
+```code
+(walk-split rows lo hi) -> index
+
+where to part the rows so that neither side has much more of a text
+```
+
+### walk-text
+
+```code
+(walk-text name prog classes) -> :nil | text
+
+the VP of a program's states, :nil if there are too many
+```
+
 ### watch-alone
 
 ```code
@@ -28703,6 +28811,24 @@ every run of a name asked to stop, whoever started it and wherever
 of a training's history, or of more it said with that, only its last steps,
 +watch_steps of them, as many of its last measures, tests and publishings,
 that are a round or more apart, and its last joins and drops
+```
+
+### ways-back
+
+```code
+(ways-back froms after before) -> (hit tests)
+
+the tests that some elements are reached from with no character taken
+between, a hit if the start of the program is one
+```
+
+### ways-on
+
+```code
+(ways-on froms before after) -> (hit tests)
+
+the tests reached from some elements with no character taken, in the
+order they are to be tried, none behind the end of the program, a hit
 ```
 
 ### wheel-push?

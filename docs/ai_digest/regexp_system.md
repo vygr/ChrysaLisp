@@ -134,19 +134,34 @@ whichever runs it:
   alternative at the top, `required-literal`, is looked for first, in
   registers, and a text or a line without it is not run at all.
 
-* **A chain with native code of its own**, `(regexp-native meta)` of
-  `lib/text/regexp_make.inc`, for one that is to be run over much text. Each step
-  is written out as the VP of just that test, by the macros of
-  `lib/text/regexp_scan.inc`, one after another in one function: no kind is
-  looked up as it runs, only the classes' tables, which it is given. It also
-  knows where to go on from after a failure. A class of one character is a
-  compare; in a row of tests of one character each, one the classes before it
-  hold all of failing means no match has that character, so the next place is past it. The
-  function is kept in `obj/<cpu>/<abi>/lib/text/jit/`, named by a hash of its
-  steps and of what writes them, so patterns that come to the same steps
-  share one, and one no longer wanted may just be deleted. Making it takes a few ms,
-  so it is asked for, not done by `:compile`: `grep` does after a MB. The
-  rest is as before, and one that is no chain is left as it was.
+* **Its own native code**, `(regexp-native meta)` of
+  `lib/text/regexp_make.inc`, for a pattern of any of these but a plain
+  literal that is to be run over much text. At any place in a text the
+  threads there could be are one of a few sets, and the next character takes
+  each to another, so every set is worked out before any text is looked at,
+  `(regexp-states)` of `lib/text/regexp_states.inc`, each a state. Two
+  machines are made: one from the place on, its threads in the order they are
+  preferred, that stops at the end of the leftmost match, and one from that
+  end back, that finds its start. What an assert asks of the character before
+  is part of a state, and what it asks of the next is settled as that is
+  read, so all of them work. Characters no class tells apart are one kind.
+
+  `(rx-walk)` of `lib/text/regexp_scan.inc` writes both as one VP function:
+  a state is a label, the next character's kind looked up in the one table,
+  and a few compares and branches to the state it goes to. The kinds are
+  numbered so that those that begin no match are together, and the branches
+  are laid out for the small letters and the space to take the fewest. No
+  state is ever gone back from, so a text is walked the once on, and a match
+  the once back, whatever the pattern. The groups, if it has any, are found
+  by the tier it would have been, from the start found.
+
+  The function is kept in `obj/<cpu>/<abi>/lib/text/jit/`, named by a hash
+  of the pattern's program and of what writes it, so patterns that come to
+  the same program share one, and one no longer wanted may just be deleted.
+  Making it takes some 3 to 17 ms, and to find it again 0.1, so it is asked
+  for, not done by `:compile`: `grep` does after a MB. A pattern of more than
+  `+states_most` states or `+rows_most` rows, `(a|b)*a` and eight more of
+  `(a|b)` say, is left to its tier.
 
 A class is a table to the native, `class-table`, a byte for each character
 there is, made as the pattern is compiled: a test is one load. It was a

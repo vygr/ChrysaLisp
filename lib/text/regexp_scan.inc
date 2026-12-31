@@ -1,174 +1,155 @@
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; a chain of a regexp as a VP function of its own
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; a regexp's states as a VP function of its own
 ;
 ; What lib/text/regexp_make.inc writes for a pattern is this file included
-; and one (rx-scan) of its steps: each step is the code of just that test,
-; one after another, nothing left to look up as it runs but the tables of
-; the classes. It does what (rx-chain) of lib/text/lisp.vp does with the
-; same steps, and is called in its place.
-;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; and one (rx-walk) of its states, lib/text/regexp_states.inc: each state
+; is the code of where the next character takes it, so nothing is looked
+; up as it runs but the kind of each character.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (include "lib/asm/func.inc")
-(include "./regexp_ops.inc")
 
-(defq +scan_table 256 +scan_tables_most 5)
+;how often a small letter and a space are in a text, to any other's 1, no
+;more than a guess
+(defq +often_letter 30 +often_space 150)
 
-(defun scan-char () (vp-load-rcr-ub at 0 ch))
+(defun walk-label (tag index)
+	; (walk-label tag index) -> sym
+	;the label of a state, or of the end of them all, -1
+	(sym (cat tag (if (= index -1) "done" (str index)))))
 
-(defun scan-look (index)
-	;ch not 0 if it is in the class of an index, by a register of its table
-	;if it was given one
-	(if (< index +scan_tables_most)
-		(vp-load-rrr-ub (elem-get tables index) ch ch)
-		(vp-add-rr tabs ch)
-		(vp-load-rcr-ub ch (* +scan_table (inc index)) ch)))
+(defun walk-often (kind_of)
+	; (walk-often kind_of) -> (sum ...)
+	;how much of a text is of the kinds before each, and of them all
+	(defq often (map (lambda (&ignore) 1) (cat kind_of (list 0))))
+	(each (lambda (kind)
+			(elem-set often kind (+ (elem-get often kind)
+				(cond ((<= (ascii-code "a") (!) (ascii-code "z")) +often_letter)
+					((= (!) (ascii-code " ")) +often_space) (1))))) kind_of)
+	(reduce (# (push %0 (+ (last %0) %1))) often (list 0)))
 
-(defun scan-test (kind index one bound to)
-	;the character at the place is one the test passes, or on to a label.
-	;bound if the 0 after a text's last would pass it
-	(if bound (gotoif `(,at >= ,end) to))
-	(unless (= kind +rx_any)
-		(scan-char)
-		(cond
-			((= one -1)
-				(scan-look index)
-				(gotoif (list ch (if (= kind +rx_in) '= '/=) 0) to))
-			((gotoif (list ch (if (= kind +rx_in) '/= '=) one) to)))))
+(defun walk-split (rows lo hi)
+	; (walk-split rows lo hi) -> index
+	;where to part the rows so that neither side has much more of a text
+	(defq sum-to (# (elem-get often (if (= %0 0) 0 (inc (first (elem-get rows (dec %0)))))))
+		from (sum-to lo) to (sum-to hi) best -1 cost 0)
+	(each! (lambda ()
+			(defq at (sum-to (!)) side (max (- at from) (- to at)))
+			(if (or (= best -1) (< side cost)) (setq best (!) cost side))) '() (inc lo) hi)
+	best)
 
-(defun scan-take (kind index one bound least most sure to)
-	;a test's characters, from least to most of them, 1 or -1 all there
-	;are; sure if the first is known to pass
-	(defq out (sym (cat "out_" (str step))) again (sym (cat "again_" (str step))))
-	(cond
-		((= most 1)
-			(unless sure (scan-test kind index one bound (if (= least 1) to out)))
-			(vp-add-cr 1 at)
-			(if (= least 0) (vp-label out)))
-		(:t (when (= least 1)
-				(unless sure (scan-test kind index one bound to))
-				(vp-add-cr 1 at))
+(defun walk-rows (tag rows ends leaf)
+	; (walk-rows tag rows ends leaf)
+	;on by the character's kind in ch: some of the rows left go at each
+	;branch, and (leaf target hit end) writes what is done at the one it
+	;comes to, end if that is the last. The last row is not gone to past the leaf if it may be the end
+	(defq todo (list (list :nil 0 (length rows))))
+	(while (defq part (pop todo))
+		(bind '(at_label lo hi) part)
+		(if at_label (vp-label at_label))
+		(while (> (- hi lo) 1)
+			(defq mid (walk-split rows lo hi) below (first (elem-get rows (dec mid))))
+			(bind '(& target hit) (elem-get rows mid))
 			(cond
-				((= kind +rx_any) (vp-cpy-rr end at))
-				(:t (vp-label again)
-					(scan-test kind index one bound out)
-					(vp-add-cr 1 at)
-					(goto again)
-					(vp-label out))))))
+				((and (= (- hi mid) 1) (not hit) (nand ends (= hi (length rows))))
+					(gotoif `(,ch > ,below) (walk-label tag target)))
+				(:t (defq half (sym (cat "part_" (str (++ parts)))))
+					(gotoif `(,ch > ,below) half)
+					(push todo (list half mid hi))))
+			(setq hi mid))
+		(bind '(& target hit) (elem-get rows lo))
+		(leaf target hit (= lo (dec (length rows))))))
 
-(defun scan-line-edge (from off to)
-	;on past if the place is an end of the text, or a line feed is beside it
-	(defq out (sym (cat "out_" (str step))))
-	(gotoif (list at '= from) out)
-	(vp-load-rcr-ub at off ch)
-	(gotoif `(,ch /= ,+char_lf) to)
-	(vp-label out))
+(defun walk-begin (prefix edge rows from off)
+	;the state to begin in at a place, by the character beside it, none
+	;looked at if it is the one whatever that is
+	(defq target (second (first rows)))
+	(cond
+		((and (= (length rows) 1) (= edge target)) (goto (walk-label prefix target)))
+		(:t (gotoif (list at '= from) (walk-label prefix edge))
+			(vp-load-rcr-ub at off ch)
+			(vp-load-rrr-ub kinds ch ch)
+			(walk-rows prefix rows :nil (lambda (target &ignore) (goto (walk-label prefix target)))))))
 
-(defun scan-whole-edge (index to)
-	(gotoif `(,at = ,base) out)
-	(gotoif `(,at = ,end) out)
-	(vp-load-rcr-ub at -1 ch)
-	(scan-look index)
-	(gotoif `(,ch /= 0) out)
-	(scan-char)
-	(scan-look index)
-	(gotoif `(,ch = 0) to)
-	(vp-label out))
-
-(defun scan-word-edge (index edge to)
-	;on past if the place is a whole word's edge, or a \b or a \B
-	(defq out (sym (cat "out_" (str step))))
-	(if (= edge +rx_edge_whole) (scan-whole-edge index to)
-		(vp-xor-rr was was)
-		(gotoif `(,at = ,base) out)
-		(vp-load-rcr-ub at -1 ch)
-		(scan-look index)
-		(vp-cpy-rr ch was)
-		(vp-label out)
-		;the 0 after a text's last is of no word
-		(scan-char)
-		(scan-look index)
-		(gotoif (list ch (if (= edge +rx_edge_is) '= '/=) was) to)))
-
-(defun rx-scan (name way used run_step steps)
-	;the function of a chain. A step is (kind index one bound least most
-	;sure to): a class's place, its one character or -1, and where a failure
-	;goes; a literal's is its characters' codes in index. The run_step is the
-	;first to take any if it is a run, else -1
+(defun rx-walk (name kind_of forward back)
+	;the function of a program's states. A machine is (edge starts states),
+	;the state to begin in at the text's edge, or by the character passed,
+	;and each state (at_edge rows), a row (last target hit)
 	(def-func name)
 		;inputs
 		;:r0 = text's first byte (pubyte)
 		;:r1 = place to look from (long)
 		;:r2 = text's length (long)
-		;:r3 = tables, the first set's then each class's (pubyte)
-		;:r4 = match (plong)
+		;:r3 = match (plong)
 		;outputs
 		;:r0 = match's end, or -1 (long)
 		;trashes
-		;:r1-:r14
+		;:r1-:r7
 
-		(vp-rdef (base start end tabs rec at ch run t0 t1 t2 t3 t4 was))
-		(defq tables (list t0 t1 t2 t3 t4))
+		(vp-rdef (base low end rec kinds at ch found))
+		(defq parts 0 often (walk-often kind_of))
 
-		(entry `(,base ,start ,end ,tabs ,rec))
+		(entry `(,base ,low ,end ,rec))
 
-		(vp-add-rr base start)
+		(vp-lea-pr 'kinds kinds)
+		(vp-add-rr base low)
 		(vp-add-rr base end)
-		(each! (lambda (table) (vp-lea-rcr tabs (* +scan_table (inc (!))) table))
-			(list tables) 0 (min used +scan_tables_most))
-	(vp-label 'starts)
-		(cond
-			((= way +rx_way_any)
-				(gotoif `(,start > ,end) 'none))
-			(:t (loop-start)
-					(gotoif `(,start >= ,end) 'none)
-					(vp-load-rcr-ub start 0 ch)
-					(vp-load-rrr-ub tabs ch ch)
-					(breakif (list ch (if (= way +rx_way_in) '/= '=) 0))
-					(vp-add-cr 1 start)
-				(loop-end)))
-		(vp-cpy-rr start at)
-		(if (>= run_step 0) (vp-cpy-rr start run))
-		(each (lambda ((kind index one bound least most sure to))
-				(defq step (!))
-				(cond
-					((<= kind +rx_any)
-						(scan-take kind index one bound least most sure to)
-						;the first to take any, a run of them
-						(if (eql (!) run_step) (vp-cpy-rr at run)))
-					((= kind +rx_lit)
-						(when bound (vp-lea-rcr at (length index) ch) (gotoif `(,ch > ,end) to))
-						(each (lambda (c) (vp-load-rcr-ub at (!) ch) (gotoif `(,ch /= ,c) to)) index)
-						(vp-add-cr (length index) at))
-					((= kind +rx_bol)
-						(if (= index +rx_text) (gotoif `(,at /= ,base) to) (scan-line-edge base -1 to)))
-					((= kind +rx_eol) (scan-line-edge end 0 to))
-					((= kind +rx_word) (scan-word-edge index least to))
-					(:t (vp-cpy-rr at ch)
-						(vp-sub-rr base ch)
-						(vp-store-rrc ch rec (* +long_size (inc index))))))
-			steps)
-		;every step passed
-		(vp-sub-rr base start)
-		(vp-store-rrc start rec 0)
-		(vp-sub-rr base at)
-		(vp-cpy-rr at base)
+		(vp-xor-rr found found)
+		(vp-cpy-rr low at)
+		;on from the place, to the end of the leftmost match
+		(bind '(edge starts states) forward)
+		(walk-begin "ahead_" edge starts base -1)
+		(each (lambda ((at_edge rows))
+				(vp-label (walk-label "ahead_" (!)))
+				(vp-load-rcr-ub at 0 ch)
+				(vp-add-cr 1 at)
+				(vp-load-rrr-ub kinds ch ch)
+				(defq state (!))
+				(walk-rows "ahead_" rows :t (lambda (target hit end_kind)
+						;the 0 is the end of the text if it is past it
+						(when end_kind
+							(defq inside (sym (cat "inside_" (str state))))
+							(gotoif `(,at <= ,end) inside)
+							(if at_edge (vp-cpy-rr end found))
+							(goto 'ahead_done)
+							(vp-label inside))
+						(if hit (vp-lea-rcr at -1 found))
+						(goto (walk-label "ahead_" target)))))
+			states)
+	(vp-label 'ahead_done)
+		(gotoif `(,found = 0) 'none)
+		(vp-cpy-rr found at)
+		(vp-sub-rr base found)
+		(vp-store-rrc found rec (* 2 +long_size))
+		;back from its end, to the first place one that ends there begins
+		(bind '(edge starts states) back)
+		(walk-begin "back_" edge starts end 0)
+		(each (lambda ((at_edge rows))
+				(vp-label (walk-label "back_" (!)))
+				(gotoif `(,at < ,low) 'back_done)
+				(defq inside (sym (cat "after_" (str (!)))))
+				(gotoif `(,at /= ,base) inside)
+				(if at_edge (vp-cpy-rr at found))
+				(goto 'back_done)
+				(vp-label inside)
+				(vp-load-rcr-ub at -1 ch)
+				(vp-sub-cr 1 at)
+				(vp-load-rrr-ub kinds ch ch)
+				(walk-rows "back_" rows :nil (lambda (target hit &ignore)
+						(if hit (vp-lea-rcr at 1 found))
+						(goto (walk-label "back_" target)))))
+			states)
+	(vp-label 'back_done)
+		(vp-sub-rr base found)
+		(vp-store-rrc found rec 0)
+		(vp-store-rrc found rec +long_size)
+		(vp-load-rcr rec (* 2 +long_size) base)
 		(exit `(,base))
 		(vp-ret)
-	;no match has the character at the place in it
-	(vp-label 'fail_at)
-		(vp-lea-rcr at 1 start)
-		(goto 'starts)
-	;nor starts in the run just passed
-	(vp-label 'fail_run)
-		(vp-add-cr 1 start)
-		(gotoif `(,run <= ,start) 'starts)
-		(vp-cpy-rr run start)
-		(goto 'starts)
-	(vp-label 'fail)
-		(vp-add-cr 1 start)
-		(goto 'starts)
 	(vp-label 'none)
 		(vp-cpy-cr -1 base)
 		(exit `(,base))
 		(vp-ret)
+	(vp-label 'kinds)
+		(apply (const vp-byte) kind_of)
 	(def-func-end))

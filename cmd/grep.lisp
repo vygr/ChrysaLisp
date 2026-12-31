@@ -144,7 +144,7 @@
 ;other than :nil, at its number if -n: a block of whole lines at a time
 ;searched as one text
 ;so much searched and the pattern is worth native code of its own, that takes
-;some 4ms to make the first time a machine meets it and 1ms after
+;some 4ms to make the first time a machine meets it and under 1ms after
 (defq +grep_own 0x100000 searched 0)
 
 (defun grep-own (size)
