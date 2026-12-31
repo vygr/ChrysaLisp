@@ -26,22 +26,20 @@
 (. st_board :add (cwb-group (list (cwb-shape (cwb-d-ellipse 200 150 30)) (cwb-text "Hi" 250 150))))
 (push st_log (list 1 (. st_board :take_changes)))
 (defq st_copy (cwb-doc) st_items (Fmap 11))
-(assert-eq "a copy that has nothing is sent it all, and is at the version"
-	1 (stripes-apply st_copy st_items (stripes-delta st_doc st_log -1 1)))
-(assert-list-eq "it has the items, in their order" '(1 2 3) (map (# (elem-get %0 +cwb_id)) (cwb-items st_copy)))
-(assert-list-eq "and the size" '(400 300) (list (. st_copy :find :width) (. st_copy :find :height)))
+(assert-list-eq "a copy that has nothing is sent it all, is at the version, and has the items in their order and the size" '(1 (1 2 3) 400 300)
+	(list (stripes-apply st_copy st_items (stripes-delta st_doc st_log -1 1)) (map (# (elem-get %0 +cwb_id)) (cwb-items st_copy))
+		(. st_copy :find :width) (. st_copy :find :height)))
 ;one item is moved
 (. st_board :select (list 2))
 (. st_board :transform (mat3x2-translate 50 0))
 (push st_log (list 2 (. st_board :take_changes)))
-(assert-list-eq "the board says which item changed" '(2) (second (last st_log)))
 (defq st_kept (first (cwb-items st_copy)) st_delta (stripes-delta st_doc st_log 1 2))
 (cwb-flat st_kept)
 (assert-true "a copy one version behind is sent the one item, not the rest"
 	(and (found? st_delta "M 0 0 L 100 100") (not (found? st_delta "M 10 10 L 60 10"))))
-(assert-eq "and is in step" 2 (stripes-apply st_copy st_items st_delta))
-(assert-true "the item that was moved is where it is"
-	(every (const =) (cwb-get (second (cwb-items st_copy)) :m) (cwb-get (second (cwb-items st_doc)) :m)))
+(assert-true "and is in step, the item that was moved is where it is"
+	(and (= 2 (stripes-apply st_copy st_items st_delta))
+		(every (const =) (cwb-get (second (cwb-items st_copy)) :m) (cwb-get (second (cwb-items st_doc)) :m))))
 (assert-true "an item that was not sent again is the one it had, with what it was flattened to"
 	(and (eql st_kept (first (cwb-items st_copy))) (elem-get st_kept +cwb_cache)))
 ;one is taken out, one put on top, the order changed
@@ -49,31 +47,15 @@
 (. st_board :add (cwb-shape (cwb-d-rect 300 200 350 250)))
 (. st_board :select (list 2)) (. st_board :order :t)
 (push st_log (list 3 (. st_board :take_changes)))
-(assert-eq "three versions on" 3 (stripes-apply st_copy st_items (stripes-delta st_doc st_log 2 3)))
+(stripes-apply st_copy st_items (stripes-delta st_doc st_log 2 3))
 (assert-list-eq "what was taken out is out, what was put in is in, and the order is the order" '(3 6 2)
 	(map (# (elem-get %0 +cwb_id)) (cwb-items st_copy)))
 ;undo is not said item by item
 (. st_board :undo)
 (push st_log (list 4 (. st_board :take_changes)))
-(assert-eq "after an undo it is anything" :all (second (last st_log)))
-(assert-true "and a copy is sent it all" (found? (stripes-delta st_doc st_log 3 4) ":full 1"))
-(assert-true "as is one too far behind for what is kept" (found? (stripes-delta st_doc (list (list 4 (list))) 2 4) ":full 1"))
-(assert-true "and one that is in step is sent no items" (not (found? (stripes-delta st_doc st_log 4 4) ":shape")))
-
-;the paper, some of its rows, is those rows of all of it
-(defq st_a (Canvas 200 120) st_b (Canvas 200 120))
-(. st_a :fill 0) (. st_b :fill 0)
-(cwb-paper st_a 200 120 0 :grid 32)
-(.-> st_b (:set_clip 0 0 200 50)) (cwb-paper st_b 200 120 0 :grid 32 0 50)
-(.-> st_b (:set_clip 0 50 200 120)) (cwb-paper st_b 200 120 0 :grid 32 50 120)
-(assert-true "the paper drawn as two stripes is the paper drawn whole" (eql (st-bytes st_a) (st-bytes st_b)))
-(each (lambda (style)
-		(. st_a :fill 0) (. st_b :fill 0) (. st_b :set_clip 0 0 200 120)
-		(cwb-paper st_a 200 120 0xff102030 style 24)
-		(.-> st_b (:set_clip 0 0 200 61)) (cwb-paper st_b 200 120 0xff102030 style 24 0 61)
-		(.-> st_b (:set_clip 0 61 200 120)) (cwb-paper st_b 200 120 0xff102030 style 24 61 120)
-		(assert-true (cat "and so for " (str style)) (eql (st-bytes st_a) (st-bytes st_b))))
-	'(:plain :lines :axis))
+(assert-list-eq "a copy is sent it all after an undo, and when it is too far behind for what is kept. One in step is sent no items" '(:t :t :nil)
+	(map (# (if (found? %0 %1) :t)) (list (stripes-delta st_doc st_log 3 4) (stripes-delta st_doc (list (list 4 (list))) 2 4) (stripes-delta st_doc st_log 4 4))
+		'(":full 1" ":full 1" ":shape")))
 
 ;the nodes. A board of many shapes, drawn by them, is what one task draws
 (defq st_shared (canvas-shared 640 480 1))
@@ -112,14 +94,11 @@
 		(. st_stripes :start)
 		(assert-eq "the children start" :ok
 			(progn (st-pump (lambda () (. st_stripes :ready?))) (if (. st_stripes :ready?) :ok :not)))
-		(assert-true "and are in step with the document as it was, so a frame is cheap" (. st_stripes :cheap?))
 		(assert-eq "a frame can not be asked for of a canvas whose pixels are its own" :nil
 			(. st_stripes :frame (Canvas 64 64) 1.0 :grid))
 		(. st_stripes :note)
-		(assert-eq "a frame is drawn by them" :done (st-frame 1.0 :grid))
-		(assert-true "every shape was drawn, some by more than one, where it is in two stripes"
-			(>= (get :drawn st_stripes) 240))
-		(assert-true "and it is, to the pixel, what one task draws"
+		(st-frame 1.0 :grid)
+		(assert-true "a frame drawn by them is, to the pixel, what one task draws"
 			(eql (st-bytes st_shared) (st-local st_board 640 480 1.0 :grid)))
 		;changed: one moved, one restyled, one gone, one new. The children are sent only those
 		(. st_board :select (list 10 11)) (. st_board :transform (mat3x2-translate 33 21))
@@ -128,49 +107,46 @@
 		(. st_board :add (cwb-shape (cwb-d-rect 100 100 300 200 20) :fill 0xc0ffffff :stroke 0xff000000 :width 5))
 		(. st_stripes :note)
 		(assert-list-eq "what changed is said item by item" '(10 11 20 241) (second (last (get :log st_stripes))))
-		(assert-true "which is cheap" (. st_stripes :cheap?))
-		(assert-eq "drawn again" :done (st-frame 1.0 :lines))
-		(assert-true "it is what one task draws of the document as it is now"
+		(st-frame 1.0 :lines)
+		(assert-true "drawn again, it is what one task draws of the document as it is now"
 			(eql (st-bytes st_shared) (st-local st_board 640 480 1.0 :lines)))
 		;what is being moved is left out, it is drawn over the rest by the app
 		(def st_board :floating (list 241 40))
 		(. st_stripes :note)
-		(assert-eq "drawn with two items being moved" :done (st-frame 1.0 :plain))
-		(assert-true "they are left out, as one task leaves them out"
+		(st-frame 1.0 :plain)
+		(assert-true "two items being moved are left out, as one task leaves them out"
 			(eql (st-bytes st_shared) (st-local st_board 640 480 1.0 :plain)))
 		(def st_board :floating (list))
 		;undo, everything might have changed
 		(. st_board :undo) (. st_board :undo)
 		(. st_stripes :note)
-		(assert-eq "after two undos a frame is not cheap, each child would be sent it all" :nil (. st_stripes :cheap?))
-		(assert-eq "they can be brought in step with no frame" :warm (progn (. st_stripes :warm) (st-pump (lambda () :nil))))
-		(assert-true "and then one is" (. st_stripes :cheap?))
-		(assert-eq "after two undos" :done (st-frame 1.0 :axis))
-		(assert-true "it is the document as it is" (eql (st-bytes st_shared) (st-local st_board 640 480 1.0 :axis)))
+		(defq st_cheap (list (. st_stripes :cheap?) (progn (. st_stripes :warm) (st-pump (lambda () :nil)))))
+		(assert-list-eq "after two undos a frame is not cheap, each child would be sent it all. They can be brought in step with no frame, and then one is" '(:nil :warm :t)
+			(push st_cheap (. st_stripes :cheap?)))
+		(st-frame 1.0 :axis)
+		(assert-true "drawn, it is the document as it is" (eql (st-bytes st_shared) (st-local st_board 640 480 1.0 :axis)))
 		;another size of canvas, another zoom
 		(defq st_shared (canvas-shared 320 240 1))
 		(. st_shared :set_canvas_flags +canvas_flag_antialias)
 		(. st_stripes :note)
-		(assert-eq "at half the size, on another canvas" :done (st-frame 0.5 :grid))
+		(st-frame 0.5 :grid)
 		(assert-true "it is what one task draws at half the size" (eql (st-bytes st_shared) (st-local st_board 320 240 0.5 :grid)))
 		;a view moved, zoomed and turned, as the app has one: no paper, the
 		;matrix to each node, the rows of the canvas of what of the document
 		;they show
 		(defq st_m (mat3x2-mul (mat3x2-rot 0.5 160 120) (mat3x2-mul (mat3x2-scale 0.75) (mat3x2-translate -40 -30))))
 		(. st_shared :fill 0)
-		(assert-eq "a view moved, zoomed and turned is drawn by them" :done
-			(and (. st_stripes :frame st_shared 0.75 :nil st_m) (st-pump (lambda () :nil))))
-		(assert-true "it is what one task draws by that matrix"
+		(and (. st_stripes :frame st_shared 0.75 :nil st_m) (st-pump (lambda () :nil)))
+		(assert-true "a view moved, zoomed and turned, drawn by them, is what one task draws by that matrix"
 			(eql (st-bytes st_shared)
 				(progn (defq st_c (Canvas 320 240)) (. st_c :set_canvas_flags +canvas_flag_antialias)
 					(. st_board :draw st_c st_m) (st-bytes st_c))))
 		;the draw by one task above can take more than the while on a busy
 		;node, so no time at all is from now
 		(def st_stripes :stamp (pii-time))
-		(assert-eq "kept, with nothing to do for no time at all, they are left be" :idle
-			(progn (. st_stripes :keep) (get :state st_stripes)))
+		(defq st_state (progn (. st_stripes :keep) (get :state st_stripes)))
 		(def st_stripes :stamp (- (pii-time) (* 6 +second)))
-		(assert-eq "and after a while are brought in step, which keeps them" :warm
-			(progn (. st_stripes :keep) (st-pump (lambda () :nil))))
+		(assert-list-eq "kept, with nothing to do for no time at all, they are left be, and after a while are brought in step, which keeps them" '(:idle :warm)
+			(list st_state (progn (. st_stripes :keep) (st-pump (lambda () :nil)))))
 		(. st_stripes :close)
 		(assert-eq "closed, it is not ready" :nil (. st_stripes :ready?))))

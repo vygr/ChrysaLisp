@@ -21,5 +21,6 @@
 (assert-true "one with no pixels leaves the canvas as it is" (and (eql te_canvas (shader-tile-show te_canvas te_reply))
 	(every (# (= %0 +argb_blue)) (te_row 1))))
 (shader-tile-show te_canvas (cat te_reply te_pixels))
-(assert-list-eq "one that has them puts them where the tile is" (list +argb_blue +argb_red +argb_green +argb_blue) (te_row 1))
-(assert-true "and nowhere else" (every (# (= %0 +argb_blue)) (te_row 0)))
+(assert-list-eq "one that has them puts them where the tile is, and nowhere else" (list (list +argb_blue +argb_red +argb_green +argb_blue) :t) (list
+	(te_row 1)
+	(if (every (# (= %0 +argb_blue)) (te_row 0)) :t)))

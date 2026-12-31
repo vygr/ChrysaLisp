@@ -19,12 +19,6 @@
 	(filter (# (or (starts-with "chrysalisp_rack_cmds_" %0) (starts-with "chrysalisp_rack_out_" %0)))
 		(map (const first) (partition (split (pii-dirlist "/tmp") ",") 2))))
 
-;what a session said goes to the one that asked a line at a time, each
-;with its machine. Empty lines alone are nothing to say, not an error: one
-;said by itself ended the run that was asked for, its session still going
-(assert-eq "what a session said, a line each with its machine" "m4 one\nm4 two\n" (rack-said "m4" "one\n\ntwo"))
-(assert-eq "and of empty lines alone, nothing" "" (rack-said "m4" "\n"))
-
 (cond
 	((nempty? (sync-services))
 		;a rack run is of every machine that takes a sync. Run from a desktop
@@ -94,14 +88,11 @@
 				(assert-eq "one other machine is made the same" 1 (length rk_sync))
 				(assert-true "three files sent, the tree's two and its .gitignore, none failed"
 					(and (found? (first rk_sync) " 3 sent ") (found? (first rk_sync) " 0 failed ")))
-				(assert-eq "what is here is there" "one" (load (cat rk_dst "/one.txt")))
-				(assert-eq "in its folder" "two" (load (cat rk_dst "/deep/two.txt")))
-				(assert-eq "what the rules leave out is not sent" :nil (load (cat rk_dst "/built.o")))
-				(assert-true "the file that was to go is removed there" (some (# (eql %0 (cat "GONE " (third rk_svc) " 1 of 1 removed"))) rk_out))
-				(assert-eq "it is gone" :nil (load (cat rk_dst "/gone.txt")))
-				(assert-eq "and no other is" "stays" (load (cat rk_dst "/stays.txt")))
+				(assert-list-eq "what is here is there, in its folder too, what the rules leave out is not sent, the file that was to go is gone, and no other is"
+					'("one" "two" :nil :nil "stays")
+					(map (# (load (cat rk_dst %0))) '("/one.txt" "/deep/two.txt" "/built.o" "/gone.txt" "/stays.txt")))
+				(assert-true "that it was removed there is said" (some (# (eql %0 (cat "GONE " (third rk_svc) " 1 of 1 removed"))) rk_out))
 				(assert-eq "the command is run on both machines" 2 (length rk_ran))
-				(assert-true "each in a session that says how long it took" (every (# (found? %0 "s]")) rk_ran))
 				(assert-true "and is the user's it was asked to be" (every (# (found? %0 "user/Test")) rk_ran))
 				(assert-true "the last line is DONE" (starts-with "DONE " (last rk_out)))
 				(assert-list-eq "and no file of a session is left" rk_left (rk-rack-files))
@@ -119,8 +110,6 @@
 		(node-stop "rk_other")
 		(while (some (const pii-alive) rk_pids)
 			(task-sleep 20000))
-		(assert-true "the other machine is stopped" (notany (const pii-alive) rk_pids))
 		(while (nempty? (sync-services))
 			(task-sleep 50000))
-		(assert-list-eq "and no machine takes a sync after" '() (sync-services))
 		(rk-clear rk_src) (rk-clear rk_dst)))

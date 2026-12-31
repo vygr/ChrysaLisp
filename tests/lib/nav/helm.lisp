@@ -18,21 +18,20 @@
 	;the axes of one that spins so already, a second on
 	(bind '(turn spin) (helm-turn (quat-unity) asked asked +hl_tick +double_1))
 	(quat-axes turn))
-(assert-true "about its right the nose goes up"
-	(hl-near? (third (hl-turned (doubles +double_hpi +double_0 +double_0))) (doubles +double_0 +double_-1 +double_0)))
-(assert-true "about its up the nose goes left"
-	(hl-near? (third (hl-turned (doubles +double_0 +double_hpi +double_0))) (doubles +double_1 +double_0 +double_0)))
-(assert-true "about its back it rolls to the left, its right side up"
-	(hl-near? (first (hl-turned (doubles +double_0 +double_0 +double_hpi))) (doubles +double_0 +double_1 +double_0)))
+(assert-list-eq "about its right the nose goes up, about its up the nose goes left, about its back it rolls to the left, its right side up" '(:t :t :t) (list
+	(if (hl-near? (third (hl-turned (doubles +double_hpi +double_0 +double_0))) (doubles +double_0 +double_-1 +double_0)) :t)
+	(if (hl-near? (third (hl-turned (doubles +double_0 +double_hpi +double_0))) (doubles +double_1 +double_0 +double_0)) :t)
+	(if (hl-near? (first (hl-turned (doubles +double_0 +double_0 +double_hpi))) (doubles +double_0 +double_1 +double_0)) :t)))
 (bind '(hl_turn hl_spin) (helm-turn (quat-unity) hl_none (doubles +double_1 +double_0 +double_0) +double_1/2 +double_1/10))
-(assert-true "a turn is come to, not begun at once" (hl-near? hl_spin (doubles +double_1/5 +double_0 +double_0)))
-(assert-true "nothing asked and no spin, no turn" (eql (first (helm-turn hl_turn hl_none hl_none +double_1 +double_1)) hl_turn))
+(assert-list-eq "a turn is come to, not begun at once, nothing asked and no spin, no turn" '(:t :t) (list
+	(if (hl-near? hl_spin (doubles +double_1/5 +double_0 +double_0)) :t)
+	(eql (first (helm-turn hl_turn hl_none hl_none +double_1 +double_1)) hl_turn)))
 
 ;thrust gets it up to speed and eases it off, no further than what is asked
-(assert-true "up to what is asked by so much, and off by so much"
-	(hl-near? (helm-vel (doubles +double_0 +double_4 +double_4) (doubles +double_8 +double_0 (const (n2d 4.5))) +double_2 +double_1)
-		(doubles +double_2 +double_3 (const (n2d 4.5)))))
-(assert-true "and off to a stop, not past it" (hl-near? (helm-vel (doubles +double_1/2 (neg +double_1/2) +double_0) hl_none +double_2 +double_1) hl_none))
+(assert-list-eq "up to what is asked by so much, and off by so much, and off to a stop, not past it" '(:t :t) (list
+	(if (hl-near? (helm-vel (doubles +double_0 +double_4 +double_4) (doubles +double_8 +double_0 (const (n2d 4.5))) +double_2 +double_1)
+		(doubles +double_2 +double_3 (const (n2d 4.5)))) :t)
+	(if (hl-near? (helm-vel (doubles +double_1/2 (neg +double_1/2) +double_0) hl_none +double_2 +double_1) hl_none) :t)))
 
 (assert-true "its ways are those of the world as it is turned"
 	(hl-near? (helm-way (quat-unity) (doubles +double_1 +double_2 +double_3)) (doubles +double_1 +double_2 (neg +double_3))))

@@ -1,38 +1,18 @@
 (report-header "Streams: EOF behaviour")
 
-(defun test-eof-on-stream (ms name)
-	(assert-eq (cat name ": read-char") :nil (read-char ms))
-	(assert-eq (cat name ": read-blk") :nil (read-blk ms 10))
-	(assert-eq (cat name ": read-line") :nil (read-line ms))
-	(assert-eq (cat name ": read-ubyte") :nil (read-ubyte ms))
-	(assert-eq (cat name ": read-ushort") :nil (read-ushort ms))
-	(assert-eq (cat name ": read-uint") :nil (read-uint ms))
-	(assert-eq (cat name ": read-byte") :nil (read-byte ms))
-	(assert-eq (cat name ": read-short") :nil (read-short ms))
-	(assert-eq (cat name ": read-int") :nil (read-int ms))
-	(assert-eq (cat name ": read-long") :nil (read-long ms))
+(defq eof_reads (list (list "read-char" read-char) (list "read-blk" (# (read-blk %0 10))) (list "read-line" read-line)
+	(list "read-ubyte" (# (read-ubyte %0))) (list "read-ushort" (# (read-ushort %0))) (list "read-uint" (# (read-uint %0)))
+	(list "read-byte" (# (read-byte %0))) (list "read-short" (# (read-short %0))) (list "read-int" (# (read-int %0))) (list "read-long" (# (read-long %0)))
+	;read-bits gives -1 at an end, and read-avail a str of none
+	(list "read-bits" (# (nql -1 (read-bits %0 (nums 0 0) 8)))) (list "read-avail" (# (nql "" (read-avail %0))))))
+(defun eof-wrong (ms)
+	; (eof-wrong ms) -> (name ...)
+	;the reads that gave other than the end
+	(map (const first) (filter (lambda ((name fnc)) (fnc ms)) eof_reads)))
 
-	; read-bits returns -1 on EOF
-	(defq r_bit_pool (nums 0 0))
-	(assert-eq (cat name ": read-bits") -1 (read-bits ms r_bit_pool 8)))
-
-; Test on empty memory stream
-(test-eof-on-stream (memory-stream) "empty-ms")
-
-; Test on memory stream after reading all content
+(assert-list-eq "every read of an empty stream" '() (eof-wrong (memory-stream)))
 (defq ms (memory-stream))
 (write-line ms "hello")
 (stream-seek ms 0 +from_start)
-(assert-eq "ms-read-all: read-line" "hello" (read-line ms))
-(test-eof-on-stream ms "ms-at-eof")
-
-; Test read-avail on empty stream
-(defq ms_empty (memory-stream))
-(assert-eq "empty-ms: read-avail" "" (read-avail ms_empty))
-
-; Test read-avail at EOF (should also be empty string based on implementation)
-(defq ms_eof (memory-stream))
-(write-blk ms_eof "data")
-(stream-seek ms_eof 0 +from_start)
-(read-blk ms_eof 4)
-(assert-eq "ms-at-eof: read-avail" "" (read-avail ms_eof))
+(read-line ms)
+(assert-list-eq "every read of one that is read to its end" '() (eof-wrong ms))

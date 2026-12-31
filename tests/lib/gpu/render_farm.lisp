@@ -18,17 +18,19 @@
 (defun mr-frame (canvas &rest draws)
 	; (mr-frame canvas draw ...) -> (left right)
 	;a frame drawn, a pixel of each half of it
-	(assert-eq "a frame drawn here is whole at once" :t (. mr_render :frame draws))
+	(. mr_render :frame draws)
 	(list (sk-argb canvas 1 1) (sk-argb canvas 6 1)))
 (def mr_render :no_farm :t :clear +argb_blue)
 
-(assert-eq "it is the CPU's when it is told" :cpu (. mr_render :mode :cpu))
-(assert-eq "and says it is not the next frame's the GPU's" :nil (. mr_render :gpu?))
-(assert-list-eq "a frame is the canvas's pixels, at its scale" '(16 8) (. mr_render :size))
-(assert-list-eq "its two files" mr_files (. mr_render :files))
-(assert-list-eq "a draw that names none has the shaders of them" '(:vertex :pixel) (map (const shader-stage) (. mr_render :pair :nil)))
-(assert-eq "a pair named again is the one read" (. mr_render :pair (cat mr_files)) (. mr_render :pair (cat mr_files)))
-(assert-list-eq "nothing to be got ready where the CPU draws" '() (. mr_render :ready (list mr_files)))
+(assert-list-eq "it is the CPU's when it is told, and says it is not the next frame's the GPU's" (list :cpu :nil) (list
+	(. mr_render :mode :cpu)
+	(. mr_render :gpu?)))
+(assert-list-eq "a frame is the canvas's pixels, at its scale, its two files, a draw that names none has the shaders of them, a pair named again is the one read, nothing to be got ready where the CPU draws" (list '(16 8) mr_files '(:vertex :pixel) (. mr_render :pair (cat mr_files)) '()) (list
+	(. mr_render :size)
+	(. mr_render :files)
+	(map (const shader-stage) (. mr_render :pair :nil))
+	(. mr_render :pair (cat mr_files))
+	(. mr_render :ready (list mr_files))))
 
 (setq mr_canvas (Canvas 8 4 1))
 (assert-list-eq "another canvas is the one drawn on from the next frame, and its size the frame's" '(8 4)
@@ -77,10 +79,11 @@
 	(long num))
 (defq mr_got (list) mr_work (Render-work :nil "tests/system/data/jobs_child.lisp"))
 (def mr_work :herd '(2 2 1) :reply_fn (lambda (msg) (push mr_got (getf msg +mr_reply_num)) :t))
-(assert-eq "with no child for a GPU it is the CPU's" :cpu (. mr_work :mode))
-(assert-eq "and can not be the GPU's" :cpu (. mr_work :mode :gpu))
-(assert-eq "its jobs are out" :nil (. mr_work :frame (map (# (setf-> (str-alloc +mr_work_size) (+mr_work_num %0) (+mr_work_die 0) (+mr_work_wait 0))) '(1 2 3 4 5))))
-(assert-true "it is busy with them" (. mr_work :busy))
+(assert-list-eq "with no child for a GPU it is the CPU's, and can not be the GPU's, its jobs are out, it is busy with them" (list :cpu :cpu :nil :t) (list
+	(. mr_work :mode)
+	(. mr_work :mode :gpu)
+	(. mr_work :frame (map (# (setf-> (str-alloc +mr_work_size) (+mr_work_num %0) (+mr_work_die 0) (+mr_work_wait 0))) '(1 2 3 4 5)))
+	(if (. mr_work :busy) :t)))
 (while (. mr_work :busy) (. mr_work :read mr_select 1))
 (assert-list-eq "till every one is answered" '(2 4 6 8 10) (sort mr_got (const -)))
 (. mr_work :close)

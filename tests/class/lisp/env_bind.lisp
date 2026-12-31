@@ -4,9 +4,7 @@
 (test-cases
 	;the last value bound, :nil if none was
 	(eb-bind '(a b) '(1 2)) 2
-	(eb-bind '() '()) :nil
-	(eb-bind '(a &rest b) '(1 2 3)) '(2 3)
-	(eb-bind '((a b)) '((1 2))) 2)
+	(eb-bind '() '()) :nil)
 
 ;&most, all but the last, is of a kind with the seq, and a name comes after
 (defun eb-most (vals) (bind '(a &most b c) vals) (list a b c))

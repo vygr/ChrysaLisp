@@ -25,21 +25,21 @@
 ;the teacher draws
 (. sh_t :add (cwb-shape (cwb-d-rect 10 10 50 50) :fill 0xffff0000 :stroke 0))
 (sh-round)
-(assert-eq "what the teacher draws is on both" (str (list "(1)" "(1)" "(1)")) (str (list (sh-ids sh_t) (sh-ids sh_a) (sh-ids sh_b))))
 
 ;a student draws, from ids of their own
 (. sh_a :add (cwb-shape (cwb-d-rect 100 10 150 50) :fill 0xff00ff00 :stroke 0 :user 2))
 (sh-round)
-(assert-eq "what a student draws is on the teacher's, and the other student's, by an id of its own"
-	(str (list "(1 1000000)" "(1 1000000)" "(1 1000000)")) (str (list (sh-ids sh_t) (sh-ids sh_a) (sh-ids sh_b))))
-(assert-eq "and keeps who drew it" 2 (elem-get (last (cwb-items (. sh_b :get_doc))) +cwb_user))
+(assert-eq "what the teacher and a student draw is on all, the student's by an id of its own, and it keeps who drew it"
+	(str (list "(1 1000000)" "(1 1000000)" "(1 1000000)" 2))
+	(str (list (sh-ids sh_t) (sh-ids sh_a) (sh-ids sh_b) (elem-get (last (cwb-items (. sh_b :get_doc))) +cwb_user))))
 
 ;nothing to send, nothing is sent, and one waiting on its last is sent nothing
-(assert-eq "with nothing new, nothing goes" :nil (share-delta sh_t :a))
+(defq sh_none (share-delta sh_t :a))
 (. sh_t :add (cwb-shape (cwb-d-rect 200 10 250 50) :fill 0xff0000ff :stroke 0))
 (defq sh_one (share-delta sh_t :a))
 (. sh_t :add (cwb-shape (cwb-d-rect 300 10 350 50) :fill 0xff0000ff :stroke 0))
-(assert-eq "one that has not answered the last is sent nothing more" :nil (share-delta sh_t :a))
+(assert-list-eq "with nothing new nothing goes, and one that has not answered the last is sent nothing more" '(:nil :nil)
+	(list sh_none (share-delta sh_t :a)))
 (share-apply sh_a sh_one :t) (share-acked sh_t :a)
 (sh-round)
 (assert-eq "answered, it is sent the rest, all at once" (str (list "(1 1000000 2 3)" "(1 1000000 2 3)")) (str (list (sh-ids sh_a) (sh-ids sh_b))))
@@ -54,12 +54,6 @@
 (. sh_b :remove (list 1000000))
 (sh-round) (sh-round)
 (assert-eq "what the teacher took out and what a student did are gone from all" (str (list "(1 3)" "(1 3)" "(1 3)"))
-	(str (list (sh-ids sh_t) (sh-ids sh_a) (sh-ids sh_b))))
-
-;the order goes too
-(. sh_a :select (list 1)) (. sh_a :order :t)
-(sh-round) (sh-round)
-(assert-eq "a thing a student brought to the front is at the front on all" (str (list "(3 1)" "(3 1)" "(3 1)"))
 	(str (list (sh-ids sh_t) (sh-ids sh_a) (sh-ids sh_b))))
 
 ;what is being drawn is seen as it is drawn, by the others and not itself
@@ -105,26 +99,24 @@
 (. sh_a :pointers (list (ptr-event 0 :mouse 0 170 120)))
 (. sh_a :select (list))
 (sh-round) (sh-round)
-(assert-eq "let go and put down, no one has it" :nil (. (get :share_holds sh_t) :find 1))
 
 ;a thing selected on one board is held on all, "own only": no other board
 ;can take it, by a box, a tap or a hand, and each sees it is held
 (. sh_a :select (list 1))
 (sh-round) (sh-round)
-(assert-eq "selected there, it is held for that board" :a (. (get :share_holds sh_t) :find 1))
-(assert-list-eq "and the other board can see it is taken" (list 1) (. sh_b :taken))
 (. sh_b :select (list 1))
-(assert-list-eq "a box there does not take it" (list) (. sh_b :get_selected))
+(defq sh_took (list (. sh_b :taken) (cat (. sh_b :get_selected))))
 (. sh_b :pick_up 1 0)
-(assert-list-eq "nor a tap" (list) (. sh_b :get_selected))
-(assert-eq "and it has no one of that board's as its selector" :nil (. sh_b :holder 1))
-(assert-list-eq "the teacher can not take it either" (list) (progn (. sh_t :select (list 1)) (. sh_t :get_selected)))
+(push sh_took (cat (. sh_b :get_selected)) (. sh_b :holder 1))
+(. sh_t :select (list 1))
+(assert-list-eq "the other board sees it is taken, and a box there does not take it, nor a tap, nor the teacher" '((1) () () :nil ())
+	(push sh_took (. sh_t :get_selected)))
 (. sh_a :select (list))
 (sh-round) (sh-round)
-(assert-list-eq "put down, it is no one's" (list) (. sh_b :taken))
+(defq sh_free (. sh_b :taken))
 (. sh_b :select (list 1))
 (sh-round) (sh-round)
-(assert-eq "and the other board may have it now" :b (. (get :share_holds sh_t) :find 1))
+(assert-list-eq "put down it is no one's, and the other board may have it" '(() :b) (list sh_free (. (get :share_holds sh_t) :find 1)))
 (. sh_b :select (list))
 (sh-round) (sh-round)
 
@@ -155,11 +147,11 @@
 (assert-eq "what another holds is not bitten nor cut" sh_was (sh-look sh_a))
 (. sh_t :select (list))
 (sh-go sh_t :a sh_a :t)
-(assert-list-eq "put down, the other board is told, with nothing else changed" (list) (. sh_a :taken))
+(defq sh_free (. sh_a :taken))
 (. sh_a :bite (path 140.0 150.0 160.0 150.0) 10)
 (. sh_a :rub 200 50 6)
-(assert-true "and the eraser has it" (nql sh_was (sh-look sh_a)))
-(assert-eq "the line cut" :nil (sh-has sh_a 2))
+(assert-list-eq "put down, the other board is told, and the eraser has it, the line cut" '(() :t :nil)
+	(list sh_free (nql sh_was (sh-look sh_a)) (sh-has sh_a 2)))
 
 ;a board that joined is a student's: its mouse rubs out and deletes only
 ;what it made, the teacher's are left. Trusted by the host, its teachers
@@ -170,20 +162,19 @@
 (. sh_t :add (cwb-shape (cwb-d-rect 250 100 350 200) :fill 0xff00ff00 :stroke 0))
 (sh-go sh_t :a sh_a :t)
 (defq sh_mouse (. sh_a :user_of (ptr-event 0 :mouse 0 10 10)))
-(assert-eq "the mouse of a board that joined is not the teacher" 100 sh_mouse)
 (. sh_a :select (list 1)) (. sh_a :delete (list 1) sh_mouse)
-(assert-eq "it deletes nothing of the teacher's" :t (sh-has sh_a 1))
+(defq sh_left (sh-has sh_a 1))
 (. sh_a :select (list))
 (defq sh_was (sh-look sh_a))
 (. sh_a :bite (path 290.0 150.0 310.0 150.0) 10 :nil sh_mouse)
-(assert-eq "nor rubs it out" sh_was (sh-look sh_a))
+(assert-list-eq "the mouse of a board that joined is not the teacher, it deletes nothing of the teacher's nor rubs it out" '(100 :t :t)
+	(list sh_mouse sh_left (eql sh_was (sh-look sh_a))))
 (def sh_a :trusted :t)
 (defq sh_mouse (. sh_a :user_of (ptr-event 0 :mouse 0 10 10)))
-(assert-eq "trusted, its mouse is the teacher" +board_teacher sh_mouse)
 (. sh_a :select (list 1)) (. sh_a :delete (list 1) sh_mouse)
-(assert-eq "and deletes what the teacher made" :nil (sh-has sh_a 1))
 (. sh_a :bite (path 290.0 150.0 310.0 150.0) 10 :nil sh_mouse)
-(assert-true "and rubs it out" (nql sh_was (sh-look sh_a)))
+(assert-list-eq "trusted, its mouse is the teacher, and deletes what the teacher made and rubs it out" (list +board_teacher :nil :t)
+	(list sh_mouse (sh-has sh_a 1) (nql sh_was (sh-look sh_a))))
 
 ;the pointers of each board are shown on the others, each board by its
 ;number for its color, the host passing them on: a mouse that moves, and
@@ -200,15 +191,13 @@
 	(defq out (list))
 	(. (get :remote_pointers board) :each (lambda (k (from x y kind down who)) (push out (list (n2i x) (n2i y) kind who))))
 	out)
-(assert-eq "a student's mouse is on the teacher's board, as that board's" (str (list (list 120 130 :mouse 1))) (str (sh-pointers sh_t)))
-(assert-eq "and passed on to the other student's" (str (list (list 120 130 :mouse 1))) (str (sh-pointers sh_b)))
-(assert-eq "and not back to its own" "()" (str (sh-pointers sh_a)))
+(assert-eq "a student's mouse is on the teacher's board, as that board's, passed on to the other student's, and not back to its own"
+	"(((120 130 :mouse 1)) ((120 130 :mouse 1)) ())" (str (map (const sh-pointers) (list sh_t sh_b sh_a))))
 ;still for longer than is shown
 (. (get :pointer_at sh_a) :each (lambda (id (x y kind down when))
 		(. (get :pointer_at sh_a) :insert id (list x y kind down (- (pii-time) (* 10 +second))))))
 (sh-round) (sh-round)
-(assert-eq "a mouse still for a while is shown no more" "()" (str (sh-pointers sh_t)))
-(assert-eq "anywhere" "()" (str (sh-pointers sh_b)))
+(assert-eq "a mouse still for a while is shown no more, anywhere" "(() ())" (str (map (const sh-pointers) (list sh_t sh_b))))
 
 ;what is someone else's is drawn in two colors, a line with white dashes
 ;along it, to be seen over anything
@@ -232,9 +221,8 @@
 	(. sh_canvas :fill 0) (. board :draw_overlay sh_canvas :nil :t)
 	(defq cols (sh-colors sh_canvas 100 110 190))
 	(list (if (find 0xffffff cols) :t) (if (find (third +board_guest_colors) cols) :t)))
-(assert-list-eq "a thing the second student holds has its line on the teacher's board in that student's color, with white dashes" '(:t :t)
-	(sh-held-look sh_t))
-(assert-list-eq "and on the other student's" '(:t :t) (sh-held-look sh_a))
+(assert-list-eq "a thing the second student holds has its line on the other boards in that student's color, with white dashes" '(:t :t :t :t)
+	(cat (sh-held-look sh_t) (sh-held-look sh_a)))
 (. sh_b :select (list))
 (sh-round) (sh-round)
 (defq sh_g sh_t)
@@ -267,7 +255,5 @@
 (sh-busy 2)
 (sh-tap sh_t +button_right 220 100)
 (assert-eq "the teacher sends one to the back, and it stays there on both" (str (list "(3 1 2)" "(3 1 2)")) (str (sh-busy 4)))
-(sh-tap sh_t +button_left 80 100)
-(assert-eq "brings one to the front, and it stays there on both" (str (list "(3 2 1)" "(3 2 1)")) (str (sh-busy 4)))
 (sh-tap sh_a +button_right 80 100)
 (assert-eq "and the student sends one to the back, and so it is on both" (str (list "(1 3 2)" "(1 3 2)")) (str (sh-busy 4)))

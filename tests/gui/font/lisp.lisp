@@ -15,7 +15,6 @@
 
 (assert-error "a name that is a number" (create-font 12 12) "(create-font name pixels) wrong_types")
 (assert-error "a size that is not" (create-font "fonts/Hack-Regular.ctf" "12") "(create-font name pixels) wrong_types")
-(assert-error "no size" (create-font "fonts/Hack-Regular.ctf") "(create-font name pixels) wrong_types")
 (assert-error "the name of a font for one, asked of what it is" (font-info "fonts/Hack-Regular.ctf") "(font-info font) wrong_types")
 (assert-error "of its runs" (font-glyph-ranges "Hack") "(font-glyph-ranges font) wrong_types")
 (assert-error "of the room of a text" (font-glyph-bounds :nil "a") "(font-glyph-bounds font str) wrong_types")

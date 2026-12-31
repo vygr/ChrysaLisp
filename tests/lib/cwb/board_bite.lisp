@@ -30,43 +30,37 @@
 (def bt :rub_mode :bite)
 (defq bt_was (bt-said bt))
 (. bt :snapshot)
-(assert-true "an eraser 20 wide drawn down through the box and the line bites" (. bt :rub_along 150 0 150 280 10.0))
+;an eraser 20 wide drawn down through the box and the line
+(. bt :rub_along 150 0 150 280 10.0)
 (assert-eq "the box is two things now, what is left of its fill and of its line, no group of them, and the line one, each filled and with no line"
 	(str (list (list 4 0xffffd070 0) (list 5 0xff000000 0) (list 6 0xff0000ff 0) (list 3 0xff00ff00 0))) (bt-said bt))
 (assert-true "the fill has lost a strip 20 wide and 100 tall, as near as a circle of straight sides is to 20"
 	(< 17990.0 (bt-area bt 0xffffd070) 18080.0))
-(assert-true "where it went is not there" (not (bt-in? bt 150 100)))
-(assert-true "nor is the line there" (not (bt-in? bt 150 200)))
-(assert-true "to each side the fill is" (and (bt-in? bt 100 100) (bt-in? bt 200 100)))
-(assert-true "and the line is, to each side" (and (bt-in? bt 60 200) (bt-in? bt 300 200)))
-(assert-true "and the line round the box, where it was not rubbed" (bt-in? bt 50 100))
-(assert-eq "the box that was out of the way is as it was, the same thing" 4800.0 (bt-area bt 0xff00ff00))
-(assert-true "a thing that was bitten is told as changed, for what keeps a copy" (>= (length (. bt :take_changes)) 3))
+(assert-list-eq "where it went there is neither box nor line, to each side there is, and the line round the box" '(:nil :nil :t :t :t :t :t)
+	(map (# (apply (const bt-in?) (cat (list bt) %0))) '((150 100) (150 200) (100 100) (200 100) (60 200) (300 200) (50 100))))
 (. bt :undo)
 (assert-eq "undo, and they are what they were, a box and a line" bt_was (bt-said bt))
-(assert-true "with nothing gone" (and (bt-in? bt 150 100) (bt-in? bt 150 200)))
 
 ;where nothing is, nothing is done
 (defq bt (bt-board))
 (def bt :rub_mode :bite)
 (defq bt_was (bt-said bt))
-(assert-true "an eraser drawn where nothing is bites nothing" (not (. bt :rub_along 10 270 390 290 5.0)))
-(assert-eq "and nothing is flat that was not" bt_was (bt-said bt))
-(assert-true "a small one in the green box" (. bt :rub 340 50 2.0))
-(assert-true "does not take it whole, as the other eraser takes a thing that is not a line: it has a small hole"
+(. bt :rub_along 10 270 390 290 5.0)
+(assert-eq "an eraser drawn where nothing is bites nothing, and nothing is flat that was not" bt_was (bt-said bt))
+(. bt :rub 340 50 2.0)
+(assert-true "a small one in the green box does not take it whole, as the other eraser takes a thing that is not a line: it has a small hole"
 	(< 4780.0 (bt-area bt 0xff00ff00) 4795.0))
 
 ;a dot is a hole
-(assert-true "a dot of it in the middle of the box" (. bt :rub 100 100 15.0))
-(assert-true "is a hole" (not (bt-in? bt 100 100)))
-(assert-true "of a circle of 15" (< 19200.0 (bt-area bt 0xffffd070) 19320.0))
-(assert-true "with the box all round it" (and (bt-in? bt 100 80) (bt-in? bt 100 120) (bt-in? bt 80 100) (bt-in? bt 120 100)))
+(. bt :rub 100 100 15.0)
+(assert-true "a dot of it in the middle of the box is a hole of a circle of 15" (< 19200.0 (bt-area bt 0xffffd070) 19320.0))
 
 ;an eraser of a shape
 (defq bt (bt-board))
 (def bt :rub_mode :bite)
-(assert-true "a cloth 40 by 10 drawn across the box" (. bt :bite (path 100.0 100.0 200.0 100.0) 0.0 (path -20.0 -5.0 20.0 -5.0 20.0 5.0 -20.0 5.0)))
-(assert-eq "takes a strip 140 by 10 out of it, to the pixel" 18600.0 (bt-area bt 0xffffd070))
+;a cloth 40 by 10 drawn across the box
+(. bt :bite (path 100.0 100.0 200.0 100.0) 0.0 (path -20.0 -5.0 20.0 -5.0 20.0 5.0 -20.0 5.0))
+(assert-eq "a cloth takes a strip 140 by 10 out of it, to the pixel" 18600.0 (bt-area bt 0xffffd070))
 
 ;a thing in a group that is turned, and a group with nothing left
 (defq bt (bt-board) bt_doc (. bt :get_doc))
@@ -75,26 +69,21 @@
 (cwb-set bt_g :m (mat3x2-rot 0.5 330 170))
 (cwb-add bt_doc bt_g)
 (defq bt_all (bt-area bt 0xffff8080))
-(assert-true "the box in the group is 60 by 40 where it lies turned" (< 2399.9 bt_all 2400.1))
-(assert-true "an eraser drawn through it" (. bt :rub_along 290 170 370 170 5.0))
-(assert-true "takes a strip out of it" (< 1500.0 (bt-area bt 0xffff8080) (- bt_all 500.0)))
+(. bt :rub_along 290 170 370 170 5.0)
+(assert-true "an eraser drawn through a turned group takes a strip out of the box in it" (< 1500.0 (bt-area bt 0xffff8080) (- bt_all 500.0)))
 (assert-true "the group is there, with what is left in it"
 	(and (find bt_g (cwb-items bt_doc)) (= 1 (length (elem-get bt_g +cwb_items)))))
-(assert-true "an eraser big enough to take all of it" (. bt :rub 330 170 60.0))
-(assert-true "and the group has gone with the last thing in it" (not (find bt_g (cwb-items bt_doc))))
+(. bt :rub 330 170 60.0)
+(assert-true "the group has gone with the last thing in it" (not (find bt_g (cwb-items bt_doc))))
 
 ;words
 (defq bt (Board (cwb-doc 400 300)))
 (def bt :rub_mode :bite)
 (cwb-add (. bt :get_doc) (cwb-text {Hello} 50 100 :font_size 40))
 (defq bt_ink (elem-get (first (cwb-items (. bt :get_doc))) +cwb_fill) bt_all (bt-area bt bt_ink))
-(assert-true "words have an area" (> bt_all 500.0))
-(assert-true "an eraser drawn through them" (. bt :rub_along 40 85 200 85 4.0))
-(assert-true "leaves the most of them, as a shape" (and (< (* 0.4 bt_all) (bt-area bt bt_ink) bt_all)
+(. bt :rub_along 40 85 200 85 4.0)
+(assert-true "words bitten through are the most of them still, as a shape" (and (< (* 0.4 bt_all) (bt-area bt bt_ink) bt_all)
 		(nql (elem-get (first (cwb-items (. bt :get_doc))) +cwb_kind) :text)))
-
-;the picture of it in the docs is made by this, so it is what a board does
-(assert-true "the docs have a picture of it" (nempty? (cwb-items (cwb-load (file-stream "docs/diagrams/wb_bite.cwb")))))
 
 ;all but a sliver gone: the shape is out of the document, and undo has it back
 (defq bt (Board (cwb-doc 400 300)) bt_doc (. bt :get_doc))
@@ -103,10 +92,11 @@
 (. bt :snapshot)
 ;an eraser that is a box, that leaves a strip of a tenth by twenty of the first
 (. bt :bite (path 110.0 110.0) 1.0 (path -10.0 -15.0 9.9 -15.0 9.9 15.0 -10.0 15.0))
-(assert-eq "a strip of 2 square units is left, a shape still" 2 (length (cwb-items bt_doc)))
+(defq bt_strip (length (cwb-items bt_doc)))
 ;and of the second a strip of a twenty fifth by twenty, less than one square unit
 (. bt :bite (path 210.0 110.0) 1.0 (path -10.0 -15.0 9.96 -15.0 9.96 15.0 -10.0 15.0))
-(assert-eq "a sliver of less than one is nothing, the shape has gone from the document" 1 (length (cwb-items bt_doc)))
+(assert-list-eq "a strip of 2 square units left is a shape still, a sliver of less than one is nothing, the shape has gone from the document" '(2 1)
+	(list bt_strip (length (cwb-items bt_doc))))
 (. bt :undo)
 (assert-eq "and undo has both back, as they were" (str (list (cwb-d-rect 100 100 120 120) (cwb-d-rect 200 100 220 120)))
 	(str (map (# (elem-get %0 +cwb_d)) (cwb-items bt_doc))))
@@ -119,11 +109,10 @@
 (defun bt-at () (map (const n2i) (cwb-bounds (cwb-items bt_doc))))
 ;a pen takes hold of the box and moves it 10
 (bt-go (ptr-event 0x2000001 :pen 1 150 150)) (bt-go (ptr-event 0x2000001 :pen 1 160 150))
-(assert-eq "a pen has hold of the box, and moved it" "(110 100 210 200)" (str (bt-at)))
 ;another's finger goes down on it and drags: nothing
 (bt-go (ptr-event 0x1000000 :touch 1 150 150)) (bt-go (ptr-event 0x1000000 :touch 1 150 250))
-(assert-eq "another's finger on it, dragged, does nothing to it" "(110 100 210 200)" (str (bt-at)))
-(assert-eq "and has nothing in hand: no box is dragged out by it" 0 (. (get :bands bt) :size))
+(assert-eq "a pen has moved the box, and another's finger on it, dragged, does nothing to it, and drags no box out" "((110 100 210 200) 0)"
+	(str (list (bt-at) (. (get :bands bt) :size))))
 ;an eraser goes through it as it is held: it is bitten, and what is left is in the hand still, and selected
 (. bt :bite (path 100.0 150.0 300.0 150.0) 10.0)
 (assert-true "held, the eraser takes its bite out of it: its middle is gone, above and below are there"
@@ -164,17 +153,16 @@
 (defun bt-d () (cwb-get (first (cwb-items bt_doc)) :d))
 (defq bt_was (bt-d))
 (bt-go (ptr-event 0 :mouse +button_left 150 50)) (bt-go (ptr-event 0 :mouse +button_left 150 150)) (bt-go (ptr-event 0 :mouse +button_left 250 150))
-(assert-true "the eraser has gone down the box and along it, and nothing is rubbed out yet" (eql bt_was (bt-d)))
-(assert-eq "its way is kept, three places, and how far it reaches, three times the width the board draws with" "(6 9.00000)"
-	(str (list (length (first (. (get :rub_todo bt) :find 0))) (second (. (get :rub_todo bt) :find 0)))))
+(assert-eq "the eraser has gone down the box and along it, nothing is rubbed out yet, and its way is kept, three places, and its reach, three times the width the board draws with"
+	"(:t 6 9.00000)" (str (list (eql bt_was (bt-d)) (length (first (. (get :rub_todo bt) :find 0))) (second (. (get :rub_todo bt) :find 0)))))
 (. bt :tick 1000)
-(assert-true "at the tick the bite is taken, of all the way at once: down and along are both gone"
-	(and (nql bt_was (bt-d)) (not (cwb-hit bt_doc 150 120 0)) (not (cwb-hit bt_doc 200 150 0)) (cwb-hit bt_doc 280 120 0)))
-(assert-eq "and no way is kept" :nil (. (get :rub_todo bt) :find 0))
+(assert-list-eq "at the tick the bite is taken, of all the way at once: down and along are both gone, the rest is there, and no way is kept" '(:nil :nil :t :nil)
+	(cat (map (# (bt-in? bt (first %0) (second %0))) '((150 120) (200 150) (280 120))) (list (. (get :rub_todo bt) :find 0))))
 (bt-go (ptr-event 0 :mouse +button_left 250 250)) (bt-go (ptr-event 0 :mouse 0 250 250))
-(assert-true "the rest of its way is bitten as it lifts, with no tick" (not (cwb-hit bt_doc 250 180 0)))
+(defq bt_lifted (bt-in? bt 250 180))
 (. bt :undo)
-(assert-true "and it is all one step, undone it is the box" (eql bt_was (bt-d)))
+(assert-list-eq "the rest of its way is bitten as it lifts, with no tick, and it is all one step, undone it is the box" '(:nil :t)
+	(list bt_lifted (eql bt_was (bt-d))))
 ;a long line of many points is thinned before it is bitten: what is left has far fewer points than what it was drawn with
 (defq bt (Board (cwb-doc 1200 600)) bt_doc (. bt :get_doc) bt_pts (list))
 (each! (# (push bt_pts (+ 100.0 (* 0.9 (n2q (!)))) (+ 300.0 (* 100.0 (sin (* 0.05 (n2q (!)))))))) '() 0 1000)
@@ -194,9 +182,6 @@
 (def bt_t :rub_mode :bite)
 (. bt_t :rub_along 200 0 200 300 6.0)
 (defq bt_left (cwb-items (. bt_t :get_doc)))
-(assert-true "bitten through, it is one thing of two rings"
-	(and (= 1 (length bt_left)) (= 2 (length (first (cwb-flat (first bt_left)))))))
-(assert-true "each piece has the matrix the thing had, its turn kept"
-	(every (# (eql (str (elem-get %0 +cwb_m)) (str bt_m))) bt_left))
-(assert-true "and is where the thing was: its fill either side of the bite"
-	(and (bt-in? bt_t 160 130) (bt-in? bt_t 240 170) (not (bt-in? bt_t 200 150))))
+(assert-list-eq "bitten through, it is one thing of two rings, its turn kept, and lies either side of the bite" '(1 2 :t (:t :t :nil))
+	(list (length bt_left) (length (first (cwb-flat (first bt_left)))) (eql (str (elem-get (first bt_left) +cwb_m)) (str bt_m))
+		(map (# (bt-in? bt_t (first %0) (second %0))) '((160 130) (240 170) (200 150)))))

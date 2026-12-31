@@ -1,467 +1,453 @@
+(report-header "Text Buffer: empty, the ends, joins, selections, several cursors, find, brackets, undo, parts, marks, load and save")
+
 (import "lib/text/buffer.inc")
-
-(report-header "Text Buffer: Cursors & Mutation")
-
-; Helper to create a buffer with some text
-(defun create-test-buffer (text)
-	(defq b (Buffer))
-	(undoable b (. b :insert text))
-	b)
-
-; --- Basic Creation & Insertion ---
-(defq b (Buffer))
-(. b :insert "Hello World")
-(assert-eq "Buffer insert" "Hello World\n" (first (. b :get_buffer_lines)))
-
-; --- Multiple Cursors ---
-(defq b (Buffer))
-(. b :insert "ABC")
-; Add another cursor at (0,0) - now we have two cursors at (3,0) and (0,0)
-(. b :add_cursor 0 0)
-(assert-eq "Two cursors" 2 (length (. b :get_cursors)))
-
-; Typing with two cursors
-(. b :insert "!")
-; Should result in "!ABC!"
-(assert-eq "Multi-cursor insert" "!ABC!\n" (first (. b :get_buffer_lines)))
-
-; Check cursor positions after insert
-; Each "!" insertion moves its cursor
-(defq cs (. b :get_cursors_sorted))
-(assert-eq "Cursor 1 pos" (nums 1 0 1 0 -1) (first cs))
-(assert-eq "Cursor 2 pos" (nums 5 0 5 0 -1) (second cs))
-
-; --- Selection & Deletion ---
-(defq b (Buffer))
-(. b :insert "0123456789")
-(. b :set_cursor 2 0 5 0) ; select "234"
-(. b :delete)
-(assert-eq "Delete selection" "0156789\n" (first (. b :get_buffer_lines)))
-
-; --- Backspace ---
-(defq b (Buffer))
-(. b :insert "Hello")
-(. b :backspace)
-(assert-eq "Backspace" "Hell\n" (first (. b :get_buffer_lines)))
-
-; Let's test icopy / iinsert which are the core of save/load
-(defq b (Buffer))
-(. b :insert "Line 1\nLine 2")
-(defq content (. b :icopy 0 0 6 1)) ; Copy everything
-(assert-eq "icopy multi-line" "Line 1\nLine 2" content)
-
-; --- Copy / Cut / Paste ---
-(defq b (Buffer))
-(. b :insert "Hello World")
-(. b :set_cursor 0 0 5 0) ; Select "Hello"
-(assert-eq "Copy" "Hello" (. b :copy))
-(assert-eq "Buffer after copy" "Hello World\n" (first (. b :get_buffer_lines)))
-
-(. b :set_cursor 6 0 11 0) ; Select "World"
-(assert-eq "Cut" "World" (. b :cut))
-(assert-eq "Buffer after cut" "Hello \n" (first (. b :get_buffer_lines)))
-
-(. b :set_cursor 6 0) ; End of "Hello "
-(. b :paste "Lisp")
-(assert-eq "Paste" "Hello Lisp\n" (first (. b :get_buffer_lines)))
-
-; Multi-cursor Paste
-(defq b (Buffer))
-(. b :insert "A\nB")
-(. b :set_cursor 1 0)
-(. b :add_cursor 1 1)
-(. b :paste "1\f2")
-(assert-eq "Multi-cursor paste L1" "A1\n" (first (. b :get_buffer_lines)))
-(assert-eq "Multi-cursor paste L2" "B2\n" (second (. b :get_buffer_lines)))
-
-; --- Undo / Redo ---
-; Need to set +buffer_flag_undo
-(defq b (Buffer +buffer_flag_undo))
-(. b :insert "A")
-(. b :insert "B")
-(assert-eq "Before undo" "AB\n" (first (. b :get_buffer_lines)))
-(. b :undo)
-(assert-eq "After undo" "A\n" (first (. b :get_buffer_lines)))
-(. b :redo)
-(assert-eq "After redo" "AB\n" (first (. b :get_buffer_lines)))
-
-; --- Cursor Merging ---
-(defq b (Buffer))
-(. b :set_cursor 0 0)
-(. b :add_cursor 0 0) ; identical point
-(assert-eq "Merged identical" 1 (length (. b :get_cursors)))
-
-; --- Basic Navigation ---
-(defq b (Buffer))
-(. b :insert "ABC\nDEF")
-; Result: ["ABC\n", "DEF\n", "\n"] (3 lines total, because Buffer adds final \n)
-(. b :set_cursor 1 0)
-(. b :right)
-(assert-eq "Move right" (nums 2 0 2 0) (. b :get_cursor))
-(. b :left)
-(assert-eq "Move left" (nums 1 0 1 0) (. b :get_cursor))
-(. b :down)
-(assert-eq "Move down" (nums 1 1 1 1) (. b :get_cursor))
-(. b :up)
-(assert-eq "Move up" (nums 1 0 1 0) (. b :get_cursor))
-(. b :end)
-(assert-eq "Move end" (nums 3 0 3 0) (. b :get_cursor))
-(. b :home)
-(assert-eq "Move home" (nums 0 0 0 0) (. b :get_cursor))
-(. b :bottom)
-(assert-eq "Move bottom" (nums 0 2 0 2) (. b :get_cursor))
-(. b :top)
-(assert-eq "Move top" (nums 0 0 0 0) (. b :get_cursor))
-
-; --- Selection Navigation ---
-(defq b (Buffer))
-(. b :insert "ABC")
-(. b :set_cursor 0 0)
-(. b :right_select)
-(assert-eq "Right select" (nums 1 0 0 0) (. b :get_cursor))
-(. b :left_select)
-(assert-eq "Left select" (nums 0 0 0 0) (. b :get_cursor))
-(. b :end_select)
-(assert-eq "End select" (nums 3 0 0 0) (. b :get_cursor))
-(. b :home_select)
-(assert-eq "Home select" (nums 0 0 0 0) (. b :get_cursor))
-
-; --- Utility Methods ---
-(defq b (Buffer))
-(. b :insert "ABC\nDEF")
-(assert-eq "get_height" 2 (second (. b :get_size)))
-(assert-eq "get_text_line" "ABC\n" (. b :get_text_line 0))
-(assert-eq "clip_cursor" (nums 3 0 3 0 -1) (. b :clip_cursor 10 0))
-
-; --- Getter/Setter Methods ---
-(defq b (Buffer))
-(. b :set_tab_width 8)
-(assert-eq "get_tab_width" 8 (. b :get_tab_width))
-(. b :set_wrap_width 120)
-(assert-eq "get_wrap_width" 120 (. b :get_wrap_width))
-
-; --- White Space Navigation ---
-(defq b (Buffer))
-(. b :insert "  ABC  ")
-(. b :set_cursor 0 0)
-(. b :right_white_space)
-(assert-eq "Right white space" (nums 2 0 2 0) (. b :get_cursor))
-(. b :set_cursor 7 0)
-(. b :left_white_space)
-(assert-eq "Left white space" (nums 5 0 5 0) (. b :get_cursor))
-
-; --- Pattern Search & Found Cursors ---
-(defq b (Buffer))
-(. b :insert "Hello World\nHello Lisp")
-(defq found (. b :find "Hello" :nil :nil :nil))
-(assert-eq "Find results length" 3 (length found)) ; 2 matches + terminal newline empty list
-(assert-eq "Find match line 0" 1 (length (first found)))
-(assert-eq "Find match line 1" 1 (length (second found)))
-
-(. b :set_found_cursors found)
-(assert-eq "Found cursors count" 2 (length (. b :get_cursors)))
-; Matches are "Hello" at (0,0) to (5,0) and (0,1) to (5,1)
-; Cursors are stored as (ax ay cx cy sx), :set_found_cursors sets them as (x y x1 y 0)
-; where x1 is start, x is end.
-(assert-eq "Found cursor 1" (nums 5 0 0 0 0) (first (. b :get_cursors_sorted)))
-(assert-eq "Found cursor 2" (nums 5 1 0 1 0) (second (. b :get_cursors_sorted)))
-
-(. b :add_found_cursors found) ; Should merge since they are identical
-(assert-eq "Add found cursors (merge)" 2 (length (. b :get_cursors)))
-
-; --- Pattern Search Modes (wmode, xmode, imode) ---
-(report-header "Buffer Find Modes: Case, Regex, Whole-Word")
-
-; 1. Case-Insensitive Search (imode = :t)
-(defq b_mode (Buffer))
-(. b_mode :insert "Apple pie\nAPPLE tart\napple cider")
-(defq f_case_sens (. b_mode :find "apple" :nil :nil :nil))
-(assert-eq "Case-sensitive line 0 miss" 0 (length (first f_case_sens)))
-(assert-eq "Case-sensitive line 1 miss" 0 (length (second f_case_sens)))
-(assert-eq "Case-sensitive line 2 match" 1 (length (third f_case_sens)))
-
-(defq f_case_insens (. b_mode :find "apple" :nil :nil :t))
-(assert-eq "Case-insensitive line 0 match" 1 (length (first f_case_insens)))
-(assert-eq "Case-insensitive line 1 match" 1 (length (second f_case_insens)))
-(assert-eq "Case-insensitive line 2 match" 1 (length (third f_case_insens)))
-
-; 2. Whole Word Search (wmode = :t)
-(defq b_word (Buffer))
-(. b_word :insert "cat concatenate cat. (cat) category")
-(defq f_sub (. b_word :find "cat" :nil :nil :nil))
-(assert-eq "Substring find matches all 5 occurrences" 5 (length (first f_sub)))
-
-(defq f_word (. b_word :find "cat" :t :nil :nil))
-; Matches: standalone "cat", "cat." (boundary at dot), and "(cat)" (boundary at parens)
-; Excludes: "concatenate" and "category"
-(assert-eq "Whole-word find matches 3 boundary occurrences" 3 (length (first f_word)))
-(assert-list-eq "Whole-word match 1 bounds" '((0 3)) (first (first f_word)))
-(assert-list-eq "Whole-word match 2 bounds" '((16 19)) (second (first f_word)))
-(assert-list-eq "Whole-word match 3 bounds" '((22 25)) (third (first f_word)))
-
-; 3. Whole Word with Metacharacter Escaping (wmode = :t, xmode = :nil)
-(defq b_esc (Buffer))
-(. b_esc :insert "foo.bar fooXbar foo.bar/baz")
-(defq f_esc (. b_esc :find "foo.bar" :t :nil :nil))
-; Literal dot is escaped so it does not match "fooXbar"
-(assert-eq "Whole-word with dot match count" 2 (length (first f_esc)))
-(assert-list-eq "Whole-word literal dot match 1" '((0 7)) (first (first f_esc)))
-(assert-list-eq "Whole-word literal dot match 2" '((16 23)) (second (first f_esc)))
-
-; 4. Regular Expression Search (xmode = :t)
-(defq b_rx (Buffer))
-(. b_rx :insert "item_01: $100\nitem_02: $250\nsummary: none")
-(defq f_rx (. b_rx :find "\\$(\\d+)" :nil :t :nil))
-(assert-eq "Regex find line 0 match count" 1 (length (first f_rx)))
-(assert-eq "Regex find line 1 match count" 1 (length (second f_rx)))
-(assert-eq "Regex find line 2 miss" 0 (length (third f_rx)))
-; Verify full match bounds and capture group bounds: ((full_s full_e) (cap_s cap_e))
-(assert-list-eq "Regex line 0 match with capture group" '((9 13) (10 13)) (first (first f_rx)))
-(assert-list-eq "Regex line 1 match with capture group" '((9 13) (10 13)) (first (second f_rx)))
-
-; 5. Whole Word + Case-Insensitive (wmode = :t, imode = :t)
-(defq b_wi (Buffer))
-(. b_wi :insert "The FOX jumps over the superfox and Fox.")
-(defq f_wi (. b_wi :find "fox" :t :nil :t))
-(assert-eq "Whole-word + ignore-case match count" 2 (length (first f_wi)))
-(assert-list-eq "Whole-word + ignore-case match 1 (FOX)" '((4 7)) (first (first f_wi)))
-(assert-list-eq "Whole-word + ignore-case match 2 (Fox)" '((36 39)) (second (first f_wi)))
-
-; 6. Regex + Case-Insensitive (xmode = :t, imode = :t)
-(defq b_xi (Buffer))
-(. b_xi :insert "Status: ACTIVE\nstatus: pending\nSTATUS: Active")
-(defq f_xi (. b_xi :find "status: a[a-z]+" :nil :t :t))
-(assert-eq "Regex + ignore-case line 0 match" 1 (length (first f_xi)))
-(assert-eq "Regex + ignore-case line 1 miss" 0 (length (second f_xi)))
-(assert-eq "Regex + ignore-case line 2 match" 1 (length (third f_xi)))
-
-; 7. Regex + Whole-Word + Case-Insensitive (wmode = :t, xmode = :t, imode = :t)
-(defq b_wxi (Buffer))
-(. b_wxi :insert "run running RUN runner")
-(defq f_wxi (. b_wxi :find "r[a-z]+" :t :t :t))
-; !r[a-z]+! matches full words: "run", "running", "RUN", "runner"
-(assert-eq "Regex + whole-word + ignore-case match count" 4 (length (first f_wxi)))
-
-; 8. Cache Invalidation across mode changes on same Buffer instance
-(defq b_cache (Buffer))
-(. b_cache :insert "Test test TEST")
-(defq f_c1 (. b_cache :find "test" :nil :nil :nil))
-(assert-eq "Initial case-sensitive cache count" 1 (length (first f_c1)))
-; Switching flags clears and recalculates cache
-(defq f_c2 (. b_cache :find "test" :nil :nil :t))
-(assert-eq "Switched to ignore-case cache count" 3 (length (first f_c2)))
-(assert-list-eq "Last find state preserved" '("test" :nil :nil :t) (. b_cache :get_last_find))
-
-; 9. Edge Cases: Empty pattern and no-match return :nil
-(defq b_edge (Buffer))
-(. b_edge :insert "Sample content")
-(assert-eq "Empty pattern find returns nil" :nil (. b_edge :find "" :nil :nil :nil))
-(assert-eq "Non-matching find returns nil" :nil (. b_edge :find "missing_term" :nil :nil :nil))
-(assert-eq "Non-matching regex returns nil" :nil (. b_edge :find "\\d+" :nil :t :nil))
-
-; --- Selection Info & Extent ---
-(defq b (Buffer))
-(. b :insert "ABC\nDEF")
-(. b :set_cursor 0 1 2 1) ; "DE" at (0,1)-(2,1)
-(. b :add_cursor 0 0 2 0) ; "AB" at (0,0)-(2,0)
-(assert-eq "get_selected count" 2 (length (. b :get_cursors_sorted)))
-; get_selected returns (cx cy ax ay) because sx is stripped by (most %0)
-; sorted should be (0 0 2 0) then (0 1 2 1)
-(assert-eq "get_selected (sorted)" (nums 0 0 2 0 -1) (first (. b :get_cursors_sorted)))
-(assert-list-eq "get_selected_extent" (nums 0 0 0 2) (. b :get_cursors_extent))
-
-; --- Floor Selection ---
-(defq b (Buffer))
-(. b :insert "ABC\nDEF")
-(. b :set_cursor 1 0 2 0) ; point in middle of line
-(. b :floor_selection)
-(assert-list-eq "floor_selection" (nums 0 1 0 0 -1) (first (. b :get_cursors_sorted)))
-
-; --- Bracket Matching ---
-; Needs +buffer_flag_syntax
-(defq b (Buffer +buffer_flag_syntax))
-(. b :insert "(ABC)")
-; We can't call build-syntax, but find_right_bracket calls it internally
-(. b :set_cursor 0 0)
-(bind '(x y) (. b :find_right_bracket 0 0))
-(assert-list-eq "Find right bracket" (list 4 0) (list x y))
-(bind '(x y) (. b :find_left_bracket 4 0))
-(assert-list-eq "Find left bracket" (list 0 0) (list x y))
-
-; --- Undo Management ---
-(defq b (Buffer +buffer_flag_undo))
-(assert-eq "next_mark" 0 (. b :next_mark))
-(. b :insert "abc")
-(. b :clear_undo)
-(. b :undo)
-(assert-eq "undo after clear does nothing" "abc\n" (first (. b :get_buffer_lines)))
-
-(defq b (Buffer +buffer_flag_undo))
-(undoable b (. b :insert "X"))
-(undoable b (. b :insert "Y"))
-(. b :rewind)
-(assert-eq "rewind" "\n" (first (. b :get_buffer_lines)))
-
-; --- Stream Save/Load ---
-(defq b (Buffer))
-(. b :insert "File Content")
-(defq ms (memory-stream))
-(. b :stream_save ms)
-(stream-seek ms 0 +from_start)
-(defq b2 (Buffer))
-(. b2 :stream_load ms)
-(assert-eq "stream load content" "File Content\n" (first (. b2 :get_buffer_lines)))
-
-(stream-seek ms 0 +from_start)
-(defq b3 (Buffer))
-(. b3 :stream_load_hex ms 8)
-(assert-eq "stream load hex line 0" :t (nempty? (substr (first (. b3 :get_buffer_lines)) "46 69 6C 65 20 43 6F 6E"))) ; "File Con"
-
-; --- mstream smoke test ---
-(defq ms (memory-stream))
-(write-blk ms "Hello Memory")
-(stream-seek ms 0 +from_start)
-(assert-eq "mstream read" "Hello Memory" (read-blk ms 12))
 (import "lib/text/document.inc")
 
-(report-header "Text Buffer: New Selection & Search Methods")
+;a buffer always ends with one empty line, the end of file line, so the
+;text "ab" is held as "ab\n" and "\n"
 
-; --- White Space Selection ---
-(defq b (Buffer))
-(. b :insert "  ABC  ")
-(. b :set_cursor 0 0)
-(. b :right_white_space_select)
-; Should select from (0,0) to (2,0)
-(assert-eq "Right white space select" (nums 2 0 0 0 2) (first (. b :get_cursors_sorted)))
+(defun be-new (&optional text flags)
+	; a buffer holding text, the cursor left at the end of it
+	(defq b (Buffer flags))
+	(if text (. b :insert text))
+	b)
 
-(. b :set_cursor 7 0)
-(. b :left_white_space_select)
-; Should select from (7,0) back to (5,0)
-(assert-eq "Left white space select" (nums 5 0 7 0 5) (first (. b :get_cursors_sorted)))
+(defun be-text (b)
+	(apply (const cat) (. b :get_buffer_lines)))
 
-; --- Bracket Selection ---
-(defq b (Buffer +buffer_flag_syntax))
-(. b :insert "(ABC)")
-(. b :set_cursor 0 0)
-(. b :right_bracket_select)
-; Should select from (0,0) to (4,0)
-(assert-eq "Right bracket select" (nums 4 0 0 0 4) (first (. b :get_cursors_sorted)))
+(defun be-csr (b)
+	(slice (. b :get_cursor) 0 4))
 
-(. b :set_cursor 4 0)
-(. b :left_bracket_select)
-; Should select from (4,0) to (0,0)
-(assert-eq "Left bracket select" (nums 0 0 4 0 0) (first (. b :get_cursors_sorted)))
+(defun be-csrs (b)
+	(map (# (slice %0 0 4)) (. b :get_cursors_sorted)))
 
-; --- Primary Cursor ---
-(defq b (Buffer))
-(. b :insert "A\nB\nC") ; initial cursor at (1,2)
-(. b :add_cursor 0 0)
-(. b :add_cursor 0 1)
-(assert-eq "Three cursors before collapse" 3 (length (. b :get_cursors)))
-(. b :primary_cursor)
-(assert-eq "One cursor after collapse" 1 (length (. b :get_cursors)))
-; Should be the one that was sorted last: (1,2)
-(assert-eq "Primary cursor is last" (nums 1 2 1 2) (. b :get_cursor))
+(defun be-run (b ops)
+	; do each op, a method name, or a list of a method and its arguments
+	(each (# (if (list? %0) (apply . (cat (list b) %0)) (. b %0))) ops)
+	(list (be-text b) (be-csr b)))
 
-; Primary cursor on empty cursors should set to top
-(def b :cursors '() :tcursors '())
-(. b :primary_cursor)
-(assert-eq "Primary cursor default" (nums 0 0 0 0) (. b :get_cursor))
+(defun be-at (text cx cy &rest ops)
+	; a buffer of text, the cursor put at cx cy, the ops done, gives (text cursor)
+	(defq b (be-new text))
+	(. b :set_cursor cx cy)
+	(be-run b ops))
 
-; --- Search Navigation ---
-(defq b (Buffer))
-(. b :insert "ABC ABC ABC")
-(. b :find "ABC" :nil :nil :nil)
+(defun be-sel (text cx cy ax ay &rest ops)
+	; as be-at, with a selection, from the anchor ax ay to the cursor cx cy
+	(defq b (be-new text))
+	(. b :set_cursor cx cy ax ay)
+	(be-run b ops))
 
-; find_next
-(. b :set_cursor 0 0)
-(. b :find_next)
-; First match is 0..3. next = (nums 3 0 0 0 -1). cx=3, ax=0.
-(assert-eq "Find next 1" (nums 3 0 0 0 -1) (first (. b :get_cursors_sorted)))
-(. b :find_next)
-; Second match is 4..7. next = (nums 7 0 4 0 -1). cx=7, ax=4.
-(assert-eq "Find next 2" (nums 7 0 4 0 -1) (first (. b :get_cursors_sorted)))
+; --- an empty buffer ---
+(test-cases
+	(be-text (be-new)) "\n"
+	(be-text (be-new "")) "\n"
+	(. (be-new) :get_size) '(0 0)
+	(. (be-new) :copy) "")
 
-; find_prev
-(. b :right)
-(. b :find_prev)
-; From (7,0), find_prev finds Match 1 (4..7) again, but at its START.
-; next = (nums 4 0 7 0 -1). cx=4, ax=7.
-(assert-eq "Find prev 1" (nums 4 0 7 0 -1) (first (. b :get_cursors_sorted)))
-(. b :find_prev)
-; From (4,0), find_prev finds Match 0 (0..3).
-; next = (nums 0 0 3 0 -1). cx=0, ax=3.
-(assert-eq "Find prev 2" (nums 0 0 3 0 -1) (first (. b :get_cursors_sorted)))
+;nothing moves the cursor, or changes the text
+(assert-list-eq "what an empty buffer is changed by, or its cursor moved by" '()
+	(filter (# (nql (str (be-at "" 0 0 %0)) (str '("\n" (0 0 0 0)))))
+		'(:left :right :up :down :bottom :backspace :delete)))
 
-; find_add_next
-(. b :set_cursor 0 0)
-(. b :find_next) ; select first "ABC" (3,0)-(0,0)
-(. b :find_add_next) ; add second "ABC" (7,0)-(4,0)
-(assert-eq "Find add next count" 2 (length (. b :get_cursors)))
-(assert-eq "Find add next 1" (nums 3 0 0 0 -1) (first (. b :get_cursors_sorted)))
-(assert-eq "Find add next 2" (nums 7 0 4 0 -1) (second (. b :get_cursors_sorted)))
+; --- what text a buffer holds ---
+(test-cases
+	;a final line end makes no difference
+	(be-text (be-new "a\n")) "a\n\n"
+	(be-text (be-new "\n")) "\n\n"
+	(be-csr (be-new "ab\ncd")) '(2 1 2 1)
+	(be-csr (be-new "ab\ncd\n")) '(0 2 0 2)
+	;a line is given with its line end
+	(. (be-new "ab\ncd") :get_text_line 2) "\n")
 
-; --- Search & Mutation ---
-(defq b (Document))
-(. b :insert "a b a c a")
-(. b :find "a" :nil :nil :nil)
+; --- moving at the ends ---
+(test-cases
+	;at the start, left, up and backspace do nothing
+	(be-at "ab\ncd" 0 0 :backspace) '("ab\ncd\n\n" (0 0 0 0))
+	;left and right wrap from line to line
+	(be-at "ab\ncd" 2 0 :right) '("ab\ncd\n\n" (0 1 0 1))
+	(be-at "ab\ncd" 0 1 :left) '("ab\ncd\n\n" (2 0 2 0))
+	;past the last text line is the end of file line
+	(be-at "ab\ncd" 2 1 :right) '("ab\ncd\n\n" (0 2 0 2))
+	(be-at "ab\ncd" 2 1 :down) '("ab\ncd\n\n" (0 2 0 2))
+	;up and down onto a shorter line clip to its end
+	(be-at "abc\nd" 3 0 :down) '("abc\nd\n\n" (1 1 1 1))
+	(be-at "a\nbcd" 3 1 :up) '("a\nbcd\n\n" (1 0 1 0))
+	;to the ends of the line, and of the text
+	(be-at "ab\ncd" 1 1 :home) '("ab\ncd\n\n" (0 1 0 1))
+	(be-at "ab\ncd" 1 0 :end) '("ab\ncd\n\n" (2 0 2 0))
+	(be-at "ab\ncd" 1 1 :top) '("ab\ncd\n\n" (0 0 0 0))
+	(be-at "ab\ncd" 1 0 :bottom) '("ab\ncd\n\n" (0 2 0 2))
+	;over what is white space, to where it ends and to where it begins
+	(be-at "  ABC  " 0 0 :right_white_space) '("  ABC  \n\n" (2 0 2 0))
+	(be-at "  ABC  " 7 0 :left_white_space) '("  ABC  \n\n" (5 0 5 0)))
 
-; Select all "a"s
-(. b :set_cursor 0 0)
-(. b :find_next)     ; select first "a"
-(. b :find_add_next) ; add second "a"
-(. b :find_add_next) ; add third "a"
-(assert-eq "Mutation: Three cursors" 3 (length (. b :get_cursors)))
+; --- deleting at a line end joins the lines, but the last line end stays ---
+(test-cases
+	(be-at "ab\ncd" 0 1 :backspace) '("abcd\n\n" (2 0 2 0))
+	(be-at "ab\ncd" 2 0 :delete) '("abcd\n\n" (2 0 2 0))
+	(be-at "ab\ncd" 2 1 :delete) '("ab\ncd\n\n" (2 1 2 1)))
 
-; Copy selected text
-(defq copied (. b :copy))
-(assert-eq "Mutation: Copied text" "a\fa\fa" copied)
+; --- inserting ---
+(test-cases
+	(be-at "ab" 1 0 '(:insert "")) '("ab\n\n" (1 0 1 0))
+	;a line end splits the line
+	(be-at "ab" 1 0 '(:insert "\n\n")) '("a\n\nb\n\n" (0 2 0 2))
+	(be-at "ab" 1 0 '(:insert "X\nY")) '("aX\nYb\n\n" (1 1 1 1)))
 
-; Transform copied text: a -> X, Y, Z
-(defq transformed "X\fY\fZ")
+; --- selections, the anchor can be either side of the cursor ---
+(test-cases
+	(be-sel "abcd" 1 0 3 0 :backspace) '("ad\n\n" (1 0 1 0))
+	;typing replaces the selection
+	(be-sel "abcd" 1 0 3 0 '(:insert "X")) '("aXd\n\n" (2 0 2 0))
+	(be-sel "ab\ncd" 1 0 1 1 '(:insert "X")) '("aXd\n\n" (2 0 2 0))
+	;over several lines
+	(be-sel "ab\ncd\nef" 1 0 1 2 :delete) '("af\n\n" (1 0 1 0))
+	;all the text, which leaves one blank line, and all the lines, which leaves none
+	(be-sel "ab\ncd\nef" 0 0 2 2 :delete) '("\n\n" (0 0 0 0))
+	(be-sel "ab\ncd\nef" 0 0 0 3 :delete) '("\n" (0 0 0 0))
+	;left and right drop the selection, at its start and its end
+	(be-sel "abcd" 1 0 3 0 :left) '("abcd\n\n" (1 0 1 0))
+	(be-sel "abcd" 3 0 1 0 :right) '("abcd\n\n" (3 0 3 0)))
 
-; Paste back
-(. b :paste transformed)
+; --- copy ---
+(defun be-copy (text cx cy ax ay)
+	(defq b (be-new text))
+	(. b :set_cursor cx cy ax ay)
+	(. b :copy))
 
-; Verify buffer content
-(assert-eq "Mutation: Buffer final content" "X b Y c Z\n" (first (. b :get_buffer_lines)))
+(test-cases
+	(be-copy "abcd" 3 0 1 0) "bc"
+	(be-copy "ab\ncd" 1 0 1 1) "b\nc"
+	(be-copy "ab\ncd" 0 0 0 2) "ab\ncd\n"
+	(be-copy "abcd" 2 0 2 0) ""
+	(. (be-new "ab\ncd") :icopy 1 1 1 0) "b\nc"
+	(. (be-new "ab\ncd") :icopy 0 0 0 0) "")
 
-; Re-establish selection to verify copy works
-(. b :select_word)
+; --- a cursor is clipped to the text ---
+(test-cases
+	(slice (. (be-new "ab\ncd") :clip_cursor 99 99) 0 4) '(0 2 0 2)
+	(slice (. (be-new "ab\ncd") :clip_cursor -5 -5) 0 4) '(0 0 0 0)
+	(slice (. (be-new "ab\ncd") :clip_cursor 1 1 99 99) 0 4) '(1 1 0 2))
 
-; Verify we can copy it again correctly
-(assert-eq "Mutation: Copy again" "X\fY\fZ" (. b :copy))
+; --- several cursors ---
+(defun be-multi (text csrs &rest ops)
+	; a buffer of text with a cursor for each of csrs, the ops done, gives (text cursors)
+	(defq b (be-new text))
+	(apply . (cat (list b :set_cursor) (first csrs)))
+	(each! (# (apply . (cat (list b :add_cursor) %0))) (list csrs) 1 -1)
+	(each (# (if (list? %0) (apply . (cat (list b) %0)) (. b %0))) ops)
+	(list (be-text b) (be-csrs b)))
 
-; --- Start of File & End of File (sof / eof) ---
-(defq b (Buffer))
-(. b :insert "012\n456\n89")
-; Buffer state contains:
-; Line 0: "012\n" (4 chars)
-; Line 1: "456\n" (4 chars)
-; Line 2: "89\n"  (3 chars)
-; Line 3: "\n"    (1 char) - Terminal empty line added by last-line
-; Total: 12 chars
+(test-cases
+	;what is put in moves the cursors after it on the line
+	(be-multi "ABC" '((3 0) (0 0)) '(:insert "!")) '("!ABC!\n\n" ((1 0 1 0) (5 0 5 0)))
+	;a part to each cursor
+	(be-multi "A\nB" '((1 0) (1 1)) '(:paste "1\f2")) '("A1\nB2\n\n" ((2 0 2 0) (2 1 2 1)))
+	;a cursor added where one already is, is not added
+	(be-multi "abc" '((1 0) (2 0) (1 0))) '("abc\n\n" ((1 0 1 0) (2 0 2 0)))
+	;selections that overlap become one, ones that only touch stay two
+	(be-multi "abcdef" '((0 0 3 0) (2 0 5 0))) '("abcdef\n\n" ((0 0 5 0)))
+	(be-multi "abcdef" '((0 0 2 0) (2 0 4 0))) '("abcdef\n\n" ((0 0 2 0) (2 0 4 0)))
+	;cursors that move to the same place become one
+	(be-multi "abcdef" '((0 0 2 0) (3 0 5 0)) :home) '("abcdef\n\n" ((0 0 0 0)))
+	;edits on different lines
+	(be-multi "ab\ncd" '((1 0) (1 1)) '(:insert "\n")) '("a\nb\nc\nd\n\n" ((0 1 0 1) (0 3 0 3)))
+	(be-multi "ab\ncd" '((1 0) (1 1)) :backspace) '("b\nd\n\n" ((0 0 0 0) (0 1 0 1)))
+	;a join moves the cursor on the joined line
+	(be-multi "ab\ncd" '((0 0) (0 1)) :backspace) '("abcd\n\n" ((0 0 0 0) (2 0 2 0)))
+	(be-multi "ab\ncd" '((2 0) (2 1)) :delete) '("abcd\n\n" ((2 0 2 0) (4 0 4 0))))
 
-; 1. At start of file (0, 0)
-(assert-eq "sof at start" 0 (. b :sof (nums 0 0)))
-(assert-eq "eof at start" 12 (. b :eof (nums 0 0)))
+;the one cursor left is the last, and with none it is at the top
+(assert-list-eq "the primary cursor of three" '(1 2 1 2)
+	(be-csr (. (. (. (be-new "A\nB\nC") :add_cursor 0 0) :add_cursor 0 1) :primary_cursor)))
+(def (defq be_b (be-new "A")) :cursors '() :tcursors '())
+(. be_b :primary_cursor)
+(assert-list-eq "and of none" '(0 0 0 0) (be-csr be_b))
 
-; 2. Inside line 0 (2, 0)
-(assert-eq "sof inside L0" 2 (. b :sof (nums 2 0)))
-(assert-eq "eof inside L0" 10 (. b :eof (nums 2 0)))
+;from the first line of a selection to the last
+(defq be_b (be-new "ABC\nDEF"))
+(. be_b :set_cursor 0 1 2 1)
+(. be_b :add_cursor 0 0 2 0)
+(assert-list-eq "the extent of two selections" '(0 0 0 2) (. be_b :get_cursors_extent))
+(. be_b :set_cursor 1 0 2 0)
+(. be_b :floor_selection)
+(assert-list-eq "a selection made of whole lines" '((0 1 0 0)) (be-csrs be_b))
 
-; 3. At start of line 1 (0, 1)
-(assert-eq "sof start of L1" 4 (. b :sof (nums 0 1)))
-(assert-eq "eof start of L1" 8 (. b :eof (nums 0 1)))
+;how far from the start of the text, and from the end, the line ends counted
+(defq be_b (be-new "012\n456\n89"))
+(assert-list-eq "at the start, inside, past the end" '((0 12) (6 6) (12 0))
+	(map (# (list (. be_b :sof %0) (. be_b :eof %0))) (list (nums 0 0) (nums 2 1) (nums 1 3))))
 
-; 4. Inside line 1 (2, 1)
-(assert-eq "sof inside L1" 6 (. b :sof (nums 2 1)))
-(assert-eq "eof inside L1" 6 (. b :eof (nums 2 1)))
+; --- undo and redo, on a buffer made with +buffer_flag_undo ---
+(defun be-undo (text &rest ops)
+	(defq b (be-new text +buffer_flag_undo))
+	(be-run b ops))
 
-; 5. At start of terminal line (0, 3)
-(assert-eq "sof start of terminal L3" 11 (. b :sof (nums 0 3)))
-(assert-eq "eof start of terminal L3" 1 (. b :eof (nums 0 3)))
+(test-cases
+	(be-undo "ab" '(:insert "c") :undo :undo :redo :redo) '("abc\n\n" (3 0 3 0))
+	;more undo or redo than there is does nothing more
+	(first (be-undo "ab" :redo)) "ab\n\n"
+	(first (be-undo "" :undo :redo)) "\n"
+	;a new edit after an undo drops what could have been redone
+	(first (be-undo "ab" '(:insert "c") :undo '(:insert "d") :redo)) "abd\n\n"
+	(first (be-undo "ab\ncd" :backspace :backspace :backspace :undo :undo :undo)) "ab\ncd\n\n"
+	;the cursor and its selection come back too
+	(be-undo "ab\ncd" '(:set_cursor 0 1) :backspace :undo) '("ab\ncd\n\n" (0 1 0 1))
+	(be-undo "abc" '(:set_cursor 0 0 3 0) :cut :undo) '("abc\n\n" (0 0 3 0))
+	;rewind undoes everything, and it can all be redone
+	(first (be-undo "ab" '(:insert "cd") :rewind :redo :redo)) "abcd\n\n"
+	;after clear_undo there is nothing to undo
+	(first (be-undo "ab" :clear_undo :undo)) "ab\n\n")
 
-; 6. At absolute end of file (1, 3) - clips to (0, 3)
-(assert-eq "sof at end of file" 12 (. b :sof (nums 1 3)))
-(assert-eq "eof at end of file" 0 (. b :eof (nums 1 3)))
+;several edits in one undoable are one step
+(defq be_b (be-new "ab" +buffer_flag_undo))
+(assert-eq "the first mark" 1 (. be_b :next_mark))
+(undoable be_b (. be_b :insert "cd") (. be_b :insert "ef"))
+(. be_b :undo)
+(assert-eq "undoable group, undone as one" "ab\n\n" (be-text be_b))
+
+;an edit at several cursors is one step, and the cursors come back
+(defq be_b (be-new "a b a" +buffer_flag_undo))
+(. be_b :set_cursor 0 0 1 0)
+(. be_b :add_cursor 4 0 5 0)
+(. be_b :insert "X")
+(. be_b :undo)
+(assert-list-eq "multi cursor undo cursors" '((0 0 1 0) (4 0 5 0)) (be-csrs be_b))
+(. be_b :redo)
+(assert-eq "multi cursor redo" "X b X\n\n" (be-text be_b))
+
+;a buffer without the undo flag keeps no history
+(defq be_b (be-new "ab"))
+(. be_b :insert "c")
+(. be_b :undo)
+(assert-eq "no undo flag, undo does nothing" "abc\n\n" (be-text be_b))
+
+; --- load and save, through a stream ---
+(defun be-load (text)
+	(defq b (Buffer))
+	(. b :stream_load (string-stream text))
+	b)
+
+(defun be-save (b)
+	(defq s (memory-stream))
+	(. b :stream_save s)
+	(stream-seek s 0 +from_start)
+	(ifn (read-blk s 10000) ""))
+
+(test-cases
+	(be-text (be-load "")) "\n"
+	(be-text (be-load "a\n\nb\n")) "a\n\nb\n\n"
+	;a saved file ends with one line end, whether what was loaded did or not
+	(be-save (be-load "a")) "a\n"
+	(be-save (be-load "a\n\nb\n")) "a\n\nb\n"
+	(be-save (be-new "typed")) "typed\n"
+	;carriage returns are dropped on load
+	(be-text (be-load "a\r\nb\r\n")) "a\nb\n\n"
+	(second (. (be-load "abc\nde") :get_size)) 2)
+
+(defq be_b (Buffer))
+(. be_b :stream_load_hex (string-stream "File Content") 8)
+(assert-true "eight bytes to a line, as hex" (found? (first (. be_b :get_buffer_lines)) "46 69 6C 65 20 43 6F 6E"))
+
+; --- find ---
+(defun be-found (text pattern)
+	; the spans found on each line
+	(defq b (be-load text))
+	(. b :find pattern :nil :nil :nil)
+	(map (# (if %0 (map (const first) %0) '())) (. b :get_buffer_found)))
+
+(defun be-next (text pattern cx &rest ops)
+	(defq b (be-load text))
+	(. b :find pattern :nil :nil :nil)
+	(. b :set_cursor cx 0)
+	(each (# (. b %0)) ops)
+	(be-csr b))
+
+(test-cases
+	(be-found "one two\nthree" "t") '(((4 5)) ((0 1)) ())
+	(be-found "one two\nthree" "zz") '(() () ())
+	;find_next selects the next match, and stays on the last one
+	(be-next "aXa" "a" 0 :find_next :find_next :find_next) '(3 0 2 0)
+	;with nothing before, or nothing found, the cursor stays
+	(be-next "aXa" "a" 0 :find_prev) '(0 0 0 0)
+	(be-next "aXa" "zz" 1 :find_next) '(1 0 1 0))
+
+(defun be-finds (text &rest args)
+	; the spans found on each line, by all of the options of :find
+	(defq b (be-new text))
+	(ifn (apply . (cat (list b :find) args)) :none
+		(map (# (map (const first) (ifn %0 '()))) (. b :get_buffer_found))))
+
+(test-cases
+	;every option at once, and each of the three seen to matter
+	(be-finds "run RUNNING xrun_ rUn" "r(u)n" :t :t :t) '(((0 3) (18 21)) ())
+	(be-finds "run RUNNING xrun_ rUn" "r(u)n" :nil :t :t) '(((0 3) (4 7) (13 16) (18 21)) ())
+	(be-finds "run RUNNING xrun_ rUn" "r(u)n" :t :t :nil) '(((0 3)) ())
+	(be-finds "run RUNNING xrun_ rUn" "r(u)n" :t :nil :t) :none
+	;an empty pattern, plain, finds nothing
+	(be-finds "Sample" "" :nil :nil :nil) :none)
+
+;what was found is kept, but not over a change of the options
+(defq be_b (be-new "Test test TEST"))
+(. be_b :find "test" :nil :nil :nil)
+(. be_b :find "test" :nil :nil :t)
+(assert-eq "found again as the options change" 3 (length (first (. be_b :get_buffer_found))))
+(assert-list-eq "the last find" '("test" :nil :nil :t) (. be_b :get_last_find))
+
+;a cursor to each of what is found, and added again they are the same
+(defq be_b (be-new "Hello World\nHello Lisp") be_found (. be_b :find "Hello" :nil :nil :nil))
+(. be_b :set_found_cursors be_found)
+(. be_b :add_found_cursors be_found)
+(assert-list-eq "a selection of each found" '((5 0 0 0) (5 1 0 1)) (be-csrs be_b))
+
+;from one to the next, back, which leaves the caret at the start, and one more
+(defq be_b (be-new "ABC ABC ABC"))
+(. be_b :find "ABC" :nil :nil :nil)
+(. be_b :set_cursor 0 0)
+(defun be-goes (&rest ops) (each (# (. be_b %0)) ops) (be-csrs be_b))
+(assert-list-eq "next, next, right and back, back, one more" '(((3 0 0 0)) ((7 0 4 0)) ((4 0 7 0)) ((0 0 3 0)) ((0 0 3 0) (7 0 4 0)))
+	(list (be-goes :find_next) (be-goes :find_next) (be-goes :right :find_prev) (be-goes :find_prev) (be-goes :find_add_next)))
+
+;every one of them copied, changed and pasted, in a document
+(defq be_b (Document))
+(. be_b :insert "a b a c a")
+(. be_b :find "a" :nil :nil :nil)
+(. be_b :set_cursor 0 0)
+(be-goes :find_next :find_add_next :find_add_next)
+(assert-eq "what is copied, a form feed between" "a\fa\fa" (. be_b :copy))
+(. be_b :paste "X\fY\fZ")
+(be-goes :select_word)
+(assert-eq "and of the words pasted there" "X\fY\fZ" (. be_b :copy))
+
+(defun tbs-at (text cx cy &optional ax ay)
+	; (tbs-at text cx cy [ax ay]) -> buffer
+	(defq b (Buffer +buffer_flag_undo))
+	(. b :insert text)
+	(. b :set_cursor cx cy (ifn ax cx) (ifn ay cy))
+	b)
+(defun tbs-does (text cx cy ax ay method)
+	; (tbs-does text cx cy ax ay method) -> (cx cy ax ay)
+	;where the cursor is after it
+	(second (be-sel text cx cy ax ay method)))
+
+; --- a selection grown: the caret goes, the anchor stays ---
+
+(defq tbs_three "abcdef\nxy\nmnopqr")
+(test-cases
+	(tbs-does tbs_three 4 2 4 2 :up_select) '(2 1 4 2)
+	(tbs-does tbs_three 1 2 3 2 :up_select) '(1 1 3 2)
+	(tbs-does tbs_three 3 0 5 0 :up_select) '(0 0 5 0)
+	(tbs-does tbs_three 1 0 1 0 :down_select) '(1 1 1 0)
+	(tbs-does tbs_three 1 2 0 2 :down_select) '(0 3 0 2)
+	(tbs-does tbs_three 0 3 0 2 :down_select) '(0 3 0 2)
+	(tbs-does tbs_three 1 1 2 1 :top_select) '(0 0 2 1)
+	(tbs-does tbs_three 1 1 0 1 :bottom_select) '(0 3 0 1)
+	(tbs-does tbs_three 0 1 0 1 :right_select) '(1 1 0 1)
+	(tbs-does tbs_three 1 1 1 1 :left_select) '(0 1 1 1)
+	(tbs-does tbs_three 1 0 1 0 :end_select) '(6 0 1 0)
+	(tbs-does tbs_three 1 0 1 0 :home_select) '(0 0 1 0)
+	(tbs-does "  ABC  " 0 0 0 0 :right_white_space_select) '(2 0 0 0)
+	(tbs-does "  ABC  " 7 0 7 0 :left_white_space_select) '(5 0 7 0))
+
+;a line shorter than the column: the column is kept for the next that is not
+(defq tbs_b (tbs-at tbs_three 5 0))
+(. (. tbs_b :down_select) :down_select)
+(assert-list-eq "down past a short line, the column again" '(5 2 5 0) (. tbs_b :get_cursor))
+(. (. tbs_b :up_select) :up_select)
+(assert-list-eq "and up again, nothing selected" '(5 0 5 0) (. tbs_b :get_cursor))
+
+; --- what is in what ---
+
+(test-cases
+	(csr-within (nums 5 2 0 0) (nums 2 1 1 1)) :t
+	(csr-within (nums 1 1 4 1) (nums 1 1 4 1)) :t
+	(csr-within (nums 1 1 4 1) (nums 0 1 4 1)) :nil
+	(csr-within (nums 1 1 4 1) (nums 1 1 5 1)) :nil
+	(csr-within (nums 1 1 4 1) (nums 2 1 2 2)) :nil
+	(blank-line? "\n") :t
+	(blank-line? " \t \n") :t
+	(blank-line? "") :t
+	(blank-line? " x\n") :nil)
+
+; --- the focus: only what is in it is kept ---
+
+(defq tbs_b (tbs-at tbs_three 0 0) tbs_all (list (nums 1 0 1 0) (nums 1 1 1 1) (nums 1 2 1 2)))
+(assert-list-eq "no focus, all are kept" tbs_all (. tbs_b :filter_cursors tbs_all))
+(defq tbs_none (. tbs_b :get_focus))
+(. tbs_b :set_focus (nums 0 1 2 1))
+(assert-true "it is set" (nql (str tbs_none) (str (. tbs_b :get_focus))))
+(assert-list-eq "only the one in it" '((1 1 1 1)) (. tbs_b :filter_cursors tbs_all))
+(. tbs_b :set_cursor 6 2 0 2)
+(. tbs_b :set_focus)
+(assert-list-eq "with none given, what is selected" '((1 2 1 2)) (. tbs_b :filter_cursors tbs_all))
+(. tbs_b :set_focus +invalid_focus)
+(assert-list-eq "and none again" tbs_all (. tbs_b :filter_cursors tbs_all))
+
+; --- what is selected, and if it has been changed ---
+
+(test-cases
+	(. (tbs-at tbs_three 1 0 4 0) :get_primary_text) "bcd"
+	(. (tbs-at tbs_three 3 0 2 2) :get_primary_text) "def"
+	(if (. (tbs-at tbs_three 0 0) :get_modified) :t) :t
+	(if (. (Buffer) :get_modified) :t) :nil
+	(if (. (Buffer) :get_syntax_engine) :t) :t)
+
+; --- parts, one to a cursor, an empty one only takes away ---
+
+(defq tbs_b (tbs-at "one two\nthree" 0 0 3 0))
+(. tbs_b :add_cursor 0 1 5 1)
+(assert-list-eq "what each has selected" '("one" "three") (. tbs_b :copy_parts))
+(. tbs_b :paste_parts '("" "3"))
+(assert-eq "each has its own" " two\n3\n\n" (be-text tbs_b))
+(. tbs_b :undo)
+(assert-eq "and in one undo they are back" "one two\nthree\n\n" (be-text tbs_b))
+
+; --- brackets, out one at a time, and none is no move ---
+
+(defun tbs-bracket (cx method)
+	; (tbs-bracket cx method) -> cx
+	(defq b (Buffer +buffer_flag_syntax))
+	(. b :insert "a (b (c d) e) f")
+	(. b :set_cursor cx 0 cx 0)
+	(. b method)
+	(first (. b :get_cursor)))
+(test-cases
+	(tbs-bracket 7 :left_bracket) 5
+	(tbs-bracket 7 :right_bracket) 9
+	(tbs-bracket 11 :right_bracket) 12
+	(tbs-bracket 1 :left_bracket) 1
+	(tbs-bracket 14 :right_bracket) 14)
+
+(assert-list-eq "selected to the bracket at the other end" '((9 0 5 0) (5 0 9 0))
+	(map (lambda (cx method)
+			(defq b (Buffer +buffer_flag_syntax))
+			(. b :insert "a (b (c d) e) f")
+			(. b :set_cursor cx 0)
+			(. b method)
+			(. b :get_cursor)) '(5 9) '(:right_bracket_select :left_bracket_select)))
+
+; --- marks: back to one, and on again as far as one ---
+
+(defq tbs_b (Buffer +buffer_flag_undo) tbs_marks (list))
+(each (lambda (text) (. tbs_b :insert text) (push tbs_marks (. tbs_b :get_mark))) '("a" "b" "c"))
+(assert-true "each change has a mark after the last" (< (first tbs_marks) (second tbs_marks) (third tbs_marks)))
+(. tbs_b :rewind)
+(assert-eq "all the way back" "\n\n" (be-text tbs_b))
+(. tbs_b :forwardwind (second tbs_marks))
+(assert-eq "on as far as the second" "ab\n\n" (be-text tbs_b))
+(. tbs_b :forwardwind)
+(assert-eq "and to the end" "abc\n\n" (be-text tbs_b))
+(. tbs_b :rewind (first tbs_marks))
+(assert-eq "back to after the first" "a\n\n" (be-text tbs_b))
+
+; --- the display: the lines, how far they are scrolled, and the caret ---
+
+(defclass Tbs-vdu () :nil
+	(defmethod :load (lines &rest where)
+		(def this :told where :many (length lines))
+		this))
+(defq tbs_vdu (Tbs-vdu))
+(. (tbs-at tbs_three 1 2 4 2) :vdu_load tbs_vdu 7 8)
+(assert-list-eq "vdu_load: scrolled to, and the caret" '(7 8 1 2) (get :told tbs_vdu))
+(assert-eq "vdu_load: every line" 4 (get :many tbs_vdu))

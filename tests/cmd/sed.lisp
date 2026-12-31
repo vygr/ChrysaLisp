@@ -21,10 +21,8 @@
 	;a point is itself, but in a regexp
 	(se-out (cat "sed -e t. -r X " se_a)) "tick\nThe cat sat on the mat, the end\ntheme\n"
 	(se-out (cat "sed -x -e t. -r X " se_a)) "Xck\nThe caXsat on the mat, the end\nXeme\n"
-	(se-out (cat "sed -x -e ^t -r _ " se_a)) "_ick\nThe cat sat on the mat, the end\n_heme\n"
 	;the parts of the match by their numbers, 0 all of it
 	(se-out (cat "sed -g -x -e (\\w)(at) -r $2$1 " se_a)) "tick\nThe atc ats on the atm, the end\ntheme\n"
-	(se-out (cat "sed -g -e at -r <$0$0> " se_b)) "<atat>\n"
 	;whole words, and any case, the rest of the line in its own
 	(se-out (cat "sed -g -w -e the -r a " se_a)) "tick\nThe cat sat on a mat, a end\ntheme\n"
 	(se-out (cat "sed -g -w -i -e THE -r a " se_a)) "tick\na cat sat on a mat, a end\ntheme\n"
@@ -35,6 +33,5 @@
 	(se-out (cat "cat " se_b " | sed -e at -r x")) "x\n"
 	;with no pattern, nothing
 	(se-out (cat "sed " se_a)) "")
-(assert-eq "the file is left as it was" "at\n" (load se_b))
 
 (each (const pii-remove) (list se_a se_b))

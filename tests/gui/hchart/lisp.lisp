@@ -9,18 +9,15 @@
 (defq hc_one (. hc_chart :add_bar) hc_two (. hc_chart :add_bar))
 (assert-list-eq "a bar asked for is one of its bars, in order" (list hc_one hc_two)
 	(. (. hc_chart :get_bar_grid) :children))
-(assert-true "each a progress bar" (every (const Progress?) (list hc_one hc_two)))
 
 (defun hc-show (bar val)
 	; (hc-show bar val) -> (value maximum other)
 	;the bar at val, and what each bar is then out of
 	(. hc_chart :show_bar bar val 1024)
 	(list (get :value bar) (get :maximum hc_one) (get :maximum hc_two)))
-(assert-list-eq "a value, out of the next whole unit, all bars the same" '(700 1024 1024) (hc-show hc_one 700))
-(assert-list-eq "a whole unit is out of itself" '(2048 2048 2048) (hc-show hc_two 2048))
-(assert-list-eq "one more is out of the next" '(2049 3072 3072) (hc-show hc_two 2049))
-(assert-list-eq "and a smaller one is still out of the most there has been" '(10 3072 3072) (hc-show hc_two 10))
-(assert-eq "the other as it was" 700 (get :value hc_one))
+(assert-list-eq "a value, out of the next whole unit, all bars the same, a whole unit out of itself, one more of the next, and a smaller one still of the most there has been"
+	'((700 1024 1024) (2048 2048 2048) (2049 3072 3072) (10 3072 3072))
+	(map (const hc-show) (list hc_one hc_two hc_two hc_two) '(700 2048 2049 10)))
 
 (defun hc-marks ()
 	(. hc_chart :update_scale)

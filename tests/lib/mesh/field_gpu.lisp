@@ -18,12 +18,16 @@
 		;its trial on this machine's GPU, (shader-gpu-kernel-tried): what it
 		;found kept, and gone by again with no trial
 		(defq fg_ways (filter (# (ends-with ".way" %0)) (first (dir-list "cache/gpu_ways"))))
-		(assert-true "the trial of a field's kernel is kept" (nempty? fg_ways))
-		(assert-true "each a way, the GPU or the CPU"
-			(every (# (find (load (cat "cache/gpu_ways/" %0)) '("gpu" "cpu"))) fg_ways))
-		(defq fg_t0 (pii-time))
-		(assert-true "a kernel tried before is had at once"
-			(and (shader-gpu-kernel-tried (first fg_field)) (< (- (pii-time) fg_t0) +second)))
+		(assert-list-eq "the trial of a field's kernel is kept, each a way, the GPU or the CPU" '(:t :t) (list
+			(nempty? fg_ways)
+			(if (every (# (find (load (cat "cache/gpu_ways/" %0)) '("gpu" "cpu"))) fg_ways) :t)))
+		(defun fg-noted ()
+			; (fg-noted) -> ((time size ...) ...)
+			;the notes there were, a trial writes its own again
+			(map (# (pii-fstat (cat "cache/gpu_ways/" %0))) fg_ways))
+		(defq fg_notes (fg-noted))
+		(assert-true "a kernel tried before is had" (shader-gpu-kernel-tried (first fg_field)))
+		(assert-list-eq "with no trial of it again" fg_notes (fg-noted))
 		(defq fg_a (field-grid fg_field -33 -33 -33 2 fg_step 34 fg_vals fg_bufs)
 			fg_b (field-grid fg_field -33 -33 -33 2 fg_step 34 fg_vals fg_bufs))
 		(assert-true "the one grid each time" (every (const =) fg_a fg_b))

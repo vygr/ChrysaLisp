@@ -19,9 +19,8 @@
 
 (defq sh_long (sh-sheet 500))
 (bind '((sh_vw sh_vh) sh_bounds) (sh-laid sh_long 200 100))
-(assert-list-eq "the slider's width is not what it scrolls'" (list (- 200 (first (. (get :vslider sh_long) :get_size))) 100)
-	(list sh_vw sh_vh))
-(assert-list-eq "its rows as wide as there is room for, and as long as they are" (list 0 0 sh_vw 500) sh_bounds)
+(assert-list-eq "the slider's width is not what it scrolls', its rows as wide as there is room for, and as long as they are"
+	(list (list (- 200 (first (. (get :vslider sh_long) :get_size))) 100) (list 0 0 sh_vw 500)) (list (list sh_vw sh_vh) sh_bounds))
 (assert-list-eq "a new size of the sheet, a new width of them" (list 0 0 (+ sh_vw 100) 500) (second (sh-laid sh_long 300 100)))
 (assert-list-eq "and its slider goes as far as the last of them" '(400 100)
 	(progn (sh-laid sh_long 200 100) (map (# (get %0 (get :vslider sh_long))) '(:maximum :portion))))
@@ -29,8 +28,8 @@
 (assert-list-eq "moved past the end, it is at the end" (list 0 -400 sh_vw 500) (second (sh-laid sh_long 200 100)))
 
 (defq sh_short (sh-sheet 40))
-(assert-list-eq "rows shorter than it, no longer than they are" (list 0 0 sh_vw 40) (second (sh-laid sh_short 200 100)))
-(assert-eq "with nowhere to scroll" 0 (get :maximum (get :vslider sh_short)))
+(assert-list-eq "rows shorter than it, no longer than they are, with nowhere to scroll" (list (list 0 0 sh_vw 40) 0)
+	(list (second (sh-laid sh_short 200 100)) (get :maximum (get :vslider sh_short))))
 
 ;rows in what it scrolls: that is as long as the rows, or the sheet if it is longer
 (defun sh-behind (high)

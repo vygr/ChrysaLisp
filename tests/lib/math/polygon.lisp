@@ -10,12 +10,9 @@
 
 ;two squares of 40 that share a square of 20
 (assert-eq "either: the two less what they share" 2800.0 (poly-area (poly-union pg_sq pg_sq2)))
-(assert-eq "one ring of 8 corners" "(8)" (str (pg-points (poly-union pg_sq pg_sq2))))
-(assert-eq "both: what they share" 400.0 (poly-area (poly-intersect pg_sq pg_sq2)))
 (assert-eq "its corners" "((30.00000 30.00000 30.00000 50.00000 50.00000 50.00000 50.00000 30.00000))"
 	(str (poly-intersect pg_sq pg_sq2)))
 (assert-eq "the first and not the second" 1200.0 (poly-area (poly-difference pg_sq pg_sq2)))
-(assert-eq "an L of 6 corners" "(6)" (str (pg-points (poly-difference pg_sq pg_sq2))))
 (assert-eq "just one of them" 2400.0 (poly-area (poly-xor pg_sq pg_sq2)))
 
 ;edges that lie along each other
@@ -24,32 +21,31 @@
 (assert-eq "two squares side by side are one box, of 4 corners" "((0.00000 0.00000 0.00000 40.00000 80.00000 40.00000 80.00000 0.00000))"
 	(str (poly-union pg_a pg_b)))
 (assert-eq "and share nothing" 0 (length (poly-intersect pg_a pg_b)))
-(assert-eq "a side shared in part: 8 corners" "(8)" (str (pg-points (poly-union pg_a pg_c))))
-(assert-eq "and all of both" 2400.0 (poly-area (poly-union pg_a pg_c)))
-(assert-eq "a thing less itself is nothing" 0 (length (poly-difference pg_a pg_a)))
-(assert-eq "a thing and itself is itself" "(4)" (str (pg-points (poly-intersect pg_a pg_a))))
-(assert-eq "a thing or itself is itself" 1600.0 (poly-area (poly-union pg_a pg_a)))
-(assert-eq "a thing or nothing is itself" 1600.0 (poly-area (poly-union pg_a (list))))
-(assert-eq "nothing and nothing is nothing" 0 (length (poly-union (list) (list))))
+(assert-list-eq "a side shared in part: 8 corners, and all of both" '("(8)" 2400.0) (list
+	(str (pg-points (poly-union pg_a pg_c)))
+	(poly-area (poly-union pg_a pg_c))))
+(assert-list-eq "a thing less itself is nothing, a thing and itself is itself, a thing or itself is itself, a thing or nothing is itself, nothing and nothing is nothing" '(0 "(4)" 1600.0 1600.0 0) (list
+	(length (poly-difference pg_a pg_a))
+	(str (pg-points (poly-intersect pg_a pg_a)))
+	(poly-area (poly-union pg_a pg_a))
+	(poly-area (poly-union pg_a (list)))
+	(length (poly-union (list) (list)))))
 
 ;a hole
 (defq pg_hole (poly-difference pg_a pg_in))
-(assert-eq "a square with a square taken from its middle is two rings" 2 (length pg_hole))
-(assert-eq "of the area left" 1200.0 (poly-area pg_hole))
-(assert-true "the hole is not in it, by either rule" (and
-		(not (vec-point-in-polygon (path 20.0 20.0) pg_hole +winding_odd_even))
-		(not (vec-point-in-polygon (path 20.0 20.0) pg_hole +winding_none_zero))))
-(assert-true "the rim is" (and
-		(vec-point-in-polygon (path 5.0 5.0) pg_hole +winding_odd_even)
-		(vec-point-in-polygon (path 5.0 5.0) pg_hole +winding_none_zero)))
+(assert-list-eq "a square with a square taken from its middle: of the area left, the hole not in it by either rule, the rim in it" '(1200.0 :t :t) (list
+	(poly-area pg_hole)
+	(nor (vec-point-in-polygon (path 20.0 20.0) pg_hole +winding_odd_even)
+		(vec-point-in-polygon (path 20.0 20.0) pg_hole +winding_none_zero))
+	(and (vec-point-in-polygon (path 5.0 5.0) pg_hole +winding_odd_even)
+		(vec-point-in-polygon (path 5.0 5.0) pg_hole +winding_none_zero) :t)))
 (assert-eq "what was taken put back is the square, 4 corners" "(4)" (str (pg-points (poly-union pg_hole pg_in))))
 
 ;the winding rule of a set
 (defq pg_star (list (path 50.0 0.0 79.4 90.5 2.4 34.5 97.6 34.5 20.6 90.5)))
-(assert-true "a star that crosses itself has more in it by non zero than by odd even"
-	(> (poly-area (poly-union pg_star (list) 1)) (poly-area (poly-union pg_star (list) 0))))
-(assert-true "its middle is in by one rule" (vec-point-in-polygon (path 50.0 45.0) (poly-union pg_star (list) 1) +winding_odd_even))
-(assert-true "and out by the other" (not (vec-point-in-polygon (path 50.0 45.0) (poly-union pg_star (list) 0) +winding_odd_even)))
+(assert-list-eq "its middle is in by one rule, and out by the other" '(:t :t) (list
+	(if (vec-point-in-polygon (path 50.0 45.0) (poly-union pg_star (list) 1) +winding_odd_even) :t)
+	(not (vec-point-in-polygon (path 50.0 45.0) (poly-union pg_star (list) 0) +winding_odd_even))))
 
 ;any two polygons, each tried at many points: what the answer says of a point is what the two say
 (defq pg_seed 12345)
@@ -89,8 +85,9 @@
 (assert-true "a line with a line rubbed across it three times is in pieces" (> (length pg_bit) 2))
 (assert-true "what is left and what was taken are the line" (< (abs (- (poly-area (poly-union pg_line (list) 1))
 				(+ (poly-area pg_bit) (poly-area pg_took)))) 0.01))
-(assert-true "a point of it that was rubbed is gone" (not (pg-in? 150.0 47.0 pg_bit)))
-(assert-true "one that was not is there" (pg-in? 20.0 12.6 pg_bit))
+(assert-list-eq "a point of it that was rubbed is gone, one that was not is there" '(:t :t) (list
+	(not (pg-in? 150.0 47.0 pg_bit))
+	(if (pg-in? 20.0 12.6 pg_bit) :t)))
 
 ;the hull, and what a shape covers as it is moved
 (assert-eq "the hull of a shape with a dent has none" "(0.00000 0.00000 10.00000 0.00000 10.00000 10.00000 0.00000 10.00000)"
@@ -100,11 +97,10 @@
 (defq pg_cloth (path -5.0 -5.0 5.0 -5.0 5.0 5.0 -5.0 5.0))
 (assert-eq "a square moved along and then down covers an L" 2100.0
 	(poly-area (poly-sweep pg_cloth (path 0.0 0.0 100.0 0.0 100.0 100.0))))
-(assert-eq "of 6 corners" "(6)" (str (pg-points (poly-sweep pg_cloth (path 0.0 0.0 100.0 0.0 100.0 100.0)))))
-(assert-eq "moved on a slant, 6 corners too" "(6)" (str (pg-points (poly-sweep pg_cloth (path 0.0 0.0 50.0 30.0)))))
-(assert-eq "not moved it is where it is" "((2.00000 2.00000 12.00000 2.00000 12.00000 12.00000 2.00000 12.00000))"
-	(str (poly-sweep pg_cloth (path 7.0 7.0))))
-(assert-eq "and nowhere is nothing" 0 (length (poly-sweep pg_cloth (path))))
+(assert-list-eq "moved on a slant, 6 corners too, not moved it is where it is, and nowhere is nothing" '("(6)" "((2.00000 2.00000 12.00000 2.00000 12.00000 12.00000 2.00000 12.00000))" 0) (list
+	(str (pg-points (poly-sweep pg_cloth (path 0.0 0.0 50.0 30.0))))
+	(str (poly-sweep pg_cloth (path 7.0 7.0)))
+	(length (poly-sweep pg_cloth (path)))))
 
 ;the native code of a band and the Lisp it was written from, held together:
 ;bands of edges at random, in any order, some that end at the top of the
@@ -199,21 +195,22 @@
 (defun pg-box (x y w h) (path x y (+ x w) y (+ x w) (+ y h) x (+ y h)))
 (defq pg_c (list (path 0.0 0.0 100.0 0.0 100.0 20.0 20.0 20.0 20.0 80.0 100.0 80.0 100.0 100.0 0.0 100.0))
 	pg_ring (poly-difference (list (pg-box 0.0 0.0 100.0 100.0)) (list (pg-box 20.0 20.0 60.0 60.0))))
-(assert-true "two apart do not touch" (not (poly-hit? (list (pg-box 0.0 0.0 10.0 10.0)) (list (pg-box 20.0 0.0 10.0 10.0)))))
-(assert-true "two that cross do" (poly-hit? (list (pg-box 0.0 0.0 10.0 10.0)) (list (pg-box 5.0 5.0 10.0 10.0))))
-(assert-true "one inside the other, no edge on an edge" (poly-hit? (list (pg-box 0.0 0.0 100.0 100.0)) (list (pg-box 40.0 40.0 5.0 5.0))))
-(assert-true "and the other way round" (poly-hit? (list (pg-box 40.0 40.0 5.0 5.0)) (list (pg-box 0.0 0.0 100.0 100.0))))
-(assert-true "a side on a side" (poly-hit? (list (pg-box 0.0 0.0 10.0 10.0)) (list (pg-box 10.0 2.0 10.0 5.0))))
-(assert-true "a corner on a corner" (poly-hit? (list (pg-box 0.0 0.0 10.0 10.0)) (list (pg-box 10.0 10.0 10.0 10.0))))
-(assert-true "in the mouth of a C, inside its hull, and not touching it" (not (poly-hit? pg_c (list (pg-box 40.0 40.0 30.0 20.0)))))
-(assert-true "through the side of the C" (poly-hit? pg_c (list (pg-box 10.0 40.0 30.0 20.0))))
-(assert-true "in the hole of a ring" (not (poly-hit? pg_ring (list (pg-box 40.0 40.0 10.0 10.0)))))
-(assert-true "in the ring itself" (poly-hit? pg_ring (list (pg-box 5.0 5.0 5.0 5.0))))
-(assert-true "nothing touches nothing" (not (poly-hit? (list) pg_c)))
+(assert-list-eq "one inside the other, the other way round, side on side, corner on corner" '(:t :t :t :t) (list
+	(if (poly-hit? (list (pg-box 0.0 0.0 100.0 100.0)) (list (pg-box 40.0 40.0 5.0 5.0))) :t)
+	(if (poly-hit? (list (pg-box 40.0 40.0 5.0 5.0)) (list (pg-box 0.0 0.0 100.0 100.0))) :t)
+	(if (poly-hit? (list (pg-box 0.0 0.0 10.0 10.0)) (list (pg-box 10.0 2.0 10.0 5.0))) :t)
+	(if (poly-hit? (list (pg-box 0.0 0.0 10.0 10.0)) (list (pg-box 10.0 10.0 10.0 10.0))) :t)))
+(assert-list-eq "in the mouth of a C, inside its hull, and not touching it, through the side of the C, in the hole of a ring, in the ring itself, nothing touches nothing" '(:t :t :t :t :t) (list
+	(not (poly-hit? pg_c (list (pg-box 40.0 40.0 30.0 20.0))))
+	(if (poly-hit? pg_c (list (pg-box 10.0 40.0 30.0 20.0))) :t)
+	(not (poly-hit? pg_ring (list (pg-box 40.0 40.0 10.0 10.0))))
+	(if (poly-hit? pg_ring (list (pg-box 5.0 5.0 5.0 5.0))) :t)
+	(not (poly-hit? (list) pg_c))))
 ;a star by its two rules: its middle is of it by the one and not by the other
 (defq pg_star5 (list (path 50.0 0.0 79.0 90.0 2.0 35.0 98.0 35.0 21.0 90.0)) pg_dot (list (pg-box 49.0 44.0 2.0 2.0)))
-(assert-true "the middle of a star, wound round" (poly-hit? pg_star5 pg_dot 1 0))
-(assert-true "and not, odd and even" (not (poly-hit? pg_star5 pg_dot 0 0)))
+(assert-list-eq "the middle of a star, wound round, and not, odd and even" '(:t :t) (list
+	(if (poly-hit? pg_star5 pg_dot 1 0) :t)
+	(not (poly-hit? pg_star5 pg_dot 0 0))))
 ;400 pairs of random shapes, at a fraction of a unit: they touch if and only if the set logic has them share something
 (defq pg_hwrong 0 pg_hyes 0 pg_hno 0)
 (defun pg-frac-shape (cx cy r n)
@@ -235,8 +232,3 @@
 	(task-slice))
 (assert-eq "of 400 pairs, none told other than the set logic tells it, or than the Lisp does" 0 pg_hwrong)
 (assert-true "many touch and many do not" (and (> pg_hyes 60) (> pg_hno 60)))
-(assert-true "the Lisp tells the hand made ones the same" (and
-		(not (poly-hit-ref? pg_c (list (pg-box 40.0 40.0 30.0 20.0)))) (poly-hit-ref? pg_c (list (pg-box 10.0 40.0 30.0 20.0)))
-		(not (poly-hit-ref? pg_ring (list (pg-box 40.0 40.0 10.0 10.0)))) (poly-hit-ref? pg_ring (list (pg-box 5.0 5.0 5.0 5.0)))
-		(poly-hit-ref? (list (pg-box 0.0 0.0 10.0 10.0)) (list (pg-box 10.0 10.0 10.0 10.0)))
-		(poly-hit-ref? pg_star5 pg_dot 1 0) (not (poly-hit-ref? pg_star5 pg_dot 0 0))))

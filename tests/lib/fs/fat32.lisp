@@ -124,7 +124,6 @@
 			"ORPHAN.TXT" "SPREAD.BIN" "EMPTY.DAT" "SUB" "LOOP.BIN" "TOPBITS.BIN"))
 	(ff-names vol ""))
 (assert-eq "a file" plain (fat32-load vol "README.TXT"))
-(assert-eq "a name shown in lower case" plain (fat32-load vol "/notes.txt"))
 (assert-eq "found with no regard to case" plain (fat32-load vol "ReadMe.txt"))
 (assert-eq "a long name of 13, with no end mark" plain (fat32-load vol thirteen))
 (assert-eq "a long name of 14" plain (fat32-load vol fourteen))
@@ -146,7 +145,6 @@
 ;;;;;;;;;;;;;;;;;;;;;
 
 (assert-list-eq "a directory, without its dots" '("DEEPER" "a file in a directory.txt") (ff-names vol "SUB"))
-(assert-eq "a file in a directory" inner (fat32-load vol "/sub/A File In A Directory.TXT"))
 (assert-eq "and deeper" inner (fat32-load vol "SUB/DEEPER/LAST.TXT"))
 (assert-eq "a path, found, is every entry down to it" 4 (length (fat32-path vol "SUB/DEEPER/LAST.TXT")))
 (bind '(name dir size start no_fat index count) (fat32-find vol "sub/a file in a directory.txt"))
@@ -164,7 +162,6 @@
 ;with no name in the root the one in the first sector is the name
 (defq image (ff-new "BOOTNAME"))
 (assert-eq "the name the first sector gives" "BOOTNAME" (get :label (fat32-mount (string-stream image))))
-(assert-eq "an empty root" 0 (length (fat32-list (fat32-mount (string-stream image)) "")))
 (assert-eq "not a volume" :nil (fat32-mount (string-stream (cat (pad "" 0x10000 "\x00")))))
 ;a FAT16 volume has a root of a set size, and the length of its table at 22
 (defq image (ff-new "FAT16")) (ff-le image 17 2 512) (set-short image 22 8)

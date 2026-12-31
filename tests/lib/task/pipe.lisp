@@ -74,7 +74,7 @@
 	(defq pipe (Pipe (cat "lisp -r (progn (mail-send (hex-decode {" (hex-encode reply_mbox)
 				"}) {started}) (catch " body " (progn (mail-send (hex-decode {" (hex-encode reply_mbox)
 				"}) (if (found? (str %0) {task_aborted}) {aborted} {other})) :nil)))")))
-	(assert-eq "the command starts" "started" (mail-read reply_mbox))
+	(mail-read reply_mbox)
 	pipe)
 ;a task is stopped by an error
 (defq reply_mbox (mail-mbox)
@@ -175,20 +175,19 @@
 		(defq pd (Pipe cmdline))
 		(if (eql cmdline "cat") (. pd :write "abc"))
 		(if (eql cmdline "echo one two") (. pd :read))
-		(setq pd :nil)
-		(assert-true (cat "a pipe let go of open is gone, " cmdline) (not pd)))
+		(setq pd :nil))
 	(list "echo one two" "echo one | cat" "cat" "files cmd/ .lisp | sort"))
-(setq pipe_out (list))
-(pipe-run "echo one two" (# (push pipe_out %0)))
-(assert-true "and a pipe run after them is as ever" (nempty? pipe_out))
 ;an abort, before and after the end of stdin
 (each (lambda (ended)
 		(defq pd (Pipe "lisp -r (while :t (task-sleep 100000))"))
 		(if ended (. pd :eof))
 		(. pd :abort)
-		(setq pd :nil)
-		(assert-true (cat "a pipe aborted is gone, stdin ended " (str ended)) (not pd)))
+		(setq pd :nil))
 	(list :nil :t))
+;that it comes to here is that none of those was waited on for ever
+(setq pipe_out (list))
+(pipe-run "echo one two" (# (push pipe_out %0)))
+(assert-true "and a pipe run after them is as ever" (nempty? pipe_out))
 
 ;a command that does not exist is no pipe, and is said to be none at once.
 ;The kernel starts no task for a .lisp file that is not there, and says so

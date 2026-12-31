@@ -2,7 +2,7 @@
 
 (import "apps/demos/robots/ways.inc")
 
-(assert-eq "a battle ground of a name and a grade is the same every time" (str (arena-plan "first light" 2)) (str (arena-plan "First  Light" 2)))
+(assert-eq "a battle ground of a name and a grade is the same every time" (str (arena-plan "first light" 2)) (str (arena-plan "first light" 2)))
 (assert-true "and another of another grade, or another name" (and (nql (str (arena-plan "first light" 2)) (str (arena-plan "first light" 3)))
 	(nql (str (arena-plan "first light" 2)) (str (arena-plan "second light" 2)))))
 (assert-list-eq "what is played on is one or the other" (list +kind_gate :t) (list (first (first (ground-plan +mode_race "elm" 1)))

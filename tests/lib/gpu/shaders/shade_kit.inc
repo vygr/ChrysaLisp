@@ -69,13 +69,6 @@
 			(elem-set vert 2 (/ (- w z) 2.0))) out))
 	out)
 
-(defun sk-langs (vname pname)
-	; (sk-langs vname pname) -> :nil | :t
-	;is there a text of the pair in each language a GPU is given, each end of it
-	(defq vertex (shader-load (sk-file vname)) pixel (shader-load (sk-file pname)))
-	(every (# (every (const nempty?) (%0 vertex pixel)))
-		(list shader-glsl-pair shader-msl-pair shader-spirv-pair)))
-
 (defun sk-same? (name reversed)
 	; (sk-same? name reversed) -> :nil | :t
 	;are two files the same, form for form, but that the second is (defreversed)

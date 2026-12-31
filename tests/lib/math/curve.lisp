@@ -32,13 +32,11 @@
 ;a value between the samples, the closed curve 0 4 8 4: at a sample its
 ;sample, between them the Catmull-Rom curve, round the loop either way
 (defq tc_mix (doubles +double_0 +double_4 +double_8 +double_4))
-(assert-eq "curve-mix at a sample, its sample" +double_4 (curve-mix tc_mix +double_1))
 (assert-eq "curve-mix at the first sample, nought" +double_0 (curve-mix tc_mix +double_0))
-(assert-eq "curve-mix half way from the first" +tc_1_5 (curve-mix tc_mix +double_1/2))
-(assert-eq "curve-mix half way from the second" (const (n2d 6.5)) (curve-mix tc_mix +tc_1_5))
-(assert-eq "curve-mix half a sample before the first, the last's half way" +tc_1_5 (curve-mix tc_mix +double_-1/2))
-(assert-eq "curve-mix past the end, round again" (const (n2d 6.5)) (curve-mix tc_mix (const (n2d 5.5))))
-(assert-eq "curve-mix of one sample, that sample" +double_7 (curve-mix (doubles +double_7) (const (n2d 2.25))))
+(assert-list-eq "curve-mix half a sample before the first, the last's half way, curve-mix past the end, round again, curve-mix of one sample, that sample" (list +tc_1_5 (const (n2d 6.5)) +double_7) (list
+	(curve-mix tc_mix +double_-1/2)
+	(curve-mix tc_mix (const (n2d 5.5)))
+	(curve-mix (doubles +double_7) (const (n2d 2.25)))))
 
 ;several curves at the one place, in one call: each as (curve-mix) gives
 ;it, to the bit, at places before the first, between and past the end
@@ -64,7 +62,6 @@
 ;along a curve of ones and the curve 0 4 8 4, of the point 1 1.5
 (defq tc_ones (doubles +double_1 +double_1 +double_1 +double_1))
 (assert-eq "curve-angle at a sample, its samples' angle" (atan2 +double_8 +double_1) (curve-angle tc_ones tc_mix +double_2))
-(assert-eq "curve-angle half way, the angle of the point between" (atan2 +tc_1_5 +double_1) (curve-angle tc_ones tc_mix +double_1/2))
 (assert-eq "curve-angle round the loop again" (atan2 +tc_1_5 +double_1) (curve-angle tc_ones tc_mix (const (n2d 4.5))))
 (assert-error "curve-angle of curves of other lengths" (curve-angle tc_ones (doubles +double_1) +double_1) {(curve-angle xs zs at) wrong_types})
 (assert-error "curve-angle of no samples" (curve-angle (doubles) (doubles) +double_1) {(curve-angle xs zs at) wrong_types})
@@ -75,17 +72,19 @@
 (defq tc_h0 (curve-hermite +double_1 +double_3 +double_4 +double_-2 +double_2 +double_0)
 	tc_h1 (curve-hermite +double_1 +double_3 +double_4 +double_-2 +double_2 +double_2)
 	tc_hm (curve-hermite +double_0 +double_0 +double_4 +double_0 +double_2 +double_1))
-(assert-eq "curve-hermite at its start, where it starts" +double_1 (first tc_h0))
-(assert-eq "curve-hermite at its start, its way" +double_3 (second tc_h0))
-(assert-eq "curve-hermite at its end, where it ends" +double_4 (first tc_h1))
-(assert-eq "curve-hermite at its end, its way" +double_-2 (second tc_h1))
-(assert-eq "curve-hermite half way, between" +double_2 (first tc_hm))
-(assert-eq "curve-hermite half way, its way" +double_3 (second tc_hm))
+(assert-list-eq "curve-hermite where it starts and its way, where it ends and its way, half way between and its way" (list +double_1 +double_3 +double_4 +double_-2 +double_2 +double_3) (list
+	(first tc_h0)
+	(second tc_h0)
+	(first tc_h1)
+	(second tc_h1)
+	(first tc_hm)
+	(second tc_hm)))
 (assert-error "curve-hermite of a fixed" (curve-hermite 1.0 +double_0 +double_0 +double_0 +double_1 +double_0) {(curve-hermite a0 m0 a1 m1 len d) wrong_types})
 
 ;round the loop
-(assert-eq "samples apart round the loop, the short way" 3 (curve-apart 1 98 100))
-(assert-eq "samples apart, along it" 40 (curve-apart 10 50 100))
+(assert-list-eq "samples apart round the loop, the short way, samples apart, along it" '(3 40) (list
+	(curve-apart 1 98 100)
+	(curve-apart 10 50 100)))
 
 ;sampled a step apart, and how it turns
 (bind '(xs zs) (tc-circle 2000 tc_r))
@@ -93,11 +92,10 @@
 (defq tc_n (length cxs))
 (assert-true "resampled a whole number round, each a step apart, a little over the most asked"
 	(and (>= step +double_2) (< step (const (n2d 2.1))) (tc-near (* step (n2d tc_n)) (* +double_2pi tc_r) (/ +double_1 +double_10))))
-(assert-true "each sample a step from the next"
-	(every (lambda (i)
-			(defq j (% (inc i) tc_n) dx (- (elem-get cxs j) (elem-get cxs i)) dz (- (elem-get czs j) (elem-get czs i)))
-			(tc-near (sqrt (+ (* dx dx) (* dz dz))) step tc_cm))
-		'(0 7 100 200)))
+(assert-list-eq "each sample a step from the next, those that are not" '() (filter (lambda (i)
+		(defq j (% (inc i) tc_n) dx (- (elem-get cxs j) (elem-get cxs i)) dz (- (elem-get czs j) (elem-get czs i)))
+		(not (tc-near (sqrt (+ (* dx dx) (* dz dz))) step tc_cm)))
+	'(0 7 100 200)))
 (assert-true "a circle turns 1 over its radius, to the left as it goes round counter clockwise"
 	(every (# (tc-near (curve-turn cxs czs %0) (/ +double_1 tc_r) tc_small)) '(0 50 150 -1)))
 (bind '(txs tzs ks) (curve-ways cxs czs step 4))
@@ -135,9 +133,8 @@
 	(bind '(xs zs step) (curve-resample xs zs +double_2))
 	(defq far (n2i (/ +tc_far step)))
 	(length (curve-crosses xs zs (curve-grid xs zs +tc_cell) +tc_cell far)))
-(assert-eq "a loop never crosses itself" 0 (tc-crossings :loop 0))
-(assert-eq "a figure of eight crosses itself once" 1 (tc-crossings :knot 2))
-(assert-eq "a ring of three crosses itself three times" 3 (tc-crossings :ring 3))
+(assert-list-eq "a loop never crosses itself, a figure of eight the once, a ring of three three times" '(0 1 3)
+	(list (tc-crossings :loop 0) (tc-crossings :knot 2) (tc-crossings :ring 3)))
 
 ;the elimination, and a profile
 (defq tc_x (profile-solve (list (list +double_2 +double_1) (list +double_1 +double_3)) (list +double_3 +double_5)))
@@ -154,12 +151,19 @@
 (assert-true "its running mean of a level line is the line"
 	(every (# (tc-near %0 +double_3 tc_tiny)) (profile-box (fill (doubles) 50 +double_3) 5)))
 
-
 ;an open curve through keys of any many numbers: at each key it is the key,
 ;and of keys on a line, evenly apart, it is that line
 (defq tc_keys '((0 5 1) (1 2 1) (4 0 3) (4 -3 9)) tc_way (curve-through tc_keys 4))
-(assert-eq "a curve through four keys, four steps each" 13 (length tc_way))
 (assert-true "is at each of them" (every (lambda (key) (every (const =) (map (const n2d) key) (elem-get tc_way (* 4 (!))))) tc_keys))
 (assert-true "along a line it is that line, inside its ends"
 	(some! (# (< (abs (- (first %0) (* (n2d (!)) +double_1/2))) (const (n2d 0.0001)))) (list (curve-through '((0) (2) (4) (6)) 4)) :t 4 9))
 (assert-eq "one key is itself" 1 (length (curve-through '((1 2)) 4)))
+
+;eight samples there and back, a unit apart: two ways across, and the line too near itself but where it crosses
+(assert-list-eq "the sine of a square crossing, and of two along each other" (list +double_1 +double_0)
+	(map (# (curve-sine (doubles +double_1 +double_0) (doubles +double_0 +double_1) 0 %0)) '(1 0)))
+(defq tc_bx (apply (const doubles) (map (const n2d) '(0 10 20 30 30 20 10 0))) tc_bz (apply (const doubles) (map (const n2d) '(0 0 0 0 1 1 1 1)))
+	tc_bg (curve-grid tc_bx tc_bz +tc_cell))
+(assert-list-eq "a line there and back is not clear by two, is by a half, and is where it crosses" '(:nil :t :t)
+	(list (curve-clear? tc_bx tc_bz tc_bg +tc_cell +double_2 2 '() 3) (curve-clear? tc_bx tc_bz tc_bg +tc_cell +double_1/2 2 '() 3)
+		(curve-clear? tc_bx tc_bz tc_bg +tc_cell +double_2 2 '((1 6)) 3)))

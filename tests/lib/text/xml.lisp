@@ -41,15 +41,12 @@
 (assert-eq "entities in values and text, by name and by number, one not known left"
 	(cat "((:in \qt\q (\qa\q) (\q<&A" (num-to-utf8 0x263a) "&bogus;\q)) (:text \q\\qcaf" (num-to-utf8 233) "\\q\q) (:out \qt\q))")
 	(xm-said "<?xml version=\q1.0\q?><t a=\q&lt;&amp;&#65;&#x263a;&bogus;\q>&quot;caf&#233;&quot;</t>"))
-(assert-eq "an element not closed in the document is closed at its end, after the last that is"
-	"((:in \qa\q () ()) (:in \qb\q () ()) (:out \qb\q) (:out \qa\q))"
-	(xm-said "<a><b></b>"))
 (assert-eq "not well formed taken as near as can be: a key of no value, a value not quoted"
 	"((:in \qa\q (\qk\q) (\q\q)) (:text \qv\q) (:out \qa\q) (:in \qb\q (\qk\q) (\qbare\q)) (:out \qb\q))"
 	(xm-said "<a k>v</a><b k=bare/>"))
-(assert-eq "text all white space between elements is not given"
-	"((:in \qa\q () ()) (:in \qb\q () ()) (:out \qb\q) (:out \qa\q))"
-	(xm-said "<a>\n  <b/>\n\t</a>"))
+
+(assert-eq "a document of nothing" "()" (xm-said ""))
+(assert-eq "a & with no ; after it is itself" "((:in \qa\q () ()) (:text \qb & c\q) (:out \qa\q))" (xm-said "<a>b & c</a>"))
 
 ;the native that breaks the stream into tokens, lib/text/xml.vp, given a
 ;number: an error, and the node goes on. Its error path was code after the

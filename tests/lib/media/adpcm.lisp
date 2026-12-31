@@ -1,7 +1,7 @@
 (report-header "Sound: ADPCM, a block of Microsoft's and of IMA's worked out by the standard")
 (import "lib/media/adpcm.inc")
 
-;whole films' sound, and PCM of each width, are in tests/lib/media/avi
+;whole films' sound is in tests/lib/media/avi
 
 (defun ap-bytes (vals)
 	; (ap-bytes (num ...)) -> str
@@ -12,11 +12,9 @@
 	(map (# (map (const n2i) %0)) chans))
 
 ;the pairs of coefficients: samples a block, how many pairs, and them
-(assert-list-eq "the pairs a format says" '(256 0 460 -208)
-	(adpcm-ms-coefs (cat (char 500 2) (char 2 2) (char 256 2) (char 0 2) (char 460 2) (char -208 2))))
-(assert-eq "of one that says none, the seven every one has" 14 (length (adpcm-ms-coefs "")))
-(assert-list-eq "and of one cut short of what it says" (adpcm-ms-coefs "")
-	(adpcm-ms-coefs (cat (char 500 2) (char 2 2) (char 256 2))))
+(assert-list-eq "the pairs a format says, of one that says none, the seven every one has, and of one cut short of what it says" (list '(256 0 460 -208) 14 (adpcm-ms-coefs ""))
+	(list (adpcm-ms-coefs (cat (char 500 2) (char 2 2) (char 256 2) (char 0 2) (char 460 2) (char -208 2)))
+		(length (adpcm-ms-coefs "")) (adpcm-ms-coefs (cat (char 500 2) (char 2 2) (char 256 2)))))
 
 (defun ap-ms-head (preds deltas firsts seconds)
 	; (ap-ms-head preds deltas firsts seconds) -> str
@@ -48,5 +46,8 @@
 (assert-list-eq "a word cut short is not read" '(7)
 	(first (ap-ints (adpcm-ima-block (cat (char 7 2) (ap-bytes '(0 0 0x77 0x77 0x77))) 1))))
 
-(assert-list-eq "PCM, a frame cut short is not read" '((1) (-2))
-	(ap-ints (adpcm-pcm (cat (char 1 2) (char -2 2) (char 3 2)) 2 16)))
+(assert-list-eq "PCM as 16 bits, low byte first, a frame cut short not read, 8 bits offset by 128 and moved up, one channel on both, and 24, its top two bytes"
+	'(((1 300) (-2 -32768)) ((0 -32768 32512) (0 -32768 32512)) ((4660 -1) (4660 -1)))
+	(list (ap-ints (adpcm-pcm (cat (char 1 2) (char -2 2) (char 300 2) (char -32768 2) (char 3 2)) 2 16))
+		(ap-ints (adpcm-pcm (ap-bytes '(128 0 255)) 1 8))
+		(ap-ints (adpcm-pcm (cat (char 0x123456 3) (char -1 3)) 1 24))))

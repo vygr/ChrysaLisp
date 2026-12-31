@@ -10,7 +10,5 @@
 	(list +png_filter_none +png_filter_sub +png_filter_up +png_filter_average +png_filter_paeth))
 
 ;.cpm files there are have this
-(assert-eq "a CPM's header is 7 numbers of 4 bytes" 28 +cpm_size)
-(assert-list-eq "in their order" '(0 4 8 12 16 20 24)
-	(list +cpm_ident +cpm_flags +cpm_version +cpm_type +cpm_width +cpm_height +cpm_reserved_1))
-(assert-list-eq "its flags" '(1 2) (list +cpm_flag_rle +cpm_flag_lz4))
+(assert-list-eq "a CPM's header is 7 numbers of 4 bytes, in their order" '(0 4 8 12 16 20 24 28)
+	(list +cpm_ident +cpm_flags +cpm_version +cpm_type +cpm_width +cpm_height +cpm_reserved_1 +cpm_size))

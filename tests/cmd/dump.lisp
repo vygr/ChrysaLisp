@@ -21,7 +21,6 @@
 	"00000000 48 65 6C 6C 6F 20 57 6F Hello Wo\n00000008 72 6C 64 0A FF 00 21    rld...!\n"
 	(du-out (cat "dump -c " du_a)) "00000000 48 65 6C 6C 6F 20 57 6F\n00000008 72 6C 64 0A FF 00 21\n"
 	(du-out (cat "dump -o -w 4 " du_b)) "41 42       AB\n"
-	(du-out (cat "dump -o -c -w 16 " du_a)) "48 65 6C 6C 6F 20 57 6F 72 6C 64 0A FF 00 21\n"
 	;each file from 0, one not there passed over
 	(du-out (cat "dump -c " du_b " " du_base "none " du_b)) "00000000 41 42\n00000000 41 42\n")
 

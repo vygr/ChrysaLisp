@@ -59,8 +59,9 @@
 		(defq rg_slope (nums-scale (nn-flat rg_grads) (recip (n2d rg_many)))
 			rg_gpu (nums-scale (reduce (lambda (out ((& ins outs &ignore) layer)) (cat out (rg-kept (elem-get layer +rl_layer_means) (+ (* ins outs) outs))))
 				(map (const list) (nn-layers rg_model) (elem-get rg_rl +rlg_layers)) (doubles)) +double_10))
-		(assert-true "its gradient is the CPU's" (< (rg-far rg_slope rg_gpu) rg_near))
-		(assert-true "and its spreads'" (< (rg-far (nums-scale rg_ds (recip (n2d rg_many))) (nums-scale (rg-kept (elem-get (elem-get rg_rl +rlg_spreads) +rl_layer_means) 2) +double_10)) rg_near))
+		(assert-list-eq "its gradient is the CPU's, and its spreads'" '(:t :t) (list
+			(< (rg-far rg_slope rg_gpu) rg_near)
+			(< (rg-far (nums-scale rg_ds (recip (n2d rg_many))) (nums-scale (rg-kept (elem-get (elem-get rg_rl +rlg_spreads) +rl_layer_means) 2) +double_10)) rg_near)))
 		(assert-true "it moved, each number no further than its rate" (< +double_0 (rg-far (nums-convert rg_new (doubles)) rg_was) (const (* +rl_rate (n2d 1.1)))))
 		(rl-gpu-free rg_rl)
 

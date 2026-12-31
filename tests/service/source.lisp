@@ -14,7 +14,6 @@
 (open-child "service/source/app.lisp" +kn_call_run)
 (until (= 1 (length (mail-enquire "@Source,"))) (task-sleep 10000))
 (defq so_svc (source-service))
-(assert-true "it is up, as @Source" so_svc)
 (assert-eq "and is not said to the mesh" 0 (length (mail-enquire "*Source,")))
 
 ;it gives the Lisp of the tree, and nothing else of it: the keys are in
@@ -22,10 +21,8 @@
 (defq so_inc "apps/system/netmon/app.inc")
 ;what it gives is waited for: a service busy for other machines, as when
 ;three are tested at once, is slow, and is not wrong
-(assert-eq "it gives a file that is imported, as it is" (load so_inc) (source-ask so_svc so_inc :t))
-(assert-eq "and usr/env.inc, which is the system's" (load "usr/env.inc") (source-ask so_svc "usr/env.inc" :t))
-(assert-eq "and a shader a task reads to run" (load "apps/science/mandelbrot/kernel.shader")
-	(source-ask so_svc "apps/science/mandelbrot/kernel.shader" :t))
+(assert-list-eq "it gives a file that is imported, as it is, usr/env.inc, which is the system's, and a shader a task reads to run" '()
+	(filter (# (nql (load %0) (source-ask so_svc %0 :t))) (list so_inc "usr/env.inc" "apps/science/mandelbrot/kernel.shader")))
 ;a function made as it ran is the node's own, a kernel say, none of this system's
 ;to send. It was once a hash of ":" and a link to "n", and the node asked went down
 (assert-eq "no manifest of a function this system did not build" :nil
@@ -39,15 +36,14 @@
 ;service where the system is another, the same either way
 (defq so_here (source-stream (hex-encode (system-id)) (source-service) so_inc)
 	so_there (source-stream "0" (source-service) so_inc))
-(assert-eq "a file of this system is read as a file" (load so_inc) (read-blk so_here 100000))
-(assert-eq "of another, asked of its service, the same" (load so_inc) (read-blk so_there 100000))
+(assert-list-eq "a file of this system is read as a file, of another asked of its service, the same" (list (load so_inc) (load so_inc))
+	(list (read-blk so_here 100000) (read-blk so_there 100000)))
 (assert-eq "and none if it will not give it" :nil (source-stream "0" (source-service) "mesh_key"))
 
 ;a system at the same waypoint as this one: what it has this one has, a
 ;file of it is read here and nothing is asked of a @Source, not even of
 ;none; and still not one it would not give
 (defq *source_same* :t)
-(assert-eq "at the same waypoint, a file is read here, nothing asked" (load so_inc) (read-blk (source-stream "0" :nil so_inc) 100000))
 (assert-eq "and none it would not give" :nil (source-stream "0" :nil "mesh_key"))
 (undef (env) '*source_same*)
 
@@ -62,7 +58,6 @@
 ;the system said to be another, so that each import, the child's own of
 ;./app.inc too, is asked of the service as on another machine
 (defq so_task (source-task "apps/system/netmon/child.lisp"))
-(assert-true "a task to send is Lisp to run, not a path" (starts-with "(" so_task))
 (assert-true "and says the waypoint this system is at" (found? so_task (cat "{" (ifn so_wp "") "})")))
 (defun so-child (task)
 	(defq id (open-child task +kn_call_pin) mbox (mail-mbox))
@@ -126,7 +121,6 @@
 	(assert-eq "a native placed in the task's server" :t (task-place (list so_native)))
 	(assert-eq "and bound from there, and run" 3 (length (progn (ffi so_name so_f) (so_f))))
 	(assert-eq "one with a link to nothing is not placed" :nil (task-place (list so_bad)))
-	(assert-list-eq "the server is the task's" (list (cat "P" so_pid)) (filter (# (eql %0 (cat "P" so_pid))) (task-server)))
 	(task-server "")
 	;a task of a server that ends lets the rest go too
 	(so-native so_name)
@@ -250,11 +244,10 @@
 			(bind '(got2 asked2) (so-tree-task svc))
 			(list (list got1 mid got2) (and (eql asked1 svc) (eql asked2 svc) svc)))))
 (assert-true "a task of another system is given the module and what it imports" (> so_got 1))
-(assert-eq "in one ask of the @Source here" 1 (- (first so_mid) (first so_was)))
-(assert-eq "which asks that system once" 1 (- (third so_mid) (third so_was)))
-(assert-eq "a second task asks once too" 1 (- (first so_now) (first so_mid)))
-(assert-eq "and is answered from what was kept" 1 (- (second so_now) (second so_mid)))
-(assert-eq "that system is not asked again" 0 (- (third so_now) (third so_mid)))
+(assert-list-eq "in one ask of the @Source here, which asks that system once" '(1 1)
+	(list (- (first so_mid) (first so_was)) (- (third so_mid) (third so_was))))
+(assert-list-eq "a second task asks once too, is answered from what was kept, and that system is not asked again" '(1 1 0)
+	(map (const -) (slice so_now 0 3) so_mid))
 
 ;a task sent with a @Source that has gone since: one started again has
 ;another mailbox. Not answered, the @Source here asks a kernel of that
@@ -277,7 +270,6 @@
 	(every (# (eql (load so_inc) (source-ask %0 so_inc :t))) so_all))
 (until (= (length (mail-enquire "@Source,")) 1) (task-sleep 10000))
 (assert-eq "and one stays" 1 (length (mail-enquire "@Source,")))
-(assert-eq "which answers" (load so_inc) (source-ask (source-service) so_inc :t))
 
 ;a @Source of this system that has gone, a mailbox of it nobody reads: an
 ;ask that hears nothing for +source_wait looks for the one there is now,

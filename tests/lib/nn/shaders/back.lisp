@@ -11,9 +11,9 @@
 
 (assert-list-eq "through the weights turned" (nk-floats '(2 -5 2 -1))
 	(bk-run '(1 0 -1 5) (list 'act +nn_act_none)))
-(assert-list-eq "a ReLU's, none where it gave 0" (nk-floats '(2 0 0 -1))
-	(bk-run '(1 0 0 5) (list 'act +nn_act_relu)))
-(assert-list-eq "a ReLU's if none is said" (nk-floats '(2 0 0 -1)) (bk-run '(1 0 0 5)))
+(assert-list-eq "a ReLU's, none where it gave 0, a ReLU's if none is said" (list (nk-floats '(2 0 0 -1)) (nk-floats '(2 0 0 -1))) (list
+	(bk-run '(1 0 0 5) (list 'act +nn_act_relu))
+	(bk-run '(1 0 0 5))))
 ;the slope of a sigmoid that gave a is a (1 - a), of a tanh 1 - a a
 (assert-list-eq "a sigmoid's" (nk-floats '(0.5 -1.25 0 -0.1875))
 	(bk-run '(0.5 0.5 1 0.25) (list 'act +nn_act_sigmoid)))

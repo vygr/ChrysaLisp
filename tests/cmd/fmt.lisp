@@ -31,7 +31,6 @@
 (assert-eq "and the file is left as it was" fc_was (load fc_bad))
 (assert-eq "-w: what is written is said" (cat "Formatted: " fc_bad "\n") (fc-out (cat "fmt -w " fc_good " " fc_bad)))
 (assert-eq "and is what was shown" fc_is (load fc_bad))
-(assert-eq "after that there is no more to do" "" (fc-out (cat "fmt -w " fc_good " " fc_bad)))
 (assert-eq "one that does not read is said, by -w too" (cat "Left alone, it does not read: " fc_open "\n")
 	(fc-out (cat "fmt -w " fc_open)))
 (assert-eq "and left as it was" "(defq a (b)" (load fc_open))

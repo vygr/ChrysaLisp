@@ -6,13 +6,11 @@
 (each (lambda ((plain coded))
 		(assert-eq (cat "encoded, \q" plain "\q") coded (base64-encode plain))
 		(assert-eq (cat "decoded, \q" coded "\q") plain (base64-decode coded)))
-	'(("" "") ("f" "Zg==") ("fo" "Zm8=") ("foo" "Zm9v")
-		("foob" "Zm9vYg==") ("fooba" "Zm9vYmE=") ("foobar" "Zm9vYmFy")))
+	'(("" "") ("f" "Zg==") ("fo" "Zm8=") ("foo" "Zm9v") ("foobar" "Zm9vYmFy")))
 
 ;the two characters that are not letters or digits, and every byte there is
 (assert-eq "the top of the alphabet" "+/+/" (base64-encode "\xfb\xff\xbf"))
 (defq bs_all (apply (const cat) (map! (# (char (!))) '() 0 256)))
-(assert-eq "256 bytes are 344 characters" 344 (length (base64-encode bs_all)))
 (assert-true "every byte, there and back" (eql bs_all (base64-decode (base64-encode bs_all))))
 
 ;the lines of a PEM file

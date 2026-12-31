@@ -3,8 +3,7 @@
 (import "gui/lisp.inc")
 (import "apps/desktop/todo/config.inc")
 
-(assert-list-eq "the first time there is nothing to do, done or deleted" '(() () ()) (gather (config-default) :todo :done :deleted))
-(assert-eq "of the version it is now, or it would never be kept" +config_version (. (config-default) :find :version))
+(assert-list-eq "the first time there is nothing to do, done or deleted, of the version it is now, or it would never be kept" (list '() '() '() +config_version) (gather (config-default) :todo :done :deleted :version))
 (assert-eq "kept in the user's own folder" (get :home *env*) (slice +config_file 0 (length (get :home *env*))))
 
 ;three lists of items as the window has them, each a bar and then its text

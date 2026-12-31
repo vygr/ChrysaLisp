@@ -376,7 +376,7 @@
 													(+net_rpc_reply_status 0)))
 											(undef session :client_in_mbox :reply_id)
 											(setq active :t))
-										((or (bits? p +net_poll_error) (> (- now (get :timestamp session)) (const (* 10 +second))))
+										((or (bits? p +net_poll_error) (> (- now (get :timestamp session)) +net_dial_wait))
 											(mail-send (get :reply_id session) (setf-> (str-alloc +net_rpc_reply_size)
 													(+net_rpc_reply_handle 0)
 													(+net_rpc_reply_status -1)))

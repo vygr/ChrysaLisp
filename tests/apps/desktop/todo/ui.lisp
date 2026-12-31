@@ -22,13 +22,11 @@
 	((. *event_map* :find event))
 	(tu-lists))
 
-(assert-list-eq "the lists as they were kept" '(("a" "b") ("c") ("d")) (tu-lists))
-(assert-list-eq "one done goes last of the done" '(("b") ("c" "a") ("d")) (tu-press *todo_flow* 0 +event_todo_done))
-(assert-list-eq "one deleted, last of the deleted" '(() ("c" "a") ("d" "b")) (tu-press *todo_flow* 0 +event_todo_del))
-(assert-list-eq "one done is to do again" '(("c") ("a") ("d" "b")) (tu-press *done_flow* 0 +event_done_redo))
-(assert-list-eq "or deleted" '(("c") () ("d" "b" "a")) (tu-press *done_flow* 0 +event_done_del))
-(assert-list-eq "one deleted is to do again, from the middle" '(("c" "b") () ("d" "a")) (tu-press *deleted_flow* 1 +event_del_redo))
-(assert-list-eq "or gone for good, and no other" '(("c" "b") () ("d")) (tu-press *deleted_flow* 1 +event_del_del))
+(assert-list-eq "the lists as they were kept, one done goes last of the done, one deleted, last of the deleted" '((("a" "b") ("c") ("d")) (("b") ("c" "a") ("d")) (() ("c" "a") ("d" "b")))
+	(list (tu-lists) (tu-press *todo_flow* 0 +event_todo_done) (tu-press *todo_flow* 0 +event_todo_del)))
+(assert-list-eq "one done is to do again, or deleted, one deleted is to do again, from the middle, or gone for good, and no other"
+	'((("c") ("a") ("d" "b")) (("c") () ("d" "b" "a")) (("c" "b") () ("d" "a")) (("c" "b") () ("d")))
+	(list (tu-press *done_flow* 0 +event_done_redo) (tu-press *done_flow* 0 +event_done_del) (tu-press *deleted_flow* 1 +event_del_redo) (tu-press *deleted_flow* 1 +event_del_del)))
 (assert-list-eq "and what is kept is what is shown" (tu-lists) (gather *config* :todo :done :deleted))
 ((. *event_map* :find +event_new_item))
 (assert-list-eq "a new one is last to do, with nothing typed" '(("c" "b" "") () ("d")) (tu-lists))

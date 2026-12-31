@@ -43,14 +43,10 @@
 
 (each (lambda ((file id what))
 		(bind '(h frames bad chans d) (a3-decode file))
-		(assert-list-eq (cat what ": its stream id, 5.1 with its LFE, 48000") (list id 7 1 48000)
-			(list (. h :find :id) (. h :find :mode) (. h :find :lfe) (. h :find :rate)))
-		(assert-eq (cat what ": every frame decodes") 0 bad)
-		(assert-eq (cat what ": 1536 samples a frame a channel") (* frames 1536) (length (first chans)))
-		(each (lambda (hz ch)
-				(assert-true (cat what ": channel " (str (!)) " is the tone of " (str hz) " it was")
-					(> (a3-ratio ch hz) +ratio_least)))
-			a3_tones chans)
+		(assert-list-eq (cat what ": its stream id, 5.1 with its LFE, 48000, every frame decodes, 1536 samples of each a channel") (list id 7 1 48000 0 (* frames 1536))
+			(list (. h :find :id) (. h :find :mode) (. h :find :lfe) (. h :find :rate) bad (length (first chans))))
+		(assert-list-eq (cat what ": each channel is the tone it was, L C R Ls Rs") '(:t :t :t :t :t)
+			(map (lambda (hz ch) (> (a3-ratio ch hz) +ratio_least)) a3_tones chans))
 		(assert-true (cat what ": made two channels, both heard")
 			(every (# (> (nums-sum (nums-mul %0 %0)) +double_0)) (ac3-stereo d (map (# (slice %0 4800 6336)) chans)))))
 	'(("tests/streams/data/six_eac3.mp4" 16 "E-AC-3") ("tests/streams/data/six_ac3.mp4" 8 "AC-3")))
@@ -75,9 +71,7 @@
 	(/ sig err))
 
 (bind '(h frames bad chans d) (a3-decode "tests/streams/data/short_ac3.mp4"))
-(assert-eq "short blocks: every frame decodes" 0 bad)
-(assert-true "short blocks: some were decoded" (> (. d :find :shorts) 0))
-(assert-true "short blocks: the tones between the clicks are as they were"
-	(every (# (> (a3-click-ratio (elem-get chans %0) %0 (* 5 1536) (* 7 1536)) +click_ratio_least)) '(0 1)))
-(assert-true "short blocks: the right's click in short blocks is the click it was"
-	(> (a3-click-ratio (second chans) 1 (* 7 1536) (* 8 1536)) (const (n2d 100))))
+(assert-true "short blocks: every frame decodes, and some were of them" (and (= bad 0) (> (. d :find :shorts) 0)))
+(assert-list-eq "short blocks: the tones between the clicks are as they were, and the right's click in short blocks is the click it was" '(:t :t :t)
+	(cat (map (# (> (a3-click-ratio (elem-get chans %0) %0 (* 5 1536) (* 7 1536)) +click_ratio_least)) '(0 1))
+		(list (> (a3-click-ratio (second chans) 1 (* 7 1536) (* 8 1536)) (const (n2d 100))))))

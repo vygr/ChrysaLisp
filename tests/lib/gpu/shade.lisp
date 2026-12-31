@@ -11,5 +11,3 @@
 (defq de_vertex (shader-load +shade_vertex_file))
 (assert-list-eq "its vertex file's corners are two numbers, so any pixel shader of a frame goes with it" '(((corner :vec2)) ())
 	(list (shader-attrs de_vertex) (shader-varyings de_vertex)))
-(assert-true "a pair in every GPU's language" (every (# (every (const nempty?) (%0 de_vertex (shader-load "tests/gpu/test_flat.shader"))))
-	(list shader-glsl-pair shader-msl-pair shader-spirv-pair)))

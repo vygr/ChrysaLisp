@@ -15,8 +15,8 @@
 
 (defun tm-closed (name s)
 	(defq verts (solid-verts s))
-	(assert-list-eq (cat name ": closed, no edge open or doubled") '(0 0) (mesh-edges verts +tm_stride))
-	(assert-eq (cat name ": every triangle turned as its normal says") 0 (mesh-misturned verts +tm_stride)))
+	(assert-list-eq (cat name ": closed, no edge open or doubled, every triangle turned as its normal says") '((0 0) 0)
+		(list (mesh-edges verts +tm_stride) (mesh-misturned verts +tm_stride))))
 
 (defq tm_box (solid-make) tm_tube (solid-make) tm_both (solid-make))
 (member-box tm_box tm_a tm_b tm_w tm_d tm_up +double_1 tm-attrs)
@@ -25,8 +25,9 @@
 (tm-closed "a tube of twelve sides" tm_tube)
 ;four sides and two capped ends, two triangles each; twelve sides and two
 ;ends of ten triangles each
-(assert-eq "a box section's triangles" 12 (/ (length (solid-verts tm_box)) (* 3 +tm_stride)))
-(assert-eq "a tube's triangles" 44 (/ (length (solid-verts tm_tube)) (* 3 +tm_stride)))
+(assert-list-eq "a box section's triangles, a tube's triangles" '(12 44) (list
+	(/ (length (solid-verts tm_box)) (* 3 +tm_stride))
+	(/ (length (solid-verts tm_tube)) (* 3 +tm_stride))))
 ;the panels laid in metres: along runs to the member's length, 13, and
 ;round its section to its perimeter, 6
 (defq tm_v (solid-verts tm_box) tm_most_along +double_0 tm_most_round +double_0)
@@ -35,8 +36,9 @@
 		(setq tm_most_along (max tm_most_along (elem-get tm_v (+ i 7)))
 			tm_most_round (max tm_most_round (elem-get tm_v (+ i 8)))))
 	'() 0 (/ (length tm_v) +tm_stride))
-(assert-true "along runs the member's length" (< (abs (- tm_most_along (const (n2d 13)))) tm_tiny))
-(assert-true "round runs the section's perimeter" (< (abs (- tm_most_round +double_6)) tm_tiny))
+(assert-list-eq "along runs the member's length, round runs the section's perimeter" '(:t :t) (list
+	(< (abs (- tm_most_along (const (n2d 13)))) tm_tiny)
+	(< (abs (- tm_most_round +double_6)) tm_tiny)))
 ;up along the member's own way is made square to it
 (member-box tm_both tm_a (doubles +double_0 +double_10 +double_0) tm_w tm_d tm_up +double_1 tm-attrs)
 (tm-closed "a box whose up is its own way" tm_both)

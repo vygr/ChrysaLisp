@@ -1,4 +1,4 @@
-(report-header "Searching: lines at once, a replacement made ready and used again, and edits for a buffer")
+(report-header "Searching: lines at once, a query of the find options, replacements, and edits for a buffer")
 
 (import "lib/text/searching.inc")
 
@@ -24,6 +24,83 @@
 (assert-eq "a group that took no part is nothing" "<><b>" (replace-regex "ab" "a|(b)" "<$1>"))
 (assert-eq "a $ that is no group is itself" "$x5$x" (replace-str "a5a" "a" "$x"))
 (assert-eq "taken out, by nothing" "bb" (replace-str "abab" "a" ""))
+
+;an empty match is replaced too, at each place there is one, the end included
+(test-cases
+	(replace-regex "abc" "$" "<") "abc<"
+	(replace-regex "" "$" "<") "<"
+	(replace-regex "abc  " "\\s*$" "") "abc"
+	(replace-regex "abc" "x*" "-") "-a-b-c-"
+	(replace-regex "aaa" "a*" "-") "-"
+	(replace-regex "abc" "^" ">") ">abc"
+	(replace-regex "aaa" "a+" "b") "b"
+	(replace-regex "abc" "x" "y") "abc"
+	;a $ not followed by a group number is itself, groups go by where they open
+	(replace-regex "price 10" "(\\d+)" "$$1") "price $10"
+	(replace-regex "abcde" "a(b(c)d)e" "$2-$1-$0") "c-bcd-abcde")
+
+;with nothing to look in, or for
+(test-cases
+	(replace-str "abc" "" "x") "abc"
+	(replace-matches "abc" (list) "x") "abc"
+	(replace-str-edits "" "a" "b") '()
+	(found? "" "") :nil
+	(substr "abc" "") '()
+	(substr "abc" "abc") '(((0 3)))
+	(substr "abc" "abcd") '()
+	(found? "abc" "c") :t
+	(replace-str "aaa" "aa" "b") "ba")
+
+; --- query, a search built from the find options ---
+(defun re-find (text pattern whole_words regexp)
+	; the spans a query finds
+	(bind '(meta &ignore) (query pattern whole_words regexp :nil))
+	(map (const first) (matches text meta)))
+
+(defun re-swap (text pattern rep whole_words regexp)
+	(bind '(meta &ignore) (query pattern whole_words regexp :nil))
+	(replace-matches text (matches text meta) rep))
+
+;whole words, a plain pattern
+(test-cases
+	(re-find "the foxes jump" "fox" :t :nil) '()
+	(re-find "firefox jumps" "fox" :t :nil) '()
+	(re-find "fox,fox;fox" "fox" :t :nil) '((0 3) (4 7) (8 11))
+	;a digit or underscore is part of a word
+	(re-find "a fox_b" "fox" :t :nil) '()
+	;regexp characters in a plain pattern are just text
+	(re-find "axb" "a.b" :t :nil) '()
+	(re-find "c++ rocks" "c++" :t :nil) '((0 3))
+	;a pattern can be several words
+	(re-find "foo bar" "o b" :t :nil) '()
+	(re-swap "cat concat cat" "cat" "X" :t :nil) "X concat X")
+
+;whole words, a regexp pattern, the word breaks apply to every alternative
+(test-cases
+	(re-find "the cat and dog" "cat|dog" :t :t) '((4 7) (12 15))
+	(re-find "the cats and dogs" "cat|dog" :t :t) '()
+	(re-find "concat dogma" "cat|dog" :t :t) '()
+	;capture groups keep their numbers
+	(re-swap "a cat or dog" "(c)at|(d)og" "[$0:$1$2]" :t :t) "a [cat:c] or [dog:d]"
+	(re-swap "a cat or dogs" "(c)at|(d)og" "[$0:$1$2]" :t :t) "a [cat:c] or dogs"
+	(re-swap "a cat or dogs" "(c)at|(d)og" "[$0:$1$2]" :nil :t) "a [cat:c] or [dog:d]s")
+
+;an empty pattern stays empty, whole words or not, and ignore case lowers the pattern
+(test-cases
+	(second (query "" :t :nil :nil)) ""
+	(second (query "" :t :t :nil)) ""
+	(second (query "FOX" :nil :nil :t)) "fox"
+	(re-find "The FOX" "fox" :t :nil) '()
+	;plain text that is empty is never found, its meta there and finding nothing
+	(nil? (first (query "" :nil :nil :nil))) :nil
+	(re-find "abc" "" :nil :nil) '()
+	(match? "abc" (first (query "" :nil :nil :nil))) :nil
+	(matches-lines '("ab" "") (first (query "" :nil :nil :nil))) '(() ())
+	;an empty regexp matches, taking nothing, at every place
+	(re-find "ab" "" :nil :t) '((0 0) (1 1) (2 2)))
+
+(bind '(re_meta &ignore) (query "FOX" :t :nil :t))
+(assert-list-eq "ignore case, on lowered text" '(((4 7))) (matches (to-lower "The FOX") re_meta))
 
 ;edits, for a buffer: where, and what goes there. The text is not changed
 (defq sg_text "one two three")

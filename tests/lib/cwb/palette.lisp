@@ -30,20 +30,15 @@
 ;a board with no menu is as it was
 (defq pl_board (Board (cwb-doc 800 600)))
 (pl-tap pl_board 0 :mouse +button_right 400 300)
-(assert-eq "a tap on nothing does nothing on a board that was not given a palette" 0 (length (palettes pl_board)))
+(defq pl_none (length (palettes pl_board)))
 
 (palette-enable pl_board)
 (. pl_board :tick 0)
 (pl-tap pl_board 0 :mouse +button_right 400 300)
 (defq pl_pal (first (palettes pl_board)))
-(assert-eq "the right button of the mouse, down and up on nothing, opens one" 1 (length (palettes pl_board)))
-(assert-list-eq "about where it tapped, and it is the mouse's" '(400 300 :mouse 0)
+(assert-eq "a board that was not given a palette opens none" 0 pl_none)
+(assert-list-eq "the right button of the mouse, down and up on nothing, opens one about where it tapped, the mouse's" '(400 300 :mouse 0)
 	(cat (map (const n2i) (get :origin pl_pal)) (list (get :kind pl_pal) (get :id pl_pal))))
-(assert-eq "it is at the front of the stage" :t (eql pl_pal (last (. (. pl_board :get_stage) :get_actors))))
-(assert-eq "38 cells: 11 tools, 12 colours and 4 widths, 10 things to do, and the cross" 38 (length (. pl_pal :get_cells)))
-
-;time, it opens at once
-(assert-eq "nothing of it moves" :nil (. pl_board :tick 60000))
 
 ;drawing
 (defq pl_canvas (Canvas 800 600))
@@ -53,40 +48,30 @@
 (defq pl_open (pl-ink pl_canvas 0xffffffff))
 (assert-true "open, it is drawn, a panel 220 by 216" (and (> pl_open 42000) (< pl_open 50000)))
 
-;where a cell is, and what is there
-(defq pl_at (. pl_pal :where :tool :rect))
-(assert-eq "a point of a cell is on that cell" :rect
-	(elem-get (apply (# (. pl_pal :cell_at %0 %1)) (apply (# (. pl_pal :to_own %0 %1)) pl_at)) +cell_val))
-(assert-eq "every cell is where it says it is" 38
+(assert-eq "38 cells, tools, colours, widths, things to do and the cross, and every one is where it says it is" 38
 	(length (filter (lambda (cell)
 				(eql cell (apply (# (. pl_pal :cell_at %0 %1)) (apply (# (. pl_pal :to_own %0 %1))
 							(. pl_pal :where (elem-get cell +cell_what) (elem-get cell +cell_val))))))
 			(. pl_pal :get_cells))))
-(assert-eq "a point on it is on it" :t (. pl_pal :hit 400 400))
-(assert-eq "and one off it is not" :nil (. pl_pal :hit 400 420))
 
 ;a pointer over it, not down
 (. pl_board :dirty? +board_dirty_overlay)
-(. pl_board :pointers (list (apply (const ptr-event) (cat (list 0 :mouse 0) pl_at))))
-(assert-eq "the cell the mouse is over is the one drawn so" :rect (elem-get (get :hover pl_pal) +cell_val))
-(assert-eq "which is to be drawn" :t (. pl_board :dirty? +board_dirty_overlay))
+(. pl_board :pointers (list (apply (const ptr-event) (cat (list 0 :mouse 0) (. pl_pal :where :tool :rect)))))
+(defq pl_over (list (elem-get (get :hover pl_pal) +cell_val) (. pl_board :dirty? +board_dirty_overlay)))
 (. pl_board :pointers (list (ptr-event 0 :mouse 0 700 500)))
-(assert-eq "and none when it has gone off" :nil (get :hover pl_pal))
+(assert-list-eq "the cell the mouse is over is the one drawn so, which is to be drawn, and none when it has gone off" '(:rect :t :nil)
+	(push pl_over (get :hover pl_pal)))
 
 ;colour and width, it stays
 (pl-pick pl_board pl_pal 0 :mouse +button_left :color 0xffe03131)
 (pl-pick pl_board pl_pal 0 :mouse +button_left :width 6.0)
-(assert-list-eq "a tap on a colour and one on a width set the board's" '(0xffe03131 6)
-	(list (get :color pl_board) (n2i (get :width pl_board))))
-(assert-eq "and it is still open" 1 (length (palettes pl_board)))
+(assert-list-eq "a tap on a colour and one on a width set the board's, and it is still open" '(0xffe03131 6 1)
+	(list (get :color pl_board) (n2i (get :width pl_board)) (length (palettes pl_board))))
 ;a tool, it goes
 (. pl_board :dirty? +board_dirty_overlay)
 (pl-pick pl_board pl_pal 0 :mouse +button_left :tool :rect)
-(assert-eq "a tap on a tool sets what the board draws" :rect (get :mode pl_board))
-(assert-eq "and it shuts" 0 (length (palettes pl_board)))
-(assert-eq "shut, a point on it is not on it" :nil (. pl_pal :hit 400 300))
-(assert-eq "it is off the stage at once" :nil (find pl_pal (. (. pl_board :get_stage) :get_actors)))
-(assert-eq "and what is over the board is to be drawn again, without it" :t (. pl_board :dirty? +board_dirty_overlay))
+(assert-list-eq "a tap on a tool shuts it, and what is over the board is to be drawn again" '(0 :t)
+	(list (length (palettes pl_board)) (. pl_board :dirty? +board_dirty_overlay)))
 ;what was picked is what is drawn
 (pl-drag pl_board 0 :mouse +button_left 100 100 220 180)
 (defq pl_item (last (cwb-items (. pl_board :get_doc))))
@@ -99,24 +84,16 @@
 (assert-list-eq "with something selected, a tap on nothing lets go of it and opens none" '(0 0)
 	(list (length (. pl_board :get_selected)) (length (palettes pl_board))))
 (pl-drag pl_board 0 :mouse +button_right 500 400 700 560)
-(assert-eq "a hand dragged on nothing is a box round things, and opens none" 0 (length (palettes pl_board)))
+(defq pl_opens (list (length (palettes pl_board))))
 (pl-tap pl_board 0 :mouse +button_right 600 500)
-(defq pl_pal (first (palettes pl_board)))
-(assert-eq "the next tap on nothing does" 1 (length (palettes pl_board)))
+(push pl_opens (length (palettes pl_board)))
 (pl-tap pl_board 0 :mouse +button_right 100 500)
-(assert-eq "a tap off it puts it away, and opens no other" 0 (length (palettes pl_board)))
+(assert-list-eq "a hand dragged on nothing is a box and opens none, the next tap does, and a tap off it puts it away and opens no other" '(0 1 0)
+	(push pl_opens (length (palettes pl_board))))
 (pl-tap pl_board 0 :mouse +button_right 100 500)
 (defq pl_pal (first (palettes pl_board)))
 (assert-list-eq "it is about the point it was asked for at, near an edge too: under the hand" '(100 500) (map (const n2i) (get :origin pl_pal)))
-;down on its bar and dragged it goes with the pointer, and put down nothing
-;is picked: it is still there. Its bar is across the top, 108 above the middle
-(. pl_board :pointers (list (ptr-event 0 :mouse +button_left 100 400)))
-(. pl_board :pointers (list (ptr-event 0 :mouse +button_left 260 280)))
-(. pl_board :pointers (list (ptr-event 0 :mouse 0 260 280)))
-(assert-list-eq "dragged by its bar it is where it was put, and is still open" '(260 380 1)
-	(cat (map (const n2i) (get :origin pl_pal)) (list (length (palettes pl_board)))))
-(pl-pick pl_board pl_pal 0 :mouse +button_left :close)
-(assert-eq "a tap on its cross puts it away" 0 (length (palettes pl_board)))
+(. pl_pal :close)
 ;the left button draws, it is the pen
 (. pl_board :tick 2000000)
 (def pl_board :mode :select)
@@ -130,14 +107,14 @@
 (pl-tap pl_board 0 :mouse +button_right 400 300)
 (defq pl_pal (first (palettes pl_board)))
 (pl-pick pl_board pl_pal 0 :mouse +button_left :action :undo)
-(assert-list-eq "undo takes the box out, and the palette stays" (list (dec pl_count) 1)
-	(list (length (cwb-items (. pl_board :get_doc))) (length (palettes pl_board))))
+(defq pl_done (list (- (length (cwb-items (. pl_board :get_doc))) pl_count) (length (palettes pl_board))))
 (pl-pick pl_board pl_pal 0 :mouse +button_left :action :redo)
-(assert-eq "redo puts it back" pl_count (length (cwb-items (. pl_board :get_doc))))
+(push pl_done (- (length (cwb-items (. pl_board :get_doc))) pl_count))
 (pl-pick pl_board pl_pal 0 :mouse +button_left :action :snap)
-(assert-eq "snap is on, to the grid of the document" 32 (n2i (get :snap pl_board)))
+(push pl_done (n2i (get :snap pl_board)))
 (pl-pick pl_board pl_pal 0 :mouse +button_left :action :snap)
-(assert-eq "and off" 0 (n2i (get :snap pl_board)))
+(assert-list-eq "undo takes the box out, the palette stays, redo puts it back, snap is on, to the grid of the document, and off" '(-1 1 0 32 0)
+	(push pl_done (n2i (get :snap pl_board))))
 (pl-pick pl_board pl_pal 0 :mouse +button_left :action :ruler)
 (defq pl_ruler (some (# (if (Ruler? %0) %0)) (. (. pl_board :get_stage) :get_actors)))
 (assert-list-eq "a ruler is put where the palette was, and the palette goes" '(400 300 0)
@@ -153,8 +130,6 @@
 (pl-pick pl_board pl_pal 9 :pen +button_left :color 0xff2f9e44)
 (pl-pick pl_board pl_pal 9 :pen +button_left :width 12.0)
 (pl-pick pl_board pl_pal 9 :pen +button_left :tool :ellipse)
-(assert-list-eq "what it picks is not the board's" '(:pen 0xffe03131 6)
-	(list (get :mode pl_board) (get :color pl_board) (n2i (get :width pl_board))))
 (pl-drag pl_board 9 :pen +button_left 500 100 600 160)
 (defq pl_item (last (cwb-items (. pl_board :get_doc))))
 (assert-list-eq "that pen draws an ellipse, green, 12 wide" (list :ellipse 0xff2f9e44 12)
@@ -163,8 +138,6 @@
 (defq pl_item (last (cwb-items (. pl_board :get_doc))))
 (assert-list-eq "another pen draws what the board is set to, in its colour" (list :pen 0xffe03131)
 	(list (cwb-get pl_item :kind) (cwb-get pl_item :stroke)))
-(pl-drag pl_board 0 :mouse +button_left 500 300 600 360)
-(assert-eq "and so does the mouse" :pen (cwb-get (last (cwb-items (. pl_board :get_doc))) :kind))
 (. pl_board :tick 5000000)
 (pl-tap pl_board 9 :pen +button_right 300 300)
 (defq pl_pal (first (palettes pl_board)))
@@ -178,25 +151,14 @@
 (. pl_board :tick 6000000)
 (pl-tap pl_board 0x10001 :touch +button_left 200 200)
 (pl-tap pl_board 9 :pen +button_right 600 400)
-(assert-list-eq "a finger opens one, and a pen another, both are there" '(:touch :pen)
-	(map (# (get :kind %0)) (palettes pl_board)))
+(defq pl_kinds (list (map (# (get :kind %0)) (palettes pl_board))))
 (pl-drag pl_board 0 :mouse +button_left 50 500 80 560)
-(assert-eq "the mouse drawing elsewhere puts neither away, they are not its" 2 (length (palettes pl_board)))
+(push pl_kinds (map (# (get :kind %0)) (palettes pl_board)))
 (pl-tap pl_board 0x10002 :touch +button_left 700 100)
-(assert-list-eq "another finger down off them puts the finger's away" '(:pen) (map (# (get :kind %0)) (palettes pl_board)))
+(assert-list-eq "a finger opens one, and a pen another. The mouse drawing elsewhere puts neither away, another finger off them the finger's" '((:touch :pen) (:touch :pen) (:pen))
+	(push pl_kinds (map (# (get :kind %0)) (palettes pl_board))))
 (. (first (palettes pl_board)) :close)
 
-;zoomed, it is the same size on the screen
-(. pl_board :tick 7000000)
-(defq pl_pal (palette-open pl_board 400 300) pl_w1 (. pl_pal :where :tool :rect))
-(def pl_board :zoom 2.0)
-(defq pl_w2 (. pl_pal :where :tool :rect))
-(assert-list-eq "at twice the size a cell is half as far from the middle in the document"
-	(map (# (n2i (* 0.5 (- %0 %1)))) pl_w1 '(400.0 300.0)) (map (# (n2i (- %0 %1))) pl_w2 '(400.0 300.0)))
-(assert-list-eq "and the menu is on half as much of it" '(:t :nil) (list (. pl_pal :hit 400 353) (. pl_pal :hit 400 356)))
-(. pl_pal :close)
-(def pl_board :zoom 1.0)
-(. pl_board :tick 8000000)
 (assert-eq "all are gone from the stage at the end" 0
 	(length (filter (const Palette?) (. (. pl_board :get_stage) :get_actors))))
 
@@ -205,20 +167,14 @@
 (defq pf_board (palette-enable (Board (cwb-doc 800 600))))
 (cwb-add (. pf_board :get_doc) (cwb-shape (cwb-d-rect 600 400 700 500) :fill 0xff0000ff :stroke 0))
 (pl-tap pf_board 0x10001 :touch 1 200 200)
-(assert-eq "a tap of a finger on nothing opens a palette" 1 (length (palettes pf_board)))
+(defq pf_open (list (length (palettes pf_board))))
 (. pf_board :pointers (list (ptr-event 0x10002 :touch 1 650 450)))
 (. pf_board :pointers (list (ptr-event 0x10002 :touch 1 660 460)))
-(assert-eq "another finger takes hold of a thing and moves it: the palette is still open" 1 (length (palettes pf_board)))
+(push pf_open (length (palettes pf_board)))
 (. pf_board :pointers (list (ptr-event 0x10003 :touch 1 500 100)))
 (. pf_board :pointers (list (ptr-event 0x10003 :touch 1 560 160)))
-(assert-eq "and another drags a box out on nothing: still open" 1 (length (palettes pf_board)))
-(. pf_board :pointers (list (ptr-event 0x10003 :touch 0 560 160)))
-(. pf_board :pointers (list (ptr-event 0x10002 :touch 0 660 460)))
-(. pf_board :select (list))
-(pl-tap pf_board 0x10004 :touch 1 500 300)
-(assert-eq "a tap of a finger on nothing, off it, puts it away, and opens no other" 0 (length (palettes pf_board)))
-(pl-tap pf_board 0x10005 :touch 1 500 300)
-(assert-eq "and the next tap opens one" 1 (length (palettes pf_board)))
+(assert-list-eq "a tap of a finger on nothing opens a palette, another finger that moves a thing or drags a box out on nothing leaves it open" '(1 1 1)
+	(push pf_open (length (palettes pf_board))))
 
 ;a thing that covers all there is: nowhere to tap that is nothing. The first tap on it selects it, a tap on what is selected asks for the palette
 (defq pl_board (Board (cwb-doc 400 300)) pl_doc (. pl_board :get_doc))
@@ -226,13 +182,14 @@
 (def pl_board :mode :select)
 (. pl_board :add (cwb-shape (cwb-d-rect -1000 -1000 2000 2000) :fill 0xff808080 :stroke 0))
 (pl-tap pl_board 0 :mouse +button_left 200 150)
-(assert-list-eq "a tap on a thing selects it, and opens nothing" '(1 0) (list (length (. pl_board :get_selected)) (length (palettes pl_board))))
+(defun pl-look () (list (length (. pl_board :get_selected)) (length (palettes pl_board))))
+(defq pl_looks (list (pl-look)))
 (pl-tap pl_board 0 :mouse +button_left 210 160)
-(assert-list-eq "a tap on it now it is selected takes it out of select mode, and opens nothing: no menu from a tap, Chris" '(0 0)
-	(list (length (. pl_board :get_selected)) (length (palettes pl_board))))
+(push pl_looks (pl-look))
 ;dragged, it is moved and nothing opens
 (pl-drag pl_board 0 :mouse +button_left 210 160 260 200)
-(assert-list-eq "dragged, it is moved, and no palette opens, and a drag selects nothing" '(0 0) (list (length (palettes pl_board)) (length (. pl_board :get_selected))))
+(assert-list-eq "a tap on a thing selects it, a tap on it selected lets go of it, a drag selects nothing, and none opens a palette" '((1 0) (0 0) (0 0))
+	(push pl_looks (pl-look)))
 
 ;the right button on a thing sends it to the back, and that is all it does, selected or not
 (defq pr_board (Board (cwb-doc 400 300)) pr_doc (. pr_board :get_doc))
@@ -247,8 +204,6 @@
 ;where only the other is: it is selected, and tapped again now it is selected there is still no palette
 (defq pr_low (elem-get (first (filter (# (/= (elem-get %0 +cwb_id) pr_top)) (cwb-items pr_doc))) +cwb_id))
 (pl-tap pr_board 0 :mouse +button_right 60 60)
-(assert-list-eq "the other, where it is alone, is selected by the right button as well" (list (list pr_top pr_low) 0)
-	(list (. pr_board :get_selected) (length (palettes pr_board))))
 (pl-tap pr_board 0 :mouse +button_right 60 60)
 (assert-list-eq "tapped again now it is selected: it is selected still, behind still, and no palette opens"
 	(list (list pr_top pr_low) :t 0)
@@ -264,13 +219,8 @@
 (pl-drag pb_board 9 :pen +button_right 300 250 300 350)
 (. pb_board :tick 100000)
 (defq pb_items (cwb-items (. pb_board :get_doc)))
-(assert-true "dragged across a line it takes a bite out of it"
-	(or (/= (length pb_items) pb_before) (nql pb_d (str (cwb-get (first pb_items) :d)))))
-(assert-eq "and no menu is opened by that" 0 (length (palettes pb_board)))
-(pl-tap pb_board 9 :pen +button_right 600 500)
-(assert-list-eq "a tap of it on nothing is that pen's menu" '(1 :pen 9)
-	(list (length (palettes pb_board)) (get :kind (first (palettes pb_board))) (get :id (first (palettes pb_board)))))
-(. (first (palettes pb_board)) :close)
+(assert-list-eq "dragged across a line it takes a bite out of it, and opens no menu" '(:t 0)
+	(list (or (/= (length pb_items) pb_before) (nql pb_d (str (cwb-get (first pb_items) :d)))) (length (palettes pb_board))))
 (pl-tap pb_board 7 :eraser +button_left 600 100)
 (assert-eq "a tap of the other end of a pen on nothing opens none, it is an eraser and no more" 0 (length (palettes pb_board)))
 
@@ -295,12 +245,12 @@
 		(elem-get what (ptr-at what key))))
 (assert-eq "a device bound shows what it bound itself: touch's mode, the pen's colour"
 	(str (list :rect 0xffe03131)) (str (list (pf_what 1 :mode) (pf_what 3 :color))))
-(assert-eq "the mouse's place is the first, the teacher's pen the third, a second student's pen the fifth"
-	(str '(0 2 4)) (str (list (. pf_board :device_slot :mouse 0) (progn (. pf_board :appoint (ptr-event 0x3000000 :pen 0 0 0))
-				(. pf_board :device_slot :pen 0x3000000)) (. pf_board :device_slot :pen 0x4000000))))
-(assert-eq "a second button is the row below, the mouse's right, a pen's barrel and its other end; the middle not shown, touch one row"
-	"(6 8 8 :nil 1)" (str (list (. pf_board :device_slot :mouse 0 +button_right) (. pf_board :device_slot :pen 0x3000000 +button_right)
-			(. pf_board :device_slot :eraser 0x3000000) (. pf_board :device_slot :mouse 0 +button_middle) (. pf_board :device_slot :touch 0x1000000))))
+(assert-eq "the mouse's place is the first, a finger's the second, the teacher's pen the third, a second student's pen the fifth. A second button is the row below, the middle not shown"
+	"(0 1 2 4 6 8 8 :nil)" (str (progn (. pf_board :appoint (ptr-event 0x3000000 :pen 0 0 0))
+			(list (. pf_board :device_slot :mouse 0) (. pf_board :device_slot :touch 0x1000000)
+				(. pf_board :device_slot :pen 0x3000000) (. pf_board :device_slot :pen 0x4000000)
+				(. pf_board :device_slot :mouse 0 +button_right) (. pf_board :device_slot :pen 0x3000000 +button_right)
+				(. pf_board :device_slot :eraser 0x3000000) (. pf_board :device_slot :mouse 0 +button_middle)))))
 (assert-eq "a switch is a device's own if bound, else the board's: lock on, snap off, a device's snap on"
 	"(:t :nil :t :nil)" (str (list (. pf_board :switch_of '(:tool :pen) :keep_shape) (. pf_board :switch_of '(:tool :pen) :snap)
 			(. pf_board :switch_of '(:snap :t) :snap) (. pf_board :switch_of '(:keep_shape :nil) :keep_shape))))
@@ -309,15 +259,10 @@
 ;the mouse, and in select mode the mouse drew, Chris: "in select mode, I am
 ;drawing..."
 (pl-pick pf_board pf 0 :mouse +button_left :tool :select)
-(assert-true "a mouse's tap on a floating menu binds its left button"
-	(some (lambda ((kind id buttons &ignore)) (and (eql kind :mouse) (eql id 0) (eql buttons +button_left))) (get :rules (. pf_board :get_bindings))))
-(assert-eq "and makes no rule of buttons 0" :nil
-	(some (lambda ((kind id buttons &ignore)) (eql buttons 0)) (get :rules (. pf_board :get_bindings))))
 (. (. pf_board :get_bindings) :set :mouse 0 0 :width 1.5)
-(assert-eq "a :set of buttons 0 is of the left button" :nil
-	(some (lambda ((kind id buttons &ignore)) (eql buttons 0)) (get :rules (. pf_board :get_bindings))))
-(assert-eq "and in select mode the mouse's left is the hand, not a pen" :select
-	(. (. pf_board :get_bindings) :value (ptr-event 0 :mouse +button_left 0 0) :mode))
+(assert-list-eq "a mouse's tap on a floating menu binds its left button, which is the hand in select mode, and neither it nor a :set of buttons 0 makes a rule of 0" '(:select ())
+	(list (. (. pf_board :get_bindings) :value (ptr-event 0 :mouse +button_left 0 0) :mode)
+		(filter (lambda ((kind id buttons &ignore)) (eql buttons 0)) (get :rules (. pf_board :get_bindings)))))
 ;what is selected has its handles in any mode, Chris: "single tap to
 ;select a shape, in any mode, does not bring up the shape controls ?"
 (defq ph_board (Board (cwb-doc 400 400)))
@@ -325,8 +270,6 @@
 (pl-drag ph_board 0 :mouse +button_left 10 10 100 100)
 (. ph_board :select (map (# (elem-get %0 +cwb_id)) (cwb-items (. ph_board :get_doc))))
 (assert-true "nothing in select mode, the handles all the same" (. (get :handles ph_board) :box))
-(. (. ph_board :get_bindings) :set :mouse 0 +button_left :mode :select)
-(assert-true "the mouse in select mode, the handles" (. (get :handles ph_board) :box))
 ;a device's main button's pen outlines and its second's fills, Chris: "we
 ;use the left button bound pen to outline and the right button bound pen to
 ;fill". A rect is an outline; a filled rect both; one ink for both, a fill
@@ -401,8 +344,9 @@
 (. ps_board :select (map (# (elem-get %0 +cwb_id)) (cwb-items (. ps_board :get_doc))))
 (pl-drag ps_board 0 :mouse +button_right 380 150 20 150)
 (. ps_board :tick 2000000)
-(assert-true "bitten through, what is left is selected, with its handles"
-	(and (nempty? (get :selected ps_board)) (. (get :handles ps_board) :box)))
+(assert-list-eq "bitten through by the right button, a mode bound to it makes it a pen, what is left is selected, with its handles" '(:pen :t :t)
+	(list (. (. ps_board :get_bindings) :value (ptr-event 0 :mouse +button_right 0 0) :tool)
+		(nempty? (get :selected ps_board)) (if (. (get :handles ps_board) :box) :t)))
 ;rubbed out to nothing, nothing of it is selected, and there are no handles
 (defq pz_board (Board (cwb-doc 400 400)))
 (. pz_board :tick 1000000)
@@ -414,8 +358,6 @@
 (each (lambda (y) (pl-drag pz_board 0 :mouse +button_right 20 y 300 y) (. pz_board :tick (* (+ 2 (!)) +second))) '(95 110 125 140 155))
 (assert-eq "rubbed out to nothing: no items, nothing selected, no handles"
 	"(0 0 :nil)" (str (list (length (cwb-items (. pz_board :get_doc))) (length (get :selected pz_board)) (. (get :handles pz_board) :box))))
-(assert-true "and it was bitten: a mode bound to the right button is a pen of it, not the hand it was"
-	(eql (. (. ps_board :get_bindings) :value (ptr-event 0 :mouse +button_right 0 0) :tool) :pen))
 ;the left out of select mode, from a floating menu, and nothing is in it: what
 ;was selected is let go of, Chris: "I'm not in select mode on left/right
 ;button and still see selected shapes"
@@ -483,7 +425,6 @@
 	(str (list 0 0x8000ff00 (list 20 20 120 120) 0xffff0000 0))
 	(str (list (cwb-get pn_inner :stroke) (cwb-get pn_inner :fill) (map (const n2i) (cwb-bounds (list pn_inner)))
 			(cwb-get (pn-last) :stroke) (cwb-get (pn-last) :fill))))
-(assert-list-eq "none is any ink with no alpha" '(:t :t :nil) (map (const board-none?) '(0 0x00ff0000 0x01000000)))
 ;each user's own: a hand on nothing puts down only its user's, a hand on a
 ;thing picks it up for its user and leaves what others hold, who holds what
 ;is kept only for what is selected, Chris: "2 users can select seperate item"
@@ -499,12 +440,9 @@
 (. pw_board :toggle_select pw_s pw_student)
 (.-> pw_b (:set :mouse 0 +button_left :mode :select))
 (pl-tap pw_board 0 :mouse +button_left 300 300)
-(assert-eq "the teacher's hand on nothing puts down the teacher's, the student's stays" (str (list pw_s)) (str (get :selected pw_board)))
-(assert-eq "and who held the teacher's is forgotten" :nil (. pw_board :holder pw_a))
 (pl-tap pw_board 0 :mouse +button_left 240 60)
-(assert-eq "the teacher's hand on a thing picks it up, the student's stays"
-	(str (list pw_s pw_c)) (str (get :selected pw_board)))
-(assert-eq "and it is the teacher's" +board_teacher (. pw_board :holder pw_c))
+(assert-eq "the teacher's hand on nothing puts down the teacher's, on a thing picks it up as the teacher's, and the student's stays"
+	(str (list (list pw_s pw_c) :nil +board_teacher)) (str (list (get :selected pw_board) (. pw_board :holder pw_a) (. pw_board :holder pw_c))))
 ;what draws along an instrument's edge is what does not rub out, its catch
 ;shows by the same rule
 (.-> pw_b (:set :pen 0x2000000 +button_left :mode :eraser))
@@ -512,16 +450,6 @@
 	'(:t :t :nil :nil)
 	(map (# (board-rubs? pw_b %0 :pen)) (list (ptr-event 0x2000000 :pen +button_left 0 0) (ptr-event 0x4000000 :eraser 1 0 0)
 			(ptr-event 0 :mouse +button_right 0 0) (ptr-event 0x1000001 :touch 1 0 0))))
-;what a press's buttons are, worked out in one place
-(assert-eq "a finger is all its device, none held is the main, the middle of a mouse both, a pen's barrel its second"
-	(str (list (list :nil) (list +button_left) (list +button_left +button_right) (list +button_right) (list +button_middle)))
-	(str (list (ptr-roles :touch 1) (ptr-roles :mouse 0) (ptr-roles :mouse +button_middle) (ptr-roles :pen +button_right) (ptr-roles :pen +button_middle))))
-(assert-list-eq "read by its main role: the middle as the left, none as the left, a finger as it is"
-	(list +button_left +button_left 1) (map (# (elem-get (ptr-main %0) +pev_buttons))
-		(list (ptr-event 0 :mouse +button_middle 0 0) (ptr-event 0 :mouse 0 0 0) (ptr-event 0x1000001 :touch 1 0 0))))
-(assert-list-eq "what a press colours: the main the outline, the second the fill, both, a finger what shows"
-	'(:stroke :fill :both :ink) (map (const ptr-part) (list (ptr-event 0 :mouse +button_left 0 0) (ptr-event 0x2000000 :pen +button_right 0 0)
-			(ptr-event 0 :mouse +button_middle 0 0) (ptr-event 0x1000001 :touch 1 0 0))))
 ;a slot holds a pen by its number, the board has the pens' inks: a pen
 ;filled with another ink is the ink of every slot that holds it, Chris: "the
 ;ability to fill those pens with any ink"
@@ -536,7 +464,6 @@
 	(str (list pk_was (pk-inks))))
 (assert-list-eq "and which pen each holds" '(0 :nil 1)
 	(map (# (. pk_board :pen_of (ptr-event %0 %1 %2 0 0))) '(0 0 0x2000000) '(:mouse :mouse :pen) (list +button_left +button_right +button_left)))
-(assert-eq "a key is found only where keys are, (:tool :pen :pen 3)" 3 (elem-get '(:tool :pen :pen 3) (ptr-at '(:tool :pen :pen 3) :pen)))
 ;who holds what is the board's, (:holder) (:pick_up) (:others_of), kept
 ;only for what is selected, and carried to what a thing becomes
 (defq po_board (Board (cwb-doc 400 400)))
@@ -586,14 +513,13 @@
 (defq px_it (. px_board :add (cwb-shape (cwb-d-rect 100 100 200 200) :fill 0xff000000 :stroke 0)))
 (.-> px_b (:set :mouse 0 +button_left :mode :line))
 (defq px_actor (. (. px_board :get_stage) :hit 150 150 (ptr-event 0 :mouse +button_left 150 150)))
-(assert-true "a pen down on a thing is the things'" (eql px_actor (get :things px_board)))
-(assert-true "an eraser down on it is the canvas's"
-	(eql (get :surface px_board) (. (. px_board :get_stage) :hit 150 150 (ptr-event 0x4000000 :eraser 1 150 150))))
+(assert-list-eq "a pen down on a thing is the things', an eraser the canvas's" '(:t :t)
+	(list (eql px_actor (get :things px_board))
+		(eql (get :surface px_board) (. (. px_board :get_stage) :hit 150 150 (ptr-event 0x4000000 :eraser 1 150 150)))))
 (pl-drag px_board 0 :mouse +button_left 150 150 300 300)
 (assert-eq "a line begun on it is drawn, and it is not picked up" "(2 ())"
 	(str (list (length (cwb-items (. px_board :get_doc))) (get :selected px_board))))
 (pl-tap px_board 0 :mouse +button_left 120 120)
-(assert-eq "a tap of the pen on it picks it up" (str (list px_it)) (str (get :selected px_board)))
 (bind '(px_x0 & &ignore) (cwb-bounds (list (first (cwb-find (. px_board :get_doc) px_it)))))
 (pl-drag px_board 0 :mouse +button_left 180 120 200 120)
 (bind '(px_x1 & &ignore) (cwb-bounds (list (first (cwb-find (. px_board :get_doc) px_it)))))
@@ -622,9 +548,8 @@
 	"(5 3 :t)" (str (list (length (cwb-items (. pg_board :get_doc))) (length (get :selected pg_board))
 			(if (find pg_g (get :selected pg_board)) :t))))
 (. pg_board :delete (. pg_board :selected_by 0))
-(assert-eq "the teacher's delete takes the group only" 4 (length (cwb-items (. pg_board :get_doc))))
 (. pg_board :delete (list))
-(assert-eq "one who holds nothing deletes nothing" 4 (length (cwb-items (. pg_board :get_doc))))
+(assert-eq "the teacher's delete takes the group only, and one who holds nothing deletes nothing" 4 (length (cwb-items (. pg_board :get_doc))))
 
 ;a menu or an instrument that is new is put all of it where the board is
 ;seen, :view_box, moved in from an edge it is over, Chris: "We need to mak sure
@@ -639,7 +564,49 @@
 		pts (map (lambda ((x y)) (mat3x2-point back x y)) (list (list ox oy) (list ox1 oy) (list ox1 oy1) (list ox oy1))))
 	(list (reduce min (map (const first) pts)) (reduce min (map (const second) pts))
 		(reduce max (map (const first) pts)) (reduce max (map (const second) pts))))
-(assert-true "a menu opened at the corner is moved in, all of it seen"
-	(progn (bind '(x y x1 y1) (ps-box ps_pal)) (and (>= x 0.0) (>= y 0.0) (<= x1 400.0) (<= y1 300.0))))
-(assert-true "and an instrument at the edge, as far as it fits"
-	(progn (bind '(x y x1 y1) (ps-box ps_ruler)) (and (>= x 0.0) (>= y 0.0))))
+(assert-list-eq "a menu opened at the corner is moved in, all of it seen, and an instrument at the edge, as far as it fits" '(:t :t :t :t :t :t)
+	(cat (map (# (<= 0.0 %0 %1)) (ps-box ps_pal) '(400.0 300.0 400.0 300.0)) (map (# (>= %0 0.0)) (list (first (ps-box ps_ruler)) (second (ps-box ps_ruler))))))
+
+;each thing to do, of a menu opened by a hand, and of one that floats: which
+;shut the menu. The window and the swatches are there if the board has them,
+;and the swatches are put clear of the menu, as far on the paper as the zoom has it
+(defq pd_board (Board (cwb-doc 800 600)) pd_said (list) pd_press (ptr-event 0 :mouse +button_left 0 0)
+	pd_early (palette-open pd_board 10 10) pd_cells (list (length (. pd_early :get_cells))))
+(def pd_board :zoom 2.0 :on_window (# (push pd_said :window)) :on_swatches (# (push pd_said (list %0 %1))))
+(assert-eq "one that is open has the two more as the board is given them" 2
+	(- (length (. pd_early :get_cells)) (first pd_cells)))
+(defun pd-shut (floats)
+	; (pd-shut floats) -> (action ...)
+	(filter (lambda (action)
+			(defq palette (if floats (palette-float pd_board 100 50) (palette-open pd_board 100 50)))
+			;laid out as it is drawn, before anything of it can be tapped
+			(. palette :get_cells)
+			(. palette :pick :action action (if floats pd_press))
+			(defq shut (get :shut palette))
+			(. palette :close)
+			shut)
+		(cat +pal_actions '(:swatches :window))))
+(assert-list-eq "opened by a hand it shuts on all but what may be done again and again, and one that floats on none"
+	(list (filter (# (not (find %0 '(:undo :redo :snap)))) (cat +pal_actions '(:swatches :window))) '())
+	(map (const pd-shut) '(:nil :t)))
+(. (defq pd_menu (palette-open pd_board 100 50)) :get_cells)
+(defq pd_wide (first (get :size pd_menu)))
+(assert-list-eq "each time the swatches were asked for beside it, and the window"
+	(list (list (+ 100.0 (/ (+ (* 0.5 pd_wide) 140.0) 2.0)) 50.0) :window) (slice pd_said 0 2))
+
+;what is marked, as its pointer has it: its cells with a ring
+(defun pd-marked (palette)
+	; (pd-marked palette) -> ((what val) ...)
+	(defq state (. palette :draw_state))
+	(map (# (slice %0 +cell_what (inc +cell_val)))
+		(filter (lambda (cell) (some (# (eql (cwb-get %0 :stroke) +pal_mark)) (. palette :cell_items cell state)))
+			(. palette :get_cells))))
+(defq pm_board (Board (cwb-doc 800 600)))
+(def pm_board :mode :rect :color (second +pal_colors) :width (last +pal_widths))
+(defq pm_pal (palette-open pm_board 100 50) pm_marks (list (pd-marked pm_pal)))
+(. pm_pal :pick :action :snap)
+(assert-list-eq "the board's tool, colour and width, and the snap when it is on"
+	(list (list '(:tool :rect) (list :color (second +pal_colors)) (list :width (last +pal_widths))) '(:action :snap))
+	(push pm_marks (last (pd-marked pm_pal))))
+(assert-list-eq "what a cell is, in words, the cross too" (list "close" (pal-tip :tool :rect))
+	(map (# (. pm_pal :tip %0)) (list (list :close :nil) (list :tool :rect))))

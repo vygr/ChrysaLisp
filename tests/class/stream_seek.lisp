@@ -1,69 +1,21 @@
 (report-header "Streams: Seek Operations")
 
-; --- 1. String Stream Seek ---
-(defq ss (string-stream "abcdefghijklmnopqrstuvwxyz"))
-(assert-eq "sstream read-char start" (ascii-code "a") (read-char ss))
+(defun ss-chars (s)
+	; (ss-chars stream) -> str
+	;a char at the start of the alphabet, at 5, 2 on, 3 back and 2 from the end
+	(cat (char (read-char s)) (apply (const cat) (map (lambda ((offset whence))
+			(stream-seek s offset whence)
+			(char (read-char s)))
+		(list (list 5 +from_start) (list 2 +from_here) (list -3 +from_here) (list -2 +from_end))))))
 
-(stream-seek ss 5 +from_start) ; Seek absolute to 5 ('f')
-(assert-eq "sstream seek absolute" (ascii-code "f") (read-char ss))
-
-(stream-seek ss 2 +from_here) ; Seek relative +2 to 8 ('i')
-(assert-eq "sstream seek relative positive" (ascii-code "i") (read-char ss))
-
-(stream-seek ss -3 +from_here) ; Seek relative -3 to 6 ('g')
-(assert-eq "sstream seek relative negative" (ascii-code "g") (read-char ss))
-
-(stream-seek ss -2 +from_end) ; Seek from end -2 to 24 ('y')
-(assert-eq "sstream seek from end" (ascii-code "y") (read-char ss))
-
-(defq ss :nil)
-
-; --- 2. Memory Stream Seek ---
-(defq ms (memory-stream))
-(write-blk ms "abcdefghijklmnopqrstuvwxyz")
-(stream-seek ms 0 +from_start)
-(assert-eq "mstream read-char start" (ascii-code "a") (read-char ms))
-
-(stream-seek ms 5 +from_start) ; Seek absolute to 5 ('f')
-(assert-eq "mstream seek absolute" (ascii-code "f") (read-char ms))
-
-(stream-seek ms 2 +from_here) ; Seek relative +2 to 8 ('i')
-(assert-eq "mstream seek relative positive" (ascii-code "i") (read-char ms))
-
-(stream-seek ms -3 +from_here) ; Seek relative -3 to 6 ('g')
-(assert-eq "mstream seek relative negative" (ascii-code "g") (read-char ms))
-
-(stream-seek ms -2 +from_end) ; Seek from end -2 to 24 ('y')
-(assert-eq "mstream seek from end" (ascii-code "y") (read-char ms))
-
-(defq ms :nil)
-
-; --- 3. File Stream Seek ---
-(defq temp_file "tests/scratch/tmp_seek_test.txt")
-(save "abcdefghijklmnopqrstuvwxyz" temp_file)
-(defq fs (file-stream temp_file))
-(assert-true "fstream open" (not (nil? fs)))
-(assert-eq "fstream read-char start" (ascii-code "a") (read-char fs))
-
-; Absolute seek from start (Typically succeeds as it resets the buffer or seeks to an absolute index)
-(stream-seek fs 5 +from_start) ; Seek absolute to 5 ('f')
-(assert-eq "fstream seek absolute" (ascii-code "f") (read-char fs))
-
-; Relative seek forward (Demonstrates the buffering offset discrepancy)
-(stream-seek fs 2 +from_here) ; Seek relative +2 to 8 ('i')
-(assert-eq "fstream seek relative positive" (ascii-code "i") (read-char fs))
-
-; Relative seek backward (Demonstrates the buffering offset discrepancy)
-(stream-seek fs -3 +from_here) ; Seek relative -3 to 6 ('g')
-(assert-eq "fstream seek relative negative" (ascii-code "g") (read-char fs))
-
-; Seek from end
-(stream-seek fs -2 +from_end) ; Seek from end -2 to 24 ('y')
-(assert-eq "fstream seek from end" (ascii-code "y") (read-char fs))
-
-; Clean up stream to safely release OS file descriptor prior to removal
-(defq fs :nil)
-(pii-remove temp_file)
+(defq ss_all "abcdefghijklmnopqrstuvwxyz" ss_ms (memory-stream) ss_file "tests/scratch/tmp_seek_test.txt")
+(assert-eq "a string stream" "afigy" (ss-chars (string-stream ss_all)))
+(write-blk ss_ms ss_all)
+(stream-seek ss_ms 0 +from_start)
+(assert-eq "a memory stream" "afigy" (ss-chars ss_ms))
+(save ss_all ss_file)
+(assert-eq "a file stream" "afigy" (ss-chars (file-stream ss_file)))
+(pii-remove ss_file)
 
 ;a file stream flushed, and flushed again with nothing written between.
 ;The second had no buffer to send, and worked out a length less than
@@ -96,9 +48,9 @@
 (setq dr_stream :nil)
 (assert-eq "small, big, small, big and small writes, a file of them in order" dr_all (load dr_file))
 (defq dr_stream (file-stream dr_file))
-(assert-eq "a small read" "sma" (read-blk dr_stream 3))
+(read-blk dr_stream 3)
 (assert-eq "a big read, what was in the buffer first" (slice dr_all 3 15003) (read-blk dr_stream 15000))
-(assert-eq "a small read after it" (slice dr_all 15003 15010) (read-blk dr_stream 7))
+(read-blk dr_stream 7)
 (assert-eq "a big read past the end is what there is" (slice dr_all 15010 -1) (read-blk dr_stream 50000))
 (assert-eq "and then the end" :nil (read-blk dr_stream 50000))
 (stream-seek dr_stream 100 +from_start)

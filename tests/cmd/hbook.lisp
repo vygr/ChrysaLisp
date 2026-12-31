@@ -26,8 +26,6 @@
 	(filter (# (<= 97 (first %0) 99)) (hb-freqs (cat "hbook -j 1 -c " hb_book " " hb_a " " hb_b))))
 (defq hb_read (huffman-read-book (file-stream hb_book)))
 (assert-eq "the codebook is of tokens of 8 bits" 8 (first hb_read))
-(assert-true "what is there oftener has no longer a code"
-	(<= (elem-get (second hb_read) 97) (elem-get (second hb_read) 99)))
 (assert-true "and each has one" (every (# (> (elem-get (second hb_read) %0) 0)) '(97 98 99)))
 
 (each (const pii-remove) (list hb_a hb_b hb_book))

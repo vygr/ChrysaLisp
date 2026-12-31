@@ -78,7 +78,8 @@
 				(:t (bind '(& & metres pixels least join cap &ignore) layer)
 					(defq end (plan-cap cap))
 					(. canvas :fpoly 0.0 0.0 +winding_none_zero
-						(list (path-stroke-polyline out (max least (+ (* (abs scale) metres) pixels))
+						;a stroke is told how far it is to each side, half of how wide
+						(list (path-stroke-polyline out (/ (max least (+ (* (abs scale) metres) pixels)) 2.0)
 							(plan-join join) end end))))))
 		(elem-get plan +race_plan_layers)))
 

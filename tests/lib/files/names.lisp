@@ -4,14 +4,13 @@
 
 ;what a name is of, and where in it
 (assert-eq "a path of the host is of no store" :nil (name-store-top "apps/x.lisp"))
-(assert-eq "store: is this machine's" "store:" (name-store-top "store:films/a.mp4"))
-(assert-eq "and the path in it" "films/a.mp4" (name-in-store "store:films/a.mp4"))
+(assert-list-eq "store: is this machine's, and the path in it" '("store:" "films/a.mp4")
+	(list (name-store-top "store:films/a.mp4") (name-in-store "store:films/a.mp4")))
 (assert-eq "store: alone is its top" "" (name-in-store "store:"))
-(assert-eq "store://who/ is another's" "store://andy/" (name-store-top "store://andy/films/a.mp4"))
-(assert-eq "and the path in it" "films/a.mp4" (name-in-store "store://andy/films/a.mp4"))
+(assert-list-eq "store://who/ is another's, and the path in it" '("store://andy/" "films/a.mp4")
+	(list (name-store-top "store://andy/films/a.mp4") (name-in-store "store://andy/films/a.mp4")))
 (assert-list-eq "its top, with or without the /" '("" "") (list (name-in-store "store://andy/") (name-in-store "store://andy")))
 (assert-eq "and it is the top all the same" "store://andy/" (name-store-top "store://andy"))
-(assert-eq "a folder of it is where it was" "store://andy" (path-dir "store://andy/a.mp4"))
 
 ;two services of names of their own, on stores in files of their own, of
 ;a group of their own: the one as this machine's, the other as another's

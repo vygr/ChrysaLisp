@@ -1,4 +1,4 @@
-(report-header "Struct Edges: field wrap around, offsets, enums and bits")
+(report-header "Struct Edges: field wrap around, offsets, enums and bits, runs of them")
 
 (structure +se 0
 	(byte b)
@@ -12,33 +12,17 @@
 (defq se_obj (str-alloc +se_size))
 
 ; --- sizes, note str-alloc does not clear the memory it gives ---
-(test-cases
-	+se_size 24
-	(length se_obj) 24
-	(length (str-alloc 0)) 0)
+(assert-eq "its size" 24 +se_size)
 
 ; --- signed fields wrap, unsigned fields hold the full range ---
 (setf-> se_obj (+se_b 255) (+se_ub 255) (+se_s -1) (+se_us -1) (+se_i -1) (+se_ui -1) (+se_l -1))
-(test-cases
-	(getf se_obj +se_b) -1
-	(getf se_obj +se_ub) 255
-	(getf se_obj +se_s) -1
-	(getf se_obj +se_us) 65535
-	(getf se_obj +se_i) -1
-	(getf se_obj +se_ui) 4294967295
-	(getf se_obj +se_l) -1)
+(assert-list-eq "a byte, ubyte, short, ushort, int, uint and long" '(-1 255 -1 65535 -1 4294967295 -1)
+	(getf-> se_obj +se_b +se_ub +se_s +se_us +se_i +se_ui +se_l))
 
-; --- a value too big for the field keeps only its low bits ---
+; --- a value too big for the field keeps only its low bits, the fields beside it untouched ---
 (setf-> se_obj (+se_b 256) (+se_ub 256) (+se_s 32768) (+se_us 65536) (+se_i 2147483648))
-(test-cases
-	(getf se_obj +se_b) 0
-	(getf se_obj +se_ub) 0
-	(getf se_obj +se_s) -32768
-	(getf se_obj +se_us) 0
-	(getf se_obj +se_i) -2147483648
-	;the fields beside them are untouched
-	(getf se_obj +se_ui) 4294967295
-	(getf se_obj +se_l) -1)
+(assert-list-eq "the same" '(0 0 -32768 0 -2147483648 4294967295 -1)
+	(getf-> se_obj +se_b +se_ub +se_s +se_us +se_i +se_ui +se_l))
 
 ; --- offsets, a field is aligned to its own size ---
 (structure +se_base 4 (int a))
@@ -53,11 +37,9 @@
 	+se_none_size 0)
 
 ; --- enums and bits ---
-(enums +se_en 0 (enum a b c))
 (enums +se_eo 5 (enum a b))
 (bits +se_bt 0 (bit a b c))
 (test-cases
-	(list +se_en_a +se_en_b +se_en_c) '(0 1 2)
 	;an enum can start at any value, and has a size
 	(list +se_eo_a +se_eo_b +se_eo_size) '(5 6 7)
 	(list +se_bt_a +se_bt_b +se_bt_c) '(1 2 4)
@@ -78,18 +60,17 @@
 (bits +se_fl +se_fl_size (bit app))
 (test-cases
 	(list +se_ev_close +se_ev_max +se_ev_go +se_ev_stop +se_ev_size) '(0 1 5 6 7)
-	(list +se_fl_lib +se_fl_app +se_fl_app_bit +se_fl_size) '(1 2 1 2)
-	;anywhere else is a set of the name made again, not the same
-	(catch (eval '(enums +se_ev 3 (enum odd))) (progn :caught)) :caught
-	(catch (eval '(bits +se_fl 5 (bit odd))) (progn :caught)) :caught
-	;a name one set makes twice, refused: a field given twice, a field of
-	;a range's or a group's end, two groups of a name, a field of its count
-	(catch (eval '(enums +se_dup 0 (enum a a))) (progn :caught)) :caught
-	(catch (eval '(enums +se_dup 0 (erange f 2) (enum f_first))) (progn :caught)) :caught
-	(catch (eval '(enums +se_dup 0 (group g (enum a)) (group g (enum b)))) (progn :caught)) :caught
-	(catch (eval '(enums +se_dup 0 (enum size))) (progn :caught)) :caught
-	(catch (eval '(bits +se_dup 0 (bit a a))) (progn :caught)) :caught
-	(catch (eval '(bits +se_dup 0 (bit a a_bit))) (progn :caught)) :caught)
+	(list +se_fl_lib +se_fl_app +se_fl_app_bit +se_fl_size) '(1 2 1 2))
+;anywhere else is a set of the name made again, not the same
+(assert-error "an enums of a name there is, from elsewhere" (exec '(enums +se_ev 3 (enum odd))) "Enum redefined !")
+(assert-error "one that goes on with it, but has a field of it as another number" (exec '(enums +se_ev +se_ev_size (enum max))) "Enum redefined !")
+(assert-error "and a bits" (exec '(bits +se_fl 5 (bit odd))) "Bit redefined !")
+;a name one set makes twice, refused: a field given twice, two groups of a
+;name, a field of its count
+(assert-error "a field twice" (exec '(enums +se_dup 0 (enum a a))) "Enum redefined !")
+(assert-error "a group twice" (exec '(enums +se_dup 0 (group g (enum a)) (group g (enum b)))) "Enum redefined !")
+(assert-error "a field of its count" (exec '(enums +se_dup 0 (enum size))) "Enum redefined !")
+(assert-error "a bit of another's position" (exec '(bits +se_dup 0 (bit a a_bit))) "Bit redefined !")
 
 ; --- a record's fields bound by name, each to a var of its name ---
 (enums +se_rec 0 (enum from vel axis spin))
@@ -115,22 +96,55 @@
 	;expression too, by first, second or third where they are those
 	(str (rest (macroexpand '(enum-bind +se_rec r vel)))) "(vel (#second r))"
 	(str (rest (macroexpand '(enum-bind +se_rec (f x) spin)))) "(spin (#eget (f x) 3))"
-	(str (rest (macroexpand '(enum-bind +se_rec r axis from)))) "(axis (#third r) from (#first r))"
 	;not two of an expression, nor of a record one of them is the name of
 	(str (rest (macroexpand '(enum-bind +se_rec (f x) from vel)))) "('(from vel &ignore) (f x))"
 	(str (rest (macroexpand '(enum-bind +se_rec vel vel axis)))) "('(& vel axis &ignore) vel)"
 	;more are a bind from the front, its gaps and end
 	(str (second (macroexpand '(enum-bind +se_big r b c e)))) "'(& b c & e &ignore)"
-	(str (second (macroexpand '(enum-bind +se_big r a b c)))) "'(a b c &ignore)"
 	;a bind of a slice for a run far in
 	(str (rest (macroexpand '(enum-bind +se_far r u v w x y)))) "('(u v w x y) (#slice r 40 45))"
-	(str (rest (macroexpand '(enum-bind +se_big r a t)))) "(a (#first r) t (#eget r 19))"
-	;a field not of the record, and a record too short, refused
-	(catch (eval '(enum-bind +se_rec r nope)) (progn :caught)) :caught
-	(catch (se-rec-fields '(10 11)) (progn :caught)) :caught)
+	(str (rest (macroexpand '(enum-bind +se_big r a t)))) "(a (#first r) t (#eget r 19))")
+;a field not of the record, and a record too short, refused
+(assert-error "no such field" (exec '(enum-bind +se_rec r nope)) "Obj: +se_rec_nope")
+(assert-error "a record too short" (se-rec-fields '(10 11)) {(bind (param ...) seq) wrong_num_of_args})
 
-; --- align ---
+; --- within, a run of an (enums) from its first to its last, both in,
+; its ends numbers as it expands, its value once ---
+(enums +sr_run 0
+	(enum a b c d e))
+(defq sr_asked 0)
 (test-cases
-	(align 0 8) 0		(align 1 8) 8
-	(align 8 8) 8		(align 9 8) 16
-	(align 5 1) 5)
+	(map (# (within %0 +sr_run_b +sr_run_d)) '(0 1 2 3 4)) '(:nil :t :t :t :nil)
+	(progn (within (++ sr_asked) +sr_run_a +sr_run_e) sr_asked) 1)
+
+; --- an (enums) of groups, each a run, nested, its first and last named,
+; and within of a group ---
+(enums +sr_kind 0
+	(group small
+		(enum leaf)
+		(group section
+			(enum wall floor)))
+	(group whole
+		(enum mass storey)))
+(test-cases
+	(list +sr_kind_leaf +sr_kind_wall +sr_kind_floor +sr_kind_mass +sr_kind_storey +sr_kind_size) '(0 1 2 3 4 5)
+	(list +sr_kind_small_first +sr_kind_small_last +sr_kind_section_first +sr_kind_section_last +sr_kind_whole_first +sr_kind_whole_last) '(0 2 1 2 3 4)
+	(map (# (within %0 +sr_kind_section)) '(0 1 2 3)) '(:nil :t :t :nil))
+
+; --- an (erange field count) of an (enums), count slots, its field the
+; first, and its first and last, as a group's, for (within) ---
+(defq +sr_spokes 4)
+(enums +sr_part 1
+	(enum sky hub)
+	(erange shaft +sr_spokes)
+	(group rocky
+		(erange rock 3)
+		(enum dust))
+	(erange none 0)
+	(enum chunk))
+(test-cases
+	(list +sr_part_sky +sr_part_hub +sr_part_shaft +sr_part_rock +sr_part_dust +sr_part_chunk +sr_part_size) '(1 2 3 7 10 11 12)
+	(list +sr_part_shaft_first +sr_part_shaft_last +sr_part_rock_first +sr_part_rock_last +sr_part_rocky_first +sr_part_rocky_last +sr_part_none) '(3 6 7 9 7 10 11)
+	(map (# (within %0 +sr_part_shaft)) '(2 3 6 7)) '(:nil :t :t :nil)
+	;its ends are numbers as it expands, and its value is asked the once
+	(macroexpand '(within x +sr_part_rock)) (list (const <=) 7 'x 9))

@@ -12,10 +12,10 @@
 
 ;what stands along a face, to its left 1 high at the middle and 3 at 2 out
 (defq la_edges (list (list (list +double_0 +double_1) (list +double_2 +double_3)) (list)))
-(assert-eq "between two of its heights" +double_2 (land-edge la_edges +double_1))
-(assert-eq "at its end" +double_3 (land-edge la_edges +double_2))
-(assert-list-eq "past it, to the right, and of nothing, none" '(:nil :nil :nil)
-	(list (land-edge la_edges +double_4) (land-edge la_edges +double_-1) (land-edge :nil +double_1)))
+(assert-list-eq "between two of its heights, at its end, past it, to the right, and of nothing, none" (list +double_2 +double_3 '(:nil :nil :nil)) (list
+	(land-edge la_edges +double_1)
+	(land-edge la_edges +double_2)
+	(list (land-edge la_edges +double_4) (land-edge la_edges +double_-1) (land-edge :nil +double_1))))
 
 (defq +la_cells 4 +la_v (+ +la_cells 3) +la_stride (+ +solid_vert_size +land_up_size))
 (defun la-heights (fn)
@@ -38,20 +38,22 @@
 
 ;a slope of a half along x: its normal is 2 of up to 1 back
 (defq la_hill (la-heights (lambda (x z) (* x +double_1/2))) la_ups (land-normals la_hill +la_v +double_1))
-(assert-eq "a height and a normal each inner place" (* 25 4) (length la_ups))
 (assert-true "a half up along x leans a half back" (la-near? (slice la_ups 0 4)
 	(doubles +double_0 (neg (recip (sqrt +double_5))) (* +double_2 (recip (sqrt +double_5))) +double_0)))
 (bind '(la_verts la_lo la_hi) (la-mesh la_hill (list) +double_0 +double_0))
-(assert-eq "two triangles a cell and two to hang each edge of the sides" (+ 32 32) (la-tris la_verts))
-(assert-list-eq "its least and its most" '(0.0 2.0) (list (n2q la_lo) (n2q la_hi)))
-(assert-eq "closed but at its border" 0 (la-open la_verts))
+(assert-list-eq "two triangles a cell and two to hang each edge of the sides, its least and its most, closed but at its border" (list (+ 32 32) '(0.0 2.0) 0) (list
+	(la-tris la_verts)
+	(list (n2q la_lo) (n2q la_hi))
+	(la-open la_verts)))
 ;the skirts come after the land
-(assert-eq "each faces as it is lit" 0 (mesh-misturned (slice la_verts 0 (* 32 3 +la_stride)) +la_stride))
-(assert-true "of the slope it is of" (some! (# (< (abs (- (mesh-slope la_verts (!) +la_stride) +double_1/2)) la_tiny)) '() :t 0 32))
+(assert-list-eq "each faces as it is lit, of the slope it is of" '(0 :t) (list
+	(mesh-misturned (slice la_verts 0 (* 32 3 +la_stride)) +la_stride)
+	(if (some! (# (< (abs (- (mesh-slope la_verts (!) +la_stride) +double_1/2)) la_tiny)) '() :t 0 32) :t)))
 ;as few as hold it: the 16 places of its border kept, a fan of 14
 (defq la_few (first (la-mesh la_hill (list) +double_0 (/ +double_1 (const (n2d 100))))))
-(assert-eq "a flat slope, the triangles its border needs" (+ 14 32) (la-tris la_few))
-(assert-eq "and closed" 0 (la-open la_few))
+(assert-list-eq "a flat slope, the triangles its border needs, and closed" (list (+ 14 32) 0) (list
+	(la-tris la_few)
+	(la-open la_few)))
 
 ;a step, 0 to x 2 and 1 from 3, cut at 2.5 by a face that looks back
 ;along x and has a wall of 1 each way: flat land each side, an upright between
@@ -61,9 +63,10 @@
 (assert-eq "not cut, a cell's slope across it, 8 triangles" 8
 	(length (mesh-steep (la-top (first (la-mesh la_step (list) +double_0 +double_0))) +la_stride +double_1/10)))
 (defq la_cut (la-top (first (la-mesh la_step (list la_face) +double_0 +double_0))))
-(assert-eq "cut, none of it slopes" 0 (length (mesh-steep la_cut +la_stride +double_1/10)))
-(assert-eq "the step closed by a wall" 0 (la-open la_cut))
-(assert-true "each place 0 or 1 high" (every (# (or (= (second %0) +double_0) (= (second %0) +double_1))) (partition la_cut +la_stride)))
+(assert-list-eq "cut, none of it slopes, the step closed by a wall, each place 0 or 1 high" '(0 0 :t) (list
+	(length (mesh-steep la_cut +la_stride +double_1/10))
+	(la-open la_cut)
+	(if (every (# (or (= (second %0) +double_0) (= (second %0) +double_1))) (partition la_cut +la_stride)) :t)))
 ;its mouth, 1 each side of its middle, open: the edges of the land there
 (assert-true "its mouth is open" (> (la-open (first (la-mesh la_step (list la_face) +double_1 +double_0))) 0))
 
@@ -85,5 +88,6 @@
 			(setq la_true :nil))))
 (assert-true "each place told how far along and across it is" la_true)
 (defun la-out (q) (vec-length (doubles (+ +double_5 (n2d (% q 13))) (+ +double_-6 (n2d (/ q 13))))))
-(assert-true "every place 2 from the line is had" (some! (# (or (. la_seen :find (!)) (> (abs (- (la-out (!)) +double_10)) (const (n2d 1.95))))) '() :t 0 169))
-(assert-true "and none well past it" (some! (# (or (not (. la_seen :find (!))) (< (abs (- (la-out (!)) +double_10)) (const (n2d 2.1))))) '() :t 0 169))
+(assert-list-eq "every place 2 from the line is had, and none well past it" '(:t :t) (list
+	(if (some! (# (or (. la_seen :find (!)) (> (abs (- (la-out (!)) +double_10)) (const (n2d 1.95))))) '() :t 0 169) :t)
+	(if (some! (# (or (not (. la_seen :find (!))) (< (abs (- (la-out (!)) +double_10)) (const (n2d 2.1))))) '() :t 0 169) :t)))

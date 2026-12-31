@@ -23,14 +23,12 @@
 
 (assert-true "a drill is the same of the same seed"
 	(eql (str (first (drill-made wn_boards 3 7))) (str (first wn_drills))))
-(assert-true "a drill is begun where there is a way on, longer than the drill"
-	(every (# (> (length (second %0)) 10)) wn_drills))
-(assert-true "the black ball is some cells off as it begins"
-	(every (# (nql (elem-get %0 3) (board-start (first %0)))) wn_drills))
+(assert-true "each is begun where there is a way on, longer than the drill, the black ball some cells off"
+	(every (# (and (> (length (second %0)) 10) (nql (elem-get %0 3) (board-start (first %0))))) wn_drills))
 
 (defq wn_seen (map (lambda (drill) (defq bot (wn-begun drill)) (nerve-sight bot (nerve-frame bot) (list +double_0 +double_0))) wn_drills))
-(assert-true "it sees as many numbers as its network takes" (every (# (= (length %0) (second (first (nn-description wn_model))))) wn_seen))
-(assert-true "each of them small, and a number" (every (lambda (saw) (every (# (<= +double_-4 %0 +double_4)) saw)) wn_seen))
+(assert-true "it sees as many numbers as its network takes, each of them small"
+	(every (lambda (saw) (and (= (length saw) (second (first (nn-description wn_model)))) (every (# (<= +double_-4 %0 +double_4)) saw))) wn_seen))
 
 ;as it starts it is as the bot is, or nearly
 (defq wn_agent (nerve-agent wn_model wn_params))

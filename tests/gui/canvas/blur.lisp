@@ -56,11 +56,11 @@
 
 ;by hand, one pixel in the middle of seven
 (defq cb_one '(0 0 0 126 0 0 0))
-(assert-eq "a box of three, a third to each side" (nums 0 0 42 42 42 0 0) (cb-made cb_one 7 0 0 '(3 1 1 0 1 0) cb_none))
-(assert-eq "a box of two that reaches back is on to the next" (nums 0 0 0 63 63 0 0) (cb-made cb_one 7 0 0 '(2 1 1 0 1 0) cb_none))
-(assert-eq "one that does not, to the one before" (nums 0 0 63 63 0 0 0) (cb-made cb_one 7 0 0 '(2 0 1 0 1 0) cb_none))
-(assert-eq "two boxes of three are a peak" (nums 0 14 28 42 28 14 0) (cb-made cb_one 7 0 0 '(3 1 3 1 1 0) cb_none))
-(assert-eq "down as across" (nums 0 14 28 42 28 14 0) (cb-made cb_one 1 0 0 cb_none '(3 1 3 1 1 0)))
+(assert-list-eq "a box of three, a third to each side, of two that reaches back, on to the next, and one that does not, to the one before"
+	(list (nums 0 0 42 42 42 0 0) (nums 0 0 0 63 63 0 0) (nums 0 0 63 63 0 0 0))
+	(map (# (cb-made cb_one 7 0 0 %0 cb_none)) '((3 1 1 0 1 0) (2 1 1 0 1 0) (2 0 1 0 1 0))))
+(assert-list-eq "two boxes of three are a peak, across, and down" (list (nums 0 14 28 42 28 14 0) (nums 0 14 28 42 28 14 0))
+	(list (cb-made cb_one 7 0 0 '(3 1 3 1 1 0) cb_none) (cb-made cb_one 1 0 0 cb_none '(3 1 3 1 1 0))))
 
 ;grids at random, narrow and wide, boxes wider than they are too
 (defun cb-boxes () (reduce (lambda (out &ignore) (push out (defq wide (inc (random 9))) (random (inc wide)))) '(0 0 0) (list)))

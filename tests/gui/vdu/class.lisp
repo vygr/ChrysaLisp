@@ -12,9 +12,8 @@
 (defq vc_vdu (Vdu))
 (assert-list-eq "it has no size till it is told one" '(0 0 0 0)
 	(getf-> vc_vdu (+vdu_width 0) (+vdu_height 0) (+vdu_char_width 0) (+vdu_char_height 0)))
-(assert-true "it keeps no list of draws, it draws only the lines that change"
-	(bits? (. vc_vdu :get_flags) +view_flag_nocache))
-(assert-true "which a view does" (not (bits? (. (View) :get_flags) +view_flag_nocache)))
+(assert-list-eq "it keeps no list of draws, it draws only the lines that change, which a view does" (list +view_flag_nocache 0)
+	(map (# (logand (. %0 :get_flags) +view_flag_nocache)) (list vc_vdu (View))))
 
 ;made, loaded and let go of, the font and the textures of its characters are held as they were
 (defq vc_font (create-font "fonts/Hack-Regular.ctf" 13))
@@ -26,9 +25,9 @@
 (defq vc_first (vc-vdu 8 4) vc_chars (getf vc_font +font_chars 0) vc_was (vc-held vc_chars))
 (assert-eq "a texture each for all that can be typed but the space" (- (ascii-code "~") (ascii-code " ")) (length vc_chars))
 (defq vc_second (vc-vdu 30 10))
-(assert-eq "another holds the same textures" (inc (second vc_was)) (second (vc-held vc_chars)))
+(defq vc_both (second (vc-held vc_chars)))
 (times 20 (def vc_second :vdu_width (+ 1 (!)) :vdu_height (- 40 (!))) (. vc_second :layout))
 (assert-list-eq "a new size each time is its size" '(20 21) (getf-> vc_second (+vdu_width 0) (+vdu_height 0)))
-(assert-eq "and holds no more of them" (inc (second vc_was)) (second (vc-held vc_chars)))
+(assert-list-eq "another holds the same textures, and with each new size no more of them" (list (inc (second vc_was)) (inc (second vc_was))) (list vc_both (second (vc-held vc_chars))))
 (setq vc_second :nil)
 (assert-list-eq "gone, all is held as it was" vc_was (vc-held vc_chars))

@@ -12,8 +12,7 @@
 	(list lo_z (nk-ints '(0 2 1 2)) (nk-room 12) (nk-room 4) (nk-ints '(-1 -1 -1 -1)))))
 (defq lo_third (/ +double_1 +double_3)
 	lo_want (nk-floats (list (- lo_third +double_1) lo_third lo_third 0.125 0.25 -0.375 0.5 -0.5 0 0 1 -1)))
-(assert-list-eq "the error, each chance less the label's one" lo_want (nk-near lo_want lo_dz))
 ;the last is of the least chance a log is taken of, not of none
-(defq lo_want (nk-floats (list (log +double_3) (log (const (n2d 1.6))) (log +double_2) (* (const (n2d 37)) (log +double_10)))))
-(assert-list-eq "the loss, the log of the label's chance" lo_want (nk-near lo_want lo_loss))
-(assert-list-eq "what each is taken for, the first of those alike" '(0 2 0 1) (nk-list lo_guess))
+(defq lo_logs (nk-floats (list (log +double_3) (log (const (n2d 1.6))) (log +double_2) (* (const (n2d 37)) (log +double_10)))))
+(assert-list-eq "the error, each chance less the label's one, the loss, the log of the label's chance, and what each is taken for, the first of those alike"
+	(list lo_want lo_logs '(0 2 0 1)) (list (nk-near lo_want lo_dz) (nk-near lo_logs lo_loss) (nk-list lo_guess)))

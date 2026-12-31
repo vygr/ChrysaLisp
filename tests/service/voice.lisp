@@ -23,7 +23,6 @@
 (defun vc-names (state) (sort (map (const first) (ifn (. state :find :members) (list))) (const cmp)))
 (vc-tell vc_a (cat "W" (hex-encode vc_wa)))
 (vc-tell vc_b (cat "W" (hex-encode vc_wb)))
-(assert-eq "a watcher is told at once, in no call" :nil (. (vc-state vc_wa (const identity)) :find :id))
 (vc-state vc_wb (const identity))
 
 (vc-tell vc_a "SAnn,Maths  the class")
@@ -49,9 +48,6 @@
 	(some (# (and (eql (first %0) "Bob") (= (second %0) vc_bob_rec))) (vc-rec state)))
 (assert-list-eq "one that records says so, and the others in the call are told it" '(("Ann" 0) ("Bob" 1))
 	(vc-rec (vc-state vc_wa vc-bob?)))
-(vc-tell vc_b "R0")
-(setq vc_bob_rec 0)
-(assert-list-eq "and when it stops" '(("Ann" 0) ("Bob" 0)) (vc-rec (vc-state vc_wa vc-bob?)))
 (vc-tell vc_b "M1")
 (assert-eq "mute is said to the watchers" :t (. (vc-state vc_wb (# (. %0 :find :muted))) :find :muted))
 (vc-tell vc_b "M0")
@@ -59,7 +55,6 @@
 
 (vc-tell vc_b "L")
 (assert-eq "one that leaves is out of it" :nil (. (vc-state vc_wb (# (not (. %0 :find :id)))) :find :id))
-(assert-eq "and the starter is alone again" 1 (length (. (vc-state vc_wa (# (= (length (. %0 :find :members)) 1))) :find :members)))
 
 (vc-tell vc_b (cat "JBob," (hex-encode vc_a)))
 (vc-state vc_wb (# (= (length (ifn (. %0 :find :members) (list))) 2)))

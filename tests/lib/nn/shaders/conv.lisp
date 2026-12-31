@@ -15,17 +15,17 @@
 
 ;two planes, three filters, two samples, a stride and a pad, of each
 ;activation, as the net of the CPU gives them
-(each (lambda (act code)
+(assert-list-eq "as the CPU's net, those activations that are not" '() (filter (lambda ((act code))
 		(defq model (nn-model (list '(:input 2 5 4) (list :conv 3 3 act :stride 2 :pad 1) '(:loss :mse)) :floats)
 			params (nums-scale (nk-seeded 5 (nn-params model)) +float_1/8) layer (first (nn-layers model))
 			net (nn-net model params) work (nn-scratch model) x (nk-seeded 2 (* 2 (nn-ins model)))
 			want (cat (nn-forward model net (slice x 0 (nn-ins model)) work)))
 		(bind '(planes rows cols k stride pad filters oh ow) (elem-get layer +nn_layer_shape))
 		(setq want (cat want (nn-forward model net (slice x (nn-ins model) -1) work)))
-		(assert-list-eq (cat "as the CPU's net, " (str act)) want
-			(nk-near want (last (nk-run "lib/nn/shaders/conv.shader"
+		(nql (str want)
+			(str (nk-near want (last (nk-run "lib/nn/shaders/conv.shader"
 				(list (list 'planes planes) (list 'rows rows) (list 'cols cols) (list 'k k) (list 'stride stride) (list 'pad pad)
 					(list 'filters filters) (list 'oh oh) (list 'ow ow) (list 'act code))
 				(length want) (list x (slice params 0 (elem-get layer +nn_layer_biases))
-					(slice params (elem-get layer +nn_layer_biases) -1) (nk-room (length want))))))))
-	'(:none :relu :sigmoid :tanh) (list +nn_act_none +nn_act_relu +nn_act_sigmoid +nn_act_tanh))
+					(slice params (elem-get layer +nn_layer_biases) -1) (nk-room (length want)))))))))
+	(list (list :none +nn_act_none) (list :relu +nn_act_relu) (list :sigmoid +nn_act_sigmoid) (list :tanh +nn_act_tanh))))

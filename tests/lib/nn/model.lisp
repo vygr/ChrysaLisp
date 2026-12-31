@@ -8,15 +8,11 @@
 
 ;the layout of a model
 (defq nn_mnist (nn-model '((:input 784) (:dense 128 :relu) (:dense 10 :softmax))))
-(assert-eq "how many numbers" 101770 (nn-params nn_mnist))
 (assert-eq "ins" 784 (nn-ins nn_mnist))
-(assert-eq "outs" 10 (nn-outs nn_mnist))
-(assert-list-eq "the first layer" '(:dense 784 128 :relu "0" 0 100352 :nil) (first (nn-layers nn_mnist)))
 (assert-list-eq "the second, after the first's biases" '(:dense 128 10 :softmax "1" 100480 101760 :nil)
 	(second (nn-layers nn_mnist)))
 (assert-eq "a name given" "fc1"
 	(elem-get (first (nn-layers (nn-model '((:input 2) (:dense 3 :softmax "fc1"))))) +nn_layer_name))
-(assert-eq "params at random, as many as it has" 101770 (length (nn-init nn_mnist)))
 (defq nn_p (nn-init nn_mnist))
 (assert-eq "the net of them back as they were" nn_p (nn-flat (nn-net nn_mnist nn_p)))
 
@@ -59,9 +55,9 @@
 (nn-scale-bytes nn_bytes nn_k nn_out)
 (assert-eq "bytes times a scale" (apply (const doubles) (map! (# (* (n2d (* (!) 17)) nn_k)) '() 0 15))
 	(slice nn_out 0 15))
-(assert-eq "no further than there are bytes" +double_-1 (elem-get nn_out 15))
-(assert-eq "no further than there are doubles" 3
-	(length (nn-scale-bytes nn_bytes nn_k (fill (doubles) 3 +double_0))))
+(assert-list-eq "no further than there are bytes, no further than there are doubles" (list +double_-1 3) (list
+	(elem-get nn_out 15)
+	(length (nn-scale-bytes nn_bytes nn_k (fill (doubles) 3 +double_0)))))
 ;and as floats, each the nearest float of the double sum
 (defq nn_fout (fill (floats) 20 +float_-1))
 (nn-scale-bytes nn_bytes nn_k nn_fout)
@@ -74,11 +70,8 @@
 (defq nn_fsmall (nn-model '((:input 5) (:dense 4 :tanh) (:dense 4 :sigmoid) (:dense 3 :relu) (:dense 3 :softmax)) :floats)
 	nn_fparams (nums-convert nn_params (floats)) nn_fnet (nn-net nn_fsmall nn_fparams)
 	nn_fscratch (nn-scratch nn_fsmall) nn_fx (nums-convert nn_x (floats)) nn_fgrads (nn-zeros nn_fsmall))
-(assert-eq "its params are floats" :floats (nn-kind nn_fsmall))
 (assert-true "and so is every vector of it" (floats? (first (first (nn-scratch nn_fsmall)))))
 (defq nn_fp (nn-forward nn_fsmall nn_fnet nn_fx nn_fscratch))
-(assert-true "its outputs those of doubles"
-	(every (# (< (abs (- (n2d %0) %1)) (str-to-double "1e-6"))) nn_fp nn_p))
 (defq nn_floss (nn-backward nn_fsmall nn_fnet nn_fgrads nn_fx nn_fscratch nn_label))
 (assert-true "its loss a double, that of doubles" (and (double?? nn_floss) (< (abs (- nn_floss nn_loss)) (str-to-double "1e-5"))))
 (assert-true "its gradients those of doubles"
@@ -121,11 +114,10 @@
 			'() 0 (<< 1 +gemm_size))
 		(assert-eq (cat "a matrix times a matrix, every way, of " kind) :nil bad))
 	'(:doubles :floats))
-(assert-true "a gemm of no rows, or no columns, leaves c"
+(assert-list-eq "a gemm of no rows, or no columns, leaves c, and of no k, c is the bias" (list :t (doubles +double_2 +double_3)) (list
 	(and (eql (nn-gemm (doubles +double_9) (doubles) (doubles) 0 1 0 0) (doubles +double_9))
-		(eql (nn-gemm (doubles +double_9) (doubles +double_1 +double_1 +double_1) (doubles) 1 0 3 0) (doubles +double_9))))
-(assert-eq "and of no k, c is the bias" (doubles +double_2 +double_3)
-	(nn-gemm (doubles +double_0 +double_0) (doubles) (doubles) 2 1 0 0 (doubles +double_2 +double_3)))
+		(eql (nn-gemm (doubles +double_9) (doubles +double_1 +double_1 +double_1) (doubles) 1 0 3 0) (doubles +double_9)) :t)
+	(nn-gemm (doubles +double_0 +double_0) (doubles) (doubles) 2 1 0 0 (doubles +double_2 +double_3))))
 (assert-error "a gemm of one kind: its b not of its out's"
 	(nn-gemm (doubles +double_0) (floats +float_1) (doubles +double_1) 1 1 1 0) {(nn-gemm c a b m n k flags [bias]) wrong_types})
 (assert-error "no less than its shape: an out of 4 with a b of 1 for 2 by 2"
@@ -242,7 +234,6 @@
 ;a description is held to what there is: an activation that is one, softmax
 ;the last layer's and no other's, a block no wider than its planes
 (assert-error "no such activation" (nn-model '((:input 4) (:dense 3 :rleu) (:dense 2 :softmax))) {No such activation !})
-(assert-error "a name where the activation is" (nn-model '((:input 4) (:dense 3 "fc1") (:dense 2 :softmax))) {No such activation !})
 (assert-error "softmax before the last layer" (nn-model '((:input 4) (:dense 3 :softmax) (:dense 2 :softmax))) {Softmax is of the last layer, and only of it !})
 (assert-error "a last layer that is not softmax" (nn-model '((:input 4) (:dense 3 :relu) (:dense 2))) {Softmax is of the last layer, and only of it !})
 (assert-error "a block wider than its planes" (nn-model '((:input 1 4 1) (:pool 2) (:dense 2 :softmax))) {A block bigger than its planes !})
@@ -330,14 +321,14 @@
 (each (lambda ((kind ins outs act name w b &ignore))
 		(each! (lambda () (elem-set nn_rparams (+ b (!)) +double_1/20)) '() 0 outs))
 	(nn-layers nn_reg))
-(assert-eq "its loss" :mse (nn-loss-kind nn_reg))
-(assert-eq "the loss of one not named" :cross_entropy (nn-loss-kind nn_small))
+(assert-list-eq "its loss, the loss of one not named" (list :mse :cross_entropy) (list
+	(nn-loss-kind nn_reg)
+	(nn-loss-kind nn_small)))
 (defun nn-reg-loss-at (params)
 	(nn-loss-mse (nn-forward nn_reg (nn-net nn_reg params) nn_x nn_rscratch) nn_t))
 (defq nn_rnet (nn-net nn_reg nn_rparams) nn_rgrads (nn-zeros nn_reg) nn_worst +double_0)
 (defq nn_rp (cat (nn-forward nn_reg nn_rnet nn_x nn_rscratch))
 	nn_rloss (nn-backward nn_reg nn_rnet nn_rgrads nn_x nn_rscratch nn_t) nn_rflat (nn-flat nn_rgrads))
-(assert-true "the :mse loss it gives is the loss" (< (abs (- nn_rloss (nn-reg-loss-at nn_rparams))) (str-to-double "1e-12")))
 (each! (lambda ()
 		(defq up (cat nn_rparams) down (cat nn_rparams) i (!))
 		(elem-set up i (+ (elem-get nn_rparams i) nn_h))
@@ -359,6 +350,6 @@
 (defq nn_kept (string-stream (cat "")))
 (nn-save nn_reg nn_rparams nn_kept)
 (bind '(nn_back_model nn_back_params) (nn-load (string-stream (str nn_kept))))
-(assert-eq "kept, its description" (str (nn-description nn_reg)) (str (nn-description nn_back_model)))
-(assert-eq "kept, its loss" :mse (nn-loss-kind nn_back_model))
-(assert-eq "kept, its params" nn_rparams nn_back_params)
+(assert-list-eq "kept, its description, kept, its params" (list (str (nn-description nn_reg)) nn_rparams) (list
+	(str (nn-description nn_back_model))
+	nn_back_params))

@@ -1,131 +1,80 @@
 ;assures lib/collections/fmap lib/collections/emap lib/collections/xmap lib/collections/lmap
-(report-header "Maps: Fmap, Emap, Xmap, Lmap")
+(report-header "Maps: each method of Fmap, Emap, Xmap and Lmap")
 
-(defmacro test-map-variety (name constructor)
-	`(progn
-		(report-header (cat "Map: " ,name))
-		(defq m (,constructor))
+(defun tm-keys (m)
+	; the keys of a map, in order
+	(sort (map (const first) (. m :tolist))))
 
-		; insert / find
-		(. m :insert 'a 1)
-		(assert-eq (cat ,name " find existing") 1 (. m :find 'a))
-		(assert-eq (cat ,name " find missing") :nil (. m :find 'b))
+(defun tm-kind (name made)
+	; what every kind has its own code for
+	(defq m (made) called 0 called_with (lambda () (++ called) 100))
+	(.-> m (:insert 'a 1) (:insert 'a 2) (:insert 'b 3) (:erase 'b))
+	(assert-list-eq (cat name " in, in again, out, updated there and not, and how many") '(2 :nil 12 20 12 20 2)
+		(list (. m :find 'a) (. m :find 'b) (. m :update 'a (# (+ %0 10))) (. m :update 'c (# (ifn %0 20)))
+			(. m :find 'a) (. m :find 'c) (. m :size)))
+	(assert-list-eq (cat name " memoize makes it the once") '(100 100 100 1)
+		(list (. m :memoize 'd called_with) (. m :memoize 'd called_with) (. m :find 'd) called))
 
-		; update
-		(assert-eq (cat ,name " update existing return") 11 (. m :update 'a (lambda (v) (+ v 10))))
-		(assert-eq (cat ,name " update existing find") 11 (. m :find 'a))
-		(assert-eq (cat ,name " update missing return") 20 (. m :update 'b (lambda (v) (if v v 20))))
-		(assert-eq (cat ,name " update missing find") 20 (. m :find 'b))
+	;some stops at the first that is not :nil, and gives it
+	(defq keys (list) seen 0)
+	(. m :each (lambda (k v) (push keys (list k v))))
+	(assert-list-eq (cat name " each has them all, as tolist does") '((a 12) (c 20) (d 100)) (sort keys (# (cmp (first %0) (first %1)))))
+	(assert-list-eq (cat name " some, one found, how many looked at, and none") '(:t 1 :nil)
+		(list (if (find (. m :some (lambda (k v) (++ seen) k)) (tm-keys m)) :t) seen (. m :some (lambda (k v) :nil))))
 
-		; memoize
-		(defq call_count 0)
-		(defq slow_gen (lambda () (++ call_count) 100))
-		(assert-eq (cat ,name " memoize 1 return") 100 (. m :memoize 'c slow_gen))
-		(assert-eq (cat ,name " memoize 1 find") 100 (. m :find 'c))
-		(assert-eq (cat ,name " memoize 2 return") 100 (. m :memoize 'c slow_gen))
-		(assert-eq (cat ,name " memoize count") 1 call_count)
+	;a copy has the values themselves, a deep copy a copy of each, which of
+	;an array is the array
+	(defq val_list (list 1 2) val_nums (nums 10 20))
+	(.-> m (:insert 'l val_list) (:insert 'n val_nums))
+	(defq m2 (. m :copy) m3 (. m :deep_copy))
+	(. m2 :insert 'a 99)
+	(assert-list-eq (cat name " a copy, set apart, of the same values") '(12 99 :t :t)
+		(list (. m :find 'a) (. m2 :find 'a) (eql (weak-ref val_list) (weak-ref (. m2 :find 'l)))
+			(eql (weak-ref val_nums) (weak-ref (. m2 :find 'n)))))
+	(assert-list-eq (cat name " a deep copy, a list of its own, the same array") '((1 2) :nil :t)
+		(list (. m3 :find 'l) (eql (weak-ref val_list) (weak-ref (. m3 :find 'l)))
+			(eql (weak-ref val_nums) (weak-ref (. m3 :find 'n)))))
 
-		; each
-		(defq keys (list) vals (list))
-		(. m :each (lambda (k v) (push keys k) (push vals v)))
-		(assert-eq (cat ,name " each count") 3 (length keys))
+	(defq m4 (. m :move))
+	(assert-list-eq (cat name " moved, and what is left") '((a c d l n) :nil :t 0)
+		(list (tm-keys m4) (. m4 :empty?) (. m :empty?) (. m :size)))
+	(. m4 :resize 23)
+	(assert-list-eq (cat name " resized, each found, then emptied") '(12 20 100 :t)
+		(list (. m4 :find 'a) (. m4 :find 'c) (. m4 :find 'd) (. (. m4 :empty) :empty?))))
 
-		; some, it stops at the first that is not :nil, and gives it
-		(defq seen 0)
-		(assert-true (cat ,name " some finds one") (find (. m :some (lambda (k v) (++ seen) k)) keys))
-		(assert-eq (cat ,name " some stops there") 1 seen)
-		(assert-eq (cat ,name " some of none") :nil (. m :some (lambda (k v) :nil)))
+(tm-kind "Fmap" (lambda () (Fmap 11)))
+(tm-kind "Emap" (lambda () (Emap 11)))
+(tm-kind "Xmap" (lambda () (Xmap 11)))
+(tm-kind "Lmap" (const Lmap))
 
-		; empty with a count, a part at a time, as good as ever meanwhile.
-		; An emap's env is let go of as one
-		(defq e (,constructor) steps 0)
-		(each! (# (. e :insert (sym (str "k" (!))) (!))) '() 0 100)
-		(cond
-			((eql ,name "Emap")
-				(assert-eq (cat ,name " empty part, all of it") :nil (. e :empty 30))
-				(assert-eq (cat ,name " empty part, none left") 0 (. e :size)))
-			(:t (assert-true (cat ,name " empty part, more") (. e :empty 30))
-				(assert-true (cat ,name " empty part, fewer") (< (. e :size) 100))
-				(. e :insert 'new 7)
-				(assert-eq (cat ,name " empty part, then insert") 7 (. e :find 'new))
-				(while (. e :empty 30) (++ steps))
-				(assert-eq (cat ,name " empty part, till none") 0 (. e :size))
-				(assert-true (cat ,name " empty part, in parts") (> steps 1))
-				(assert-eq (cat ,name " empty part, of none") :nil (. e :empty 30))))
+;empty with a count, a part at a time, as good as ever meanwhile
+(defun tm-parts (made)
+	; more to come, some gone, one put in found, none left, in parts, none of none
+	(defq m (made) steps 0)
+	(each! (# (. m :insert (sym (str "k" (!))) (!))) '() 0 100)
+	(list (. m :empty 30) (< (. m :size) 100) (. (. m :insert 'new 7) :find 'new)
+		(progn (while (. m :empty 30) (++ steps)) (. m :size)) (> steps 1) (. m :empty 30)))
+(assert-list-eq "Fmap emptied in parts" '(:t :t 7 0 :t :nil) (tm-parts (lambda () (Fmap 11))))
+(assert-list-eq "Xmap emptied in parts" '(:t :t 7 0 :t :nil) (tm-parts (lambda () (Xmap 11))))
+(assert-list-eq "Lmap emptied in parts" '(:t :t 7 0 :t :nil) (tm-parts (const Lmap)))
+;an emap's env is let go of as one
+(defq tm_e (scatter (Emap 11) 'a 1 'b 2))
+(assert-list-eq "Emap emptied whole, whatever the count" '(:nil 0) (list (. tm_e :empty 1) (. tm_e :size)))
 
-		; copy (shallow copy verification)
-		(defq shallow_list (list 1 2))
-		(defq shallow_arr (nums 10 20))
-		(. m :insert 's_list shallow_list)
-		(. m :insert 's_arr shallow_arr)
-		(defq m2 (. m :copy))
-		(assert-eq (cat ,name " copy find") 11 (. m2 :find 'a))
-		(. m2 :insert 'a 99)
-		(assert-eq (cat ,name " copy isolation") 11 (. m :find 'a))
-		(assert-true (cat ,name " copy shallow list ref") (eql (weak-ref shallow_list) (weak-ref (. m2 :find 's_list))))
-		(assert-true (cat ,name " copy shallow arr ref") (eql (weak-ref shallow_arr) (weak-ref (. m2 :find 's_arr))))
+(assert-eq "an Xmap by a hash and a compare of its own" 123
+	(. (. (Xmap 11 (# (eql (to-lower %0) (to-lower %1))) (# (hash (to-lower %0)))) :insert "Hello" 123) :find "HELLO"))
 
-		; deep_copy verification
-		(defq complex_val (list 1 2))
-		(defq arr_val (nums 3 4))
-		(. m :insert 'd complex_val)
-		(. m :insert 'e arr_val)
-		(defq m3 (. m :deep_copy))
-		(defq found_val (. m3 :find 'd))
-		(defq found_arr (. m3 :find 'e))
-		(assert-true (cat ,name " deep_copy equal list") (equal? complex_val found_val))
-		(assert-true (cat ,name " deep_copy list is independent") (nql (weak-ref complex_val) (weak-ref found_val)))
-		(assert-true (cat ,name " deep_copy array is referenced") (eql (weak-ref arr_val) (weak-ref found_arr)))
+;a :nil is kept as any other, not made again
+(each (lambda (name m)
+		(defq called 0 called_with (lambda () (++ called) :nil))
+		(assert-list-eq (cat name " memoize of :nil") '(:nil :nil 1)
+			(list (. m :memoize 'd called_with) (. m :memoize 'd called_with) called)))
+	'("Lmap" "Fmap") (list (Lmap) (Fmap 11)))
 
-		; empty? / empty
-		(assert-true (cat ,name " not empty?") (not (. m :empty?)))
-		(. m :empty)
-		(assert-true (cat ,name " is empty?") (. m :empty?))
-
-		; move
-		(. m :insert 'x 500)
-		(defq m4 (. m :move))
-		(assert-eq (cat ,name " move find") 500 (. m4 :find 'x))
-		(assert-true (cat ,name " move empty") (. m :empty?))
-
-		; erase
-		(. m4 :erase 'x)
-		(assert-eq (cat ,name " erase") :nil (. m4 :find 'x))
-
-		; resize
-		(. m4 :insert 'y 600)
-		(. m4 :resize 23)
-		(assert-eq (cat ,name " resize find") 600 (. m4 :find 'y))))
-
-(test-map-variety "Fmap" (# (Fmap 11)))
-(test-map-variety "Emap" (# (Emap 11)))
-(test-map-variety "Xmap" (# (Xmap 11)))
-(test-map-variety "Lmap" (const Lmap))
-
-(report-header "Custom Xmap")
-; Custom case-insensitive string hash/cmp
-(redefun my-hash (s) (hash (to-lower s)))
-(redefun my-cmp (a b) (eql (to-lower a) (to-lower b)))
-
-(defq cxm (Xmap 11 my-cmp my-hash))
-(. cxm :insert "Hello" 123)
-(assert-eq "custom Xmap find" 123 (. cxm :find "HELLO"))
-
-(report-header "Map: Lmap & Fmap nil memoization")
-(each (lambda (name constructor)
-		(defq m (constructor))
-		(defq nil_count 0)
-		(defq nil_gen (lambda () (++ nil_count) :nil))
-		(assert-eq (cat name " memoize nil return") :nil (. m :memoize 'd nil_gen))
-		(assert-eq (cat name " memoize nil 2nd return") :nil (. m :memoize 'd nil_gen))
-		(assert-eq (cat name " memoize nil count") 1 nil_count))
-	'("Lmap" "Fmap") (list (const Lmap) (# (Fmap 11))))
-
-;entries let go of by what they are, of each kind of map there is
-(each (lambda (made name)
-		(each (# (. made :insert %0 (* %0 10))) '(1 2 3 4 5 6))
-		(assert-list-eq (cat name " :drop gives the keys that went") '(2 4 6) (sort (. made :drop (lambda (key &) (= (% key 2) 0))) (const -)))
-		(assert-list-eq (cat name " and those stay that were not said") '(1 3 5) (sort (map (const first) (. made :tolist)) (const -)))
-		(assert-list-eq (cat name " by the value of one") '(5) (. made :drop (lambda (& val) (= val 50))))
-		(assert-list-eq (cat name " none if none is") '() (. made :drop (lambda (& val) (= val 50)))))
-	(list (Fmap 11) (Lmap)) '("Fmap" "Lmap"))
+;entries let go of by what they are, the one method for every kind
+(defq tm_m (Fmap 11))
+(each (# (. tm_m :insert %0 (* %0 10))) '(1 2 3 4 5 6))
+(assert-list-eq ":drop by the key gives those that went, by the value too, and none if none is" '((2 4 6) (5) ())
+	(list (sort (. tm_m :drop (lambda (key &) (= (% key 2) 0))) (const -))
+		(. tm_m :drop (lambda (& val) (= val 50))) (. tm_m :drop (lambda (& val) (= val 50)))))
+(assert-list-eq "and those stay that were not said" '(1 3) (sort (map (const first) (. tm_m :tolist)) (const -)))

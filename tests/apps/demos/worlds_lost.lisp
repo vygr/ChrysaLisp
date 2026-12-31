@@ -18,4 +18,8 @@
 	(if (eql out :t) lost out))
 (defq ws_cracked (ws-board 5 1 0 4 (list (board-item +trick_heavy 1 +side_light :nil 1)) 0 (list 2 +go_east (bit-mask +side_both +side_weak)) (list 1 +go_west +side_dark)))
 (assert-list-eq "a wall broken and not yet gone through is no try lost" '() (ws-lost ws_cracked (first (board-solve ws_cracked (board-start ws_cracked)))))
-(assert-list-eq "nor is any state of a stack's ways through" '() (reduce (lambda (out made) (task-slice) (cat out (ws-lost (first made) (first (second made))))) (ws-stack 2) (list)))
+;the first of a stack, one in the middle and the last
+(assert-list-eq "nor is any state of a level's way through" '() (reduce (lambda (out level)
+		(bind '(board (route &ignore) &ignore) (board-level "first light" 2 level))
+		(cat out (ws-lost board route)))
+	(list 0 (/ +board_levels 2) (dec +board_levels)) (list)))

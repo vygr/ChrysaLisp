@@ -131,10 +131,10 @@
 				(if held (each (# (elem-set v %0 +double_0) (elem-set (elem-get spins i) %0 +double_0)) '(0 1 2)))
 				(if shut (elem-set p 1 (const (n2d -30)))))
 			mt_sets)))
-(assert-eq "each step as the Lisp has it, every list and every number" 0 mt_wrong)
-(assert-true "some of each told of: going, rested, broke, looked at, lost, crashed"
-	(and (every (# (> %0 0)) mt_told) (> mt_crashes 0)))
-(assert-true "the ground's height asked for few, as each goes a way" (< 0 mt_asked (/ (* +mt_n +mt_steps) 4)))
+(assert-list-eq "each step as the Lisp has it, every list and every number, some of each told of: going, rested, broke, looked at, lost, crashed, the ground's height asked for few, as each goes a way" '(0 :t :t) (list
+	mt_wrong
+	(and (every (# (> %0 0)) mt_told) (> mt_crashes 0) :t)
+	(< 0 mt_asked (/ (* +mt_n +mt_steps) 4))))
 (assert-error "a thing there is no record of"
 	(progn (bind '(places vels spins recs) (first mt_sets))
 		(wreck-move places vels spins recs (list 9999) (list) (list) (list) 0 (doubles +double_0 +double_0 +double_0) (nums 0 0 0) (doubles)))
@@ -165,8 +165,9 @@
 	(list :nil mt_jolts))
 (assert-eq "all of them carried" 40 (wreck-carry mt_places mt_spins mt_recs mt_few 0 mt_order :nil))
 (assert-eq "and each jolted" 40 (wreck-carry mt_places mt_spins mt_recs mt_few 0 mt_order mt_jolts))
-(assert-true "cells in the order first put in" (eql (str (map (# (find %0 mt_cells)) mt_order)) (str mt_keys)))
-(assert-true "each leaf where it is by hand" (every (# (eql (second (elem-get mt_cells %0)) (. mt_hand :find %0))) mt_keys))
+(assert-list-eq "cells in the order first put in, each leaf where it is by hand" '(:t :t) (list
+	(eql (str (map (# (find %0 mt_cells)) mt_order)) (str mt_keys))
+	(if (every (# (eql (second (elem-get mt_cells %0)) (. mt_hand :find %0))) mt_keys) :t)))
 (elem-set (elem-get mt_recs (elem-get mt_few 7)) +rec_groups :nil)
 (assert-eq "stopped at one whose leaves are not asked for" 7 (wreck-carry mt_places mt_spins mt_recs mt_few 0 mt_order :nil))
 (assert-error "too few jolts" (wreck-carry mt_places mt_spins mt_recs mt_few 0 mt_order (doubles +double_0))
@@ -190,8 +191,9 @@
 	(defq got (wreck-drawn runs shown mt_buf))
 	(if (eql got (mt-drawn runs shown mt_buf)) (++ mt_same))
 	(if (nempty? got) (++ mt_some)))
-(assert-eq "each the same instances in the same order" 40 mt_same)
-(assert-true "some of them of some" (> mt_some 10))
+(assert-list-eq "each the same instances in the same order, some of them of some" '(40 :t) (list
+	mt_same
+	(> mt_some 10)))
 (assert-eq "of no runs none" 0 (length (wreck-drawn (nums) (nums) mt_buf)))
 (assert-error "a run past the end of them" (wreck-drawn (nums 0 59 2) (nums 1) mt_buf) {(wreck-drawn runs shown buf) wrong_types})
 (assert-error "one of a section there is not" (wreck-drawn (nums 1 0 1) (nums 1) mt_buf) {(wreck-drawn runs shown buf) wrong_types})

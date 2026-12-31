@@ -1,7 +1,6 @@
-(report-header "Links: what a node knows of each link it has, and a cylinder")
+(report-header "Links: what a node knows of each link it has")
 
 (import "lib/net/links.inc")
-(import "lib/mesh/mesh.inc")
 
 ;the tests run on a network of more than one node, or of one
 (defq lk_links (net-links) lk_nodes (lisp-nodes))
@@ -22,11 +21,3 @@
 	(open-task (str `(mail-send (hex-decode ,(hex-encode lk_mbox)) "back")) lk_there +kn_call_pin 0 (mail-mbox))
 	(assert-eq "a task on another node answers" "back" (mail-read lk_mbox))
 	(assert-true "and the links have carried more" (> (lk_sum) lk_before)))
-
-(defq lk_cyl (Mesh-cylinder +double_1 +double_2 8))
-(assert-eq "a cylinder of 8 sides, a ring at each end and two middles" 18 (/ (length (. lk_cyl :get_verts)) 4))
-(assert-eq "two faces a side and a slice of each end" 32 (/ (length (. lk_cyl :get_tris)) 4))
-(assert-eq "a normal for each face" 32 (/ (length (. lk_cyl :get_norms)) 3))
-(assert-true "it stands on y, from -1 to 1, singles as a mesh holds"
-	(every (# (or (= %0 +float_1) (= %0 +float_-1)))
-		(map (const second) (partition (. lk_cyl :get_verts) 4))))

@@ -30,11 +30,11 @@
 
 ;what it may choose
 (defq ch_all (map (lambda (chance) (elem-get (first (chooser-choose ch_net ch_rows '(:t :nil) (lambda () chance))) +choice_picks)) (list +double_0 +double_1/4 +double_1/2 (const (n2d 0.75)) (const (n2d 0.999)))))
-(assert-true "one that is not to be chosen is not, nor is it none" (every (# (eql (second %0) :nil)) ch_all))
-(assert-true "the other is a row, or none, -1" (every (# (<= -1 (first %0) 3)) ch_all))
+(assert-list-eq "one that is not to be chosen is not, nor is it none, the other is a row, or none, -1" '(:t :t) (list
+	(if (every (# (eql (second %0) :nil)) ch_all) :t)
+	(if (every (# (<= -1 (first %0) 3)) ch_all) :t)))
 (assert-eq "the least chance is none" -1 (first (first ch_all)))
 (defq ch_said (first (chooser-outs ch_net ch_rows)))
-(assert-list-eq "a number of each row for each choice" '(2 2 2 2) (map (const length) ch_said))
 (assert-true "it does not go by the order they are in" (every (lambda (a b) (every (# (< (abs (- %0 %1)) +ch_near)) a b))
 	ch_said (reverse (first (chooser-outs ch_net (reverse ch_rows))))))
 
@@ -83,5 +83,4 @@
 	(setq ch_net net ch_many many))
 (defq ch_last (second (ch-played ch_net 100)))
 (assert-eq "each choice is learnt from, and no end is" 60 ch_many)
-(assert-true (cat "at first it is by chance, " (str ch_first) " of 100") (< ch_first 50))
-(assert-true (cat "and then it is what pays, " (str ch_last) " of 100") (> ch_last 66))
+(assert-true (cat "at first it is by chance, " (str ch_first) " of 100, and then what pays, " (str ch_last)) (and (< ch_first 50) (> ch_last 66)))

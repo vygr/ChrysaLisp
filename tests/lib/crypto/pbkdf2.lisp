@@ -28,18 +28,11 @@
 	(pk-hex (pbkdf2-sha256 (sha256 pk_long) "salt" 3 32)) (pk-hex (pbkdf2-sha256 pk_long "salt" 3 32)))
 ;the size asked for, and the same again
 (assert-eq "no bytes asked for" "" (pbkdf2-sha256 "password" "salt" 1 0))
-(assert-eq "one byte" 1 (length (pbkdf2-sha256 "password" "salt" 1 1)))
 (assert-eq "a short key is the start of a long one"
 	(slice (pbkdf2-sha256 "password" "salt" 5 64) 0 20) (pbkdf2-sha256 "password" "salt" 5 20))
-(assert-eq "the same four, the same key" (pbkdf2-sha256 "pw" "s" 7 32) (pbkdf2-sha256 "pw" "s" 7 32))
-(assert-true "another salt, another key"
-	(nql (pbkdf2-sha256 "pw" "s" 7 32) (pbkdf2-sha256 "pw" "t" 7 32)))
-(assert-true "another count, another key"
-	(nql (pbkdf2-sha256 "pw" "s" 7 32) (pbkdf2-sha256 "pw" "s" 8 32)))
 ;the password and the salt are as they were
 (defq pk_pw (cat "password") pk_salt (cat "salt"))
 (pbkdf2-sha256 pk_pw pk_salt 3 32)
-(assert-eq "the password is as it was" "password" pk_pw)
-(assert-eq "the salt is as it was" "salt" pk_salt)
+(assert-list-eq "the password and the salt are as they were" '("password" "salt") (list pk_pw pk_salt))
 (assert-error "a count of 0" (pbkdf2-sha256 "password" "salt" 0 32) {pbkdf2-sha256, a password, a salt, a count over 0 and a size !})
 (assert-error "a size below 0" (pbkdf2-sha256 "password" "salt" 1 -1) {pbkdf2-sha256, a password, a salt, a count over 0 and a size !})

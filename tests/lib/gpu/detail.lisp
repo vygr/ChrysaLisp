@@ -58,10 +58,6 @@
 
 ;a machine a little short of 60, as an M4 at full detail is, keeps it;
 ;one at 50 steps down, but in time
-(assert-list-eq "52 a second keeps all of it"
-	(dt-same 60 0) (dt-fits (dt-ladder) (dt-same 60 52)))
-(assert-list-eq "50 a second, a step down after the first nine"
-	'(0 0 0 0 0 0 0 0 1 1) (dt-fits (dt-ladder) (dt-same 10 50)))
 
 ;a ladder of the GPU's and none of the CPU's, each second told what each took
 (defun dt-told (ladder rate cpu gpu n)

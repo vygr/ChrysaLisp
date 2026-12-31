@@ -19,6 +19,6 @@
 		(setq dc_said (slice msg +job_reply_size -1))
 		(. herd :answered msg)))
 (assert-true "a script's diagram is made and saved" (> (age dc_out) 0))
-(assert-true "what went wrong with another is said, by its file" (found? dc_said dc_bad))
-(assert-true "and nothing of the one that did not" (not (found? dc_said dc_good)))
+(assert-list-eq "what went wrong with another is said, by its file, and nothing of the one that did not" '(:t :nil)
+	(map (# (if (found? dc_said %0) :t)) (list dc_bad dc_good)))
 (each (const pii-remove) (list dc_out dc_good dc_bad))

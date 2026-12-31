@@ -15,7 +15,7 @@
 (save sv_bytes sv_from)
 (save "" sv_empty)
 
-(assert-eq "nothing goes on" "" (sv-out (cat "cat " sv_from " | save " sv_a " " sv_b)))
+(sv-out (cat "cat " sv_from " | save " sv_a " " sv_b))
 (assert-eq "it is in the first" sv_bytes (load sv_a))
 (assert-eq "and in the second" sv_bytes (load sv_b))
 (assert-eq "-s: it goes on as well" "short\n" (sv-out (cat "echo short | save -s " sv_a)))

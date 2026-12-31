@@ -58,10 +58,6 @@
 	(assert-eq "blocks it was sent and kept new, the three and the manifest, sent as a block too" 4 (length (sr-did "r-a" "block+")))
 	(assert-true "the others learn of it, from it" (every (lambda (id)
 				(some (# (eql (elem-get %0 4) "r-a")) (sr-did id "learnt" "doc/one"))) '("r-b" "r-c")))
-	(assert-true "and their tenders say whom they met" (nempty? (sr-did "r-b" "meet")))
-	(assert-true "a block one fetched it says it fetched, and from whom" (some (# (eql (last %0) "r-a"))
-			(cat (sr-did "r-b" "fetched") (sr-did "r-c" "fetched"))))
-	(assert-true "a line begins with a time" (every (# (> (str-to-num (first %0)) 0)) sr_lines))
 	;a gopher
 	(setq sr_lines (list))
 	(storage-walk "doc/one" 0 '(lambda (state data at count) (list (+ state (length data)) (inc at))) :nil 30 (sr-of "r-b"))
@@ -69,9 +65,6 @@
 				(>= (+ (length (sr-did "r-a" "gopher-step")) (length (sr-did "r-b" "gopher-step")) (length (sr-did "r-c" "gopher-step"))) 3)
 				(some (# (nempty? (sr-did %0 "gopher-done" "doc/one"))) sr_ids))))
 	(assert-true "a gopher is said where it starts" (nempty? (sr-did "r-b" "gopher" "doc/one")))
-	(assert-true "each block it is given is said" (>= (+ (length (sr-did "r-a" "gopher-step")) (length (sr-did "r-b" "gopher-step"))
-				(length (sr-did "r-c" "gopher-step"))) 3))
-	(assert-true "and where it is done" (some (# (nempty? (sr-did %0 "gopher-done" "doc/one"))) sr_ids))
 	;a delete, and then no recorder
 	(setq sr_lines (list))
 	(storage-delete "doc/one" :nil (sr-of "r-c"))

@@ -30,5 +30,4 @@
 (assert-eq "a task is made one of the background" :t (task-band :background))
 (assert-eq "it is not known as a bot" :nil (. *bot_breaths* :find (task-mbox)))
 (task-sleep 1000)
-(assert-true "and runs when no app is ready, as this one has" :t)
-(assert-eq "and is an app again" :t (task-band :app))
+(assert-eq "it ran, no app being ready, and is an app again" :t (task-band :app))

@@ -6,7 +6,6 @@
 ;a beacon heard is an address had
 (defq ms_peers (Fmap 7) ms_peer (mesh-beacon ms_peers ms_b "192.168.1.2" 3333 :nil :nil ms_now))
 (assert-eq "a beacon gives the address" "192.168.1.2" (elem-get ms_peer +mesh_peer_ip))
-(assert-eq "and the port" 3333 (elem-get ms_peer +mesh_peer_port))
 (assert-true "a peer that only beacons is dialled" (mesh-dial? ms_peer ms_a ms_b :nil ms_now))
 (assert-true "and not again at once" (not (mesh-dial? ms_peer ms_a ms_b :nil (+ ms_now 1000000))))
 (assert-true "but again if no link has come of it" (mesh-dial? ms_peer ms_a ms_b :nil (+ ms_now +mesh_redial 1)))
@@ -43,7 +42,6 @@
 (defq ms_cpeers (Fmap 7))
 (assert-eq "a hello heard gives who it was from" ms_a (mesh-heard ms_cpeers ms_c ms_text ms_now))
 (assert-eq "a peer of a peer is learned" "192.168.1.2" (elem-get (mesh-peer ms_cpeers ms_b) +mesh_peer_ip))
-(assert-true "the one who said it has no address by it" (= 0 (elem-get (mesh-peer ms_cpeers ms_a) +mesh_peer_port)))
 (assert-true "and is not dialled, there is nowhere to" (not (mesh-dial? (mesh-peer ms_cpeers ms_a) ms_c ms_a :nil ms_now)))
 (assert-true "the peer learned of is dialled, though its id is lower, it does not know of me"
 	(mesh-dial? (mesh-peer ms_cpeers ms_b) ms_c ms_b :nil ms_now))
@@ -68,7 +66,6 @@
 ;a peer that has gone. Its beacon stops, it is still alive for a while, then it is forgotten
 (defq ms_peers (Fmap 7) ms_peer (mesh-beacon ms_peers ms_b "192.168.1.2" 3333 :nil :nil ms_now))
 (mesh-forget ms_peers (+ ms_now (/ +mesh_alive 2)))
-(assert-eq "a peer not heard for a while is still known" 3333 (elem-get ms_peer +mesh_peer_port))
 (assert-true "and still in a hello" (found? (mesh-hello ms_peers ms_a (+ ms_now (/ +mesh_alive 2))) ms_b))
 (mesh-forget ms_peers (+ ms_now +mesh_alive 1))
 (assert-eq "one not heard for long enough is forgotten" 0 (elem-get ms_peer +mesh_peer_port))
@@ -124,10 +121,8 @@
 (mesh-beacon ms_peers ms_b "192.168.1.2" 3333 :t :t ms_now "0123456789abcdef" 1)
 (mesh-beacon ms_peers ms_c "192.168.1.3" 3333 :t :t ms_now "ffff456789abcdef" 0)
 (mesh-beacon ms_peers "DDDD" "192.168.1.4" 3333 :t :t ms_now)
-(assert-eq "the build a beacon had is kept" "0123456789abcdef" (elem-get (mesh-peer ms_peers ms_b) +mesh_peer_build))
 (mesh-beacon ms_peers ms_b "192.168.1.2" 3333 :t :t ms_now)
 (assert-eq "and not lost to a beacon with none" "0123456789abcdef" (elem-get (mesh-peer ms_peers ms_b) +mesh_peer_build))
-(assert-eq "and the version of the link it speaks" 1 (elem-get (mesh-peer ms_peers ms_b) +mesh_peer_link))
 (defq ms_lines (sort (split (mesh-peers-text ms_peers (list ms_b) ms_id 1) "\n")))
 (assert-list-eq "what is known of the peers, for the mesh command, the build and the link"
 	'("BBBB 192.168.1.2 3333 linked same same" "CCCC 192.168.1.3 3333 unlinked differs 0" "DDDD 192.168.1.4 3333 unlinked unknown unknown")

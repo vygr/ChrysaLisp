@@ -12,8 +12,7 @@
 	;with before that
 	(so-out "sort b 10 abc ab 9 B") "10\n9\nB\nab\nabc\nb\n"
 	;all that are the same are kept
-	(so-out "sort b a b a") "a\na\nb\nb\n"
-	(so-out "sort one") "one\n")
+	(so-out "sort b a b a") "a\na\nb\nb\n")
 
 ;100 lines from stdin, each once, in an order of no sort: 37 and 100 have no
 ;common divisor

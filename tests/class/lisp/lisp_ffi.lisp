@@ -1,13 +1,12 @@
 (report-header "Ffi: a native function by its path, bound to a name, or not")
 
 (defq fi_length (ffi "class/seq/lisp_length"))
-(assert-true "with a path alone it gives the function" (func? fi_length))
 (assert-eq "which is called as any other" 3 (fi_length "abc"))
 (assert-eq "and is the one a name of root.inc has" (str length) (str fi_length))
 (assert-eq "the path may be worked out" 2 ((ffi (cat "class/seq/" "lisp_length")) '(1 2)))
 
-(assert-true "with a name it gives it as well" (func? (ffi "class/seq/lisp_first" fi_first)))
-(assert-eq "and binds it" "a" (fi_first "abc"))
+(ffi "class/seq/lisp_first" fi_first)
+(assert-eq "with a name it binds it" "a" (fi_first "abc"))
 ((lambda () (ffi "class/seq/lisp_last" fi_last)))
 (assert-eq "where it is, here in a lambda, and not outside" :nil (get 'fi_last))
 

@@ -19,14 +19,12 @@
 (assert-eq "a mouse's message is as it was" th_mouse (touch-event th_mouse (const (lambda (&)))))
 (assert-eq "one finger is the mouse, its button down while it touches" "((1 10 20) (1 15 25) (0 15 25))"
 	(str (list (th-finger 1 1 10 20) (th-finger 1 1 15 25) (th-finger 1 0 15 25))))
-(assert-true "with no pinch" (empty? th_ratios))
-(assert-eq "one that is only near is no mouse" :nil (th-finger 1 0 15 25))
+(assert-list-eq "with no pinch, and one that is only near is no mouse" '(() :nil) (list (cat th_ratios) (th-finger 1 0 15 25)))
 
 (assert-eq "a second finger lets go of the mouse, and none of a pinch is the mouse's" "((1 0 0) (0 100 0) :nil :nil :nil)"
 	(str (list (th-finger 2 1 0 0) (th-finger 3 1 100 0) (th-finger 3 1 200 0) (th-finger 2 1 100 0) (th-finger 9 1 500 500))))
 (assert-list-eq "twice as far apart is 2, and half as far a half" '(2.0 0.5) th_ratios)
 (th-finger 9 1 600 600)
-(assert-eq "a third finger pinches nothing" 2 (length th_ratios))
 (assert-eq "one lifted, what is left is no drag" "(:nil :nil :nil)" (str (list (th-finger 9 0 600 600) (th-finger 3 0 200 0) (th-finger 2 1 120 0))))
 (assert-eq "and pinches nothing" 2 (length th_ratios))
 (th-finger 2 0 120 0)

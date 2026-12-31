@@ -11,8 +11,9 @@
 (assert-list-eq "how many cuts, bites and chips, none if not said" '(2 1 0)
 	(map (# (ro-val %0 ro_vals)) '(rock_cuts_n rock_bites_n rock_chips_n)))
 (assert-true "its three axes a doubles" (eql (ro-val 'rock_squash ro_vals) (doubles +double_1 +double_1/2 +double_1/4)))
-(assert-eq "its lumps 0.55 out if not said" (const (n2d 0.55)) (ro-val 'rock_mid ro_vals))
-(assert-eq "and as said" +double_1/3 (ro-val 'rock_mid (first (rock-form ro_seed ro_squash '() '() +double_1/3))))
+(assert-list-eq "its lumps 0.55 out if not said, and as said" (list (const (n2d 0.55)) +double_1/3) (list
+	(ro-val 'rock_mid ro_vals)
+	(ro-val 'rock_mid (first (rock-form ro_seed ro_squash '() '() +double_1/3)))))
 ;in the order of the buffers of rock.shader, a buffer of nothing is one 0
 (assert-list-eq "each cut four floats, then each bite, and no buffer empty" '((1.0 0.0 0.0 0.5 1.0 0.0 0.0 0.5) (1.0 0.0 0.0 0.5) (0.0))
 	(map (# (map (const n2q) %0)) ro_bufs))
@@ -23,7 +24,6 @@
 (assert-error "a chip more" (rock-form ro_seed ro_squash '() '() :nil (ro-many 17 ro_chip)) ro_error)
 ;what the field reads is what it is given, by name and in turn
 (defq ro_text (load "lib/mesh/rock.shader"))
-(assert-true "each number is an input of the field"
-	(every (# (found? ro_text (cat " " (str (first %0))))) ro_vals))
-(assert-list-eq "and its buffers are the cuts, the bites and the chips" '("rock_cuts" "rock_bites" "rock_chips")
-	(map (# (second (split %0 " "))) (filter (# (starts-with "(defbuffer" %0)) (split ro_text "\n"))))
+(assert-list-eq "each number is an input of the field, and its buffers are the cuts, the bites and the chips" '(:t ("rock_cuts" "rock_bites" "rock_chips")) (list
+	(if (every (# (found? ro_text (cat " " (str (first %0))))) ro_vals) :t)
+	(map (# (second (split %0 " "))) (filter (# (starts-with "(defbuffer" %0)) (split ro_text "\n")))))

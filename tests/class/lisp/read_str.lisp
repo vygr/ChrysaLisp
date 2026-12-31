@@ -22,6 +22,6 @@
 ;whole in a buffer or not, short or long, over lines or not
 (defq st_long (pad "" 5000 "0123456789\n"))
 (assert-eq "one longer than any buffer" st_long (st-read (cat "{" st_long "}")))
-(each (# (assert-eq (cat "a character at a time: " %0) (str (st-read %0)) (str (first (read (rs-stream %0))))))
-	'("{}" "{a \qb\q}" "\qtwo\nlines\q" "{\\n\\x41}"))
+(assert-list-eq "those that read otherwise a character at a time" '()
+	(filter (# (nql (str (st-read %0)) (str (first (read (rs-stream %0)))))) '("{}" "{a \qb\q}" "\qtwo\nlines\q" "{\\n\\x41}")))
 (assert-list-eq "and what comes after it" (list "ab" (ascii-code ")")) (read (rs-stream "{ab})")))

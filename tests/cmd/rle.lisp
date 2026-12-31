@@ -26,8 +26,6 @@
 	(rl-of "a") "0061"
 	(rl-of "") ""
 	;128 is the most of a run, what is over is one of its own
-	(rl-of (rl-many 128)) "FF41"
-	(rl-of (rl-many 130)) "FF418141"
 	(rl-of (rl-many 129)) "FF410041")
 (save (rl-many 200) rl_file)
 (assert-eq "tokens of 4 bits, runs of 4, there and back" (rl-many 200)

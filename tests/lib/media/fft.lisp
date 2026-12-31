@@ -31,9 +31,7 @@
 	(bind '(tw rev) (mdct-tables (length xs)))
 	(ff-dct4 xs tw rev (cat xs)))
 
-(each (lambda (n)
-		(assert-true (cat "a DCT-IV of " (str n) " is its sum") (ff-same? (ff-sum (ff-wave n)) (ff-native (ff-wave n)))))
-	'(4 8 32))
+(assert-list-eq "a DCT-IV of 4, and of 32, is its sum" '(:t :t) (map (# (ff-same? (ff-sum (ff-wave %0)) (ff-native (ff-wave %0)))) '(4 32)))
 (assert-true "of 1024, done again it is what it was by half of 1024"
 	(ff-same? (nums-scale (ff-wave 1024) (const (n2d 512))) (ff-native (ff-native (ff-wave 1024)))))
 
@@ -47,7 +45,6 @@
 	(map (# (n2i (+ %0 +double_1/2)))
 		(ff-spectrum (apply (const cat) (map (# (cat (char %0 +short_size) (char 0 +short_size))) frames)) 0
 			(fill (doubles) (* 2 n) +double_0) tw (nums 0 4 2 6 1 5 3 7) one (fill (doubles) (/ n 2) +double_0))))
-(assert-list-eq "a click, the same power at every frequency" '(2500 2500 2500 2500) (ff-power '(0 0 50 0 0 0 0 0)))
-(assert-list-eq "a level, only at none" '(6400 0 0 0) (ff-power '(10 10 10 10 10 10 10 10)))
-(assert-list-eq "a wave of 2 in the 8, only at 2" '(0 0 1600 0) (ff-power '(10 0 -10 0 10 0 -10 0)))
+(assert-list-eq "a click, the same power at every frequency, a level, only at none, and a wave of 2 in the 8, only at 2" '((2500 2500 2500 2500) (6400 0 0 0) (0 0 1600 0))
+	(map (const ff-power) '((0 0 50 0 0 0 0 0) (10 10 10 10 10 10 10 10) (10 0 -10 0 10 0 -10 0))))
 (assert-error "numbers that are not doubles" (ff-dct4 (nums 1 2) (nums) (nums) (nums 1 2)) "(media-dct4 x tw rev out) wrong_types")

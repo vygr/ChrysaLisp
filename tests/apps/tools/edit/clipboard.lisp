@@ -23,26 +23,25 @@
 ;copied, the text is as it was
 (ek-text +ec_text 8 0)
 (ek-key "w")
-(assert-eq "copied" "beta" (ek-key "c"))
-(assert-eq "and still there" (cat +ec_text "\n") (ek-now))
+(defq ec_copied (ek-key "c"))
+(assert-list-eq "copied, and still there" (list "beta" (cat +ec_text "\n")) (list ec_copied (ek-now)))
 (assert-list-eq "with none selected there is nothing to copy" '("" "alpha beta\n") (progn (ek-text "alpha beta" 3 0) (list (ek-key "c") (ek-now))))
 
 ;pasted over what is selected, and at the cursor if none is
 (ek-text "alpha beta" 0 0)
 (ek-key "W")
 (ek-key "v")
-(assert-eq "cut and pasted back is as it was" "alpha beta\n" (ek-now))
+(defq ec_steps (list (ek-now)))
 (. *edit* :set_cursor 7 0)
 (ek-key "w")
 (ek-key "v")
-(assert-eq "in place of the word selected" "alpha alpha\n" (ek-now))
+(push ec_steps (ek-now))
 (ek-key "z")
-(assert-eq "undone" "alpha beta\n" (ek-now))
+(assert-list-eq "cut and pasted back is as it was, in place of the word selected, and undone" '("alpha beta\n" "alpha alpha\n" "alpha beta\n") (push ec_steps (ek-now)))
 
 ;two cursors: each its own
 (ek-text "one two\nred blue" 0 0)
 (. (. *edit* :get_buffer) :set_cursors (list (nums 0 0 0 0 0) (nums 0 1 0 1 0)))
-(assert-eq "a word for each" "one\fred" (ek-key "W"))
-(assert-eq "gone from each" " two\n blue\n" (ek-now))
+(defq ec_each (list (ek-key "W") (ek-now)))
 (ek-key "v")
-(assert-eq "and each its own back" "one two\nred blue\n" (ek-now))
+(assert-list-eq "a word for each, gone from each, and each its own back" '("one\fred" " two\n blue\n" "one two\nred blue\n") (push ec_each (ek-now)))

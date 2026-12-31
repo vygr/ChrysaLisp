@@ -10,16 +10,19 @@
 	(map! (# (lf-at (/ (n2q (- (% (!) 9) 4)) 4.0) (/ (n2q (/ (!) 9)) 8.0) heat seconds seed)) '() 0 72))
 
 (defq lf_fire (lf-all))
-(assert-true "it is seen through" (shader-seen (first lf_px)))
-(assert-true "there is a fire" (some (# (> (last %0) 0.5)) lf_fire))
-(assert-true "as much of it as there can be, never more" (every (# (<= 0.0 (last %0) 1.0)) lf_fire))
-(assert-true "from red to white hot, never green or blue" (every (lambda ((r g b &ignore)) (>= r g b)) lf_fire))
-(assert-true "none at its top" (every (# (= 0.0 (last (lf-at %0 1.0)))) '(-0.5 0.0 0.5)))
-(assert-true "nor at its sides" (every (# (= 0.0 (last (lf-at 1.0 %0)) (last (lf-at -1.0 %0)))) '(0.0 0.2 0.6)))
-(assert-true "more of it in its lower half" (> (reduce! (# (+ %0 (last %1))) (list lf_fire) 0.0 0 36)
-	(reduce! (# (+ %0 (last %1))) (list lf_fire) 0.0 36 72)))
-(assert-true "gone when it has no heat" (every (# (= 0.0 (last %0))) (lf-all 0.0)))
-(assert-true "half there as it is caught" (every (# (sk-near? (/ (last %0) 2.0) (last %1))) lf_fire (lf-all 0.15)))
-(assert-true "its flames move" (not (every (const sk-near?) lf_fire (lf-all 1.0 2.1))))
-(assert-true "and another's are not its" (not (every (const sk-near?) lf_fire (lf-all 1.0 2.0 0.75))))
-(assert-true "every GPU's language has it" (sk-langs "fire_vertex" "fire_lit"))
+(assert-list-eq "it is seen through, there is a fire, as much of it as there can be, never more, from red to white hot, never green or blue" '(:t :t :t :t) (list
+	(if (shader-seen (first lf_px)) :t)
+	(if (some (# (> (last %0) 0.5)) lf_fire) :t)
+	(if (every (# (<= 0.0 (last %0) 1.0)) lf_fire) :t)
+	(if (every (lambda ((r g b &ignore)) (>= r g b)) lf_fire) :t)))
+(assert-list-eq "none at its top, nor at its sides, more of it in its lower half" '(:t :t :t) (list
+	(if (every (# (= 0.0 (last (lf-at %0 1.0)))) '(-0.5 0.0 0.5)) :t)
+	(if (every (# (= 0.0 (last (lf-at 1.0 %0)) (last (lf-at -1.0 %0)))) '(0.0 0.2 0.6)) :t)
+	(> (reduce! (# (+ %0 (last %1))) (list lf_fire) 0.0 0 36)
+	(reduce! (# (+ %0 (last %1))) (list lf_fire) 0.0 36 72))))
+(assert-list-eq "gone when it has no heat, half there as it is caught" '(:t :t) (list
+	(if (every (# (= 0.0 (last %0))) (lf-all 0.0)) :t)
+	(if (every (# (sk-near? (/ (last %0) 2.0) (last %1))) lf_fire (lf-all 0.15)) :t)))
+(assert-list-eq "its flames move, and another's are not its" '(:t :t) (list
+	(not (every (const sk-near?) lf_fire (lf-all 1.0 2.1)))
+	(not (every (const sk-near?) lf_fire (lf-all 1.0 2.0 0.75)))))

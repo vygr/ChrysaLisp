@@ -26,7 +26,6 @@
 (test-cases
 	(format-trashes '(:r2 :r0 :r1 :r9 :d15 :d14)) ":r0-:r2, :r9, :d14-:d15"
 	(format-trashes '(:rsp)) "none"
-	(format-trashes '()) "none"
 	;as each function begins, every register has what it had
 	(format-trashes (vpmap)) "none"
 	(format-trashes (vpmap-clobber (vpmap) '(:r3 :d0))) ":r3, :d0")
@@ -50,7 +49,8 @@
 		(tr-function "tr/moves" "none" '(cpy-rr :r5 :r6) '(cpy-cr 0 :r5) '(cpy-rr :r6 :r5) '(cvt-df :d2 :f7) '(ret))
 		;what is done on one way through is done
 		(tr-function "tr/ways" "tr/leaf" '(beq-cr 0 :r1 _2) '(call-p _7) '(label (quote _2)) '(ret))
-		(tr-function "tr/leaves" "none" '(alloc 16) '(free 8) '(ret))) tr_file)
+		;two pushes may be taken back by one free
+		(tr-function "tr/leaves" "none" '(push :r1 :r3) '(free 16) '(alloc 16) '(free 8) '(ret))) tr_file)
 (defq tr_db (propagate-trashes '("tr/leaf" "tr/saves" "tr/moves" "tr/ways" "tr/leaves")))
 (assert-list-eq "what each function trashes, by what it does and what it calls"
 	'(":r0, :r3" ":r0" ":r6, :d7" ":r0, :r3" "none")
@@ -60,3 +60,21 @@
 
 (pii-remove tr_file)
 (pii-remove tr_dir)
+
+;(trace -i), the registers of each op: a single's op names singles, :fN,
+;a double's doubles, :dN, and a convert of one to the other one of each,
+;as the assembler gave them. A function made up of three of them not so
+;and one so
+(defq tr_lf "\n" tr_out (list))
+(defq tr_probe "obj/vp/tests/scratch_width_probe")
+(save (cat "(\qtests/scratch_width_probe\q" tr_lf "((label '_0)" tr_lf "(long -1)" tr_lf "(short _9 _1 _6 _8 4096)" tr_lf
+		"(label '_1)" tr_lf "(add-dd :f1 :d0)" tr_lf "(mul-ff :f1 :d0)" tr_lf "(cvt-fd :d1 :d0)" tr_lf
+		"(cvt-fd :f1 :d0)" tr_lf "(ret)" tr_lf
+		"(label '_6)" tr_lf "(label '_7)" tr_lf "(label '_8)" tr_lf "(label '_9))" tr_lf ")" tr_lf) tr_probe)
+(pipe-run "trace -i tests/scratch_width_probe" (# (push tr_out %0)))
+(assert-list-eq "trace -i: a single's register to a double's op, a double's to a single's, and a convert's of the wrong width are said, not the right one"
+	'(3 :nil)
+	(progn (defq tr_lines (split (join tr_out "") "\n"))
+		(list (reduce (# (if (found? %1 "INTEGRITY ERROR") (inc %0) %0)) tr_lines 0)
+			(some (# (found? %0 "(cvt-fd :f1 :d0)")) tr_lines))))
+(pii-remove tr_probe)

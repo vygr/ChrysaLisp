@@ -27,13 +27,10 @@
 	(wv-info (wv-file wv_pcm wv_data)))
 (assert-list-eq "chunks of other things stepped over, one of an odd length too" '((44100 2 16 8) "abcdefgh")
 	(wv-info (wv-file (wv-chunk "LIST" "odd") wv_pcm (wv-chunk "fact" "even") wv_data)))
-(assert-list-eq "samples that are not PCM" wv_not (first (wv-info (wv-file (wv-fmt 3 2 44100 32) wv_data))))
-(assert-list-eq "samples before what they are is said" wv_not (first (wv-info (wv-file wv_data wv_pcm))))
-(assert-list-eq "none at all" wv_not (first (wv-info (wv-file wv_pcm))))
-(assert-list-eq "RIFF of another kind" wv_not (first (wv-info (cat "RIFF" (char 4 +int_size) "AVI " wv_pcm wv_data))))
-(assert-list-eq "a file cut short in its head" wv_not (first (wv-info (slice (wv-file wv_pcm wv_data) 0 30))))
-(assert-list-eq "an empty one" wv_not (first (wv-info "")))
-(assert-list-eq "and no stream" wv_not (WAV-info :nil))
+(assert-list-eq "what is none: samples that are not PCM, before what they are is said, none at all, RIFF of another kind, a file cut short in its head, an empty one, and no stream"
+	(fill (list) 7 wv_not)
+	(cat (map (# (first (wv-info %0))) (list (wv-file (wv-fmt 3 2 44100 32) wv_data) (wv-file wv_data wv_pcm) (wv-file wv_pcm)
+		(cat "RIFF" (char 4 +int_size) "AVI " wv_pcm wv_data) (slice (wv-file wv_pcm wv_data) 0 30) "")) (list (WAV-info :nil))))
 
 ;one written: a head of no length, the samples, then the length put in
 (defq wv_out (memory-stream))

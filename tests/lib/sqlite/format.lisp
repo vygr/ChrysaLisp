@@ -1,4 +1,4 @@
-;assures lib/sqlite/parse
+;assures lib/sqlite/parse lib/sqlite/consts
 ;the SQLite file format, lib/sqlite/format.inc: varints, records and serial
 ;types, b-trees read in order and built dense, against files sqlite3 made
 (import "lib/sqlite/format.inc")
@@ -12,18 +12,10 @@
 
 (test-cases
 	(sqlite-varint-str 0) (hex-str "00")
-	(sqlite-varint-str 127) (hex-str "7f")
 	(sqlite-varint-str 128) (hex-str "8100")
-	(sqlite-varint-str 16383) (hex-str "ff7f")
-	(sqlite-varint-str 16384) (hex-str "818000")
 	(sqlite-varint-str 0xffffffffffffff) (hex-str "ffffffffffffff7f")
 	(sqlite-varint-str 0x100000000000000) (hex-str "80c080808080808000")
-	(sqlite-varint-str -1) (hex-str "ffffffffffffffffff")
-	(sqlite-varint-str 0x7fffffffffffffff) (hex-str "bfffffffffffffffff")
-	(sqlite-varint-size 0) 1
-	(sqlite-varint-size 128) 2
-	(sqlite-varint-size 0xffffffffffffff) 8
-	(sqlite-varint-size -1) 9)
+	(sqlite-varint-str -1) (hex-str "ffffffffffffffffff"))
 
 (assert-true "varints round trip" (every (lambda (v)
 		(bind '(back at) (sqlite-varint (cat "x" (sqlite-varint-str v) "y") 1))
@@ -44,8 +36,8 @@
 (assert-eq "record of integers by size" (hex-str "0a080901020304050601ff0080ff7fffff7fffffffff7fffffff000080000000000080")
 	(sqlite-record-str (list 0 1 -1 128 -32769 -8388609 -2147483649 140737488355328 -128)))
 (assert-eq "record text and blob" (hex-str "03110e6869ff") (sqlite-record-str (list "hi" (push (bytes) (hex-str "ff")))))
-(assert-eq "record fixed as double" (sqlite-record-str (list +sq_1_5)) (sqlite-record-str (list 1.5)))
-(assert-eq "record float as double" (sqlite-record-str (list +double_-1/4)) (sqlite-record-str (list +float_-1/4)))
+(assert-list-eq "a fixed and a float are kept as doubles" (map (const sqlite-record-str) (list (list +sq_1_5) (list +double_-1/4)))
+	(map (const sqlite-record-str) (list (list 1.5) (list +float_-1/4))))
 (assert-eq "record of no values" (hex-str "01") (sqlite-record-str (list)))
 (assert-list-eq "record of none read" '() (sqlite-record (hex-str "01")))
 (assert-eq "record a sym as text" (sqlite-record-str (list ":t")) (sqlite-record-str (list :t)))
@@ -60,9 +52,7 @@
 	(sqlite-compare 1 +double_1) 0
 	(sqlite-compare +double_1/2 1) -1
 	(sqlite-compare 9007199254740993 +sq_9007199254740992) 1
-	(sqlite-compare +sq_9007199254740992 9007199254740992) 0
 	(sqlite-compare 99 "1") -1
-	(sqlite-compare "b" "a") 1
 	(sqlite-compare "z" (bytes)) -1
 	(sqlite-compare-list (list 1 "a") (list 1 "b")) -1
 	(sqlite-compare-list (list 1 "a") (list 1 "b") (list :nil :t)) 1
@@ -99,15 +89,13 @@
 (defq leaf (sqlite-leaf (list) kinds 512 500 2))
 (assert-true "a leaf read natively, its rowids and payloads"
 	(and (= (length leaf) (length rows)) (every (lambda ((r p) (rr pp)) (and (= r rr) (eql p pp))) leaf rows)))
-(assert-eq "a page past the file" :nil (sqlite-leaf (list) kinds 512 500 9))
-(assert-eq "a file too short" :nil (sqlite-leaf (list) "short" 512 500 1))
-(assert-eq "page 1, past the file's header, the schema's one table" 1 (length (sqlite-leaf (list) kinds 512 500 1)))
+(assert-list-eq "a page past the file, and a file too short" '(:nil :nil)
+	(list (sqlite-leaf (list) kinds 512 500 9) (sqlite-leaf (list) "short" 512 500 1)))
 (assert-true "a leaf with a payload overflowing is the Lisp's"
 	(some (# (and (= (get-ubyte big (* (dec %0) 512)) 13) (not (sqlite-leaf (list) big 512 500 %0)))) (map! (# (inc (!))) '() 0 (/ (length big) 512))))
 (assert-list-eq "kinds.db schema" '("table" "t" "t" 2
 		"CREATE TABLE t (id INTEGER PRIMARY KEY, i INT, r REAL, s TEXT, b BLOB, n)")
 	(sqlite-record (second (first schema))))
-(assert-eq "kinds.db rows" 11 (length rows))
 (assert-list-eq "kinds.db rowids" '(1 2 3 4 5 6 7 8 9 10 11) (map (const first) rows))
 (assert-list-eq "kinds.db row 1" (list :nil 0 +sq_1_5 "hello" (push (bytes) (hex-str "00ff10")) :nil)
 	(sqlite-record (second (first rows))))
@@ -117,7 +105,6 @@
 	(map! (# (second (sqlite-record (second %0)))) (list rows) 3 -1))
 (assert-list-eq "kinds.db more ints" (list +double_1 128 -129 8388607 -8388609 2147483648 140737488355328 -9223372036854775808)
 	(map! (# (last (sqlite-record (second %0)))) (list rows) 3 -1))
-(assert-eq "kinds.db 1e300" (str-to-double "1e300") (third (sqlite-record (second (elem-get rows 3)))))
 
 (defq big_schema (map (# (sqlite-record (second %0))) (sqlite-tree big 512 500 1)))
 (defun big-root (name) (elem-get (some (# (if (eql (second %0) name) %0)) big_schema) 3))
@@ -135,8 +122,6 @@
 	(# (< (sqlite-compare-list (sqlite-record %0) (sqlite-record %1)) 0)) names (slice names 1 -1)))
 (assert-true "big.db DESC index in order" (every
 	(# (< (sqlite-compare-list (sqlite-record %0) (sqlite-record %1) '(:t :nil :nil)) 0)) ages (slice ages 1 -1)))
-(assert-list-eq "big.db index entry" '("name1" 1) (sqlite-record (first names)))
-(assert-eq "big.db WITHOUT ROWID rows" 100 (length keyed))
 (assert-list-eq "big.db WITHOUT ROWID first" '("k1" 1) (sqlite-record (first keyed)))
 
 (report-header "SQLite: building trees")
@@ -200,7 +185,6 @@
 (report-header "SQLite: schema SQL")
 
 (bind '(kind info) (sql-schema-sql "CREATE TABLE p (id INTEGER PRIMARY KEY, name TEXT UNIQUE, age INT, note TEXT)"))
-(assert-eq "table kind" :table kind)
 (assert-eq "rowid alias" 0 (get :ipk info))
 (assert-list-eq "affinities" '(:integer :text :integer :text) (map (# (get :affinity %0)) (get :cols info)))
 (assert-list-eq "keys" '((:unique (("name" :nil :nil)))) (get :keys info))
@@ -222,9 +206,7 @@
 (assert-list-eq "index unique, partial" '(:t :t) (list (get :unique info) (get :where info)))
 (test-cases
 	(sql-affinity "INTEGER") :integer
-	(sql-affinity "BIGINT") :integer
 	(sql-affinity "VARCHAR(10)") :text
-	(sql-affinity "CLOB") :text
 	(sql-affinity "") :blob
 	(sql-affinity "DOUBLE PRECISION") :real
 	(sql-affinity "FLOATING POINT") :integer

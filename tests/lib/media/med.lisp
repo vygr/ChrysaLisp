@@ -27,36 +27,30 @@
 		(+ sample_at 20)))
 
 (defq me_song (med-read (me-file "MMD0" 125 0 0)))
-(assert-list-eq "its kind, tracks, orders and rows" '("MMD0" 2 (0 0 0) (2))
-	(map (# (. me_song :find %0)) '(:kind :channels :orders :rows)))
-(assert-list-eq "speed, tempo, and the tracks' volumes" '(5 125 (64 32))
-	(list (. me_song :find :speed) (. me_song :find :tempo) (. me_song :find :chvols)))
+(assert-list-eq "its kind, tracks, orders and rows, speed, tempo, and the tracks' volumes" '("MMD0" 2 (0 0 0) (2) 5 125 (64 32))
+	(map (# (. me_song :find %0)) '(:kind :channels :orders :rows :speed :tempo :chvols)))
 ;note 1 is C-1, and is 13 here
 (defq me_cells (first (. me_song :find :patterns)))
-(assert-list-eq "a cell of 3 bytes, its sample's fifth bit the top one of the note's" (list 37 0x12 +no_volume 0x0c 0x40)
-	(made-cells me_cells 0 0 2))
-(assert-list-eq "nothing" (list 0 0 +no_volume 0 0) (made-cells me_cells 0 1 2))
-(assert-list-eq "FFF cuts the note, its sample's sixth bit the one below" (list +note_cut 0x21 +no_volume 0 0) (made-cells me_cells 1 0 2))
-(assert-list-eq "a command, and the lowest note" (list 13 0 +no_volume 1 2) (made-cells me_cells 1 1 2))
+(defun me-cells () (map (lambda ((row ch)) (made-cells me_cells row ch 2)) '((0 0) (0 1) (1 0) (1 1))))
+(assert-list-eq "a cell of 3 bytes, its sample's fifth bit the top one of the note's, nothing, FFF cuts the note, its sample's sixth bit the one below, a command, and the lowest note"
+	(list (list 37 0x12 +no_volume 0x0c 0x40) (list 0 0 +no_volume 0 0) (list +note_cut 0x21 +no_volume 0 0) (list 13 0 +no_volume 1 2)) (me-cells))
 (defq me_cells (first (. (med-read (me-file "MMD1" 125 0 0)) :find :patterns)))
-(assert-list-eq "a cell of 4 bytes" (list 37 2 +no_volume 0x0c 0x40) (made-cells me_cells 0 0 2))
-(assert-list-eq "and a cut" (list +note_cut 1 +no_volume 0 0) (made-cells me_cells 1 0 2))
+(assert-list-eq "cells of 4 bytes, and a cut" (list (list 37 2 +no_volume 0x0c 0x40) (list 0 0 +no_volume 0 0) (list +note_cut 1 +no_volume 0 0) (list 13 0 +no_volume 1 2)) (me-cells))
 
 (bind '(me_ins me_none) (. me_song :find :instruments))
 (defq me_smp (first (. me_song :find :samples)))
 (assert-list-eq "one sample, the other is not there" '(1 1 0) (list (length (. me_song :find :samples)) (. me_ins :find :nsm) (. me_none :find :nsm)))
 (assert-list-eq "its bytes" (map (# (* %0 256)) '(0 1 -1 127 -128 2 3 4)) (made-samples me_smp))
-(assert-list-eq "its loop, of words, as bytes" '(2 6) (list (. me_smp :find :loop_start) (. me_smp :find :loop_end)))
-(assert-list-eq "its transpose and volume" '(34 40) (slice (first (. me_ins :find :subs)) 1 3))
+(assert-list-eq "its loop, of words, as bytes, its transpose and volume" '(2 6 34 40)
+	(cat (list (. me_smp :find :loop_start) (. me_smp :find :loop_end)) (slice (first (. me_ins :find :subs)) 1 3)))
 ;a sample has three octaves of keys, those out of them play in the nearest
 (assert-list-eq "a key of each octave, moved in" '(12 0 0 0 -12 -24)
 	(map (# (second (elem-get (. me_ins :find :map) (* 12 %0)))) '(0 1 2 3 4 5)))
 
 ;as libxmp has a tempo
-(assert-list-eq "10 speeds of the Soundtracker, and past them the tempo is" '(195 20 11 125) (map (# (med-tempo %0 :nil :nil)) '(1 10 11 125)))
-(assert-list-eq "in beats it is what it says" '(1 125) (map (# (med-tempo %0 :t :nil)) '(1 125)))
-(assert-list-eq "of 8 channels one of ten, none faster" '(179 99 99) (map (# (med-tempo %0 :nil :t)) '(1 10 200)))
-(assert-eq "none is none" 0 (med-tempo 0 :nil :t))
+(assert-list-eq "10 speeds of the Soundtracker, and past them the tempo is, in beats what it says, of 8 channels one of ten, none faster, and none is none"
+	'((195 20 11 125) (1 125) (179 99 99 0))
+	(list (map (# (med-tempo %0 :nil :nil)) '(1 10 11 125)) (map (# (med-tempo %0 :t :nil)) '(1 125)) (map (# (med-tempo %0 :nil :t)) '(1 10 200 0))))
 
 ;a loop made good
 (defun me-loop (from len)

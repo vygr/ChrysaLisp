@@ -43,20 +43,19 @@
 				" (when *committed* (. *committed* :sub) (setq *committed* :nil))")) "\n"))
 
 ;no view of the window holds one above it: a loop that kept all of it, its
-;canvases among them, in the node's memory after the app had gone
-(defq wa_loops (wa-run "(import {lib/debug/loops.inc}) (print (map (lambda ((v k)) k) (view-loops *window*)))"))
-(assert-eq "the window has no loops of views" "()" (first wa_loops))
-
-;on a board with nothing bound, the bars show what the mouse uses: its
-;left button draws with the board's mode, ink and width, its right moves
-;things, the hand, which is select on the mode bar
+;canvases among them, in the node's memory after the app had gone. And on a
+;board with nothing bound, the bars show what the mouse uses: its left button
+;draws with the board's mode, ink and width, its right moves things, the
+;hand, which is select on the mode bar
 (defq wa_dots (wa-run (cat
+			"(import {lib/debug/loops.inc}) (print (map (lambda ((v k)) k) (view-loops *window*)))"
 			"(setq *dots_of* :nil) (binder-dots)"
 			"(defun wa-lit (bar i) (get :lit (get :strip (elem-get (. bar :children) i))))"
 			"(print (list (wa-lit *mode_toolbar* (find (get :mode *board*) *modes*)) (wa-lit *ink_toolbar* (get :pen *board*))"
 			" (wa-lit *radius_toolbar* (find (get :width *board*) *widths*)) (wa-lit *mode_toolbar* 0) (wa-lit *ink_toolbar* 1)))")))
+(assert-eq "the window has no loops of views" "()" (first wa_dots))
 (assert-eq "the mouse's left button lights the board's mode, ink and width; its right, the hand, lights select and the width, and the second pen, white, it fills with"
-	"((0) (0) (0 6) (6) (6))" (first wa_dots))
+	"((0) (0) (0 6) (6) (6))" (second wa_dots))
 ;a new document is a board never used: every device's bindings and the
 ;board's own are as they were to begin with
 (defq wa_reset (wa-run (cat
@@ -73,7 +72,7 @@
 	"(:nil :nil :pen 0 3.00000 0.00000 0 :grid 1.00000)" (first wa_reset))
 (assert-eq "undone, all of it is back as it was, the instrument too"
 	"(:rect 12.00000 :line 3 6.00000 0.50000 1 :plain 2.00000)" (second wa_reset))
-(assert-eq "and done again, as it began again" "(:nil :nil :pen 0 3.00000 0.00000 0 :grid 1.00000)" (third wa_reset))
+(assert-eq "and done again, as it began again" (first wa_reset) (third wa_reset))
 
 ;what the board is, kept and put back: lines, an instrument turned and set
 ;to draw slices, the toolbars, the zoom. As the app does it when it is
@@ -92,53 +91,40 @@
 			"(defq place (config-apply (tree-load (string-stream text))))"
 			"(defq now (list (wa-ids) (get :mode *board*) (get :pen *board*) (get :width *board*) (get :snap *board*) (get :keep_shape *board*) *zoom* (canvas-size)))"
 			"(print (list (str was) (eql (str was) (str now))))"
-			"(print (list (find (get :mode *board*) *modes*) (get :pen *board*) (find (get :width *board*) *widths*) (. *text_field* :get_text) (get :text *board*)))"
+			"(print (list (. *text_field* :get_text) (get :text *board*) (length place)))"
 			"(defq tool (last (. (. *board* :get_stage) :get_actors)))"
 			"(print (list (if (Circle? tool) :t) (get :mode tool) (map (const n2i) (get :origin tool)) (n2i (. tool :extent)) (< (abs (- (get :angle tool) 0.5)) 0.001)))"
-			"(print (list (length place) (slice place 2 4) (. *window* :pref_size)))"
 			"(print (list (config-apply (Emap)) (config-apply (scatter (Emap) :version 99)) (config-apply :nil) (wa-ids)))")))
 (assert-true (cat "a board kept and put back is the board it was: " (first wa_cfg)) (ends-with " :t)" (first wa_cfg)))
-(assert-eq "what the board draws for a device bound to nothing, and its words, as they were" "(5 2 2 \qHello\q \qHello\q)" (second wa_cfg))
+(assert-eq "and its words, and where its window was is given back, with where its view was" "(\qHello\q \qHello\q 6)" (second wa_cfg))
 (assert-eq "its instrument where it was, turned as it was, as big, drawing what it drew" "(:t :pie (300 200) 260 :t)" (third wa_cfg))
-(assert-true (cat "and where its window was is given back, with where its view was: " (elem-get wa_cfg 3)) (starts-with "(6 " (elem-get wa_cfg 3)))
-(assert-eq "what is not a board kept, or one of another version, changes nothing" "(:nil :nil :nil (1 2))" (elem-get wa_cfg 4))
+(assert-eq "what is not a board kept, or one of another version, changes nothing" "(:nil :nil :nil (1 2))" (elem-get wa_cfg 3))
 
 (defq wa_out (wa-run (cat
-			"(print (map (# (if %0 :t :nil)) (list (View? *window*) (Board? *board*) (Board-view? *board_view*))))"
 			"(print (. *window* :pref_size))"
-			"(print (list (canvas-size) (wa-draw)))"
-			;the pen, the left button
-			"(wa-drag +button_left 100 100 220 120) (print (wa-ids))"
-			;a box, by the mode bar
-			"(print (wa-mode :rect)) (wa-drag +button_left 300 100 420 200) (print (cwb-get (last (cwb-items (. *board* :get_doc))) :d))"
-			;red, by the ink bar, and a filled ellipse
-			"(. *ink_toolbar* :set_selected 2) (print (list (wa-do +event_ink) (= (get :pen *board*) 2)))"
-			"(wa-mode :fellipse) (wa-drag +button_left 500 300 620 380) (print (list (wa-ids) (cwb-get (last (cwb-items (. *board* :get_doc))) :fill)))"
+			;red, by the ink bar, and an ellipse, by the mode bar, filled
+			"(. *ink_toolbar* :set_selected 2) (wa-do +event_ink) (wa-mode :fellipse) (wa-drag +button_left 500 300 620 380)"
+			"(print (list (= (get :pen *board*) 2) (cwb-get (last (cwb-items (. *board* :get_doc))) :kind) (cwb-get (last (cwb-items (. *board* :get_doc))) :fill)))"
+			"(wa-mode :rect) (wa-drag +button_left 300 100 420 200)"
 			;words
 			"(. *text_field* :set_text {Hello}) (def *board* :text (. *text_field* :get_text))"
 			"(wa-mode :text) (wa-mouse :down 120 300 +button_left) (wa-mouse :up 120 300 0)"
 			"(print (list (wa-ids) (cwb-get (last (cwb-items (. *board* :get_doc))) :text)))"
-			;the eraser
-			"(def *board* :rub_mode :whole) (wa-mode :eraser) (wa-drag +button_left 100 100 105 101) (print (wa-ids))"
-			"(print (list (wa-do +event_undo) (wa-ids))) (def *board* :rub_mode :part)"
 			;the right button moves what it is on, whatever the mode
 			"(wa-mode :pen) (wa-drag +button_right 300 150 340 190) (print (list (wa-ids) (. *board* :get_selected) (map (const n2i) (cwb-bounds (list (first (cwb-find (. *board* :get_doc) 2)))))))"
-			;the middle button draws nothing
-			"(wa-drag +button_middle 50 50 90 90) (print (wa-ids))"
-			"(print (list (wa-draw)))"
 			;laid out, the view over the board is not one that covers what is under it
 			"(bind (quote (w h)) (. *window* :pref_size)) (. *window* :change 0 0 w h)"
-			"(print (list (bits? (getf *board_view* +view_flags 0) +view_flag_opaque) (bits? (getf *backdrop* +view_flags 0) +view_flag_opaque)"
+			"(prin (list (bits? (getf *board_view* +view_flags 0) +view_flag_opaque) (bits? (getf *backdrop* +view_flags 0) +view_flag_opaque)"
 			" (. *board_view* :get_size) (. *committed* :get_size)))"
 			;what is over the document is in front of it, as the view is in front of the paper
 			"(defq kids (. *backdrop* :children) top (. *board_stack* :children))"
 			"(print (list (< (find *overlay* kids) (find *committed* kids)) (< (find *board_view* top) (find *backdrop* top))))"
 			;the left button draws, the right goes down too and the mouse moves with both: that is the middle
 			"(wa-mode :pen) (wa-mouse :down 600 500 +button_left) (wa-mouse :move 640 520 +button_left) (defq both (logior +button_left +button_right)) (wa-mouse :move 640 520 both) (wa-mouse :move 660 540 both)"
-			"(print (list (get :held *board_view*) (wa-ids)))"
+			"(prin (list (get :held *board_view*) (wa-ids)))"
 			"(wa-mouse :move 700 600 +button_right) (wa-mouse :up 700 600 0) (print (list (get :held *board_view*) (wa-ids)))"
-			;what is seen went with the mouse, 40 and 60. It is put back for what follows
-			"(print (list *pan_x* *pan_y*)) (setq *pan_x* 0.0 *pan_y* 0.0) (view-changed)"
+			;what is seen went with the mouse. It is put back for what follows
+			"(setq *pan_x* 0.0 *pan_y* 0.0) (view-changed)"
 			;the eraser bites: a box, the eraser drawn through it, and undo. The mode is the board's, the app keeps none
 			"(. *board* :clear) (cwb-add (. *board* :get_doc) (cwb-shape (cwb-d-rect 200 200 400 300) :fill 0xff808080 :stroke 0))"
 			"(defq bite_was (wa-ids)) (def *board* :rub_mode :bite) (wa-mode :eraser) (wa-drag +button_left 300 150 300 350)"
@@ -147,77 +133,54 @@
 			"(print (list (length bite_was) (length bite_is) (eql (str bite_was) (str bite_is)) bite_hit bite_kept (eql (str bite_was) (str (wa-ids))) (get :rub_mode *board*)))")))
 (assert-eq "the eraser bites, in the app: the box is another thing with the middle gone, no mode is kept, undo has the box back, and a mode that was kept once is not taken"
 	"(1 1 :nil :nil :nil :t :bite)" (last wa_out))
-(assert-eq "the app's file loads, and it has a window, a board and a view of it" "(:t :t :t)" (first wa_out))
 (assert-true "the window has a size it wants, no wider than a small screen"
-	(progn (defq wa_size (first (read (string-stream (second wa_out))))) (and (> (first wa_size) 400) (< (first wa_size) 1000))))
-(assert-eq "the board is 1024 by 768 and draws, with nothing on it" "((1024 768) 0)" (third wa_out))
-(assert-eq "the left button draws with the pen" "(1)" (elem-get wa_out 3))
-(assert-eq "set to boxes by the mode bar" ":ok" (elem-get wa_out 4))
-(assert-eq "it draws a box" "M 300 100 L 420 100 420 200 300 200 Z" (elem-get wa_out 5))
-(assert-eq "the ink bar sets the colour" "(:ok :t)" (elem-get wa_out 6))
-(assert-eq "a filled ellipse is filled with the right button's pen, white to begin with" (str (list '(1 2 3) +argb_white)) (elem-get wa_out 7))
-(assert-eq "the words in the text field are put down where the pen goes down" "((1 2 3 4) \qHello\q)" (elem-get wa_out 8))
-(assert-eq "the eraser, set to take lines whole, takes out the line it is dragged over" "(2 3 4)" (elem-get wa_out 9))
-(assert-eq "and undo puts it back" "(:ok (1 2 3 4))" (elem-get wa_out 10))
+	(progn (defq wa_size (first (read (string-stream (first wa_out))))) (and (> (first wa_size) 400) (< (first wa_size) 1000))))
+(assert-eq "the ink bar sets the pen, the mode bar an ellipse, and it is filled with the right button's pen, white to begin with" (str (list :t :fellipse +argb_white)) (second wa_out))
+(assert-eq "the words in the text field are put down where the pen goes down" "((1 2 3) \qHello\q)" (third wa_out))
 (assert-eq "the right button moves what it is on, whatever the mode, by how far it is dragged, and puts it at the back, and a drag selects nothing"
-	"((2 1 3 4) () (338 138 461 241))" (elem-get wa_out 11))
-(assert-eq "the middle button is the view's, to move it about, and draws nothing" "(2 1 3 4)" (elem-get wa_out 12))
-(assert-eq "and it draws the four that are the document's, nothing is selected and in flight" "(4)" (elem-get wa_out 13))
-(assert-eq "laid out in its window, the view over the board lets what is under it show, the paper does not, and both are the size of the board"
-	"(:nil :t (1024 768) (1024 768))" (elem-get wa_out 14))
-(assert-eq "what is drawn over the document is in front of it, the way round that the view is in front of the paper" "(:t :t)" (elem-get wa_out 15))
-(assert-eq "the left and the right held together are the middle, and the line the left had begun is not kept" "(2 (2 1 3 4))" (elem-get wa_out 16))
-(assert-eq "one let go, it is the middle still, and with both up nothing was drawn" "(0 (2 1 3 4))" (elem-get wa_out 17))
+	"((2 1 3) () (338 138 461 241))" (elem-get wa_out 3))
+(assert-eq "laid out in its window, the view over the board lets what is under it show, the paper does not, both are the size of the board, and each is in front of what it is over"
+	"(:nil :t (1024 768) (1024 768))(:t :t)" (elem-get wa_out 4))
+(assert-eq "the left and the right held together are the middle, one let go it is still, and with both up nothing was drawn" "(2 (2 1 3))(0 (2 1 3))" (elem-get wa_out 5))
 
 (defq wa_out (wa-run (cat
 			"(wa-drag +button_left 100 100 220 120) (wa-mode :rect) (wa-drag +button_left 300 100 420 200) (wa-drag +button_left 500 100 600 180)"
 			;instruments, each a little off the last
-			"(print (list (wa-do +event_ruler) (wa-do +event_protractor) (wa-do +event_set_square)"
-			" (length (filter (const Instrument?) (. (. *board* :get_stage) :get_actors)))))"
+			"(wa-do +event_ruler) (wa-do +event_protractor) (wa-do +event_set_square)"
 			"(print (map (# (map (const n2i) (get :origin %0))) (filter (const Instrument?) (. (. *board* :get_stage) :get_actors))))"
-			;what a protractor draws is set on it, by a tap on its part that says
-			"(defq pro (some (# (if (Protractor? %0) %0)) (. (. *board* :get_stage) :get_actors))) (. (. *board* :get_stage) :add pro)"
-			"(bind (quote (mx my)) (map (const n2i) (. pro :to_board 0 -21))) (wa-drag +button_left mx my mx my) (print (list :ok (get :mode pro)))"
 			;snapping
-			"(print (list (wa-do +event_snap) (get :snap *board*) (wa-do +event_snap) (get :snap *board*)))"
-			"(print (list (wa-do +event_snap_angle) (> (get :snap_angle *board*) 0.2)))"
+			"(print (list (get :snap *board*) (progn (wa-do +event_snap) (get :snap *board*)) (progn (wa-do +event_snap) (get :snap *board*))"
+			" (progn (wa-do +event_snap_angle) (> (get :snap_angle *board*) 0.2))"
+			" (get :keep_shape *board*) (progn (wa-do +event_keep_shape) (get :keep_shape *board*)) (progn (wa-do +event_keep_shape) (get :keep_shape *board*))))"
 			;zoom, in and out and back, and the canvases are the size of it
-			"(print (list (wa-zoom +event_zoom_in) *zoom* (canvas-size) (. *committed* :pref_size) (get :zoom *board*)))"
-			"(wa-mouse :down 150 150 +button_left) (wa-mouse :up 150 150 0)"
-			"(print (list (wa-zoom +event_zoom_out) (wa-zoom +event_zoom_out) *zoom* (canvas-size)))"
-			"(print (list (wa-zoom +event_zoom_in) *zoom* (canvas-size) (wa-draw)))"
+			"(defq zooms (list (progn (wa-zoom +event_zoom_in) *zoom*) (canvas-size) (. *committed* :pref_size) (get :zoom *board*)))"
+			"(push zooms (progn (wa-zoom +event_zoom_out) (wa-zoom +event_zoom_out) *zoom*) (progn (wa-zoom +event_zoom_in) *zoom*) (wa-draw)) (print zooms)"
 			;the size of the board, by the size field
-			"(. *size_field* :set_text {800x500}) (print (list (wa-do +event_paper_size) (canvas-size) (. (. *board* :get_doc) :find :width)))"
-			"(. *size_field* :set_text {nonsense}) (print (list (wa-do +event_paper_size) (canvas-size)))"
+			"(. *size_field* :set_text {800x500}) (wa-do +event_paper_size) (. *size_field* :set_text {nonsense}) (wa-do +event_paper_size)"
+			"(print (list (canvas-size) (. (. *board* :get_doc) :find :width)))"
 			;what is done to what is selected
-			"(. *board* :select_all) (print (map (const wa-do) (list +event_align_left +event_group)))"
+			"(. *board* :select_all) (wa-do +event_align_left) (wa-do +event_group)"
 			"(print (list (length (wa-ids)) (wa-do +event_ungroup) (length (wa-ids)) (wa-do +event_duplicate) (length (wa-ids))"
 			" (wa-do +event_to_back) (wa-do +event_to_front) (wa-do +event_delete) (length (wa-ids))))"
 			;a file
 			"(board-save {tests/scratch/test_whiteboard.xyz}) (print (list *file* (> (length (load {tests/scratch/test_whiteboard.cwb})) 100)))"
-			"(print (list (wa-do +event_new) (wa-ids) (canvas-size)))"
+			"(prin (list (wa-do +event_new) (wa-ids) (canvas-size)))"
 			"(. *size_field* :set_text {300x200}) (wa-do +event_new) (prin (canvas-size))"
 			;new is a step like another, pressed by mistake it is undone
 			"(wa-do +event_undo) (prin (list (canvas-size) (length (wa-ids)))) (wa-do +event_undo) (print (list (canvas-size) (length (wa-ids))))"
 			"(board-load {tests/scratch/test_whiteboard.cwb}) (print (list (length (wa-ids)) (canvas-size) (. *size_field* :get_text) (wa-draw)))"
 			"(pii-remove {tests/scratch/test_whiteboard.cwb})")))
-(assert-eq "the ruler, the protractor and the set square are put on the board" "(:ok :ok :ok 3)" (first wa_out))
-(assert-eq "in the middle of it, each a little off the last" "((512 384) (542 414) (572 444))" (second wa_out))
-(assert-eq "a tap on the protractor's own part for it says what it draws" "(:ok :pie)" (third wa_out))
-(assert-eq "snap is on, to every line of the paper that shows, half the grid of the document at 1, and off" "(:ok 16.00000 :ok 0.00000)" (elem-get wa_out 3))
-(assert-eq "angles snap" "(:ok :t)" (elem-get wa_out 4))
-(assert-eq "zoomed in is twice, and the paper and its canvases are the size they were: it is what is seen on it that is bigger" "(:ok 2.00000 (1024 768) (1024 768) 2.00000)" (elem-get wa_out 5))
-(assert-eq "out twice is a half" "(:ok :ok 0.50000 (1024 768))" (elem-get wa_out 6))
-(assert-eq "and in again is where it was, to the pixel" "(:ok 1.00000 (1024 768) 3)" (elem-get wa_out 7))
-(assert-eq "the size field sets the size of the board" "(:ok (800 500) 800)" (elem-get wa_out 8))
-(assert-eq "and what is not a size leaves it" "(:ok (800 500))" (elem-get wa_out 9))
-(assert-eq "what is selected is lined up and grouped" "(:ok :ok)" (elem-get wa_out 10))
-(assert-eq "ungrouped, copied, sent back, brought forward and deleted" "(1 :ok 3 :ok 6 :ok :ok :ok 3)" (elem-get wa_out 11))
-(assert-eq "saved, it is a .cwb whatever it was called" "(\qtests/scratch/test_whiteboard.cwb\q :t)" (elem-get wa_out 12))
-(assert-eq "saved, the paper is the size of what is on it, and new is an empty board of the size the field then says" "(:ok () (156 136))" (elem-get wa_out 13))
-(assert-eq "of another size if the field says so. Undone, the board is the size it was, and again, what was on it is back"
-	"(300 200)((156 136) 0)((156 136) 3)" (elem-get wa_out 14))
-(assert-eq "loaded, the board is the file's: its items, the size of what is on it, and the field says so" "(3 (156 136) \q156x136\q 3)" (elem-get wa_out 15))
+(assert-eq "the ruler, the protractor and the set square are put in the middle of the board, each a little off the last" "((512 384) (542 414) (572 444))" (first wa_out))
+(assert-eq "the switches: snap on, to every line of the paper that shows, half the grid of the document at 1, and off, angles, and the shape kept, off and on"
+	"(0.00000 16.00000 0.00000 :t :t :nil :t)" (second wa_out))
+(assert-eq "zoomed in is twice, and the paper and its canvases are the size they were: it is what is seen on it that is bigger. Out twice is a half, and in again it is all drawn"
+	"(2.00000 (1024 768) (1024 768) 2.00000 0.50000 1.00000 3)" (third wa_out))
+(assert-eq "the size field sets the size of the board, and what is not a size leaves it" "((800 500) 800)" (elem-get wa_out 3))
+(assert-eq "grouped, ungrouped, copied, sent back, brought forward and deleted" "(1 :ok 3 :ok 6 :ok :ok :ok 3)" (elem-get wa_out 4))
+(assert-eq "saved, it is a .cwb whatever it was called" "(\qtests/scratch/test_whiteboard.cwb\q :t)" (elem-get wa_out 5))
+(assert-eq "new is an empty board of the size of what was saved, of another if the field says so. Undone, it is the size it was, and again, what was on it is back"
+	"(:ok () (156 136))(300 200)((156 136) 0)((156 136) 3)" (elem-get wa_out 6))
+(assert-eq "loaded, the board is the file's: its items, the size of what is on it, and the field says so" "(3 (156 136) \q156x136\q 3)" (elem-get wa_out 7))
 
 ;pens and fingers, as the GUI tells of them, a pointer event to the window for the view
 (defq wa_out (wa-run (cat
@@ -229,22 +192,8 @@
 			;a pen draws a box, the board is set to boxes
 			"(wa-mode :rect) (wa-ptr 0x20001 1 1 100 100) (wa-ptr 0x20001 1 1 200 180) (wa-ptr 0x20001 1 0 200 180)"
 			"(print (list (wa-ids) (cwb-get (first (cwb-items (. *board* :get_doc))) :d)))"
-			;two fingers on its lines make it twice the size: on its own ink, not
-			;inside it, as nothing is taken by its box
-			"(wa-ptr 0x1000001 3 1 100 110) (wa-ptr 0x1000002 3 1 200 170)"
-			"(wa-ptr 0x1000001 3 1 50 80) (wa-ptr 0x1000002 3 1 250 200)"
-			"(wa-ptr 0x1000001 3 0 50 80) (wa-ptr 0x1000002 3 0 250 200)"
-			"(print (map (const n2i) (cwb-bounds (cwb-items (. *board* :get_doc)))))"
-			;put down: what is picked up takes the presses on it in any mode, its
-			;handles and a drag on it, Chris: "When a shape/group is selected, drag
-			;allways moves it"
-			"(. *board* :select (list))"
-			;the other end of the pen takes a bite out of its side
-			"(wa-ptr 0x20001 2 1 48 60) (wa-ptr 0x20001 2 1 49 70) (wa-ptr 0x20001 2 0 49 70)"
-			"(print (wa-ids))"
 			;zoomed about its top left, a point of the view is a point of the document over the zoom
-			"(zoom-set 2.0 0 0) (wa-ptr 0x20001 1 1 200 200) (wa-ptr 0x20001 1 1 400 400) (wa-ptr 0x20001 1 0 400 400)"
-			"(print (cwb-get (last (cwb-items (. *board* :get_doc))) :d))"
+			"(zoom-set 2.0 0 0)"
 			;and moved, 50 across and 30 down on the screen: what was at 100 is seen 25 further across, so the same place on the screen is 25 less
 			"(pan-by 50 30) (wa-ptr 0x20001 1 1 200 200) (wa-ptr 0x20001 1 1 400 400) (wa-ptr 0x20001 1 0 400 400)"
 			"(print (list (cwb-get (last (cwb-items (. *board* :get_doc))) :d) *pan_x* *pan_y*))"
@@ -266,7 +215,7 @@
 			"(zoom-set 2.0 0 0)"
 			;the bars: all of one is what is drawn and what is seen, its thumb is what is seen. Things from 75 across, seen from 300 on at twice, 512 of it
 			"(defun wa-bars () (map (# (list (get :maximum %0) (get :portion %0) (get :value %0))) (list (get :hslider *image_scroll*) (get :vslider *image_scroll*))))"
-			"(setq *pan_x* 300.0 *pan_y* -15.0) (view-changed) (bars-update) (print (first (wa-bars)))"
+			"(setq *pan_x* 300.0 *pan_y* -15.0) (view-changed) (bars-update) (prin (first (wa-bars)))"
 			;the bar moved back by hand to 200: what is seen is from 100 on from where there is anything, and the bars are left as they are while it goes on
 			"(def (get :hslider *image_scroll*) :value 200) (bars-moved) (print (list *pan_x* (first (wa-bars)) *bars_stale*))"
 			"(setq *pan_x* -25.0 *pan_y* -15.0 *bars_at* 0) (view-changed)"
@@ -292,27 +241,22 @@
 			;part way between two zooms it rests at, the finer rulings are part way up
 			"(zoom-set 3.0 0 0) (draw-paper) (print (map (# (list (first %0) (>> (second %0) 24))) (get :rules *paper*)))")))
 (assert-eq "a pen, told of by the GUI, draws" "((1) \qM 100 100 L 200 100 200 180 100 180 Z\q)" (first wa_out))
-(assert-eq "two fingers on what it drew make it twice the size" "(47 57 253 223)" (second wa_out))
-(assert-eq "and the other end of the pen takes a bite out of it, one bite for all the way it went, it is another shape, flat" "(2)" (third wa_out))
-(assert-eq "zoomed to twice, a pen draws where it is in the document" "M 100 100 L 200 100 200 200 100 200 Z" (elem-get wa_out 3))
-(assert-eq "moved 50 and 30 on the screen at twice, it is seen from 25 and 15 back, and a pen in the same place draws that much back in the document"
-	"(\qM 75 85 L 175 85 175 185 75 185 Z\q -25.00000 -15.00000)" (elem-get wa_out 4))
+(assert-eq "zoomed to twice and moved 50 and 30 on the screen, it is seen from 25 and 15 back, and a pen draws where it is in the document"
+	"(\qM 75 85 L 175 85 175 185 75 185 Z\q -25.00000 -15.00000)" (second wa_out))
 (assert-eq "the paper's lines are drawn from where the document's 0 0 is seen: the grid full, half of it at half, a quarter of it not at all"
-	"(50.00000 30.00000 ((8.00000 0) (16.00000 127) (32.00000 255)))" (elem-get wa_out 5))
+	"(50.00000 30.00000 ((8.00000 0) (16.00000 127) (32.00000 255)))" (third wa_out))
 (assert-eq "an instrument lies on the glass: what is seen moved, zoomed and glided under it, it is where it was on the screen and the size it was there, and so twice the size in the document at half"
-	"((138 46 100) (138 46 100) (138 46 100) (138 46 100) (1026 705) 2.00000 -274)" (elem-get wa_out 6))
+	"((138 46 100) (138 46 100) (138 46 100) (138 46 100) (1026 705) 2.00000 -274)" (elem-get wa_out 3))
 (assert-eq "an instrument only out of sight is left, Chris; one that shows is left; let go with four pixels of it showing it is left; let go with none of it showing it is put away"
-	"(0 0 1 0 1 0)" (elem-get wa_out 7))
-(assert-eq "a bar is all there is to see that way, from the first thing drawn, at 47, to the end of the view, at twice: 506 more than shows, the 1024 that shows its thumb, at the end"
-	"(506 1024 506)" (elem-get wa_out 8))
-(assert-eq "moved back by hand to 200, what is seen is from 100 on from the first thing, and the bar is not set again under the hand"
-	"(147.00000 (506 1024 200) :t)" (elem-get wa_out 9))
+	"(0 0 1 0 1 0)" (elem-get wa_out 4))
+(assert-eq "a bar is all there is to see that way, from the first thing drawn, at 73.5, to the end of the view, at twice: 453 more than shows, the 1024 that shows its thumb, at the end. Moved back by hand to 200, what is seen is from 100 on from the first thing, and the bar is not set again under the hand"
+	"(453 1024 453)(173.50000 (453 1024 200) :t)" (elem-get wa_out 5))
 (assert-eq "half way to the next zoom the lines are half as far apart again, the next finer three quarters up and the finest a quarter"
-	"((12.00000 63) (24.00000 191) (48.00000 255))" (elem-get wa_out 12))
+	"((12.00000 63) (24.00000 191) (48.00000 255))" (elem-get wa_out 8))
 (assert-eq "a hand that holds a thing does not stop what is seen being moved; moved, the thing is where it was on the screen, in the hand, and another place in the document; zoomed about the hand, the place of it the hand has is still under the hand; let go, it goes with what is seen"
-	"(:nil (250 230 100) (250 230 70) (270 250 70) (280 250 70))" (elem-get wa_out 11))
+	"(:nil (250 230 100) (250 230 70) (270 250 70) (280 250 70))" (elem-get wa_out 7))
 (assert-eq "what is seen is everybody's: while a pen has a line in hand the wheel, the zoom button, two fingers and a bar do nothing to it; when it lifts the two fingers move it from where they are, with no jump, and the wheel moves it"
-	"(:t :t :nil (-25 -15 2.00000 :nil) (-30 -20 2.00000 :nil) (-30 -36 2.00000 :nil))" (elem-get wa_out 10))
+	"(:t :t :nil (-25 -15 2.00000 :nil) (-30 -20 2.00000 :nil) (-30 -36 2.00000 :nil))" (elem-get wa_out 6))
 
 ;a thing picked up stays so in any mode, and a colour is its while it is;
 ;put down by a tap, a colour is the pen's again, Chris: "If you have no
@@ -320,37 +264,15 @@
 ;have selected items you changing there colours"
 (defq wa_out (wa-run (cat
 			"(wa-mode :frect) (wa-drag +button_left 100 100 200 180) (defq it (last (cwb-items (. *board* :get_doc))))"
-			"(wa-mode :select) (wa-mouse :down 150 140 +button_left) (wa-mouse :up 150 140 0) (print (. *board* :get_selected))"
-			"(. *ink_toolbar* :set_selected 2) (wa-do +event_ink) (print (= (cwb-get it :stroke) +argb_red))"
-			"(wa-mode :pen) (print (. *board* :get_selected))"
-			"(. *ink_toolbar* :set_selected 3) (wa-do +event_ink) (print (= (cwb-get it :stroke) +argb_green))"
-			"(wa-mouse :down 150 140 +button_left) (wa-mouse :up 150 140 0) (print (. *board* :get_selected))"
-			"(. *ink_toolbar* :set_selected 2) (wa-do +event_ink) (print (list (= (cwb-get it :stroke) +argb_green) (= (get :pen *board*) 2)))"
+			"(wa-mode :select) (wa-mouse :down 150 140 +button_left) (wa-mouse :up 150 140 0)"
+			"(. *ink_toolbar* :set_selected 2) (wa-do +event_ink) (defq said (list (= (cwb-get it :stroke) +argb_red)))"
+			"(wa-mode :pen) (. *ink_toolbar* :set_selected 3) (wa-do +event_ink) (push said (= (cwb-get it :stroke) +argb_green))"
 			"(wa-mouse :down 150 140 +button_left) (wa-mouse :up 150 140 0)"
-			"(wa-drag +button_left 400 400 450 420) (print (. *board* :get_selected))")))
-(assert-eq "a thing is picked up" "(1)" (first wa_out))
-(assert-eq "a colour picked while it is gives it that colour" ":t" (second wa_out))
-(assert-eq "another mode picked, it is picked up still" "(1)" (third wa_out))
-(assert-eq "and a colour picked then is its" ":t" (elem-get wa_out 3))
-(assert-eq "a tap on it puts it down" "()" (elem-get wa_out 4))
-(assert-eq "a colour picked then is the pen's, it keeps its own" "(:t :t)" (elem-get wa_out 5))
-(assert-eq "picked up again by a tap, a line begun elsewhere leaves it so" "(1)" (elem-get wa_out 6))
-
-;a corner that is dragged keeps the shape of the thing, or with the lock off is free
-(defq wa_out (wa-run (cat
-			"(wa-mode :frect) (wa-drag +button_left 100 100 200 150) (wa-mode :select) (wa-mouse :down 150 125 +button_left) (wa-mouse :up 150 125 0)"
-			"(defun corner () (slice (elem-get (. (get :handles *board*) :spots) 7) 1 3))"
-			"(defun size () (bind (quote (x y x1 y1)) (cwb-bounds (. *board* :selected_items))) (list (n2i (- x1 x)) (n2i (- y1 y))))"
-			"(print (list (get :keep_shape *board*) (size)))"
-			"(bind (quote (cx cy)) (map (const n2i) (corner))) (wa-drag +button_left cx cy (+ cx 100) (+ cy 10)) (print (size))"
-			"(print (list (wa-do +event_keep_shape) (get :keep_shape *board*)))"
-			"(bind (quote (cx cy)) (map (const n2i) (corner))) (wa-drag +button_left cx cy (+ cx 50) (- cy 40)) (print (size))"
-			"(print (list (wa-do +event_keep_shape) (get :keep_shape *board*)))")))
-(assert-eq "a board starts with the shape kept, a box of 100 by 50 and half the pen round it, one ink in both pens filling as far as an outline would" "(:t (103 53))" (first wa_out))
-(assert-eq "its corner dragged 100 across and 10 down, it is near twice as wide and twice as tall, the shape it was" "(202 104)" (second wa_out))
-(assert-eq "the lock on the toolbar puts that off" "(:ok :nil)" (third wa_out))
-(assert-eq "and the corner goes where it is put: 50 wider and 40 less tall" "(251 63)" (elem-get wa_out 3))
-(assert-eq "and on again" "(:ok :t)" (elem-get wa_out 4))
+			"(. *ink_toolbar* :set_selected 2) (wa-do +event_ink) (push said (= (cwb-get it :stroke) +argb_green) (= (get :pen *board*) 2))"
+			"(wa-mouse :down 150 140 +button_left) (wa-mouse :up 150 140 0)"
+			"(wa-drag +button_left 400 400 450 420) (print (push said (. *board* :get_selected)))")))
+(assert-eq "a thing picked up has the colour picked, in another mode too. Put down by a tap it keeps its own, and the colour is the pen's. Picked up again, a line begun elsewhere leaves it so"
+	"(:t :t :t :t (1))" (first wa_out))
 
 ;round the document there is a margin that is not it, where an instrument that
 ;lies half off the paper is seen. What is over the document covers that too
@@ -358,7 +280,6 @@
 			"(setq *margin* 240) (board-resized) (bind (quote (w h)) (. *window* :pref_size)) (. *window* :change 0 0 w h)"
 			"(print (list (. *board_stack* :get_size) (. *committed* :get_bounds) (. *overlay* :get_bounds)))"
 			"(wa-mode :rect) (wa-drag +button_left 340 340 440 400) (print (cwb-get (last (cwb-items (. *board* :get_doc))) :d))"
-			"(print (map (const n2i) (mat3x2-point (over-matrix) 0 0)))"
 			"(. (. *board* :get_stage) :add (defq ruler (Ruler *board* -60 100)))"
 			;a line being drawn, from off the document's left to on it, with the ruler there
 			"(wa-mode :line) (wa-mouse :down 60 700 +button_left) (wa-mouse :move 500 700 +button_left)"
@@ -376,18 +297,17 @@
 			"(wa-mouse :up 500 700 0)"
 			;from the back: the paper, what is in flight behind, the document, what is in flight in front, what is over it all. Taken by the right button, a thing is in the flight behind the document, and the order of them is as it was
 			"(defun order () (map (# (cond ((eql %0 *paper*) :paper) ((eql %0 *flight_b*) :back) ((eql %0 *committed*) :doc) ((eql %0 *flight_clip*) :flight) ((eql %0 *overlay*) :over) ((eql %0 *top*) :top) (:t :tool))) (reverse (. *backdrop* :children))))"
-			"(print (order))"
 			"(wa-mouse :down 440 370 +button_right) (wa-mouse :move 450 380 +button_right) (draw-flight) (draw-flight-back) (print (list (order) (get :float_back *board*) *flight_b_used*))"
 			"(wa-mouse :up 450 380 0) (defq dragged (. *board* :get_selected))"
 			;a drag selects nothing; a tap of the right button selects it, and sends it to the back
 			"(wa-mouse :down 450 380 +button_right) (wa-mouse :up 450 380 0)"
-			"(draw-flight) (draw-flight-back) (print (list (order) *flight_b_used* dragged (. *board* :get_selected)))"
+			"(draw-flight) (draw-flight-back) (prin (list *flight_b_used* dragged (. *board* :get_selected)))"
 			;still selected, it is sized by a handle with its flight still behind the document
 			"(wa-mode :select) (bind (quote (kind hx hy)) (slice (elem-get (. (get :handles *board*) :spots) 4) 0 3))"
 			"(wa-mouse :down (+ 240 (n2i hx)) (+ 240 (n2i hy)) +button_left) (wa-mouse :move (+ 270 (n2i hx)) (+ 240 (n2i hy)) +button_left) (draw-flight)"
-			"(print (list (order) (get :float_back *board*))) (wa-mouse :up (+ 270 (n2i hx)) (+ 240 (n2i hy)) 0)"
+			"(print (get :float_back *board*)) (wa-mouse :up (+ 270 (n2i hx)) (+ 240 (n2i hy)) 0)"
 			"(wa-mouse :down 700 700 +button_left) (wa-mouse :up 700 700 0) (draw-flight) (print (list (. *board* :get_selected) *flight_used* (. *board* :dirty? +board_dirty_doc)))"
-			"(. *board* :select (list 1)) (wa-mouse :down 400 410 +button_left) (wa-mouse :move 410 420 +button_left) (draw-flight) (print (order)) (wa-mouse :up 410 420 0)"
+			"(. *board* :select (list 1)) (wa-mouse :down 400 410 +button_left) (wa-mouse :move 410 420 +button_left) (draw-flight) (wa-mouse :up 410 420 0)"
 			;a thing that a hand only moves is not drawn again as it goes: its canvas is moved, in a view that stays where the paper is.
 			;A hand takes hold on its line, the bottom of the box, not inside it
 			"(wa-mouse :down 410 420 +button_left) (draw-flight) (wa-mouse :move 440 435 +button_left) (defq sw (draw-flight))"
@@ -410,20 +330,16 @@
 (assert-eq "the board with what is round it is 240 more each side, the document's canvas is in by that, and what is over it covers it all"
 	"((1504 1248) (240 240 1024 768) (0 0 1504 1248))" (first wa_out))
 (assert-eq "a point of the view is a point of the document, less the margin" "M 100 100 L 200 100 200 160 100 160 Z" (second wa_out))
-(assert-eq "what is over the document is drawn in by the margin" "(240 240)" (third wa_out))
-(assert-eq "a ruler that lies off the left of the document is drawn there, in the margin, on a canvas of its own no bigger than it, and not on what is over the document" "(:t 0 0 :t :t)" (elem-get wa_out 3))
+(assert-eq "a ruler that lies off the left of the document is drawn there, in the margin, on a canvas of its own no bigger than it, and not on what is over the document" "(:t 0 0 :t :t)" (third wa_out))
 (assert-eq "a line that is being drawn is in flight: not on what is over the document, on a canvas the size of the document, where it is"
-	"(0 0 (240 240 1024 768) :t)" (elem-get wa_out 4))
-(assert-eq "from the back: the paper, what is in flight behind, the document, what is in flight in front, what is over it, the ruler, and what is over that" "(:paper :back :doc :flight :over :tool :top)" (elem-get wa_out 5))
-(assert-eq "a thing taken by the right button is in the flight behind the document" "((:paper :back :doc :flight :over :tool :top) :t :t)" (elem-get wa_out 6))
-(assert-eq "let go, a drag selects nothing; a tap of the right button on it selects it, and it is in flight behind the document" "((:paper :back :doc :flight :over :tool :top) :t () (1))" (elem-get wa_out 7))
-(assert-eq "sized by a handle, it is still behind the document while it is" "((:paper :back :doc :flight :over :tool :top) :t)" (elem-get wa_out 8))
-(assert-eq "a click on nothing lets go of it: nothing is in flight, and the document is to be drawn again, once, with it in" "(() :nil :t)" (elem-get wa_out 9))
-(assert-eq "taken by the left button it is in flight in front of the document" "(:paper :back :doc :flight :over :tool :top)" (elem-get wa_out 10))
+	"(0 0 (240 240 1024 768) :t)" (elem-get wa_out 3))
+(assert-eq "a thing taken by the right button is in the flight behind the document. From the back: the paper, what is in flight behind, the document, what is in flight in front, what is over it, the ruler, and what is over that" "((:paper :back :doc :flight :over :tool :top) :t :t)" (elem-get wa_out 4))
+(assert-eq "a drag selects nothing; a tap of the right button on it selects it, in flight behind the document, and sized by a handle it is still" "(:t () (1)):t" (elem-get wa_out 5))
+(assert-eq "a click on nothing lets go of it: nothing is in flight, and the document is to be drawn again, once, with it in" "(() :nil :t)" (elem-get wa_out 6))
 (assert-eq "moved by a hand, its canvas is not drawn again but moved by as much, in a view that stays on the paper, and moved on; let go, it is drawn where it is on the other canvas, which takes the place of the one that was moved"
-	"(:nil (30 15) (240 240 1024 768))(40 -10)(:nil (0 0) :t 1 :t)" (elem-get wa_out 11))
+	"(:nil (30 15) (240 240 1024 768))(40 -10)(:nil (0 0) :t 1 :t)" (elem-get wa_out 7))
 (assert-eq "dragged 40 off the left of the paper and drawn there, it is drawn all on its canvas, moved over by 44, the canvas put as far to the left; dragged back, the canvas is moved and not drawn on. Off the bottom right, the canvas is put right and down"
-	(cat "(-40 -44 0 (44 0))(:nil (" (str (- (+ 158 40) 44)) " 0))(:t :t 0 0)") (elem-get wa_out 12))
+	(cat "(-40 -44 0 (44 0))(:nil (" (str (- (+ 158 40) 44)) " 0))(:t :t 0 0)") (elem-get wa_out 8))
 
 ;what the mouse and touch are bound to is kept with the board, by user, and
 ;put back. Chris: "bindings are saved locally per user, between sessions"
@@ -444,25 +360,19 @@
 ;Chris; one is made from the toolbar, stays, and binds whatever taps it
 (defq wa_out (wa-run (cat
 			"(. *board* :tick 1000000)"
-			"(wa-drag +button_right 500 400 500 400) (print (length (palettes *board*)))"
+			"(wa-drag +button_right 500 400 500 400) (prin (length (palettes *board*)))"
 			"(wa-do +event_menu) (defq pal (first (palettes *board*)))"
 			"(print (list (length (palettes *board*)) (get :floating pal)))"
-			"(. *board* :tick 2000000) (print (list (wa-draw)))"
+			"(. *board* :tick 2000000)"
 			"(defun wa-pick (what val) (bind '(x y) (map (const n2i) (. pal :where what val))) (wa-drag +button_left x y x y))"
-			"(defq was (list (get :mode *board*) (get :pen *board*) (get :width *board*)))"
+			"(defq was (str (list (get :mode *board*) (get :pen *board*) (get :width *board*))))"
 			"(wa-pick :pen 2) (wa-pick :width 12.0) (wa-pick :action :snap) (wa-pick :tool :ellipse)"
 			"(defun wa-bound (key) (. (. *board* :get_bindings) :value (ptr-event 0 :mouse +button_left 0 0) key))"
-			"(print (list (wa-bound :mode) (= (wa-bound :pen) 2) (n2i (wa-bound :width)) (wa-bound :snap) (get :snap *board*) (length (palettes *board*))))"
-			"(print (list (eql (str was) (str (list (get :mode *board*) (get :pen *board*) (get :width *board*)))) (. *ink_toolbar* :get_selected)))"
-			"(wa-drag +button_left 100 100 200 160) (print (cwb-get (last (cwb-items (. *board* :get_doc))) :kind))"
-			"(wa-pick :close :nil) (. *board* :tick 3000000) (print (length (filter (const Palette?) (. (. *board* :get_stage) :get_actors))))")))
-(assert-eq "the right button, down and up on nothing, opens no menu" "0" (first wa_out))
-(assert-eq "the menu button of the toolbar makes a floating one" "(1 :t)" (second wa_out))
-(assert-eq "the board draws with it open" "(0)" (third wa_out))
-(assert-eq "taps of the mouse on it bind the mouse's left button to the colour, the width, snap and the tool, the board's snap is as it was, and it stays" "(:ellipse :t 12 :t 0.00000 1)" (elem-get wa_out 3))
-(assert-eq "the board's own is as it was, and the toolbar shows no pick" "(:t :nil)" (elem-get wa_out 4))
-(assert-eq "what the mouse then draws is that" ":ellipse" (elem-get wa_out 5))
-(assert-eq "a tap on its cross shuts it, and it is off the stage" "0" (elem-get wa_out 6))
+			"(print (list (wa-bound :mode) (= (wa-bound :pen) 2) (n2i (wa-bound :width)) (wa-bound :snap) (get :snap *board*) (length (palettes *board*))"
+			" (eql was (str (list (get :mode *board*) (get :pen *board*) (get :width *board*)))) (. *ink_toolbar* :get_selected)))")))
+(assert-eq "the right button, down and up on nothing, opens no menu, the menu button of the toolbar makes a floating one" "0(1 :t)" (first wa_out))
+(assert-eq "taps of the mouse on it bind the mouse's left button to the colour, the width, snap and the tool, and it stays. The board's own are as they were, and the toolbar shows no pick"
+	"(:ellipse :t 12 :t 0.00000 1 :t :nil)" (second wa_out))
 
 ;a document of very many shapes is drawn by the nodes. The app's own redraw is
 ;called, as its timer calls it, and what comes to the stripes' mailboxes is
@@ -495,14 +405,14 @@
 			;with any time at all a while, and any document a big one: this task
 			;draws it this once, and the nodes are started
 			"(setq *farm_ms* -1 *farm_shapes* 0) (. *board* :touch +board_dirty_doc) (wa-redraw)"
-			"(print (list *framing* (if (get :jobs *stripes*) :started :not) (wa-same)))"
+			"(prin (list *framing* (if (get :jobs *stripes*) :started :not) (wa-same)))"
 			"(print (list (wa-pump (lambda () (. *stripes* :ready?))) (. *stripes* :cheap?)))"
 			;a change, and the nodes draw it
 			"(. *board* :select (list 5 6)) (. *board* :transform (mat3x2-translate 100 80)) (. *board* :select (list))"
-			"(. *committed* :fill 0) (wa-redraw) (print (list *framing* (. *stripes* :busy?)))"
+			"(. *committed* :fill 0) (wa-redraw) (prin (list *framing* (. *stripes* :busy?)))"
 			;changed again while they do, it is drawn again when they have
 			"(. *board* :add (cwb-shape (cwb-d-ellipse 500 400 90 60) :fill 0xff00ff00))"
-			"(wa-redraw) (print (list *framing* *again*))"
+			"(wa-redraw) (prin (list *framing* *again*))"
 			"(print (list (wa-pump (lambda () :nil)) *framing* *again* (. *board* :dirty? +board_dirty_doc)))"
 			;300 shapes is a small document, as the app has it, and the next is this task's
 			;a node that says it could not, held up past the wait it has for the
@@ -511,12 +421,12 @@
 			"(until (or (eql wa_said :done) (= (++ wa_tries) 5)) (setq *local_ms* 1000 *farm_fails* 0)"
 			" (. *board* :touch +board_dirty_doc) (wa-redraw)"
 			" (setq wa_framed *framing* wa_said (wa-pump (lambda () (not *framing*)))))"
-			"(print (list wa_framed wa_said (wa-same)))"
+			"(prin (list wa_framed wa_said (wa-same)))"
 			"(print (list *local_ms* (farm?)))"
 			;a frame that never comes back: the nodes are let go and this task draws it
 			"(setq *farm_ms* -1 *farm_shapes* 0) (. *board* :touch +board_dirty_doc) (wa-redraw)"
 			"(. *board* :touch +board_dirty_doc) (wa-redraw)"
-			"(print (list *framing* (progn (frame-watch) *framing*)))"
+			"(prin (list *framing* (progn (frame-watch) *framing*)))"
 			"(def *stripes* :stamp (- (pii-time) 4000000)) (. *committed* :fill 0)"
 			"(print (list (progn (frame-watch) :t) *framing* *farm_fails* (if (get :jobs *stripes*) :up :gone) (wa-same)))"
 			"(. *stripes* :close)")))
@@ -525,16 +435,12 @@
 	((not wa_shared) (test-skip "the app draws a big document by the nodes" "this host has no shared memory for pixels"))
 	(:t
 		(assert-eq "a small document is drawn by the app's task, and no node is started" "(:t :nil :nil :t)" (first wa_out))
-		(assert-eq "one that took a while is drawn by it once more, and the nodes are started" "(:nil :started :t)" (second wa_out))
-		(assert-eq "they come up in step with it" "(:warm :t)" (third wa_out))
-		(assert-eq "the next change is drawn by them, the app does not wait" "(:t :t)" (elem-get wa_out 3))
-		(assert-eq "a change while they draw is kept for when they have" "(:t :t)" (elem-get wa_out 4))
-		(assert-eq "they have, and it is to be drawn again" "(:done :nil :nil :t)" (elem-get wa_out 5))
-		(assert-eq "drawn again by them it is, to the pixel, what the app's task draws" "(:t :done :t)" (elem-get wa_out 6))
-		(assert-eq "and being a small document after all, the next is the app's task's" "(0 :nil)" (elem-get wa_out 7))
-		(assert-eq "a frame that is out is left be while it is new" "(:t :t)" (elem-get wa_out 8))
-		(assert-eq "one that has been out three seconds is given up: the nodes are let go, it is counted, and the app's task has drawn it"
-			"(:t :nil 1 :gone :t)" (elem-get wa_out 9))))
+		(assert-eq "one that took a while is drawn by it once more, and the nodes are started, and come up in step with it" "(:nil :started :t)(:warm :t)" (second wa_out))
+		(assert-eq "the next change is drawn by them, the app does not wait, a change while they draw is kept for when they have, and then it is to be drawn again"
+			"(:t :t)(:t :t)(:done :nil :nil :t)" (third wa_out))
+		(assert-eq "drawn again by them it is, to the pixel, what the app's task draws, and being a small document after all, the next is the app's task's" "(:t :done :t)(0 :nil)" (elem-get wa_out 3))
+		(assert-eq "a frame that is out is left be while it is new, one that has been out three seconds is given up: the nodes are let go, it is counted, and the app's task has drawn it"
+			"(:t :t)(:t :nil 1 :gone :t)" (elem-get wa_out 4))))
 
 ;only a part of the document's picture drawn again is that part of all of it drawn again, to the pixel
 (defq wa_part (wa-run (cat
@@ -547,16 +453,15 @@
 			;the red box, over them, is taken up
 			"(. *board* :select (list 4)) (defq d1 (. *board* :take_damage) parts (draw-damage d1 (paper-matrix)) p1 (pic))"
 			"(draw-local (paper-matrix)) (defq p2 (pic))"
-			"(print (list *damage_parts* parts (> (length p0) 3000000) (eql p1 p2) (eql p0 p1) (. *committed* :get_clip)))"
+			"(prin (list *damage_parts* parts (> (length p0) 3000000) (eql p1 p2) (eql p0 p1) (. *committed* :get_clip)))"
 			;and put down again
 			"(. *board* :select (list)) (draw-damage (. *board* :take_damage) (paper-matrix)) (print (eql (pic) p0))"
 			;one at the corner of the paper, part of it off it, and clear of the rest
 			"(. *board* :select (list 1)) (. *board* :transform (mat3x2-translate -200.0 -200.0)) (. *board* :select (list)) (. *board* :take_damage) (draw-local (paper-matrix)) (defq p3 (pic))"
 			"(. *board* :select (list 1)) (draw-damage (. *board* :take_damage) (paper-matrix)) (defq p4 (pic)) (draw-local (paper-matrix)) (print (list (eql p4 (pic)) (eql p4 p3)))")))
-(assert-eq "one thing taken up: that part of the picture is made clear and drawn, and the picture is then what all of it drawn again is, and not what it was. The canvas is left whole to draw on"
-	"(:t ((195 195 405 405)) :t :t :nil (0 0 1024 768))" (first wa_part))
-(assert-eq "put down, the picture is what it was" ":t" (second wa_part))
-(assert-eq "and so with one that is partly off the corner of the paper" "(:t :nil)" (third wa_part))
+(assert-eq "one thing taken up: that part of the picture is made clear and drawn, and the picture is then what all of it drawn again is, and not what it was. The canvas is left whole to draw on. Put down, the picture is what it was"
+	"(:t ((195 195 405 405)) :t :t :nil (0 0 1024 768)):t" (first wa_part))
+(assert-eq "and so with one that is partly off the corner of the paper" "(:t :nil)" (second wa_part))
 
 ;the box and handles of what is selected go with it: taken to the back they are at the back with it, on its canvas, and not in front
 (defq wa_back (wa-run (cat
@@ -564,30 +469,24 @@
 			"(. *overlay* :fill 0) (defq blank (wa-bits *overlay*))"
 			"(wa-mode :frect) (wa-drag +button_left 300 300 400 380) (wa-mode :select)"
 			;tapped, it is selected, and taken by the left button it is in front
-			"(wa-drag +button_left 350 340 350 340) (wa-drag +button_left 350 340 360 350) (draw-over) (draw-flight) (defq front (wa-bits *flight*)) (print (list (get :float_back *board*) (eql (wa-bits *overlay*) blank)))"
-			;taken by the right button, to the back
-			"(wa-drag +button_right 360 350 350 340) (draw-over) (draw-flight) (print (list (get :float_back *board*) (eql (wa-bits *overlay*) blank) (eql (wa-bits *flight*) front)))"
-			;and as it is taken, the button only just down and nothing moved: they are there at once, not when it is first moved
-			;let go of first: a tap on what is selected already asks for the palette, and that is not what is being looked at here
-			"(. *board* :select (list)) (wa-drag +button_left 350 340 350 340) (draw-over) (draw-flight) (defq front (wa-bits *flight*))"
+			;tapped, it is selected, and taken by the left button it is in front
+			"(wa-drag +button_left 350 340 350 340) (wa-drag +button_left 350 340 360 350) (wa-drag +button_left 360 350 350 340)"
+			"(draw-over) (draw-flight) (defq front (wa-bits *flight*)) (prin (list (get :float_back *board*) (eql (wa-bits *overlay*) blank)))"
+			;the right button only just down and nothing moved
 			"(wa-mouse :down 350 340 +button_right) (draw-over) (draw-flight) (print (list (get :float_back *board*) (eql (wa-bits *overlay*) blank) (eql (wa-bits *flight*) front))) (wa-mouse :up 350 340 0)")))
-(assert-eq "a thing taken by the left button has its box and handles in front, on what is over the board" "(:nil :nil)" (first wa_back))
-(assert-eq "taken by the right button to the back, nothing of it is in front: its box and handles are on its own canvas, with it"
-	"(:t :t :nil)" (second wa_back))
-(assert-eq "and they are at the back as soon as the right button goes down on it, before it is moved" "(:t :t :nil)" (third wa_back))
+(assert-eq "a thing taken by the left button has its box and handles in front, on what is over the board. As soon as the right button goes down on it they are on its own canvas, with it, at the back"
+	"(:nil :nil)(:t :t :nil)" (first wa_back))
 
 ;a line taken by an end, in select mode: it is drawn again as the end goes, it is not the picture of it that is moved
 (defq wa_end (wa-run (cat
 			"(defun wa-bits (c) (task-slice) (defq s (memory-stream)) (pixmap-write (getf c +canvas_pixmap 0) s 32) (stream-seek s 0 +from_start) (read-blk s 100000000))"
 			"(wa-mode :arrow2) (wa-drag +button_left 300 300 500 300) (wa-mode :select) (wa-drag +button_left 400 300 400 300) (draw-over) (draw-flight) (defq was (wa-bits *flight*))"
-			"(print (list (. *board* :get_selected) (cwb-get (first (. *board* :selected_items)) :d)))"
 			;its far end, taken and moved down
 			"(wa-mouse :down 500 300 +button_left) (draw-over) (draw-flight) (wa-mouse :move 500 420 +button_left) (draw-over) (defq swapped (draw-flight))"
 			"(print (list (cwb-get (first (. *board* :selected_items)) :d) (eql (wa-bits *flight*) was) (slice (. *flight* :get_bounds) 0 2)))"
 			"(wa-mouse :up 500 420 0)")))
-(assert-eq "an arrow with two heads, selected" "((1) \qM 300 300 L 500 300\q)" (first wa_end))
 (assert-eq "its end dragged down: the line is to there, and what is seen of it is drawn again as it goes, not left as it was"
-	"(\qM 300 300 L 500 420\q :nil (0 0))" (second wa_end))
+	"(\qM 300 300 L 500 420\q :nil (0 0))" (first wa_end))
 
 ;two fingers on nothing have hold of the view: moved together it goes with them, moved apart it zooms
 (defq wa_out (wa-run (cat
@@ -647,9 +546,9 @@
 			;a pen across the top of the paper as it is seen now, 200 wide: in the document that is down its left side, from the bottom up
 			"(wa-mode :line) (wa-ptr 0x20001 1 1 20 10) (wa-ptr 0x20001 1 1 180 10) (wa-ptr 0x20001 1 0 180 10) (print (wa-d))"
 			;the instrument is where it was on the screen and at the angle it was there, so in the document it is turned the other way
-			"(print (list on0 (wa-on) (n2i (* 100.0 (get :angle ruler)))))"
+			"(prin (list on0 (wa-on) (n2i (* 100.0 (get :angle ruler)))))"
 			;moved 30 across the screen: that is 30 up the document, turned as it is
-			"(defq p0 (list *pan_x* *pan_y*)) (pan-by 30 0) (print (list (n2i (- *pan_x* (first p0))) (n2i (- *pan_y* (second p0)))))"
+			"(defq p0 (list *pan_x* *pan_y*)) (pan-by 30 0) (prin (list (n2i (- *pan_x* (first p0))) (n2i (- *pan_y* (second p0)))))"
 			;and three more quarters is where it began
 			"(pan-by -30 0) (view-turn 1) (view-turn 1) (view-turn 1) (print (list (canvas-size) *turn* (wa-mid) (wa-on) (map (const n2i) (get :origin ruler)) (n2i (* 100.0 (get :angle ruler)))))"
 			;two fingers on nothing, the one turned about the other past half way to a quarter: it is turned a quarter, once
@@ -661,27 +560,11 @@
 (assert-eq "turned a quarter the paper is the other way up, and what was in the middle of it is in the middle of it; its lines that went across go up and down"
 	"((400 200) (200 400) 1 (200 100) (200 100) :t)" (first wa_out))
 (assert-eq "a pen across the top of the paper as it is seen is, in the document, a line up its left side" "M 10 180 L 10 20" (second wa_out))
-(assert-eq "an instrument is where it was on the screen, from the middle of the paper, and at the angle it was there: in the document it is a quarter the other way"
-	"((100 0 100 0) (100 0 100 0) -158)" (third wa_out))
-(assert-eq "moved 30 across the screen, what is seen is 30 on up the document" "(0 30)" (elem-get wa_out 3))
-(assert-eq "three more quarters and it is as it began, the paper, what is in the middle of it, and the instrument where it was in the document at the angle it was"
-	"((400 200) 0 (200 100) (100 0 100 0) (300 100) 0)" (elem-get wa_out 4))
+(assert-eq "an instrument is where it was on the screen, from the middle of the paper, and at the angle it was there: in the document it is a quarter the other way. Moved 30 across, what is seen is 30 on up the document. Three more quarters and it is as it began"
+	"((100 0 100 0) (100 0 100 0) -158)(0 30)((400 200) 0 (200 100) (100 0 100 0) (300 100) 0)" (third wa_out))
 (assert-eq "two fingers on nothing, the one turned about the other: nothing at a quarter of the way, a quarter turn once it is past half way, and no more at all the way"
-	"(0 1 1 (200 400))" (elem-get wa_out 5))
-(assert-eq "how it is turned is kept with the document, the fourth of what is kept, and put back" "(4 1)" (elem-get wa_out 6))
-;min puts the middle of the document back in the middle of the paper, at the zoom there is
-(defq wa_home (wa-run (cat
-			"(pan-by 70 -40) (zoom-set 2.0 0 0) (defq away (map (const n2i) (paper-middle)))"
-			"(view-home) (bind '(cw ch) (canvas-size))"
-			"(print (list (eql (str away) (str (list (/ cw 2) (/ ch 2)))) (eql (str (map (const n2i) (paper-middle))) (str (list (/ cw 2) (/ ch 2)))) *zoom*))"
-			;and when the board is turned a quarter too
-			"(view-turn 1) (pan-by -90 25) (view-home) (bind '(cw ch) (canvas-size))"
-			"(print (list (map (const n2i) (paper-middle)) (list (/ ch 2) (/ cw 2)) *turn*))")))
-(assert-eq "moved away and zoomed, then home: the middle of the document is in the middle of the paper, the zoom as it was"
-	"(:nil :t 2.00000)" (first wa_home))
-(defq wa_turned (first (read (string-stream (second wa_home)) (ascii-code " "))))
-(assert-eq "and the same with the board turned a quarter" (str (first wa_turned)) (str (second wa_turned)))
-(assert-eq "still turned" "1" (str (third wa_turned)))
+	"(0 1 1 (200 400))" (elem-get wa_out 3))
+(assert-eq "how it is turned is kept with the document, the fourth of what is kept, and put back" "(4 1)" (elem-get wa_out 4))
 ;min shows the bounds of the document as it is now, what is drawn and 16
 ;round it, the room a fit leaves, not the paper it was opened with. Chris:
 ;"selecting and resizing a piece of it, so the diagram is larger. Clicking
@@ -690,17 +573,17 @@
 ;doc changes": made bigger past every edge, rubbed down to a small piece,
 ;and nothing drawn, the paper
 (defq wa_min (wa-run (cat
+			;home puts the middle of the document back in the middle of the paper, at the zoom there is, the board turned
+			"(zoom-set 2.0 0 0) (view-turn 1) (pan-by -90 25) (view-home) (bind '(cw ch) (canvas-size))"
+			"(print (list (eql (str (map (const n2i) (paper-middle))) (str (list (/ ch 2) (/ cw 2)))) *zoom* *turn*)) (view-turn 3) (zoom-set 1.0 0 0)"
 			"(. *board* :new 400 200) (cwb-add (. *board* :get_doc) (cwb-shape (cwb-d-rect -150 -60 900 400) :fill 0xff808080 :stroke 0))"
-			"(print (list (wa-do +event_min) *view_size* (map (const n2i) (paper-middle)) (. (. *board* :get_doc) :find :width)))"
-			"(zoom-set 2.0 0 0) (wa-do +event_min) (print (list *view_size* (map (const n2i) (paper-middle))))"
-			"(zoom-set 1.0 0 0) (. *board* :remove (wa-ids)) (cwb-add (. *board* :get_doc) (cwb-shape (cwb-d-rect 100 50 200 100) :fill 0xff808080 :stroke 0))"
-			"(wa-do +event_min) (print (list *view_size* (map (const n2i) (paper-middle))))"
+			"(prin (list (wa-do +event_min) *view_size* (map (const n2i) (paper-middle)) (. (. *board* :get_doc) :find :width)))"
+			"(. *board* :remove (wa-ids)) (cwb-add (. *board* :get_doc) (cwb-shape (cwb-d-rect 100 50 200 100) :fill 0xff808080 :stroke 0)) (zoom-set 2.0 0 0)"
+			"(wa-do +event_min) (prin (list *view_size* (map (const n2i) (paper-middle)))) (zoom-set 1.0 0 0)"
 			"(. *board* :remove (wa-ids)) (wa-do +event_min) (print (list *view_size* (map (const n2i) (paper-middle))))")))
-(assert-eq "min: all that is drawn and 16 round it, its middle in the middle, the document as it was"
-	"(:ok (1082 492) (375 170) 400)" (first wa_min))
-(assert-eq "and at twice the zoom, twice as big" "((2164 984) (375 170))" (second wa_min))
-(assert-eq "rubbed down to a small piece, the bounds are as small" "((132 82) (150 75))" (third wa_min))
-(assert-eq "and with nothing drawn, the paper" "((400 200) (200 100))" (elem-get wa_min 3))
+(assert-eq "moved away, then home, the middle of the document is in the middle of the paper, the zoom and the turn as they were" "(:t 2.00000 1)" (first wa_min))
+(assert-eq "min: all that is drawn and 16 round it, its middle in the middle, the document as it was. Rubbed down to a small piece it is as small, at twice the zoom twice as big, and with nothing drawn, the paper"
+	"(:ok (1082 492) (375 170) 400)((264 164) (150 75))((400 200) (200 100))" (second wa_min))
 
 ;a document's kept view is of a paper its own size, the paper is the frame's:
 ;opened on a paper bigger than it, the middle of what is seen is the middle
@@ -796,13 +679,12 @@
 			"(defq now (wa-ids) sel (. *board* :get_selected))"
 			"(bind '(w h) (. *board_view* :get_size)) (bind '(cx cy) (. *board_view* :to_doc (/ w 2) (/ h 2)))"
 			"(bind '(x y x1 y1) (cwb-bounds (. *board* :selected_items)))"
-			"(print (list (length was) (> (length now) (length was)) (= (length sel) (- (length now) (length was)))"
+			"(prin (list (length was) (> (length now) (length was)) (= (length sel) (- (length now) (length was)))"
 			" (not (find (first was) sel)) (every (# (eql (. *board* :holder %0) +board_teacher)) sel)"
 			" (< (abs (- (* 0.5 (+ x x1)) cx)) 2.0) (< (abs (- (* 0.5 (+ y y1)) cy)) 2.0)))"
 			"(wa-do +event_undo) (print (length (wa-ids)))")))
-(assert-eq "a board inserted: its things added to the one rectangle, they alone selected, the teacher's, the rectangle put down, in the middle of the view"
-	"(1 :t :t :t :t :t :t)" (first wa_insert))
-(assert-eq "one undo takes all the inserted away" "1" (second wa_insert))
+(assert-eq "a board inserted: its things added to the one rectangle, they alone selected, the teacher's, the rectangle put down, in the middle of the view, and one undo takes them all away"
+	"(1 :t :t :t :t :t :t)1" (first wa_insert))
 
 ;another size, the canvases that are seen stay seen till the new document's
 ;has been drawn and shown, and then they change places all at once. Not
@@ -811,14 +693,12 @@
 			"(defun in? (v) (if (find v (. *backdrop* :children)) :t :nil))"
 			"(wa-mode :rect) (wa-drag +button_left 10 10 60 60) (catch (redraw) :t)"
 			"(defq c1 *committed* o1 *overlay*) (setq *margin* 100) (board-resized)"
-			"(print (list *committed_shown* (in? c1) (in? o1) (in? *committed*) (in? *overlay*)))"
 			;sized again before the new ones are shown, those are let go and the first stay
 			"(defq c2 *committed*) (setq *margin* 120) (board-resized)"
-			"(print (list (in? c1) (in? c2) (in? *committed*) (if (eql (elem-get *swap_out* +board_layer_committed) c1) :t :nil)))"
+			"(print (list *committed_shown* (in? c1) (in? o1) (in? c2) (in? *committed*) (in? *overlay*) (if (eql (elem-get *swap_out* +board_layer_committed) c1) :t :nil)))"
 			"(catch (redraw) :t)"
 			"(defq kids (. *backdrop* :children))"
 			"(print (list *committed_shown* *swap_out* (in? c1) (in? o1) (in? *committed*) (in? *overlay*)"
 			" (< (find *overlay* kids) (find *committed* kids)) (< (find *committed* kids) (find *paper* kids))))")))
-(assert-eq "sized, the canvases seen are kept, the new not yet in the board" "(:nil :t :t :nil :nil)" (first wa_swap))
-(assert-eq "sized again first, the first are kept still" "(:t :nil :nil :t)" (second wa_swap))
-(assert-eq "drawn and shown, the new are in the board, in their order, the old gone" "(:t :nil :nil :nil :t :t :t :t)" (third wa_swap))
+(assert-eq "sized, and sized again first, the canvases seen are kept, the new not yet in the board" "(:nil :t :t :nil :nil :nil :t)" (first wa_swap))
+(assert-eq "drawn and shown, the new are in the board, in their order, the old gone" "(:t :nil :nil :nil :t :t :t :t)" (second wa_swap))

@@ -10,8 +10,9 @@
 (assert-list-eq "a meet, and the room to work in, two boxes and twelve" (list (+ 3 (* 3 3) 3) (+ 20 4 8)) (list +meet_row_size +work_row_size))
 ;two banks of 96 meets of 15, the room, a motor for each of 48 joints; and
 ;its bank, two counts, a word, two banks of keys, the solids and how many
-(assert-eq "what a thing meets" (+ (* 2 96 15) 32 48) +meets_row_size)
-(assert-eq "and what is near it" (+ 1 2 1 (* 2 96) 65) +near_row_size)
+(assert-list-eq "what a thing meets, and what is near it" (list (+ (* 2 96 15) 32 48) (+ 1 2 1 (* 2 96) 65)) (list
+	+meets_row_size
+	+near_row_size))
 ;the shaders take the first of a row at its start with no name
 (assert-list-eq "the first of each is at its start" '(0 0 0 0 0 0 0 0 0 0) (list +state_row_at +made_row_parts +part_row_light +joint_row_a
 	+shape_row_part +pair_row_a +ground_row_first +near_row_bank +about_row_many +beside_row_many))

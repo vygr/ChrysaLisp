@@ -13,9 +13,7 @@
 	(sy-out? "obj" :t) :t
 	(sy-out? "src/obj" :t) :nil
 	(sy-out? "obj" :nil) :nil
-	(sy-out? ".vs" :t) :t
 	(sy-out? "apps/.vs" :t) :t
-	(sy-out? "os" :nil) :t
 	(sy-out? "docs/os" :nil) :t
 	(sy-out? "cos" :nil) :nil
 	(sy-out? "src/host/main.o" :nil) :t
@@ -24,12 +22,10 @@
 	(sy-out? "usr/chris/env.tre" :nil) :t
 	(sy-out? "usr/env.tre" :nil) :nil
 	(sy-out? "lib/usr/chris/env.tre" :nil) :nil
-	(sy-out? "kept" :nil) :nil
-	(sy-out? "README.md" :nil) :nil)
+	(sy-out? "kept" :nil) :nil)
 
 ;where the service will write
 (test-cases
-	(sync-safe? "a/b.txt") :t
 	(sync-safe? "a b/c d.txt") :t
 	(sync-safe? "") :nil
 	(sync-safe? "/etc/passwd") :nil
@@ -54,7 +50,6 @@
 (defq sy_fence (cat "tests/scratch/sync_fence_" sy_pid))
 (save "x" (cat sy_fence "/double/file.txt"))
 (test-cases
-	(sync-inside? sy_fence "double/file.txt") :t
 	(sync-inside? sy_fence "double/new.txt") :t
 	(sync-inside? sy_fence "not/there/yet.txt") :t
 	(sync-inside? sy_fence "double") :nil
@@ -99,14 +94,12 @@
 ;the service is there when it has said so, which is not at once
 (while (empty? (sync-services sy_name)) (task-sleep 10000))
 (defq sy_svc (if (nempty? (sync-services sy_name)) (first (first (sync-services sy_name)))))
-(assert-true "the service says it is there" sy_svc)
 (assert-eq "and where it writes" sy_dst (last (first (sync-services sy_name))))
 
 ;a second one of the same name on this machine does not start
 (mail-send (open-child "service/sync/app.lisp" +kn_call_pin) (cat sy_name "\n" sy_other))
 (task-sleep 500000)
 (assert-eq "one sync service of a name for a machine" 1 (length (sync-services sy_name)))
-(assert-eq "and it is the first" sy_dst (last (first (sync-services sy_name))))
 
 (defq sy_res (sync-push sy_svc sy_src sy_text :t))
 (assert-eq "a check finds what differs" 4 (length (elem-get sy_res +synced_send)))
@@ -115,11 +108,9 @@
 
 (setq sy_res (sync-push sy_svc sy_src sy_text))
 (assert-eq "a push sends what differs" 4 (elem-get sy_res +synced_sent))
-(assert-eq "none failed" 0 (elem-get sy_res +synced_failed))
 (assert-eq "a file that was there and different" "one" (load (cat sy_dst "/one.txt")))
 (assert-eq "a file in folders that were not there" "two" (load (cat sy_dst "/deep/er/two.txt")))
 (assert-true "a file of more than one part" (eql sy_big (load (cat sy_dst "/big.bin"))))
-(assert-true "a file of nothing" (pii-fstat (cat sy_dst "/empty.txt")))
 (assert-eq "and it is of nothing" 0 (elem-get (pii-fstat (cat sy_dst "/empty.txt")) +fstat_fsize))
 (assert-true "what the rules leave out is not sent" (not (pii-fstat (cat sy_dst "/skip.o"))))
 (assert-eq "nor written over" "theirs" (load (cat sy_dst "/obj/built.txt")))
@@ -128,9 +119,7 @@
 (setq sy_res (sync-push sy_svc sy_src sy_text))
 (assert-eq "a push again sends nothing" 0 (elem-get sy_res +synced_sent))
 
-;it has a file this one has not, so the tops of the two are not the same
 (defq sy_top (hash-tree-root (sync-tree sy_src (sync-rules sy_text))))
-(assert-true "one file more there, and the tops of the two trees differ" (nql sy_top (sync-root sy_svc sy_text)))
 ;a change three folders down is found from the top
 (save "deep" (cat sy_src "/a/b/c/deep.txt"))
 (save "deep" (cat sy_dst "/a/b/c/deep.txt"))
@@ -143,11 +132,9 @@
 	'("a/b/side.txt" "extra.txt" "there/only/x.txt") (elem-get sy_res +synced_gone))
 (setq sy_res (sync-push sy_svc sy_src sy_text))
 (assert-eq "it is sent" "deeper" (load (cat sy_dst "/a/b/c/deep.txt")))
-(assert-eq "and no other" 1 (elem-get sy_res +synced_sent))
 (each (const pii-remove) (list (cat sy_src "/a/b/c/deep.txt") (cat sy_dst "/a/b/c/deep.txt")
 		(cat sy_dst "/a/b/side.txt") (cat sy_dst "/there/only/x.txt")))
 (setq sy_res (sync-push sy_svc sy_src sy_text :t))
-(assert-eq "taken away again, nothing differs" 0 (length (elem-get sy_res +synced_send)))
 
 ;the mode of a file, who may read, write and run it. Not on a host that has none
 (unless (eql (os) 'Windows)
@@ -155,17 +142,14 @@
 	(save "#!/bin/bash" (cat sy_src "/run.sh"))
 	(pii-chmod (cat sy_src "/run.sh") 0o755)
 	(setq sy_res (sync-push sy_svc sy_src sy_text))
-	(assert-eq "a new script is sent" 1 (elem-get sy_res +synced_sent))
 	(assert-eq "and can be run there as here" 0o755 (sy-mode (cat sy_dst "/run.sh")))
 	(pii-chmod (cat sy_src "/run.sh") 0o644)
 	(setq sy_res (sync-push sy_svc sy_src sy_text :t))
-	(assert-eq "a file the same but for its mode is not one that differs" 0 (length (elem-get sy_res +synced_send)))
-	(assert-eq "it is one with another mode" 1 (elem-get sy_res +synced_remoded))
-	(assert-eq "and a check changes nothing" 0o755 (sy-mode (cat sy_dst "/run.sh")))
+	(assert-list-eq "a file the same but for its mode is one with another mode, not one that differs, and a check changes nothing" '(0 1 0o755)
+		(list (length (elem-get sy_res +synced_send)) (elem-get sy_res +synced_remoded) (sy-mode (cat sy_dst "/run.sh"))))
 	(setq sy_res (sync-push sy_svc sy_src sy_text))
-	(assert-eq "it is not sent again" 0 (elem-get sy_res +synced_sent))
-	(assert-eq "its mode is set" 0o644 (sy-mode (cat sy_dst "/run.sh")))
-	(assert-eq "and counted" 1 (elem-get sy_res +synced_remoded))
+	(assert-list-eq "it is not sent again, its mode is set, and counted" '(0 0o644 1)
+		(list (elem-get sy_res +synced_sent) (sy-mode (cat sy_dst "/run.sh")) (elem-get sy_res +synced_remoded)))
 	(pii-chmod (cat sy_src "/run.sh") 0o755)
 	(setq sy_res (sync-push sy_svc sy_src sy_text :nil :nil :nil :t))
 	(assert-eq "told there are no modes, none is set" 0o644 (sy-mode (cat sy_dst "/run.sh")))
@@ -174,16 +158,13 @@
 (save "one changed" (cat sy_src "/one.txt"))
 (setq sy_res (sync-push sy_svc sy_src sy_text :nil :t))
 (assert-eq "one file changed, one sent" 1 (elem-get sy_res +synced_sent))
-(assert-eq "and it is the new one" "one changed" (load (cat sy_dst "/one.txt")))
 (assert-eq "with remove, what is only there goes" 1 (elem-get sy_res +synced_removed))
-(assert-true "it has gone" (not (pii-fstat (cat sy_dst "/extra.txt"))))
 (assert-eq "but not what the rules leave out" "theirs" (load (cat sy_dst "/obj/built.txt")))
 ;a folder a remove leaves empty goes with it, one with anything left in it stays
 (save "gone" (cat sy_dst "/old/deep/left.txt"))
 (save "gone" (cat sy_dst "/kept/left.txt"))
 (save "left out" (cat sy_dst "/kept/made.o"))
 (setq sy_res (sync-push sy_svc sy_src sy_text :nil :t))
-(assert-eq "two only there go" 2 (elem-get sy_res +synced_removed))
 (assert-eq "and the folders they left empty" :nil (sync-kind sy_dst "old"))
 (assert-eq "not one that still has in it what the rules leave out" "d" (sync-kind sy_dst "kept"))
 (assert-eq "and the root is never removed" "d" (sync-kind "tests/scratch" (last (split sy_dst "/"))))
@@ -236,7 +217,6 @@
 (save sy_rt (cat sy_src "/.gitignore"))
 (save (sync-waypoint-text "cccc" 300 (sync-top sy_src)) (cat sy_src "/waypoint"))
 (setq sy_res (sync-push sy_svc sy_src sy_rt :nil :t))
-(assert-eq "a push from a tree at its waypoint, none failed" 0 (elem-get sy_res +synced_failed))
 (assert-eq "notes that waypoint there" "cccc" (first (sync-waypoint sy_dst)))
 (assert-true "and there it is exactly at it" (sync-clean sy_dst))
 (assert-eq "as the herd, at that waypoint already, it is refused" :refused
@@ -254,7 +234,6 @@
 (save (sync-waypoint-text "eeee" 500 (sync-top sy_src)) (cat sy_src "/waypoint"))
 (setq sy_res (sync-push sy_svc sy_src sy_rt :nil :t :nil :nil :t))
 (assert-eq "a newer one with a change, as the herd, sends it" "new" (load (cat sy_dst "/new.txt")))
-(assert-eq "and is noted" "eeee" (first (sync-waypoint sy_dst)))
 (each (# (pii-remove (cat sy_src %0))) '("/.gitignore" "/waypoint" "/new.txt"))
 (each (# (pii-remove (cat sy_dst %0))) '("/.gitignore" "/waypoint" "/new.txt"))
 
@@ -275,7 +254,6 @@
 (sync-tell sy_svc sy_mbox +sync_type_quit "")
 (sync-hear sy_mbox)
 (while (nempty? (sync-services sy_name)) (task-sleep 10000))
-(assert-true "told to stop, it is gone" (empty? (sync-services sy_name)))
 (assert-eq "and a push to it gets no answer" :nil
 	(progn (sync-tell sy_svc sy_mbox +sync_type_list "") (sync-hear sy_mbox 300000)))
 

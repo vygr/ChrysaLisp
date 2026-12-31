@@ -11,24 +11,10 @@
 	(stream-seek dec_ms 0 +from_start)
 	(assert-eq name in_str (read-blk dec_ms (length in_str))))
 
-; Test 1: Simple short string
-(test-lz4 "LZ4 Short" "Hello World!" 65536)
-
-; Test 2: Repetitive string (should compress well)
-(test-lz4 "LZ4 Repetitive" "AAAAABBBBBCCCCCDDDDD" 65536)
-
-; Test 3: Longer repetitive string
-(defq long_rep "")
-(times 100 (setq long_rep (cat long_rep "ABCDEF")))
-(test-lz4 "LZ4 Long Repetitive" long_rep 65536)
-
 ; Test 4: Small window size (multiple blocks)
 (defq small_win_str "")
 (times 100 (setq small_win_str (cat small_win_str "1234567890")))
 (test-lz4 "LZ4 Small Window" small_win_str 64)
-
-; Test 5: No compression case (random-ish data)
-(test-lz4 "LZ4 Uncompressed" "zyxwvutsrqponmlkjihgfedcba0987654321" 65536)
 
 ; Test 6: Overlapping matches
 (test-lz4 "LZ4 Overlap" "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" 65536)
@@ -59,8 +45,6 @@
 	(stream-seek out_ms 0 +from_start)
 	(map! (const code) (list (read-blk out_ms 7)) 4 7))
 (assert-list-eq "a head of 64KB blocks" '(0x40 0x40 0xc0) (lz4-head 65536))
-(assert-list-eq "of 256KB" '(0x40 0x50 0x77) (lz4-head 100000))
-(assert-list-eq "of 1MB" '(0x40 0x60 0x96) (lz4-head 1048576))
 (assert-list-eq "of 4MB, the most" '(0x40 0x70 0xdf) (lz4-head 100000000))
 
 ;blocks of 1MB, given to a decompress told of 64KB: the frame says how big

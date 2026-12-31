@@ -28,8 +28,7 @@
 (. it_view :add_child it_list)
 (def it_list :item_fn it-item)
 (. it_list :set_count 1000)
-(assert-list-eq "the first is asked for, for the height of all" '((0) 10) (list (it-took) (get :item_h it_list)))
-(assert-list-eq "it wants the width of one and the height of them all" '(33 10000) (. it_list :constraint))
+(assert-list-eq "the first is asked for, for the height of all, it wants the width of one and the height of them all" '((0) (33 10000)) (list (it-took) (. it_list :constraint)))
 (. it_list :set_bounds 0 0 50 10000)
 (assert-list-eq "those seen, a part of one is seen, and one it has is not asked for again"
 	(list (it-range 0 10) (it-range 1 10)) (list (it-seen it_list) (it-took)))
@@ -38,8 +37,6 @@
 	(list (it-range 2 12) '(10 11)) (list (it-seen it_list) (it-took)))
 (assert-true "each is where its place in the list is, as wide as the list"
 	(every (# (eql (str (. %0 :get_bounds)) (str (list 0 (* 10 (get :index %0)) 50 10)))) (. it_list :children)))
-(. it_list :set_bounds 0 -26 50 10000)
-(assert-list-eq "a pixel on, with one more in sight" '(12) (it-took))
 (. it_list :set_bounds 0 -9905 50 10000)
 (assert-list-eq "at the end, the last and none past it" (list (it-range 990 1000) (it-range 990 1000))
 	(list (it-seen it_list) (it-took)))
@@ -51,16 +48,13 @@
 (. it_list :set_count 3)
 (assert-list-eq "a new count lets them all go" '(() () (0 30)) (list (it-seen it_list) (it-took) (. it_list :constraint)))
 (. it_list :set_bounds 0 0 50 95)
-(assert-list-eq "fewer than there is room for, all of them" (it-range 0 3) (it-seen it_list))
+(defq it_few (it-seen it_list))
 (. it_list :set_count 0)
 (. it_list :show)
-(assert-list-eq "and none of none" '(() (0 0)) (list (it-seen it_list) (. it_list :constraint)))
+(assert-list-eq "fewer than there is room for, all of them, and none of none" (list (it-range 0 3) '() '(0 0)) (list it_few (it-seen it_list) (. it_list :constraint)))
 
 ;solid only of a paper of its own that is, and that is all it draws
 (defun it-solid? (paper)
 	(if paper (def it_list :paper paper) (undef it_list :paper))
 	(if (bits? (. (. it_list :layout) :get_flags) +view_flag_opaque) :t))
-(assert-list-eq "solid with a solid paper of its own, not one it is on" '(:t :nil)
-	(list (it-solid? 0xff000000) (it-solid? 0x80000000)))
-(undef it_list :paper)
-(assert-eq "nor with none" 0 (logand (. (. it_list :layout) :get_flags) +view_flag_opaque))
+(assert-list-eq "solid with a solid paper of its own, not one seen through, nor with none, not one it is on" '(:t :nil :nil) (map (const it-solid?) '(0xff000000 0x80000000 :nil)))

@@ -26,6 +26,7 @@
 
 (import "././collections/collections.inc")
 (import "././math/polygon.inc")
+(import "gui/canvas/struct.inc")
 (import "././consts/buttons.inc")
 (import "sys/pii/lisp.inc")
 
@@ -262,7 +263,7 @@
 						(list name (map (# (if (list? %0) (apply (const path) %0) %0)) polys)))
 					(. this :zones))
 				all (if (nempty? zones) (apply (const cat) (map (const second) zones)) (list))
-				outline (if (nempty? all) (poly-union all (list) 1) (list))
+				outline (if (nempty? all) (poly-union all (list) +winding_none_zero) (list))
 				box :nil)
 			(each (lambda (poly)
 					(each (lambda ((x y))

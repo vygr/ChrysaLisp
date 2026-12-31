@@ -21,10 +21,11 @@
 		(assert-eq "the first frame is out with the GPU" :nil (. render :frame rp_vals))
 		(. render :tick)
 		;the farm parked, or :nil: nempty? of :nil is :t
-		(assert-true "looked at at once, the GPU is set aside" (get :parked render))
-		(assert-eq "and the next frame may be given" :nil (. render :busy))
-		(assert-eq "it is drawn by the CPU, here" :t (. render :frame rp_vals))
-		(assert-eq "and said to be" :here (get :how render))
+		(assert-list-eq "looked at at once, the GPU is set aside, and the next frame may be given, it is drawn by the CPU, here, and said to be" (list :t :nil :t :here) (list
+			(if (get :parked render) :t)
+			(. render :busy)
+			(. render :frame rp_vals)
+			(get :how render)))
 		;frames as an app gives them, till one is the GPU's: the one set
 		;aside answers, and is the farm again, however long its shader took
 		(until (or (find (get :how render) '(:gpu :gpu_copy)) (> (- (pii-time) rp_t0) (* 120 +second)))
@@ -33,8 +34,9 @@
 			(if (get :parked render) (setq rp_parked :t))
 			(unless (. render :busy) (. render :frame rp_vals))
 			(. render :tick))
-		(assert-true "then the GPU draws them" (find (get :how render) '(:gpu :gpu_copy)))
-		(assert-eq "it is ready" :t (get :gpu_ready render))
-		(assert-eq "and is not set aside" :nil (get :parked render))
+		(assert-list-eq "then the GPU draws them, it is ready, and is not set aside" '(:t :t :nil) (list
+			(if (find (get :how render) '(:gpu :gpu_copy)) :t)
+			(get :gpu_ready render)
+			(get :parked render)))
 		(assert-eq "nor set aside again" :nil (progn (. render :frame rp_vals) (. render :tick) (get :parked render)))
 		(. render :close)))

@@ -36,7 +36,7 @@
 ;drawn, each time, to the terminal the desktop was started from: an API
 ;written as (name args) -> result, a line of a shader, a trap shown as it
 ;is. So every such block of the documents is run here, as the app runs it,
-;in an environment of its own. Not those of docs/gui/, which make widgets
+;in an environment of its own, what it prints left out. Not those of docs/gui/, which make widgets
 ;and want a desktop, nor docs/reference/, which the build writes
 (import "usr/env.inc")
 (import "gui/lisp.inc")
@@ -53,6 +53,7 @@
 						(defq ap_ss (string-stream (join ap_src "\n")))
 						(if (eval (static-qq (progn
 										(env-push)
+										(redefun print (&ignore) :nil)
 										(defq ap_bad (catch (progn (repl ,ap_ss "block") :nil) :t))
 										(export-symbols '(ap_bad))
 										(env-pop)

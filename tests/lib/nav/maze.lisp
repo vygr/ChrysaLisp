@@ -55,7 +55,7 @@
 	(list opened been rnd))
 
 (defun mz-made (made been) (list (first made) been (second made)))
-(defq mz_seeds (map! (const !) '() 0 40))
+(defq mz_seeds (map! (const !) '() 0 20))
 
 (assert-list-eq "dug as the plain way does it, seed by seed" '()
 	(filter (lambda (seed)

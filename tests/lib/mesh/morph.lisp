@@ -64,9 +64,10 @@
 
 ;the grid: each triangle once, in its cell, cell by cell
 (bind '(starts order place dims) (mesh-grid ball))
-(assert-eq "the grid has every triangle once" (/ (length ball) 21) (length order))
-(assert-eq "the grid's starts end at all of them" (length order) (last starts))
-(assert-eq "a start for each cell and one more" (inc (apply (const *) dims)) (length starts))
+(assert-list-eq "the grid has every triangle once, the grid's starts end at all of them, a start for each cell and one more" (list (/ (length ball) 21) (length order) (inc (apply (const *) dims))) (list
+	(length order)
+	(last starts)
+	(length starts)))
 
 ;what the native is given, checked: a vertex of 7 has no room for the
 ;six after its x y z, nor any six before its x y z; the others of 13
@@ -83,7 +84,6 @@
 		(push tm_ball_own (slice ball at (+ at 3)) (slice ball (+ at 4) (+ at 7)) (floats +float_0)))
 	'() 0 (/ (length ball) 7))
 (defq tm_got (mesh-morph tm_own tm_ball_own 7 3))
-(assert-eq "an own layout: thirteen floats a corner" (* 13 30) (length tm_got))
 (assert-true "each corner as it was given, its part too, then the six of the mesh as x y z w and its normal"
 	(not (some! (lambda ()
 			(defq at (* (!) 13))

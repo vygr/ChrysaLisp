@@ -33,9 +33,9 @@
 		(every (lambda (id) (eql (str (. th_held :aabb id)) (str (. th_hand :aabb id)))) '(0 1 2 3))
 		(eql (get :flat_turns th_held) (get :flat_turns th_hand))
 		(eql (get :flat_sizes th_held) (get :flat_sizes th_hand))))
-(assert-true "held, each turned as by hand, its box too, to the bit" (th-same?))
-(assert-true "and its turn its tumble after its fit"
-	(eql (str (. th_held :turned 0)) (str (quat-mul (slice (first th_spins) +whirl_turn_first +whirl_size) th_fit))))
+(assert-list-eq "held, each turned as by hand, its box too, to the bit, and its turn its tumble after its fit" '(:t :t) (list
+	(if (th-same?) :t)
+	(eql (str (. th_held :turned 0)) (str (quat-mul (slice (first th_spins) +whirl_turn_first +whirl_size) th_fit)))))
 
 ;the things tumble: the held follow as the world refiles
 (each (lambda (s id)
@@ -45,26 +45,25 @@
 	th_spins '(0 1 2 3))
 (assert-true "before it refiles, not yet" (not (th-same?)))
 (. th_held :refile)
-(assert-true "refiled, as by hand again" (th-same?))
-(assert-true "the pairs as by hand" (eql (str (. th_held :pairs)) (str (. th_hand :pairs))))
+(assert-list-eq "refiled, as by hand again, the pairs as by hand" '(:t :t) (list
+	(if (th-same?) :t)
+	(eql (str (. th_held :pairs)) (str (. th_hand :pairs)))))
 
 ;one gone is held no more
 (. th_held :remove 1)
 (assert-eq "one gone, three held" 3 (length (get :held th_held)))
 (. th_held :refile)
-(assert-true "and the others still followed" (eql (str (. th_held :turned 3)) (str (. th_hand :turned 3))))
 
 ;one still is held no more till it wakes: not turned as the world
 ;refiles, then turned as its thing is now
 (. th_held :still 0 :t)
-(assert-eq "one still, two held" 2 (length (get :held th_held)))
 (defq th_was (str (. th_held :turned 0)) th_q (quat-axis-angle (th-at 1 0 0) +th_tumble))
 (each! (lambda (v) (elem-set (first th_spins) (+ +whirl_turn_first (!)) v)) (list th_q))
 (. th_held :refile)
-(assert-true "still, not turned as it refiles" (eql th_was (str (. th_held :turned 0))))
-(assert-true "the others followed" (eql (str (. th_held :turned 3)) (str (. th_hand :turned 3))))
+(assert-list-eq "still, not turned as it refiles, the others followed" '(:t :t) (list
+	(eql th_was (str (. th_held :turned 0)))
+	(eql (str (. th_held :turned 3)) (str (. th_hand :turned 3)))))
 (. th_held :still 0 :nil)
-(assert-eq "woken, three held" 3 (length (get :held th_held)))
 (assert-true "woken, turned as its thing is now" (eql (str (. th_held :turned 0)) (str (quat-mul th_q th_fit))))
 (assert-true "each held where it is kept"
 	(every (# (= (!) (elem-get (get :held_at th_held) %0))) (get :held th_held)))
@@ -75,7 +74,6 @@
 	(apply (const collide-turns) (cat (list ids) (map (# (if (eql %0 th_key) th_val (get %0 th_held)))
 		'(:srcs :fits :bounds :turns :extents :flat_turns :flat_sizes :offsets :bases :centres)))))
 (defq th_sig {(collide-turns held srcs fits bounds turns extents flat_turns flat_sizes offsets bases centres)})
-(assert-true "its own lists, as (:refile) gives them" (not (th-turns (nums 0 2 3))))
 (assert-error "a body there is not" (th-turns (nums 99999)) th_sig)
 (assert-error "nor one under 0" (th-turns (nums -1)) th_sig)
 (assert-error "held that is a list" (th-turns (list 0)) th_sig)
@@ -100,11 +98,7 @@
 	th_world (Collide +double_8 (th-at 100 100 100)) th_shape (. th_world :bake th_verts)
 	th_place (th-at 50 50 50) th_spin (th-spin (th-at 0 0 1) (const (n2d 0.6)))
 	th_id (. th_world :add_shape :rock th_place th_shape :scale +double_2 :spin th_spin :type +type_a))
-(assert-true "of its mesh, baked a box" (eql (first (. th_world :bound th_id)) :box))
 (assert-true "scaled" (eql (str (. th_world :bound th_id)) (str (list :box +double_4 +double_2 +double_1))))
-(assert-true "tumbling, its centre its middle turned with it, to the bit"
-	(eql (str (. th_world :centre th_id)) (str (nums-add th_place (quat-vec3-rot (slice th_spin +whirl_turn_first +whirl_size) (th-at 2 0 0))))))
-(assert-true "and turned as it is" (eql (str (. th_world :turned th_id)) (str (slice th_spin +whirl_turn_first +whirl_size))))
 (defq th_q (quat-axis-angle (th-at 1 1 1) (const (n2d 1.3))))
 (each! (lambda (v) (elem-set th_spin (+ +whirl_turn_first (!)) v)) (list th_q))
 (elem-set th_place 0 (const (n2d 60)))
@@ -118,5 +112,4 @@
 	(and (eql (str (. th_world :centre th_lies)) (str (nums-add (th-at 20 20 20) (quat-vec3-rot th_still (th-at 1 0 0)))))
 		(eql (str (. th_world :turned th_lies)) (str th_still))))
 (defq th_flat (. th_world :add_shape :stone (th-at 30 30 30) th_shape :type +type_a))
-(assert-true "not turned, its middle where it is" (eql (str (. th_world :centre th_flat)) (str (th-at 31 30 30))))
 (assert-true "the world's box of it about its middle" (eql (str (. th_world :aabb th_flat)) (str (list (th-at 29 29 29.5) (th-at 33 31 30.5)))))

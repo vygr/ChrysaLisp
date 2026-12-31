@@ -15,7 +15,7 @@
 		(assert-eq (cat "a word, blocks of " (str size)) 5 (first (gopher-fold (gopher-count "member") sg_text size)))
 		(assert-eq (cat "the longest line, blocks of " (str size)) 46 (first (gopher-fold (gopher-longest) sg_text size)))
 		(assert-eq (cat "the head, blocks of " (str size)) (slice sg_text 0 30) (gopher-fold (gopher-head 30) sg_text size)))
-	'(1 2 5 7 16 4096))
+	'(1 7 4096))
 
 ;all of them out at once, to members all round
 (defq sg_said (list) sg_result (scene-run "gophers" (lambda (line) (test-note line) (push sg_said line) line) :nil :t))

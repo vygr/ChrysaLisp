@@ -55,10 +55,11 @@
 		(defq mp_here_canvas (canvas-shared mp_size mp_size 1) mp_here (mp-render mp_here_canvas))
 		(def mp_here :no_farm :t)
 		(. mp_here :mode :cpu)
-		(assert-eq "a frame in this task is drawn at once" :t (. mp_here :frame mp_draws))
+		(. mp_here :frame mp_draws)
 		(defq mp_here_pixels (mp-pixels mp_here_canvas))
-		(assert-true "the CPU blends the picture's pixels, a ramp of black to white" (mp-ramp? mp_here_pixels))
-		(assert-true "and goes round at the edge, grey again at the left" (< 40 (mp-green mp_here_pixels 0) 215))
+		(assert-list-eq "the CPU blends the picture's pixels, a ramp of black to white, and goes round at the edge, grey again at the left" '(:t :t) (list
+			(if (mp-ramp? mp_here_pixels) :t)
+			(< 40 (mp-green mp_here_pixels 0) 215)))
 		(. mp_here :close)
 		;by the GPU, its sampler filtered and the picture with its copies each
 		;half the size, as near the CPU's as a GPU's weights are
@@ -70,8 +71,8 @@
 			((eql (get :how mp_gpu) :gpu)
 				(test-skip "the GPU's filtered picture" "drawn straight into the texture, on the GUI's node"))
 			(:t (defq mp_gpu_pixels (mp-pixels mp_gpu_canvas))
-				(assert-true "the GPU blends it too, the same ramp" (mp-ramp? mp_gpu_pixels))
-				(assert-true "within 3 of the CPU's at each pixel of the middle row"
-					(every (# (<= (abs (- (mp-green mp_here_pixels %0) (mp-green mp_gpu_pixels %0))) 3))
-						(map! (const !) '() 0 mp_size)))))
+				(assert-list-eq "the GPU blends it too, the same ramp, within 3 of the CPU's at each pixel of the middle row" '(:t :t) (list
+					(if (mp-ramp? mp_gpu_pixels) :t)
+					(if (every (# (<= (abs (- (mp-green mp_here_pixels %0) (mp-green mp_gpu_pixels %0))) 3))
+						(map! (const !) '() 0 mp_size)) :t)))))
 		(. mp_gpu :close)))

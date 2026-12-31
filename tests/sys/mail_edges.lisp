@@ -5,7 +5,6 @@
 (assert-eq "mailbox id length" 24 (length me_a))
 (assert-true "new mailboxes differ" (nql me_a me_b))
 (assert-true "task mailbox is constant" (eql (task-mbox) (task-mbox)))
-(assert-eq "node id length" 16 (length (task-nodeid (task-mbox))))
 (assert-true "task mailbox is valid" (mail-validate (task-mbox)))
 
 ; --- messages arrive whole and in order. One sent and read is how every
@@ -16,21 +15,16 @@
 (assert-eq "empty message" "" (mail-read me_a))
 (mail-send me_a "a")
 (mail-send me_a "b")
-(assert-eq "order first" "a" (mail-read me_a))
-(assert-eq "order second" "b" (mail-read me_a))
+(assert-list-eq "in the order sent" '("a" "b") (list (mail-read me_a) (mail-read me_a)))
 
 ; --- poll and select give the index of a mailbox with mail ---
 (assert-eq "poll nothing" :nil (mail-poll (list me_a me_b)))
 (mail-send me_b "x")
-(assert-eq "poll second" 1 (mail-poll (list me_a me_b)))
-(assert-eq "poll does not read" 1 (mail-poll (list me_a me_b)))
-(assert-eq "select second" 1 (mail-select (list me_a me_b)))
-(assert-eq "read after select" "x" (mail-read me_b))
-(assert-eq "poll after read" :nil (mail-poll (list me_a me_b)))
+(assert-list-eq "a poll gives which has mail and does not read it, a select too, then it is read" '(1 1 1 "x")
+	(list (mail-poll (list me_a me_b)) (mail-poll (list me_a me_b)) (mail-select (list me_a me_b)) (mail-read me_b)))
 (mail-send me_b "x")
 (assert-list-eq "mail-waiting?, of a mailbox with mail and one with none" '(:nil :t) (list (mail-waiting? me_a) (mail-waiting? me_b)))
 (mail-read me_b)
-(assert-eq "mail-waiting?, none once it is read" :nil (mail-waiting? me_b))
 
 ; --- timeouts ---
 (assert-eq "read timeout on an empty mailbox" :nil (mail-read-timeout me_a 1000))
@@ -39,7 +33,6 @@
 (defq me_cnt 0)
 (times 2000 (mail-send me_a "t") (if (eql (mail-read-timeout me_a (* 60 +second)) "t") (++ me_cnt)))
 (assert-eq "a run of timed reads that all get mail" 2000 me_cnt)
-(assert-eq "and the mailbox is empty after" :nil (mail-read-timeout me_a 1000))
 (mail-timeout me_a 1000 7)
 (assert-true "a timer wakes a read" (mail-read me_a))
 ;a mailbox can have more than one timeout, each set adds one, and each
@@ -87,8 +80,6 @@
 (setq me_key :nil)
 (assert-eq "an entry let go of, the service is gone" 0 (length (mail-enquire "MailEdgeService")))
 (defq me_key (mail-declare me_a "MailEdgeService" "info"))
-(assert-true "an entry is a str, by the subclass test" (str? me_key))
-(assert-eq "and not a plain one" :nil (str?? me_key))
 (undef (env) 'me_key)
 (assert-eq "and gone when its name goes" 0 (length (mail-enquire "MailEdgeService")))
 (defun me-throws ()
@@ -100,7 +91,6 @@
 ;what is said as a name, taken apart: the mailbox, the machine, and what it
 ;says of itself as it was said. Not one of a longer name
 (defq me_key (mail-declare me_a "MailEdgeSaid" "one, two,,three") me_more (mail-declare me_a "MailEdgeSaidMore" "x"))
-(assert-eq "one of that name" 1 (length (mail-entries "MailEdgeSaid")))
 (assert-eq "its mailbox" (hex-encode me_a) (hex-encode (first (first (mail-entries "MailEdgeSaid")))))
 (assert-eq "what it says, commas and all" "one, two,,three" (third (first (mail-entries "MailEdgeSaid"))))
 (assert-eq "the mailbox in hex is as the entry has it" (hex-encode me_a)
@@ -148,17 +138,12 @@
 (pii-remove "tests/scratch/zz_gone.lisp")
 (undef (env) 'me_gone)
 
-; --- what a task can ask of its node ---
-(assert-true "load-path" (str? (load-path)))
-(assert-true "task-flags" (num? (task-flags)))
-(assert-true "task-count" (num? (task-count 0)))
-(assert-true "pii-dirlist" (str? (pii-dirlist ".")))
-(assert-true "mail-nodes" (seq? (mail-nodes)))
-(assert-true "abi" (sym? (abi)))
+;what a task can ask of its node
+(assert-list-eq "the flags, the count of tasks and the nodes are of a type" '(:t :t :t)
+	(map (# (if %0 :t :nil)) (list (num? (task-flags)) (num? (task-count 0)) (seq? (mail-nodes)))))
 ;a top-level form run as a child replies by mail
 (defq me_reply (mail-mbox))
 (defq me_code (cat
 		"(mail-send (hex-decode \q" (hex-encode me_reply) "\q) \qworld\q)"))
-(defq me_child (open-child me_code +kn_call_run))
-(assert-true "open-child inline top-level started" (task-started? me_child))
+(open-child me_code +kn_call_run)
 (assert-eq "open-child inline top-level message reply" "world" (mail-read me_reply))

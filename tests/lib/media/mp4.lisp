@@ -63,19 +63,17 @@
 		moov (m4-moov offsets wide))
 	(if moov_first (cat ftyp moov mdat_head media) (cat ftyp mdat_head media moov)))
 
-(each (lambda ((moov_first wide what))
-		(defq reel (mp4-reel (string-stream (m4-file moov_first wide))))
-		(assert-true (cat "a reel of it, " what) (and reel (= (. reel :find :frames) 7)))
-		(when reel
-			(assert-list-eq (cat "its size and codec, " what) '(320 240 "avc1")
-				(list (. reel :find :width) (. reel :find :height) (. reel :find :codec)))
-			(assert-eq (cat "30 a second, from the times, " what) 30 (n2i (. reel :find :rate)))
-			(assert-list-eq (cat "every packet its sample, from the chunk the tables say, " what) m4_samples
-				(map! (# (mp4-packet reel (!))) '() 0 7))
-			(assert-list-eq (cat "the keys, " what) '(0 4) (. reel :find :keys))
-			(assert-list-eq (cat "its setup, the avcC, " what) '("avcC" "setup") (first (. (. reel :find :video) :find :config)))))
-	'((:nil :nil "moov after mdat, as a camera writes it") (:t :nil "moov first, as the web has it")
-		(:nil :t "64 bit chunk offsets and an mdat with a 64 bit size")))
+(defun m4-read (reel)
+	; (m4-read reel) -> (sample ...)
+	(map! (# (mp4-packet reel (!))) '() 0 7))
+(defq m4_plain (mp4-reel (string-stream (m4-file :nil :nil))))
+(assert-list-eq "moov after mdat, as a camera writes it: its frames, size and codec, 30 a second from the times, the keys, and its setup, the avcC"
+	'(7 320 240 "avc1" 30 (0 4) ("avcC" "setup"))
+	(list (. m4_plain :find :frames) (. m4_plain :find :width) (. m4_plain :find :height) (. m4_plain :find :codec)
+		(n2i (. m4_plain :find :rate)) (. m4_plain :find :keys) (first (. (. m4_plain :find :video) :find :config))))
+(assert-list-eq "every packet its sample, from the chunk the tables say, moov first, as the web has it, and by 64 bit chunk offsets and an mdat with a 64 bit size"
+	(list m4_samples m4_samples m4_samples)
+	(list (m4-read m4_plain) (m4-read (mp4-reel (string-stream (m4-file :t :nil)))) (m4-read (mp4-reel (string-stream (m4-file :nil :t))))))
 
 ;B-frames: decoded I P B B P B B, every 20, and shown I B B P B B P. ctts
 ;says what to add to each time, in runs, version 0 unsigned, version 1
@@ -83,15 +81,12 @@
 (defun m4-ctts (version runs)
 	(m4-box "ctts" (m4-be (<< version 24) 4) (m4-be (length runs) 4)
 		(apply (const cat) (map (lambda ((count offset)) (cat (m4-be count 4) (m4-be (logand offset 0xffffffff) 4))) runs))))
-(each (lambda ((version runs want))
-		(defq offsets '(100 200 300) file (cat (m4-box "ftyp" "isom") (m4-moov offsets :nil (m4-ctts version runs)))
-			reel (mp4-reel (string-stream file)))
-		(assert-list-eq (cat "decoded every 20, ctts version " (str version)) '(0 20 40 60 80 100 120) (. reel :find :times))
-		(assert-list-eq (cat "shown in another order, ctts version " (str version)) want (. reel :find :shown)))
-	(list (list 0 '((1 20) (1 60) (2 0) (1 60) (2 0)) '(20 80 40 60 140 100 120))
-		(list 1 '((1 0) (1 40) (2 -20) (1 40) (2 -20)) '(0 60 20 40 120 80 100))))
-(assert-list-eq "with no ctts, shown as decoded" '(0 20 40 60 80 100 120)
-	(. (mp4-reel (string-stream (m4-file :nil :nil))) :find :shown))
+(defun m4-shown (&optional ctts)
+	; (m4-shown [ctts]) -> (shown ...)
+	(. (mp4-reel (string-stream (cat (m4-box "ftyp" "isom") (m4-moov '(100 200 300) :nil ctts)))) :find :shown))
+(assert-list-eq "shown in another order than decoded, by ctts version 0, by version 1, and with none, as decoded, every 20"
+	'((20 80 40 60 140 100 120) (0 60 20 40 120 80 100) (0 20 40 60 80 100 120))
+	(list (m4-shown (m4-ctts 0 '((1 20) (1 60) (2 0) (1 60) (2 0)))) (m4-shown (m4-ctts 1 '((1 0) (1 40) (2 -20) (1 40) (2 -20)))) (m4-shown)))
 
 ;an edit list: the film's time is 600 a second as the track's is, here
 ;an edit of nothing for 30, then from 40 of the track's own; version 1
@@ -101,19 +96,16 @@
 	(m4-box "edts" (m4-box "elst" (m4-be (<< version 24) 4) (m4-be (length edits) 4)
 			(apply (const cat) (map (lambda ((span start))
 						(cat (m4-be span wide) (m4-be (if (= wide 4) (logand start 0xffffffff) start) wide) (m4-be 0x10000 4))) edits)))))
-(each (lambda ((version edits want))
-		(defq reel (mp4-reel (string-stream (cat (m4-box "ftyp" "isom") (m4-moov '(100 200 300) :nil :nil (m4-edts version edits))))))
-		(assert-list-eq (cat "where it begins, by its edit list, version " (str version)) want
-			(list (. reel :find :start) (. reel :find :delay))))
-	(list (list 0 '((30 -1) (110 40)) '(40 30)) (list 1 '((140 60)) '(60 0))))
-(defq m4_plain (mp4-reel (string-stream (m4-file :nil :nil))))
-(assert-list-eq "with no edit list, from the start" '(0 0)
-	(list (. m4_plain :find :start) (. m4_plain :find :delay)))
+(defun m4-begins (&optional edts)
+	; (m4-begins [edts]) -> (start delay)
+	(defq reel (mp4-reel (string-stream (cat (m4-box "ftyp" "isom") (m4-moov '(100 200 300) :nil :nil edts)))))
+	(list (. reel :find :start) (. reel :find :delay)))
+(assert-list-eq "where it begins, by its edit list, version 0 and version 1, and with none, from the start" '((40 30) (60 0) (0 0))
+	(list (m4-begins (m4-edts 0 '((30 -1) (110 40)))) (m4-begins (m4-edts 1 '((140 60)))) (m4-begins)))
 
-(assert-eq "a file with no moov is no reel" :nil (mp4-reel (string-stream (m4-box "ftyp" "isom"))))
+(assert-list-eq "a file with no moov is no reel, and a setup that is not avcC, with no host decoder for it, no codec" '(:nil :nil)
+	(list (mp4-reel (string-stream (m4-box "ftyp" "isom"))) (mp4-codec m4_plain)))
 (assert-true "an mp4 is a kind of reel" (some (# (eql (first %0) ".mp4")) *reel_kinds*))
-(assert-eq "with no host decoder for it, a setup that is not avcC, no codec" :nil
-	(mp4-codec (mp4-reel (string-stream (m4-file :nil :nil)))))
 
 ;H.265 by the host's decoder, the machine's own hardware, where it has one, of
 ;8 and 10 bits, the same little picture: each frame is what it is by what is in
@@ -134,11 +126,8 @@
 			(codec
 				(defq first_green (m4-green (mp4-frame codec 0)) n 0 all :t)
 				(while (< (++ n) 10) (setq all (and all (mp4-frame codec n))))
-				(assert-true (cat "every frame of " name " comes") all)
 				;122 or 123 by each decoder there is, of either depth
-				(assert-true (cat "and it is the picture that was made, its green is " (str first_green))
-					(< 116 first_green 129))
-				(assert-true (cat "going back to one before, it is had again, " name)
-					(mp4-frame codec 3)))
+				(assert-true (cat "every frame of " name " comes, one before is had again, and it is the picture that was made, its green is " (str first_green))
+					(and all (mp4-frame codec 3) (< 116 first_green 129))))
 			((test-skip (cat "the frames of " name) "this host has no decoder for it"))))
 	'("hevc_8.mp4" "hevc_10.mp4"))

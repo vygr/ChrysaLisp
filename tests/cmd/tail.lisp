@@ -21,15 +21,11 @@
 (test-cases
 	;ten if not told
 	(ta-out (cat "tail " ta_12)) (ta-lines 2 12)
-	(ta-out (cat "cat " ta_12 " | tail")) (ta-lines 2 12)
 	(ta-out (cat "cat " ta_12 " | tail --count 3")) (ta-lines 9 12)
-	(ta-out (cat "tail -c 11 " ta_12)) (ta-lines 1 12)
-	(ta-out (cat "tail -c 1 " ta_12)) (ta-lines 11 12)
 	(ta-out (cat "tail -c 0 " ta_12)) ""
 	;all there are if that is fewer, an empty one is a line, and the last
 	;is ended if it was not
 	(ta-out (cat "tail -c 99 " ta_open)) "a\n\nb\n"
-	(ta-out (cat "tail -c 2 " ta_open)) "\nb\n"
 	(ta-out (cat "tail " ta_empty)) ""
 	(ta-out (cat "tail " ta_base "none")) "")
 

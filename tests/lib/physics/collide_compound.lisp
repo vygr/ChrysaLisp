@@ -19,12 +19,10 @@
 	tc_world (Collide +double_4) tc_centre (tc-at 50 50 50)
 	tc_box (. tc_world :attach :thing tc_centre (tc-at 2 0 0) (list :box +double_1 +double_1/2 +double_1/4) +type_a :nil :nil tc_fit)
 	tc_ball (. tc_world :attach :thing tc_centre (tc-at -2 0 0) (list :sphere +double_1) +type_a))
-(assert-true "a part of a turn of its own, turned so" (eql (str (. tc_world :turned tc_box)) (str tc_fit)))
-(assert-true "a part of none, not turned" (not (. tc_world :turned tc_ball)))
+(assert-list-eq "a part of a turn of its own, turned so, a part of none, not turned" '(:t :t) (list
+	(eql (str (. tc_world :turned tc_box)) (str tc_fit))
+	(not (. tc_world :turned tc_ball))))
 (. tc_world :move_owner :thing (tc-at 50 50 50) tc_quarter)
-(assert-true "the thing turned, its part's turn after the thing's"
-	(eql (str (. tc_world :turned tc_box)) (str (quat-mul tc_quarter tc_fit))))
-(assert-true "and the other part the thing's" (eql (str (. tc_world :turned tc_ball)) (str tc_quarter)))
 (assert-true "each part at its offset turned with the thing"
 	(and (tc-near? (. tc_world :centre tc_box) (tc-at 50 52 50)) (tc-near? (. tc_world :centre tc_ball) (tc-at 50 48 50))))
 (. tc_world :move_owner :thing (tc-at 60 50 50))
@@ -48,12 +46,9 @@
 (defq tc_m (tc-mover))
 (. tc_m :hit 0 1 (tc-at 1 0 0) +double_0 +double_0 +double_0 :nil (tc-at 1 1 0))
 (defq tc_w (tc-spin tc_m))
-(assert-true "hit off its middle, it spins" (> (abs (third tc_w)) +tc_close))
-(assert-true "about the way across the hit and the arm" (and (< (abs (first tc_w)) +tc_close) (< (abs (second tc_w)) +tc_close)))
-(assert-true "the way a push there turns it" (> (third tc_w) +double_0))
-(defq tc_m (tc-mover))
-(. tc_m :hit 0 1 (tc-at 1 0 0) +double_0 +double_0 +double_0 :nil (tc-at 1 -1 0))
-(assert-true "hit the other side of its middle, the other way" (< (third (tc-spin tc_m)) +double_0))
+(assert-list-eq "about the way across the hit and the arm, the way a push there turns it" '(:t :t) (list
+	(and (< (abs (first tc_w)) +tc_close) (< (abs (second tc_w)) +tc_close) :t)
+	(> (third tc_w) +double_0)))
 (defq tc_m (tc-mover))
 (. tc_m :set 0 :gyre +double_0)
 (. tc_m :hit 0 1 (tc-at 1 0 0) +double_0 +double_0 +double_0 :nil (tc-at 1 1 0))
@@ -66,6 +61,6 @@
 (times 30 (. tc_m :step (/ +double_1 (const (n2d 60)))))
 (defq tc_turn (slice (first (get :spins tc_m)) +whirl_turn_first +whirl_size))
 (. tc_world :move_owner :thing (tc-at 60 50 50) tc_turn)
-(assert-true "the thing turned by its spin, its part with it"
-	(eql (str (. tc_world :turned tc_box)) (str (quat-mul tc_turn tc_fit))))
-(assert-true "and it has turned" (not (tc-near? tc_turn (doubles +double_1 +double_0 +double_0 +double_0))))
+(assert-list-eq "the thing turned by its spin, its part with it, and it has turned" '(:t :t) (list
+	(eql (str (. tc_world :turned tc_box)) (str (quat-mul tc_turn tc_fit)))
+	(not (tc-near? tc_turn (doubles +double_1 +double_0 +double_0 +double_0)))))

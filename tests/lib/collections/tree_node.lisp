@@ -2,15 +2,14 @@
 
 (import "lib/collections/tree_node.inc")
 
+(defun tn-name (node) (if node (. node :get_name)))
+(defun tn-names (nodes) (map (const tn-name) nodes))
 (defq tn_top (Tree-node "top") tn_a (Tree-node "a") tn_b (Tree-node "b") tn_c (Tree-node "a2"))
 (.-> tn_top (:add_node tn_a) (:add_node tn_b))
 (. tn_a :add_node tn_c)
-(assert-list-eq "children, in the order added" '("a" "b") (map (# (. %0 :get_name)) (. tn_top :children)))
-(assert-eq "a child's parent" tn_top (. tn_a :get_parent))
-(assert-eq "the root of a grandchild" tn_top (. tn_c :root))
-(assert-eq "the root of the root" tn_top (. tn_top :root))
-(assert-list-eq "found by the start of a name, in walk order" '("a" "a2")
-	(map (# (. %0 :get_name)) (. tn_top :find_nodes "a")))
+(assert-list-eq "children in the order added, a child's parent, the root of a grandchild and of the root" '(("a" "b") "top" "top" "top")
+	(list (tn-names (. tn_top :children)) (tn-name (. tn_a :get_parent)) (tn-name (. tn_c :root)) (tn-name (. tn_top :root))))
+(assert-list-eq "found by the start of a name, in walk order" '("a" "a2") (tn-names (. tn_top :find_nodes "a")))
 
 ;the walk goes in to each node and out of it, in and out balanced
 (defq tn_said (list))
@@ -24,29 +23,24 @@
 	(lambda (node children) (push tn_said (. node :get_name)) (eql (. node :get_name) "a"))
 	(lambda (node children)))
 (assert-list-eq "not stepped into" '("top" "a" "b") tn_said)
-;each node, a parent before its children, they in order
-(setq tn_said (list))
-(. tn_top :each_node (lambda (node) (push tn_said (. node :get_name))))
-(assert-list-eq "each node, in walk order" '("top" "a" "a2" "b") tn_said)
-;the function is called back in the caller's environment: a name of the
-;caller's it uses is the caller's, not one of the walk's own, node say
+;each node, a parent before its children, they in order. The function is
+;called back in the caller's environment: a name of the caller's it uses is
+;the caller's, not one of the walk's own, node say
 (defun tn-tag-all (top node)
 	(defq tags (list))
-	(. top :each_node (lambda (n) (push tags node)))
+	(. top :each_node (lambda (n) (push tags (list (. n :get_name) node))))
 	tags)
-(assert-list-eq "each node, the caller's names seen" '(:mine :mine :mine :mine) (tn-tag-all tn_top :mine))
+(assert-list-eq "each node in walk order, the caller's names seen" '(("top" :mine) ("a" :mine) ("a2" :mine) ("b" :mine)) (tn-tag-all tn_top :mine))
 
 ;added to another, it leaves the one it was in
 (. tn_b :add_node tn_c)
-(assert-eq "moved, out of the old parent" 0 (length (. tn_a :children)))
-(assert-eq "and in the new" tn_b (. tn_c :get_parent))
+(assert-list-eq "moved, out of the old parent and in the new" '(() ("a2") "b")
+	(list (tn-names (. tn_a :children)) (tn-names (. tn_b :children)) (tn-name (. tn_c :get_parent))))
 (. tn_c :sub_node)
-(assert-eq "taken out, no parent" :nil (. tn_c :get_parent))
-(assert-eq "and not a child" 0 (length (. tn_b :children)))
-(assert-eq "taken out again does nothing" tn_c (. tn_c :sub_node))
+(assert-list-eq "taken out, no parent and not a child, and again does nothing" '(:nil () "a2")
+	(list (. tn_c :get_parent) (. tn_b :children) (tn-name (. tn_c :sub_node))))
 
 ;its children set whole, each given this as its parent, those it had let go
 (. tn_top :set_children (list tn_c))
-(assert-list-eq "set, the new" (list tn_c) (. tn_top :children))
-(assert-eq "its parent" tn_top (. tn_c :get_parent))
-(assert-eq "those it had have none" :nil (. tn_a :get_parent))
+(assert-list-eq "set, the new, its parent, and those it had have none" '(("a2") "top" :nil)
+	(list (tn-names (. tn_top :children)) (tn-name (. tn_c :get_parent)) (. tn_a :get_parent)))

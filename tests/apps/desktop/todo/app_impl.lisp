@@ -11,8 +11,7 @@
 (scatter *config* :spacing 31)
 (populate-items)
 (layout-items 512 256)
-(assert-list-eq "kept with nothing, nothing is shown" '(() () ()) (map (const tl-texts) (list *todo_flow* *done_flow* *deleted_flow*)))
-(assert-eq "its lines are as far apart as they were" 31 (get :spacing *stack_flow*))
+(assert-list-eq "kept with nothing, nothing is shown, its lines as far apart as they were" '(() () () 31) (push (map (const tl-texts) (list *todo_flow* *done_flow* *deleted_flow*)) (get :spacing *stack_flow*)))
 
 ;an item in the last of them alone
 (scatter *config* :deleted (list "one" "two"))
@@ -20,8 +19,8 @@
 (populate-items)
 (assert-list-eq "shown the once, however often it is asked" '("one" "two") (tl-texts *deleted_flow*))
 (layout-items 640 256)
-(assert-eq "the lines are as far apart as an item is tall" (second (. (first (. *deleted_flow* :children)) :pref_size)) (get :spacing *stack_flow*))
-(assert-eq "and that is kept" (get :spacing *stack_flow*) (. *config* :find :spacing))
+(defq tl_tall (second (. (first (. *deleted_flow* :children)) :pref_size)))
+(assert-list-eq "the lines are as far apart as an item is tall, and that is kept" (list tl_tall tl_tall) (list (get :spacing *stack_flow*) (. *config* :find :spacing)))
 (assert-list-eq "each list wants to be as big as it was told" '((640 256) (640 256) (640 256))
 	(map (# (list (get :want_width %0) (get :want_height %0))) (list *todo_scroll* *done_scroll* *deleted_scroll*)))
 (create-item *todo_flow*)

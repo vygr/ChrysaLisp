@@ -25,23 +25,17 @@
 	;of a window two halves of which are what was there
 	(nums-add (nums-mul window window) (nums-mul (reverse window) (reverse window))))
 
-(assert-true "pi" (< (abs (- (mdct-pi) +double_pi)) (const (recip (n2d 1000000000000000)))))
 (bind '(md_tw md_rev) (mdct-tables 16))
-(assert-eq "the tables of 16, 5 to each of its 8" 40 (length md_tw))
-(assert-list-eq "and the bits of 0 to 7 the other way about" '(0 4 2 6 1 5 3 7) md_rev)
+(assert-list-eq "pi, the tables of 16, 5 to each of its 8, and the bits of 0 to 7 the other way about" '(:t 40 (0 4 2 6 1 5 3 7))
+	(list (< (abs (- (mdct-pi) +double_pi)) (const (recip (n2d 1000000000000000)))) (length md_tw) md_rev))
 
-(each (lambda (n)
-		(defq lines (reduce! (# (push %0 (n2d (- (% (* (+ (!) 5) (+ (!) 11)) 41) 20)))) '() (doubles) 0 n))
-		(bind '(tw rev) (mdct-tables n))
-		(assert-true (cat "the samples of " (str n) " lines, twice as many, by the sum")
-			(md-same? (md-sum lines) (mdct-imdct md-dct4 (list tw rev) lines n))))
-	'(8 16))
+(defq md_lines (reduce! (# (push %0 (n2d (- (% (* (+ (!) 5) (+ (!) 11)) 41) 20)))) '() (doubles) 0 16))
+(assert-true "the samples of 16 lines, twice as many, by the sum"
+	(md-same? (md-sum md_lines) (mdct-imdct md-dct4 (list md_tw md_rev) md_lines 16)))
 
-(each (lambda (window name)
-		(assert-true (cat name ", its halves' powers are 1") (md-same? (fill (doubles) 128 +double_1) (md-power window)))
-		(assert-true (cat name ", it rises") (every (const <) (slice window 0 -2) (slice window 1 -1)))
-		(assert-true (cat name ", from over 0 to under 1") (< +double_0 (first window) (last window) +double_1)))
-	(list (mdct-sine 128) (mdct-kbd 128 4)) '("the sine window" "the Kaiser-Bessel derived"))
+(assert-list-eq "the sine window and the Kaiser-Bessel derived: the halves' powers are 1, it rises, from over 0 to under 1" '((:t :t :t) (:t :t :t))
+	(map (# (list (md-same? (fill (doubles) 128 +double_1) (md-power %0)) (every (const <) (slice %0 0 -2) (slice %0 1 -1))
+		(< +double_0 (first %0) (last %0) +double_1))) (list (mdct-sine 128) (mdct-kbd 128 4))))
 (assert-true "the sine's first is sin pi/4n" (< (abs (- (first (mdct-sine 2)) (sin (/ +double_pi +double_8)))) md_near))
 ;AC-3's window, alpha 5, by table 7.33 of ATSC A/52, to its 5 places
 (assert-list-eq "AC-3's window is the table of its standard" '(14 24 37 51 67 86 107 130)

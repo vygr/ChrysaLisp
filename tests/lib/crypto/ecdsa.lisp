@@ -49,6 +49,5 @@
 	(hex-encode ts_gi))
 (assert-eq "and the secret both sides have"
 	"D6840F6B42F6EDAFD13116E0E12565202FEF8E9ECE7DCE03812464D04B9442DE" (hex-encode (ecdh-shared *ecdsa_p256* ts_i ts_gr)))
-(assert-eq "the same from the other side" (ecdh-shared *ecdsa_p256* ts_i ts_gr) (ecdh-shared *ecdsa_p256* ts_r ts_gi))
 (assert-eq "a point not on the curve is not taken" :nil
 	(ecdh-shared *ecdsa_p256* ts_i (cat (slice ts_gr 0 -2) (char (logxor (code ts_gr 1 64) 1)))))

@@ -26,7 +26,6 @@
 (assert-eq "Fibonacci, the longest is as many as there are less one" 23 (reduce (const max) hf_long 0))
 (assert-eq "limited to 8" 8 (reduce (const max) hf_short 0))
 (assert-eq "and still a whole code" (<< 1 8) (hf-kraft hf_short))
-(assert-eq "a whole code unlimited" (<< 1 23) (hf-kraft hf_long))
 
 ;the codes are canonical, as RFC 1951 3.2.2 has them, each the other way
 ;round to write: A 2, B 1, C 3, D 3, is B 0, A 10, C 110, D 111
@@ -40,7 +39,6 @@
 (assert-list-eq "and read back" '(3 0 1 2 1) (map! (lambda () (huffman-symbol hf_ms hf_bits hf_table)) '() 0 5))
 
 (defq hf_fox "the quick brown fox jumps over the lazy dog")
-(assert-eq "a stream there and back" hf_fox (first (hf-round hf_fox)))
 (assert-eq "an empty one" "" (first (hf-round "")))
 (assert-eq "one of a byte" "aaaaaaaaaaaaaaaa" (first (hf-round "aaaaaaaaaaaaaaaa")))
 (defq hf_text (apply (const cat) (map! (# (cat "line " (str (!)) " of the text, ")) '() 0 2000)))

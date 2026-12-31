@@ -8,42 +8,33 @@
 
 ;every part of each: its solids closed, no triangle the wrong way round,
 ;and none flickering against another
+(defq tm_bad (list))
 (each (lambda (name made)
 		(each (lambda ((bones mesh))
-				(defq verts (nums-convert mesh (doubles)) what (cat name "'s " (str (first bones))))
-				(assert-eq (cat what " is closed") 0 (first (mesh-edges verts +mech_vert_size)))
-				(assert-eq (cat what " faces out") 0 (mesh-misturned verts +mech_vert_size))
-				(assert-eq (cat what " has no two faces in one plane") 0 (mesh-fights verts +mech_vert_size +mech_vert_kind)))
+				(defq verts (nums-convert mesh (doubles)) amiss (list (first (mesh-edges verts +mech_vert_size)) (mesh-misturned verts +mech_vert_size)
+					(mesh-fights verts +mech_vert_size +mech_vert_kind)))
+				(if (notevery (# (= %0 0)) amiss) (push tm_bad (list name bones amiss))))
 			(elem-get made +made_meshes)))
 	tm_names tm_mechs)
+(assert-list-eq "no mesh is open, faces in, or has two faces in one plane, but (whose (open in planes))" '() tm_bad)
 
 ;another seed's is of the same meshes but for its legs, and the same seed's
 ;is the very same
 (defq tm_shared (lambda (a b) (length (filter (const identity) (map (# (eql (second %0) (second %1))) (elem-get a +made_meshes) (elem-get b +made_meshes))))))
-(each (lambda (name design made)
-		(assert-eq (cat name ", another of its seed: all shared") (length (elem-get made +made_meshes)) (tm_shared made (mech-make 1 design)))
-		(assert-eq (cat name ", one of another seed: all but thigh and shin") (- (length (elem-get made +made_meshes)) 2) (tm_shared made (mech-make 2 design))))
-	tm_names tm_designs tm_mechs)
+(assert-list-eq "how many meshes are not shared with one of the same seed, and of another" '((0 2) (0 2) (0 2))
+	(map (lambda (design made) (map (# (- (length (elem-get made +made_meshes)) (tm_shared made (mech-make %0 design)))) '(1 2))) tm_designs tm_mechs))
 
 ;a render is given a mesh the once, however many machines and cities have it
 (defclass Tm_render () :nil
 	(def this :ids (list))
 	(defmethod :mesh (id verts vfile) (push (get :ids this) id) this))
-(defq tm_render (Tm_render) tm_units (Units tm_render 100 "") tm_stand (lambda (seed) (. tm_units :add :mech seed +double_0 +double_0 +double_0 +design_brawler)))
-(defq tm_brawler (tm_stand 1) tm_first (length (get :ids tm_render)))
-(assert-eq "a brawler is eight meshes" 8 tm_first)
-(tm_stand 1)
-(assert-eq "its like is no more" tm_first (length (get :ids tm_render)))
-(tm_stand 2)
-(assert-eq "one of other legs is two more" (+ tm_first 2) (length (get :ids tm_render)))
-(. tm_units :add :tank 1 +double_0 +double_0 +double_0)
-(assert-eq "a tank is three and its tracks' phases" (+ tm_first 5 +tank_phases) (length (get :ids tm_render)))
-(assert-list-eq "no number is given twice" (map! (# (+ 100 (!))) '() 0 (length (get :ids tm_render))) (get :ids tm_render))
-(defq tm_all (length (get :ids tm_render)))
-(. tm_units :empty)
-(tm_stand 1)
-(assert-eq "the next city's are those" tm_all (length (get :ids tm_render)))
-
+(defq tm_render (Tm_render) tm_units (Units tm_render 100 "") tm_stand (lambda (seed) (. tm_units :add :mech seed +double_0 +double_0 +double_0 +design_brawler))
+	tm_many (# (length (get :ids tm_render))))
+;a brawler is eight meshes, its like no more, one of other legs two more, a
+;tank three and its tracks' phases, and the next city's are those
+(assert-list-eq "a render is given each mesh the once" (list 8 8 10 (+ 13 +tank_phases) (+ 13 +tank_phases)) (map (lambda (does) (does) (tm_many))
+	(list (# (tm_stand 1)) (# (tm_stand 1)) (# (tm_stand 2)) (# (. tm_units :add :tank 1 +double_0 +double_0 +double_0)) (# (. tm_units :empty) (tm_stand 1)))))
+(assert-list-eq "no number is given twice" (map! (# (+ 100 (!))) '() 0 (tm_many)) (get :ids tm_render))
 ;its shots, guns.inc, leave by its own barrels and tubes: at each place one
 ;is from there is a barrel's glow, or a missile's nose
 (import "apps/demos/armour/guns.inc")
@@ -52,26 +43,20 @@
 		;how far the nearest of a kind's corners is from there
 		(reduce (lambda (near v) (if (= (elem-get v +mech_vert_kind) kind) (min near (vec-dist at (slice v 0 3))) near))
 			(partition (nums-convert (tm_mesh_of made bone) (doubles)) +mech_vert_size) (const (n2d 100)))))
-(each (lambda (name design made bolts missiles)
-		(defq guns (elem-get *gun_muzzles* design) tubes (elem-get *gun_racks* design))
-		(assert-eq (cat name ", its barrels") bolts (length guns))
-		(assert-eq (cat name ", its tubes") missiles (length tubes))
-		(assert-true (cat name ", a bolt comes out of each barrel") (every (# (< (tm_seen made (n2d +mech_of_glow) %0) +double_1/8)) guns))
-		(assert-true (cat name ", a missile out of each tube") (every (# (< (tm_seen made (n2d +mech_of_nose) %0) +double_1/4)) tubes)))
-	tm_names tm_designs tm_mechs '(2 4 12) '(0 6 8))
+(defun tm-out (made places kind near)
+	; (tm-out made places kind near) -> (many off)
+	(list (length places) (length (filter (# (>= (tm_seen made (n2d kind) %0) near)) places))))
+(assert-list-eq "each machine's barrels and tubes, and how many of each a shot does not come out of" '((2 0 0 0) (4 0 6 0) (12 0 8 0)) (map (lambda (design made)
+		(cat (tm-out made (elem-get *gun_muzzles* design) +mech_of_glow +double_1/8) (tm-out made (elem-get *gun_racks* design) +mech_of_nose +double_1/4)))
+	tm_designs tm_mechs))
 
 ;and it goes round them all, each once before the first again, a walker's
 ;two barrels of an arm together
-(each (lambda (name design shots bolts missiles)
+(assert-list-eq "from how many each machine's bolts leave, and its missiles, and is it the same round again" '((2 :t) (4 :t 6 :t) (12 :t 8 :t)) (map (lambda (design shots missiles)
 		(defq unit (. tm_units :add :mech 1 +double_0 +double_0 +double_0 design) round (lambda (what n)
-			(apply (const cat) (map! (lambda () (map (# (str (map (# (n2i (* %0 (const (n2d 1000))))) (first %0)))) (gun-shot unit what))) '() 0 n))))
+			(apply (const cat) (map! (lambda () (map (# (str (map (# (n2i (* %0 (const (n2d 1000))))) (first %0)))) (gun-shot unit what))) '() 0 n)))
+			twice (lambda (what n) (defq all (round what n)) (list (length (unique (sort (cat all) (const cmp)))) (eql (str all) (str (round what n))))))
 		(. unit :step +double_1/10 +double_0 +double_0 +double_0 +double_0 (lambda (x z) +double_0))
 		(def unit :gun_mark (doubles +double_0 +double_5 (const (n2d -200))))
-		(defq places (lambda (l) (length (reduce (# (if (find %1 %0) %0 (push %0 %1))) l (list)))) all (round :bolt shots))
-		(assert-eq (cat name ", its bolts from every barrel") bolts (places all))
-		(assert-list-eq (cat name ", and round again") all (round :bolt shots))
-		(when (> missiles 0)
-			(defq all (round :missile missiles))
-			(assert-eq (cat name ", its missiles from every tube") missiles (places all))
-			(assert-list-eq (cat name ", and the first tube again") all (round :missile missiles))))
-	tm_names tm_designs '(2 2 12) '(2 4 12) '(0 6 8))
+		(cat (twice :bolt shots) (if (> missiles 0) (twice :missile missiles) '())))
+	tm_designs '(2 2 12) '(0 6 8)))

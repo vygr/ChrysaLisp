@@ -34,23 +34,16 @@
 
 ;looking straight out
 (defq ey_out (ey-draw (ey-look 0.0 0.0) (ey-look 0.0 0.0)))
-(assert-eq "the corner of the frame is clear" "(0 0 0 0)" (str (ey-at ey_out 0 0)))
-(assert-eq "so is the gap between the eyes, top and middle" "(0 0 0 0)" (str (ey-at ey_out 64 1)))
-(bind '(a r g b) (ey-at ey_out 32 32))
-(assert-true "the middle of an eye that looks at us is its pupil, solid and dark"
-	(and (= a 255) (< (max r g b) 40)))
-(bind '(a r g b) (ey-at ey_out 43 32))
-(assert-true "next to it is the iris, the green it was given" (and (= a 255) (> g (* 2 (max r b)))))
-(bind '(a r g b) (ey-at ey_out 32 58))
-(assert-true "and out by the edge is the white" (and (= a 255) (> (min r g b) 50) (< (- (max r g b) (min r g b)) 60)))
+(assert-list-eq "the corner of the frame is clear, so is the gap between the eyes, top and middle" '((0 0 0 0) (0 0 0 0)) (list (ey-at ey_out 0 0) (ey-at ey_out 64 1)))
+(bind '((a r g b) (a1 r1 g1 b1) (a2 r2 g2 b2)) (map (# (ey-at ey_out %0 %1)) '(32 43 32) '(32 32 58)))
+(assert-list-eq "the middle of an eye that looks at us is its pupil, solid and dark, next to it is the iris, the green it was given, and out by the edge is the white" '(:t :t :t)
+	(list (and (= a 255) (< (max r g b) 40)) (and (= a1 255) (> g1 (* 2 (max r1 b1)))) (and (= a2 255) (> (min r2 g2 b2) 50) (< (- (max r2 g2 b2) (min r2 g2 b2)) 60))))
 (assert-eq "the two eyes that look the same way are the same"
 	(str (map! (# (ey-at ey_out (!) 20)) '() 4 60)) (str (map! (# (ey-at ey_out (+ (!) 64) 20)) '() 4 60)))
 
 ;looking away
 (defq ey_side (ey-draw (ey-look 2.4 0.0) (ey-look 0.0 0.0)))
-(bind '(a r g b) (ey-at ey_side 32 32))
-(assert-true "an eye that looks to the side has the white in its middle" (and (= a 255) (> (min r g b) 150)))
-(bind '(a r g b) (ey-at ey_side 58 32))
-(assert-true "and its iris or pupil over at that side" (< (min r b) 100))
+(bind '((a r g b) (& r1 & b1)) (list (ey-at ey_side 32 32) (ey-at ey_side 58 32)))
+(assert-true "an eye that looks to the side has the white in its middle, and its iris or pupil over at that side" (and (= a 255) (> (min r g b) 150) (< (min r1 b1) 100)))
 (assert-eq "the other eye is as it was"
 	(str (map! (# (ey-at ey_out (!) 32)) '() 64 128)) (str (map! (# (ey-at ey_side (!) 32)) '() 64 128)))

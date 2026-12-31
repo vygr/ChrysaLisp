@@ -43,24 +43,25 @@
 		(mat4x4-mul (mat4x4-translate +double_-1/5 +double_1/10 (const (n2d -2.4))) (mat4x4-rotx (const (n2d 1.1))))))
 
 ;which way each is
-(assert-true "a vertex shader with (defreversed) is reversed" (shader-reversed tr_reversed))
-(assert-eq "one without is not" :nil (shader-reversed tr_depth))
-(assert-eq "nor is a pixel shader" :nil (shader-reversed tr_pixel))
+(assert-list-eq "a vertex shader with (defreversed) is reversed, one without is not, nor is a pixel shader" '(:t :nil :nil) (list
+	(if (shader-reversed tr_reversed) :t)
+	(shader-reversed tr_depth)
+	(shader-reversed tr_pixel)))
 
 ;the lens: z over w 1 at the near plane and 0 at the far
 (defq tr_lens (view-lens +double_1/2 +double_1/2 +double_1 +double_6 :reversed))
-(each (lambda (d want)
-		(defq z (+ (* (elem-get tr_lens 10) (neg d)) (elem-get tr_lens 11)))
-		(assert-true (cat "reversed, at " (str (n2i d)) " m") (< (abs (- (/ z d) want)) (const (n2d 0.001)))))
-	(list +double_1 +double_6) (list +double_1 +double_0))
+(assert-list-eq "reversed, 1 at the near plane and 0 at the far: the places where it is not" '() (filter (lambda ((d want))
+	(> (abs (- (/ (+ (* (elem-get tr_lens 10) (neg d)) (elem-get tr_lens 11)) d) want)) (const (n2d 0.001))))
+	(list (list +double_1 +double_1) (list +double_6 +double_0))))
 (defq tr_plain (view-lens +double_1/2 +double_1/2 +double_1 +double_6))
 (assert-eq "and the rest of it the lens's" (slice tr_plain 0 10) (slice tr_lens 0 10))
 
 ;each GPU's text hands the reversed depth on as it is
 (bind '(tr_msl_v _) (shader-msl-pair tr_reversed tr_pixel))
 (bind '(tr_msl_d _) (shader-msl-pair tr_depth tr_pixel))
-(assert-true "MSL, reversed, as it is" (found? tr_msl_v "out.position = p;"))
-(assert-true "MSL, not, made 0 to 1" (found? tr_msl_d "(p.z + p.w) * 0.5"))
+(assert-list-eq "MSL, reversed, as it is, MSL, not, made 0 to 1" '(:t :t) (list
+	(if (found? tr_msl_v "out.position = p;") :t)
+	(if (found? tr_msl_d "(p.z + p.w) * 0.5") :t)))
 (bind '(tr_spv_v _) (shader-spirv-pair tr_reversed tr_pixel))
 (bind '(tr_spv_d _) (shader-spirv-pair tr_depth tr_pixel))
 (assert-true "SPIR-V, reversed, shorter by the sum" (< (length tr_spv_v) (length tr_spv_d)))

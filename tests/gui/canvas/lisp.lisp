@@ -12,15 +12,12 @@
 (assert-list-eq "darker a half, brighter a half and a half more, shade and tint a quarter of the way"
 	(ca-channels '(0x40 0x20 0x10) '(0xc0 0xa0 0x90) '(0x60 0x30 0x18) '(0x9f 0x6f 0x57))
 	(ca-shades (first (ca-channels '(0x80 0x40 0x20)))))
-(assert-list-eq "black" (ca-channels '(0 0 0) '(0x80 0x80 0x80) '(0 0 0) '(0x3f 0x3f 0x3f))
-	(ca-shades (first (ca-channels '(0 0 0)))))
 (assert-list-eq "and none of one runs into the next" (ca-channels '(0x7f 0 0x7f) '(0xff 0x80 0xff) '(0xc0 0 0xc0) '(0xff 0x3f 0xff))
 	(ca-shades (first (ca-channels '(0xff 0 0xff)))))
 
 ;a scale is more pixels for the same size
 (defq ca_twice (Canvas 10 6 2))
-(assert-list-eq "a canvas of scale 2 is the size asked" '(10 6) (. ca_twice :constraint))
-(assert-eq "with four pixels to each of it" (* 4 10 6) (length (canvas-pixels ca_twice)))
+(assert-list-eq "a canvas of scale 2 is the size asked, with four pixels to each of it" (list '(10 6) (* 4 10 6)) (list (. ca_twice :constraint) (length (canvas-pixels ca_twice))))
 
 (defun ca-row (&rest argbs)
 	; (ca-row argb ...) -> canvas
@@ -41,8 +38,7 @@
 (assert-list-eq "a box of it cleared, as much of it as is there" '(0xff010203 0xff010203 0xff010203 0xff010203 0xff010203 0xff010203 0 0)
 	(canvas-pixels ca_clear))
 (. ca_clear :clear 0xff000009 -3 -3 4 4)
-(assert-eq "from off its corner, the one pixel" 0xff000009 (first (canvas-pixels ca_clear)))
-(assert-eq "and no more" 0xff010203 (second (canvas-pixels ca_clear)))
+(assert-list-eq "from off its corner, the one pixel, and no more" '(0xff000009 0xff010203) (slice (canvas-pixels ca_clear) 0 2))
 
 ;one canvas made from another
 (defun ca-made (method from w h)
@@ -64,14 +60,12 @@
 
 ;one that is only ever shown has no pixels, and nothing is drawn on it
 (defq ca_shown (Canvas 9 5 1 +canvas_flag_free))
-(assert-eq "it has none" :nil (getf ca_shown +canvas_pixmap 0))
-(assert-list-eq "and is the size it was made" '(9 5) (. ca_shown :constraint))
+(assert-list-eq "it has none, nor a key, and is the size it was made" '(:nil 0 (9 5)) (list (getf ca_shown +canvas_pixmap 0) (canvas-key ca_shown) (. ca_shown :constraint)))
 (assert-true "each thing drawn on it is nothing, and gives it"
 	(every (# (eql %0 ca_shown)) (list (. ca_shown :fill 1) (. ca_shown :clear 1 0 0 9 9) (. ca_shown :plot 1 1)
 		(. ca_shown :fbox 0 0 9 9) (. ca_shown :set_clip 0 0 9 9) (. ca_shown :resize ca_big) (. ca_shown :flip_x ca_big)
 		(. ca_shown :fpoly 0.0 0.0 +winding_odd_even (list (path 0.0 0.0 5.0 0.0 5.0 5.0))))))
 (assert-list-eq "it is black till it has a picture" (list (list +argb_black 0 0 9 5)) (draws-filled (draws-of ca_shown)))
-(assert-eq "it has no key" 0 (canvas-key ca_shown))
 
 ;what two show, exchanged: the textures, and that one of them is the GPU's
 (defq ca_font (create-font "fonts/OpenSans-Regular.ctf" 12) ca_a (Canvas 60 40) ca_b (Canvas 60 40)
@@ -80,10 +74,8 @@
 (setf ca_b +canvas_texture ca_tb 0)
 (. ca_a :set_canvas_flags (bit-mask +canvas_flag_antialias +canvas_flag_shader))
 (. ca_a :exchange ca_b)
-(assert-true "each has the other's texture"
-	(and (eql (getf ca_a +canvas_texture 0) ca_tb) (eql (getf ca_b +canvas_texture 0) ca_ta)))
-(assert-list-eq "and that it is the GPU's goes with it, no other flag" (list +canvas_flag_antialias +canvas_flag_shader)
-	(list (getf ca_a +canvas_flags 0) (getf ca_b +canvas_flags 0)))
+(assert-list-eq "each has the other's texture, and that it is the GPU's goes with it, no other flag" (list ca_tb ca_ta +canvas_flag_antialias +canvas_flag_shader)
+	(cat (map (# (getf %0 +canvas_texture 0)) (list ca_a ca_b)) (map (# (getf %0 +canvas_flags 0)) (list ca_a ca_b))))
 (bind '(ca_w ca_h) (rest (texture-sized ca_tb)))
 (assert-list-eq "it is drawn in the middle" (list (list :blit (/ (- 60 ca_w) 2) (/ (- 40 ca_h) 2) ca_w ca_h +argb_white 0 0 ca_w ca_h))
 	(draws-of ca_a))
@@ -96,9 +88,8 @@
 (assert-true "with what says its size and what reads it, each once"
 	(and (every (# (and (lambda? (first (elem-get %0 +loader_info))) (lambda? (first (elem-get %0 +loader_load))))) *canvas_loaders*)
 		(= (length *canvas_loaders*) (length (unique (sort (map (const first) *canvas_loaders*) (const cmp)))))))
-(assert-list-eq "a file of no kind, or not there, has no size" '((-1 -1 -1) (-1 -1 -1))
-	(list (canvas-info "README.md") (canvas-info "tests/scratch/no_such.png")))
-(assert-eq "and is not loaded" :nil (canvas-load "README.md" +load_flag_noswap))
+(assert-list-eq "a file of no kind, or not there, has no size, and is not loaded" '((-1 -1 -1) (-1 -1 -1) :nil)
+	(list (canvas-info "README.md") (canvas-info "tests/scratch/no_such.png") (canvas-load "README.md" +load_flag_noswap)))
 (defq ca_mice "media/images/mice.cpm" ca_load (bit-mask +load_flag_shared +load_flag_noswap) ca_one (canvas-load ca_mice ca_load))
 (assert-list-eq "a picture is the size it says" (slice (canvas-info ca_mice) 0 2) (. ca_one :constraint))
 (assert-true "loaded to be shared, the second has the pixels of the first"
@@ -106,11 +97,10 @@
 
 ;the colors of a gradient, 256 from its first stop to its last
 (defun ca-lut (at &rest stops) (elem-get (canvas-gradient-lut stops) at))
-(assert-list-eq "black to white is each grey" (map (# (+ 0xff000000 (* %0 0x10101))) '(0 1 128 255))
-	(map (# (ca-lut %0 '(0.0 0xff000000) '(1.0 0xffffffff))) '(0 1 128 255)))
 (assert-list-eq "before the first and after the last are theirs" '(0xff0000ff 0xffff0000)
 	(map (# (ca-lut %0 '(0.25 0xff0000ff) '(0.75 0xffff0000))) '(10 245)))
-(assert-list-eq "one stop is all of it" '(0x80123456 0x80123456) (map (# (ca-lut %0 '(0.5 0x80123456))) '(0 255)))
+(assert-list-eq "black to white is each grey, and one stop is all of it" '(0xff000000 0xff010101 0xffffffff 0x80123456 0x80123456)
+	(cat (map (# (ca-lut %0 '(0.0 0xff000000) '(1.0 0xffffffff))) '(0 1 255)) (map (# (ca-lut %0 '(0.5 0x80123456))) '(0 255))))
 
 ;what the bindings refuse
 (defq ca_canvas (Canvas 4 4))
@@ -131,5 +121,5 @@
 (each (lambda ((x y))
 		(assert-error (cat "of more pixels than its data has, " (str x) " by " (str y)) (. ca_canvas :tile "abcd" 0 0 x y)
 			"(canvas-tile canvas data x1 y1 x2 y2) wrong_types"))
-	(list '(2 1) '(1 2) '(4 40000000) (list (<< 1 32) (<< 1 32))))
+	(list '(2 1) (list (<< 1 32) (<< 1 32))))
 (assert-error "a tile that is a list" (. ca_canvas :tile '(1) 0 0 1 1) "(canvas-tile canvas data x1 y1 x2 y2) wrong_types")

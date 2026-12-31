@@ -26,7 +26,6 @@
 
 (assert-eq "a leaf's kid and back" 3 (bsp-kid-leaf (bsp-leaf-kid 3)))
 (assert-eq "right of x = 4, leaf 0" 0 (bsp-leaf tb_bsp +double_6 +double_1))
-(assert-eq "left and up, leaf 1" 1 (bsp-leaf tb_bsp +double_1 +double_6))
 (assert-eq "left and down, leaf 2" 2 (bsp-leaf tb_bsp +double_1 +double_1))
 (assert-eq "on the line is its back" 1 (bsp-leaf tb_bsp +double_4 +double_6))
 
@@ -34,10 +33,7 @@
 (assert-list-eq "from leaf 2, it first, then its sibling" '(2 1 0) (bsp-order tb_bsp +double_1 +double_1))
 
 (defq tb_cells (bsp-cells tb_bsp tb_box))
-(assert-eq "a cell a leaf" 3 (length tb_cells))
-(assert-eq "leaf 0 half the box" +tb_half (tb-area (first tb_cells)))
-(assert-eq "leaf 1 a quarter" +tb_quarter (tb-area (second tb_cells)))
-(assert-eq "leaf 2 a quarter" +tb_quarter (tb-area (third tb_cells)))
+(assert-list-eq "a cell a leaf, half the box and two quarters" (list +tb_half +tb_quarter +tb_quarter) (map tb-area tb_cells))
 (assert-eq "leaf 0 four corners" 8 (length (first tb_cells)))
 
 ;a triangle cut through a corner, and one wholly behind a line

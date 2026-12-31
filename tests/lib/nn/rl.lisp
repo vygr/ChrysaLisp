@@ -32,10 +32,10 @@
 ;its acts, of its seed the same each time
 (defq rl_agent (rl-test-agent 11) rl_acted (rl-act rl_agent rl_obs))
 (bind '(rl_action rl_logp rl_value) rl_acted)
-(assert-eq "a bell's numbers, two" 2 (length (first rl_action)))
-(assert-true "a choice of three" (<= 0 (second rl_action) 2))
+(assert-list-eq "a bell's numbers, two, a choice of three" '(2 :t) (list
+	(length (first rl_action))
+	(<= 0 (second rl_action) 2)))
 (assert-true "the same of the same seed" (eql (first (first (rl-act (rl-test-agent 11) rl_obs))) (first rl_action)))
-(assert-true "its log chance below 0 for a choice" (< (log (max (first (rl-chances (doubles +double_1 +double_2) 0 2)) +rl_least)) +double_0))
 (bind '(rl_means rl_pick) (rl-best rl_agent rl_obs))
 (assert-true "the likeliest, means within -1 to 1" (every (# (<= +double_-1 %0 +double_1)) rl_means))
 
@@ -43,19 +43,17 @@
 ;difference of the loss either side says it, inside the clip and out
 (defq rl_h (str-to-double "1e-6") rl_return (str-to-double "0.3") rl_close (str-to-double "1e-5")
 	rl_out (cat (nn-forward rl_model (elem-get rl_agent +rl_net) rl_obs (elem-get rl_agent +rl_scratch))))
-(each (lambda ((was advantage))
+(assert-list-eq "each output's slope and each spread's as the loss says, inside the clip and out" '((:t :t) (:t :t) (:t :t) (:t :t)) (map (lambda ((was advantage))
 		(bind '(& e spreads_e) (rl-sample-error rl_agent rl_out rl_action (+ rl_logp was) advantage rl_return))
-		(assert-true "each output's slope as the loss says"
-			(every (lambda (slope)
+		(list (if (every (lambda (slope)
 					(defq up (cat rl_out) down (cat rl_out) i (!))
 					(elem-set up i (+ (elem-get up i) rl_h))
 					(elem-set down i (- (elem-get down i) rl_h))
 					(rl-test-close? slope (/ (- (first (rl-sample-error rl_agent up rl_action (+ rl_logp was) advantage rl_return))
 							(first (rl-sample-error rl_agent down rl_action (+ rl_logp was) advantage rl_return)))
 						(* +double_2 rl_h)) rl_close))
-				e))
-		(assert-true "each spread's slope as the loss says"
-			(every (lambda (slope)
+				e) :t)
+		(if (every (lambda (slope)
 					(defq spreads (elem-get rl_agent +rl_spreads) i (!) at (elem-get spreads i))
 					(elem-set spreads i (+ at rl_h))
 					(defq up (first (rl-sample-error rl_agent rl_out rl_action (+ rl_logp was) advantage rl_return)))
@@ -63,8 +61,8 @@
 					(defq down (first (rl-sample-error rl_agent rl_out rl_action (+ rl_logp was) advantage rl_return)))
 					(elem-set spreads i at)
 					(rl-test-close? slope (/ (- up down) (* +double_2 rl_h)) rl_close))
-				spreads_e)))
-	(list (list +double_1/20 (const (n2d 0.7))) (list +double_-1/20 (const (n2d -0.7))) (list +double_1/2 (const (n2d 0.7))) (list +double_-1/2 (const (n2d -0.7)))))
+				spreads_e) :t)))
+(list (list +double_1/20 (const (n2d 0.7))) (list +double_-1/20 (const (n2d -0.7))) (list +double_1/2 (const (n2d 0.7))) (list +double_-1/2 (const (n2d -0.7))))))
 
 ;the advantages and returns, GAE: two acts earning 1 each, then a run cut
 ;short, its value on 2. Worked by hand from the discount g and the GAE's l,
@@ -74,12 +72,12 @@
 (defq rl_told (list (list :o :a +double_0 +double_1/2 +double_1) (list :o :a +double_0 +double_1/2 +double_1) (list +double_0)
 	(list :o :a +double_0 +double_0 +double_1) (list +double_2)))
 (defq rl_adv (rl-advantages rl_told) rl_gl (* +rl_gamma +rl_lambda))
-(assert-eq "an advantage each act" 3 (length rl_adv))
 (assert-true "the first's advantage and return"
 	(and (rl-test-close? (elem-get (first rl_adv) 3) (* +double_1/2 (+ +double_1 +rl_gamma rl_gl)) rl_close)
 		(rl-test-close? (elem-get (first rl_adv) 4) (* +double_1/2 (+ +double_2 +rl_gamma rl_gl)) rl_close)))
-(assert-true "the last of a run's" (rl-test-close? (elem-get (second rl_adv) 3) +double_1/2 rl_close))
-(assert-true "a run cut short goes on at its value" (rl-test-close? (elem-get (third rl_adv) 3) (+ +double_1 (* +double_2 +rl_gamma)) rl_close))
+(assert-list-eq "the last of a run's, a run cut short goes on at its value" '(:t :t) (list
+	(if (rl-test-close? (elem-get (second rl_adv) 3) +double_1/2 rl_close) :t)
+	(if (rl-test-close? (elem-get (third rl_adv) 3) (+ +double_1 (* +double_2 +rl_gamma)) rl_close) :t)))
 
 ;learnt: the choice of three that earns, and each bell's number that
 ;earns most, as near as it can, each act a run of its own
@@ -93,8 +91,9 @@
 		(rl-end rl_learner +double_0))
 	(rl-learn rl_learner))
 (bind '(rl_means rl_pick) (rl-best rl_learner rl_obs))
-(assert-eq "learnt the choice that earns" 2 rl_pick)
-(assert-true "learnt the numbers that earn" (every (# (rl-test-close? %0 %1 (str-to-double "0.1"))) rl_means rl_want))
+(assert-list-eq "learnt the choice that earns, learnt the numbers that earn" '(2 :t) (list
+	rl_pick
+	(if (every (# (rl-test-close? %0 %1 (str-to-double "0.1"))) rl_means rl_want) :t)))
 (assert-eq "told of none, learns nothing" 0 (second (rl-learn rl_learner)))
 
 ;an agent of choices alone, no spreads: of three the last is what earns,

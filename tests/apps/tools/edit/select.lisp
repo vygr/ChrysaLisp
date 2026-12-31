@@ -13,14 +13,12 @@
 	(ek-key key)
 	(list (ek-picked) (get :text *sw*) (get :text *sh*)))
 (test-cases
-	(es-key "w" 8 0) '("beta" "4" "0")
 	;at either end of a word too, and of a space between two, the one it ends
 	(es-key "w" 6 0) '("beta" "4" "0")
 	(es-key "w" 10 0) '("beta" "4" "0")
 	(es-key "w" 5 0) '("alpha" "5" "0")
 	(es-key "w" 0 2) '("" "0" "0")
 	(es-key "l" 3 1) '("(one (two three) four)\n" "0" "1")
-	(es-key "p" 4 1) '("alpha beta\n(one (two three) four)\n" "0" "2")
 	(es-key "p" 2 3) '("last\n" "0" "1")
 	(es-key "b" 8 1) '("(two three)" "11" "0")
 	(es-key "b" 1 1) '("(one (two three) four)" "22" "0")
@@ -32,5 +30,4 @@
 ;a paragraph and a block are buttons too
 (. *edit* :set_cursor 8 1)
 ((. *event_map* :find +event_block))
-(assert-eq "by its button" "(two three)" (ek-picked))
-(assert-eq "nothing selected is changed" "alpha beta\n(one (two three) four)\n\nlast\n" (ek-now))
+(assert-list-eq "by its button, and nothing selected is changed" '("(two three)" "alpha beta\n(one (two three) four)\n\nlast\n") (list (ek-picked) (ek-now)))

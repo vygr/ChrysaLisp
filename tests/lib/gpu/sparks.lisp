@@ -17,9 +17,10 @@
 
 (bind '(sk_shards sk_streaks) (sk-thrown 30 40))
 (assert-list-eq "so many of each, each of its own mesh" '(30 40) (list (length sk_shards) (length sk_streaks)))
-(assert-true "all from the one place, now" (every (# (and (eql (slice %0 0 3) (const (doubles +double_1 +double_2 +double_3))) (= (last %0) +double_4))) (cat sk_shards sk_streaks)))
-(assert-true "each about an axis a unit long" (every (# (< (abs (- (vec-length (slice %0 6 9)) +double_1)) +sk_eps)) sk_shards))
-(assert-true "every way" (every (lambda (at) (and (some (# (> (elem-get %0 at) +double_0)) sk_streaks) (some (# (< (elem-get %0 at) +double_0)) sk_streaks))) '(3 4 5)))
+(assert-list-eq "all from the one place, now, each about an axis a unit long, every way" '(:t :t :t) (list
+	(if (every (# (and (eql (slice %0 0 3) (const (doubles +double_1 +double_2 +double_3))) (= (last %0) +double_4))) (cat sk_shards sk_streaks)) :t)
+	(if (every (# (< (abs (- (vec-length (slice %0 6 9)) +double_1)) +sk_eps)) sk_shards) :t)
+	(if (every (lambda (at) (and (some (# (> (elem-get %0 at) +double_0)) sk_streaks) (some (# (< (elem-get %0 at) +double_0)) sk_streaks))) '(3 4 5)) :t)))
 (assert-true "each its own speed and a shard its own size, a streak all the one width" (and
 	(/= (sk-speed (first sk_shards)) (sk-speed (second sk_shards))) (/= (elem-get (first sk_shards) 10) (elem-get (second sk_shards) 10))
 	(every (# (= (elem-get %0 10) (elem-get (first sk_streaks) 10))) sk_streaks)))

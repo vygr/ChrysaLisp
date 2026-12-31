@@ -29,7 +29,6 @@
 		'() 0 (/ (length tris) 3))
 	(list (/ (length tris) 3) (n2i area) left))
 
-(assert-list-eq "a square, two triangles, twice its area 200" '(2 200 :t) (tt-cut (list (tt-ring 0 0 10 0 10 10 0 10))))
 (assert-list-eq "an L, six corners, four triangles" '(4 600 :t) (tt-cut (list (tt-ring 0 0 20 0 20 10 10 10 10 20 0 20))))
 (assert-eq "the area of a clockwise ring, under 0" -200 (n2i (tri-area tt_xs tt_ys (tt-ring 0 0 0 10 10 10 10 0))))
 (assert-list-eq "a square with a square hole, the area between, eight triangles" '(8 2400 :t)

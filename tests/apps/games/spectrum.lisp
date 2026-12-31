@@ -31,7 +31,6 @@
 	script)
 
 (defq sp_rom (load "apps/games/spectrum/data/48.rom"))
-(assert-eq "the ROM is there, 16K" 0x4000 (length sp_rom))
 
 ;the screen is drawn with a character's width of border all round, 8
 ;pixels, in the border's colour. A machine just reset has its border
@@ -44,7 +43,6 @@
 (stream-seek sp_s 0 +from_start)
 (defq sp_px (read-blk sp_s 100000000))
 (defun sp-at (x y) (get-uint sp_px (+ (- (length sp_px) (* +zx_width +zx_height 4)) (* 4 (+ (* y +zx_width) x)))))
-(assert-list-eq "the screen and its border are 272 by 208" '(272 208) (list +zx_width +zx_height))
 (assert-true "the border is all round, a character wide"
 	(every (# (= (sp-at (first %0) (second %0)) (sp-at 0 0))) '((7 7) (264 0) (271 207) (0 200) (7 100) (264 100) (100 7) (100 200))))
 (assert-true "and the screen is in from it by 8 each way"
@@ -63,7 +61,9 @@
 ;a game, LOAD "" typed in, the ROM's loader trapped and its blocks put
 ;in memory at once, the code it then runs is in RAM
 (defq sp_tape (list (zx-tap-blocks (load "apps/games/spectrum/data/Pyjamarama.tap")) 0))
-(assert-eq "the tape has its blocks, headers and data" 6 (length (first sp_tape)))
+;a block is its length in two bytes and so many more, the last what there is
+(assert-list-eq "the blocks of a tape of none, of half a length, of one, and of one cut short" '(() () ("ab") ("ab" "c"))
+	(map (const zx-tap-blocks) '("" "\x02" "\x02\x00ab" "\x02\x00ab\x05\x00c")))
 (zx-reset sp_m)
 (setf sp_m +zx_trap 1)
 (sp-frames sp_m sp_tape 100)

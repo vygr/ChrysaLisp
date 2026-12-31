@@ -31,7 +31,6 @@
 (test-cases
 	;a place is from the top left of the view, the middle of what is in sight
 	;if left out
-	(in-mouse (in-events "move" "5" "6")) (list (list +gui_ev_mouse_motion 105 206 0 0))
 	(in-mouse (in-events "move")) (list (list +gui_ev_mouse_motion 125 210 0 0))
 	(in-mouse (in-events "click")) (list (list +gui_ev_mouse_motion 125 210 0 0)
 		(list +gui_ev_mouse_down 125 210 +left_number 1) (list +gui_ev_mouse_up 125 210 +left_number 1))
@@ -45,16 +44,13 @@
 		(list (list +gui_ev_mouse_motion 108 200 0 0) (list +gui_ev_mouse_down 108 200 +left_number 1))
 		(map! (# (list +gui_ev_mouse_motion (- 108 (!)) (+ 200 (* 2 (!))) +button_left 0)) '() 1 9)
 		(list (list +gui_ev_mouse_up 100 216 +left_number 1)))
-	(in-mouse (in-events "wheel" "up" "3")) (list (list +gui_ev_mouse_wheel 0 3 0 0))
-	(in-mouse (in-events "wheel" "down" "3")) (list (list +gui_ev_mouse_wheel 0 -3 0 0))
-	(in-mouse (in-events "wheel" "left" "2")) (list (list +gui_ev_mouse_wheel -2 0 0 0))
-	(in-mouse (in-events "wheel" "right" "2")) (list (list +gui_ev_mouse_wheel 2 0 0 0))
+	(map (# (in-mouse (in-events "wheel" %0 "3"))) '("up" "down" "left" "right"))
+	(map (# (list (list +gui_ev_mouse_wheel %0 %1 0 0))) '(0 0 -3 3) '(3 -3 0 0))
 	;a key goes up before what was held for it, the last of those first
 	(in-keys (in-events "key" "return")) (list (list +gui_ev_key_down +sc_return) (list +gui_ev_key_up +sc_return))
 	(in-keys (in-events "key" "ctrl+shift+a")) (list
 		(list +gui_ev_key_down +sc_lctrl) (list +gui_ev_key_down +sc_lshift) (list +gui_ev_key_down +sc_a)
 		(list +gui_ev_key_up +sc_a) (list +gui_ev_key_up +sc_lshift) (list +gui_ev_key_up +sc_lctrl))
-	(in-keys (in-events "key" "cmd+a")) (in-keys (in-events "key" "meta+a"))
 	;a contact lands, goes in 8 steps from there, and lifts from where it got
 	(in-pens (in-events "finger" "2" "down" "0" "0"))
 	(list (list +gui_ev_pointer_down in_finger +gui_kind_touch +button_left 100 200 65535))

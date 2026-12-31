@@ -28,8 +28,6 @@
 (ec-out (cat "edit -q -c \q(defq ec_with {%})\q -s " ec_script " " ec_a))
 (assert-eq "a variable of the -c, and one of the script's own" "%*x0ne\ntw0\n" (load ec_a))
 (save "x0ne\ntw0\n" ec_a)
-(ec-out (cat "edit -q " ec_a))
-(assert-eq "with neither a -c nor a -s the file is as it was" "x0ne\ntw0\n" (load ec_a))
 
 ;files named by stdin, each a batch of its own, one that is wrong
 (save (cat ec_a "\n" ec_b "\n") ec_list)

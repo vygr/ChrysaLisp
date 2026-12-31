@@ -3,13 +3,9 @@
 (defun rq-read (text)
 	(first (read (string-stream text))))
 
-(each (lambda ((text name))
-		(defq form (rq-read text))
-		(assert-eq (cat text " is a list of two") 2 (length form))
-		(assert-eq (cat text " starts with " name) name (str (first form)))
-		(assert-eq (cat text " has the form after it") "(a b)" (str (second form)))
-		(assert-eq (cat text " prints as it is written") text (str form)))
-	'(("'(a b)" "quote") ("`(a b)" "quasi-quote") (",(a b)" "unquote") ("~(a b)" "unquote-splicing")))
+(assert-list-eq "each reads as a list that starts with its name, and prints as it is written"
+	'(("quote" "'(a b)") ("quasi-quote" "`(a b)") ("unquote" ",(a b)") ("unquote-splicing" "~(a b)"))
+	(map (# (defq form (rq-read %0)) (list (str (first form)) (str form))) '("'(a b)" "`(a b)" ",(a b)" "~(a b)")))
 
 ;of any form, a string and a number, another quote, and with space before it
 (assert-eq "of a string" "s" (second (rq-read "'{s}")))

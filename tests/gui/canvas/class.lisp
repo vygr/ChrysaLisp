@@ -24,24 +24,20 @@
 
 (assert-list-eq "a box is where it is" '(3 5 12 16 99) (cc-box :nil 3 5 9 11))
 (assert-list-eq "a box over each edge is cut to it" '(0 0 40 30 1200) (cc-box :nil -7 -9 100 100))
-(each (lambda ((what x y w h))
-	(assert-eq (cat "a box " what " draws nothing") 0 (last (cc-box :nil x y w h))))
-	'(("off the left" -20 5 20 5) ("off the right" 40 5 9 5) ("off the top" 5 -9 5 9) ("off the bottom" 5 30 5 9)
-		("of no width" 5 5 0 9) ("of no height" 5 5 9 0) ("of less than none" 5 5 -3 -3)))
-(assert-list-eq "a box is kept to the clip" '(10 8 20 18 100) (cc-box '(10 8 20 18) 0 0 40 30))
-(assert-list-eq "and is where both are" '(10 8 14 12 16) (cc-box '(10 8 20 18) 2 3 12 9))
-(assert-eq "a box beside the clip draws nothing" 0 (last (cc-box '(10 8 20 18) 20 8 9 9)))
+(assert-list-eq "a box off the left, the right, the top, the bottom, of no width, no height, and less than none draws nothing" '(0 0 0 0 0 0 0)
+	(map (lambda ((x y w h)) (last (cc-box :nil x y w h))) '((-20 5 20 5) (40 5 9 5) (5 -9 5 9) (5 30 5 9) (5 5 0 9) (5 5 9 0) (5 5 -3 -3))))
+(assert-list-eq "a box is where both it and the clip are, and one beside the clip draws nothing" '((10 8 14 12 16) 0)
+	(list (cc-box '(10 8 20 18) 2 3 12 9) (last (cc-box '(10 8 20 18) 20 8 9 9))))
 
 ;a clip with nothing in it, as a slice of no rows has: nothing is drawn, where a
 ;box over it wrote on past the end of the pixels
-(each (lambda ((what clip))
-	(assert-eq (cat "a box over a clip of " what " draws nothing") 0 (last (cc-box clip 3 5 30 24)))
-	(defq canvas (cc-canvas))
-	(apply (const .) (cat (list canvas :set_clip) clip))
-	(. canvas :plot 20 20)
-	(assert-eq (cat "nor a point on one of " what) 0 (last (canvas-lit (canvas-pixels canvas) +cc_width))))
-	'(("no rows" (0 20 40 20)) ("no columns" (20 0 20 30)) ("no rows, at the end" (0 30 40 30))
-		("no columns, at the end" (40 0 40 30)) ("nothing either way" (20 20 20 20))))
+(assert-list-eq "a box, and a point, over a clip of no rows, of no columns, each at the end, and of nothing either way draw nothing" '((0 0) (0 0) (0 0) (0 0) (0 0))
+	(map (lambda (clip)
+			(defq canvas (cc-canvas))
+			(apply (const .) (cat (list canvas :set_clip) clip))
+			(. canvas :plot 20 20)
+			(list (last (cc-box clip 3 5 30 24)) (last (canvas-lit (canvas-pixels canvas) +cc_width))))
+		'((0 20 40 20) (20 0 20 30) (0 30 40 30) (40 0 40 30) (20 20 20 20))))
 
 (assert-list-eq "a clip is cut to the pixels" '(0 4 40 30) (. (. (cc-canvas) :set_clip -5 4 99 99) :get_clip))
 (assert-list-eq "one the wrong way round is not taken" '(0 0 40 30) (. (. (cc-canvas) :set_clip 20 4 10 9) :get_clip))
@@ -55,9 +51,8 @@
 		(each (lambda ((x y)) (if (eql kind :plot) (. canvas :plot x y) (. canvas :fbox x y 1 1)))
 			'((0 0) (39 29) (7 11) (7 11) (-1 5) (40 5) (5 -1) (5 30)))
 		(canvas-pixels canvas)) '(:plot :fbox)))
-	(assert-true (cat what ": a point is a box of one, at the edges and past them") (every (const =) points boxes))
-	(assert-eq (cat what ": three pixels are not black") 3
-		(length (filter (# (/= %0 +argb_black)) points))))
+	(assert-true (cat what ": a point is a box of one, at the edges and past them, three pixels in all")
+		(and (every (const =) points boxes) (= 3 (length (filter (# (/= %0 +argb_black)) points))))))
 	(list (list "solid" 0xff102030) (list "half" 0x80ffffff)))
 
 ;half white over black is grey, the alpha of it one less for the rounding, and

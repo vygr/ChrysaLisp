@@ -44,49 +44,35 @@
 	(if (< (- t (* +double_1/4 (n2d (n2i (* t +double_4))))) +click_long) (sin (* m3_two_pi +click_hz t)) +double_0))
 
 (bind '(frames bad left right) (m3-decode "tests/streams/data/tone_mp3.mp3"))
-(assert-eq "tone: every frame decodes" 0 bad)
-(assert-eq "tone: 1152 samples a frame a side" (* frames 1152) (length left))
-(assert-true "tone: the left is the 440 it was"
-	(> (m3-ratio left (# (* +double_1/4 (sin (* m3_two_pi +tone_a %0)))) 4000 10000) +m3_100))
-(assert-true "tone: the right is the 660 it was"
-	(> (m3-ratio right (# (* +double_1/4 (sin (* m3_two_pi +tone_e %0)))) 4000 10000) +m3_100))
+(defun m3-tones (lo hi)
+	; (m3-tones lo hi) -> (:t :t), the left is the 440 it was, the right the 660
+	(map (lambda (got tone) (> (m3-ratio got (# (* +double_1/4 (sin (* m3_two_pi tone %0)))) lo hi) +m3_100)) (list left right) (list +tone_a +tone_e)))
+(assert-list-eq "tone: every frame decodes, 1152 samples a frame a side, the left the 440 it was, the right the 660" (list 0 (* frames 1152) '(:t :t))
+	(list bad (length left) (m3-tones 4000 10000)))
 
 (bind '(frames bad left right) (m3-decode "tests/streams/data/clicks_mp3.mp3"))
-(assert-eq "clicks: every frame decodes, middle and side and short blocks" 0 bad)
-(assert-true "clicks: the left between the clicks is as it was"
-	(> (m3-ratio left (# (+ (* +left_loud (sin (* m3_two_pi +tone_a %0))) (* +double_1/10 (sin (* m3_two_pi +tone_a3 %0))))) 4000 10000) +m3_100))
-(assert-true "clicks: the left's click at a quarter second is the click it was"
-	(> (m3-ratio left (# (+ (* +left_loud (sin (* m3_two_pi +tone_a %0))) (* +double_1/10 (sin (* m3_two_pi +tone_a3 %0)))
-					(* +click_loud (m3-click %0)))) 10825 11425) +m3_100))
-(assert-true "clicks: the right, of its own 2000 too, is as it was"
-	(> (m3-ratio right (# (+ (* +right_loud (sin (* m3_two_pi +tone_a %0))) (* +double_1/10 (sin (* m3_two_pi +tone_a3 %0)))
-					(* +hum_loud (sin (* m3_two_pi +tone_b %0))))) 4000 10000) +m3_100))
+(assert-list-eq "clicks: every frame decodes, middle and side and short blocks, the left between the clicks, the click at a quarter second, and the right, of its own 2000 too, as they were" '(0 :t :t :t)
+	(list bad (> (m3-ratio left (# (+ (* +left_loud (sin (* m3_two_pi +tone_a %0))) (* +double_1/10 (sin (* m3_two_pi +tone_a3 %0))))) 4000 10000) +m3_100)
+		(> (m3-ratio left (# (+ (* +left_loud (sin (* m3_two_pi +tone_a %0))) (* +double_1/10 (sin (* m3_two_pi +tone_a3 %0)))
+					(* +click_loud (m3-click %0)))) 10825 11425) +m3_100)
+		(> (m3-ratio right (# (+ (* +right_loud (sin (* m3_two_pi +tone_a %0))) (* +double_1/10 (sin (* m3_two_pi +tone_a3 %0)))
+					(* +hum_loud (sin (* m3_two_pi +tone_b %0))))) 4000 10000) +m3_100)))
 
 (setq m3_late 1105 m3_rate 22050)
 (bind '(frames bad left right) (m3-decode "tests/streams/data/tone22_mp3.mp3"))
-(assert-eq "MPEG-2: every frame decodes, its scale factors" 0 bad)
-(assert-eq "MPEG-2: 576 samples a frame a side" (* frames 576) (length left))
-(assert-true "MPEG-2: the left is the 440 it was"
-	(> (m3-ratio left (# (* +double_1/4 (sin (* m3_two_pi +tone_a %0)))) 2000 5000) +m3_100))
-(assert-true "MPEG-2: the right is the 660 it was"
-	(> (m3-ratio right (# (* +double_1/4 (sin (* m3_two_pi +tone_e %0)))) 2000 5000) +m3_100))
+(assert-list-eq "MPEG-2: every frame decodes, its scale factors, 576 samples a frame a side, the left the 440 it was, the right the 660" (list 0 (* frames 576) '(:t :t))
+	(list bad (length left) (m3-tones 2000 5000)))
 
 ;a file as a reel, its frames found as they are wanted: each the frame
 ;mp3-frames finds, after LAME's of Info, in order and by a seek, and
 ;counted by the Info frame or by the bit rate, none after the last
 (defun m3-reel (file)
-	; (m3-reel file) -> (counted found in_order by_seek past)
+	; (m3-reel file) -> (miscounted wrong past)
 	(defq reel (reel-open file) s (load file) frames (mp3-frames s))
 	(if (/= (. reel :find :start) (first (first frames))) (setq frames (rest frames)))
 	(defq frame (lambda (n) (bind '(at size) (elem-get frames n)) (slice s at (+ at size))))
-	(list (. reel :find :frames) (length frames)
-		(every (lambda (&ignore) (eql (reel-packet reel (!)) (frame (!)))) frames)
-		(every (# (eql (reel-packet reel %0) (frame %0))) (list 9 3 15 0 7 8 2 (dec (length frames))))
+	(list (- (. reel :find :frames) (length frames))
+		(filter (# (nql (reel-packet reel %0) (frame %0))) (cat (map! (const !) '() 0 (length frames)) (list 9 3 15 0 7 8 2 (dec (length frames)))))
 		(reel-packet reel (length frames))))
-(each (lambda ((file name))
-		(bind '(counted found in_order by_seek past) (m3-reel file))
-		(assert-eq (cat "reel " name ": its frames counted") found counted)
-		(assert-true (cat "reel " name ": each frame in order") in_order)
-		(assert-true (cat "reel " name ": each frame by a seek") by_seek)
-		(assert-eq (cat "reel " name ": none after the last") :nil past))
-	'(("tests/streams/data/tone_mp3.mp3" "tone") ("tests/streams/data/tone22_mp3.mp3" "MPEG-2")))
+(assert-list-eq "a reel's frames counted, by the Info frame or the bit rate, those that are not it in order, and by a seek, and none after the last" '((0 () :nil) (0 () :nil))
+	(map (const m3-reel) '("tests/streams/data/tone_mp3.mp3" "tests/streams/data/tone22_mp3.mp3")))

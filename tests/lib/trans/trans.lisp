@@ -16,11 +16,10 @@
 			'(label '_0) '(string "ab") '(byte (- _0 *pc*)) '(byte (- *pc* _0)) '(byte (- _2 _0)) '(byte (- _0 _2)) '(label '_2) '(string "z"))
 		;a branch over more and less than each form of it reaches, on and back:
 		;the label is where the text after it is, for all that grew before it
-		(each (lambda (far)
+		(assert-list-eq (cat name "the mark after branches of 16, 256, 8192 and 65536 is where the label is") '("MARK" "MARK" "MARK" "MARK")
+			(map (lambda (far)
 				(defq native (tk-native trans (list 'long (list '- '_3 '_0)) '(label '_0) '(beq-rr :r1 :r2 _3) '(string "pad") (list 'align far)
 						'(jmp _0) '(blt-dd :d1 :d2 _0) '(label '_3) '(string "MARK") '(align 8)))
-				(assert-eq (cat name "the mark after branches of " (str far) " is where the label is") "MARK"
-					(if native (slice native (+ 8 (get-long native 0)) (+ 12 (get-long native 0))))))
-			'(16 256 8192 65536))
-		(assert-eq (cat name "a label that is none is refused") :nil (tk-native trans '(jmp _7)))
-		(assert-eq (cat name "nothing is nothing") "" (tk-native trans))) +tk_platforms)
+				(if native (slice native (+ 8 (get-long native 0)) (+ 12 (get-long native 0))))) '(16 256 8192 65536)))
+		(assert-list-eq (cat name "a label that is none is refused, and nothing is nothing") '(:nil "")
+			(list (tk-native trans '(jmp _7)) (tk-native trans)))) +tk_platforms)

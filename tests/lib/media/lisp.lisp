@@ -24,8 +24,7 @@
 		(file-stream file))
 	(list natives wrong))
 (bind '(ml_natives ml_wrong) (ml-refuses "lib/media/lisp.vp"))
-(assert-true "they are all read" (> ml_natives 25))
-(assert-list-eq "each refuses none and what is of no type of its" '() ml_wrong)
+(assert-list-eq "they are all read, and each refuses none and what is of no type of its" '(:t ()) (list (> ml_natives 25) ml_wrong))
 
 (defun ml-d (&rest vals) (apply (const doubles) (map (const n2d) vals)))
 
@@ -36,9 +35,8 @@
 	(ml-both (nums 5 2) (nums 3 6) 8) (list (nums 5 2) (nums 2 -4))
 	(ml-both (nums 3 6) (nums 2 -4) 9) (list (nums 5 2) (nums 2 -4))
 	(ml-both (nums 3 -1) (nums 3 6) 10) (list (nums 5 2) (nums 2 -4)))
-(assert-eq "nums made doubles, by a scale" (ml-d 6 -4 0)
-	((ffi "lib/media/media_flac_ints") (ml-d 0 0 0) (nums 3 -2 0) +double_2))
-(assert-eq "a column of rows" (ml-d 2 4) ((ffi "lib/media/media_gather") (ml-d 0 0) (list (ml-d 1 2) (ml-d 3 4)) 1))
+(assert-list-eq "nums made doubles, by a scale, and a column of rows" (list (ml-d 6 -4 0) (ml-d 2 4))
+	(list ((ffi "lib/media/media_flac_ints") (ml-d 0 0 0) (nums 3 -2 0) +double_2) ((ffi "lib/media/media_gather") (ml-d 0 0) (list (ml-d 1 2) (ml-d 3 4)) 1)))
 (assert-eq "samples to 16 bits, a frame at a time from the second, held to what fits"
 	(apply (const cat) (map (# (char %0 +short_size)) '(2 -3 32767 -32768)))
 	((ffi "lib/media/media_s16") (str-alloc 8) (list (ml-d 9 2 40000) (ml-d 9 -3 -40000)) 1))

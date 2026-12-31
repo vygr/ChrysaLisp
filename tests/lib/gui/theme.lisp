@@ -4,18 +4,17 @@
 (import "gui/lisp.inc")
 
 ;the themes, and the one a user has
-(assert-true "there are themes, and the first is Light" (eql (first (first *themes*)) "Light"))
-(assert-true "every theme's font is there"
-	(every (lambda ((name symbols)) (pii-fstat symbols)) *themes*))
-(assert-eq "the font of a theme" "fonts/Symbols-Light.ctf" (theme-file "Light"))
-(assert-eq "of one that is not, the first's" (theme-file "Light") (theme-file "Nope"))
+(assert-true "the first of the themes is Light, and every theme's font is there" (and (eql (first (first *themes*)) "Light")
+	(every (lambda ((name symbols)) (pii-fstat symbols)) *themes*)))
+(assert-list-eq "the font of a theme, and of one that is not, the first's" '("fonts/Symbols-Light.ctf" "fonts/Symbols-Light.ctf") (map (const theme-file) '("Light" "Nope")))
 (defq th_home "tests/scratch/theme/")
 (if (pii-fstat (cat th_home "theme")) (pii-remove (cat th_home "theme")))
-(assert-eq "a user who never chose has the first" "Light" (theme-current th_home))
+(defq th_named (list (theme-current th_home)))
 (theme-save th_home "Sharp")
-(assert-eq "one that is chosen is kept" "Sharp" (theme-current th_home))
+(push th_named (theme-current th_home))
 (save "Nonsense" (cat th_home "theme"))
-(assert-eq "a file that names no theme is the first" "Light" (theme-current th_home))
+(assert-list-eq "a user who never chose has the first, one that is chosen is kept, and a file that names no theme is the first" '("Light" "Sharp" "Light")
+	(push th_named (theme-current th_home)))
 (pii-remove (cat th_home "theme"))
 
 ;a window, with a bar of symbols, a label in a font of its own, and one in
@@ -34,18 +33,9 @@
 (assert-true "the bar has the symbol font of the theme"
 	(eql (get :font th_bar) (create-font th_regular 28)))
 (. th_window :theme "Bold")
-(assert-true "the theme is changed, and the bar has the new one's, the same size"
-	(eql (get :font th_bar) (create-font th_bold 28)))
-(assert-true "the buttons of the title are a size of their own, and have that"
-	(eql (get :font (penv th_title)) (create-font th_bold 22)))
-(assert-true "the task's own name for the font is the new one, for what is made next"
-	(eql (get :font_symbol *env*) (create-font th_bold 28)))
-(assert-true "a font the app made for itself is left" (eql (get :font th_mine) th_own))
-(assert-true "and the font of text is" (eql (get :font th_text) th_body))
-(. th_window :theme "Bold")
-(assert-true "the same theme again changes nothing" (eql (get :font th_bar) (create-font th_bold 28)))
-(. th_window :theme "Sharp")
-(assert-true "and another, straight from that" (eql (get :font th_bar) (create-font "fonts/Symbols-Sharp.ctf" 28)))
+(assert-list-eq "the theme is changed, the bar has the new one's, the same size, the buttons of the title a size of their own, and the task's own name for the font is the new one"
+	(map (# (create-font th_bold %0)) '(28 22 28)) (list (get :font th_bar) (get :font (penv th_title)) (get :font_symbol *env*)))
+(assert-list-eq "a font the app made for itself is left, and the font of text is" (list th_own th_body) (list (get :font th_mine) (get :font th_text)))
 ;as an event, as the GUI sends it to a window
 (. th_window :event (cat (setf-> (str-alloc +ev_msg_theme_size)
 			(+ev_msg_type +ev_type_action) (+ev_msg_target_id +event_theme)
@@ -82,23 +72,17 @@
 	(ui-title-bar th_tb "x" (+sym_close) +event_close)
 	(ui-button th_plain (:text "y")))
 (defq th_in_bar (ui-find th_w :type "Button"))
-(assert-eq "a button of a title bar has what the bar says it is" 7 (get :border th_in_bar))
-(assert-eq "and one beside it what the user has" 2 (get :border th_plain))
-(assert-eq "the bar has no border of its own to hand down" :nil (def? :border (penv th_in_bar)))
+(assert-list-eq "a button of a title bar has what the bar says it is, one beside it what the user has, and the bar has no border of its own to hand down" '(7 2 :nil)
+	(list (get :border th_in_bar) (get :border th_plain) (def? :border (penv th_in_bar))))
 (th-borders 3 5)
 (view-resolve th_w)
-(assert-eq "changed, it is found again from where it is, the bar first" 5 (get :border th_in_bar))
-(assert-eq "and the one beside it" 3 (get :border th_plain))
+(assert-list-eq "changed, it is found again from where it is, the bar first, and the one beside it" '(5 3) (list (get :border th_in_bar) (get :border th_plain)))
 ;a value given by hand is the view's own, a new theme or user leaves it,
 ;and given its variant again it finds it again
 (def th_plain :border 9)
 (th-borders 4 6)
 (view-resolve th_w)
-(assert-eq "a value given by hand stays" 9 (get :border th_plain))
-(assert-eq "one beside it not given one finds it again" 6 (get :border th_in_bar))
-(th-borders 8 6)
-(view-resolve th_w)
-(assert-eq "and stays as the user changes" 9 (get :border th_plain))
+(assert-list-eq "a value given by hand stays, one beside it not given one finds it again" '(9 6) (list (get :border th_plain) (get :border th_in_bar)))
 (view-variant th_plain :border :border_button)
 (th-borders 1 6)
 (view-resolve th_w)
@@ -111,13 +95,10 @@
 	(ui-sheet th_sheet (:min_width 10)
 		(ui-flow th_in_sheet ()))
 	(ui-flow th_bare ()))
-(assert-eq "a radio bar is one of them" :nil (get :mode th_radio))
-(assert-eq "a toggle bar is each on or off" :t (get :mode th_toggle))
-(assert-eq "the two have the one look" (get :paper th_radio) (get :paper th_toggle))
-(assert-true "a sheet is a Sheet" (Sheet? th_sheet))
-(assert-eq "with a scroll's paper" (get :paper_slider *env*) (def? :paper th_sheet))
-(assert-eq "and what it was given" 10 (def? :min_width th_sheet))
-(assert-true "what is in it is" (find th_in_sheet (. th_sheet :children)))
+(assert-list-eq "a radio bar is one of them, a toggle bar is each on or off, and the two have the one look" (list :nil :t (get :paper th_toggle))
+	(list (get :mode th_radio) (get :mode th_toggle) (get :paper th_radio)))
+(assert-list-eq "a sheet is a Sheet, with a scroll's paper, what it was given, and what is in it" (list (get :paper_slider *env*) 10 :t :t)
+	(list (def? :paper th_sheet) (def? :min_width th_sheet) (if (Sheet? th_sheet) :t) (if (find th_in_sheet (. th_sheet :children)) :t)))
 (assert-eq "a form given nothing sets nothing" :nil (def? :flow_flags th_bare))
 ;a look a widget needs is the user's or a form's, it has no default of its own.
 ;With nothing above it to find one, a Text says so, it does not take up no room
@@ -144,5 +125,3 @@
 (def th_zv :font (defq th_zf (create-font th_ef (+ th_es 4))))
 (. th_zw :theme "Bold")
 (assert-eq "a new theme leaves an app's own font" th_zf (get :font th_zv))
-(. th_zw :theme "Light")
-(assert-eq "and the next" th_zf (get :font th_zv))

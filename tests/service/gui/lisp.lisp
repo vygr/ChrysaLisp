@@ -20,8 +20,8 @@
 (defq sg_mods (list +ev_key_mod_left_shift +ev_key_mod_right_shift +ev_key_mod_left_control +ev_key_mod_right_control
 		+ev_key_mod_left_alt +ev_key_mod_right_alt +ev_key_mod_left_meta +ev_key_mod_right_meta
 		+ev_key_mod_num_lock +ev_key_mod_caps_lock +ev_key_mod_mode))
-(assert-true "each modifier is one bit" (every (# (= 0 (logand %0 (dec %0)))) sg_mods))
-(assert-eq "no two the same" (reduce (const +) sg_mods) (reduce (const logior) sg_mods))
+(assert-list-eq "each modifier is one bit, and no two the same" '(:t :t)
+	(list (every (# (= 0 (logand %0 (dec %0)))) sg_mods) (= (reduce (const +) sg_mods) (reduce (const logior) sg_mods))))
 (assert-list-eq "shift, control, alt and meta are of either hand" (map (lambda ((l r)) (logior l r)) (partition (slice sg_mods 0 8) 2))
 	(list +ev_key_mod_shift +ev_key_mod_control +ev_key_mod_alt +ev_key_mod_meta))
 

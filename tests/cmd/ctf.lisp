@@ -34,7 +34,6 @@
 (defq cf_index (cat "?" (cf-shorts 2) (char 1) (char 1) (char 3) (char 4) "abc?"))
 (test-cases
 	(get-cff-index-item cf_index 1 0) '(7 2)
-	(get-cff-index-item cf_index 1 1) '(9 1)
 	(get-cff-index-item cf_index 1 2) '(0 0)
 	(get-cff-index-end cf_index 1) 10
 	(get-cff-index-end (cf-shorts 0) 0) 2)
@@ -92,12 +91,8 @@
 	(cf-curves 5 10 20 30 40 1 2 3 4 '(26)) '(0 0 5 -10 25 -40 25 -80 25 -81 27 -84 27 -88)
 	;rcurveline, 24, curves and then a line, and rlinecurve, 25, lines and
 	;then a curve
-	(cf-curves 1 2 3 4 5 6 7 8 '(24)) '(0 0 1 -2 4 -6 9 -12 16 -20)
 	(cf-curves 1 2 3 4 5 6 1 1 1 1 1 1 7 8 '(24)) '(0 0 1 -2 4 -6 9 -12 10 -13 11 -14 12 -15 19 -23)
-	(cf-curves 7 8 1 2 3 4 5 6 '(25)) '(0 0 7 -8 8 -10 11 -14 16 -20)
 	(cf-curves 7 8 1 1 1 2 3 4 5 6 '(25)) '(0 0 7 -8 8 -9 9 -11 12 -15 17 -21)
-	(map (const first) (cf-commands (cf-glyph 0 0 '(21) 1 2 3 4 5 6 7 8 '(24) '(14))))
-	(list +font_element_move +font_element_curve +font_element_line)
 	(map (const first) (cf-commands (cf-glyph 0 0 '(21) 7 8 1 2 3 4 5 6 '(25) '(14))))
 	(list +font_element_move +font_element_line +font_element_curve))
 
@@ -121,41 +116,28 @@
 	(map (lambda ((& x0 y0) (& x1 y1)) (+ (- x1 x0) (- y0 y1))) (most drawn) (rest drawn)))
 
 ;the sums, a 1 is true and a 0 is not
-(test-cases
-	(cf-left -5 '(12) '(9)) '(5)
-	(cf-left 3 4 '(12) '(10)) '(7)
-	(cf-left 9 4 '(12) '(11)) '(5)
-	(cf-left 12 4 '(12) '(12)) '(3)
-	(cf-left 5 '(12) '(14)) '(-5)
-	(cf-left 3 4 '(12) '(24)) '(12)
-	(cf-left 16 '(12) '(26)) '(4)
-	(cf-left 3 3 '(12) '(15) 3 4 '(12) '(15)) '(1 0)
-	(cf-left 0 '(12) '(5) 7 '(12) '(5)) '(1 0)
-	(cf-left 2 1 '(12) '(3) 1 0 '(12) '(3)) '(1 0)
-	(cf-left 0 1 '(12) '(4) 0 0 '(12) '(4)) '(1 0)
-	;s1 s2 v1 v2 ifelse, s1 if v1 is no more than v2
-	(cf-left 5 6 1 2 '(12) '(22) 5 6 2 1 '(12) '(22)) '(5 6)
-	;val i put, i get
-	(cf-left 42 3 '(12) '(20) 7 3 '(12) '(21)) '(7 42)
-	(cf-left 7 8 '(12) '(18)) '(7)
-	(cf-left 7 '(12) '(23) '(12) '(18)) '(7)
-	(cf-left 7 '(12) '(27)) '(7 7)
-	(cf-left 7 8 '(12) '(28)) '(8 7)
-	;the one that many under the top, the top if it is less than 0
-	(cf-left 4 5 6 1 '(12) '(29)) '(4 5 6 5)
-	(cf-left 4 5 6 -1 '(12) '(29)) '(4 5 6 6)
-	;n j roll, the last n, j of them from the top to under the rest
-	(cf-left 9 1 2 3 3 1 '(12) '(30)) '(9 3 1 2)
-	(cf-left 9 1 2 3 3 -1 '(12) '(30)) '(9 2 3 1)
-	;dotsection, one there is no more use for, takes none
-	(cf-left 7 '(12) '(0)) '(7))
+(defun cf-lefts (&rest tries)
+	; what each of tries leaves
+	(map (# (apply (const cf-left) %0)) tries))
+(assert-list-eq "abs add sub div neg mul sqrt" '((5) (7) (5) (3) (-5) (12) (4))
+	(cf-lefts '(-5 (12) (9)) '(3 4 (12) (10)) '(9 4 (12) (11)) '(12 4 (12) (12)) '(5 (12) (14)) '(3 4 (12) (24)) '(16 (12) (26))))
+(assert-list-eq "eq not and or, one that is and one that is not, and dotsection, that takes none" '((1 0) (1 0) (1 0) (1 0) (7))
+	(cf-lefts '(3 3 (12) (15) 3 4 (12) (15)) '(0 (12) (5) 7 (12) (5)) '(2 1 (12) (3) 1 0 (12) (3))
+		'(0 1 (12) (4) 0 0 (12) (4)) '(7 (12) (0))))
+;s1 s2 v1 v2 ifelse, s1 if v1 is no more than v2. val i put, i get
+(assert-list-eq "ifelse both ways, put and get, drop, random and drop" '((5 6) (7 42) (7) (7))
+	(cf-lefts '(5 6 1 2 (12) (22) 5 6 2 1 (12) (22)) '(42 3 (12) (20) 7 3 (12) (21)) '(7 8 (12) (18)) '(7 (12) (23) (12) (18))))
+;index, the one that many under the top, the top if it is less than 0. n j
+;roll, the last n, j of them from the top to under the rest
+(assert-list-eq "dup, exch, index, and one below 0, roll one way and the other" '((7 7) (8 7) (4 5 6 5) (4 5 6 6) (9 3 1 2) (9 2 3 1))
+	(cf-lefts '(7 (12) (27)) '(7 8 (12) (28)) '(4 5 6 1 (12) (29)) '(4 5 6 -1 (12) (29))
+		'(9 1 2 3 3 1 (12) (30)) '(9 1 2 3 3 -1 (12) (30))))
 
 ;how far curves go, not what bends them. Half way along a cubic of 0 40 40 0
 ;is 3/4 of 40, and a cubic of 0 1 -1 0, 3k(1-k)(1-2k), goes sqrt 3 over 6
 ;each way. A quad of 0 2 1 turns at 2/3, 4/3 there
 (test-cases
 	(cf-box (cf-glyph 0 0 '(21) 10 0 40 50 50 50 '(8) '(14))) '(0 100 -100 0)
-	(cf-box (cf-glyph 0 0 '(21) 0 40 100 0 0 -40 '(8) '(14))) '(0 100 -30 0)
 	;30 to the left of its start, so its start is at 30
 	(cf-box (cf-glyph 0 0 '(21) -40 0 0 100 40 0 '(8) '(14))) '(0 30 -100 0)
 	(cf-curves -40 0 0 100 40 0 '(8)) '(30 0 -10 0 -10 -100 30 -100)
@@ -163,8 +145,7 @@
 	(cf-box (cf-glyph 0 0 '(21) 10 5 '(5) 50 50 '(21) '(14))) '(0 10 -5 0)
 	(cf-box (cf-glyph 0 0 '(21) '(14))) '(0 0 0 0)
 	(map (# (n2i (* %0 (const (n2d 3000))))) (bezier-range (map (const n2d) '(0 1 -1 0)))) '(-866 866)
-	(map (# (n2i (+ (* %0 +double_3) +double_1/2))) (bezier-range (map (const n2d) '(0 2 1)))) '(0 4)
-	(map (const n2i) (bezier-range (map (const n2d) '(5 -7)))) '(-7 5))
+	(map (# (n2i (+ (* %0 +double_3) +double_1/2))) (bezier-range (map (const n2d) '(0 2 1)))) '(0 4))
 
 ; --- a glyph of a glyf table ---
 ;three points, 0 0, 100 0 off the curve and 100 100, a short y or x a byte,
@@ -258,7 +239,6 @@
 	(cf-drawn (cf-made-of '(1 -2 15 8) (cf-shorts 0x0b 3 1 0 0x2000)) cf_tri cf_two)
 	'(14 0 0 4 0 4 -8 0 0 10 2 14 2 14 -6 10 2)
 	;one that has itself in it, and two that have each other
-	(cf-drawn (cf-made-of '(0 0 8 16) (cf-shorts 0x23 1 5 5) (cf-shorts 0x03 2 0 0)) cf_tri) '(8 0 0 8 0 8 -16 0 0)
 	(cf-drawn (cf-made-of '(0 0 16 16) (cf-shorts 0x23 3 0 0) (cf-shorts 0x03 2 0 0)) cf_tri
 		(cf-made-of '(8 0 16 16) (cf-shorts 0x23 1 0 0) (cf-shorts 0x03 2 8 0)))
 	'(16 8 0 16 0 16 -16 8 0 0 0 8 0 8 -16 0 0)

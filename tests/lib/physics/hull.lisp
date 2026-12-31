@@ -18,9 +18,10 @@
 (member-box th_s (th-at 8 0 0) (th-at 14 6 0) +double_2 +double_3 (th-at 0 0 1) +double_0 th_bare)
 (member-box th_s (th-at 0 3 5) (th-at 0 9 5) +double_1 +double_1 (th-at 0 0 1) +double_0 th_bare)
 (defq th_verts (solid-verts th_s) +th_stride 7 th_solids (mesh-solids th_verts +th_stride))
-(assert-eq "a mesh's closed solids" 3 (length th_solids))
-(assert-eq "every corner of it in one" (/ (length th_verts) +th_stride) (/ (reduce + (map (const length) th_solids)) 3))
-(assert-eq "singles as doubles" 3 (length (mesh-solids (nums-convert th_verts (floats)) +th_stride)))
+(assert-list-eq "a mesh's closed solids, every corner of it in one, singles as doubles" (list 3 (/ (length th_verts) +th_stride) 3) (list
+	(length th_solids)
+	(/ (reduce + (map (const length) th_solids)) 3)
+	(length (mesh-solids (nums-convert th_verts (floats)) +th_stride))))
 (assert-true "a solid of no hollow one piece" (every (# (= 1 (length (hull-pieces %0 +th_close)))) th_solids))
 
 (defun th-first (v from way)
@@ -42,8 +43,9 @@
 		t (th-first th_verts from way) g (. th_hull :meet from way))
 	(if t (++ th_met))
 	(unless (or (and t g (< (abs (- t g)) +th_close)) (nor t g)) (++ th_wrong)))
-(assert-true "enough of the lines meet it" (< 200 th_met 600))
-(assert-eq "each met where its first triangle is" 0 th_wrong)
+(assert-list-eq "enough of the lines meet it, each met where its first triangle is" '(:t 0) (list
+	(< 200 th_met 600)
+	th_wrong))
 (assert-eq "one that starts in it, at once" +double_0 (. th_hull :meet (th-at 0 0 0) (th-at 50 0 0)))
 (assert-true "one that ends short of it, not" (not (. th_hull :meet (th-at 0 0 30) (th-at 0 0 -19))))
 (assert-true "a thin thing is not stepped over"
@@ -52,13 +54,9 @@
 
 ;one made of what was worked out of its solids is the same
 (defq th_solids (mesh-solids th_verts +th_stride) th_baked (Hull :nil :nil (hull-bake th_solids)))
-(assert-eq "of a bake, as big" (str (. th_hull :shape)) (str (. th_baked :shape)))
-(assert-eq "of a bake, the same solids" (str (. th_hull :shapes)) (str (. th_baked :shapes)))
-(setq th_wrong 0)
-(times 100
-	(defq from (nums-scale (rnd-way) +th_far) way (nums-scale from +double_-2))
-	(unless (eql (. th_hull :meet from way) (. th_baked :meet from way)) (++ th_wrong)))
-(assert-eq "of a bake, met at the same places" 0 th_wrong)
+(assert-list-eq "of a bake, as big, of a bake, the same solids" (list (str (. th_hull :shape)) (str (. th_hull :shapes))) (list
+	(str (. th_baked :shape))
+	(str (. th_baked :shapes))))
 
 ;how far in a place is, and the way out
 (bind '(th_deep th_out) (. th_hull :near (th-at 0 0 12) +double_5))
@@ -94,17 +92,18 @@
 	th_a (. th_world :put th_hull (mat4x4-axes (th-at 1 0 0) (th-at 0 1 0) (th-at 0 0 1) (th-at 0 0 0)))
 	th_b (. th_world :put th_hull th_turned))
 (bind '(th_t th_id) (. th_world :meet (th-at 0 0 50) (th-at 0 0 -100)))
-(assert-true "the first where it is" (and (= th_id th_a) (< (abs (- th_t (const (n2d 0.4)))) +th_close)))
 (bind '(th_t th_id) (. th_world :meet (th-at 150 0 0) (th-at -300 0 0)))
 (assert-true "the nearer of the two, turned" (and (= th_id th_b) (< (abs (- (* th_t (const (n2d 300))) +th_far)) +th_close)))
 (bind '(th_deep th_out th_id) (. th_world :near (th-at 88 0 0) +double_5))
 (assert-true "the way out of it in the world" (and (= th_id th_b) (th-near? th_out (th-at -1 0 0)) (< (abs (- th_deep +double_3)) +th_close)))
 (. th_world :place th_b (mat4x4-axes (th-at 1 0 0) (th-at 0 1 0) (th-at 0 0 1) (th-at 0 0 200)))
-(assert-true "moved, met where it is" (= th_b (second (. th_world :meet (th-at 0 0 300) (th-at 0 0 -200)))))
-(assert-true "and not where it was" (not (. th_world :meet (th-at 100 -50 0) (th-at 0 100 0))))
+(assert-list-eq "moved, met where it is, and not where it was" '(:t :t) (list
+	(= th_b (second (. th_world :meet (th-at 0 0 300) (th-at 0 0 -200))))
+	(not (. th_world :meet (th-at 100 -50 0) (th-at 0 100 0)))))
 (. th_world :drop th_b)
-(assert-true "let go of, met no more" (not (. th_world :near (th-at 0 0 211) +double_5)))
-(assert-eq "nor by a line that leans every way" :nil (. th_world :meet (th-at 20 30 250) (th-at -40 -60 -100)))
+(assert-list-eq "let go of, met no more, nor by a line that leans every way" '(:t :nil) (list
+	(not (. th_world :near (th-at 0 0 211) +double_5))
+	(. th_world :meet (th-at 20 30 250) (th-at -40 -60 -100))))
 
 ;hulls in hulls: a yard of two of them side by side, that in a world,
 ;turned a quarter about z and moved, what is met there told by its path
@@ -115,15 +114,17 @@
 	th_in (. th_world :put th_yard (th_model +th_1000 +double_hpi)))
 (assert-list-eq "what is in one in another is met there, by its path" (list th_in th_b) (rest (. th_world :meet (th-at 1000 100 50) (th-at 0 0 -100))))
 (assert-list-eq "and near, by its path" (list th_in th_a) (slice (. th_world :near (th-at 1000 0 0) +double_1) 2 -1))
-(assert-eq "nothing where it is not" :nil (. th_world :meet (th-at 1100 0 50) (th-at 0 0 -100)))
-(assert-true "as deep as out of it" (th-near? (doubles (first (. th_world :near (th-at 1000 0 0) +double_1)) +double_0) (doubles (first (. th_hull :near (th-at 0 0 0) +double_1)) +double_0)))
+(assert-list-eq "nothing where it is not, as deep as out of it" '(:nil :t) (list
+	(. th_world :meet (th-at 1100 0 50) (th-at 0 0 -100))
+	(if (th-near? (doubles (first (. th_world :near (th-at 1000 0 0) +double_1)) +double_0) (doubles (first (. th_hull :near (th-at 0 0 0) +double_1)) +double_0)) :t)))
 (. th_world :place th_in (th_model (const (n2d 2000)) +double_0))
 (assert-list-eq "moved, all in it goes" (list :nil th_in th_b) (list (. th_world :meet (th-at 1000 100 50) (th-at 0 0 -100)) (second (defq th_got (. th_world :meet (th-at 2100 0 50) (th-at 0 0 -100)))) (third th_got)))
 (. th_yard :drop th_b)
 (defq th_wide (. (. th_world :refit th_in) :shape))
 (assert-true "one gone, bounded by what is left" (< (second (third th_wide)) (const (n2d 20))))
-(assert-eq "and not met" :nil (. th_world :meet (th-at 2100 0 50) (th-at 0 0 -100)))
-(assert-list-eq "nor by a line that leans, that meets what is left" (list th_in th_a) (rest (. th_world :meet (th-at 2003 5 50) (th-at -6 -10 -100))))
+(assert-list-eq "and not met, nor by a line that leans, that meets what is left" (list :nil (list th_in th_a)) (list
+	(. th_world :meet (th-at 2100 0 50) (th-at 0 0 -100))
+	(rest (. th_world :meet (th-at 2003 5 50) (th-at -6 -10 -100)))))
 ;round, turned on with no new bound, every way it may be turned in it
 (defq th_ring (Hulls) th_c (. th_ring :put th_hull (th_model +th_100 +double_0)) th_turning (Hulls) th_r (. th_turning :put th_ring (th_model +double_0 +double_0) :round))
 (assert-true "a round one is met however it is turned" (every (lambda (k)

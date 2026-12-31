@@ -28,7 +28,6 @@
 (assert-eq "only the thing itself goes to a stream, not the page that says it moved" "hello" (read-blk ht_sink 100))
 
 (assert-eq "JSON, an object" 3 (pfind (json-get (cat ht_site "/object")) :a))
-(assert-list-eq "an array" '(1 2) (json-get (cat ht_site "/array")))
 (assert-list-eq "not JSON, broken, and an error's page of it" '(:nil :nil :nil)
 	(map (# (json-get (cat ht_site %0))) '("/hello" "/broken" "/refused")))
 

@@ -26,7 +26,6 @@
 (assert-eq "four times it, the nodes drawing it" 4000 (app-frame-pace 1000 4))
 
 ;when the next is due
-(assert-true "one given long ago is" (app-frame-due? 1000 4))
 (def render :out :t)
 (assert-true "not while it is out" (not (app-frame-due? 1000 4)))
 (def render :out :nil)
@@ -42,9 +41,10 @@
 ;the last frame was given as the one before came back, not by this tick
 (defq frame_took 2000)
 (app-frame-tick 1000 4 av_ladder av_timer)
-(assert-eq "the next is a tick on from when this one was due" (+ av_at +app_timer_rate) due)
-(assert-list-eq "the ladder told what the frame took on both sides, not the tick" '(8000 700) (get :told av_ladder))
-(assert-eq "the render looks round" 1 (get :ticks render))
+(assert-list-eq "the next is a tick on from when this one was due, the ladder told what the frame took on both sides, not the tick, the render looks round" (list (+ av_at +app_timer_rate) '(8000 700) 1) (list
+	due
+	(get :told av_ladder)
+	(get :ticks render)))
 (app-frame-tick 1000000 4 av_ladder av_timer)
 (assert-eq "or as long as the frame is given" (+ av_at +app_timer_rate 4000000) due)
 (setq due 0)
@@ -55,9 +55,9 @@
 ;the pointer as a stick
 (defun av-stick (x y)
 	(app-stick (setf-> (str-alloc +ev_msg_mouse_size) (+ev_msg_mouse_rx x) (+ev_msg_mouse_ry y))))
-(assert-list-eq "the middle is none" (list +double_0 +double_0) (av-stick 320 240))
-(assert-list-eq "the top left is -1 1" (list +double_-1 +double_1) (av-stick 0 0))
-(assert-list-eq "half way to the right, half way down" (list +double_1/2 +double_-1/2) (av-stick 480 360))
+(assert-list-eq "the middle is none, the top left is -1 1" (list (list +double_0 +double_0) (list +double_-1 +double_1)) (list
+	(av-stick 320 240)
+	(av-stick 0 0)))
 
 ;an event of the picture, of a type
 (defclass Av-canvas () :nil (defmethod :get_id () 77))
@@ -100,8 +100,9 @@
 (defq av_was (second (app-frame-clock :t)))
 (setq frame_last (- frame_last 1000000) began (- began 1000000))
 (bind '(av_dt av_now) (app-frame-clock :nil))
-(assert-eq "held, nothing moves" +double_0 av_dt)
-(assert-true "and the clock waits" (< (abs (- (av-ms av_now) (av-ms av_was))) 10))
+(assert-list-eq "held, nothing moves, and the clock waits" (list +double_0 :t) (list
+	av_dt
+	(< (abs (- (av-ms av_now) (av-ms av_was))) 10)))
 
 ;the place kept as it goes
 (defq kept "(1 2)" kept_at (pii-time) av_saves 0)
@@ -134,7 +135,6 @@
 (assert-list-eq "the buttons every one has: the song before, the next, and none of another" '(:t -1 :t 1 :nil)
 	(list (app-common +event_prev '()) (get :moved music) (app-common +event_next '()) (get :moved music) (app-common -1 '())))
 (app-music-show)
-(assert-list-eq "off, it plays" (list "play" (num-to-utf8 +sym_media_play) :nil) (av-shows))
 (app-music-flip)
 (assert-eq "a song on is said" ", a song" (app-music-status))
 (assert-list-eq "pressed, it pauses" (list "pause" (num-to-utf8 +sym_media_pause) :t) (av-shows))
@@ -197,8 +197,9 @@
 		(def *canvas* :said_at 5 :opened_at 7)
 		(each av_press (list +event_size +event_max +event_close))
 		(hold-say "another thing")
-		(assert-list-eq "a size up, asked for as it makes a thing" '(1 480 270) (cat (list zoom) size))
-		(assert-list-eq "the rest is there for the app" (list +event_size +event_close) (av_left))
+		(assert-list-eq "a size up, asked for as it makes a thing, the rest is there for the app" (list '(1 480 270) (list +event_size +event_close)) (list
+			(cat (list zoom) size)
+			(av_left)))
 		(av_press +event_min)
 		(hold-events)
 		(assert-list-eq "and down" '(0 320 180) (cat (list zoom) size))
@@ -215,11 +216,12 @@
 		(def *canvas* :said_at 5 :opened_at 7)
 		(setq want av_big)
 		(hold-resize)
-		(assert-list-eq "a canvas of the new size" av_big (slice (. *canvas* :get_bounds) 2 4))
-		(assert-list-eq "the size there is" av_big size)
-		(assert-true "on show, the last gone, the render's" (and (not shown) (nql *canvas* av_last) (eql (get :on render) *canvas*)
-			(= (length (. *backdrop* :children)) 1) (eql (first (. *backdrop* :children)) *canvas*)))
-		(assert-list-eq "up since the first was" '(5 7) (list (get :said_at *canvas*) (get :opened_at *canvas*)))
+		(assert-list-eq "a canvas of the new size, the size there is, on show, the last gone, the render's, up since the first was" (list av_big av_big :t '(5 7)) (list
+			(slice (. *canvas* :get_bounds) 2 4)
+			size
+			(and (not shown) (nql *canvas* av_last) (eql (get :on render) *canvas*)
+			(= (length (. *backdrop* :children)) 1) (eql (first (. *backdrop* :children)) *canvas*) :t)
+			(list (get :said_at *canvas*) (get :opened_at *canvas*))))
 		(defq av_grown (av-pixels))
 		;swapped, as a canvas saved is left other than one drawn on
 		(.-> *canvas* (:fill +argb_black) (:swap +swap_write))
@@ -233,9 +235,10 @@
 		(defq av_from (pii-time))
 		(def *canvas* :opened_at (- (+ av_from 100000) +hold_name_least))
 		(hold-done)
-		(assert-true "its name is up a while, however soon all is made" (>= (- (pii-time) av_from) 100000))
-		(assert-true "and no word of what was being made, as nothing is" (not (get :hold_what *window*)))
-		(assert-true "all made, it has no pixmap" (not (getf *canvas* +canvas_pixmap 0)))
+		(assert-list-eq "its name is up a while, however soon all is made, and no word of what was being made, as nothing is, all made, it has no pixmap" '(:t :t :t) (list
+			(>= (- (pii-time) av_from) 100000)
+			(not (get :hold_what *window*))
+			(not (getf *canvas* +canvas_pixmap 0))))
 		(setq want av_big av_last *canvas*)
 		(hold-resize)
 		(assert-true "nor is it made again of another size" (eql *canvas* av_last))
@@ -254,10 +257,11 @@
 		(assert-true "nor is there more to say after" (eql *canvas* av_last))
 		(hold-again)
 		(hold-say "more")
-		(assert-true "something made, a canvas to say it on" (and (nql *canvas* av_last) (getf *canvas* +canvas_pixmap 0)))
-		(assert-true "the render's from then on" (eql (get :on render) *canvas*))
-		(assert-true "on show, the last gone" (and (not shown) (= (length (. *backdrop* :children)) 1) (eql (first (. *backdrop* :children)) *canvas*)))
-		(assert-list-eq "the size there is" size (slice (. *canvas* :get_bounds) 2 4))
+		(assert-list-eq "something made, a canvas to say it on, the render's from then on, on show, the last gone, the size there is" (list :t :t :t size) (list
+			(and (nql *canvas* av_last) (getf *canvas* +canvas_pixmap 0) :t)
+			(eql (get :on render) *canvas*)
+			(and (not shown) (= (length (. *backdrop* :children)) 1) (eql (first (. *backdrop* :children)) *canvas*) :t)
+			(slice (. *canvas* :get_bounds) 2 4)))
 		(def *canvas* :said_at 0)
 		(hold-say "another thing")
 		(assert-true "as at its start, the name of the app its own" (nql (av-pixels) av_black))
@@ -274,12 +278,14 @@
 		(assert-true "held, none is" (and (hold-up?) (hold-on? (const av-making))))
 		(assert-true "its last frame still up, as it may all be kept" (eql *canvas* av_last))
 		(def *window* :hold_from (- (pii-time) +hold_quiet 1))
-		(assert-true "not soon here" (hold-on? (const av-making)))
-		(assert-true "so said, on a canvas of its own" (and (nql *canvas* av_last) (getf *canvas* +canvas_pixmap 0)))
+		(assert-list-eq "not soon here, so said, on a canvas of its own" '(:t :t) (list
+			(if (hold-on? (const av-making)) :t)
+			(and (nql *canvas* av_last) (getf *canvas* +canvas_pixmap 0) :t)))
 		(setq av_said (av-pixels) av_left 2 av_last *canvas*)
 		(def *canvas* :said_at 0)
-		(assert-true "still held" (hold-on? (const av-making)))
-		(assert-true "with how many are left now" (nql av_said (av-pixels)))
+		(assert-list-eq "still held, with how many are left now" '(:t :t) (list
+			(if (hold-on? (const av-making)) :t)
+			(nql av_said (av-pixels))))
 		(hold-again)
 		(hold-say "another thing")
 		(assert-true "held again while held is the one hold" (eql *canvas* av_last))
@@ -287,8 +293,9 @@
 		(def *canvas* :opened_at (pii-time))
 		(assert-true "all come, its name is up a while yet" (hold-on? (const av-making)))
 		(def *canvas* :opened_at 0)
-		(assert-true "then a frame is given" (not (hold-on? (const av-making))))
-		(assert-true "the hold over" (not (hold-up?)))
+		(assert-list-eq "then a frame is given, the hold over" '(:t :t) (list
+			(not (hold-on? (const av-making)))
+			(not (hold-up?))))
 		(hold-again)
 		(setq av_left 1)
 		(hold-on? (const av-making))
@@ -303,15 +310,17 @@
 		(hold-on? (const av-making))
 		(assert-list-eq "and the child kept at work while there is more to make" '(4 2 1) (get :got render))
 		(def *window* :hold_at (- (pii-time) +hold_stuck 1))
-		(assert-true "nor does one that never comes hold it for ever" (not (hold-on? (const av-making))))
-		(assert-true "and it is over" (not (hold-up?)))))
+		(assert-list-eq "nor does one that never comes hold it for ever, and it is over" '(:t :t) (list
+			(not (hold-on? (const av-making)))
+			(not (hold-up?))))))
 
 ;a name too wide for the view in a smaller font, one that is not as asked
 (defun av-fits (text high most)
 	; (av-fits text high most) -> width
 	(* 2 (first (font-glyph-bounds (hold-fit +hold_bold text high most) text))))
-(assert-eq "a name there is room for, its font as asked" (av-fits "Av" 40 10000) (av-fits "Av" 40 (av-fits "Av" 40 10000)))
-(assert-true "one too wide, as wide as there is room for, near enough" (<= 180 (av-fits "By us and all of them" 40 200) 200))
+(assert-list-eq "a name there is room for, its font as asked, one too wide, as wide as there is room for, near enough" (list (av-fits "Av" 40 10000) :t) (list
+	(av-fits "Av" 40 (av-fits "Av" 40 10000))
+	(<= 180 (av-fits "By us and all of them" 40 200) 200)))
 
 ;what is being made in as many lines as its width wants, broken at a comma
 ;first, then between words
@@ -319,9 +328,8 @@
 (defun av-wide (text)
 	; (av-wide text) -> width
 	(* 2 (first (font-glyph-bounds av_font text))))
-(assert-list-eq "room for it all, one line" (list av_text) (hold-lines av_font av_text (av-wide av_text)))
-(assert-list-eq "not quite, broken at its last comma" '("making the road, the trees and the land," "291 to go")
-	(hold-lines av_font av_text (dec (av-wide av_text))))
-(assert-list-eq "a part of it too wide, between words" '("making the" "road," "the trees" "and the" "land," "291 to go")
-	(hold-lines av_font av_text (av-wide "making the")))
-(assert-list-eq "a word too wide, on its own" '("a" "making" "a") (hold-lines av_font "a making a" (av-wide "mak")))
+(assert-list-eq "room for it all, one line, not quite, broken at its last comma, a part of it too wide, between words, a word too wide, on its own" (list (list av_text) '("making the road, the trees and the land," "291 to go") '("making the" "road," "the trees" "and the" "land," "291 to go") '("a" "making" "a")) (list
+	(hold-lines av_font av_text (av-wide av_text))
+	(hold-lines av_font av_text (dec (av-wide av_text)))
+	(hold-lines av_font av_text (av-wide "making the"))
+	(hold-lines av_font "a making a" (av-wide "mak"))))

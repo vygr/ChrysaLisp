@@ -13,7 +13,6 @@
 (save "(print {b } (++ ls_n))\n" ls_b)
 
 (test-cases
-	(ls-out "lisp -r (print {one}) (print (* 6 7))") "one\n42\n"
 	;nothing is printed that is not asked for
 	(ls-out "lisp -r (+ 1 2)") ""
 	;files are run in their order, in the one environment, and then the code

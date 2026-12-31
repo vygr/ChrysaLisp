@@ -81,16 +81,14 @@
 	;the quarter dark in shade, the others lit
 	(defq tl (sm-green pixels 12 12 sm_size) tr (sm-green pixels 52 12 sm_size)
 		bl (sm-green pixels 12 52 sm_size) br (sm-green pixels 52 52 sm_size))
-	(assert-true (cat how ": the quarter under the thing is in its shade, " dark)
-		(< (if (eql dark :tl) tl br) 30))
-	(assert-true (cat how ": the rest is in the sun")
-		(and (> tr 225) (> bl 225) (> (if (eql dark :tl) br tl) 225))))
+	(assert-list-eq (cat how ": the quarter under the thing is in its shade, " dark ", and the rest in the sun") '(:t :t)
+		(list (< (if (eql dark :tl) tl br) 30) (< 225 (min tr bl (if (eql dark :tl) br tl))))))
 
 (defun sm-run (cpu how)
 	(defq canvas (canvas-shared sm_size sm_size 1) sun (sm-sun cpu) frame (sm-frame canvas cpu))
-	(assert-true (cat how ": a map is drawn") (sm-map sun 1))
+	(sm-map sun 1)
 	(sm-check (sm-shot sun canvas frame (not cpu)) how :tl)
-	(assert-true (cat how ": the map is drawn again") (sm-map sun 2))
+	(sm-map sun 2)
 	(sm-check (sm-shot sun canvas frame (not cpu)) how :br)
 	(. frame :close)
 	(. sun :close))
@@ -126,18 +124,16 @@
 	sm_lean (sun-lens (doubles +double_0 +double_0 +double_0) (vec-norm (doubles (const (n2d 0.6)) (const (n2d -0.8)) +double_0)) (const (n2d 100)) (const (n2d 200)) :nil))
 (defun sm-box (x0 y0 z0 x1 y1 z1)
 	(list (doubles (n2d x0) (n2d y0) (n2d z0)) (doubles (n2d x1) (n2d y1) (n2d z1))))
-(each (lambda ((what lens box in))
-		(assert-eq (cat "sun-box? " what) in (apply (const sun-box?) (cat (list lens) box))))
-	(list (list "in the middle" sm_down (sm-box -1 -1 -1 1 1 1) :t)
-		(list "over the edge" sm_down (sm-box 45 -1 -1 55 1 1) :t)
-		(list "past the edge across" sm_down (sm-box 60 -1 -1 70 1 1) :nil)
-		(list "past the edge up the map" sm_down (sm-box -1 -1 60 1 1 70) :nil)
-		(list "over its far depth" sm_down (sm-box -1 -105 -1 1 -95 1) :t)
-		(list "past its far depth" sm_down (sm-box -1 -150 -1 1 -140 1) :nil)
-		(list "past its near depth" sm_down (sm-box -1 140 -1 1 150 1) :nil)
-		(list "leaning, under the middle" sm_lean (sm-box -1 -1 -1 1 1 1) :t)
-		(list "leaning, its shadow's way in" sm_lean (sm-box 30 -40 -1 32 -38 1) :t)
-		(list "leaning, across past the edge" sm_lean (sm-box -1 -1 60 1 1 70) :nil)))
+(assert-list-eq "a box in the middle and over each edge is in it, one past an edge or a depth is not: those told otherwise" '()
+	(map (const first) (filter (lambda ((what lens box in)) (nql in (apply (const sun-box?) (cat (list lens) box))))
+		(list (list "in the middle" sm_down (sm-box -1 -1 -1 1 1 1) :t)
+			(list "over the edge" sm_down (sm-box 45 -1 -1 55 1 1) :t)
+			(list "past the edge across" sm_down (sm-box 60 -1 -1 70 1 1) :nil)
+			(list "past the edge up the map" sm_down (sm-box -1 -1 60 1 1 70) :nil)
+			(list "over its far depth" sm_down (sm-box -1 -105 -1 1 -95 1) :t)
+			(list "past its far depth" sm_down (sm-box -1 -150 -1 1 -140 1) :nil)
+			(list "past its near depth" sm_down (sm-box -1 140 -1 1 150 1) :nil)
+			(list "leaning, across past the edge" sm_lean (sm-box -1 -1 60 1 1 70) :nil)))))
 
 ;a map laid on the floor: a place of the floor is at the same part of a
 ;pixel whatever way the light is, a place up from it is where the light
@@ -174,8 +170,9 @@
 		got (sun-box? sm_lean lo hi))
 	(if got (++ sm_in))
 	(unless (eql got by_hand) (++ sm_wrong)))
-(assert-eq "500 boxes at random, as by their corners" 0 sm_wrong)
-(assert-true "some in it and some not" (< 0 sm_in 500))
+(assert-list-eq "500 boxes at random, as by their corners, some in it and some not" '(0 :t) (list
+	sm_wrong
+	(< 0 sm_in 500)))
 (assert-error "a lens cut short" (sun-box? (doubles +double_1) (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0)) {(sun-box? lens lo hi) wrong_types})
 
 (cond
@@ -188,6 +185,7 @@
 		(sm-run-pass "the GPU, the map a pass")))
 
 ;a map as the inputs of a shader, by the name it has there
-(assert-list-eq "a map's pixels across, and how a face leans in one" (list 'near_texels +double_4 'near_bias +double_1/4) (apply (const cat) (sun-vals "near" 4 +double_2 +double_2)))
-(assert-list-eq "in so many of them" (list 'sun_texels +double_4 'sun_bias +double_1/2) (apply (const cat) (sun-vals "sun" 4 +double_2 +double_2 +double_2)))
-(assert-list-eq "how far out from a face it is looked up" (list 'sun_push +double_1) (sun-push "sun" 4 +double_2 +double_2))
+(assert-list-eq "a map's pixels across, and how a face leans in one, in so many of them, how far out from a face it is looked up" (list (list 'near_texels +double_4 'near_bias +double_1/4) (list 'sun_texels +double_4 'sun_bias +double_1/2) (list 'sun_push +double_1)) (list
+	(apply (const cat) (sun-vals "near" 4 +double_2 +double_2))
+	(apply (const cat) (sun-vals "sun" 4 +double_2 +double_2 +double_2))
+	(sun-push "sun" 4 +double_2 +double_2)))

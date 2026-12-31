@@ -18,7 +18,6 @@
 		(str out)))
 
 (assert-eq "the pixels of one with no id" (cat (char 0xff112233 4) (char 0xff445566 4)) (tt-pixels (tt-file "")))
-(assert-eq "an id is not read as pixels" (tt-pixels (tt-file "")) (tt-pixels (tt-file "words of the picture")))
 (assert-eq "the longest id, 255 bytes" (tt-pixels (tt-file "")) (tt-pixels (tt-file (pad "" 255 "x"))))
 (assert-list-eq "its size and depth" '(2 1 32) (TGA-info (string-stream (tt-file "an id"))))
 

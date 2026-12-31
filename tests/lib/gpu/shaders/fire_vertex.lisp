@@ -10,10 +10,11 @@
 		(list (list 'lens +sk_unity) (list 'eye eye)))))
 
 ;the eye along z and up: across is x, the up of the world still its up
-(assert-true "its top right, by how big it is, where across and up it that is, its heat and its number"
-	(sk-near? '(2.2 5.0 3.0 1.0  1.0 1.0  1.0 0.25) (vf-at 1.0 1.0 '(1.0 9.0 13.0) 2.0 1.0)))
-(assert-true "its foot, a little under its place" (sk-near? '(-0.2 1.6 3.0 1.0  -1.0 0.0  1.0 0.25) (vf-at -1.0 -1.0 '(1.0 9.0 13.0) 2.0 1.0)))
-(assert-true "seen along x it is across z" (sk-near? '(1.0 5.0 1.8 1.0) (slice (vf-at 1.0 1.0 '(11.0 2.0 3.0) 2.0 1.0) 0 4)))
-(assert-true "about a third as big with no heat" (sk-near? '(1.42 3.05 3.0 1.0) (slice (vf-at 1.0 1.0 '(1.0 2.0 13.0) 2.0 0.0) 0 4)))
-(assert-true "no wider or narrower for an eye right over it" (every (# (< (abs %0) 10.0)) (vf-at 1.0 1.0 '(1.0 9.0 3.0) 2.0 1.0)))
-(assert-eq "a fire is six numbers" 6 (reduce (# (+ %0 (shader-size (second %1)))) (shader-instances (first vf_native)) 0))
+(assert-list-eq "its top right, by how big it is, where across and up it that is, its heat and its number, its foot, a little under its place, seen along x it is across z, about a third as big with no heat" '(:t :t :t :t) (list
+	(if (sk-near? '(2.2 5.0 3.0 1.0  1.0 1.0  1.0 0.25) (vf-at 1.0 1.0 '(1.0 9.0 13.0) 2.0 1.0)) :t)
+	(if (sk-near? '(-0.2 1.6 3.0 1.0  -1.0 0.0  1.0 0.25) (vf-at -1.0 -1.0 '(1.0 9.0 13.0) 2.0 1.0)) :t)
+	(if (sk-near? '(1.0 5.0 1.8 1.0) (slice (vf-at 1.0 1.0 '(11.0 2.0 3.0) 2.0 1.0) 0 4)) :t)
+	(if (sk-near? '(1.42 3.05 3.0 1.0) (slice (vf-at 1.0 1.0 '(1.0 2.0 13.0) 2.0 0.0) 0 4)) :t)))
+(assert-list-eq "no wider or narrower for an eye right over it, a fire is six numbers" '(:t 6) (list
+	(if (every (# (< (abs %0) 10.0)) (vf-at 1.0 1.0 '(1.0 9.0 3.0) 2.0 1.0)) :t)
+	(reduce (# (+ %0 (shader-size (second %1)))) (shader-instances (first vf_native)) 0)))

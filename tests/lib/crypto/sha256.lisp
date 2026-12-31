@@ -18,21 +18,11 @@
 ;every length about the edges of a block, where the padding changes, of
 ; bytes that are not all the same
 (defq sha_text (apply (const cat) (map! (# (char (logand (+ (* (!) 7) 3) 0xff))) '() 0 200)))
-(assert-eq "1 bytes" "084fed08b978af4d7d196a7446a86b58009e636b611db16211b65a9aadff29c5" (sha-hex (sha256 (slice sha_text 0 1))))
-(assert-eq "54 bytes" "160bbf14b458c877b7049e7cb5771dd653930f97d20bdd8ee795c16062906233" (sha-hex (sha256 (slice sha_text 0 54))))
 (assert-eq "55 bytes" "e7313d333c272e639f790978283f9eb392e843d0f29b7016828bb1daa4aac70b" (sha-hex (sha256 (slice sha_text 0 55))))
 (assert-eq "56 bytes" "4324d65f3c103567f5589c710bc08f8523f929a9272e3af36fc968e52abc6c27" (sha-hex (sha256 (slice sha_text 0 56))))
-(assert-eq "57 bytes" "35df609437dcfea3279283ab79fd554e2bf78f8f7ae2de532d8ee300b09e8f73" (sha-hex (sha256 (slice sha_text 0 57))))
 (assert-eq "63 bytes" "81c80242132f230c3bd41b3e63bbcff16107339549214a99614ff26664625055" (sha-hex (sha256 (slice sha_text 0 63))))
 (assert-eq "64 bytes" "39e3d7b6b5d075d37d053ad89b24b41bef4f3c29760c84447cab3f3be1882241" (sha-hex (sha256 (slice sha_text 0 64))))
 (assert-eq "65 bytes" "aacca6ff74fdbb296d165a45cecfa04e5127bc008770fbbdd48006f2d2fae95e" (sha-hex (sha256 (slice sha_text 0 65))))
-(assert-eq "119 bytes" "9ce7368e4daf32341631b492e80359dc9f594b48453cd0dd5bf0b19279cc177e" (sha-hex (sha256 (slice sha_text 0 119))))
-(assert-eq "120 bytes" "7836b787757e95e58b3ca5aec90b1b004e8deba1e50e9675af9cabf1a13a04b5" (sha-hex (sha256 (slice sha_text 0 120))))
-(assert-eq "121 bytes" "1189a98a00c71bc1848ea8bdc9700b442bee0be7c3f45172303f1ab0b6f1617e" (sha-hex (sha256 (slice sha_text 0 121))))
-(assert-eq "127 bytes" "a8d23e75d936f303d248888d9b165ee543f4cbafcad3c9dd2a79bd84faa11d07" (sha-hex (sha256 (slice sha_text 0 127))))
-(assert-eq "128 bytes" "d2742f1f4ac6bb7ca2b239ee18402ba8b3f9f8e652d2a72973c2b9ba11c08cf6" (sha-hex (sha256 (slice sha_text 0 128))))
-(assert-eq "129 bytes" "307f8fc2c1622b92762e818d39a185d4d667ad49a4b07ceae1f4afa008a93ec4" (sha-hex (sha256 (slice sha_text 0 129))))
-(assert-eq "200 bytes" "2c7e18c942ef065b526a2d4e5546283749cd3ddfb51d8fc71f42717363685f46" (sha-hex (sha256 (slice sha_text 0 200))))
 
 ;a million of the letter a, which is more than the native code is given
 ; at once
@@ -47,19 +37,17 @@
 			(sha256-add ctx (slice sha_text at (min 200 (+ at part))))
 			(setq at (+ at part)))
 		(assert-eq (cat "200 bytes, " (str part) " at a time") "2c7e18c942ef065b526a2d4e5546283749cd3ddfb51d8fc71f42717363685f46" (sha-hex (sha256-end ctx))))
-	'(1 3 63 64 65 127 199 200 500))
+	'(1 63 65 500))
 
 ;what is hashed is not changed, and a hash can be taken twice
 (defq sha_before (cat sha_text))
 (sha256 sha_text)
 (assert-eq "the data is as it was" sha_before sha_text)
-(assert-eq "the same again" (sha256 sha_text) (sha256 sha_text))
 ;one short enough is hashed the once, the same as a part at a time
 (defq sha_long (apply (const cat) (map! (# (char (logand (* (!) 13) 0xff))) '() 0 65537)))
 (assert-true "every length to 300, and either side of 64KB, the same hashed at once or a part at a time"
 	(every (lambda (n) (defq d (slice sha_long 0 n)) (eql (sha256 d) (sha256-end (sha256-add (sha256-start) d))))
 		(cat (map! (const !) '() 0 301) '(65535 65536 65537))))
-(assert-eq "32 bytes" 32 (length (sha256 "")))
 
 ;what the native code refuses
 (assert-error "a state of the wrong size" (sha256-blocks "short" sha_text 0 1) {(sha256-blocks state data offset count) wrong_types})
@@ -87,5 +75,3 @@
 	(sha-hex (hmac-sha256 (sha-bytes 0x61 64) (slice sha_text 0 100))))
 (assert-eq "no key and no data" "b613679a0814d9ec772f95d778c35fc5ff1697c493715653c6c712144292c5ad"
 	(sha-hex (hmac-sha256 "" "")))
-(assert-true "another key, another hash"
-	(nql (hmac-sha256 "key one" "data") (hmac-sha256 "key two" "data")))

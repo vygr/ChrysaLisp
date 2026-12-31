@@ -51,14 +51,12 @@
 ;and soft, in shapes, boxes and text: the paint's blend is the solid one
 (each (lambda (flags name)
 		(defq solid (first (pt-scene flags (# (. %0 :set_color %1)))))
-		(assert-true (cat "the scene has something drawn, " name) (> (length (filter (# (nql %0 (const (char 0)))) solid)) 1000))
-		(assert-eq (cat "a linear gradient of one color, " name) solid
-			(first (pt-scene flags (# (. %0 :set_linear 0.0 0.0 100.0 37.0 (list (list 0.0 %1) (list 1.0 %1)))))))
-		(assert-eq (cat "a radial gradient of one color, " name) solid
-			(first (pt-scene flags (# (. %0 :set_radial 64.0 64.0 50.0 (list (list 0.0 %1) (list 1.0 %1)))))))
-		(assert-eq (cat "and the solid color again after a gradient, " name) solid
-			(first (pt-scene flags (# (. %0 :set_linear 0.0 0.0 9.0 9.0 '((0.0 0xff0000ff) (1.0 0xffff0000)))
-				(. %0 :set_color %1))))))
+		(assert-true (cat "a linear gradient of one color, a radial one, and the solid color again after a gradient, are all the solid color, " name)
+			(every (# (eql solid (first (pt-scene flags %0)))) (list
+				(# (. %0 :set_linear 0.0 0.0 100.0 37.0 (list (list 0.0 %1) (list 1.0 %1))))
+				(# (. %0 :set_radial 64.0 64.0 50.0 (list (list 0.0 %1) (list 1.0 %1))))
+				(# (. %0 :set_linear 0.0 0.0 9.0 9.0 '((0.0 0xff0000ff) (1.0 0xffff0000)))
+					(. %0 :set_color %1))))))
 	(list 0 +canvas_flag_antialias) '("hard" "soft"))
 
 ;a ramp of black to white across 256 pixels: pixel x is x, exactly
@@ -127,8 +125,8 @@
 	(list +spread_pad +spread_reflect +spread_repeat) '("pad" "reflect" "repeat"))
 
 ;under a matrix, as an SVG gives one: a linear's bands at a slant to its
-;line under a shear, a radial an ellipse under a scale of x alone, and
-;turned, each against the same worked out here
+;line under a shear, a radial an ellipse under it, and turned, each against
+;the same worked out here
 (each (lambda (m name)
 		(defq md (map (const n2d) m))
 		(defq c (Canvas 64 64))
@@ -145,8 +143,8 @@
 				(bind '(ux uy) (pt-centre x y md))
 				(defq dx (- ux +double_10) dy (- uy +double_8))
 				(pt-step (n2i (* (/ (sqrt (+ (* dx dx) (* dy dy))) +double_9) +steps)) +spread_repeat)) 1 :t)))
-	(list (mat3x2 1.0 0.5 6.0 0.0 1.0 4.0) (mat3x2 2.5 0.0 3.0 0.0 1.0 5.0) (mat3x2-rot 0.6 32.0 32.0))
-	'("a shear" "a scale of x alone" "a turn"))
+	(list (mat3x2 1.0 0.5 6.0 0.0 1.0 4.0) (mat3x2-rot 0.6 32.0 32.0))
+	'("a shear" "a turn"))
 
 ;a gradient far from the canvas's corner is as exact as one at it: the
 ;step of a pixel is worked out from the integers for every run
@@ -183,13 +181,10 @@
 (defun pt-blue (pixels x y)
 	(logand (pt-pixel pixels x y) 0xff))
 (defq pt_fp (pt-focal 140.0 100.0))
-(assert-true "a radial gradient with a focus, its first color at the focus" (< (pt-blue pt_fp 140 100) 8))
-(assert-true "its last all round the circle"
-	(every (lambda ((x y)) (> (pt-blue pt_fp x y) 247)) '((179 100) (21 100) (100 21) (100 179))))
-(assert-true "a third of the way at the centre, a third of the way from the focus to the far side"
-	(<= 80 (pt-blue pt_fp 100 100) 90))
-(assert-true "and half way half way from the focus to the circle, the near side and the far"
-	(and (<= 120 (pt-blue pt_fp 160 100) 136) (<= 120 (pt-blue pt_fp 80 100) 136)))
+(assert-true "a radial gradient with a focus, its first color at the focus, its last all round the circle" (and (< (pt-blue pt_fp 140 100) 8)
+	(every (lambda ((x y)) (> (pt-blue pt_fp x y) 247)) '((179 100) (21 100) (100 21) (100 179)))))
+(assert-true "a third of the way at the centre, a third of the way from the focus to the far side, and half way half way, the near side and the far"
+	(and (<= 80 (pt-blue pt_fp 100 100) 90) (<= 120 (pt-blue pt_fp 160 100) 136) (<= 120 (pt-blue pt_fp 80 100) 136)))
 (assert-eq "a focus at the centre is none, every pixel" (first (pt-focal)) (first (pt-focal 100.0 100.0)))
 (assert-true "a focus outside the circle is brought to just inside it"
 	(and (< (pt-blue (defq pt_fo (pt-focal 300.0 100.0)) 178 100) 8) (> (pt-blue pt_fo 22 100) 247)

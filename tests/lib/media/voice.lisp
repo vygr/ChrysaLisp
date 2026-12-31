@@ -4,14 +4,9 @@
 
 ;what is played of a talker as its pieces come, in the order they were said
 (defq vc_order (sound-order 10))
-(assert-list-eq "pieces in order are played as they come" '(("a") ("b"))
-	(list (sound-take vc_order 10 "a") (sound-take vc_order 11 "b")))
-(assert-list-eq "one early is kept till the one before it comes, then both are played" '(() ("c" "d"))
-	(list (sound-take vc_order 13 "d") (sound-take vc_order 12 "c")))
-(sound-take vc_order 15 "f") (sound-take vc_order 16 "g")
-(assert-list-eq "one lost: with three after it, they are played without it" '("f" "g" "h")
-	(sound-take vc_order 17 "h"))
-(assert-list-eq "and it is let go if it comes after all" '() (sound-take vc_order 14 "e"))
+(assert-list-eq "pieces are played as they come, one early kept till the one before it comes, one lost, with three after it, gone on without, and let go if it comes after all"
+	'(("a") () ("c" "d") () () ("f" "g" "h") ())
+	(map (lambda ((seq piece)) (sound-take vc_order seq piece)) '((10 "a") (12 "d") (11 "c") (14 "f") (15 "g") (16 "h") (13 "e"))))
 
 (defun vc-got (box from)
 	(defq got (list))
@@ -33,12 +28,10 @@
 	(mail-read done)
 	(map (lambda (box) (vc-got box from)) (if tap (cat boxes (list tap)) boxes)))
 (defun vc-all (peak) (map! (# (list (!) :t +sound_piece peak)) '() 0 10))
-(assert-list-eq "each that is to hear is sent each piece of 20ms, numbered, from who said it"
-	(list (vc-all :t) (vc-all :t)) (vc-run '(:t :t)))
-(assert-list-eq "to none, nothing is sent" '(() ()) (vc-run '(:nil :nil)))
+(assert-list-eq "each that is to hear is sent each piece of 20ms, numbered, from who said it, one that is not none, and the tap has what is said"
+	(list (vc-all :t) (vc-all :t) (list) (vc-all :t)) (vc-run '(:t :t :nil) :nil (mail-mbox)))
 (assert-list-eq "muted, nothing is sent to those to hear it, and the tap has each piece, quiet"
 	(list (list) (vc-all :nil)) (vc-run '(:t) :t (mail-mbox)))
-(assert-list-eq "not muted, the tap has what is said" (list (vc-all :t) (vc-all :t)) (vc-run '(:t) :nil (mail-mbox)))
 ;the gate: what is quiet is not sent, the tap has it all
 (defun vc-quiet (got) (map (lambda ((seq from byte_count peak)) (list seq from byte_count)) got))
 (assert-list-eq "quiet, below the gate, nothing is sent, and the tap has each piece"
@@ -59,20 +52,15 @@
 ;the rule of it, by times given, as the hold is of the clock and a slow
 ;machine can take longer than it over the pieces: speech till 500, another
 ;heard till 300
-(assert-eq "another just heard, what is said here is not sent over them" :nil
-	(voice-sending? :nil 100 500 300 :nil :t))
-(assert-eq "unless this one was speaking first" :t (voice-sending? :t 100 500 300 :nil :t))
-(assert-eq "and once the hold is over it is" :t (voice-sending? :nil 300 500 300 :nil :t))
-(assert-eq "half duplex off, it is at once" :t (voice-sending? :nil 100 500 300 :nil :nil))
-(assert-eq "muted, never" :nil (voice-sending? :t 100 500 0 :t :nil))
-(assert-eq "nor once the speech is over" :nil (voice-sending? :t 500 500 0 :nil :nil))
+(assert-list-eq "another just heard is not spoken over, unless this one was speaking first, once the hold is over it is said, with half duplex off at once, muted never, nor once the speech is over"
+	'(:nil :t :t :t :nil :nil)
+	(map (lambda (args) (apply voice-sending? args)) '((:nil 100 500 300 :nil :t) (:t 100 500 300 :nil :t) (:nil 300 500 300 :nil :t)
+		(:nil 100 500 300 :nil :nil) (:t 100 500 0 :t :nil) (:t 500 500 0 :nil :nil))))
 
 ;pieces added, sample by sample
 (defq vc_a (sound-map (slice (str-alloc 8) 0 8) (lambda (&ignore) 20000)) vc_b (sound-map (slice (str-alloc 4) 0 4) (lambda (&ignore) -5000)))
-(assert-list-eq "a mix of two is the sum of them, kept in range, as long as the first"
-	'(15000 15000 20000 20000) (map! (# (sound-sample (sound-add (list vc_a vc_b)) (!))) '() 0 4))
-(assert-list-eq "and loud ones are kept in range" '(32767 32767)
-	(map! (# (sound-sample (sound-add (list vc_a vc_a)) (!))) '() 0 2))
+(assert-list-eq "a mix of two is the sum of them, as long as the first, and loud ones are kept in range" '((15000 15000 20000 20000) (32767 32767))
+	(list (map! (# (sound-sample (sound-add (list vc_a vc_b)) (!))) '() 0 4) (map! (# (sound-sample (sound-add (list vc_a vc_a)) (!))) '() 0 2)))
 
 ;a mix of what is said here and what another says, to a file: what is said
 ;here is the clock, a piece of the file for each of it, the other's added in
@@ -115,10 +103,7 @@
 ;the tone is made as fast as it can be, not at the pace of a microphone,
 ;so how many of its pieces come before the gate's hang ends is the load's
 (defq vc_half (/ +sound_piece 2) vc_loud (map (# (> (sound-peak (second %0)) 5000)) vc_got))
-(assert-list-eq "the file's pieces are sent first"
-	'(:t :t :t :t) (slice vc_loud 0 (min 4 (length vc_loud))))
-(assert-list-eq "and the microphone's after them, quiet"
-	'() (filter! (const identity) vc_loud (min 4 (length vc_loud)) -1))
+(assert-list-eq "the file's pieces are sent first, and the microphone's after them, quiet" '(:t :t :t :t :nil) vc_loud)
 (assert-list-eq "the last of the file made up with silence"
 	'(:t 0) (list (> (sound-peak (slice (second (elem-get vc_got 3)) 0 vc_half)) 5000)
 		(sound-peak (slice (second (elem-get vc_got 3)) vc_half -1))))

@@ -16,7 +16,6 @@
 (uh-out (cat "huff " uh_file " | save " uh_huff))
 
 (assert-eq "every byte, of a file" uh_bytes (uh-out (cat "unhuff " uh_huff)))
-(assert-eq "and of stdin" uh_bytes (uh-out (cat "cat " uh_huff " | unhuff")))
 (save (slice (load uh_huff) 0 200) uh_file)
 (assert-true "cut short, that is said" (ends-with "unhuff: it stops before its end\n" (uh-out (cat "unhuff " uh_file))))
 (save "" uh_file)

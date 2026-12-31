@@ -18,6 +18,14 @@
 (assert-eq "path-to-absolute: nested" "tmp/a/b" (path-to-absolute "././b" "tmp/a/b/c"))
 (assert-eq "path-to-absolute: dir" "tmp/a" (path-to-absolute "." "tmp/a/c"))
 (assert-eq "path-to-absolute: up" "tmp" (path-to-absolute "./." "tmp/a/c"))
+(assert-error "path-to-absolute: past the top" (path-to-absolute "./././x" "a/b") {No relative path !})
+
+;a path's parts, and those of one that lacks them
+(test-cases
+	(path-name "apps/x/y.wav") "y.wav"	(path-name "y.wav") "y.wav"
+	(path-dir "apps/x/y.wav") "apps/x"	(path-dir "y.wav") ""
+	(path-ext "apps/x/y.tar.gz") ".gz"	(path-ext ".gitignore") ""	(path-ext "a.b/c") ""
+	(path-stem "apps/x/y.wav") "y"		(path-stem ".gitignore") ".gitignore")
 
 ;what is only like a path, or a form, is none, and not an error
 (assert-eq "the whole of a path from where a file is" "apps/a/x.inc" (path-whole "./x.inc" "apps/a/b.lisp"))

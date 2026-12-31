@@ -7,6 +7,9 @@
 	(str-to-num " \t\n5") 5			(str-to-num "5-3") 5
 	(str-to-num "0b2") 0			(str-to-num "0o8") 0
 	(str-to-num "-") 0				(str-to-num "x") 0
+	(str-to-num "") 0				(str-to-num "007") 7
+	;a newline read with it from a file is no digit: "5\n" was 44
+	(str-to-num "5\n") 5			(str-to-num "3.25\n") 3.25
 	;the letter of a base is one only after a leading 0
 	(str-to-num "5x12") 5			(str-to-num "5b") 5
 	(str-to-num "9b1") 9			(str-to-num "-7o1") -7

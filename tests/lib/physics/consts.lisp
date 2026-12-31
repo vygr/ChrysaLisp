@@ -7,8 +7,9 @@
 (defun kc-rank (still every id) (+ (<< (+ (<< (+ (<< still +collide_every_bits) every) 1) 1) +collide_id_bits) id))
 (defq kc_most (kc-rank 3 +collide_every_most (dec (<< 1 +collide_id_bits))))
 (assert-true "all of it at its most is less than none, a rank is never under 0" (< 0 kc_most (<< 1 62)))
-(assert-true "a later body does not go over one tested less" (< (kc-rank 0 1 (dec (<< 1 +collide_id_bits))) (kc-rank 0 2 0)))
-(assert-true "nor one tested least over a still one" (< (kc-rank 1 +collide_every_most 0) (kc-rank 2 1 0)))
+(assert-list-eq "a later body does not go over one tested less, nor one tested least over a still one" '(:t :t) (list
+	(< (kc-rank 0 1 (dec (<< 1 +collide_id_bits))) (kc-rank 0 2 0))
+	(< (kc-rank 1 +collide_every_most 0) (kc-rank 2 1 0))))
 (assert-true "every type is in the mask of them all" (every (# (/= (logand +collide_all (<< 1 %0)) 0)) '(0 1 31 63)))
 
 ;where the pairs of three rules and three gathers go, either way round:

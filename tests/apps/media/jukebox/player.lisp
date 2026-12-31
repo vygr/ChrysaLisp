@@ -32,9 +32,7 @@
 	; (jp-place msg) -> (heard order row state)
 	(slice (split msg " ") 0 4))
 
-(assert-eq "what is not a module is said to be none, and it stays" :t (jp-tell jp_mbox "M p 0\n" "not a song"))
-(assert-list-eq "in one word" '("!") (jp-said jp_mbox))
-(assert-eq "and it opens no stream for it" 0 jp_open)
+(assert-list-eq "what is not a module is said to be none, in one word, it stays, and it opens no stream for it" '(:t ("!") 0) (list (jp-tell jp_mbox "M p 0\n" "not a song") (jp-said jp_mbox) jp_open))
 (jp-tell jp_mbox "M s 0\n" jp_mod)
 (assert-list-eq "a song held at its start says where it is" '("T0" "0" "0" "s") (jp-place (first (defq jp_told (jp-said jp_mbox)))))
 (assert-eq "with a bar for each band, all down" (join (map! (const (# "0")) '() 0 +bars) " ")
@@ -42,11 +40,9 @@
 
 ;played: a little ahead of what is heard and no more
 (jp-tell jp_mbox "P")
-(assert-list-eq "played" '("T0" "0" "0" "p") (jp-place (first (jp-said jp_mbox))))
-(assert-eq "a stream is open" 1 jp_open)
+(assert-list-eq "played, a stream is open" '(("T0" "0" "0" "p") 1) (list (jp-place (first (jp-said jp_mbox))) jp_open))
 (feed)
-(assert-true "written till it is far enough ahead, not a tick more" (<= +ahead jp_given (+ +ahead +jp_tick -1)))
-(assert-eq "in whole ticks" 0 (% jp_given +jp_tick))
+(assert-true "written till it is far enough ahead, not a tick more, in whole ticks" (and (<= +ahead jp_given (+ +ahead +jp_tick -1)) (= 0 (% jp_given +jp_tick))))
 (setq jp_left +ahead)
 (defq jp_was jp_given)
 (feed)
@@ -54,11 +50,11 @@
 
 ;another song's word is not this one's
 (jp-tell jp_other "S")
-(assert-eq "told by another to stop, it plays on" "p" *state*)
+(defq jp_states (list *state*))
 (jp-tell jp_mbox "H")
-(assert-eq "held" "h" *state*)
+(push jp_states *state*)
 (jp-tell jp_mbox "H")
-(assert-eq "and on again" "p" *state*)
+(assert-list-eq "told by another to stop, it plays on, held, and on again" '("p" "h" "p") (push jp_states *state*))
 (jp-said jp_mbox)
 
 ;to a place in it, told of from then on by the mailbox of the seek

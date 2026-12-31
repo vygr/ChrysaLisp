@@ -22,7 +22,6 @@
 
 (defq rl_text (cat "a (b 1 -2 (0x10) 1.5);c)\n{two\nlines} 'q `(x ,y ~z) \qs t\q\n\n;end\n:k"))
 (defq rl_forms (rs-forms (string-stream rl_text)))
-(assert-eq "every form of a text, each from where the last ended" 7 (length rl_forms))
 (assert-eq "a text a character at a time reads as it does whole"
 	(str rl_forms) (str (rs-forms (rs-stream rl_text))))
 (assert-eq "what is printed reads back as it was"
@@ -30,7 +29,6 @@
 
 ;a bracket too few, or too many
 (assert-error "a list not ended" (rl-read "(a (b)") "missing ) wrong_types")
-(assert-error "nor one within" (rl-read "((((") "missing ) wrong_types")
 (assert-error "one ended by a comment" (rl-read "(a ;)") "missing ) wrong_types")
 (assert-error "an end of no list" (rl-read ")") "unexpected ) wrong_types")
 

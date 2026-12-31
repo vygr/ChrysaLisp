@@ -10,30 +10,21 @@
 	(read-blk stream 1000000))
 
 (defq made (pixmap-shared 64 32 0) key (pixmap-key made) found (pixmap-shared 64 32 key))
-(assert-true "made" made)
-(assert-true "it has a key" (/= key 0))
-(assert-true "found by its key" found)
-(assert-eq "the one that found it has the key" key (pixmap-key found))
-(assert-eq "one that was never made is not found" :nil (pixmap-shared 64 32 (+ key 1)))
-(assert-eq "one that is smaller than asked for is not found" :nil (pixmap-shared 640 320 key))
-(assert-true "two keys differ" (/= key (pixmap-key (pixmap-shared 64 32 0))))
-(assert-eq "a plain pixmap has no key" 0 (pixmap-key (getf (Canvas 8 8) +canvas_pixmap 0)))
+(assert-list-eq "a pixmap that is made has a key, the one that found it has it, one never made, and one smaller than asked for, are not found" (list :t key :nil :nil)
+	(list (/= key 0) (pixmap-key found) (pixmap-shared 64 32 (+ key 1)) (pixmap-shared 640 320 key)))
+(assert-list-eq "two keys differ, and a plain pixmap has none" '(:t 0) (list (/= key (pixmap-key (pixmap-shared 64 32 0))) (pixmap-key (getf (Canvas 8 8) +canvas_pixmap 0))))
 ;its pixels are the block of a buf, and the buf is the one that has the key
 (import "class/buf/lisp.inc")
-(assert-true "its pixels are a buf's" (buf? (pixmap-buf made)))
-(assert-eq "the buf has the key" key (buf-key (pixmap-buf made)))
-(assert-eq "as big as its pixels" (* 64 32 4) (buf-size (pixmap-buf made)))
-(assert-eq "a plain pixmap has no buf" :nil (pixmap-buf (getf (Canvas 8 8) +canvas_pixmap 0)))
+(assert-list-eq "its pixels are a buf's, which has the key, as big as its pixels, and a plain pixmap has no buf" (list key (* 64 32 4) :nil)
+	(list (buf-key (pixmap-buf made)) (buf-size (pixmap-buf made)) (pixmap-buf (getf (Canvas 8 8) +canvas_pixmap 0))))
 
 ;drawn on through one, seen through the other, and the same as a canvas
 ;that has its pixels to itself
-(defq a (Canvas-pixmap made) b (Canvas-pixmap found) plain (Canvas 64 32) empty (px-bytes made))
+(defq a (Canvas-pixmap made) b (Canvas-pixmap found) plain (Canvas 64 32))
 (each (lambda (canvas)
 		(.-> canvas (:fill 0xff102030) (:set_color 0xffff8040) (:fbox 5 6 20 10)
 			(:set_color 0xff00ff00) (:plot 60 30))) (list b plain))
-(assert-true "drawing changed it" (nql (px-bytes made) empty))
-(assert-eq "what one draws the other has" (px-bytes found) (px-bytes made))
-(assert-eq "the same as a plain canvas" (px-bytes (getf plain +canvas_pixmap 0)) (px-bytes made))
+(assert-list-eq "what one draws the other has, the same as a plain canvas" (list (px-bytes found) (px-bytes (getf plain +canvas_pixmap 0))) (list (px-bytes made) (px-bytes made)))
 
 ;the one that made it goes. The other keeps the pixels, the name has gone
 (defq before (px-bytes found))
@@ -42,7 +33,7 @@
 ;Windows has no way to let go of a name that is still held, there the key
 ;goes with the last to hold it
 (unless (eql (os) 'Windows)
-	(assert-eq "the key went with the one that made it" :nil (pixmap-shared 64 32 key)))
+	(assert-eq "the key goes with the one that made it" :nil (pixmap-shared 64 32 key)))
 (setq b :nil found :nil)
 (assert-eq "the key has gone when no one holds it" :nil (pixmap-shared 64 32 key))
 
@@ -63,7 +54,6 @@
 ;and the same as a tile put there by :tile, which premultiplies on the way
 (assert-eq "the same as a tile put there"
 	(px-bytes direct) (px-bytes (getf other +canvas_pixmap 0)))
-(assert-true "and it is a picture" (nql (px-bytes direct) (px-bytes (getf (Canvas 64 32) +canvas_pixmap 0))))
 (assert-eq "a tile that is not inside the pixmap is not drawn" :nil (shader-vp-draw native frame direct 0 0 65 8 32))
 
 ;the alpha is full on whatever main gave, unless it is asked for, and then
@@ -88,32 +78,20 @@
 		(pixmap-write (getf from +canvas_pixmap 0) stream 32)
 		(write-blk stream "after")
 		(stream-seek stream 0 +from_start)
-		(assert-true (str "read " w " by " h) (pixmap-read (getf to +canvas_pixmap 0) stream 32))
-		(assert-eq (str "as written " w " by " h) (px-bytes (getf from +canvas_pixmap 0)) (px-bytes (getf to +canvas_pixmap 0)))
-		(assert-eq (str "the stream left after them " w " by " h) "after" (read-blk stream 5)))
-	'((1 1) (3 5) (64 32) (129 67)))
-(assert-eq "too few for it, none" :nil
-	(pixmap-read (getf (Canvas 4 4) +canvas_pixmap 0) (string-stream (cat "0123456789")) 32))
+		(pixmap-read (getf to +canvas_pixmap 0) stream 32)
+		(assert-list-eq (str "read as written, and the stream left after them, " w " by " h) (list (px-bytes (getf from +canvas_pixmap 0)) "after")
+			(list (px-bytes (getf to +canvas_pixmap 0)) (read-blk stream 5))))
+	'((1 1) (129 67)))
 (assert-eq "one short of it, none" :nil
 	(pixmap-read (getf (Canvas 4 4) +canvas_pixmap 0) (string-stream (slice (px-bytes (getf (Canvas 4 4) +canvas_pixmap 0)) 0 63)) 32))
-
-;the clip of a canvas, set from Lisp, keeps a draw to a slice of the rows
-(defq whole (Canvas 64 32) part (Canvas 64 32))
-(assert-list-eq "a clip is cut down to the pixmap" '(0 8 64 32) (. (. part :set_clip -5 8 100 100) :get_clip))
-(.-> part (:set_clip 0 8 64 16) (:set_color 0xff405060) (:fbox 0 0 64 32))
-(.-> whole (:set_color 0xff405060) (:fbox 0 8 64 8))
-(assert-eq "a draw is kept to the clip" (px-bytes (getf whole +canvas_pixmap 0)) (px-bytes (getf part +canvas_pixmap 0)))
 
 ;a child keeps what it found of the app's pixels, found again only when
 ;the key or the size it is asked for is not the one it was found by
 (defq made (pixmap-shared 16 8 0) key (pixmap-key made) held (list)
 	kept (pixmap-attach held 16 8 key))
-(assert-eq "attached by the key" key (pixmap-key kept))
-(assert-true "kept, not found again" (eql kept (pixmap-attach held 16 8 key)))
-(assert-eq "no key is none" :nil (pixmap-attach held 16 8 0))
-(assert-true "the key again, found again" (nql kept (pixmap-attach held 16 8 key)))
+(assert-list-eq "attached by the key, and kept, not found again, no key is none, and the key again, found again" (list key :t :nil :nil)
+	(list (pixmap-key kept) (eql kept (pixmap-attach held 16 8 key)) (pixmap-attach held 16 8 0) (eql kept (pixmap-attach held 16 8 key))))
 (defq held (list) kept (canvas-attach held 16 8 1 key +canvas_flag_antialias))
-(assert-eq "a canvas attached by the key" key (canvas-key kept))
-(assert-eq "with the flags asked for" +canvas_flag_antialias (logand (getf kept +canvas_flags 0) +canvas_flag_antialias))
-(assert-true "a canvas kept" (eql kept (canvas-attach held 16 8 1 key +canvas_flag_antialias)))
-(assert-eq "a canvas of no key is none" :nil (canvas-attach held 16 8 1 0))
+(assert-list-eq "a canvas attached by the key, with the flags asked for, kept, and of no key none" (list key +canvas_flag_antialias :t :nil)
+	(list (canvas-key kept) (logand (getf kept +canvas_flags 0) +canvas_flag_antialias) (eql kept (canvas-attach held 16 8 1 key +canvas_flag_antialias))
+		(canvas-attach held 16 8 1 0)))

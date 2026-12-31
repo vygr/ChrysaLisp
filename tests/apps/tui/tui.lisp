@@ -34,7 +34,6 @@
 	tu_out)
 
 (each (lambda ((name keys want)) (assert-list-eq name want (tu-line keys))) (list
-	(list "typed" "abc" '("abc" 3))
 	(list "left, and typed there" "abc\x1b[D\x1b[DX" '("aXbc" 2))
 	(list "left at the start stays, right at the end too" "a\x1b[D\x1b[D\x1b[C\x1b[C\x1b[Cb" '("ab" 2))
 	(list "home and end" "abc\x1b[HX\x1b[FY" '("XabcY" 5))
@@ -47,7 +46,6 @@
 	(list "at the end there is none" "abc\x1b[3~\x04" '("abc" 3))
 	(list "a sequence of none known is passed over" "a\x1b[Zb\x1bOc" '("abc" 3))
 	(list "a control key of none known too" "a\x01b" '("ab" 2))
-	(list "up is the last line there was" "zz\x1b[A" '("make it" 7))
 	(list "and up the ones before, no further than the first" "\x1b[A\x1b[A\x1b[A\x1b[A" '("make" 4))
 	(list "down again" "\x1b[A\x1b[A\x1b[B" '("make it" 7))
 	(list "down past the last is a line of none" "\x1b[A\x1b[B" '("" 0))
@@ -58,17 +56,14 @@
 ;line again, and the cursor put back to where it is
 (tu-line "")
 (setq prompted :t)
-(assert-eq "the first after a prompt is no more than itself" "a" (tu-wrote "a"))
-(assert-eq "then all of the line, and what is after it cleared" "\r> ab\x1b[K" (tu-wrote "b"))
-(assert-eq "left of its end the cursor is put back" "\r> ab\x1b[K\x1b[1D" (tu-wrote "\x1b[D"))
+(assert-list-eq "the first after a prompt is no more than itself, then all of the line, what is after it cleared, and left of its end the cursor is put back"
+	'("a" "\r> ab\x1b[K" "\r> ab\x1b[K\x1b[1D") (map (const tu-wrote) '("a" "b" "\x1b[D")))
 (defun tu-print (&rest args)
 	(setq tu_out "" *column* 0)
 	(apply print args)
 	tu_out)
 (test-cases
 	(tu-print) "\r\n"
-	(tu-print "a" 12) "a12"
-	(tu-print "\tb") "    b"
 	(tu-print "ab\tc") "ab  c"
 	(tu-print "abcd\te") "abcd    e"
 	(tu-print "abc\n\tb") "abc\n    b"
@@ -77,9 +72,8 @@
 
 ;enter: a line starts a command, and one of nothing does not
 (tu-line "")
-(assert-eq "a line of nothing is a new prompt" "\r\n> " (slice (tu-wrote "\r") -5 -1))
-(assert-eq "and a line feed after the return is not another" "" (tu-wrote "\n"))
-(assert-eq "nothing was started" :nil tu_cmd)
+(assert-list-eq "a line of nothing is a new prompt, a line feed after the return is not another, and nothing was started" '("\r\n> " "" :nil)
+	(list (slice (tu-wrote "\r") -5 -1) (tu-wrote "\n") tu_cmd))
 (tu-line "bad\r")
 (assert-list-eq "one that can not be started is said so, and there is a prompt" '(:nil :t :t)
 	(list cmd prompted (if (found? tu_out "Pipe Error !") :t)))
@@ -87,8 +81,7 @@
 (assert-list-eq "a command started, of that line, the line gone" '("nodes -s" "" 0) (list (get :line tu_cmd) buffer cursor))
 (tu-keys "to it\r")
 (tu-keys "more\n")
-(assert-eq "while it runs a line is its input" "to it\nmore\n" (get :wrote tu_cmd))
-(assert-list-eq "a script's lines are not kept as history" '("make" "nodes" "make it") (first (gather *meta_map* :history)))
-(assert-eq "it has not ended its input" :nil (get :ended tu_cmd))
+(assert-list-eq "while it runs a line is its input, it has not ended, and a script's lines are not kept as history" '("to it\nmore\n" :nil ("make" "nodes" "make it"))
+	(list (get :wrote tu_cmd) (get :ended tu_cmd) (first (gather *meta_map* :history))))
 (tu-keys "\x04")
 (assert-list-eq "control d on no line ends it, and the terminal when it is done" '(:t :t) (list (get :ended tu_cmd) *eof*))

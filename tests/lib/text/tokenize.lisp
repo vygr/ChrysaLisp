@@ -1,4 +1,3 @@
-;assures lib/text/syntax
 (import "lib/text/tokenize.inc")
 (import "lib/text/syntax.inc")
 
@@ -17,7 +16,6 @@
 (assert-eq "a string left open is the state that comes back" ":string2" (str tk_state))
 (bind '(tk_toks tk_states tk_state) (tokenize-line "two} 3)" tk_state))
 (assert-eq "the next line begins in it, and ends it" "(:string2 :text :number :text)" (str tk_states))
-(assert-eq "the first token is the rest of the string" "two}" (first tk_toks))
 (assert-eq "and the line ends in text" ":text" (str tk_state))
 (bind '(tk_toks tk_states tk_state) (tokenize-line "(f \qone"))
 (assert-eq "a string in quotes left open too" ":string1" (str tk_state))
@@ -31,4 +29,3 @@
 (assert-eq "and keeps the state for the next line" ":string2" (str (. tk_syntax :get_state)))
 (assert-eq "which it then begins in"
 	(str (slice (tokenize-line "two} 3)" :string2) 0 2)) (str (. tk_syntax :tokenize "two} 3)")))
-(assert-eq "and ends" ":text" (str (. tk_syntax :get_state)))

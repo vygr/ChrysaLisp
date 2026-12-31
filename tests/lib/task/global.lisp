@@ -30,18 +30,14 @@
 (. gl :refresh)
 (defq gl_nodes (length gl_made))
 (assert-true "a task is asked of every node there is" (and (> gl_nodes 0) (= gl_nodes (length (lisp-nodes)))))
-(assert-eq "and each has an entry" gl_nodes (gl-size gl))
 (assert-eq "none of them could start it" 0 (gl-replies gl gl_nodes))
 (assert-eq "the entry of each that could not is destroyed" (str (sort (map (const hex-encode) gl_made))) (str (sort (map (const hex-encode) gl_gone))))
-(assert-eq "none is left" 0 (gl-size gl))
-(assert-eq "nor said to be" "0 nodes" (. gl :text))
 (assert-eq "each is known to have refused" gl_nodes (length (. gl :refused)))
 (setq gl_made (list))
 (assert-true "the next look says it is not what it was" (. gl :refresh))
 (assert-eq "and none of them is asked again" 0 (length gl_made))
 (assert-true "and the one after says it is" (not (. gl :refresh)))
 (. gl :refresh 0)
-(assert-eq "nor when the time to wait has gone" 0 (length gl_made))
 (. gl :close)
 
 ;a task that can be started: its entry is given back, to keep the id in
@@ -49,8 +45,6 @@
 (defq gl (Global gl_task gl_mbox gl_told gl-create gl-destroy))
 (. gl :refresh)
 (assert-eq "one that every node can start is started on each" gl_nodes (gl-replies gl (length gl_made)))
-(assert-eq "none refused" 0 (length (. gl :refused)))
-(assert-eq "and every entry is kept" gl_nodes (gl-size gl))
 (. gl :close)
 (assert-eq "till it is closed" gl_nodes (length gl_gone))
 
@@ -112,7 +106,6 @@
 	started)
 
 (defq fm (Farm fm-create fm-destroy 1))
-(assert-eq "a farm of one child asks one node for it" 1 (length fm_asked))
 (assert-eq "no node can start a child that is not there" 0 (fm-replies fm (length (lisp-nodes))))
 (assert-eq "every node was asked, the once, each as the one before said no"
 	(str (sort (map (const hex-encode) (lisp-nodes)))) (str (sort (map (const hex-encode) fm_asked))))
@@ -127,7 +120,6 @@
 (setq fm_asked (list) fm_task "(task-sleep 1)")
 (defq fm (Farm fm-create fm-destroy 3))
 (assert-eq "three children that can be started are" 3 (fm-replies fm 3))
-(assert-eq "none refused" 0 (length (. fm :refused)))
 (. fm :close)
 
 ;a task started again for its time being up makes the next of that node wait

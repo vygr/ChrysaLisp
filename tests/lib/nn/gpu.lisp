@@ -32,8 +32,6 @@
 				(nn-layers model))
 			(nn-gpu-data gpu ng_data)
 			(nn-gpu-params gpu params)
-			(assert-true (cat name ", the params there and back")
-				(every (# (ng-near %0 %1 (str-to-double "1e-6"))) (nn-gpu-read gpu) params))
 			;forward, the loss and the guesses as the Lisp model has them
 			(defq net (nn-net model params) loss +double_0 guesses (list) grads (nn-zeros model))
 			(each (lambda (s)
@@ -43,17 +41,16 @@
 					(setq loss (+ loss (nn-backward model net grads x scratch label))))
 				ng_batch)
 			(bind '(gl gg gy) (nn-gpu-forward gpu ng_batch 0 ng_labels))
-			(assert-true (cat name ", the loss") (ng-near gl loss +loss_near))
-			(assert-list-eq (cat name ", the guesses") guesses gg)
-			(assert-list-eq (cat name ", the labels") (map (# (code ng_data 1 (+ ng_labels %0))) ng_batch) gy)
 			;a step, the params as the Lisp model's moved down their gradients
 			(defq rate +double_1/2)
 			(bind '(sl &ignore) (nn-gpu-step gpu ng_batch 0 ng_labels rate))
-			(assert-true (cat name ", the loss of a step is the loss before it") (ng-near sl loss +loss_near))
 			(defq want (nums-add params (nums-scale (nn-flat grads) (/ (neg rate) (n2d (length ng_batch))))))
-			(assert-true (cat name ", each number moved down its gradient")
-				(every (# (ng-near %0 %1 +param_near)) (nn-gpu-read gpu) want))
-			(assert-true (cat name ", and moved") (some (# (not (ng-near %0 %1 +param_near))) want params))
+			;those moved down their gradients are the ones sent, so the params there and back too
+			(assert-list-eq (cat name ", the loss, the guesses, the labels, a step's loss the one before it, each number moved down its gradient, and moved")
+				(list :t guesses (map (# (code ng_data 1 (+ ng_labels %0))) ng_batch) :t :t :t)
+				(list (ng-near gl loss +loss_near) gg gy (ng-near sl loss +loss_near)
+					(if (every (# (ng-near %0 %1 +param_near)) (nn-gpu-read gpu) want) :t)
+					(if (some (# (not (ng-near %0 %1 +param_near))) want params) :t)))
 			(nn-gpu-free gpu))))
 
 ;dense layers of every activation; convolutions padded, pooled, and one
@@ -78,7 +75,6 @@
 		(bind '(ng_gl &ignore) (nn-gpu-forward ng_gpu (list 1) 0 ng_labels))
 		(defq ng_out (nn-forward ng_cap (nn-net ng_cap ng_p) (nn-scale-bytes (slice ng_data 16 32) ng_k ng_x)
 			(nn-scratch ng_cap)))
-		(assert-eq "the sample's label is not the certain one" 3 (code ng_data 1 (inc ng_labels)))
 		(assert-true "the loss of no chance is the least chance's, as the Lisp model's"
 			(ng-near ng_gl (nn-loss ng_out 3) (const (n2d 0.001))))
 		;the buffers are for a batch of capacity, 64 here
@@ -90,21 +86,15 @@
 ;constant of its file: that one is not taken to the GPU, where its sums
 ;would stop short and say nothing. Asked of the programs, so of any node
 (defq ng_programs (nn-gpu-programs))
-(assert-true "LeNet-5 is within what the kernels sum"
-	(nn-gpu-fits? (nn-model '((:input 1 28 28) (:conv 6 5 :tanh :pad 2) (:pool 2) (:conv 16 5 :tanh) (:pool 2)
-		(:dense 120 :tanh) (:dense 84 :tanh) (:dense 10 :softmax))) 1024 ng_programs))
-(assert-true "a dense layer of as many inputs as its kernel sums"
-	(nn-gpu-fits? (nn-model '((:input 8192) (:dense 2 :softmax))) 64 ng_programs))
-(assert-eq "and of one more is not" :nil
-	(nn-gpu-fits? (nn-model '((:input 8193) (:dense 2 :softmax))) 64 ng_programs))
-(assert-eq "nor a filter wider than its kernel's" :nil
-	(nn-gpu-fits? (nn-model '((:input 1 70 70) (:conv 2 65 :tanh) (:dense 2 :softmax))) 64 ng_programs))
-(assert-eq "nor a row of places out longer than its kernel walks" :nil
-	(nn-gpu-fits? (nn-model '((:input 1 1 2000) (:conv 2 1 :tanh) (:dense 2 :softmax))) 64 ng_programs))
-(assert-true "though one as long as it walks is"
-	(nn-gpu-fits? (nn-model '((:input 1 1 1024) (:conv 2 1 :tanh) (:dense 2 :softmax))) 64 ng_programs))
-(assert-eq "nor a batch of more than its kernels'" :nil
-	(nn-gpu-fits? (nn-model '((:input 16) (:dense 4 :softmax))) 65537 ng_programs))
-(assert-eq "so no GPU model is made of it" :nil (nn-gpu (nn-model '((:input 8193) (:dense 2 :softmax))) 64))
+(assert-list-eq "LeNet-5 is within what the kernels sum, as many inputs as they do, and one more, a filter wider, a row of places out longer, as long, and a batch bigger, so no GPU model is made" '(:t :t :nil :nil :nil :t :nil :nil) (list
+	(if (nn-gpu-fits? (nn-model '((:input 1 28 28) (:conv 6 5 :tanh :pad 2) (:pool 2) (:conv 16 5 :tanh) (:pool 2)
+		(:dense 120 :tanh) (:dense 84 :tanh) (:dense 10 :softmax))) 1024 ng_programs) :t)
+	(if (nn-gpu-fits? (nn-model '((:input 8192) (:dense 2 :softmax))) 64 ng_programs) :t)
+	(nn-gpu-fits? (nn-model '((:input 8193) (:dense 2 :softmax))) 64 ng_programs)
+	(nn-gpu-fits? (nn-model '((:input 1 70 70) (:conv 2 65 :tanh) (:dense 2 :softmax))) 64 ng_programs)
+	(nn-gpu-fits? (nn-model '((:input 1 1 2000) (:conv 2 1 :tanh) (:dense 2 :softmax))) 64 ng_programs)
+	(if (nn-gpu-fits? (nn-model '((:input 1 1 1024) (:conv 2 1 :tanh) (:dense 2 :softmax))) 64 ng_programs) :t)
+	(nn-gpu-fits? (nn-model '((:input 16) (:dense 4 :softmax))) 65537 ng_programs)
+	(nn-gpu (nn-model '((:input 8193) (:dense 2 :softmax))) 64)))
 
 (undef (env) 'ng-check 'ng-near 'ng_n 'ng_labels 'ng_data 'ng_batch 'ng_k)

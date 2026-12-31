@@ -13,12 +13,13 @@
 
 (defun am-ask (form)
 	; (am-ask form) -> str
-	;form run on the desktop's node, what it gives back as text
+	;form run on the desktop's node, what it gives back as text, or what it
+	;threw: with nothing sent back this would wait for ever
 	(defq reply (mail-mbox))
 	;the structures are imported first, a form apart, as the one after is
 	;made with them
 	(open-task (cat "(import {lib/media/stages.inc})" "\n"
-			(str `(mail-send (hex-decode ,(hex-encode reply)) (str ,form))))
+			(str `(mail-send (hex-decode ,(hex-encode reply)) (catch (str ,form) (str %0)))))
 		am_node +kn_call_pin 0 (mail-mbox))
 	(mail-read reply))
 
@@ -76,8 +77,8 @@
 							(defq piece (apply (const cat) (map! (# (char (* (% (!) 40) 400) 2)) '() 0 320)))
 							(times 50 (audio-stream-write-rpc handle piece))
 							(defq one (audio-stream-close-rpc handle) two (audio-stream-close-rpc handle))
-							(cat "1 " (if (and one (= (getf one +audio_ret_retval) 0)) "1" "0")
-								" " (if (and two (/= (getf two +audio_ret_retval) 0)) "1" "0")))
+							(cat "1 " (if (and one (= one 0)) "1" "0")
+								" " (if (and two (/= two 0)) "1" "0")))
 						("0")))))
 		(defq am_s (map (const str-to-num) (split (ifn am_stream "0") " ")))
 		(assert-eq "a stream is opened" 1 (first am_s))

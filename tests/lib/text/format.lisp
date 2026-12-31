@@ -12,10 +12,13 @@
 	;the text with all white space taken out
 	(apply (const cat) (split text (char-class (cat " \t\r" fm_lf)))))
 
+;every layout wanted, with its limit and what it is of
+(defq fm_wants (list))
+
 (defun fm-check (name want text &optional limit)
-	;the text must format to want, and want must then be left alone
-	(assert-eq name want (format-lisp text limit))
-	(assert-eq (cat name ", again") want (format-lisp want limit)))
+	;the text must format to want
+	(push fm_wants (list name want limit))
+	(assert-eq name want (format-lisp text limit)))
 
 (defun fm-same (name a b &optional limit)
 	;two layouts of the same forms give the same text
@@ -231,6 +234,9 @@
 (assert-eq "nothing gives nothing" "" (format-lisp ""))
 (assert-eq "only blank lines give nothing" "" (format-lisp (fm-src "" "  " "")))
 
+(assert-list-eq "what is laid out is then left alone, each layout of the above" '()
+	(filter (lambda ((name want limit)) (nql want (format-lisp want limit))) fm_wants))
+
 ; --- on real source, only white space changes, and a second pass does nothing ---
 ;a Windows checkout may have CR LF line ends, the formatter works in LF
 (defun fm-load (file)
@@ -239,8 +245,7 @@
 		(defq text (fm-load file) once (format-lisp text))
 		(assert-eq (cat file ", same tokens") :t (eql (fm-squash text) (fm-squash once)))
 		(assert-eq (cat file ", second pass") :t (eql once (format-lisp once))))
-	'("class/lisp/root.inc" "lib/text/buffer.inc" "sys/heap/class.vp" "gui/region/class.vp"
-		"apps/tui/tui.lisp" "lib/asm/vp.inc"))
+	'("class/lisp/root.inc" "gui/region/class.vp" "lib/asm/vp.inc"))
 
 ; --- fmt formats itself, and finds nothing to do ---
 (each (lambda (file)

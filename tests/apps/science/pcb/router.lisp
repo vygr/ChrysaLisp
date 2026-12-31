@@ -35,8 +35,9 @@
 			(and (eql (str a_n) (str b_n)) (eql (str a_v) (str b_v)) (++ pf_same))
 			(setq i (+ i 7))))
 	(list (get :netlist pcb)) 0 2)
-(assert-eq "every node asked, the same moves as the Lisp" pf_asked pf_same)
-(assert-true "and moves are found" (> pf_found 0))
+(assert-list-eq "every node asked, the same moves as the Lisp, and moves are found" (list pf_asked :t) (list
+	pf_same
+	(> pf_found 0)))
 (. pcb :unmark_distances)
 
 ;the negotiating router's flood: routed tracks soft, a move that shorts
@@ -70,8 +71,9 @@
 				(++ pf_same))
 			(setq i (+ i 7))))
 	(list (get :netlist pcb)) 12 14)
-(assert-eq "every node asked, the same moves and delays as the Lisp" pf_asked pf_same)
-(assert-true "and some moves cost more" (> pf_costly 0))
+(assert-list-eq "every node asked, the same moves and delays as the Lisp, and some moves cost more" (list pf_asked :t) (list
+	pf_same
+	(> pf_costly 0)))
 
 ;the whole flood in one call, (flood-wave), marks the board as the Lisp
 ;of it does, a front at a time, (. pcb :mark_distances_lisp): on the board
@@ -106,8 +108,9 @@
 	(each! (# (. %0 :route)) (list (get :netlist pcb)) 6 18)
 	pcb)
 (bind '(pf_asked pf_same) (pf-waves (pf-board :nil)))
-(assert-true "floods asked" (> pf_asked 0))
-(assert-eq "the native flood marks the board as the Lisp, a via cost 2" pf_asked pf_same)
+(assert-list-eq "floods asked, the native flood marks the board as the Lisp, a via cost 2" (list :t pf_asked) (list
+	(> pf_asked 0)
+	pf_same))
 (defq pcb (pf-board :t) pf_hist (get :hist pcb))
 (times (/ (length pf_hist) 4) (elem-set pf_hist (random (length pf_hist)) (random 4)))
 (elem-set (get :pf pcb) 0 1.5)
@@ -148,7 +151,8 @@
 		(list (get :netlist pcb)) 0 6)
 	(list asked same picked))
 (bind '(pf_asked pf_same pf_picked) (pf-backs pcb 1))
-(assert-true "backtrack steps asked, and picked" (and (> pf_asked 0) (> pf_picked 0)))
-(assert-eq "the native step gathers and picks as the Lisp, negotiating" pf_asked pf_same)
+(assert-list-eq "backtrack steps asked, and picked, the native step gathers and picks as the Lisp, negotiating" (list :t pf_asked) (list
+	(and (> pf_asked 0) (> pf_picked 0) :t)
+	pf_same))
 (bind '(pf_asked pf_same pf_picked) (pf-backs (pf-board :nil) 0))
 (assert-eq "and gathers as the Lisp, not negotiating" pf_asked pf_same)

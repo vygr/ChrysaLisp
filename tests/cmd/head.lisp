@@ -21,15 +21,11 @@
 (test-cases
 	;ten if not told
 	(hd-out (cat "head " hd_12)) (hd-lines 0 10)
-	(hd-out (cat "cat " hd_12 " | head")) (hd-lines 0 10)
 	(hd-out (cat "cat " hd_12 " | head --count 3")) (hd-lines 0 3)
-	(hd-out (cat "head -c 11 " hd_12)) (hd-lines 0 11)
-	(hd-out (cat "head -c 1 " hd_12)) (hd-lines 0 1)
 	(hd-out (cat "head -c 0 " hd_12)) ""
 	;all there are if that is fewer, an empty one is a line, and the last
 	;is ended if it was not
 	(hd-out (cat "head -c 99 " hd_open)) "a\n\nb\n"
-	(hd-out (cat "head -c 2 " hd_open)) "a\n\n"
 	(hd-out (cat "head " hd_empty)) ""
 	(hd-out (cat "head " hd_base "none")) "")
 

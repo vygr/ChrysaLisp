@@ -9,12 +9,10 @@
 
 (test-cases
 	;one that makes a call of another, and calls in its args
-	(macroexpand '(xp-a 1 (xp-a 2))) '(list 1 (list 2))
 	;one that makes no list, a symbol that is a macro's name too
 	(macroexpand '(x (xp-atom) (xp-sym))) '(x 5 xp-a)
 	(macroexpand '(xp-atom)) 5
 	(macroexpand '(xp-a)) '(list)
-	(macroexpand '()) '()
 	(macroexpand '(() (xp-atom) ())) '(() 5 ()))
 
 ;not in a quote or a quasi-quote, by name or bound
@@ -33,3 +31,9 @@
 (assert-error "within, and what is after it" (macroexpand '(x (y (xp-throws)) (xp-count))) {xp thrown})
 (assert-error "one given too few args" (macroexpand '(x (xp-first))) {(bind (param ...) seq) wrong_num_of_args})
 (assert-eq "and expanding stops there" 1 xp_count)
+;a form of many lists: the expander's stack holds the lists still to be
+;looked at, so a wide form fills it as a deep one does. A cap on it left
+;the lists in hand unexpanded, and said nothing
+(defq xp_wide (macroexpand (cat (list 'list) (map! (lambda () (list 'progn (list 'inc 'x))) '() 0 1500))))
+(assert-true "a form of 1500 lists is expanded in every one of them"
+	(some! (# (eql "#add" (str (first (second %0))))) (list xp_wide) :t 1 -1))

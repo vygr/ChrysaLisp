@@ -5,8 +5,7 @@
 
 (defq bu_field (pk-field "apps/demos/drive/parts/bush.shader"))
 (bind '(bu_isles bu_x bu_y bu_z) (pk-crown bu_field))
-(assert-eq "its crown is the one piece" 1 bu_isles)
-(assert-true "and closed, none of it at the faces of the cube it is made in" (not (pk-open? bu_field)))
+(assert-list-eq "its crown is the one piece, and closed, none of it at the faces of the cube it is made in" '(1 :nil) (list bu_isles (pk-open? bu_field)))
 (assert-true "it has no trunk, so it reaches under the middle, to the land" (< (first bu_y) +double_0))
 (defq bu_longs (map (const pk-long) (list bu_x bu_y bu_z)))
 (assert-true "round, no way of it half as long again as another"

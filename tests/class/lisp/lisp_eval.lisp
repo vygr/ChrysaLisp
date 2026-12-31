@@ -19,8 +19,6 @@
 (assert-eq "eval-list gives the list it was given" (weak-ref le_list) (weak-ref (eval-list le_list)))
 (assert-list-eq "each in it now its value" '(1 2 7) le_list)
 (assert-list-eq "in another environment" '(2 le_x) (eval-list (list 'le_x (list quote 'le_x)) le_env))
-(assert-eq "of none" 0 (length (eval-list (list))))
 (assert-error "an error of one of them" (eval-list (list 1 'le_none 2)) {(eval form [env]) symbol_not_bound})
 (assert-error "of what is not a list" (eval-list (nums 1)) {(eval-list list [env]) wrong_types})
-(assert-error "nor of a map" (eval-list (env 1)) {(eval-list list [env]) wrong_types})
 (assert-error "in what is no env" (eval-list (list) 5) {(eval-list list [env]) wrong_types})

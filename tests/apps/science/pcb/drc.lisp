@@ -24,10 +24,10 @@
 	(pd-net id (list (pd-pad 2 y1 z1) (pd-pad 18 y2 z2)) (list (list (list 2 y1 z1) (list 18 y2 z2)))))
 
 (bind '(s u o) (pd-check (pd-track 1 5 5 0 0) (pd-track 2 6 6 0 0)))
-(assert-eq "two tracks 1 apart, clear" 0 (length s))
-(assert-list-eq "and each net joined" '() u)
+(assert-list-eq "two tracks 1 apart, clear, and each net joined" '(0 ()) (list
+	(length s)
+	u))
 (bind '(s &ignore) (pd-check (pd-track 1 5 5 0 0) (pd-track 2 5.3 5.3 0 0)))
-(assert-true "0.3 apart, a short" (> (length s) 0))
 (assert-list-eq "between the two nets" '(1 2) (sort (slice (first s) 0 2) (const -)))
 (bind '(s &ignore) (pd-check (pd-track 1 5 15 1 1) (pd-track 2 15 5 0 0)))
 (assert-eq "crossing on two layers, clear" 0 (length s))
@@ -76,8 +76,9 @@
 (each! (# (. %0 :route)) (list (get :netlist pcb)) 0 8)
 (. pcb :print_pcb (defq pd_ss (string-stream (cat ""))))
 (bind '(s & o) (pcb-drc (pcb-read (str pd_ss))))
-(assert-eq "nets of test1 the router routed, no short" 0 (length s))
-(assert-list-eq "and none off the board" '() o)
+(assert-list-eq "nets of test1 the router routed, no short, and none off the board" '(0 ()) (list
+	(length s)
+	o))
 
 ;the router checks the board it ends with: clean with nets not routed,
 ;they are not counted, and not when a net's track lies on another's

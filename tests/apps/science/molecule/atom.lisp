@@ -6,13 +6,13 @@
 (import "lib/gpu/vp.inc")
 
 ;the light an atom gets
-(assert-true "all of the light at the front" (= (atom-light (dec +atom_levels)) +double_1))
-(assert-true "two thirds of it at the back" (< (abs (- (atom-light 0) (/ +double_2 +double_3))) (const (n2d 0.0001))))
+(assert-list-eq "all of the light at the front, two thirds of it at the back" '(:t :t) (list
+	(= (atom-light (dec +atom_levels)) +double_1)
+	(< (abs (- (atom-light 0) (/ +double_2 +double_3))) (const (n2d 0.0001)))))
 (assert-true "and more at each level between"
 	(some! (# (< (atom-light (!)) (atom-light (inc (!))))) '() :t 0 (dec +atom_levels)))
 
 ;the colours, each its place in +palette
-(assert-eq "a colour for each name" +atom_color_size (length +palette))
 (assert-list-eq "white, red, green, cyan, blue, yellow and magenta are what they say"
 	'((1.0 1.0 1.0) (1.0 0.0 0.0) (0.0 1.0 0.0) (0.0 1.0 1.0) (0.0 0.0 1.0) (1.0 1.0 0.0) (1.0 0.0 1.0))
 	(map (# (map (const identity) (elem-get +palette %0))) (list +atom_color_white +atom_color_red +atom_color_green

@@ -2,7 +2,7 @@
 (defq main :nil)
 (import "service/storage/scene.inc")
 ;a scene of this test's own in the place of a real one, that says a line
-;and is recorded more than are sent at once: ./replay.lisp runs a real one
+;and is recorded more than are sent at once
 (defq sr_lines (map! (# (cat (str (!)) " m-a block+ B" (str (!)))) '() 0 1000) sr_asked :nil)
 (redefun scene-run (name say record wait)
 	(setq sr_asked (list name wait))
@@ -31,8 +31,8 @@
 	(if (eql (third parts) "say") (join (slice parts 3 -1) " ")))
 
 (bind '(sr_lots sr_end) (sr-run "ours\nwait"))
-(assert-list-eq "it runs the scene it was told, as long as it takes" '("ours" :t) sr_asked)
-(assert-eq "at the end how many held, how many did not, and how many lots" (cat "end 3 1 " (str (length sr_lots))) sr_end)
+(assert-list-eq "it runs the scene it was told, as long as it takes, at the end how many held, how many did not, and how many lots" (list '("ours" :t) (cat "end 3 1 " (str (length sr_lots))))
+	(list sr_asked sr_end))
 (assert-true "a thousand lines are not one lot, nor is a lot more than there is room for"
 	(and (> (length sr_lots) 1) (every (# (<= (length %0) +run_most)) sr_lots)))
 (defq sr_all (list) sr_said (list))
@@ -41,5 +41,4 @@
 (assert-list-eq "what the scene said is among them, as said" '("it begins" "it ends") (sort sr_said))
 
 (bind '(sr_lots sr_end) (sr-run "no such scene"))
-(assert-list-eq "not told to wait, it does not for ever" '("no such scene" :nil) sr_asked)
-(assert-list-eq "one that is not there has no checks, and no lines" '(() "end - - 0") (list sr_lots sr_end))
+(assert-list-eq "not told to wait, it does not for ever, and one that is not there has no checks, and no lines" '(("no such scene" :nil) () "end - - 0") (list sr_asked sr_lots sr_end))

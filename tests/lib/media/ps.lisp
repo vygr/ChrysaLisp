@@ -15,9 +15,8 @@
 ;a header, no intensities, coherences or extension, a frame of no envelopes:
 ;one is made, to the frame's last slot
 (bind '(pt_plain pt_used pt_at) (pt-read "1 0 0 0  0 00"))
-(assert-list-eq "a header of nothing is 7 bits" '(7 7 :t 1 31) (list pt_used pt_at (. pt_plain :find :start)
-	(. pt_plain :find :num_env) (second (. pt_plain :find :border))))
-(assert-eq "no header yet, it does not begin" :nil (. (first (pt-read "0 0 00")) :find :start))
+(assert-list-eq "a header of nothing is 7 bits, and with no header yet, it does not begin" '(7 7 :t 1 31 :nil) (list pt_used pt_at (. pt_plain :find :start)
+	(. pt_plain :find :num_env) (second (. pt_plain :find :border)) (. (first (pt-read "0 0 00")) :find :start)))
 
 ;10 bands of each, one envelope, every one 0, which is a code of one bit
 (defq pt_zeros "0 0000000000" pt_tens (cat "1 1000 1000 0  0 01 " pt_zeros pt_zeros))
@@ -33,11 +32,9 @@
 (assert-list-eq "borders of its own" '(17 3 (-1 7 20 31)) (list pt_used (. pt_cut :find :num_env) (slice (. pt_cut :find :border) 0 4)))
 
 ;what is wrong takes all the bits there were, and turns it off
-(each (lambda ((name said))
-		(bind '(ps used moved) (pt-read said))
-		(assert-list-eq name '(64 64 :nil) (list used moved (. ps :find :start))))
-	'(("a kind of intensity there is not" "1 1110 0 0 0 00") ("a kind of coherence there is not" "1 0 1111 0 0 00")
-		("borders that go back" "1 0 0 0  1 01 10100 00111")))
+(assert-list-eq "a kind of intensity there is not, a kind of coherence there is not, and borders that go back" '((64 64 :nil) (64 64 :nil) (64 64 :nil))
+	(map (lambda (said) (bind '(ps used moved) (pt-read said)) (list used moved (. ps :find :start)))
+		'("1 1110 0 0 0 00" "1 0 1111 0 0 00" "1 0 0 0  1 01 10100 00111")))
 (defq pt_ps (ps-new) pt_in (pt-reader pt_tens))
 (assert-list-eq "more bits than there are is wrong too" '(20 20 :nil) (list (ps-read pt_ps pt_in 20) (bits-at pt_in) (. pt_ps :find :start)))
 
@@ -61,12 +58,12 @@
 ;split by the hybrid filters and summed, a band is itself. Nothing said of
 ;them, or as loud and alike, the two are the one: come to over the first
 ;frame, each slot 1/32 more, from the nothing there was, and then all of it
-(each (lambda ((name ps said))
-		(defq pt_a (ps-apply ps pt_first 64))
-		(ps-read ps (pt-reader said) 64)
-		(defq pt_b (ps-apply ps pt_next 64))
-		(assert-list-eq (cat name ", 32 slots of each side") '(32 32) (map (const length) pt_a))
-		(assert-true (cat name ", both come up to the one") (< (max (pt-far pt_first (first pt_a) :t) (pt-far pt_first (second pt_a) :t)) pt_near))
-		(assert-true (cat name ", and then are it") (< (max (pt-far pt_next (first pt_b) :nil) (pt-far pt_next (second pt_b) :nil)) pt_near)))
-	(list (list "nothing sent" pt_plain "0 0 00") (list "10 bands of 0" pt_same (cat "0 0 01 " pt_zeros pt_zeros))
-		(list "34 bands of 0" pt_fine (cat "0 0 01 " pt_all))))
+(assert-list-eq "both come up to the one, and then are it, of nothing sent, of 10 bands of 0, and of 34" '((:t :t) (:t :t) (:t :t))
+	(map (lambda ((ps said))
+			(defq pt_a (ps-apply ps pt_first 64))
+			(ps-read ps (pt-reader said) 64)
+			(defq pt_b (ps-apply ps pt_next 64))
+			(list (and (= 32 (length (first pt_a)) (length (second pt_a)))
+					(< (max (pt-far pt_first (first pt_a) :t) (pt-far pt_first (second pt_a) :t)) pt_near))
+				(< (max (pt-far pt_next (first pt_b) :nil) (pt-far pt_next (second pt_b) :nil)) pt_near)))
+		(list (list pt_plain "0 0 00") (list pt_same (cat "0 0 01 " pt_zeros pt_zeros)) (list pt_fine (cat "0 0 01 " pt_all)))))

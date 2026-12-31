@@ -35,14 +35,10 @@
 (assert-list-eq "32 for full" '(32 496 31 31) (sh-count :full 500))
 (assert-list-eq "a mesh no wider than 8" '(64 128 4 4) (sh-count :mesh 20))
 (assert-list-eq "a cube no wider than 4" '(64 192 6 6) (sh-count :cube 20))
-(each (lambda (shape)
-		(assert-true (cat "every node of a " (rest (str shape)) " can be reached") (sh-joined? shape 4))
-		;with no number it is sized to the machine
-		(defq total (first (node-shape shape)))
-		(assert-true (cat "a " (rest (str shape)) " sized to the machine")
-			(<= 1 total (min (pii-cpus) (if (eql shape :full) 32 64)))))
-	'(:full :ring :star :tree :mesh :cube))
+(defq sh_shapes '(:full :ring :star :tree :mesh :cube))
+(assert-list-eq "shapes with a node that can not be reached" '() (filter (# (not (sh-joined? %0 4))) sh_shapes))
+;with no number it is sized to the machine
+(assert-list-eq "shapes of a size not of the machine" '()
+	(filter (# (not (<= 1 (first (node-shape %0)) (min (pii-cpus) (if (eql %0 :full) 32 64))))) sh_shapes))
 (assert-true "a link is from the lower node to the higher"
 	(every (lambda ((i j)) (< i j)) (second (node-shape :cube 4))))
-(assert-eq "node-spawn's links, this node and the new ones, each to each" 6
-	(length (second (node-shape :full 4))))

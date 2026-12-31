@@ -6,12 +6,14 @@
 
 (defclass Grid () (View)
 	; (Grid) -> grid
+	;a side of 0 is as many as hold all the children, one row if both are 0
 	(def this :grid_width 0 :grid_height 0)
 
 	(defmethod :constraint ()
 		; (. grid :constraint) -> (width height)
 		(raise :grid_width :grid_height
 			(pw 0 ph 0 children (. this :children)))
+		(if (= grid_width grid_height 0) (setq grid_height 1))
 		(if (= grid_width 0)
 			(setq grid_width (inc (/ (dec (length children)) grid_height))))
 		(if (= grid_height 0)
@@ -26,6 +28,7 @@
 		(bind '(w h) (. this :get_size))
 		(raise :grid_width :grid_height
 			(w (<< w +fp_shift) h (<< h +fp_shift) children (. this :children)))
+		(if (= grid_width grid_height 0) (setq grid_height 1))
 		(if (= grid_width 0)
 			(setq grid_width (inc (/ (dec (length children)) grid_height))))
 		(if (= grid_height 0)

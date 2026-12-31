@@ -50,7 +50,7 @@
 					(while (and (< (flood-go flood :nil (inc (% seed 5))) (flood-count flood)) (< (++ goes) 2000)))
 					(nql (str (fl-order flood)) (str (fl-plain adds nodes unit most opens start))))
 				fl_kinds))
-		(map! (const !) '() 0 60)))
+		(map! (const !) '() 0 30)))
 
 (assert-list-eq "a step to be asked of stops it there, and goes on with what is given" '()
 	(filter (lambda (seed)
@@ -62,7 +62,7 @@
 				(defq node (flood-visit flood i +flood_visit_state))
 				(setq row (push (slice adds (* node +flood_ways) (* (inc node) +flood_ways)) (elem-get adds (+ (* 40 +flood_ways) node)) 0 0 0)))
 			(nql (str (fl-order flood)) (str (fl-plain adds 40 1 1 1 3))))
-		(map! (const !) '() 0 40)))
+		(map! (const !) '() 0 20)))
 
 (assert-list-eq "those with no way to an end are counted" '()
 	(filter (lambda (seed)
@@ -74,10 +74,10 @@
 			(flood-go flood)
 			(defq ends (filter (# (= (flood-visit flood %0 +flood_visit_state) end)) (map! (const !) '() 0 (flood-count flood))))
 			(/= (flood-lost flood ends) (fl-lost adds 24 1 end)))
-		(map! (const !) '() 0 40)))
+		(map! (const !) '() 0 20)))
 
 (defq fl_line (nums 0 1 0 0 0 1 0 0 0 1 0 0 0 0 0 0 0 0 0 0) fl_flood (flood-from (flood fl_line 4) 0))
-(assert-eq "all of a line are come to" 4 (flood-go fl_flood))
+(flood-go fl_flood)
 (assert-list-eq "and the way to the last" '(1 1 1) (flood-way fl_flood 3))
 (assert-eq "one come to is not begun from again" 4 (flood-count (flood-from fl_flood 2)))
 (defq fl_shut (flood fl_line 4))

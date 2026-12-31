@@ -18,9 +18,7 @@
 	os_left +fkey_left os_right +fkey_right os_up +fkey_up os_down +fkey_down)
 
 (test-cases
-	(land-flags 5 10) +fmap_stand
-	(land-flags 45 9) +fmap_climb
-	(land-flags 5 9) 0
+	(map (const land-flags) '(5 45 5) '(10 9 9)) (list +fmap_stand +fmap_climb 0)
 	;off the map is solid
 	(map (# (land-flags %0 %1)) '(-1 128 5 5) '(5 5 -1 16)) (map! (const (# +fmap_stand)) '() 0 4)
 	;one foot is enough, and a ladder will hold him, but is no floor

@@ -8,43 +8,34 @@
 (import "apps/system/files/child.lisp")
 
 (test-cases
-	(folder-of "./apps/system/") "apps/system"
 	(folder-of "././apps//") "apps"
 	(folder-of "./") "."
 	(folder-of "") "."
 	(folder-of "/") "/"
-	(folder-of "/tmp//") "/tmp"
 	(folder-of "store:") "store:"
-	(folder-of "store:docs/") "store:docs"
 	(folder-of "store://kim/") "store://kim/"
 	(folder-above ".") "."
 	(folder-above "/") "/"
 	(folder-above "apps") "."
-	(folder-above "apps/system/files") "apps/system"
 	(folder-above "/tmp") "/"
-	(folder-above "/tmp/a") "/tmp"
 	(folder-above "store:") "store:"
 	(folder-above "store:docs") "store:"
-	(folder-above "store:docs/a") "store:docs"
 	(folder-above "store://kim/") "store://kim/"
 	(folder-above "store://kim/docs") "store://kim/"
-	(folder-above "store://kim/docs/a") "store://kim/docs"
 	(folder-said ".") "./"
 	(folder-said "/") "/"
 	(folder-said "apps") "apps/"
 	(folder-said "store:") "store:"
-	(folder-said "store://kim/") "store://kim/"
 	(name-last "a.txt") "a.txt"
-	(name-last "docs/gui/a.txt") "a.txt"
 	(name-last "/a.txt") "a.txt"
-	(name-last "store:a.txt") "a.txt"
 	(name-last "store://kim/docs/a.txt") "a.txt")
 
 ;in a folder and up out of it is that folder, and the name the name
-(each (lambda (fi_in)
-		(defq fi_full (path-in fi_in "x.txt"))
-		(assert-list-eq (cat "in " fi_in " and up") (list fi_in "x.txt") (list (folder-above fi_full) (name-last fi_full))))
-	'("." "/" "apps" "apps/system" "/tmp" "store:" "store:docs" "store://kim/" "store://kim/docs"))
+(defun fi-back (folder)
+	(defq full (path-in folder "x.txt"))
+	(list (folder-above full) (name-last full)))
+(assert-list-eq "in the tree, the host, the store and another's, and up again" '(("." "x.txt") ("/" "x.txt") ("store:" "x.txt") ("store://kim/" "x.txt"))
+	(map (const fi-back) '("." "/" "store:" "store://kim/")))
 
 ;a place by its own name, and by the folder above it too where two have it
 (defq fi_all '("docs/data" "media/data" "docs/gui"))
@@ -64,31 +55,27 @@
 	(setq *exts* exts *pattern* pattern)
 	(go-to fi_root)
 	*items*)
-(assert-list-eq "all of it" '("built/" "deep/" "none/" "a.md" "b.txt") (fi-lists '() ""))
-(assert-eq "a row and its line each" 10 (length (. *list* :children)))
-(assert-eq "its path said" (cat fi_root "/") (. *path* :get_text))
-(assert-eq "one that was to be replaced is asked again" :nil *replace*)
-(assert-list-eq "of a kind, not what is built" '("deep/" "a.md") (fi-lists '(".md") ""))
-(assert-list-eq "of two kinds" '("deep/" "none/" "a.md" "b.txt") (fi-lists '(".md" ".txt") ""))
-(assert-list-eq "a filter is of the names, and of what is in the folders" '("deep/") (fi-lists '() "^c"))
-(assert-list-eq "of a kind and a filter, both" '("none/" "b.txt") (fi-lists '(".txt") "[bx]"))
-(assert-list-eq "none" '() (fi-lists '(".zzz") ""))
-(assert-eq "and it says so" "Nothing here" (get :text (first (. *list* :children))))
+(assert-list-eq "all of it, a row and its line each, its path said, and one that was to be replaced is asked again"
+	(list '("built/" "deep/" "none/" "a.md" "b.txt") 10 (cat fi_root "/") :nil)
+	(list (fi-lists '() "") (length (. *list* :children)) (. *path* :get_text) *replace*))
+(assert-list-eq "of a kind, not what is built, a filter of the names, and of what is in the folders, and of a kind and a filter, both"
+	'(("deep/" "a.md") ("deep/") ("none/" "b.txt")) (map (const fi-lists) '((".md") () (".txt")) '("" "^c" "[bx]")))
+(assert-list-eq "none, and it says so" '(() "Nothing here") (list (fi-lists '(".zzz") "") (get :text (first (. *list* :children)))))
 
 ;the places down the side: the tree and the user's folder, those the app
 ;gave that are there, and where it last was, each the once
 (defq *given* (list fi_root "no/such/folder" ".") *app_places* (list (cat fi_root "/a.md") (cat fi_root "/deep") fi_root "docs"))
 (places-show)
-(assert-list-eq "the places" (list "." (folder-of (get :home *env*)) fi_root (cat fi_root "/deep") "docs") *place_list*)
-(assert-list-eq "and what they are called" (list "The tree" "Your folder" (cat (last (split fi_root "/")) "/") "deep/" "docs/")
-	(map (# (get :text %0)) (. *places* :children)))
+(assert-list-eq "the places, and what they are called"
+	(list (list "." (folder-of (get :home *env*)) fi_root (cat fi_root "/deep") "docs") (list "The tree" "Your folder" (cat (last (split fi_root "/")) "/") "deep/" "docs/"))
+	(list *place_list* (map (# (get :text %0)) (. *places* :children))))
 
 ;what a file is, shown: text as its words, one no previewer has by its length
 (preview-show (cat fi_root "/a.md"))
-(assert-eq "one thing shown" 1 (length (. *preview* :children)))
+(defq fi_shown (length (. *preview* :children)))
 (save "12\x005" (cat fi_root "/e.zzz"))
 (preview-show (cat fi_root "/e.zzz"))
-(assert-list-eq "how long it is, if it can not be" '("4 bytes") (map (# (get :text %0)) (. *preview* :children)))
+(assert-list-eq "one thing shown, and how long it is, if it can not be" '(1 ("4 bytes")) (list fi_shown (map (# (get :text %0)) (. *preview* :children))))
 (preview-show (cat fi_root "/nothing"))
 (assert-list-eq "nothing of one not there" '() (. *preview* :children))
 
@@ -97,13 +84,11 @@
 (defun fi-kept (path)
 	(places-keep "fi_app" path)
 	(places-of "fi_app"))
-(assert-list-eq "none kept" '("") (places-of "fi_app"))
-(assert-list-eq "a file" '("docs/a.md" "docs") (fi-kept "docs/a.md"))
-(assert-list-eq "one of another folder" '("docs/gui/b.md" "docs/gui" "docs") (fi-kept "docs/gui/b.md"))
-(assert-list-eq "of the first again" '("docs/c.md" "docs" "docs/gui") (fi-kept "docs/c.md"))
-(assert-list-eq "of the top of the tree" '("d.md" "." "docs" "docs/gui") (fi-kept "d.md"))
-(assert-list-eq "of the host" '("/tmp/e.md" "/tmp" "." "docs" "docs/gui") (fi-kept "/tmp/e.md"))
-(assert-list-eq "of a store" '("store:a/f.md" "store:a" "/tmp" "." "docs" "docs/gui") (fi-kept "store:a/f.md"))
+(defq fi_first (places-of "fi_app"))
+(each (const fi-kept) '("docs/a.md" "docs/gui/b.md" "docs/c.md" "d.md"))
+(assert-list-eq "none kept, then the file last taken, its folder first, and those of before, of the tree, its top, the host and a store, each the once"
+	'(("") ("/tmp/e.md" "/tmp" "." "docs" "docs/gui") ("store:a/f.md" "store:a" "/tmp" "." "docs" "docs/gui"))
+	(list fi_first (fi-kept "/tmp/e.md") (fi-kept "store:a/f.md")))
 (assert-list-eq "another app has its own" '("") (places-of "fi_other"))
 (defq fi_places (load (file-places-file)))
 (places-keep :nil "docs/z.md")

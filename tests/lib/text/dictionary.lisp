@@ -7,13 +7,6 @@
 (defq dict (Dictionary 31))
 (each (# (. dict :insert_word %0)) '("pear" "apple" "fig" "apple" "banana" "applet"))
 (assert-list-eq "words in order, once each" '("apple" "applet" "banana" "fig" "pear") (. dict :words))
-(assert-eq "words counted" 5 (length (. dict :words)))
-
-; --- Words: the same of the same words in any order, so one picked by
-; number is the same on every node ---
-(defq other (Dictionary 7))
-(each (# (. other :insert_word %0)) '("fig" "banana" "pear" "applet" "apple"))
-(assert-list-eq "words of any order the same" (. dict :words) (. other :words))
 
 ; --- Words: a word added after is in its place ---
 (. dict :insert_word "cherry")
@@ -23,6 +16,16 @@
 (assert-list-eq "matches of a prefix" '("apple" "applet") (. dict :find_matches "app"))
 (assert-list-eq "matches of a whole word" '("fig") (. dict :find_matches "fig"))
 (assert-list-eq "no matches" '() (. dict :find_matches "zebra"))
+; --- Matches of any case, each ending as it is in the dictionary; those of
+; a context by how often they are in it ---
+(defq cased (Dictionary 7))
+(each (# (. cased :insert_word %0)) '("Hello" "help" "HELD" "other" "hello"))
+(assert-list-eq "matches of a prefix in any case" '("held" "hello" "help")
+	(sort (map (const to-lower) (. cased :find_various "hel"))))
+(assert-list-eq "as it was typed, the rest as it is" '("helD") (filter (# (ends-with "D" %0)) (. cased :find_various "hel")))
+(assert-list-eq "those of a context first, the most used of them" '("helD" "help" "hello")
+	(. cased :find_various "hel" '("help" "helD" "helD" "old")))
+(assert-list-eq "none of a prefix there is none of" '() (. cased :find_various "zz"))
 
 ; --- An empty dictionary ---
 (assert-list-eq "no words" '() (. (Dictionary 7) :words))

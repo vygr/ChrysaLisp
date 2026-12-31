@@ -6,12 +6,13 @@
 (defun pd-at (depth)
 	(sk-lit pd_px (list (list 'sun_depth depth))))
 
-(assert-true "at the sun all of both, solid" (sk-near? '(1.0 1.0 0.0 1.0) (pd-at 0.0)))
-(assert-true "as far as can be none, as a pixel nothing is drawn on" (sk-near? '(0.0 0.0 0.0 1.0) (pd-at 1.0)))
-(assert-true "nearer and further than the map is deep, its ends" (and (sk-near? (pd-at 0.0) (pd-at -0.5)) (sk-near? (pd-at 1.0) (pd-at 3.0))))
 ;32767 of 65535 left, 127 of 256 and 255
-(assert-true "half way" (sk-near? '(0.498 1.0 0.0 1.0) (pd-at 0.5)))
-(assert-true "each byte a whole one, as a pixel has it" (every (# (sk-near? 0.0 (abs (- (* 255.0 %0) (floor (+ 0.5 (* 255.0 %0))))) 0.01))
-	(cat (pd-at 0.3) (pd-at 0.7123))))
-(assert-true "sun_far reads it back" (every (# (sk-near? %0 (sk-call pd_far (pd-at %0)) 0.0001)) '(0.0 0.1 0.25 0.3333 0.5 0.7123 0.999 1.0)))
-(assert-true "every GPU's language has it" (sk-langs "part_sun" "sun_depth"))
+(assert-list-eq "at the sun all of both, solid, as far as can be none, as a pixel nothing is drawn on, nearer and further than the map is deep, its ends, half way" '(:t :t :t :t) (list
+	(if (sk-near? '(1.0 1.0 0.0 1.0) (pd-at 0.0)) :t)
+	(if (sk-near? '(0.0 0.0 0.0 1.0) (pd-at 1.0)) :t)
+	(and (sk-near? (pd-at 0.0) (pd-at -0.5)) (sk-near? (pd-at 1.0) (pd-at 3.0)) :t)
+	(if (sk-near? '(0.498 1.0 0.0 1.0) (pd-at 0.5)) :t)))
+(assert-list-eq "each byte a whole one, as a pixel has it, sun_far reads it back" '(:t :t) (list
+	(if (every (# (sk-near? 0.0 (abs (- (* 255.0 %0) (floor (+ 0.5 (* 255.0 %0))))) 0.01))
+	(cat (pd-at 0.3) (pd-at 0.7123))) :t)
+	(if (every (# (sk-near? %0 (sk-call pd_far (pd-at %0)) 0.0001)) '(0.0 0.1 0.25 0.3333 0.5 0.7123 0.999 1.0)) :t)))

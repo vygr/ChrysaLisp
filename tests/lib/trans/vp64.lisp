@@ -37,9 +37,9 @@
 		("a return" () (ret))))
 ;the first of four forms is of 4 bits, the next of 20, 36 and 64, by how
 ;many units of 16 bits after it
-(each (lambda ((c form))
-		(assert-list-eq (cat (str c) " is form " (str form)) (list (cat "cpy_cr_" (str form)) (* 2 (elem-get '(1 2 3 5) form)))
-			(list (vw-op 'cpy-cr c :r1) (length (tk-native vw_trans (list 'cpy-cr c :r1))))))
-	'((7 0) (-8 0) (8 1) (-9 1) (0x7ffff 1) (-0x80000 1) (0x80000 2) (0x7ffffffff 2) (-0x800000000 2) (0x800000000 3) (0x7fffffffffffffff 3)))
+(assert-list-eq "constants not of the form, or the length, said" '() (filter (lambda ((c form &ignore))
+		(nql (str (list (vw-op 'cpy-cr c :r1) (length (tk-native vw_trans (list 'cpy-cr c :r1)))))
+			(str (list (cat "cpy_cr_" (str form)) (* 2 (elem-get '(1 2 3 5) form))))))
+	'((7 0) (-8 0) (8 1) (-9 1) (0x7ffff 1) (-0x80000 1) (0x80000 2) (0x7ffffffff 2) (-0x800000000 2) (0x800000000 3) (0x7fffffffffffffff 3))))
 (assert-list-eq "what does nothing is nothing" '("" "" "" "" "" "")
 	(map (# (tk-native vw_trans %0)) '((add-cr 0 :r1) (mul-cr 1 :r1) (and-cr -1 :r1) (or-cr 0 :r1) (cpy-rr :r1 :r1) (shl-cr 0 :r1))))

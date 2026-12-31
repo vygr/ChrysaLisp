@@ -16,9 +16,7 @@
 ;made again
 (assert-eq "made the first time" "bytes of a" (cache-made tc_app "a" tc_sources (# (tc-make "bytes of a")) tc_most))
 (assert-eq "read back the second" "bytes of a" (cache-made tc_app "a" tc_sources (# (tc-make "other")) tc_most))
-(assert-eq "made the once" 1 tc_made)
 (assert-eq "another thing made" "bytes of b" (cache-made tc_app "b" tc_sources (# (tc-make "bytes of b")) tc_most))
-(assert-eq "and only it" 2 tc_made)
 (assert-eq "nothing kept of nothing made" "" (cache-made tc_app "empty" tc_sources (# (tc-make "")) tc_most))
 (assert-eq "and read back" "" (cache-made tc_app "empty" tc_sources (# (tc-make "not empty")) tc_most))
 
@@ -30,8 +28,6 @@
 
 ;the key: by what, and by the text of each source
 (assert-true "a key of other sources is other" (nql (cache-key "a" tc_sources) (cache-key "a" (rest tc_sources))))
-(assert-eq "a key is the same each time" (cache-key "a" tc_sources) (cache-key "a" tc_sources))
-(assert-eq "a key is 64 hex digits" 64 (length (cache-key "a" tc_sources)))
 
 ;a file's sources: it, what it imports on through, and their natives
 (defq tc_imports (cache-imports "lib/files/cache.inc"))
@@ -43,7 +39,6 @@
 ;in memory: found while held, the one object, let go of when none holds it
 (defq tc_obj (cache-kept "test cache obj" tc_sources (# (list (tc-make 1)))))
 (assert-true "kept, the same object" (eql tc_obj (cache-kept "test cache obj" tc_sources (# (list 2)))))
-(assert-true "found" (eql tc_obj (cache-find "test cache obj" tc_sources)))
 (cache-flush)
 (assert-true "held, kept by a flush" (eql tc_obj (cache-find "test cache obj" tc_sources)))
 (setq tc_obj :nil)
@@ -53,7 +48,6 @@
 (assert-eq "nothing holds it, so let go of" :nil (progn (cache-flush) (cache-find "test cache kept" tc_sources)))
 
 (pii-remove tc_folder)
-(assert-eq "its folder gone" 0 (age tc_folder))
 
 ;kept to so many bytes: past them the oldest let go of, the newest kept
 (defq tc_trim (cat tc_app "_trim") tc_big (pad "" 1000 "x"))

@@ -23,6 +23,4 @@
 	(length (ur-of "FF41")) 128
 	(ur-of "8041") "A"
 	(ur-of "") "")
-(assert-eq "from stdin the same" "abc"
-	(progn (save (hex-decode "02616263") ur_file) (ur-out (cat "cat " ur_file " | unrle"))))
 (pii-remove ur_file)

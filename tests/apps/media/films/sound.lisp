@@ -5,23 +5,17 @@
 (defun fs-heard (&rest tracks)
 	; (fs-heard track ...) -> :nil | codec
 	(if (defq track (sound-track (scatter (Emap) :tracks tracks))) (. track :find :codec)))
-(assert-eq "the sound, not the picture before it" "mp4a" (fs-heard (fs-track "vide" "avc1") (fs-track "soun" "mp4a")))
-(assert-eq "the first there is a decoder for" "ac-3" (fs-heard (fs-track "soun" "dtsc") (fs-track "soun" "ac-3") (fs-track "soun" "mp4a")))
-(assert-eq "a picture is never heard, whatever its codec" :nil (fs-heard (fs-track "vide" "pcm")))
-(assert-eq "none it can play is none" :nil (fs-heard (fs-track "soun" "dtsc")))
-(assert-eq "nor has a reel with no tracks any" :nil (sound-track (Emap)))
-(assert-eq "so a film with none has no sound" :nil (sound-of (scatter (Emap) :tracks (list (fs-track "vide" "avc1")))))
+(assert-list-eq "the sound, not the picture before it, the first there is a decoder for, a picture never, whatever its codec, and none it can play is none" '("mp4a" "ac-3" :nil :nil)
+	(list (fs-heard (fs-track "vide" "avc1") (fs-track "soun" "mp4a")) (fs-heard (fs-track "soun" "dtsc") (fs-track "soun" "ac-3") (fs-track "soun" "mp4a"))
+		(fs-heard (fs-track "vide" "pcm")) (fs-heard (fs-track "soun" "dtsc"))))
+(assert-list-eq "nor has a reel with no tracks any, so a film with none has no sound" '(:nil :nil) (list (sound-track (Emap)) (sound-of (scatter (Emap) :tracks (list (fs-track "vide" "avc1"))))))
 
 ;the clock: where it was started and what of what was written is heard
 (defun fs-sound (time written left &optional rate)
 	(scatter (Emap) :time time :written written :left left :rate (ifn rate 44100)))
-(assert-eq "as it starts it is where it was started" 90.5 (sound-clock (fs-sound 90.5 11025 11025)))
-(assert-eq "half a second heard" 91.0 (sound-clock (fs-sound 90.5 33075 11025)))
-(assert-eq "a quarter of one of 8000 a second" 0.25 (sound-clock (fs-sound 0.0 2000 0 8000)))
 ;20 hours, more samples than 2^31
-(assert-eq "a book of 20 hours" 72001.0 (sound-clock (fs-sound 1.0 (* 72000 48000) 0 48000)))
-(defq fs_long (* 72000 44100))
-(assert-eq "and half a second on" 72000.5 (sound-clock (fs-sound 0.0 (+ fs_long 22050 999) 999)))
+(assert-list-eq "as it starts it is where it was started, half a second heard, a quarter of one of 8000 a second, a book of 20 hours" '(90.5 91.0 0.25 72001.0)
+	(map (const sound-clock) (list (fs-sound 90.5 11025 11025) (fs-sound 90.5 33075 11025) (fs-sound 0.0 2000 0 8000) (fs-sound 1.0 (* 72000 48000) 0 48000))))
 
 ;the end: all of it written, and none left to hear
 (defun fs-done (next left) (sound-done? (scatter (Emap) :next next :left left :track (scatter (Emap) :samples 10))))
@@ -40,8 +34,8 @@
 ;time that passes as this runs changes what it says
 (defun fs-smooth (time written left ago began)
 	(sound-smooth (scatter (fs-sound time written left) :anchor (- (pii-time) ago) :began (- (pii-time) began))))
-(assert-eq "nothing written yet: where it starts, however long that takes" 12.0 (fs-smooth 12.0 0 0 (* 9 +second) (* 9 +second)))
-(assert-eq "a stall, the system's clock an hour on: what is heard" 13.0 (fs-smooth 12.0 44100 0 (* 3600 +second) (* 3600 +second)))
+(assert-list-eq "nothing written yet: where it starts, however long that takes, and a stall, the system's clock an hour on: what is heard" '(12.0 13.0)
+	(list (fs-smooth 12.0 0 0 (* 9 +second) (* 9 +second)) (fs-smooth 12.0 44100 0 (* 3600 +second) (* 3600 +second))))
 (defq fs_stalled (scatter (fs-sound 12.0 (* 60 44100) 0) :anchor (- (pii-time) (* 3600 +second)) :began 0))
 (sound-smooth fs_stalled)
 (assert-true "and it is anchored again to go on from there, a minute before now"

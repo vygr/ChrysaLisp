@@ -26,7 +26,6 @@
 (defq st_conn (setf-> (str-alloc +net_conn_size)
 	(+net_conn_handle 7) (+net_conn_sealed 1)
 	(+net_conn_send_key (pad "" +aead_key_size "s")) (+net_conn_recv_key (pad "" +aead_key_size "r"))))
-(assert-eq "its connection" 7 (getf st_conn +net_conn_handle))
-(assert-eq "sealed" 1 (getf st_conn +net_conn_sealed))
-(assert-eq "the key it seals with" (pad "" +aead_key_size "s") (getf st_conn +net_conn_send_key))
-(assert-eq "the key it opens with" (pad "" +aead_key_size "r") (getf st_conn +net_conn_recv_key))
+(assert-list-eq "its connection, sealed, the key it seals with and the key it opens with"
+	(list 7 1 (pad "" +aead_key_size "s") (pad "" +aead_key_size "r"))
+	(getf-> st_conn +net_conn_handle +net_conn_sealed +net_conn_send_key +net_conn_recv_key))

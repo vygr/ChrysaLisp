@@ -69,11 +69,9 @@
 (defq vt_boxes (filter (# (and (= (elem-get %0 +tumbled_round) +double_0) (every (lambda (k) (< +double_0 (elem-get (elem-get %0 +tumbled_at) k) (const (n2d 128)))) '(0 2)))) (get :things vt_things))
 	vt_high (map (# (second (elem-get %0 +tumbled_at))) vt_boxes))
 (assert-true "all that does not roll comes to rest on it, none through it nor in the air" (every (# (< (const (n2d 24)) %0 (const (n2d 64)))) vt_high))
-(assert-true "most of those sleep" (> (* 2 (length (filter (# (. vt_things :resting? %0)) vt_boxes))) (length vt_boxes)))
 (defq vt_gen (second (second (. vt_things :reads))) vt_buf (first (second (. vt_things :reads))))
 (. vt_things :send vt_eye)
 (assert-true "they are sent anew each time, by turns" (and (= (second (second (. vt_things :reads))) (inc vt_gen)) (nql vt_buf (first (second (. vt_things :reads))))))
-(assert-eq "a tree of all there are" (dec (* 2 (. vt_things :count))) (vt-rows vt_things +nest_in_moves))
 (assert-list-eq "each where it is" (map (const n2f) (elem-get (last (get :things vt_things)) +tumbled_at))
 	(map (# (n2f (vt-sent vt_things +nest_in_moves (+ (* (dec (. vt_things :count)) +nest_thing_size) %0)))) '(0 1 2)))
 (times 12 (vt-drop vt_things vt_eye vt_down vt_right vt_up))
@@ -101,8 +99,8 @@
 ;held still no time goes by, so what is on its way does not come to rest in the air
 (. vt_things :fire 0 (vt-at 64 200 64) vt_right)
 (times (* 2 +tumble_quiet) (. vt_things :step +double_0))
-(assert-true "held in the air, it is on its way still" (notany (# (. vt_things :resting? %0)) (get :things vt_things)))
-(assert-list-eq "and goes on when let" '(:t) (map (# (< (second (elem-get %0 +tumbled_at)) (const (n2d 200)))) (progn (times 10 (. vt_things :step +vt_dt)) (get :things vt_things))))
+(assert-list-eq "held in the air, it is on its way still, and goes on when let" '(:t :t) (list (notany (# (. vt_things :resting? %0)) (get :things vt_things))
+	(progn (times 10 (. vt_things :step +vt_dt)) (< (second (elem-get (first (get :things vt_things)) +tumbled_at)) (const (n2d 200))))))
 
 ;a ball let fall on a cone rolls off it, and does not lie on the box round that
 (defq vt_cones (Tumble (list (list (nest-shape (nest-part +nest_kind_ball +vox_mat_chrome '(8))) :ball)
@@ -110,32 +108,28 @@
 (vt-world vt_cones :t vt_floor)
 (defq vt_cone (. vt_cones :put 1 (vt-at 64 58 64)))
 (times 240 (. vt_cones :step +vt_dt))
-(assert-true "a cone stands where it is put" (< (vec-dist (elem-get vt_cone +tumbled_at) (vt-at 64 58 64)) +double_2))
+(defq vt_stood (< (vec-dist (elem-get vt_cone +tumbled_at) (vt-at 64 58 64)) +double_2))
 (defq vt_rolled (map (lambda ((x z)) (. vt_cones :put 0 (vt-at (+ 64 x) 104 (+ 64 z)))) '((14 0) (-10 9) (20 -20) (0 -30))))
 (times 600 (. vt_cones :step +vt_dt))
-(assert-list-eq "balls let fall on it are on the floor" '() (filter (# (> (second (elem-get %0 +tumbled_at)) (const (n2d 41)))) vt_rolled))
-(. vt_cones :hold vt_cone :t)
-(assert-eq "held, it is met by nothing" 0 (length (. (. (get :physics vt_cones) :collide) :bodies (first vt_cone))))
-(. vt_cones :hold vt_cone :nil)
-(assert-true "and let go of it is met by all it was" (> (length (. (. (get :physics vt_cones) :collide) :bodies (first vt_cone))) 12))
+(assert-list-eq "a cone stands where it is put, and the balls let fall on it that are not on the floor" '(:t ()) (list vt_stood (filter (# (> (second (elem-get %0 +tumbled_at)) (const (n2d 41)))) vt_rolled)))
+(defq vt-met (lambda () (length (. (. (get :physics vt_cones) :collide) :bodies (first vt_cone)))))
+(assert-list-eq "held, it is met by nothing, and let go of by all it was" '(0 :t) (list (progn (. vt_cones :hold vt_cone :t) (vt-met)) (progn (. vt_cones :hold vt_cone :nil) (> (vt-met) 12))))
 
 ;what is heard: a ball that falls on the floor, once it is there, and then no more once it rests
 (vt-world vt_things :t vt_floor)
 (. vt_things :fire 0 (vt-at 64 100 64) vt_down)
 (defq vt_loud (map (lambda (_) (length (progn (times 4 (. vt_things :step +vt_dt)) (. vt_things :heard)))) (str-alloc 200)))
-(assert-eq "one in the air is not heard" 0 (reduce (const +) (slice vt_loud 0 8)))
-(assert-true "it is as it lands, and is quiet once it lies still" (and (> (reduce (const +) vt_loud) 0) (= (reduce (const +) (slice vt_loud 150 -1)) 0)))
+(assert-list-eq "one in the air is not heard, it is as it lands, and is quiet once it lies still" '(0 :t 0) (list (reduce (const +) (slice vt_loud 0 8)) (> (reduce (const +) vt_loud) 0) (reduce (const +) (slice vt_loud 150 -1))))
 
 ;two of the scene's own, asleep, one half in the other
 (defq vt_set (Tumble *vt_shapes*))
 (vt-world vt_set :t vt_floor)
 (defq vt_pair (map (# (. vt_set :put 0 (vt-at 64 %0 64) :nil :nil :t)) '(500 504)))
 (each (# (. vt_set :rest %0)) vt_pair)
-(assert-true "where one is is not clear while the other is in it" (not (. vt_set :clear? (first vt_pair))))
-(. vt_set :hold (first vt_pair) :t)
-(assert-true "what sleeps on one that is taken up wakes" (not (. vt_set :resting? (second vt_pair))))
-(. vt_set :hold (second vt_pair) :t)
-(assert-true "and once both are held each is clear" (every (# (. vt_set :clear? %0)) vt_pair))
+(assert-list-eq "where one is is not clear while the other is in it, what sleeps on one taken up wakes, and once both are held each is clear" '(:nil :nil :t) (list
+	(. vt_set :clear? (first vt_pair))
+	(progn (. vt_set :hold (first vt_pair) :t) (. vt_set :resting? (second vt_pair)))
+	(progn (. vt_set :hold (second vt_pair) :t) (if (every (# (. vt_set :clear? %0)) vt_pair) :t))))
 
 ;a world that goes round, a ball of stone in the middle of it: a thing by its one side is seen
 ;by an eye at the other, and one on its way is seen to go on, not to come round

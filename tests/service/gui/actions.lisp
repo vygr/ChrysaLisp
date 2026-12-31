@@ -75,5 +75,5 @@
 ;a key let go is told to the view it went down on, wherever the mouse is
 (ac-do +gui_ev_key_down 0 0 0 0 +sc_b)
 (ac-do +gui_ev_mouse_motion 210 60 0)
-(assert-list-eq "a key's letting go is the view's it was pressed over" (list (list +ev_type_key_up :left)) (ac-told (ac-do +gui_ev_key_up 0 0 0 0 +sc_b)))
-(assert-list-eq "and one never pressed is nobody's" '() (ac-do +gui_ev_key_up 0 0 0 0 +sc_c))
+(assert-list-eq "a key's letting go is the view's it was pressed over, and of one never pressed nobody's" (list (list (list +ev_type_key_up :left)) '())
+	(map (# (ac-told (ac-do +gui_ev_key_up 0 0 0 0 %0))) (list +sc_b +sc_c)))

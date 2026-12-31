@@ -78,8 +78,9 @@
 					(eql bays (tr-floor floors (* row n) ring walled ni nj most))
 					(eql (str few) (str old))))))
 		'(1 2)))
-(assert-list-eq "each ring, floor and list of those to ask as the Lisp has it" '(0 0 0) tr_wrong)
-(assert-true "some not reached and some near and far" (every (# (. tr_seen :find %0)) '(-1 0 1 2 3 4)))
+(assert-list-eq "each ring, floor and list of those to ask as the Lisp has it, some not reached and some near and far" '((0 0 0) :t) (list
+	tr_wrong
+	(if (every (# (. tr_seen :find %0)) '(-1 0 1 2 3 4)) :t)))
 
 (assert-list-eq "a ring all there stands on what is under it" '(0 0 0 0 0 0) (wreck-spread-ring (nums 1 1 1 1 1 1) 0 (nums 1 1 1 1 1 1) 0 6 2))
 (assert-list-eq "over a hole, how far from its ends, and none past most and one more"

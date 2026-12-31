@@ -5,8 +5,7 @@
 (import "apps/demos/worlds/foe.inc")
 
 (defq ws_rooms (map! (# (room-made (!))) '() 0 +board_levels))
-(assert-eq "a room for each level of a stack" +board_levels (length *rooms*))
-(assert-true "each is told of" (every (lambda ((title words &ignore)) (and (nempty? title) (nempty? words))) *rooms*))
+(assert-eq "a room for each level of a stack, each told of" +board_levels (length (filter (lambda ((title words &ignore)) (and (nempty? title) (nempty? words))) *rooms*)))
 (assert-true "a lane goes on from under the end of the last" (every (# (= (+ (room-cell %0 (dec +room_lanes)) +room_lanes) (room-cell (inc %0) 0))) '(0 1 2 3 4 5)))
 (assert-list-eq "a cell is so far along its lane" '((0 0) (0 6) (1 0) (1 6)) (map (const room-lane) '(0 6 13 7)))
 ;each is one way, so what is in a lane is met
@@ -16,10 +15,11 @@
 (assert-true "the first two cells of a lane are bare, to be put back to" (every (lambda ((board &ignore))
 		(notany (# (< (second (room-lane (elem-get %0 +item_cell))) 2)) (elem-get board +board_items)))
 	ws_rooms))
-(each (lambda ((board (route &ignore) &ignore) (title &ignore))
-		(assert-list-eq (cat "the bot goes through " title ", on any floor") (map (lambda (&ignore) :t) *feels*)
-			(map (# (task-slice) (bot-play board %0 route +double_0)) *feels*)))
-	ws_rooms *rooms*)
+;each on wood, and on one of the other floors, in turn
+(assert-list-eq "the bot goes through each" '() (filter identity (map (lambda ((board (route &ignore) &ignore) (title &ignore))
+		(task-slice)
+		(if (every (# (eql :t (bot-play board %0 route +double_0))) (list (first *feels*) (elem-get *feels* (inc (% (!) (dec (length *feels*))))))) :nil title))
+	ws_rooms *rooms*)))
 (assert-list-eq "the last alone has a black ball" (map! (# (if (= (!) +room_foe) :t)) '() 0 +board_levels)
 	(map (# (if (foe-lair (first %0) (room-foe-grade (!))) :t)) ws_rooms))
 (assert-eq "one is asked for as a level is" (str (first (elem-get ws_rooms 3)))

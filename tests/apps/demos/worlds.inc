@@ -37,6 +37,12 @@
 		(push ws_stacks (list key (setq had (board-stack name grade)))))
 	had)
 
+(defun ws-amiss (&rest said)
+	; (ws-amiss [what want got] ...) -> ((what got) ...)
+	;of things asked, each with what is wanted of it, those that are wrong;
+	;:t is wanted of a predicate, that gives anything but :nil
+	(filter identity (map (lambda ((what want got)) (if (if (eql want :t) got (eql want got)) :nil (list what got))) (partition said 3))))
+
 (defun ws-steps (board &optional play seek)
 	; (ws-steps board [play seek]) -> str
 	;the shortest way, a letter a step, x a switch, - for no way
@@ -146,52 +152,50 @@
 	;is not done in one world, and its start is the hole of the one before
 	(defq name (cat "grade " (str grade)) stack (ws-stack grade) before :nil)
 	(test-note name)
-	(assert-eq (cat name ", its levels") +board_levels (length stack))
-	(assert-list-eq (cat name ", each way goes through") (map (lambda (&ignore) :t) stack)
-		(map (# (ws-replay (first %0) (elem-get (elem-get %0 +made_solved) +solved_route))) stack))
-	(assert-true (cat name ", none in one world")
-		(every (# (eql (ws-steps (first %0) :nil +seek_alone) "-")) (if (= grade 0) (rest stack) stack)))
-	(assert-true (cat name ", no short way to a hole") (every (# (>= (route-rolls (first (second %0))) (make-least (board-plan grade (!))))) stack))
-	(assert-true (cat name ", each way over as much of its board as is asked")
-		(every (# (>= (route-cover (first %0) (first (second %0))) (elem-get (board-plan grade (!)) +plan_cover))) stack))
-	(assert-true (cat name ", each hole open in one world, that the next begins in")
-		(every (# (= (elem-get (first %0) +board_exit_in) (elem-get (first %1) +board_world))) (most stack) (rest stack)))
+	(assert-list-eq (cat name ", the ways through its levels") '() (ws-amiss
+		"each goes through" :t (every (# (eql (ws-replay (first %0) (elem-get (elem-get %0 +made_solved) +solved_route)) :t)) stack)
+		"none in one world" :t (every (# (eql (ws-steps (first %0) :nil +seek_alone) "-")) (if (= grade 0) (rest stack) stack))
+		"no short way to a hole" :t (every (# (>= (route-rolls (first (second %0))) (make-least (board-plan grade (!))))) stack)
+		"each over as much of its board as is asked" :t
+			(every (# (>= (route-cover (first %0) (first (second %0))) (elem-get (board-plan grade (!)) +plan_cover))) stack)
+		"each there with a pad working the once" :t (every (# (board-once? (first %0) (first (second %0)))) stack)
+		;but for one that shuts a shorter way
+		"of what is met on a way all but one in fifty are on it" :t
+			(progn (defq met 0 off 0) (each (lambda (made)
+				(defq board (first made) on (board-on board) cell_ways (ways-all (first board) (first board)) been (ws-cells board (first (second made))))
+				(each (lambda (item)
+						(when (find (first item) *make_forced*)
+							(++ met)
+							(if (notany (# (find %0 been)) (cat (list (elem-get item +item_to)) (item-run (first board) on item))) (++ off))))
+					(elem-get board +board_items))) stack) (<= (* off 50) met))
+		"nowhere stuck where none may be" :t
+			(every (# (or (elem-get (board-plan grade (!)) +plan_stuck) (= 0 (elem-get (elem-get %0 +made_solved) +solved_stuck)))) stack)))
 	(assert-list-eq (cat name ", each from and to where it was said to be before any was made")
 		(stack-plan "first light" grade) (map (# (map (lambda (field) (elem-get (first %0) field)) (list +board_start +board_hole +board_world +board_exit_in))) stack))
-	(assert-true (cat name ", each way there with a pad working the once")
-		(every (# (board-once? (first %0) (first (second %0)))) stack))
-	;but for one that shuts a shorter way
-	(assert-true (cat name ", of what is met on a way all but one in fifty are on it")
-		(progn (defq met 0 off 0) (each (lambda (made)
-			(defq board (first made) on (board-on board) cell_ways (ways-all (first board) (first board)) been (ws-cells board (first (second made))))
-			(each (lambda (item)
-					(when (find (first item) *make_forced*)
-						(++ met)
-						(if (notany (# (find %0 been)) (cat (list (elem-get item +item_to)) (item-run (first board) on item))) (++ off))))
-				(elem-get board +board_items))) stack) (<= (* off 50) met)))
-	(assert-true (cat name ", nowhere stuck where none may be")
-		(every (# (or (elem-get (board-plan grade (!)) +plan_stuck) (= 0 (elem-get (elem-get %0 +made_solved) +solved_stuck)))) stack))
-	(assert-true (cat name ", all of a size, each start the hole before")
-		(every (lambda (made)
-				(enum-bind +board (first made) w h start hole)
-				(defq from before)
-				(setq before hole)
-				(and (= w h (elem-get (board-plan grade 0) +plan_span)) (or (not from) (= from start))))
-			stack))
-	(assert-true (cat name ", a bridge is straight, over a wall at each end, and nothing is under it")
-		(every (lambda (made)
-				(defq board (first made) w (first board) walls (elem-get board +board_walls) on (board-on board))
-				(every (lambda ((trick cell world way uses to &ignore))
-						(or (/= trick +trick_bridge) (progn
-							(defq step (if (= (/ cell w) (/ to w)) 1 w) step (if (< to cell) (neg step) step) long (/ (- to cell) step)
-								way (cond ((= step 1) +go_east) ((= step -1) +go_west) ((> step 0) +go_south) (+go_north)))
-							(and (> long 1) (= to (+ cell (* long step))) (wall-stops? walls cell way world) (wall-stops? walls to (way-back way) world)
-								(every (# (not (elem-get on (+ cell (* step %0))))) (map! (const !) '() 1 long))))))
-					(elem-get board +board_items)))
-			stack))
-	(assert-true (cat name ", a tunnel in each that is to have one, and the way through goes by one")
-		(every (# (defq dug (ws-tunnels (first %0))) (or (= (elem-get (board-plan grade (!)) +plan_tunnels) 0)
-			(and (nempty? dug) (some (lambda (run) (find (last run) (ws-cells (first %0) (first (second %0))))) dug)))) stack)))
+	(assert-list-eq (cat name ", what its levels are made of") '() (ws-amiss
+		"each hole is open in the one world the next begins in" :t
+			(every (# (= (elem-get (first %0) +board_exit_in) (elem-get (first %1) +board_world))) (most stack) (rest stack))
+		"all are of a size, each start the hole before" :t
+			(every (lambda (made)
+					(enum-bind +board (first made) w h start hole)
+					(defq from before)
+					(setq before hole)
+					(and (= w h (elem-get (board-plan grade 0) +plan_span)) (or (not from) (= from start))))
+				stack)
+		"a bridge is straight, over a wall at each end, and nothing is under it" :t
+			(every (lambda (made)
+					(defq board (first made) w (first board) walls (elem-get board +board_walls) on (board-on board))
+					(every (lambda ((trick cell world way uses to &ignore))
+							(or (/= trick +trick_bridge) (progn
+								(defq step (if (= (/ cell w) (/ to w)) 1 w) step (if (< to cell) (neg step) step) long (/ (- to cell) step)
+									way (cond ((= step 1) +go_east) ((= step -1) +go_west) ((> step 0) +go_south) (+go_north)))
+								(and (> long 1) (= to (+ cell (* long step))) (wall-stops? walls cell way world) (wall-stops? walls to (way-back way) world)
+									(every (# (not (elem-get on (+ cell (* step %0))))) (map! (const !) '() 1 long))))))
+						(elem-get board +board_items)))
+				stack)
+		"each that is to have a tunnel has, and its way goes by one" :t
+			(every (# (defq dug (ws-tunnels (first %0))) (or (= (elem-get (board-plan grade (!)) +plan_tunnels) 0)
+				(and (nempty? dug) (some (lambda (run) (find (last run) (ws-cells (first %0) (first (second %0))))) dug)))) stack))))
 
 (defun ws-pads-wrong (grade)
 	; (ws-pads-wrong grade) -> (cell | :two ...)

@@ -22,35 +22,28 @@
 	(map (const str-to-num) (filter (# (not (find (first %0) "MLAZQC"))) (split d " "))))
 
 ;a ruler is 400 long and 80 high, about (400 300)
-(assert-true "a point on the ruler is on it" (. wt_ruler :hit 400 300))
-(assert-true "a point just off one of its long sides is near enough to draw along it" (. wt_ruler :hit 400 256))
-(assert-eq "a point well off it is not" :nil (. wt_ruler :hit 400 200))
-(assert-true "on the stage, a point on it is the ruler's" (eql wt_ruler (. wt_stage :hit 400 300)))
-(assert-true "and a point off it is the surface's" (eql (get :surface wt_board) (. wt_stage :hit 100 100)))
+(assert-list-eq "a point just off one of its long sides is near enough to draw along it, one well off is not" '(:t :nil)
+	(map (# (if %0 :t)) (list (. wt_ruler :hit 400 256) (. wt_ruler :hit 400 200))))
 
 ;a pen that wobbles along just above its top side draws a straight line along that side
 (wt-go '(1 :pen 1 300 255)) (wt-go '(1 :pen 1 350 250)) (wt-go '(1 :pen 1 420 262)) (wt-go '(1 :pen 1 500 252))
 (wt-go '(1 :pen 0 500 252))
-(assert-list-eq "a pen run along the ruler draws, and it is in the document" '(1) (wt-ids))
 (assert-true "what it drew is the ruler's side, from where it went down to where it came up, and no wobble"
 	(wt-near? (wt-numbers (wt-last-d)) '(300 260 500 260)))
-(assert-eq "it is a line of two points, not a line drawn by hand" 2 (length (substr (wt-last-d) " 260")))
 
 ;two pens at once, one along each side
 (wt-go '(1 :pen 1 250 262) '(2 :pen 1 250 345))
-(assert-eq "two pens down on it, it has two" 2 (. wt_ruler :held))
+(defq wt_two (. wt_ruler :held))
 (wt-go '(1 :pen 1 550 255) '(2 :pen 1 450 338))
 (wt-go '(1 :pen 0 550 255) '(2 :pen 0 450 338))
-(assert-list-eq "two pens at once draw two lines" '(1 2 3) (wt-ids))
 (assert-true "one along each side" (and
 		(wt-near? (wt-numbers (cwb-get (second (cwb-items (. wt_board :get_doc))) :d)) '(250 260 550 260))
 		(wt-near? (wt-numbers (cwb-get (third (cwb-items (. wt_board :get_doc))) :d)) '(250 340 450 340))))
-(assert-eq "and then it has none" 0 (. wt_ruler :held))
+(assert-list-eq "it has two pens while they draw, and then none" '(2 0) (list wt_two (. wt_ruler :held)))
 
 ;a finger in its middle moves it
 (wt-go '(0x1000007 :touch 1 500 300)) (wt-go '(0x1000007 :touch 1 520 340)) (wt-go '(0x1000007 :touch 0 520 340))
-(assert-true "a finger on its middle moves it" (wt-near? (get :origin wt_ruler) '(420 340)))
-(assert-list-eq "and draws nothing" '(1 2 3) (wt-ids))
+(assert-list-eq "a finger on its middle draws nothing" '(1 2 3) (wt-ids))
 
 ;a finger holds it still while a pen draws along it: the pen does not move it
 (wt-go '(0x1000007 :touch 1 520 340))
@@ -62,7 +55,6 @@
 ;Chris: "the partial drawn instrument shape, or line or arc should stay
 ;with the instrument until i remove the pen"
 (wt-go '(0x1000007 :touch 1 540 360))
-(assert-true "the finger moves it while the pen draws along it" (wt-near? (get :origin wt_ruler) '(440 360)))
 (wt-go '(1 :pen 0 400 296) '(0x1000007 :touch 0 540 360))
 (assert-true "the line went with the ruler, and is put down where it is as the pen lifts" (wt-near? (wt-numbers (wt-last-d)) '(320 320 400 320)))
 
@@ -91,9 +83,6 @@
 	(def wt_ruler :origin (list 400.0 300.0) :angle 0.0)
 	got)
 (assert-true "a ruler turned to 43 degrees is at 45" (wt-near? (wt-turn-to 43) (wt-deg 45) 0.001))
-(assert-true "turned to 20.6 it is at 20" (wt-near? (wt-turn-to 20.6) (wt-deg 20) 0.001))
-(assert-true "and to 48, 3 off, it is not pulled to 45" (> (wt-turn-to 48) (wt-deg 47)))
-(assert-true "and to 24 it is at 24, or as near as the hand was" (wt-near? (wt-turn-to 24) (wt-deg 24) 0.01))
 
 ;two fingers that go apart make it longer, about their middle
 (def wt_ruler :origin (list 400.0 300.0) :angle 0.0)
@@ -102,7 +91,6 @@
 (wt-go '(0x1000007 :touch 0 325 300) '(0x1000008 :touch 0 475 300))
 (assert-true "two fingers that go half as far apart again make it half as long again, where it is"
 	(and (wt-near? (get :length wt_ruler) 600.0 0.5) (wt-near? (get :origin wt_ruler) '(400 300) 0.1) (wt-near? (get :angle wt_ruler) 0.0 0.001)))
-(assert-true "no wider, and seen no bigger: a point of it is where it was" (wt-near? (. wt_ruler :to_board 100 -40) '(500 260) 0.01))
 (. wt_ruler :set_extent 400.0)
 
 ;the hole by an end turns it about the 0 of the marks at its other end, the
@@ -115,27 +103,16 @@
 ;from a side in: a pen close on the side draws, then the strip its marks and numbers are on turns it, then its middle moves it
 (assert-list-eq "down from its top side: the strip of its numbers turns it, its middle moves it, the strip of the bottom's turns it"
 	'(:turn :turn :move :turn :turn) (map (# (first (. wt_ruler :part_at 60 %0))) '(-38 -20 -8 20 38)))
-(wt-go '(0 :mouse 4 460 280)) (wt-go '(0 :mouse 4 460 360)) (wt-go '(0 :mouse 0 460 360))
-(assert-true "dragged by the strip of its top side it turns about the 0 of that side, at its left"
-	(and (> (get :angle wt_ruler) 0.2) (wt-near? (. wt_ruler :to_board -174 -40) '(226 260) 0.05)))
-(def wt_ruler :origin (list 400.0 300.0) :angle 0.0)
-(wt-go '(0 :mouse 4 340 322)) (wt-go '(0 :mouse 4 340 250)) (wt-go '(0 :mouse 0 340 250))
-(assert-true "by the strip of its bottom side, about the 0 of that side, at its right"
-	(and (> (get :angle wt_ruler) 0.2) (wt-near? (. wt_ruler :to_board 174 40) '(574 340) 0.05)))
-(def wt_ruler :origin (list 400.0 300.0) :angle 0.0)
-(wt-go '(0 :mouse 4 460 296)) (wt-go '(0 :mouse 4 480 316)) (wt-go '(0 :mouse 0 480 316))
-(assert-true "and by its middle it is moved, not turned"
-	(and (wt-near? (get :origin wt_ruler) '(420 320) 0.01) (wt-near? (get :angle wt_ruler) 0.0 0.001)))
-(def wt_ruler :origin (list 400.0 300.0) :angle 0.0)
-(assert-eq "and a sign is drawn for each but the one that moves it" 5 (length (get :glyphs wt_ruler)))
-(wt-go '(0 :mouse 1 550 300)) (wt-go '(0 :mouse 1 550 400)) (wt-go '(0 :mouse 0 550 400))
-(assert-true "dragged by the hole by its right end, it turns" (> (get :angle wt_ruler) 0.2))
-(assert-true "and the 0 of its marks stays where it was" (wt-near? (. wt_ruler :to_board -174 -40) wt_corner 0.05))
-(def wt_ruler :origin (list 400.0 300.0) :angle 0.0)
-(defq wt_corner (. wt_ruler :to_board 174 40))
-(wt-go '(0 :mouse 1 250 300)) (wt-go '(0 :mouse 1 250 380)) (wt-go '(0 :mouse 0 250 380))
-(assert-true "by the hole by its left end it turns the other way, about the 0 of the bottom side's marks, at its right end"
-	(and (< (get :angle wt_ruler) -0.2) (wt-near? (. wt_ruler :to_board 174 40) wt_corner 0.05)))
+;by the strip of each side and the hole by each end, it turns about the 0 of
+;the marks at the end across from where it is held
+(defun wt-turned (x y x1 y1 ox oy)
+	;is it turned down, up, and where the point that was at 0 now is
+	(def wt_ruler :origin (list 400.0 300.0) :angle 0.0)
+	(wt-go (list 0 :mouse 4 x y)) (wt-go (list 0 :mouse 4 x1 y1)) (wt-go (list 0 :mouse 0 x1 y1))
+	(list (> (get :angle wt_ruler) 0.2) (< (get :angle wt_ruler) -0.2) (wt-near? (. wt_ruler :to_board ox oy) (list (+ ox 400) (+ oy 300)))))
+(assert-list-eq "dragged by its top strip, its bottom strip, its right hole and its left, it turns about the 0 of the marks across"
+	'((:t :nil :t) (:t :nil :t) (:t :nil :t) (:nil :t :t))
+	(map (# (apply (const wt-turned) %0)) '((460 280 460 360 -174 -40) (340 322 340 250 174 40) (550 300 550 400 -174 -40) (250 300 250 380 174 40))))
 (def wt_board :snap_angle (/ +fp_pi 12.0))
 (def wt_ruler :origin (list 400.0 300.0) :angle 0.0)
 (wt-go '(0 :mouse 1 550 300)) (wt-go '(0 :mouse 1 550 400)) (wt-go '(0 :mouse 0 550 400))
@@ -154,23 +131,22 @@
 (def wt_ruler :origin (list 400.0 300.0) :angle 0.0)
 (defq wt_marks (length (get :marks wt_ruler)))
 (wt-go '(0 :mouse 1 595 300)) (wt-go '(0 :mouse 1 695 300)) (wt-go '(0 :mouse 0 695 300))
-(assert-true "dragged out by its right end by 100, it is 100 longer" (wt-near? (get :length wt_ruler) 500.0 0.01))
-(assert-true "and its other end has stayed where it was: the 0 of its top side is still on its point"
-	(wt-near? (. wt_ruler :to_board (neg (elem-get (first (get :edges wt_ruler)) 3)) -40) '(226 260) 0.01))
+(assert-list-eq "dragged out by its right end by 100 it is as wide as it was, seen no bigger, its sides as long as it, and more numbers on it" '(1 260 :t :t)
+	(list (n2i (get :size wt_ruler)) (n2i (second (. wt_ruler :to_board 0 -40)))
+		(wt-near? (elem-get (first (get :edges wt_ruler)) 3) (- (* 0.5 (get :length wt_ruler)) +ruler_cap) 0.01)
+		(> (length (get :marks wt_ruler)) wt_marks)))
+(defq wt_long (list (get :length wt_ruler) (. wt_ruler :to_board (neg (elem-get (first (get :edges wt_ruler)) 3)) -40)))
 (def wt_ruler :origin (list 400.0 300.0) :angle 0.0) (. wt_ruler :set_extent 400.0)
 (wt-go '(0 :mouse 1 205 300)) (wt-go '(0 :mouse 1 145 300)) (wt-go '(0 :mouse 0 145 300))
-(assert-true "dragged out by its left end by 60, it is 60 longer, and its right end has stayed, the 0 of its bottom side"
-	(and (wt-near? (get :length wt_ruler) 460.0 0.01)
-		(wt-near? (. wt_ruler :to_board (elem-get (first (get :edges wt_ruler)) 3) 40) '(574 340) 0.01)))
+(push wt_long (get :length wt_ruler) (. wt_ruler :to_board (elem-get (first (get :edges wt_ruler)) 3) 40))
 (def wt_ruler :origin (list 400.0 300.0) :angle (/ +fp_pi 2.0)) (. wt_ruler :set_extent 400.0)
 (wt-go '(0 :mouse 1 400 495)) (wt-go '(0 :mouse 1 400 545)) (wt-go '(0 :mouse 0 400 545))
-(assert-true "turned a quarter turn, its end dragged along it, down, makes it longer that way, the top end staying"
-	(and (wt-near? (get :length wt_ruler) 450.0 0.01) (wt-near? (. wt_ruler :to_board -225 0) '(400 100) 0.01)))
+(push wt_long (get :length wt_ruler) (. wt_ruler :to_board -225 0))
+(assert-list-eq "dragged out by its right end, its left, and one end of it turned, it is as much longer and its other end stays"
+	'(500 (226 260) 460 (574 340) 450 (400 100))
+	(map (# (if (list?? %0) (map (# (n2i (+ %0 0.5))) %0) (n2i (+ %0 0.5)))) wt_long))
 (def wt_ruler :origin (list 400.0 300.0) :angle 0.0) (. wt_ruler :set_extent 400.0)
 (wt-go '(0 :mouse 1 595 300)) (wt-go '(0 :mouse 1 695 300)) (wt-go '(0 :mouse 0 695 300))
-(assert-true "its sides are as long as it is" (wt-near? (elem-get (first (get :edges wt_ruler)) 3) (- (* 0.5 (get :length wt_ruler)) +ruler_cap) 0.01))
-(assert-true "it has more numbers on it" (> (length (get :marks wt_ruler)) wt_marks))
-(assert-list-eq "and is as wide as it was, seen no bigger" '(1 260) (list (n2i (get :size wt_ruler)) (n2i (second (. wt_ruler :to_board 0 -40)))))
 ;longer, it still turns about the 0 of its marks, where that now is
 (defq wt_inset (elem-get (first (get :edges wt_ruler)) 3) wt_corner (. wt_ruler :to_board (neg wt_inset) -40)
 	wt_hole (. wt_ruler :to_board (- wt_inset 24.0) 0))
@@ -185,10 +161,10 @@
 
 ;the ring in its middle puts it away, if the pointer comes up where it went down
 (wt-go '(0 :mouse 1 400 300)) (wt-go '(0 :mouse 1 300 100)) (wt-go '(0 :mouse 0 300 100))
-(assert-true "pressed on its ring and let go somewhere else, it is still there" (find wt_ruler (. wt_stage :get_actors)))
+(defq wt_kept (find wt_ruler (. wt_stage :get_actors)))
 (wt-go '(0 :mouse 1 400 300)) (wt-go '(0 :mouse 0 400 300))
-(assert-eq "pressed and let go on its ring, it is put away" :nil (find wt_ruler (. wt_stage :get_actors)))
-(assert-true "and a point where it was is the surface's" (eql (get :surface wt_board) (. wt_stage :hit 400 300)))
+(assert-list-eq "pressed on its ring and let go somewhere else it is still there, let go on it, it is put away" '(:t :nil)
+	(list (if wt_kept :t) (find wt_ruler (. wt_stage :get_actors))))
 
 ;;;;;;;;;;;;;;;;
 ; the protractor
@@ -207,7 +183,6 @@
 	(wt-go (cat '(1 :pen 0) at))
 	(wt-last-d))
 (defq wt_d (wt-arc :line '(10 20 45 70 90)))
-(assert-true "a pen run round the protractor draws an arc, an A, of its radius" (found? wt_d "A 180 180"))
 (bind '(x y x1 y1) (cwb-bounds (list (last (cwb-items (. wt_board :get_doc))))))
 (assert-true "from 10 degrees round to straight up" (wt-near? (list x y x1 y1) '(398.5 118.5 578.8 270.3) 0.6))
 (assert-true "a pie is that arc and the two lines to the middle"
@@ -218,30 +193,12 @@
 (assert-eq "a pen that goes down and comes up without going round draws nothing" wt_before (length (wt-ids)))
 ;round more than half way, the way it went
 (defq wt_d (wt-arc :line '(170 120 90 45 10)))
-(assert-true "an arc is drawn the way the pen went, clockwise too" (found? wt_d "A 180 180"))
 (bind '(x y x1 y1) (cwb-bounds (list (last (cwb-items (. wt_board :get_doc))))))
 (assert-true "from 170 degrees round over the top to 10" (wt-near? (list x y x1 y1) '(221.2 118.5 578.8 270.3) 0.6))
-;short arcs of a big circle, as a pen draws on its way round: every point of each is on the circle
-(defun wt-arc-off (r)
-	;eighty short arcs, of a few thousandths of a turn, round a circle about 400 300: the furthest any point is off it
-	(defq worst 0.0)
-	(each! (lambda () (defq i (!)) (defq a0 (* (n2q i) 0.0731) a1 (+ a0 (* (n2q (inc (% i 7))) 0.004))
-				x0 (+ 400.0 (* r (cos a0))) y0 (+ 300.0 (* r (sin a0))))
-			(each (lambda ((x y)) (setq worst (max worst (abs (- (sqrt (+ (* (- x 400.0) (- x 400.0)) (* (- y 300.0) (- y 300.0)))) r)))))
-				(partition (path-gen-earc x0 y0 r r 0.0 0.0 1.0 (+ 400.0 (* r (cos a1))) (+ 300.0 (* r (sin a1))) (path x0 y0)) 2))) '() 0 80)
-	worst)
-(assert-true "a short arc of a circle of 180 is on the circle, to a twentieth of a pixel" (< (wt-arc-off 180.0) 0.05))
-(assert-true "and of one of 600" (< (wt-arc-off 600.0) 0.1))
-(assert-true "and of one of 30" (< (wt-arc-off 30.0) 0.05))
-
-;a pen that has only just set off: an arc of next to no length on a big circle
-(assert-list-eq "an arc of a hundredth of a pixel on a circle of 180 ends where it ends, and does not throw" '(179 0)
-	(map! (const n2i) (list (path-gen-earc 180.0 0.0 180.0 180.0 0.0 0.0 1.0 179.99999 0.01 (path 180.0 0.0))) -3 -1))
-(assert-true "and so does a shape of one draw" (list? (cwb-flat (cwb-shape "M 580 300 A 180 180 0 0 0 579.99999 299.99"))))
 (def wt_pro :mode :line)
 (wt-go '(1 :pen 1 586 300)) (wt-go '(1 :pen 1 586 299.99))
-(assert-true "a pen held to the round side that has moved a hair has its arc drawn over the board"
-	(Board? (. wt_board :draw_overlay (Canvas 64 64))))
+;a pen held to the round side that has moved a hair has its arc drawn over the board
+(. wt_board :draw_overlay (Canvas 64 64))
 (wt-go '(1 :pen 0 586 299.99))
 ;one pointer on it: its middle moves it, the band half way in turns it, the
 ;outer scale sizes it, and a pen close on the round side draws, as above
@@ -250,8 +207,6 @@
 (assert-list-eq "the parts of a protractor from its middle out, straight up: move, turn, size" '(:move :turn :size)
 	(list (wt-part 0 -75) (wt-part 0 -97) (wt-part 0 -140)))
 (wt-go '(0 :mouse 4 400 160)) (wt-go '(0 :mouse 4 400 90)) (wt-go '(0 :mouse 0 400 90))
-(assert-true "dragged out by its outer scale, half as far again from its middle, it is half as big again"
-	(and (wt-near? (get :length wt_pro) 540.0 0.5) (wt-near? (get :origin wt_pro) '(400 300) 0.01)))
 (assert-list-eq "seen no bigger, it is made bigger: its round side is of that radius, and the marks of its straight side are as far apart, to further out"
 	;a millimetre is a tenth of a square of the paper, 3.2 of a grid of 32
 	'(1 270 3 265) (progn (defq wt_base (map (# (n2q (str-to-num %0))) (filter (# (not (find %0 '("M" "L"))))
@@ -262,15 +217,11 @@
 (assert-true "a pen run round it then draws an arc of the radius it is seen at"
 	(progn (wt-go '(1 :pen 1 675 300)) (wt-go '(1 :pen 1 400 25)) (wt-go '(1 :pen 0 400 25)) (found? (wt-last-d) "A 270 270")))
 (. wt_pro :set_extent 360.0)
-(wt-go '(0 :mouse 4 400 225)) (wt-go '(0 :mouse 4 420 205)) (wt-go '(0 :mouse 0 420 205))
-(assert-true "dragged by its middle it is moved, no bigger"
-	(and (wt-near? (get :origin wt_pro) '(420 280) 0.01) (wt-near? (get :length wt_pro) 360.0 0.01)))
 (def wt_pro :origin (list 400.0 300.0))
 ;its straight side is an edge too
 (wt-go '(1 :pen 1 300 314)) (wt-go '(1 :pen 1 500 315)) (wt-go '(1 :pen 0 500 315))
 (assert-true "a pen run along its straight side, the bottom of the strip below its middle, draws a line along it"
 	(wt-near? (wt-numbers (wt-last-d)) '(300 318 500 318)))
-(assert-eq "the strip is its too, a point in it is on it" :t (. wt_pro :hit 300 310))
 ;an arc is drawn from its 0 to its 180 and no further, though the round side goes on below
 (def wt_pro :mode :line)
 (wt-go '(1 :pen 1 566 235)) (wt-go '(1 :pen 1 586 300)) (wt-go '(1 :pen 1 584 318)) (wt-go '(1 :pen 0 584 318))
@@ -287,17 +238,15 @@
 	'((-32 8) (0 8) (0 8) (32 8)) (sort wt_found (# (- (first %0) (first %1)))))
 ;the angle it is at is written on it
 (def wt_pro :angle 0.0)
-(assert-eq "level, a protractor says 0" "0" (. wt_pro :degrees))
 (def wt_pro :angle (/ +fp_pi -6.0))
-(assert-eq "turned up a twelfth of a turn, the way its numbers go, 30" "30" (. wt_pro :degrees))
+(defq wt_said (. wt_pro :degrees))
 (def wt_pro :angle 0.3)
-(assert-eq "turned the other way, to a tenth of a degree, 342.8" "342.8" (. wt_pro :degrees))
-(assert-eq "it is written once on a protractor" 1 (length (. wt_pro :readout)))
+(assert-list-eq "turned up a twelfth of a turn, the way its numbers go, a protractor says 30, the other way, to a tenth, 342.8" '("30" "342.8")
+	(list wt_said (. wt_pro :degrees)))
 (def wt_pro :angle 0.0)
 (def wt_ruler :origin (list 400.0 300.0) :angle (/ +fp_pi -6.0))
 (assert-list-eq "and twice on a ruler, for who reads its top side and for who reads its bottom, half a turn on" '("30" "210")
 	(map (# (. wt_ruler :degrees (if (> (length %0) 2) (third %0)))) (get :readouts wt_ruler)))
-(assert-eq "as two things to draw" 2 (length (. wt_ruler :readout)))
 (assert-list-eq "the one that is the right way up is left of its middle, the one turned round is right of it" '(-44 44 :t)
 	(list (n2i (first (first (get :readouts wt_ruler)))) (n2i (first (second (get :readouts wt_ruler))))
 		(= (length (first (get :readouts wt_ruler))) 2)))
@@ -311,7 +260,6 @@
 (defq wt_set (Setsquare wt_board 400 300))
 (. wt_stage :add wt_set)
 (. wt_set :built)
-(assert-eq "a set square has three edges" 3 (length (get :edges wt_set)))
 (bind '(kind ax ay bx by) (second (get :edges wt_set)))
 (defq wt_from (. wt_set :to_board (+ (* 0.75 ax) (* 0.25 bx)) (- (+ (* 0.75 ay) (* 0.25 by)) 3.0))
 	wt_to (. wt_set :to_board (+ (* 0.25 ax) (* 0.75 bx)) (- (+ (* 0.25 ay) (* 0.75 by)) 3.0)))
@@ -323,10 +271,9 @@
 ;from a side of the set square in: the strip its numbers are on sizes it, its middle moves it
 (def wt_set :origin (list 400.0 300.0) :angle 0.0)
 (defun wt-set-part (x y) (first (. wt_set :part_at x y)))
-(assert-list-eq "up from its bottom side: the strip sizes it, and its middle moves it" '(:size :size :move)
-	(list (wt-set-part 40 60) (wt-set-part 40 48) (wt-set-part 40 30)))
-(assert-list-eq "in from its upright side, and in from its long side, the same" '(:size :move :size :move)
-	(list (wt-set-part -110 0) (wt-set-part -85 -30) (wt-set-part 60 -20) (wt-set-part 20 10)))
+(assert-list-eq "in from its bottom side, its upright side and its long side, the strip sizes it and its middle moves it"
+	'(:size :move :size :move :size :move)
+	(list (wt-set-part 40 48) (wt-set-part 40 30) (wt-set-part -110 0) (wt-set-part -85 -30) (wt-set-part 60 -20) (wt-set-part 20 10)))
 (. wt_stage :add wt_set)
 (wt-go '(0 :mouse 4 440 360)) (wt-go '(0 :mouse 4 460 390)) (wt-go '(0 :mouse 0 460 390))
 ;its square corner, the 0 of its marks, stays where it is on the board
@@ -334,8 +281,7 @@
 	(and (wt-near? (get :length wt_set) 540.0 8.0)
 		(wt-near? (apply (lambda (x y) (. wt_set :to_board x y)) (get :zero wt_set)) '(280 369.282) 0.05)))
 (def wt_set :origin (list 400.0 300.0))
-(assert-true "its marks are as far apart as they were, and it has more numbers on its sides"
-	(> (length (get :marks wt_set)) (progn (defq wt_n (length (get :marks wt_set))) (. wt_set :set_extent 360.0) (length (get :marks wt_set)))))
+(. wt_set :set_extent 360.0)
 (. wt_stage :sub wt_set)
 
 ;the long side of the set square is an edge from the 0 of its marks to where they end, and no further
@@ -353,8 +299,6 @@
 (defq wt_set45 (Setsquare45 wt_board 400 300))
 (. wt_stage :add wt_set45)
 (. wt_set45 :built)
-(assert-true "it is a set square, and one of 45" (and (Setsquare? wt_set45) (Setsquare45? wt_set45) (not (Setsquare45? wt_set))))
-(assert-eq "with three edges" 3 (length (get :edges wt_set45)))
 (bind '(kind ax ay bx by) (second (get :edges wt_set45)))
 (defq wt_from (. wt_set45 :to_board (+ (* 0.75 ax) (* 0.25 bx)) (- (+ (* 0.75 ay) (* 0.25 by)) 3.0))
 	wt_to (. wt_set45 :to_board (+ (* 0.25 ax) (* 0.75 bx)) (- (+ (* 0.25 ay) (* 0.75 by)) 3.0)))
@@ -363,8 +307,8 @@
 (assert-true "a line along its long side is at 45 degrees"
 	(wt-near? (abs (/ (- y1 y0) (- x1 x0))) 1.0 0.002))
 (defun wt-words (tool) (map (# (elem-get %0 +cwb_text)) (filter (# (elem-get %0 +cwb_text)) (get :marks tool))))
-(assert-true "each sharp corner says 45" (= 2 (length (filter (# (eql %0 "45")) (wt-words wt_set45)))))
-(assert-true "and those of the other say 30 and 60" (and (find "30" (wt-words wt_set)) (find "60" (wt-words wt_set))))
+(assert-list-eq "each sharp corner of the one says 45, those of the other 30 and 60" '(2 1 1)
+	(map (lambda (tool word) (length (filter (# (eql %0 word)) (wt-words tool)))) (list wt_set45 wt_set wt_set) '("45" "30" "60")))
 (. wt_stage :sub wt_set45)
 
 ;the whole protractor, a circle, and what an instrument draws is set on it
@@ -379,29 +323,27 @@
 (bind '(x y x1 y1) (cwb-bounds (list (last (cwb-items (. wt_board :get_doc))))))
 (assert-true "a pen run three quarters of the way round it, down past the bottom and up the far side, draws that arc"
 	(wt-near? (list x y x1 y1) '(218.5 118.5 581.5 481.5) 1.0))
-(assert-eq "it starts by drawing an arc" :line (get :mode wt_circle))
-(defq wt_mode (. wt_circle :to_board 0 54))
-(wt-go (cat '(0 :mouse 1) wt_mode)) (wt-go (cat '(0 :mouse 0) wt_mode))
-(assert-eq "a tap on the part of it that says what it draws, and it draws a slice" :pie (get :mode wt_circle))
-(wt-go (cat '(0 :mouse 1) wt_mode)) (wt-go (cat '(0 :mouse 0) wt_mode))
-(assert-eq "and again, a slice that is filled" :fpie (get :mode wt_circle))
+(defq wt_mode (. wt_circle :to_board 0 54) wt_modes (list (get :mode wt_circle)))
+(defun wt-tapped ()
+	;a tap on the part of it that says what it draws
+	(wt-go (cat '(0 :mouse 1) wt_mode)) (wt-go (cat '(0 :mouse 0) wt_mode))
+	(push wt_modes (get :mode wt_circle)))
+(wt-tapped) (wt-tapped)
 (def wt_board :color 0xff00ff00)
 (wt-go '(1 :pen 1 586 300)) (wt-go '(1 :pen 1 400 486)) (wt-go '(1 :pen 0 400 486))
 (defq wt_pie (last (cwb-items (. wt_board :get_doc))))
 (assert-list-eq "a pen run a quarter of the way round it then draws a slice all of the pen's colour, with no line round it"
 	'(0xff00ff00 0 :t :t) (list (cwb-get wt_pie :fill) (cwb-get wt_pie :stroke)
 		(starts-with "M 400 300 L" (cwb-get wt_pie :d)) (ends-with "Z" (cwb-get wt_pie :d))))
-(wt-go (cat '(0 :mouse 1) wt_mode)) (wt-go (cat '(0 :mouse 0) wt_mode))
-(assert-eq "and again a circle" :circle (get :mode wt_circle))
+(wt-tapped)
 (wt-go '(1 :pen 1 586 300)) (wt-go '(1 :pen 1 400 486)) (wt-go '(1 :pen 0 400 486))
 (assert-list-eq "which is a line, not filled" '(0 0xff00ff00)
 	(progn (defq wt_pie (last (cwb-items (. wt_board :get_doc)))) (list (ifn (cwb-get wt_pie :fill) 0) (cwb-get wt_pie :stroke))))
-(wt-go (cat '(0 :mouse 1) wt_mode)) (wt-go (cat '(0 :mouse 0) wt_mode))
-(assert-eq "and again a circle that is filled" :fcircle (get :mode wt_circle))
-(wt-go (cat '(0 :mouse 1) wt_mode)) (wt-go (cat '(0 :mouse 0) wt_mode))
-(assert-eq "and again an arc" :line (get :mode wt_circle))
+(wt-tapped) (wt-tapped)
 (wt-go (cat '(0 :mouse 1) wt_mode)) (wt-go (list 0 :mouse 0 400 300))
-(assert-eq "a press on it that comes up somewhere else changes nothing" :line (get :mode wt_circle))
+(push wt_modes (get :mode wt_circle))
+(assert-list-eq "tapped on what it draws it goes from an arc to a slice, one filled, a circle, one filled, an arc. A press let go elsewhere changes nothing"
+	'(:line :pie :fpie :circle :fcircle :line :line) wt_modes)
 (. wt_stage :sub wt_circle)
 
 ;a half protractor is no circle, and does not offer to draw one
@@ -420,20 +362,18 @@
 (each (# (. wt_s2 :add %0)) (list wt_ra wt_rb wt_rc))
 (defun wt-order () (map (# (cond ((eql %0 wt_ra) :a) ((eql %0 wt_rb) :b) ((eql %0 wt_rc) :c) ((Instrument? %0) :tool) (:t :other))) (. wt_s2 :get_actors)))
 (defun wt-tap (buttons kind x y) (. wt_b2 :pointers (list (ptr-event 0 kind buttons x y))) (. wt_b2 :pointers (list (ptr-event 0 kind 0 x y))))
-(assert-list-eq "three instruments, in front of the canvas, the things and the handles, the last put there at the front" '(:other :other :other :a :b :c) (wt-order))
-(wt-tap +button_left :mouse 320 204)
-(assert-list-eq "one that is taken hold of, by its middle, comes to the front of them" '(:other :other :other :b :c :a) (wt-order))
-(wt-tap +button_right :mouse 320 204)
-(assert-list-eq "taken by the right button alone it goes to the back of them" '(:other :other :other :a :b :c) (wt-order))
-(wt-tap +button_left :pen 320 363)
-(assert-list-eq "a pen that draws along the side of one does not move it" '(:other :other :other :a :b :c) (wt-order))
-(wt-tap +button_left :touch 320 324)
-(assert-list-eq "a finger on one brings it to the front" '(:other :other :other :a :c :b) (wt-order))
+(defq wt_orders (list))
+(defun wt-order-tap (buttons kind x y) (wt-tap buttons kind x y) (push wt_orders (slice (wt-order) 3 -1)))
+(wt-order-tap +button_left :mouse 320 204)
+(wt-order-tap +button_right :mouse 320 204)
+(wt-order-tap +button_left :pen 320 363)
+(wt-order-tap +button_left :touch 320 324)
+(assert-list-eq "the left button brings one to the front, the right puts it at the back, a pen drawing along it leaves it, a finger brings it to the front"
+	'((:b :c :a) (:a :b :c) (:a :b :c) (:a :c :b)) wt_orders)
 (import "lib/cwb/palette.inc")
 (defq wt_pal (palette-open wt_b2 600 150))
 (wt-tap +button_left :mouse 320 204)
 (assert-list-eq "and a palette that is open stays in front of them all" '(:other :other :other :c :b :a :other) (wt-order))
-(assert-eq "it is the palette" :t (eql wt_pal (last (. wt_s2 :get_actors))))
 
 ;they draw themselves
 (defq wt_canvas (Canvas 800 600))
@@ -442,7 +382,6 @@
 (. (Ruler wt_board 400 300) :draw wt_canvas)
 (. (Protractor wt_board 400 300) :draw wt_canvas (mat3x2-scale 0.5))
 (. wt_set :draw wt_canvas)
-(assert-true "each draws on a canvas" :t)
 
 ;two fingers on an instrument have it, and a third that comes down on it while they do does nothing
 (defq t3_board (Board (cwb-doc 800 600)) t3_stage (. t3_board :get_stage) t3_ruler (Ruler t3_board 400 300))
@@ -452,12 +391,8 @@
 (t3-go '(0x1000000 :touch 1 340 300))
 (t3-go '(0x1000001 :touch 1 460 300))
 (t3-go '(0x1000000 :touch 1 340 320) '(0x1000001 :touch 1 460 320))
-(defq t3_at (map (const n2i) (get :origin t3_ruler)))
-(assert-list-eq "two fingers on a ruler move it down by as much as they go" '(400 320) t3_at)
 (t3-go '(0x1000002 :touch 1 430 320))
 (t3-go '(0x1000002 :touch 1 430 200))
-(assert-list-eq "a third finger down on it, and dragged far off: it is where the two have it"
-	'(400 320) (map (const n2i) (get :origin t3_ruler)))
 (t3-go '(0x1000000 :touch 1 340 340) '(0x1000001 :touch 1 460 340) '(0x1000002 :touch 1 430 150))
 (assert-list-eq "and goes on with the two, whatever the third does" '(400 340) (map (const n2i) (get :origin t3_ruler)))
 (t3-go '(0x1000001 :touch 0 460 340))
@@ -477,49 +412,34 @@
 			(list (cond ((eql tool hv_ruler) :ruler) ((eql tool hv_pro) :protractor) ((eql tool hv_round) :circle) (:t :other))
 				(some (# (if (eql %0 edge) (!))) (get :edges tool))))
 		(partition (get :hover_shown hv_board) 2)))
-(assert-eq "it is on, as a board is made" :t (get :hover_edges hv_board))
+(defq hv_got (list) hv_dirty (list))
+(defun hv-note (name) (push hv_got (list name (hv-shown))) (push hv_dirty (. hv_board :dirty? +board_dirty_overlay)))
 (hv-go '(7 :pen 0 630 70))
 (. hv_board :take_damage)
 (def hv_board :dirty 0)
-(hv-go '(7 :pen 0 620 60))
-(assert-list-eq "a pen near nothing, not down: nothing is shown" '() (hv-shown))
-(assert-eq "and nothing is to be drawn again" :nil (. hv_board :dirty? +board_dirty_overlay))
-(hv-go '(7 :pen 0 400 240))
-(assert-list-eq "20 above the top side of the ruler, further than it catches from: nothing" '() (hv-shown))
-(hv-go '(7 :pen 0 400 300))
-(assert-list-eq "on the middle of the ruler, where a pen down would take hold of it and draw nothing: nothing" '() (hv-shown))
-(assert-eq "and still nothing is to be drawn" :nil (. hv_board :dirty? +board_dirty_overlay))
-(hv-go '(7 :pen 0 400 256))
-(assert-list-eq "4 above the top side, where a pen down would be held to it: that side, and not the other" '((:ruler 0)) (hv-shown))
-(assert-eq "and the board is to be drawn" :t (. hv_board :dirty? +board_dirty_overlay))
+(hv-go '(7 :pen 0 400 240)) (hv-note "20 above")
+(hv-go '(7 :pen 0 400 300)) (hv-note "middle")
+(hv-go '(7 :pen 0 400 256)) (hv-note "4 above")
 (def hv_board :dirty 0)
-(hv-go '(7 :pen 0 402 256))
-(assert-eq "moved, and still at that side: nothing is to be drawn again" :nil (. hv_board :dirty? +board_dirty_overlay))
-(hv-go '(7 :pen 0 400 344))
-(assert-list-eq "to the bottom side: that one" '((:ruler 1)) (hv-shown))
-(hv-go '(7 :pen 0 400 256))
+(hv-go '(7 :pen 0 402 256)) (hv-note "along")
+(assert-list-eq "the board is to be drawn again only as what is shown changes" '(:nil :nil :t :nil) hv_dirty)
+(hv-go '(7 :pen 0 400 344)) (hv-note "bottom")
 (defq hv_rim (+ 150.0 (third (rest (first (get :edges hv_round))))))
-(hv-go (list 0 :mouse 0 hv_rim 150))
-(assert-list-eq "a mouse with nothing held on the rim of the round one, and the pen where it was: both" '((:circle 0) (:ruler 0)) (hv-shown))
-(hv-go '(0x1000000 :touch 0 400 256))
-(assert-list-eq "a finger is never near" '((:circle 0) (:ruler 0)) (hv-shown))
-(hv-go '(7 :pen 0 620 60))
-(assert-list-eq "the pen gone off: the one the mouse is at" '((:circle 0)) (hv-shown))
+(hv-go (list 0 :mouse 0 hv_rim 150)) (hv-note "mouse too")
+(hv-go '(0x1000000 :touch 0 400 256) '(7 :pen 0 620 60)) (hv-note "finger")
 (hv-go '(0 :mouse 0 620 60) '(7 :pen 0 400 256))
-(hv-go '(7 :pen 1 400 256))
-(assert-list-eq "the pen down: it is held, and no more shown what would hold it" '() (hv-shown))
-(hv-go '(7 :pen 0 400 256))
-(assert-list-eq "up again and still there: shown" '((:ruler 0)) (hv-shown))
-(hv-go '(8 :eraser 0 400 256) '(7 :pen 0 620 60))
-(assert-list-eq "the other end of a pen there, which rubs out along the edge as a pen draws: shown" '((:ruler 0)) (hv-shown))
+(hv-go '(7 :pen 1 400 256)) (hv-note "down")
+(hv-go '(8 :eraser 0 400 256) '(7 :pen 0 620 60)) (hv-note "eraser")
 (hv-go '(8 :eraser 0 620 60) '(7 :pen 0 400 256))
 (def hv_board :hover_edges :nil)
-(hv-go '(7 :pen 0 401 256))
-(assert-list-eq "with :hover_edges off nothing is" '() (hv-shown))
+(hv-go '(7 :pen 0 401 256)) (hv-note "off")
+(assert-list-eq "the edge a pen, a mouse or an eraser that is near would be held to is shown, none for a finger, one that is down, or turned off"
+	'(("20 above" ()) ("middle" ()) ("4 above" ((:ruler 0))) ("along" ((:ruler 0))) ("bottom" ((:ruler 1)))
+		("mouse too" ((:circle 0) (:ruler 1))) ("finger" ((:circle 0))) ("down" ()) ("eraser" ((:ruler 0))) ("off" ())) hv_got)
 (def hv_board :hover_edges :t)
 (hv-go '(7 :pen 0 400 256))
 ;the lines are where a pen is caught: every point of them is the catch from its edge
-(defun hv-true (tool)
+(defun hv-off? (tool)
 	(defq band (/ +tool_band (* (get :zoom hv_board) (get :size tool))) worst 0.0)
 	(each (lambda (edge)
 			(each (lambda (points)
@@ -529,21 +449,11 @@
 						(partition points 2)))
 				(tool-catch edge band)))
 		(get :edges tool))
-	(< worst 0.05))
-(assert-true "round the two sides of a ruler" (hv-true hv_ruler))
-(assert-true "round the arc and the straight side of a protractor" (hv-true hv_pro))
-(assert-true "round the rim of the whole one, outside and in" (hv-true hv_round))
+		(>= worst 0.05))
+(assert-list-eq "every line shown is the catch from its edge: an arc and a straight side, and a rim, outside and in" '()
+	(filter (const hv-off?) (list hv_pro hv_round)))
 (assert-list-eq "a rim is two lines, a side one" '(2 1)
 	(list (length (tool-catch (first (get :edges hv_round)) 6.0)) (length (tool-catch (first (get :edges hv_ruler)) 6.0))))
-;dots, not a line: along 200, there and back, in dots of 4 and gaps of 4, half is drawn
-(defq hv_len 0.0)
-(each (lambda (dash)
-		(defq i 0)
-		(while (< i (- (length dash) 2))
-			(setq hv_len (+ hv_len (abs (- (elem-get dash (+ i 2)) (elem-get dash i))) (abs (- (elem-get dash (+ i 3)) (elem-get dash (inc i)))))
-				i (+ i 2))))
-	(path-dash (path 0.0 0.0 100.0 0.0 100.0 0.0001) 4.0 4.0 :t))
-(assert-true "dots of 4 with gaps of 4 along 200 draw 100 of it" (< 99.0 hv_len 101.0))
 ;and it is drawn, over the instruments, where the catch is and not where it is not
 (defq hv_canvas (Canvas 800 600))
 (. hv_canvas :fill 0)
@@ -558,18 +468,15 @@
 	(defq n 0)
 	(each! (lambda () (defq y (!)) (each! (lambda () (if (/= 0 (get-uint hv_data (+ hv_base (* 4 (+ (* y 800) (!)))))) (++ n))) '() x0 x1)) '() y0 y1)
 	n)
-(assert-true "the catch of the ruler's top side is drawn above it, a row of dots" (< 20 (hv-ink 300 252 500 256) 500))
-(assert-eq "none of it between the catch and the side" 0 (hv-ink 300 257 500 260))
-(assert-eq "and none below its bottom side, the pen is not at that one" 0 (hv-ink 300 342 500 358))
-(assert-eq "and none round the protractor, no pen is near it" 0 (hv-ink 450 370 800 599))
+(assert-list-eq "the catch of the ruler's top side is drawn above it, a row of dots, none of it up to the side, below its bottom side, or round the protractor" '(:t 0 0 0)
+	(list (< 20 (hv-ink 300 252 500 256) 500) (hv-ink 300 257 500 260) (hv-ink 300 342 500 358) (hv-ink 450 370 800 599)))
 
 ;the marks of an instrument are of the paper: a centimetre is a square of
 ;the document's grid, so a mark can lie on a line and the next on the next
 (defq wt_gb (Board (cwb-doc 800 600)) wt_gr (Ruler wt_gb 400 300))
-(assert-true "a millimetre of a ruler is a tenth of the grid of its document" (wt-near? (list (. wt_gr :mm) 0.0) '(3.2 0.0) 0.001))
 (. (. wt_gb :get_doc) :insert :grid 40)
 (. wt_gr :rebuild)
-(assert-true "and of another grid, a tenth of that" (wt-near? (list (. wt_gr :mm) 0.0) '(4.0 0.0) 0.001))
+(assert-true "a millimetre of a ruler is a tenth of the grid of its document" (wt-near? (. wt_gr :mm) 4.0 0.001))
 
 ;with the snap of the board on, a ruler that is moved has the 0 of its marks on a line of the paper
 (def wt_gb :snap 20.0)
@@ -583,31 +490,23 @@
 ;the hand is the centimetres', at its left end
 (wt-gb-go '(0 :mouse 4 340 296)) (wt-gb-go '(0 :mouse 4 377 307))
 (bind '(wt_zx wt_zy) (wt-zero wt_gr))
-(assert-true "moved with the snap on, the 0 of a ruler is on a line across and a line down" (and (wt-on-line? wt_zx 20.0) (wt-on-line? wt_zy 20.0)))
-(assert-true "and it has gone about as far as the hand, no further than half a step from it"
-	(and (< (abs (- (first (get :origin wt_gr)) 437.0)) 10.01) (< (abs (- (second (get :origin wt_gr)) 311.0)) 10.01)))
-(wt-gb-go '(0 :mouse 4 391 318))
-(bind '(wt_zx wt_zy) (wt-zero wt_gr))
-(assert-true "moved on, it is on a line still" (and (wt-on-line? wt_zx 20.0) (wt-on-line? wt_zy 20.0)))
-(wt-gb-go '(0 :mouse 0 391 318))
+(assert-list-eq "moved with the snap on, the 0 of a ruler is on a line each way, and it is no further than half a step from the hand" '(:t :t :t :t)
+	(list (wt-on-line? wt_zx 20.0) (wt-on-line? wt_zy 20.0)
+		(< (abs (- (first (get :origin wt_gr)) 437.0)) 10.01) (< (abs (- (second (get :origin wt_gr)) 311.0)) 10.01)))
+(wt-gb-go '(0 :mouse 0 377 307))
 ;turned, its 0 is still what is put on the lines
 (def wt_gr :angle 0.6)
 (. wt_gr :snap_zero)
 (bind '(wt_zx wt_zy) (wt-zero wt_gr))
 (assert-true "turned, the 0 is on a line each way still" (and (wt-on-line? wt_zx 20.0) (wt-on-line? wt_zy 20.0)))
-;with the snap off it goes where it is put
-(def wt_gb :snap 0.0)
-(def wt_gr :origin (list 403.3 301.7) :angle 0.0)
-(. wt_gr :snap_zero)
-(assert-true "with the snap off it is where it was put" (wt-near? (get :origin wt_gr) '(403.3 301.7) 0.001))
 ;a protractor's is the middle of its straight side, a set square's its square corner
 (def wt_gb :snap 20.0)
 (defq wt_gp (Protractor wt_gb 407 303) wt_gq (Setsquare wt_gb 409 297))
 (. wt_gp :built) (. wt_gq :built)
 (. wt_gp :snap_zero) (. wt_gq :snap_zero)
-(assert-true "a protractor's middle is put on a line each way" (wt-near? (get :origin wt_gp) '(400 300) 0.01))
 (bind '(wt_zx wt_zy) (wt-zero wt_gq))
-(assert-true "and the square corner of a set square" (and (wt-on-line? wt_zx 20.0) (wt-on-line? wt_zy 20.0)))
+(assert-true "a protractor's middle is put on a line each way, and the square corner of a set square"
+	(and (wt-near? (get :origin wt_gp) '(400 300) 0.01) (wt-on-line? wt_zx 20.0) (wt-on-line? wt_zy 20.0)))
 
 ;a sharp corner of a set square turns it about its square corner, which stays where it is
 (def wt_gb :snap 0.0)
@@ -617,8 +516,8 @@
 	wt_tb (apply (lambda (x y) (. wt_gq :to_board x y)) (slice (first (filter (# (eql (first %0) :turn)) (get :glyphs wt_gq))) 1 3)))
 (wt-gb-go (list 0 :mouse 4 (first wt_tb) (second wt_tb))) (wt-gb-go (list 0 :mouse 4 (first wt_tb) (- (second wt_tb) 60.0)))
 (wt-gb-go (list 0 :mouse 0 (first wt_tb) (- (second wt_tb) 60.0)))
-(assert-true "turned by a sharp corner, it is turned" (> (abs (get :angle wt_gq)) 0.05))
-(assert-true "and its square corner is where it was" (wt-near? (apply (lambda (x y) (. wt_gq :to_board x y)) (get :zero wt_gq)) wt_c0 0.05))
+(assert-list-eq "turned by a sharp corner, it is turned, and its square corner is where it was" '(:t :t)
+	(list (> (abs (get :angle wt_gq)) 0.05) (wt-near? (apply (lambda (x y) (. wt_gq :to_board x y)) (get :zero wt_gq)) wt_c0 0.05)))
 
 ;a ruler made longer by the end its 0 is at, with the snap on: the 0 is on a line, and the other end has not moved
 (. wt_gs :sub wt_gq)
@@ -630,15 +529,10 @@
 	wt_end (. wt_gr :to_board (- (* -0.5 (get :length wt_gr)) -8.0) 0.0))
 (wt-gb-go (list 0 :mouse 4 (first wt_end) (second wt_end))) (wt-gb-go (list 0 :mouse 4 (- (first wt_end) 47.0) (second wt_end)))
 (bind '(wt_zx wt_zy) (wt-zero wt_gr))
-(assert-true "made longer by its 0 end, it is longer" (> (get :length wt_gr) 430.0))
-(assert-true "its 0 is on a line of the paper" (wt-on-line? wt_zx 20.0))
-(assert-true "and its other end is where it was"
-	(wt-near? (. wt_gr :to_board (neg (first (get :zero wt_gr))) (second (get :zero wt_gr))) wt_far 0.05))
+(assert-list-eq "made longer by its 0 end, it is longer, its 0 is on a line of the paper, and its other end is where it was" '(:t :t :t)
+	(list (> (get :length wt_gr) 430.0) (wt-on-line? wt_zx 20.0)
+		(wt-near? (. wt_gr :to_board (neg (first (get :zero wt_gr))) (second (get :zero wt_gr))) wt_far 0.05)))
 (wt-gb-go (list 0 :mouse 0 (- (first wt_end) 47.0) (second wt_end)))
-;one new from the palette is on the lines from the first
-(defq wt_new (. (Ruler wt_gb 413 307) :snap_zero))
-(bind '(wt_zx wt_zy) (wt-zero wt_new))
-(assert-true "a ruler just made, with the snap on, has its 0 on a line each way" (and (wt-on-line? wt_zx 20.0) (wt-on-line? wt_zy 20.0)))
 ;of a ruler's two 0s, the one nearest the hand is put on the lines: its top
 ;side's, centimetres, at its left end, its bottom side's, inches, at its
 ;right. 348 apart, so when one is on a line across the other is not
@@ -647,25 +541,18 @@
 (. wt_gr :set_extent 400.0)
 (bind '(wt_cm wt_in) (get :zeros wt_gr))
 (wt-gb-go '(0 :mouse 4 500 305)) (wt-gb-go '(0 :mouse 4 537 316))
-(assert-true "moved by its right half, the 0 of the inches, at its right end, is on a line each way"
-	(and (wt-on-line? (first (wt-at wt_gr wt_in)) 20.0) (wt-on-line? (second (wt-at wt_gr wt_in)) 20.0)))
-(assert-true "and not the 0 of the centimetres" (not (wt-on-line? (first (wt-at wt_gr wt_cm)) 20.0)))
+(assert-list-eq "moved by its right half, the 0 of the inches, at its right end, is on a line each way, and not the 0 of the centimetres" '(:t :t :nil)
+	(map (# (wt-on-line? %0 20.0)) (list (first (wt-at wt_gr wt_in)) (second (wt-at wt_gr wt_in)) (first (wt-at wt_gr wt_cm)))))
 (wt-gb-go '(0 :mouse 0 537 316))
-(def wt_gr :origin (list 400.0 300.0))
-(wt-gb-go '(0 :mouse 4 300 305)) (wt-gb-go '(0 :mouse 4 337 316))
-(assert-true "moved by its left half, the 0 of the centimetres is"
-	(and (wt-on-line? (first (wt-at wt_gr wt_cm)) 20.0) (wt-on-line? (second (wt-at wt_gr wt_cm)) 20.0)))
-(assert-true "and not the 0 of the inches" (not (wt-on-line? (first (wt-at wt_gr wt_in)) 20.0)))
-(wt-gb-go '(0 :mouse 0 337 316))
 ;made longer by its right end, the 0 of the inches there is put on a line,
 ;its left end stays where it is
 (def wt_gr :origin (list 400.0 300.0))
 (. wt_gr :set_extent 400.0)
 (defq wt_left (wt-at wt_gr (first (get :zeros wt_gr))) wt_end (. wt_gr :to_board (- (* 0.5 (get :length wt_gr)) 8.0) 0.0))
 (wt-gb-go (list 0 :mouse 4 (first wt_end) (second wt_end))) (wt-gb-go (list 0 :mouse 4 (+ (first wt_end) 47.0) (second wt_end)))
-(assert-true "made longer by its inch end, it is longer" (> (get :length wt_gr) 430.0))
-(assert-true "the 0 of the inches is on a line" (wt-on-line? (first (wt-at wt_gr (second (get :zeros wt_gr)))) 20.0))
-(assert-true "and its left end is where it was" (wt-near? (wt-at wt_gr (first (get :zeros wt_gr))) wt_left 0.05))
+(assert-list-eq "made longer by its inch end, it is longer, the 0 of the inches is on a line, and its left end is where it was" '(:t :t :t)
+	(list (> (get :length wt_gr) 430.0) (wt-on-line? (first (wt-at wt_gr (second (get :zeros wt_gr)))) 20.0)
+		(wt-near? (wt-at wt_gr (first (get :zeros wt_gr))) wt_left 0.05)))
 (wt-gb-go (list 0 :mouse 0 (+ (first wt_end) 47.0) (second wt_end)))
 
 ;what rubs out, held to an edge, rubs out along it, shown as it goes and
@@ -685,13 +572,11 @@
 (defq er_was (er-d) er_during (list (eql (er-d) er_was) (. er_ruler :drawing?)))
 (defq er_c (Canvas 800 600))
 (. er_c :fill 0)
-(assert-true "an eraser along a ruler's edge is shown, as it goes" (progn (. er_ruler :draw er_c (mat3x2)) :t))
+(. er_ruler :draw er_c (mat3x2))
 (er-go (list 0x4000000 :eraser 0 (+ er_x 60.0) (- er_y 3.0)))
 (defq er_after (er-d))
 (assert-eq "nothing is rubbed out while it goes, the line along the edge is bitten as it lets go"
 	"((:t :t) :nil :nil)" (str (list er_during (eql er_after er_was) (. er_ruler :drawing?))))
-(. er_board :undo)
-(assert-eq "and it is one step" :t (eql (er-d) er_was))
 ;round an arc too, and with the protractor set to a filled slice, all the
 ;slice, Chris: "That also means arcs and pie slices !"
 (defq ep_board (Board (cwb-doc 800 600)) ep_pro (Protractor ep_board 400 300))

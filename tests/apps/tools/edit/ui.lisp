@@ -8,10 +8,10 @@
 
 ;as wide and high as it can be, and as little
 (eu-does +event_max)
-(assert-list-eq "the most" (list +vdu_max_width +vdu_max_height) (eu-shown))
-(assert-eq "a line number to each line" +vdu_max_height (get :vdu_height *vdu_lines*))
+(defq eu_most (list (eu-shown) (get :vdu_height *vdu_lines*)))
 (eu-does +event_min)
-(assert-list-eq "the least" (list +vdu_min_width +vdu_min_height) (eu-shown))
+(assert-list-eq "the most, a line number to each line, and the least" (list (list (list +vdu_max_width +vdu_max_height) +vdu_max_height) (list +vdu_min_width +vdu_min_height))
+	(list eu_most (eu-shown)))
 
 ;a text of 100 lines, wider than is shown
 (ek-text (join (map! (# (cat (str (!)) (pad "" 98 "x"))) '() 0 100) "\n") 0 0)
@@ -21,8 +21,7 @@
 (eu-does +event_yscroll)
 (def *xslider* :value 12)
 (eu-does +event_xscroll)
-(assert-list-eq "each slider its own way, the other left" '(12 30) (. *edit* :get_scroll))
-(assert-list-eq "and the cursor is where it was" '(0 0) (slice (. *edit* :get_cursor) 0 2))
+(assert-list-eq "each slider its own way, the other left, and the cursor is where it was" '((12 30) (0 0)) (list (. *edit* :get_scroll) (slice (. *edit* :get_cursor) 0 2)))
 
 ;bigger and smaller, to a most and a least
 (def *window* :zoom 1.0)
@@ -30,8 +29,7 @@
 	; (eu-zooms key n) -> zoom
 	(times n (ek-key key))
 	(get :zoom *window*))
-(assert-list-eq "an eighth at a time, up and down" '(1.125 1.0) (list (eu-zooms "}" 1) (eu-zooms "{" 1)))
-(assert-list-eq "half as big again at the most, three quarters at the least" '(1.5 0.75) (list (eu-zooms "}" 9) (eu-zooms "{" 9)))
+(assert-list-eq "an eighth at a time, up and down, half as big again at the most, three quarters at the least" '(1.125 1.0 1.5 0.75) (map (const eu-zooms) '("}" "{" "}" "{") '(1 1 9 9)))
 (assert-true "the line numbers are of the font of the text" (eql (get :font *edit*) (get :font *vdu_lines*)))
 (eu-zooms "}" 2)
 
@@ -46,8 +44,7 @@
 			(+ev_msg_mouse_rx (+ (* x eu_cw) (/ eu_cw 4))) (+ev_msg_mouse_ry (+ (* y eu_ch) (/ eu_ch 2)))))
 	(.-> *edit* (:mouse_down event) (:mouse_up event))
 	(ek-picked))
-(assert-eq "one is no selection" "" (eu-click 1 7 1))
-(assert-list-eq "but where the cursor is" '(7 1) (slice (. *edit* :get_cursor) 0 2))
+(assert-list-eq "one is no selection, but where the cursor is" '("" (7 1)) (list (eu-click 1 7 1) (slice (. *edit* :get_cursor) 0 2)))
 (assert-list-eq "two, three and four" '("delta" "gamma delta\n" "alpha beta\ngamma delta\n")
 	(map (# (eu-click %0 7 1)) '(2 3 4)))
 

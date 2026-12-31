@@ -11,12 +11,11 @@
 (defq tu_sliders (get :sliders tu_turn) tu_places (# (map (# (get :value %0)) tu_sliders)))
 (assert-list-eq "it starts not turned" (list +double_0 +double_0 +double_0) (. tu_turn :get_turn))
 (. tu_turn :set_turn +double_pi +double_hpi +double_0)
-(assert-list-eq "set, it is what was set" (list +double_pi +double_hpi +double_0) (. tu_turn :get_turn))
-(assert-list-eq "and the sliders show it" '(500 250 0) (tu_places))
+(assert-list-eq "set, it is what was set, and the sliders show it" (list (list +double_pi +double_hpi +double_0) '(500 250 0)) (list (. tu_turn :get_turn) (tu_places)))
 (. tu_turn :spin +double_hpi +double_pi +double_hpi)
-(assert-list-eq "turned on, the sliders with it" '(750 750 250) (tu_places))
+(defq tu_on (tu_places))
 (. tu_turn :spin +double_pi +double_0 +double_0)
-(assert-list-eq "and round past the start" '(250 750 250) (tu_places))
+(assert-list-eq "turned on, the sliders with it, and round past the start" '((750 750 250) (250 750 250)) (list tu_on (tu_places)))
 
 ;a slider moved is the angle it is of alone: the others are not brought to
 ;the steps of theirs

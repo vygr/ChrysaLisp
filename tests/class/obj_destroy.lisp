@@ -10,11 +10,8 @@
 	(times depth (setq l (list l "beside")))
 	l)
 
-(each (lambda (depth)
-		(defq l (ds-nest depth))
-		(setq l :nil)
-		(assert-true (cat "a list " (str depth) " deep is let go of, and the task goes on") :t))
-	'(10 240 300 5000 100000))
+;the task goes on, or it is gone and the module with it
+(each (# (defq l (ds-nest %0)) (setq l :nil)) '(10 240 300 5000 100000))
 
 ;and it is all let go of: what the system has free is as it was, near enough
 (defun ds-used () (elem-get (kernel-stats) +kernel_stat_mem_total))

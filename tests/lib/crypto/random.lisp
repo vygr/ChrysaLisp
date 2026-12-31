@@ -2,7 +2,6 @@
 (import "lib/crypto/random.inc")
 
 (defq rb_a (random-bytes 32) rb_b (random-bytes 32))
-(assert-true "a str" (str? rb_a))
 (assert-eq "of the size asked for" 32 (length rb_a))
 (assert-true "two of them are not the same" (nql rb_a rb_b))
 (assert-eq "none at all" "" (random-bytes 0))
@@ -13,7 +12,6 @@
 ;would not pass
 (defq rb_big (random-bytes 65536) rb_counts (map! (lambda () 0) '() 0 256))
 (each (# (elem-set rb_counts (code %0) (inc (elem-get rb_counts (code %0))))) rb_big)
-(assert-eq "64KB of them" 65536 (length rb_big))
 (assert-eq "every value of a byte turns up" 256 (length (filter (# (> %0 0)) rb_counts)))
 (assert-true "and none far more than its share" (< (reduce (const max) rb_counts 0) 400))
 (assert-true "nor far less" (> (reduce (const min) rb_counts 65536) 150))

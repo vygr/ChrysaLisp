@@ -7,19 +7,15 @@
 
 ;the most of a text, cut between characters
 (defun tx-of (num) (apply (const cat) (map! (const (lambda () "a")) '() 0 num)))
-(assert-list-eq "short of the most, none, and it exactly" (list "abc" "" (tx-of +text_most))
-	(list (text-most "abc") (text-most "") (text-most (tx-of +text_most))))
-(assert-eq "one more is cut to it" (tx-of +text_most) (text-most (tx-of (inc +text_most))))
-(each (lambda ((code size))
+(assert-list-eq "none, it exactly, and one more, cut to it" (list "" (tx-of +text_most) (tx-of +text_most))
+	(map (const text-most) (list "" (tx-of +text_most) (tx-of (inc +text_most)))))
+(each (lambda (code)
 		;a character over the end by each of its bytes but the first, and one that ends at it
-		(defq char (num-to-utf8 code))
-		(assert-eq (cat "a character is of " (str size) " bytes") size (length char))
-		(each! (lambda ()
-				(defq before (tx-of (- +text_most (!))))
-				(assert-eq (cat "of one of " (str size) " with " (str (!)) " in, " (if (= (!) size) "all" "none"))
-					(if (= (!) size) (cat before char) before) (text-most (cat before char "zz"))))
-			'() 1 (inc size)))
-	'((0xe9 2) (0x20ac 3) (0x1f600 4)))
+		(defq char (num-to-utf8 code) size (length char))
+		(assert-list-eq (cat "a character of " (str size) " bytes, with each less than all of them in, is not there, and with all, is")
+			(map! (# (- +text_most (if (= (!) size) 0 (!)))) '() 1 (inc size))
+			(map! (# (length (text-most (cat (tx-of (- +text_most (!))) char "zz")))) '() 1 (inc size))))
+	'(0xe9 0x1f600))
 
 ;the room it asks for
 (ui-window tx_window ()
@@ -39,9 +35,6 @@
 (defun tx-paper (paper state)
 	(def tx_text :paper paper :state state :paper_highlight 0xffc06020)
 	(draws-filled (draws-of tx_text)))
-(assert-list-eq "all of it its paper" '((0xff406080 0 0 40 20)) (tx-paper 0xff406080 0))
-(assert-list-eq "a half as bright when it is selected" '((0xff203040 0 0 40 20)) (tx-paper 0xff406080 +text_state_selected))
-(assert-list-eq "the highlight's when that is what it is" '((0xffc06020 0 0 40 20)) (tx-paper 0xff406080 +text_state_highlight))
-(assert-list-eq "and both, that a half as bright" '((0xff603010 0 0 40 20))
-	(tx-paper 0xff406080 (bit-mask +text_state_highlight +text_state_selected)))
-(assert-list-eq "pressed alone, no other" '((0xff406080 0 0 40 20)) (tx-paper 0xff406080 +text_state_pressed))
+(assert-list-eq "all of it its paper, a half as bright when it is selected, the highlight's when that is what it is, both, that a half as bright, and pressed alone, no other"
+	'(((0xff406080 0 0 40 20)) ((0xff203040 0 0 40 20)) ((0xffc06020 0 0 40 20)) ((0xff603010 0 0 40 20)) ((0xff406080 0 0 40 20)))
+	(map (# (tx-paper 0xff406080 %0)) (list 0 +text_state_selected +text_state_highlight (bit-mask +text_state_highlight +text_state_selected) +text_state_pressed)))

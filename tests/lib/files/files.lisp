@@ -1,6 +1,19 @@
-(report-header "Files: one of the host copied over another, how long it is, and that said")
+(report-header "Files: what a source file imports and makes, one of the host copied over another, how long it is, and that said")
 
 (import "lib/files/files.inc")
+
+;what a file imports, includes and makes, by those heads
+(assert-true "a method a file makes" (some (# (and (eql (first %0) "def-method") (eql (third %0) ":list") (eql (elem-get %0 3) ":deinit")))
+		(files-scan "class/list/class.vp")))
+(assert-eq "a name made by (path-to-absolute)" "lib/crypto/sha256_blocks"
+	(third (first (filter (# (eql (first %0) "def-func")) (files-scan "lib/crypto/lisp.vp")))))
+(assert-eq "a name of a quoted symbol" "sys/statics/statics"
+	(third (first (filter (# (eql (first %0) "def-func")) (files-scan "sys/statics/class.vp")))))
+(assert-true "what a file imports" (find "gui/lisp.inc" (files-depends "cmd/input.lisp")))
+(assert-eq "not an import of a path worked out as it runs" (length (filter (# (eql (first %0) "import")) (files-scan "cmd/input.lisp")))
+	(length (files-depends "cmd/input.lisp")))
+(assert-eq "files-scan of other heads, the class a class.inc makes" "def-class :lisp"
+	(join (map (# (elem-get (first (files-scan "class/lisp/class.inc" :nil '("def-class"))) %0)) '(0 2)) " "))
 
 (defq fc_from (cat "tests/scratch/copy_" (str (pii-pid)) ".txt") fc_to (cat fc_from ".to"))
 ;more than the piece a copy reads at a time, and not a whole number of them

@@ -10,9 +10,10 @@
 	g)
 
 (defq ng_empty (graph))
-(assert-list-eq "no places, none nearest" '(0 :nil) (list (graph-size ng_empty) (graph-nearest ng_empty (doubles +double_0 +double_0 +double_0))))
-(assert-list-eq "a node's number is its place in it" '(0 1) (list (graph-node ng_empty (doubles +double_0 +double_0 +double_0))
-	(graph-node ng_empty (doubles +double_1 +double_0 +double_0))))
+(assert-list-eq "no places, none nearest, a node's number is its place in it" '((0 :nil) (0 1)) (list
+	(list (graph-size ng_empty) (graph-nearest ng_empty (doubles +double_0 +double_0 +double_0)))
+	(list (graph-node ng_empty (doubles +double_0 +double_0 +double_0))
+	(graph-node ng_empty (doubles +double_1 +double_0 +double_0)))))
 
 (defq ng_g (ng-places 5))
 (graph-link ng_g 0 1) (graph-link ng_g 0 1) (graph-link ng_g 1 2 :t)
@@ -20,9 +21,9 @@
 	(map (# (graph-links ng_g %0)) '(0 1 2)))
 (assert-list-eq "along a way of one, and not back" '((0 1 2) :nil) (list (graph-route ng_g 0 2) (graph-route ng_g 2 0)))
 (graph-link ng_g 2 1) (graph-unlink ng_g 1 2 :t)
-(assert-list-eq "unlinked one way, the other stays" '((0) (1)) (map (# (graph-links ng_g %0)) '(1 2)))
-(assert-list-eq "one not linked unlinked is as it was" '((0) (1)) (progn (graph-unlink ng_g 1 4) (map (# (graph-links ng_g %0)) '(1 2))))
-(assert-eq "no link to it, no route" :nil (graph-route ng_g 0 4))
+(assert-list-eq "unlinked one way, the other stays, one not linked unlinked is as it was" '(((0) (1)) ((0) (1))) (list
+	(map (# (graph-links ng_g %0)) '(1 2))
+	(progn (graph-unlink ng_g 1 4) (map (# (graph-links ng_g %0)) '(1 2)))))
 (assert-list-eq "the places of a route" '(0 3) (map (# (n2i (first %0))) (graph-places ng_g '(0 3))))
 
 ;twelve places in one spot, so the way on is guessed as nothing, each
@@ -39,4 +40,14 @@
 	(if route (reduce! (lambda (sum a b) (+ sum (ng_cost a b))) (list (most route) (rest route)) 0) ng_none))
 (assert-list-eq "the least by any costs" ng_least
 	(map! (# (ng-took (graph-route ng_all 0 (!) (lambda (g a b) (n2d (ng_cost a b)))))) '() 0 ng_n))
-(assert-true "and most of them are more than a link away" (> (length (filter (# (< 0 %0 ng_none)) ng_least)) 5))
+
+;five places along x, and a ring of four of them
+(assert-list-eq "the nearest, and the nearest of those that will do" '(3 1)
+	(list (graph-nearest ng_g (doubles (const (n2d 3.3)) +double_0 +double_1)) (graph-nearest ng_g (doubles (const (n2d 3.3)) +double_0 +double_1) (lambda (g n) (< n 2)))))
+(defq ng_ring (ng-places 4))
+(times 4 (graph-link ng_ring (!) (% (inc (!)) 4)))
+(assert-list-eq "a link shut by a cost of none is gone round, and all of them shut there is no way" '((0 3 2 1) :nil)
+	(list (graph-route ng_ring 0 1 (lambda (g a b) (if (= (+ a b) 1) :nil +double_1))) (graph-route ng_ring 0 1 (lambda (g a b) :nil))))
+(graph-unlink ng_ring 0 1)
+(assert-list-eq "unlinked it is gone from both, and gone round" '((3) (2) (0 3 2 1))
+	(list (graph-links ng_ring 0) (graph-links ng_ring 1) (graph-route ng_ring 0 1)))

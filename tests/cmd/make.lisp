@@ -32,7 +32,6 @@
 (test-cases
 	(vp-fields mk_class "mkthing") '("ptr one" "ptr two" "uint count" "struct spot" "ubyte flag")
 	(vp-fields mk_class "mkbare") '()
-	(vp-fields mk_class "mknone") '()
 	;fields that go after those of the class it comes of, and that lie over
 	;them, from one of them
 	(vp-over mk_class "mkthing") :nil

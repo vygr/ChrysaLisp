@@ -109,11 +109,9 @@
 	(assert-eq "dropped, there is none" 0 (first (tl-drop)))
 	(while (find tl_new (lisp-nodes :t))
 		(task-sleep 100000))
-	(assert-true "and the node at its other end is not seen any more" (not (find tl_new (lisp-nodes :t))))
 	;the other end sees it is alone, and goes
 	(while (pii-alive tl_pid)
-		(task-sleep 10000))
-	(assert-eq "left alone, its process ends" :nil (pii-alive tl_pid)))
+		(task-sleep 10000)))
 ;what the other network wrote of its link, kept only for a failure to say
 (pii-remove (cat "/tmp/tcp_peer_" (str tl_pid) ".log"))
 
@@ -137,7 +135,6 @@
 (until (eql tl_has3 "1")
 	(task-sleep 20000)
 	(bind '(tl_gate3 tl_has3) (tl-gate tl_gate_port)))
-(assert-eq "the first told to go, the next has it" "1" tl_has3)
 (mail-send tl_gate3 "")
 (task-sleep 200000)
 

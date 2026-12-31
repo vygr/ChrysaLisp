@@ -2,6 +2,7 @@
 
 (import "lib/gpu/charge.inc")
 (import "apps/demos/armour/gunner.inc")
+(import "././untrue_kit.inc")
 
 ;a machine stood still for it, as much of one as it asks of
 (defclass Tg_unit (x z design) :nil
@@ -40,39 +41,35 @@
 (defq tg_near (Tg_unit +double_10 (const (n2d -50)) 0) tg_far (Tg_unit +double_0 (const (n2d -120)) 2))
 (tg-begin tg_far tg_near)
 (bind '(tg_fired tg_sent tg_moved) (tg-run 40))
-(assert-true "the nearest" (eql (get :unit tg_gunner) tg_near))
-(assert-true "fired at" (> tg_fired 5))
-(assert-eq "no missile at a scout" 0 tg_sent)
-(assert-true "the sight on it" (< (abs (- (first (. tg_gunner :stick)) +double_1/5)) (const (n2d 0.02))))
-(assert-true "by a hand" (<= tg_moved (const (+ (* +double_3 +double_1/20) (n2d 0.0001)))))
+(assert-list-eq "what is not so of the nearest shot at" '() (untrue
+	"it is the nearest" (eql (get :unit tg_gunner) tg_near)
+	"fired at" (> tg_fired 5)
+	"no missile at a scout" (= tg_sent 0)
+	"the sight on it" (< (abs (- (first (. tg_gunner :stick)) +double_1/5)) (const (n2d 0.02)))
+	"by a hand" (<= tg_moved (const (+ (* +double_3 +double_1/20) (n2d 0.0001))))))
 
 ;it stays with one lost sight of a moment, never firing at it, and then
 ;has none
 (setq tg_seen :nil)
 (tg-run 10)
 (bind '(tg_fired tg_sent &ignore) (tg-run 10))
-(assert-list-eq "none fired at what it can not see" '(0 0) (list tg_fired tg_sent))
-(assert-true "still its" (eql (get :unit tg_gunner) tg_near))
-(tg-run 60)
-(assert-true "let go of" (not (get :unit tg_gunner)))
+(assert-list-eq "none fired at what it can not see, still its for now, and then let go of" '(0 0 :t :nil)
+	(list tg_fired tg_sent (eql (get :unit tg_gunner) tg_near) (progn (tg-run 60) (get :unit tg_gunner))))
 (setq tg_seen :t)
 
 ;one behind: the sight to that side and nothing fired
 (tg-begin (Tg_unit (const (n2d -20)) (const (n2d 60)) 1))
 (bind '(tg_fired tg_sent &ignore) (tg-run 40))
-(assert-list-eq "none at one behind" '(0 0) (list tg_fired tg_sent))
-(assert-true "the sight to its side" (< (first (. tg_gunner :stick)) (neg +double_1/2)))
+(assert-list-eq "none at one behind, and the sight to its side" '(0 0 :t) (list tg_fired tg_sent (< (first (. tg_gunner :stick)) (neg +double_1/2))))
 
 ;missiles at the big, and a gun spent rests till it has some to fire
 (tg-begin tg_far)
 (bind '(tg_fired tg_sent &ignore) (tg-run 200))
-(assert-true "missiles too" (> tg_sent 3))
-(assert-true "in bursts" (< tg_fired 70))
+(assert-list-eq "missiles too, and bolts in bursts" '(:t :t) (list (> tg_sent 3) (< tg_fired 70)))
 
 ;with none about, a building, and no more than three missiles at it
 (tg-begin)
 (assert-list-eq "nothing to shoot at" '(0 0) (slice (tg-run 60) 0 2))
 (setq tg_place (doubles +double_0 +double_10 (const (n2d -90))))
 (bind '(tg_fired tg_sent &ignore) (tg-run 80))
-(assert-eq "a building" 3 tg_sent)
-(assert-true "with bolts" (> tg_fired 0))
+(assert-list-eq "a building, with bolts" '(3 :t) (list tg_sent (> tg_fired 0)))

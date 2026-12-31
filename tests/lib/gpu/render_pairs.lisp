@@ -81,14 +81,13 @@
 		(defq rp_here (rp-render rp_canvas))
 		(def rp_here :no_farm :t)
 		(. rp_here :mode :cpu)
-		(assert-eq "a frame in this task is drawn at once" :t (. rp_here :frame rp_draws))
+		(. rp_here :frame rp_draws)
 		;a mesh of its own vertex shader, its stride found from the file the
 		;once, however many such meshes
 		(. rp_here :mesh 3 (third rp_meshes) (first rp_flat))
-		(assert-eq "two meshes of a vertex file, one stride kept" 1 (. (get :strides rp_here) :size))
-		(assert-eq "as many vertices as by the stride of its file"
-			(/ (length (third rp_meshes)) (shader-vertex-floats (shader-load (first rp_flat))))
-			(second (. (get :meshes rp_here) :find 3)))
+		(assert-list-eq "two meshes of a vertex file, one stride kept, as many vertices as by the stride of its file" (list 1 (/ (length (third rp_meshes)) (shader-vertex-floats (shader-load (first rp_flat))))) (list
+			(. (get :strides rp_here) :size)
+			(second (. (get :meshes rp_here) :find 3))))
 		(defq rp_here_pixels (rp-pixels rp_canvas rp_size))
 		(bind '(r g b) (rp-rgb rp_here_pixels 80 13 rp_size))
 		(assert-true "the square is drawn, by the pair it names, of the colour given it"
@@ -143,10 +142,10 @@
 			((not (find (get :how rp_gpu) '(:gpu :gpu_copy)))
 				(test-skip "the GPU stands in for the CPU's farm" "the GPU did not draw"))
 			(:t (. rp_gpu :mode :cpu)
-				(assert-eq "switched to the CPU, its farm draws in the end" 0 (rp-until rp_gpu '(:farm)))
-				(assert-true "and no frame was drawn here meanwhile, the GPU stood in"
-					(not (find :here rp_seen)))
-				(assert-eq "and the GPU stands in no more" :nil (get :standby rp_gpu))))
+				(assert-list-eq "switched to the CPU, its farm draws in the end, and no frame was drawn here meanwhile, the GPU stood in, and the GPU stands in no more" '(0 :t :nil) (list
+					(rp-until rp_gpu '(:farm))
+					(not (find :here rp_seen))
+					(get :standby rp_gpu)))))
 		(. rp_gpu :close)))
 
 ;pairs got ready before they are drawn: none of it is shown, what is past
@@ -167,10 +166,11 @@
 			(mail-timeout (first select) 20000 0)
 			(. render :read select 0)
 			(. render :tick))
-		(assert-eq "and then not" :nil (. render :busy))
-		(assert-eq "nothing of it is on the canvas" rp_was (hash (rp-pixels rp_early rp_size)))
-		(assert-list-eq "none asked for, none to ask for" '() (. render :ready '()))
-		(assert-eq "and not busy for it" :nil (. render :busy))
+		(assert-list-eq "and then not, nothing of it is on the canvas, none asked for, none to ask for, and not busy for it" (list :nil rp_was '() :nil) (list
+			(. render :busy)
+			(hash (rp-pixels rp_early rp_size))
+			(. render :ready '())
+			(. render :busy)))
 		(assert-eq "the frame after is the GPU's" :t (if (rp-until render '(:gpu :gpu_copy)) :t))
 		(. render :mode :cpu)
 		(assert-list-eq "the CPU has nothing to wait for" '() (. render :ready pairs))

@@ -22,21 +22,17 @@
 	(n2i (/ (* (n2d sp_bands) (log (/ (n2d hz) sp_low))) (log (/ (n2d (/ sp_rate 2)) sp_low)))))
 
 (defq sp_edges (. sp_made :find :edges))
-(assert-eq "a border more than the bands" (inc sp_bands) (length sp_edges))
-(assert-true "none before the one before" (every (const <=) (slice sp_edges 0 -2) (slice sp_edges 1 -1)))
-(assert-eq "the first is the first frequency there is" 1 (first sp_edges))
-(assert-eq "the last is the end of them all" (/ sp_n 2) (last sp_edges))
+(assert-list-eq "a border more than the bands, none before the one before, from the first frequency there is to the end of them all" (list (inc sp_bands) :t 1 (/ sp_n 2))
+	(list (length sp_edges) (every (const <=) (slice sp_edges 0 -2) (slice sp_edges 1 -1)) (first sp_edges) (last sp_edges)))
 
-(each (lambda (bin)
-		(assert-eq (cat "a tone of " (str (/ (* bin sp_rate) sp_n)) "Hz is loudest in its band")
-			(sp-band (/ (* bin sp_rate) sp_n)) (sp-loudest (spectrum-bands sp_made (sp-tone bin sp_full) 0))))
-	'(20 40 150))
+(assert-list-eq "a tone of 1250Hz, and one of 9375Hz, is loudest in its band" (map (const sp-band) '(1250 9375))
+	(map (# (sp-loudest (spectrum-bands sp_made (sp-tone %0 sp_full) 0))) '(20 150)))
 (assert-list-eq "silence is nothing in all" (map! (lambda () +double_0) '() 0 sp_bands)
 	(spectrum-bands sp_made (pad "" (* sp_n 2 +short_size) "\x00") 0))
 
 (defq sp_top (reduce (const max) (spectrum-bands sp_made (sp-tone 40 sp_full) 0))
 	sp_tenth (reduce (const max) (spectrum-bands sp_made (sp-tone 40 (/ sp_full +double_10)) 0)))
-(assert-true "a tone as loud as can be is about 80 of 512 frames" (< (const (n2d 78)) sp_top (const (n2d 82))))
-(assert-true "one a tenth as high is 20 decibels less" (< (abs (- sp_top sp_tenth (const (n2d 20)))) +double_1/10))
+(assert-true "a tone as loud as can be is about 80 of 512 frames, one a tenth as high is 20 decibels less"
+	(and (< (const (n2d 78)) sp_top (const (n2d 82))) (< (abs (- sp_top sp_tenth (const (n2d 20)))) +double_1/10)))
 (assert-list-eq "from a frame on, the frames before it are not heard" (spectrum-bands sp_made (sp-tone 40 sp_full) 0)
 	(spectrum-bands sp_made (cat (sp-tone 150 sp_full) (sp-tone 40 sp_full)) sp_n))

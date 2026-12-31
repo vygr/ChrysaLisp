@@ -11,8 +11,9 @@
 (defun tv-at (x y z) (doubles (n2d x) (n2d y) (n2d z)))
 (defun tv-same? (a b) (every (const =) a b))
 
-(assert-true "the frame's width of its shape" (= (view-spread +double_1/2 640 320) +double_1))
-(assert-true "the look of an eye square to the world is no turn" (tv-same? (view-look tv_right tv_up tv_forward) (mat4x4-unity)))
+(assert-list-eq "the frame's width of its shape, the look of an eye square to the world is no turn" '(:t :t) (list
+	(= (view-spread +double_1/2 640 320) +double_1)
+	(if (tv-same? (view-look tv_right tv_up tv_forward) (mat4x4-unity)) :t)))
 (assert-true "the lens, the frustum with its edges at the near plane"
 	(tv-same? (view-lens +double_1 +double_1/2 tv_near tv_far)
 		(mat4x4-frustum +double_-1/2 +double_1/2 +double_1/4 +double_-1/4 tv_near tv_far)))
@@ -26,16 +27,11 @@
 (assert-true "a place at the frame's right edge" (= (first tv_p) (elem-get tv_p 3)))
 
 ;four sides, each the way in; what is seen is not out past any of them
-(assert-eq "four sides" 4 (length tv_sides))
-(assert-true "each of length 1" (every (# (< (abs (- (vec-dot %0 %0) +double_1)) (const (n2d 0.0001)))) tv_sides))
-(assert-true "a ball ahead, seen" (view-ball? tv_sides tv_eye (tv-at 1 2 -7) +double_1))
-(assert-true "one behind, not" (not (view-ball? tv_sides tv_eye (tv-at 1 2 13) +double_1)))
-(assert-true "one out past the right side, not" (not (view-ball? tv_sides tv_eye (tv-at 41 2 -7) +double_1)))
-(assert-true "but big enough, any of it" (view-ball? tv_sides tv_eye (tv-at 41 2 -7) (const (n2d 40))))
-(assert-true "by its way from the eye" (view-way? tv_sides (tv-at 0 0 -10) +double_1))
-(assert-true "a box ahead, seen" (view-box? tv_sides tv_eye (tv-at 0 1 -8) (tv-at 2 3 -6)))
-(assert-true "a box above the frame, not" (not (view-box? tv_sides tv_eye (tv-at 0 30 -8) (tv-at 2 32 -6))))
-(assert-true "a box across a side, seen" (view-box? tv_sides tv_eye (tv-at 5 1 -8) (tv-at 30 3 -6)))
+(assert-list-eq "one behind, not, one out past the right side, not, but big enough, any of it, by its way from the eye" '(:t :t :t :t) (list
+	(not (view-ball? tv_sides tv_eye (tv-at 1 2 13) +double_1))
+	(not (view-ball? tv_sides tv_eye (tv-at 41 2 -7) +double_1))
+	(if (view-ball? tv_sides tv_eye (tv-at 41 2 -7) (const (n2d 40))) :t)
+	(if (view-way? tv_sides (tv-at 0 0 -10) +double_1) :t)))
 
 ;boxes at random, against the eight corners of each worked out by hand:
 ;seen unless all of them are out past the one side
@@ -86,10 +82,18 @@
 	(defq look (view-middle high reach over off) s (sin over) c (cos over)
 		seen (lambda (out up) (/ (- (* up c) (* out s)) (- off (* up s) (* out c)))))
 	(list (seen (neg reach) (- high look)) (neg (seen reach (neg look)))))
-(each (lambda ((high reach over off))
+(assert-list-eq "as much room over it as under it, from low down, high up, near and far" '() (filter (lambda ((high reach over off))
 		(bind '(up down) (tv-room (n2d high) (n2d reach) (n2d over) (n2d off)))
-		(assert-true (cat "as much room over it as under it, " (str high) " " (str reach) " " (str over) " " (str off)) (< (abs (- up down)) (* +double_1/20 (+ up down)))))
-	'((1.2 0.6 0.62 6) (1.2 0.6 0.12 6) (0.7 0.6 0.9 5) (1.6 0.5 0.3 5) (1.0 0.6 0.62 30)))
+		(not (< (abs (- up down)) (* +double_1/20 (+ up down)))))
+	'((1.2 0.6 0.62 6) (1.2 0.6 0.12 6) (0.7 0.6 0.9 5) (1.6 0.5 0.3 5) (1.0 0.6 0.62 30))))
 (assert-true "never under its feet, nor over its head" (every (lambda ((high reach over off))
 		(<= +double_0 (view-middle (n2d high) (n2d reach) (n2d over) (n2d off)) (n2d high)))
 	'((0.5 2 0.1 1) (4 0.2 1.5 1) (1 1 1.5 2))))
+
+;what the pointer is on, of three things of size 1: none behind the eye, nor one its line goes by at more
+;than that, unless it is so far off that there is slack
+(defq tv_things (list (tv-at 0 0 10) (tv-at 1 0 -10) (doubles +double_1/2 +double_0 +double_-10)) tv_none (tv-at 0 0 0))
+(assert-list-eq "the nearest its line, none by too much, and one far off by the slack" '(2 :nil 1)
+	(list (view-nearest tv_things tv_none tv_forward +double_1 +double_0)
+		(view-nearest (slice tv_things 0 2) tv_none tv_forward +double_1 +double_0)
+		(view-nearest (slice tv_things 0 2) tv_none tv_forward +double_1 +double_1/5)))

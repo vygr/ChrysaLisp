@@ -22,16 +22,14 @@
 ;150 shown of 250: the trough is 152 long, less one at each end 150, of
 ;which the knob is 90 and has 60 to go, all of it a pixel clear of the edge
 (defq sl_down (sl-slider 10 152 100 150) sl_across (sl-slider 152 10 100 150) sl_grey 0xff808080)
-(assert-list-eq "upright, at the top" (list sl_grey 2 2 6 88) (sl-knob sl_down 0))
-(assert-list-eq "half way" (list sl_grey 2 32 6 88) (sl-knob sl_down 50))
-(assert-list-eq "and at the bottom, two short of the end" (list sl_grey 2 62 6 88) (sl-knob sl_down 100))
+(assert-list-eq "upright, at the top, half way, and at the bottom, two short of the end" (list (list sl_grey 2 2 6 88) (list sl_grey 2 32 6 88) (list sl_grey 2 62 6 88))
+	(map (# (sl-knob sl_down %0)) '(0 50 100)))
 (assert-list-eq "along, the same the other way about" (map (lambda ((c x y w h)) (list c y x h w))
 		(map (# (sl-knob sl_down %0)) '(0 50 100)))
 	(map (# (sl-knob sl_across %0)) '(0 50 100)))
 (assert-list-eq "with all of it shown it fills the trough" (list sl_grey 2 2 6 148) (sl-knob (sl-slider 10 152 0 150) 0))
-(assert-list-eq "a knob is never so small it can not be held" (list sl_grey 2 2 6 6) (sl-knob (sl-slider 10 152 100000 150) 0))
-(assert-list-eq "and is still two short of the end" 150
-	(progn (bind '(& & y & h) (sl-knob (sl-slider 10 152 100000 150) 100000)) (+ y h)))
+(assert-list-eq "a knob is never so small it can not be held, and is still two short of the end" (list (list sl_grey 2 2 6 6) (list sl_grey 2 144 6 6))
+	(map (# (sl-knob (sl-slider 10 152 100000 150) %0)) '(0 100000)))
 
 (assert-list-eq "the size it asks for" '(10 10) (. sl_down :constraint))
 (def sl_across :min_width 40)
@@ -48,7 +46,6 @@
 			(list (get :value slider) (get :state slider) (get :told slider)))
 		events))
 (defq sl_drag (sl-slider 10 250 100 150) sl_along (sl-slider 250 10 100 150))
-(assert-list-eq "pressed it is held, and where it was" '((20 1 0)) (sl-does sl_drag 20 '(:mouse_down 5 40)))
 (assert-list-eq "moved, by as much, told of each time it is another" '((20 1 0) (50 1 1) (50 1 1) (10 1 2) (10 0 2))
 	(sl-does sl_drag 20 '(:mouse_down 5 40) '(:mouse_move 5 70) '(:mouse_move 5 70) '(:mouse_move 5 30) '(:mouse_up 5 30)))
 (assert-list-eq "no less than none, no more than all" '((20 1 0) (0 1 1) (100 1 2))

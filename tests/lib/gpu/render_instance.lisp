@@ -6,11 +6,10 @@
 (defq ti_size 64 ti_files '("tests/gpu/test_instance_vertex.shader" "tests/gpu/test_instance_pixel.shader"))
 
 (defq ti_vert (shader-load (first ti_files)))
-(assert-list-eq "a vertex shader's attrs, the vertex's then the instance's"
-	'((corner :vec2) (at :vec2) (tint :vec3)) (shader-attrs ti_vert))
-(assert-list-eq "its instance attrs" '((at :vec2) (tint :vec3)) (shader-instances ti_vert))
-(assert-list-eq "its vertex attrs" '((corner :vec2)) (shader-vertex-attrs ti_vert))
-(assert-eq "an instance is five floats" 5 (shader-instance-floats ti_vert))
+(assert-list-eq "its instance attrs, its vertex attrs, an instance is five floats" '(((at :vec2) (tint :vec3)) ((corner :vec2)) 5) (list
+	(shader-instances ti_vert)
+	(shader-vertex-attrs ti_vert)
+	(shader-instance-floats ti_vert)))
 (assert-eq "an instance's after every vertex, for the nodes" 14
 	(length (shader-instance-expand ti_vert (apply (const floats) (map (const n2f) '(1 2 3 4)))
 		(apply (const floats) (map (const n2f) '(5 6 7 8 9))))))
@@ -54,9 +53,8 @@
 	ti_draws ti_kept)
 
 (defun ti-check (pixels how)
-	(assert-true (cat how ": each instance where it says, its colour")
-		(and (= (ti-rgb pixels 16 16) 0xff0000) (= (ti-rgb pixels 48 16) 0x00ff00) (= (ti-rgb pixels 32 48) 0x0000ff)))
-	(assert-true (cat how ": nothing between them") (= (ti-rgb pixels 32 16) 0)))
+	(assert-list-eq (cat how ": each instance where it says, its colour, and nothing between them") '(0xff0000 0xff00 0xff 0)
+		(map (lambda ((x y)) (ti-rgb pixels x y)) '((16 16) (48 16) (32 48) (32 16)))))
 
 (defun ti-until (render hows)
 	;frames given till one is drawn as one of hows, or two minutes
@@ -72,7 +70,7 @@
 (defun ti-all (draws kind)
 	(setq ti_draws draws)
 	(defq ti_canvas (canvas-shared ti_size ti_size 1) ti_here (ti-render ti_canvas :t))
-		(assert-eq "a frame in this task is drawn at once" :t (. ti_here :frame ti_draws))
+		(. ti_here :frame ti_draws)
 		(ti-check (ti-pixels ti_canvas) (cat "the CPU" kind))
 		(. ti_here :close)
 		;by the nodes, a strip each, each child making the one mesh of them

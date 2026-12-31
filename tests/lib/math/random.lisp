@@ -19,3 +19,9 @@
 ;of none, the system's
 (assert-true "from 0 to 1" (every (# (<= +double_0 %0 +double_1)) (map (lambda (i) (rnd-unit)) '(0 1 2 3 4 5 6 7))))
 (assert-true "between two" (every (# (<= +double_3 %0 +double_5)) (map (lambda (i) (rnd-between +double_3 +double_5)) '(0 1 2 3 4 5 6 7))))
+
+;of a name, what a world of one is made of: however it is typed, and of none
+(assert-list-eq "the case and the spaces of a name do not matter" (list (rnd-name-seed "first light") (rnd-name-seed "first light"))
+	(list (rnd-name-seed "First Light") (rnd-name-seed "  first   LIGHT ")))
+(assert-true "but its letters do" (/= (rnd-name-seed "first light") (rnd-name-seed "first lights")))
+(assert-list-eq "a name that is empty, or all spaces, has the seed 0" '(0 0) (map (const rnd-name-seed) '("" "   ")))

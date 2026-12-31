@@ -16,7 +16,6 @@
 (assert-error "the last of them wrong, not the first" (lmatch? (list) "") {(lmatch? list list) wrong_types})
 
 ;(logior :num ...), any number of them, each a num or built on one
-(assert-eq "none at all" 0 (logior))
 (assert-error "the first is wrong" (logior "1" 1 1) {(logior [num] ...) wrong_types})
 (assert-error "one in the middle" (logior 1 "1" 1) {(logior [num] ...) wrong_types})
 (assert-error "the last" (logior 1 1 "1") {(logior [num] ...) wrong_types})

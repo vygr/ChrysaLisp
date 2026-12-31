@@ -29,6 +29,11 @@
 
 (defun vs-tail ()
 	(cat "(call :num :create '(:r4) '(:r1))" vs_lf "(vp-pop :r0)" vs_lf "(vp-ret)" vs_lf "(def-func-end)" vs_lf))
+(defun vs-wrong (want fnc pairs)
+	; (vs-wrong want func pairs) -> ((a b want got) ...)
+	;the pairs a function is wrong for, what each should have given and did
+	(reduce (lambda (out (a b))
+		(if (eql (defq right (want a b)) (defq got (fnc a b))) out (push out (list a b right got)))) pairs (list)))
 
 (defq vs_pairs '((3 3) (2 7) (7 2) (5 5) (0 4) (4 0) (0 0) (-3 2) (2 -3) (9 9)))
 
@@ -48,10 +53,11 @@
 	(defq bit (lambda (t i) (if t (<< 1 i) 0)))
 	(+ (bit (= a b) 0) (bit (/= a b) 1) (bit (< a b) 2) (bit (<= a b) 3) (bit (> a b) 4) (bit (>= a b) 5)))
 
-(each (lambda ((a b))
-		(assert-eq (cat "the long branches of " (str a) " and " (str b))
-			(vs-long-want a b) (vs_long a b)))
-	vs_pairs)
+(assert-list-eq "the long branches" '() (vs-wrong vs-long-want vs_long vs_pairs))
+(defun vs-real-want (a b)
+	;a 999 is a NaN, of which only /= is so
+	(if (= a 999) 2 (vs-long-want a b)))
+(defq vs_reals '((3 3) (2 7) (7 2) (-4 -4) (-4 1) (999 1) (999 0)))
 
 ;the code alignment, (vp-calign): a label after it is a whole number of
 ;the CPU's, (code-align), as the function is loaded, so the loader packs on
@@ -86,12 +92,7 @@
 					(list vs_ops)))
 			(vs-tail))))
 
-(each (lambda ((a b))
-		(assert-eq (cat "the float branches of " (str a) " and " (str b))
-			(vs-long-want a b) (vs_ff a b)))
-	'((3 3) (2 7) (7 2) (-4 -4) (-4 1)))
-(assert-eq "of a NaN, only bne is taken" 2 (vs_ff 999 1))
-(assert-eq "of a NaN and 0, only bne too" 2 (vs_ff 999 0))
+(assert-list-eq "the float branches, of a NaN only bne" '() (vs-wrong vs-real-want vs_ff vs_reals))
 
 ;a vpif of reals is as its test, of a NaN too: it goes past by the branch
 ;of its own test, not of the opposite one, which a NaN does not take
@@ -107,12 +108,8 @@
 			(vs-tail))))
 (defq vs_ifd (vs-ifs "tests/vp_spec_ifd" "d" "vp-cvt-rd" "vp-div-dd")
 	vs_iff (vs-ifs "tests/vp_spec_iff" "f" "vp-cvt-rf" "vp-div-ff"))
-(each (lambda ((a b))
-		(assert-eq (cat "a vpif of doubles " (str a) " and " (str b)) (vs-long-want a b) (vs_ifd a b))
-		(assert-eq (cat "a vpif of singles " (str a) " and " (str b)) (vs-long-want a b) (vs_iff a b)))
-	'((3 3) (2 7) (7 2) (-4 -4) (-4 1)))
-(assert-eq "a vpif of a NaN of doubles is only of /=" 2 (vs_ifd 999 1))
-(assert-eq "a vpif of a NaN of singles is only of /=" 2 (vs_iff 999 0))
+(assert-list-eq "a vpif of doubles, of a NaN only /=" '() (vs-wrong vs-real-want vs_ifd vs_reals))
+(assert-list-eq "a vpif of singles, of a NaN only /=" '() (vs-wrong vs-real-want vs_iff vs_reals))
 
 ;constants of any size: what does not fit an instruction of a target is made
 ;another way, docs/vm/vp_vm.md. Each op of a and a constant past 32 bits,
@@ -146,10 +143,8 @@
 	(setq w (logand w 0xffffffff))
 	(if (>= w 0x80000000) (- w 0x100000000) w))
 
-(each (lambda ((a b))
-		(assert-eq (cat "constants past 32 bits, of " (str a) " and " (str b))
-			(vs-big-want a b) (vs_big a b)))
-	'((3 3) (123456789 0x6fffffffff) (-987654321 0x7000000000) (0x7fffffffff 0x7000000001) (-1 -1)))
+(assert-list-eq "constants past 32 bits" '() (vs-wrong vs-big-want vs_big
+	'((3 3) (123456789 0x6fffffffff) (-987654321 0x7000000000) (0x7fffffffff 0x7000000001) (-1 -1))))
 
 ;an address of a base and an offset at each edge of what a target's add
 ;of a constant takes, 12 bits, 9 and 13 signed: the arm64 took -4096 for
@@ -160,10 +155,8 @@
 							"(vp-mul-cr 3 :r4)" vs_lf "(vp-add-rr :r5 :r4)" vs_lf)) vs_lea_c))
 			(vs-tail))))
 
-(each (lambda (a)
-		(assert-eq (cat "an address at each edge of an offset, of " (str a))
-			(reduce (# (+ (* %0 3) a %1)) vs_lea_c 0) (vs_lea a 0)))
-	'(0 100000 -100000))
+(assert-list-eq "an address at each edge of an offset" '()
+	(vs-wrong (lambda (a b) (reduce (# (+ (* %0 3) a %1)) vs_lea_c 0)) vs_lea '((0 0) (100000 0) (-100000 0))))
 
 ;a load and the add of what it loaded, with its base moved between them,
 ;then with a float stored over it between them: the add is of what was
@@ -179,10 +172,8 @@
 			"(vp-free 16)" vs_lf
 			(vs-tail))))
 
-(each (lambda ((a b))
-		(assert-eq (cat "a load and its add, its base moved or a float stored between, of " (str a) " and " (str b))
-			(+ (* a 3) b) (vs_fuse a b)))
-	'((1 1000) (-5 77) (123456 -654321)))
+(assert-list-eq "a load and its add, its base moved or a float stored between" '()
+	(vs-wrong (lambda (a b) (+ (* a 3) b)) vs_fuse '((1 1000) (-5 77) (123456 -654321))))
 
 ;a single in memory, loaded by every form a translator has, an offset
 ;small, of a scaled field, too big for a field, below the base, and an
@@ -213,10 +204,9 @@
 		((= e 255) (logior sign 0x7ff0000000000000))
 		((logior sign (<< (+ e 896) 52) (<< (logand s 0x7fffff) 29)))))
 
-(each (lambda (s)
-		(assert-eq (cat "a single " (int-to-hex-str s) " loaded, each way, is its double")
-			(vs-double-of s) (vs_if s 0)))
-	'(0x3f800000 0xc0200000 0x3eaaaaab 0x7f7fffff 0x00800000 0 0x80000000 0x7f800000 0xff800000))
+(assert-list-eq "a single loaded, each way, is its double" '()
+	(vs-wrong (lambda (s b) (vs-double-of s)) vs_if (map (# (list %0 0))
+		'(0x3f800000 0xc0200000 0x3eaaaaab 0x7f7fffff 0x00800000 0 0x80000000 0x7f800000 0xff800000))))
 
 ;the nearest single to a double, in another register, stored by every
 ;form, and the double as it was: the single's bits, with the count of
@@ -241,12 +231,10 @@
 
 ;1, a third, a tie to even down and one up, -2.5, too big for a single,
 ;the largest and the smallest normal single, and 0
-(each (lambda (d)
-		(defq r (get-double (set-long (str-alloc 8) 0 d) 0))
-		(assert-eq (cat "the nearest single to " (long-to-hex-str d) " stored, each way, the register as it was")
-			(sh-double-to-float r) (vs_fi 0 d)))
-	(list (vs-bits-of 1.0) 0x3fd5555555555555 0x3ff0000010000000 0x3ff0000030000000 (vs-bits-of -2.5)
-		0x47f0000000000000 0x47efffffe0000000 0x3810000000000000 0))
+(assert-list-eq "the nearest single to a double stored, each way, the register as it was" '()
+	(vs-wrong (lambda (a d) (sh-double-to-float (get-double (set-long (str-alloc 8) 0 d) 0))) vs_fi (map (# (list 0 %0))
+		(list (vs-bits-of 1.0) 0x3fd5555555555555 0x3ff0000010000000 0x3ff0000030000000 (vs-bits-of -2.5)
+			0x47f0000000000000 0x47efffffe0000000 0x3810000000000000 0))))
 
 ;each single op, of a and b made singles, the answer made an int toward 0.
 ;2^24 and 1 more are the one single, as they are not the one double
@@ -265,23 +253,19 @@
 		(defq f (vs-native (cat "tests/vp_spec_s" name) (cat (vs-head (cat "tests/vp_spec_s" name))
 					"(vp-cvt-rf :r2 :f0)" vs_lf "(vp-cvt-rf :r3 :f1)" vs_lf code vs_lf "(vp-cvt-fr :f0 :r4)" vs_lf
 					(vs-tail))))
-		(each (lambda ((a b))
-				(assert-eq (cat "the single " name " of " (str a) " and " (str b)) (want a b) (f a b)))
-			'((3 4) (-7 2) (100 -9) (0 5) (1000 1000))))
+		(assert-list-eq (cat "the single " name) '() (vs-wrong want f '((3 4) (-7 2) (100 -9) (0 5) (1000 1000)))))
 	vs_s_ops)
 (defq vs_s (vs-native "tests/vp_spec_s" (cat (vs-head "tests/vp_spec_s")
 			"(vp-cvt-rf :r2 :f0)" vs_lf "(vp-cvt-rf :r3 :f1)" vs_lf "(vp-add-ff :f1 :f0)" vs_lf "(vp-cvt-fr :f0 :r4)" vs_lf
 			(vs-tail))))
-(assert-eq "2^24 + 1 a single is 2^24" 16777216 (vs_s 16777217 0))
-(assert-eq "and 2^24 and 1 added as singles is 2^24" 16777216 (vs_s 16777216 1))
+(assert-list-eq "2^24 + 1 a single is 2^24, and 2^24 and 1 added as singles" '(16777216 16777216) (list (vs_s 16777217 0) (vs_s 16777216 1)))
 
 ;a single's bits to a general register and back, 32 of them, the top made 0
 (defq vs_sb (vs-native "tests/vp_spec_sb" (cat (vs-head "tests/vp_spec_sb")
 			"(vp-cpy-rf :r2 :f7)" vs_lf "(vp-cpy-fr :f7 :r4)" vs_lf
 			(vs-tail))))
-(each (lambda (a)
-		(assert-eq (cat "the 32 bits of " (int-to-hex-str a) " a single and back") (logand a 0xffffffff) (vs_sb a 0)))
-	'(0x3f800000 0xbf800000 0x7fc00000 -1 0x123456789))
+(assert-list-eq "32 bits a single and back" '()
+	(vs-wrong (lambda (a b) (logand a 0xffffffff)) vs_sb '((0x3f800000 0) (0xbf800000 0) (0x7fc00000 0) (-1 0) (0x123456789 0))))
 
 ;each single branch, as the double's above
 (defq vs_sf (vs-native "tests/vp_spec_sf" (cat (vs-head "tests/vp_spec_sf")
@@ -293,12 +277,8 @@
 							"(vp-label 'took" (str i) ")" vs_lf "(vp-or-cr " (str (<< 1 i)) " :r4)" vs_lf "(vp-label 'next" (str i) ")" vs_lf))
 					(list vs_ops)))
 			(vs-tail))))
-(each (lambda ((a b))
-		(assert-eq (cat "the single branches of " (str a) " and " (str b))
-			(vs-long-want a b) (vs_sf a b)))
-	'((3 3) (2 7) (7 2) (-4 -4) (-4 1)))
+(assert-list-eq "the single branches, of a NaN only bne" '() (vs-wrong vs-real-want vs_sf vs_reals))
 (assert-eq "2^24 + 1 and 2^24 are the one single" (vs-long-want 0 0) (vs_sf 16777217 16777216))
-(assert-eq "of a single NaN, only bne is taken" 2 (vs_sf 999 1))
 
 ;a single and its double are one register, a trash of either is of both:
 ;what a method is declared to trash, of :fN, is the register :dN
@@ -325,5 +305,5 @@
 (assert-list-eq "assign moves a single or a double, of its width, and makes no conversion"
 	'(:nil :nil :nil :nil :t :t :t :t) vs_assigns)
 
-(undef (env) 'vs_assigns 'vs_ops 'vs_lf 'vs_long 'vs_ff 'vs_big 'vs_big_c 'vs_pairs 'vs_lea 'vs_lea_c 'vs_fuse
+(undef (env) 'vs_assigns 'vs_ops 'vs_lf 'vs_long 'vs_ff 'vs_big 'vs_big_c 'vs_pairs 'vs_reals 'vs_lea 'vs_lea_c 'vs_fuse
 	'vs_if 'vs_fi 'vs-double-of 'vs-bits-of 'vs_s_ops 'vs_s 'vs_sb 'vs_sf 'vs_trash)

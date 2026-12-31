@@ -9,15 +9,15 @@
 		(list 'tip tip) '(place (1.0 2.0 3.0)) '(eye (9.0 2.0 3.0)))))
 (defq +lb_dim ''(0.2 0.4 0.5) +lb_full ''(1.0 0.5 0.1) +lb_face ''(2.0 0.0 0.0) +lb_edge ''(0.0 3.0 0.0))
 
-(assert-true "edge on its colour, a little brighter" (sk-near? '(0.26 0.52 0.65 1.0) (lb-at +lb_dim +lb_edge -0.5 0.0)))
-(assert-true "at full, facing the eye, white" (sk-near? '(1.0 1.0 1.0 1.0) (lb-at +lb_full +lb_face -0.5 0.0)))
 ;half as bright is a sixteenth of the way to white
-(assert-true "a dim one keeps its hue" (sk-near? '(0.3063 0.55 0.6719 1.0) (lb-at +lb_dim +lb_face -0.5 0.0)))
+(assert-list-eq "edge on its colour, a little brighter, at full, facing the eye, white, a dim one keeps its hue" '(:t :t :t) (list
+	(if (sk-near? '(0.26 0.52 0.65 1.0) (lb-at +lb_dim +lb_edge -0.5 0.0)) :t)
+	(if (sk-near? '(1.0 1.0 1.0 1.0) (lb-at +lb_full +lb_face -0.5 0.0)) :t)
+	(if (sk-near? '(0.3063 0.55 0.6719 1.0) (lb-at +lb_dim +lb_face -0.5 0.0)) :t)))
 (assert-true "its back as its front" (sk-near? (lb-at +lb_dim +lb_face -0.5 0.0) (lb-at +lb_dim '(-1.0 0.0 0.0) -0.5 0.0)))
-(assert-true "in flight, white at its head seen from any way" (sk-near? '(1.0 1.0 1.0 1.0) (lb-at +lb_full +lb_edge 0.0 1.0)))
-(assert-true "and its colour at its tail" (sk-near? '(1.0 0.65 0.13 1.0) (lb-at +lb_full +lb_edge -1.0 1.0)))
-(assert-true "with a quarter of the white where it faces the eye" (sk-near? '(1.0 0.7375 0.3475 1.0) (lb-at +lb_full +lb_face -1.0 1.0)))
-(assert-true "a missile the other way round" (and
-	(sk-near? '(1.0 1.0 1.0 1.0) (lb-at +lb_full +lb_edge -1.0 -1.0))
-	(sk-near? '(1.0 0.65 0.13 1.0) (lb-at +lb_full +lb_edge 0.0 -1.0))))
-(assert-true "every GPU's language has it" (sk-langs "part_vertex" "bolt_lit"))
+(assert-list-eq "in flight, white at its head seen from any way, and its colour at its tail, with a quarter of the white where it faces the eye, a missile the other way round" '(:t :t :t :t) (list
+	(if (sk-near? '(1.0 1.0 1.0 1.0) (lb-at +lb_full +lb_edge 0.0 1.0)) :t)
+	(if (sk-near? '(1.0 0.65 0.13 1.0) (lb-at +lb_full +lb_edge -1.0 1.0)) :t)
+	(if (sk-near? '(1.0 0.7375 0.3475 1.0) (lb-at +lb_full +lb_face -1.0 1.0)) :t)
+	(and (sk-near? '(1.0 1.0 1.0 1.0) (lb-at +lb_full +lb_edge -1.0 -1.0))
+		(sk-near? '(1.0 0.65 0.13 1.0) (lb-at +lb_full +lb_edge 0.0 -1.0)) :t)))

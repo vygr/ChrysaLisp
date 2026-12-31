@@ -2,7 +2,6 @@
 
 (defmacro mx-twice (form) `(progn ,form ,form))
 (test-cases
-	(macroexpand '(mx-twice (a))) '(progn (a) (a))
 	;its args are given as they are, and what it makes is expanded too
 	(macroexpand '(mx-twice (mx-twice b))) '(progn (progn b b) (progn b b))
 	(macroexpand '(a (mx-twice b) c)) '(a (progn b b) c)

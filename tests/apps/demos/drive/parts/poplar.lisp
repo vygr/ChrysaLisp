@@ -5,8 +5,7 @@
 
 (defq pp_field (pk-field "apps/demos/drive/parts/poplar.shader"))
 (bind '(pp_isles pp_x pp_y pp_z) (pk-crown pp_field))
-(assert-eq "its crown is the one piece" 1 pp_isles)
-(assert-true "and closed, none of it at the faces of the cube it is made in" (not (pk-open? pp_field)))
+(assert-list-eq "its crown is the one piece, and closed, none of it at the faces of the cube it is made in" '(1 :nil) (list pp_isles (pk-open? pp_field)))
 (assert-true "its trunk, -0.25 up, ends in the crown"
 	(< (pp_field (doubles +double_0 +double_-1/4 +double_0)) +double_0))
 (defun pp-near? (want got) (< (abs (- want got)) (const (n2d 0.0001))))

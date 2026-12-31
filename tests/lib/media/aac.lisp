@@ -17,7 +17,6 @@
 ;of iTunes', not an edit list
 (defq ac_reel (mp4-reel (file-stream "tests/streams/data/tone.m4a"))
 	ac_track (some (# (if (eql (. %0 :find :kind) "soun") %0)) (. ac_reel :find :tracks)))
-(assert-true "a sound track" ac_track)
 (mp4-tables ac_track)
 (assert-list-eq "AAC-LC, 48000, stereo, by its esds" '(2 3 48000 2 :nil :nil) (aac-track-config ac_track))
 
@@ -39,8 +38,7 @@
 	(each! (lambda () (defq want (* +sine_peak (sin (* w (n2d (!))))) x (elem-get got (+ (!) start)))
 			(setq sig (+ sig (* want want)) err (+ err (* (- x want) (- x want))))) '() 4800 19200)
 	(/ sig err))
-(assert-true "the left is the tone of 440 it was" (> (ac-ratio ac_left 440) +ac_1000))
-(assert-true "the right is the tone of 660 it was" (> (ac-ratio ac_right 660) +ac_1000))
+(assert-list-eq "the left is the tone of 440 it was, and the right of 660" '(:t :t) (list (> (ac-ratio ac_left 440) +ac_1000) (> (ac-ratio ac_right 660) +ac_1000)))
 
 ;he_aac.m4a is 0.6 seconds of 440 on the left and 660 on the right, 8192
 ;high, at 44100, the left with white noise above 9000 too, made HE-AAC by
@@ -52,7 +50,6 @@
 (defq he_reel (mp4-reel (file-stream "tests/streams/data/he_aac.m4a"))
 	he_track (some (# (if (eql (. %0 :find :kind) "soun") %0)) (. he_reel :find :tracks)))
 (mp4-tables he_track)
-(assert-list-eq "HE-AAC: a core at 22050, stereo, SBR, by its sync extension" '(2 7 22050 2 :t :nil) (aac-track-config he_track))
 (defq he_decoder (aac-decoder (aac-track-config he_track)) he_stream (. he_reel :find :stream)
 	he_left (list) he_right (list) he_sizes (list))
 (each! (lambda (offset size) (stream-seek he_stream offset +from_start)
@@ -60,7 +57,8 @@
 		(push he_sizes (length (first chans)))
 		(push he_left (first chans))
 		(push he_right (second chans))) (list (. he_track :find :offsets) (. he_track :find :sizes)) 0 (. he_track :find :samples))
-(assert-true "HE-AAC: every packet 2048 samples a side, at 44100" (every (# (= %0 2048)) he_sizes))
+(assert-list-eq "HE-AAC: a core at 22050, stereo, SBR, by its sync extension, every packet 2048 samples a side, at 44100" '((2 7 22050 2 :t :nil) ())
+	(list (aac-track-config he_track) (filter (# (/= %0 2048)) he_sizes)))
 (setq he_left (apply (const cat) he_left) he_right (apply (const cat) he_right))
 (defun he-second (x)
 	; (he-second samples) -> double
@@ -77,10 +75,10 @@
 			(setq c (+ c (* v (cos a))) s (+ s (* v (sin a)))))
 		(list x) 6000 24000)
 	(/ (* +double_2 (sqrt (+ (* c c) (* s s)))) +rms_n))
-(assert-true "HE-AAC: the left's 440 as it was coded" (< +ac_7500 (he-tone he_left 440) (const (n2d 8800))))
-(assert-true "HE-AAC: the right's 660 as it was coded" (< +ac_7500 (he-tone he_right 660) (const (n2d 8800))))
-(assert-true "HE-AAC: the left's band above the core made again, as ffmpeg makes it" (< +ac_7500 (he-second he_left) (const (n2d 11300))))
-(assert-true "HE-AAC: the right with none made, it had none" (< (he-second he_right) (const (n2d 200))))
+(assert-list-eq "HE-AAC: the left's 440 and the right's 660 as they were coded" '(:t :t)
+	(map (# (< +ac_7500 (he-tone %0 %1) (const (n2d 8800)))) (list he_left he_right) '(440 660)))
+(assert-list-eq "HE-AAC: the left's band above the core made again, as ffmpeg makes it, the right with none made, it had none" '(:t :t)
+	(list (< +ac_7500 (he-second he_left) (const (n2d 11300))) (< (he-second he_right) (const (n2d 200)))))
 
 ;he_ps.m4a is half a second of 440 on the left and 660 on the right, made
 ;HE-AAC v2 by afconvert at 24 kbit/s: a core of one channel, SBR, and
@@ -90,18 +88,17 @@
 (defq ps_reel (mp4-reel (file-stream "tests/streams/data/he_ps.m4a"))
 	ps_track (some (# (if (eql (. %0 :find :kind) "soun") %0)) (. ps_reel :find :tracks)))
 (mp4-tables ps_track)
-(assert-list-eq "HE-AAC v2: a core of one channel, SBR and PS, by its sync extensions" '(2 7 22050 1 :t :t) (aac-track-config ps_track))
 (defq ps_decoder (aac-decoder (aac-track-config ps_track)) ps_stream (. ps_reel :find :stream) ps_left (list) ps_right (list))
 (each! (lambda (offset size) (stream-seek ps_stream offset +from_start)
 		(defq chans (aac-decode ps_decoder (read-blk ps_stream size)))
 		(push ps_left (first chans))
 		(push ps_right (second chans))) (list (. ps_track :find :offsets) (. ps_track :find :sizes)) 0 (. ps_track :find :samples))
 (setq ps_left (apply (const cat) ps_left) ps_right (apply (const cat) ps_right))
-(assert-true "HE-AAC v2: two channels of the one" (and (= (length ps_left) (length ps_right)) (> (length ps_left) 30000)))
-(assert-true "HE-AAC v2: the left's 440" (< (const (n2d 7000)) (he-tone ps_left 440) (const (n2d 8500))))
-(assert-true "HE-AAC v2: the left with little of the right's 660" (< (he-tone ps_left 660) +ac_1000))
-(assert-true "HE-AAC v2: the right's 660" (< +ac_7500 (he-tone ps_right 660) (const (n2d 9000))))
-(assert-true "HE-AAC v2: the right with little of the left's 440" (< (he-tone ps_right 440) +ac_1000))
+(assert-list-eq "HE-AAC v2: a core of one channel, SBR and PS, by its sync extensions, two channels of the one" '((2 7 22050 1 :t :t) :t)
+	(list (aac-track-config ps_track) (and (= (length ps_left) (length ps_right)) (> (length ps_left) 30000))))
+(assert-list-eq "HE-AAC v2: the left's 440, the right's 660, and each with little of the other's" '(:t :t :t :t)
+	(list (< (const (n2d 7000)) (he-tone ps_left 440) (const (n2d 8500))) (< +ac_7500 (he-tone ps_right 660) (const (n2d 9000)))
+		(< (he-tone ps_left 660) +ac_1000) (< (he-tone ps_right 440) +ac_1000)))
 
 ;windows.m4a is half a second of 440 on the left, and 660 on the right in
 ;bursts, on for 1440 samples of each 4800 by blocks of 1024, both 1024
@@ -119,7 +116,6 @@
 		(when (list? chans)
 			(push wi_left (first chans))
 			(push wi_right (second chans)))) (list (. wi_track :find :offsets) (. wi_track :find :sizes)) 0 (. wi_track :find :samples))
-(assert-eq "a pair without a common window: every packet decodes" 0 wi_bad)
 (setq wi_left (apply (const cat) wi_left) wi_right (apply (const cat) wi_right))
 (defun wi-ratio (got hz bursts)
 	; (wi-ratio samples hz bursts) -> double
@@ -130,5 +126,5 @@
 			(and bursts (>= (% (* (/ (!) 1024) 1024) 4800) 1440) (setq want +double_0))
 			(setq sig (+ sig (* want want)) err (+ err (* (- x want) (- x want))))) '() 2048 22528)
 	(/ sig err))
-(assert-true "a pair without a common window: the left's 440 as it was" (> (wi-ratio wi_left 440 :nil) +ac_1000))
-(assert-true "a pair without a common window: the right's bursts of 660 as they were" (> (wi-ratio wi_right 660 :t) (const (n2d 100))))
+(assert-list-eq "a pair without a common window: every packet decodes, the left's 440 as it was, and the right's bursts of 660" '(0 :t :t)
+	(list wi_bad (> (wi-ratio wi_left 440 :nil) +ac_1000) (> (wi-ratio wi_right 660 :t) (const (n2d 100)))))

@@ -10,13 +10,11 @@
 	(filter (const pos?) (map (# (first (get :targets %0))) (filter (const Button?) (. view :flatten)))))
 ;a bar's buttons send a run of events from the first it is given, so its
 ;symbols are in the order of the (enums)
-(assert-list-eq "back and forward" (list +event_back +event_forward) (dw-sends *history_toolbar*))
-(assert-list-eq "the document before and the next" (list +event_prev +event_next) (dw-sends *buffer_toolbar*))
-(assert-list-eq "the five of the find bar"
-	(list +event_whole_words +event_regexp +event_ignore_case +event_find_down +event_find_up) (dw-sends *find_toolbar*))
-(assert-list-eq "text entered to find goes down the page" (list +event_find_down) (get :targets *find_text*))
+(assert-list-eq "back and forward, the document before and the next, the five of the find bar, and text entered to find goes down the page"
+	(list (list +event_back +event_forward) (list +event_prev +event_next)
+		(list +event_whole_words +event_regexp +event_ignore_case +event_find_down +event_find_up) (list +event_find_down))
+	(push (map (const dw-sends) (list *history_toolbar* *buffer_toolbar* *find_toolbar*)) (cat (get :targets *find_text*))))
 (assert-true "no two events of the window are the one" (apply (const /=) (dw-sends *window*)))
-(each (lambda (bar)
-		(assert-true "each button of a bar has a tip of its own, one or two words"
-			(every (# (and (def? :tip_text %0) (<= 1 (length (split (get :tip_text %0) " ")) 2))) (. bar :children))))
-	(list *history_toolbar* *buffer_toolbar* *find_toolbar*))
+(assert-true "each button of a bar has a tip of its own, one or two words"
+	(every (# (and (def? :tip_text %0) (<= 1 (length (split (get :tip_text %0) " ")) 2)))
+		(apply (const cat) (map (# (. %0 :children)) (list *history_toolbar* *buffer_toolbar* *find_toolbar*)))))

@@ -8,14 +8,14 @@
 	(sk-lit mf_px (cat (list (list 'third third) (list 'fourth fourth) (list 'screen (ifn at '(0.0 0.0))))
 		(map (# (list %0 (sk-pixmap %1))) '(frame_a frame_b frame_c frame_d) pictures))))
 
-(assert-true "of two, those not counted left out" (sk-near? '(0.5 0.0 0.5 1.0) (mf-mean 0.0 0.0 (list mf_red mf_blue mf_four mf_four))))
-(assert-true "of three" (sk-near? '(0.6667 0.0 0.3333 1.0) (mf-mean 1.0 0.0 (list mf_red mf_blue mf_red mf_blue))))
-(assert-true "of four" (sk-near? '(0.75 0.0 0.25 1.0) (mf-mean 1.0 1.0 (list mf_red mf_blue mf_red mf_red))))
-(assert-true "where one drew nothing the colour is the other's, and there is half as much of it"
-	(sk-near? '(1.0 0.0 0.0 0.5) (mf-mean 0.0 0.0 (list mf_red mf_none mf_none mf_none))))
-(assert-true "where none did there is nothing" (sk-near? '(0.0 0.0 0.0 0.0) (mf-mean 1.0 1.0 (list mf_none mf_none mf_none mf_none))))
+(assert-list-eq "of two, those not counted left out, of three, of four" '(:t :t :t) (list
+	(if (sk-near? '(0.5 0.0 0.5 1.0) (mf-mean 0.0 0.0 (list mf_red mf_blue mf_four mf_four))) :t)
+	(if (sk-near? '(0.6667 0.0 0.3333 1.0) (mf-mean 1.0 0.0 (list mf_red mf_blue mf_red mf_blue))) :t)
+	(if (sk-near? '(0.75 0.0 0.25 1.0) (mf-mean 1.0 1.0 (list mf_red mf_blue mf_red mf_red))) :t)))
+(assert-list-eq "where one drew nothing the colour is the other's, and there is half as much of it, where none did there is nothing" '(:t :t) (list
+	(if (sk-near? '(1.0 0.0 0.0 0.5) (mf-mean 0.0 0.0 (list mf_red mf_none mf_none mf_none))) :t)
+	(if (sk-near? '(0.0 0.0 0.0 0.0) (mf-mean 1.0 1.0 (list mf_none mf_none mf_none mf_none))) :t)))
 (assert-true "each place of a frame is of that place of them, up the screen the top row" (every (lambda (at want)
 		(sk-near? want (mf-mean 1.0 1.0 (list mf_four mf_four mf_four mf_four) at)))
 	'((-0.5 0.5) (0.5 0.5) (-0.5 -0.5) (0.5 -0.5))
 	'((1.0 0.0 0.0 1.0) (0.0 1.0 0.0 1.0) (0.0 0.0 1.0 1.0) (1.0 1.0 1.0 1.0))))
-(assert-true "every GPU's language has it" (sk-langs "sky_vertex" "frames_mean"))

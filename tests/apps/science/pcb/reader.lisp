@@ -12,7 +12,8 @@
 (assert-list-eq "a pad's place is fixeds" (list (fixeds 2.0 3.0 0.0) (fixeds 4.5 -1.25 1.0)) (map (const third) pr_pads))
 (assert-list-eq "its shape is points of fixeds, and one round has none"
 	(list '() (list (fixeds -1.0 1.0) (fixeds 1.0 1.0) (fixeds 1.0 -1.0))) (map (# (elem-get %0 3)) pr_pads))
-(assert-list-eq "so is each point of a wire" (list (list (fixeds 2.0 3.0 0.0) (fixeds 4.0 3.0 0.0) (fixeds 4.5 -1.25 0.0))) pr_wires)
-(assert-list-eq "and of a path" (list (list (fixeds 2.0 3.0 0.0) (fixeds 2.0 3.0 1.0))) pr_paths)
+(assert-list-eq "so is each point of a wire, and of a path" (list (list (list (fixeds 2.0 3.0 0.0) (fixeds 4.0 3.0 0.0) (fixeds 4.5 -1.25 0.0))) (list (list (fixeds 2.0 3.0 0.0) (fixeds 2.0 3.0 1.0)))) (list
+	pr_wires
+	pr_paths))
 (assert-true "and they are fixeds, not a list of them" (every (const fixeds?) (cat (map (const third) pr_pads) (first pr_wires) (first pr_paths))))
 (assert-eq "a net with none is not given any" 6 (length pr_bare))

@@ -79,11 +79,10 @@
 	(tc-run (cat "tca -s -t " tc_test " " tc_module)))
 
 (defq tc_said (tc-run (cat "tca -v -t " tc_test " " tc_module)))
-(assert-true "-v, one that is tested" (find "module.inc (4) function tc-first, tested" tc_said))
-(assert-true "-v, a private one that is used" (find "module.inc (2) private function tc-inner, only reached" tc_said))
-(assert-true "-v, a private one that is not" (find "module.inc (3) private function tc-lone, not tested" tc_said))
-(assert-true "-v, a method of a class not exported"
-	(find "module.inc (17) private method Tc-hidden :tc_four, not tested" tc_said))
+(assert-list-eq "-v: one that is tested, a private one that is used and one that is not, and a method of a class not exported" '()
+	(filter (# (not (find %0 tc_said))) '("module.inc (4) function tc-first, tested"
+		"module.inc (2) private function tc-inner, only reached" "module.inc (3) private function tc-lone, not tested"
+		"module.inc (17) private method Tc-hidden :tc_four, not tested")))
 
 (assert-list-eq "no exports: all at the top level, called as it loads or only in a list"
 	'("plain.inc (2) function tc-loaded, only reached"
@@ -102,10 +101,9 @@
 ;writing its path
 (defq tc_own '("cmd/tca.lisp: 1 public, 1 tested, 0 only used, 0 only reached, 0 not tested"))
 (assert-list-eq "this command, by this module" tc_own (tc-run "tca -s cmd/tca.lisp"))
-(assert-list-eq "a path from ./" tc_own (tc-run "tca -s ./cmd/tca.lisp"))
 (assert-list-eq "paths from stdin" tc_own (tc-run "echo cmd/tca.lisp | tca -s"))
 (assert-list-eq "a test module is not a source file" '() (tc-run "tca tests/cmd/tca.lisp"))
-(assert-true "a native, by the name (ffi) gives it"
-	(find "class/num/lisp.vp (43) native class/num/lisp_add, tested" (tc-run "tca -v class/num/lisp.vp")))
+(assert-list-eq "a native, by the name (ffi) gives it" '("class/num/lisp.vp (43) native class/num/lisp_add, tested")
+	(filter (# (found? %0 "/lisp_add,")) (tc-run "tca -v class/num/lisp.vp")))
 
 (each (const pii-remove) tc_made)

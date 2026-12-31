@@ -77,10 +77,10 @@
 (defun fs-pixels (num) (>> (* num fs_pixels) 13))
 (defun fs-of (letter) (second (some (# (if (= (first %0) (code letter)) %0)) fs_glyphs)))
 (defun fs-width (letter) (second (fs-glyph (fs-of letter))))
-(assert-list-eq "a letter is as wide as it says, with the gap each side"
-	(list (+ (fs-pixels (+ fs_xkern (fs-width "A") fs_xkern)) 2) (fs-pixels (+ fs_ascent fs_descent)))
-	(font-glyph-bounds fs_font "A"))
+
 (defq fs_kern (second (some (# (if (= (first %0) (code "V")) %0)) (fs-kerns (fs-of "A")))))
 (assert-true "a V after an A is drawn in to it" (< fs_kern 0))
-(assert-eq "by its kern" (+ (fs-pixels (+ (* 3 fs_xkern) (fs-width "A") fs_kern (fs-width "V"))) 2)
-	(first (font-glyph-bounds fs_font "AV")))
+(assert-list-eq "a letter is as wide as it says, with the gap each side, and two by the kern of the one after the other"
+	(list (list (+ (fs-pixels (+ fs_xkern (fs-width "A") fs_xkern)) 2) (fs-pixels (+ fs_ascent fs_descent)))
+		(+ (fs-pixels (+ (* 3 fs_xkern) (fs-width "A") fs_kern (fs-width "V"))) 2))
+	(list (font-glyph-bounds fs_font "A") (first (font-glyph-bounds fs_font "AV"))))

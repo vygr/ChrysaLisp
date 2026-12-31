@@ -832,6 +832,34 @@ module. When a facility gets a home and a test of its own, take its old
 checks out of the other modules in the same batch. A function used as a
 tool inside another test is not a repeat.
 
+*	**A module of an app tests what is the app's own** (the user,
+	2026-12-30), never the library again: not that a mesh is closed, a body
+	falls or a store reads back, when `tests/lib/` has it. What an app's
+	test turns up that is the library's goes down to the library's module,
+	on the smallest thing that shows it.
+
+*	**One module makes every shader**, `tests/system/shaders`, in Metal, GLSL
+	and SPIR-V. No other checks that a shader file loads or gives a text;
+	what a shader's functions give, run natively, is its own module's.
+
+*	**A path is tested once, not once for each of many.** Of tracks, levels,
+	meshes or sizes that go by the one path keep the few that differ in
+	kind, and say in a comment what each is there for.
+
+*	**A fold is not a cut.** Eight checks of one kind of thing may be one that
+	names what is wrong, `(assert-list-eq "what must hold" '() (filter ...
+	things))`, or `(untrue ...)` of `tests/apps/demos/untrue_kit.inc`. The
+	count falls and the work does not, so the two are never given as one
+	figure. More than about eight in one says too little.
+
+*	**A cut is proved by breaking the source.** Put a fault in the file, one
+	at a time, a comparison turned, a number moved, a branch taken out, and
+	run what assures it, before the cut and after: what the old checks
+	caught the new must. Thirty faults a file showed losses that three a
+	file did not. It shows nothing of a `.vp`, a shader or a service, those
+	are broken by hand. A check that caught one only by chance, now and
+	then, is run again some dozens of times before it is called steady.
+
 What the runner itself stands on needs no plain check, if it breaks no
 module runs. What the runner judges by does, with a negative case, as a
 broken one makes the run lie: `eql` for `assert-eq`, `str` for

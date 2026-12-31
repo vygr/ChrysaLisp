@@ -5,17 +5,12 @@
 
 (defq *meta_map* (scatter (Emap) :history (list "make" "make docs" "tests -a" "nodes -s ring -n 8" "make it" "echo hi"))
 	*history_idx* 6)
-(assert-eq "the latest with what is typed in it" "make it" (history-find "mak"))
-(assert-eq "and where the history is now" 4 *history_idx*)
-(assert-eq "asked again with what it gave, the one before" "make docs" (history-find "make it"))
-(assert-eq "and before that" "make" (history-find "make docs"))
-(assert-eq "after the oldest, the latest again" "make it" (history-find "make"))
-(assert-eq "it is anywhere in a command, not only the start" "nodes -s ring -n 8" (history-find "ring"))
-(assert-eq "a line that was changed is a new search" "tests -a" (history-find "tests"))
-(assert-eq "one that none has gives none" :nil (history-find "zzz"))
-(assert-eq "and leaves the place in the history where it was" 2 (progn (history-find "tests") (history-find "zzz") *history_idx*))
-(assert-eq "nothing typed is every command, the latest first" "echo hi" (history-find ""))
-(assert-eq "and the one before it" "make it" (history-find "echo hi"))
+(defun hs-finds (&rest texts) (map (const history-find) texts))
+(assert-list-eq "the latest with what is typed in it, asked again with what it gave, the one before, and after the oldest, the latest again" '("make it" "make docs" "make" "make it")
+	(hs-finds "mak" "make it" "make docs" "make"))
+(assert-list-eq "it is anywhere in a command, not only the start, a line that was changed is a new search, and nothing typed is every command, the latest first" '("nodes -s ring -n 8" "tests -a" "echo hi" "make it")
+	(hs-finds "ring" "tests" "" "echo hi"))
+(assert-list-eq "one that none has gives none, and leaves the place in the history where it was" '(:nil 2) (progn (history-find "tests") (list (history-find "zzz") *history_idx*)))
 (scatter *meta_map* :history (list))
 (assert-eq "an empty history has nothing to find" :nil (history-find "make"))
 
@@ -52,8 +47,7 @@
 	(config-load))
 
 (hs-write (hs-tree (scatter (Emap) :version +config_since :history (list "ls" "make") :zoom 1.5)))
-(assert-eq "one kept, read" 2 (hs-load))
-(assert-eq "and not said to be broken" "" (config-note))
+(assert-list-eq "one kept, read, and not said to be broken" '(2 "") (list (hs-load) (config-note)))
 (push (first (gather *meta_map* :history)) "echo hi")
 (config-save)
 (assert-eq "saved, with what was typed since" (str (list "ls" "make" "echo hi"))
@@ -61,11 +55,11 @@
 
 (each (lambda ((why text))
 		(hs-write text)
-		(assert-eq (cat why ", read as no history") 0 (hs-load))
-		(assert-true (cat why ", said as it starts") (nempty? (substr (config-note) +state_filename)))
+		(defq hs_read (hs-load) hs_note (config-note))
 		(scatter *meta_map* :history (list "typed since"))
 		(config-save)
-		(assert-eq (cat why ", not saved over") text (load hs_key)))
+		(assert-list-eq (cat why ", read as no history, said as it starts, and not saved over") (list 0 :t text)
+			(list hs_read (nempty? (substr hs_note +state_filename)) (load hs_key))))
 	(list
 		(list "a quote left out" (cat "((:Emap 1)\n\t:history\n\t((:list 3)\n\t\t\qls\q\n\t\t\qmake]\n"
 			"\t\t\qecho hi\q\n\t)\n)\n"))
@@ -76,16 +70,14 @@
 ;one kept before the encoding of a .tre changed, older than +config_since,
 ;its lines bracketed: a new history, and saved over, nothing to say
 (hs-write (hs-tree (scatter (Emap) :history (list "[ls]" "[make]"))))
-(assert-eq "one of the encoding before, a new history" 0 (hs-load))
-(assert-eq "and nothing to say of it" "" (config-note))
+(defq hs_old (list (hs-load) (config-note)))
 (scatter *meta_map* :history (list "typed since"))
 (config-save)
-(assert-eq "and saved over, with what was typed since" (str (list "typed since"))
-	(str (first (gather (config-read hs_key) :history))))
+(assert-list-eq "one of the encoding before, a new history, nothing to say of it, and saved over, with what was typed since" '(0 "" ("typed since"))
+	(push hs_old (first (gather (config-read hs_key) :history))))
 
 (pii-remove hs_key)
-(assert-eq "none kept, no history" 0 (hs-load))
-(assert-eq "and nothing to say" "" (config-note))
+(assert-list-eq "none kept, no history, and nothing to say" '(0 "") (list (hs-load) (config-note)))
 (config-save)
 ;load of no file is :nil, and nempty? of :nil is :t
 (assert-true "saved, there is one" (nempty? (ifn (load hs_key) "")))

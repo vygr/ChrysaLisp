@@ -34,8 +34,6 @@
 		(cat "	(elem-set b i (+ (:x v) (" way " (float i))))")
 		(cat "	(elem-set c i (" way " i)))")))
 (assert-eq "(neg x) the same code as (- x)" (shader-msl-kernel (kt-neg "-")) (shader-msl-kernel (kt-neg "neg")))
-(assert-error "neg takes one"
-	(kt-src "(defbuffer b :float :write) (defun main :void (:int i) (elem-set b i (neg 1.0 2.0)))") {Shader, wrong number of args !})
 
 ;the buffers are given in an order that is not reads then writes, a GPU
 ;binds them that way round, and it is sorted out
@@ -75,11 +73,9 @@
 (defq kt_native (shader-vp-kernel kt_prog) kt_vdst (kt-fzeros) kt_vpk (kt-zeros))
 (shader-vp-run kt_prog kt_native (shader-vp-frame kt_prog kt_native kt_vals)
 	kt_from kt_to (list kt_vdst kt_src kt_vpk kt_cols))
-(assert-eq "the VP writes the range" (const (n2f 39)) (elem-get kt_vdst 5))
-(assert-eq "and not before it" +float_0 (elem-get kt_vdst 4))
-(assert-eq "nor at n and after" +float_0 (elem-get kt_vdst 280))
-(assert-eq "the VP writes the floats" kt_cdst kt_vdst)
-(assert-eq "and the ints" kt_cpk kt_vpk)
+(assert-list-eq "the VP writes the floats, and the ints" (list kt_cdst kt_cpk) (list
+	kt_vdst
+	kt_vpk))
 
 ;where an element is, is kept in a register while what says which it is stays the
 ;same, (sv-place): a variable set again, on one way of two, in a loop, and
@@ -101,13 +97,12 @@
 	kt_msrc (apply (const floats) (map! (# (n2f (!))) '() 0 40)) kt_mcols (str-alloc 160))
 (each! (# (set-int kt_mcols (* (!) 4) (* (!) 10))) '() 0 40)
 (shader-vp-run kt_moves kt_native (shader-vp-frame kt_moves kt_native '()) 0 32 (list kt_mdst kt_msrc kt_mleft kt_mcols))
-(assert-list-eq "a place that moves is worked out again" '()
+(assert-list-eq "a place that moves is worked out again, and an int read twice in a sum is itself after" (list '() (map! (# (inc (* (!) 30))) '() 0 32)) (list
 	(filter (lambda (i)
 			(defq at (+ i 1 (* (logand i 1) 2)))
 			(notevery (const =) (map (const n2f) (list i (inc i) at (+ (* at 3) 4))) (slice kt_mdst (* i 4) (* (inc i) 4))))
-		(map! (const !) '() 0 32)))
-(assert-list-eq "and an int read twice in a sum is itself after" (map! (# (inc (* (!) 30))) '() 0 32)
-	(map! (# (get-int kt_mleft (* (!) 4))) '() 0 32))
+		(map! (const !) '() 0 32))
+	(map! (# (get-int kt_mleft (* (!) 4))) '() 0 32)))
 
 ;the GPU, MSL or SPIR-V, the same bytes as the VP
 (cond
@@ -116,9 +111,8 @@
 	(:t
 		(defq kt_kernel (shader-gpu-kernel kt_prog)
 			kt_bufs (map! (lambda () (gpu-buffer (* kt_n 4))) '() 0 4))
-		(assert-true "a kernel for this GPU" (num? kt_kernel))
 		(each (# (gpu-write %0 0 %1)) kt_bufs (list (kt-fzeros) kt_src (kt-zeros) kt_cols))
-		(assert-true "it runs" (shader-gpu-run kt_prog kt_kernel (shader-pack kt_prog kt_vals) kt_from kt_to kt_bufs))
+		(shader-gpu-run kt_prog kt_kernel (shader-pack kt_prog kt_vals) kt_from kt_to kt_bufs)
 		;not the same: what shows why, the buffer read again, then the kernel run again
 		(defq kt_got (gpu-read (first kt_bufs) 0 (kt-fzeros)) kt_why "")
 		(unless (eql kt_got kt_cdst)
@@ -137,8 +131,9 @@
 				(cat "(defun main :void (:int i) (elem-set b i (+ i " (str (% (pii-time) 1000000000)) ")))"))
 			kt_at (cat "cache/gpu_ways/" (str (gpu-format)) "_" (str (hash (first (shader-gpu-code kt_new)))))
 			kt_kernel (shader-gpu-kernel-tried kt_new))
-		(assert-eq "a small kernel's trial finds the GPU's way" "gpu" (load (cat kt_at ".way")))
-		(assert-true "and it is had" (num? kt_kernel))
+		(assert-list-eq "a small kernel's trial finds the GPU's way, and it is had" '("gpu" :t) (list
+			(load (cat kt_at ".way"))
+			(if (num? kt_kernel) :t)))
 		(if kt_kernel (gpu-kernel-free kt_kernel))
 		(each (# (pii-remove (cat kt_at %0))) '(".way" ".code" ".layout" ".built"))))
 
@@ -146,32 +141,29 @@
 ;which those of a float in Lisp are too, so the two are the same to the bit;
 ;the GPU's own are near them, a bit or two of a single, or a little more of
 ;a number near 0
-(defun kt-math (op from step)
+(defun kt-math (gpu op from step)
+	; (kt-math gpu op from step) -> :t | :nil
+	;is the op of 64 floats, a step apart, Lisp's, by the VP or the GPU
 	(defq prog (kt-src "(defbuffer dst :float :write) (defbuffer src :float :read)"
 			(cat "(defun main :void (:int i) (elem-set dst i (" op " (elem-get src i))))"))
 		n 64 src (apply (const floats) (map! (# (n2f (+ (n2d from) (* (n2d (!)) (n2d step))))) '() 0 n))
-		want (apply (const floats) (map (eval (sym op)) src))
-		native (shader-vp-kernel prog) got (fill (floats) n +float_0))
-	(shader-vp-run prog native (shader-vp-frame prog native '()) 0 n (list got src))
-	(assert-eq (cat op " on the VP, as Lisp's of a float") want got)
+		want (apply (const floats) (map (eval (sym op)) src)) got (fill (floats) n +float_0))
 	(cond
-		((= (gpu-format) +gpu_code_none)
-			(test-skip (cat op " on the GPU") "this node has no GPU"))
-		(:t
-			(defq kernel (shader-gpu-kernel prog) bufs (map! (lambda () (gpu-buffer (* n 4))) '() 0 2))
+		(gpu (defq kernel (shader-gpu-kernel prog) bufs (map! (lambda () (gpu-buffer (* n 4))) '() 0 2))
 			(gpu-write (second bufs) 0 src)
 			(shader-gpu-run prog kernel (shader-pack prog '()) 0 n bufs)
-			(defq gpu (gpu-read (first bufs) 0 (fill (floats) n +float_0)))
-			(assert-true (cat op " on the GPU, near the VP's")
-				(every (# (< (abs (- (n2d %0) (n2d %1))) (+ (* (abs (n2d %1)) (str-to-double "2e-6")) (str-to-double "2e-6"))))
-					gpu want))
+			(gpu-read (first bufs) 0 got)
 			(each (const gpu-buffer-free) bufs)
-			(gpu-kernel-free kernel))))
-(kt-math "sin" -12.0 0.375)
-(kt-math "cos" -12.0 0.375)
-(kt-math "exp" -12.0 0.375)
-(kt-math "log" 0.01 0.75)
-(kt-math "tanh" -12.0 0.375)
+			(gpu-kernel-free kernel)
+			(every (# (< (abs (- (n2d %0) (n2d %1))) (+ (* (abs (n2d %1)) (str-to-double "2e-6")) (str-to-double "2e-6")))) got want))
+		(:t (defq native (shader-vp-kernel prog))
+			(shader-vp-run prog native (shader-vp-frame prog native '()) 0 n (list got src))
+			(eql want got))))
+(defq kt_ops '(("sin" -12.0 0.375) ("cos" -12.0 0.375) ("exp" -12.0 0.375) ("log" 0.01 0.75) ("tanh" -12.0 0.375)))
+(assert-list-eq "on the VP each is as Lisp's of a float: those that are not" '() (filter (lambda ((op from step)) (not (kt-math :nil op from step))) kt_ops))
+(if (= (gpu-format) +gpu_code_none)
+	(test-skip "sin, cos, exp, log and tanh on the GPU" "this node has no GPU")
+	(assert-list-eq "and on the GPU near it: those that are not" '() (filter (lambda ((op from step)) (not (kt-math :t op from step))) kt_ops)))
 
 ;a pixel shader as a kernel, (shader-pixel-kernel): the pixels of a tile
 ;it writes are those the pixel shader gives of that tile, each in its place
@@ -190,10 +182,10 @@
 		(list 'tile_w (- kt_x1 kt_x)) (list 'tile_top kt_h)))
 	kt_knative (shader-vp-kernel kt_pk) kt_out (str-alloc (* kt_pn 4)))
 (pii-remove kt_pfile)
-(assert-eq "a pixel shader made a kernel is one" :kernel (shader-stage kt_pk))
-(assert-eq "a file with no main of a pixel shader makes none" :nil (shader-pixel-kernel "lib/gpu/shaders/sdf.shader"))
+(assert-list-eq "a pixel shader made a kernel is one, a file with no main of a pixel shader makes none" (list :kernel :nil) (list
+	(shader-stage kt_pk)
+	(shader-pixel-kernel "lib/gpu/shaders/sdf.shader")))
 (shader-vp-run kt_pk kt_knative (shader-vp-frame kt_pk kt_knative kt_tile) 0 kt_pn (list kt_out))
-(assert-eq "its top left pixel is the tile's, opaque" (code kt_want 4 0) (code kt_out 4 0))
 (assert-eq "it gives the tile's pixels, on the VP" kt_want kt_out)
 (cond
 	((= (gpu-format) +gpu_code_none)

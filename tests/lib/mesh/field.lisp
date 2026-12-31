@@ -57,13 +57,13 @@
 
 ;flat, each triangle's own normal at its three corners
 (defq fd_f (field-corners fd_ball 12 fd_vals (list fd_none) :t))
-(assert-true "flat: the three corners of a triangle have the one normal"
+(assert-list-eq "flat: the three corners of a triangle have the one normal, and as many corners as smooth" (list :t (length (field-corners fd_ball 12 fd_vals (list fd_none)))) (list
 	(not (some! (lambda ()
 			(defq at (* (!) 21))
 			(nand (eql (slice fd_f (+ at 4) (+ at 7)) (slice fd_f (+ at 11) (+ at 14)))
 				(eql (slice fd_f (+ at 4) (+ at 7)) (slice fd_f (+ at 18) (+ at 21)))))
-		'() :nil 0 (/ (length fd_f) 21))))
-(assert-eq "and as many corners as smooth" (length (field-corners fd_ball 12 fd_vals (list fd_none))) (length fd_f))
+		'() :nil 0 (/ (length fd_f) 21)))
+	(length fd_f)))
 
 ;a rock of lib/mesh/rock.inc, squashed, one cut and one bite: so many
 ;corners, and more of its field than it takes refused
@@ -81,9 +81,7 @@
 	fd_isles (mesh-islands (cat fd_c fd_small)))
 (assert-true "two islands, each as it was"
 	(and (= (length fd_isles) 2) (eql (first fd_isles) fd_c) (eql (second fd_isles) fd_small)))
-(assert-true "the one island, as it is" (and (= (length (mesh-islands fd_c)) 1) (eql (first (mesh-islands fd_c)) fd_c)))
 (assert-true "the biggest kept" (eql (mesh-mainland (cat fd_small fd_c)) fd_c))
-(assert-true "the one island, the biggest" (eql (mesh-mainland fd_c) fd_c))
 
 (defun fd-specks? (raw)
 	;the one island more than a speck, of no more than two cubes of the

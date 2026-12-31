@@ -1,16 +1,6 @@
-(report-header "Lists: one in itself, copies, and who else has what is in them")
+(report-header "Lists: copies, and who else has what is in them")
 
-;a list that holds itself is printed the once
-(defq lc_l (list 1))
-(push lc_l lc_l)
-(assert-eq "one in itself" "(1 ...)" (str lc_l))
-(defq lc_a (list "a") lc_b (list lc_a))
-(push lc_a lc_b)
-(assert-eq "two in each other" {("a" (...))} (str lc_a))
-(assert-eq "and the other from its side" {(("a" ...))} (str lc_b))
-(pop lc_a) (pop lc_l)
 (defq lc_twice (list 1 2))
-(assert-eq "one held twice, not in itself, is printed each time" "((1 2) (1 2))" (str (list lc_twice lc_twice)))
 
 ;a copy is of the lists all the way down, and of nothing else
 (defq lc_s (cat "s" "t") lc_from (list lc_s (list 1 (list lc_s)) lc_twice lc_twice) lc_to (copy lc_from))

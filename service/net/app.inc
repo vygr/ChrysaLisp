@@ -68,6 +68,11 @@
 
 (defq +net_type_offer 1)
 
+;how long the service gives a connection to be made, and how long one who asks
+;for a connection or a port waits for its answer: longer, or it is not there to
+;hear it
+(defq +net_dial_wait (* 10 +second) +net_answer_wait (+ +net_dial_wait (* 2 +second)))
+
 ;;;;;;;;;;;;;;;;;;;;;;
 ; Client RPC Functions
 ;;;;;;;;;;;;;;;;;;;;;;
@@ -103,14 +108,14 @@
 		(net-joined (mail-ask svc (setf-> (cat (str-alloc +net_rpc_connect_size) host)
 				(+net_rpc_type +net_rpc_type_connect)
 				(+net_rpc_connect_client_in_mbox (in-mbox client_in))
-				(+net_rpc_connect_port port))) client_in)))
+				(+net_rpc_connect_port port)) +net_answer_wait) client_in)))
 
 (defun net-listen-rpc (port accept_mbox)
 	; (net-listen-rpc port accept_mbox) -> listener_handle | :nil
 	(defq reply (mail-ask (ensure-net-service) (setf-> (str-alloc +net_rpc_listen_size)
 			(+net_rpc_type +net_rpc_type_listen)
 			(+net_rpc_listen_accept_mbox accept_mbox)
-			(+net_rpc_listen_port port))))
+			(+net_rpc_listen_port port)) +net_answer_wait))
 	(if (eql (net-status reply) 0) (getf reply +net_rpc_reply_handle)))
 
 (defun net-accept-rpc (offer_msg)
@@ -121,7 +126,7 @@
 		(net-joined (mail-ask svc (setf-> (str-alloc +net_rpc_accept_size)
 				(+net_rpc_type +net_rpc_type_accept)
 				(+net_rpc_accept_client_in_mbox (in-mbox client_in))
-				(+net_rpc_accept_conn_handle conn_handle))) client_in)))
+				(+net_rpc_accept_conn_handle conn_handle)) +net_answer_wait) client_in)))
 
 (defun net-close-rpc (conn)
 	; (net-close-rpc (client_in client_out))

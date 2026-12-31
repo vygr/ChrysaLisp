@@ -3,19 +3,18 @@
 (import "lib/date/date.inc")
 
 (assert-list-eq "a leap year, by 4, not by 100, by 400" '(:t :nil :nil :t) (map (const leapyear?) '(2024 2023 1900 2000)))
-(assert-list-eq "the days of a year" '(366 365) (map (const days-in-year) '(2024 1900)))
+(assert-list-eq "the days of a year, and of a February, leap and not" '(366 365 29 28)
+	(list (days-in-year 2024) (days-in-year 1900) (days-in-month 1 2000) (days-in-month 1 1900)))
 (assert-list-eq "the days of each month, months from 0" '(31 28 31 30 31 30 31 31 30 31 30 31)
 	(map! (# (days-in-month (!) 2023)) '() 0 12))
-(assert-list-eq "February of a leap year, and not" '(29 28) (list (days-in-month 1 2000) (days-in-month 1 1900)))
 (assert-list-eq "the days of the week go round, back as well" '("Sun" "Sat" "Sun" "Sat") (map (const day-of-the-week) '(0 6 7 -1)))
 (assert-list-eq "and the months" '("Jan" "Dec" "Jan" "Dec") (map (const month-of-the-year) '(0 11 12 -1)))
 
 ;days from 1970-01-01, months from 0
-(each (lambda ((days stamp))
-		(assert-list-eq (cat "day " (str days) " is " (str stamp)) stamp (civil-from-days days))
-		(assert-eq (cat (str stamp) " is day " (str days)) days (apply days-from-civil stamp)))
-	'((0 (1970 0 1)) (-1 (1969 11 31)) (59 (1970 2 1)) (11016 (2000 1 29)) (11017 (2000 2 1))
-		(-719468 (0 2 1)) (-25509 (1900 1 28)) (-25508 (1900 2 1)) (19723 (2024 0 1))))
+(defq da_days '((0 (1970 0 1)) (-1 (1969 11 31)) (59 (1970 2 1)) (11016 (2000 1 29)) (11017 (2000 2 1))
+	(-719468 (0 2 1)) (-719469 (0 1 29)) (-25509 (1900 1 28)) (-25508 (1900 2 1)) (19723 (2024 0 1))))
+(assert-list-eq "days as dates" (map (const second) da_days) (map (# (civil-from-days (first %0))) da_days))
+(assert-list-eq "and dates as days" (map (const first) da_days) (map (# (apply days-from-civil (second %0))) da_days))
 ;a day on is the next day of the month, or the first of the next, for 9 years round a leap one
 (defq da_was (civil-from-days 9861) da_bad 0)
 (each! (lambda (&ignore)
@@ -42,9 +41,9 @@
 (assert-list-eq "the first second, a Thursday" '(0 0 0 1 0 1970 4) (da-in da_utc (# (date 0))))
 (assert-list-eq "the one before it" '(59 59 23 31 11 1969 3) (da-in da_utc (# (date -1))))
 (assert-list-eq "1000000000, a Sunday" '(40 46 1 9 8 2001 0) (da-in da_utc (# (date 1000000000))))
-(assert-list-eq "in Tokyo, 9 hours on" '(40 46 10 9 8 2001 0) (da-in da_tokyo (# (date 1000000000))))
-(assert-list-eq "in India, 5 and a half" '(40 16 7 9 8 2001 0) (da-in da_india (# (date 1000000000))))
-(assert-list-eq "in Hawaii, the day before" '(40 46 15 8 8 2001 6) (da-in da_hawaii (# (date 1000000000))))
+(assert-list-eq "in Tokyo, 9 hours on, in India, 5 and a half, and in Hawaii, the day before"
+	'((40 46 10 9 8 2001 0) (40 16 7 9 8 2001 0) (40 46 15 8 8 2001 6))
+	(map (# (da-in %0 (lambda () (date 1000000000)))) (list da_tokyo da_india da_hawaii)))
 (assert-list-eq "back to seconds, in each" '(1000000000 1000000000 1000000000 -1)
 	(list (da-in da_tokyo (# (time-from-date (date 1000000000)))) (da-in da_india (# (time-from-date (date 1000000000))))
 		(da-in da_hawaii (# (time-from-date (date 1000000000)))) (da-in da_utc (# (time-from-date (date -1))))))

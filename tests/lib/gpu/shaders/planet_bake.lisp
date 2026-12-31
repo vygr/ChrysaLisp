@@ -27,17 +27,20 @@
 ;a sea over the highest of its noise, and one under the least. What it is, is
 ;open water, a height of two parts, the sea's 127 and a half of 255
 (defq pb_water (pb-map +planet_earth +planet_maps_info 2.0) pb_warm (slice pb_water pb_w (* 3 pb_w)))
-(assert-true "all sea, where it is warm open water, flat" (pb-all? pb_warm '(255 127 128)))
-(assert-true "and flat where it is ice" (every (# (<= 126 (second %0) 128)) pb_water))
-(assert-true "deep and blue" (pb-all? (slice (pb-map +planet_earth +planet_maps_colour 2.0) pb_w (* 3 pb_w)) '(4 13 41)))
-(assert-true "all land has no open water, and is over the sea" (every (lambda ((r g &ignore)) (and (= r 0) (> g 200)))
-	(pb-map +planet_earth +planet_maps_info -1.0)))
-(assert-true "a giant has no ground, nor water" (pb-all? (pb-map +planet_giant +planet_maps_info 0.5) '(0 127 128)))
+(assert-list-eq "all sea, where it is warm open water, flat, and flat where it is ice, deep and blue" '(:t :t :t) (list
+	(if (pb-all? pb_warm '(255 127 128)) :t)
+	(if (every (# (<= 126 (second %0) 128)) pb_water) :t)
+	(if (pb-all? (slice (pb-map +planet_earth +planet_maps_colour 2.0) pb_w (* 3 pb_w)) '(4 13 41)) :t)))
+(assert-list-eq "all land has no open water, and is over the sea, a giant has no ground, nor water" '(:t :t) (list
+	(if (every (lambda ((r g &ignore)) (and (= r 0) (> g 200)))
+	(pb-map +planet_earth +planet_maps_info -1.0)) :t)
+	(if (pb-all? (pb-map +planet_giant +planet_maps_info 0.5) '(0 127 128)) :t)))
 
 ;the worlds of four colours have no other
 (defq pb_kinds (list +planet_machine +planet_desert +planet_lava +planet_ice +planet_moon +planet_rocky))
-(assert-true "a world of black tints is black" (every (# (pb-all? (pb-map %0 +planet_maps_colour 0.5) '(0 0 0))) pb_kinds))
-(assert-true "and of red ones red" (every (# (and (some (lambda ((r &ignore)) (> r 40)) %0) (every (lambda ((r g b)) (= 0 g b)) %0)))
-	(map (# (pb-map %0 +planet_maps_colour 0.5 '(0.8 0.0 0.0))) pb_kinds)))
-(assert-true "no cloud where there is no air" (every (# (every (lambda ((r g &ignore)) (= 0 r g)) (pb-map %0 +planet_maps_cloud 0.5)))
-	(list +planet_giant +planet_machine +planet_moon)))
+(assert-list-eq "a world of black tints is black, and of red ones red, no cloud where there is no air" '(:t :t :t) (list
+	(if (every (# (pb-all? (pb-map %0 +planet_maps_colour 0.5) '(0 0 0))) pb_kinds) :t)
+	(if (every (# (and (some (lambda ((r &ignore)) (> r 40)) %0) (every (lambda ((r g b)) (= 0 g b)) %0)))
+	(map (# (pb-map %0 +planet_maps_colour 0.5 '(0.8 0.0 0.0))) pb_kinds)) :t)
+	(if (every (# (every (lambda ((r g &ignore)) (= 0 r g)) (pb-map %0 +planet_maps_cloud 0.5)))
+	(list +planet_giant +planet_machine +planet_moon)) :t)))

@@ -43,5 +43,46 @@
 	(flow-of '(push :r1 :r14)) (list (regs-bits '(:r1 :r14)) 0)
 	(flow-of '(pop :r1 :r14)) (list 0 (regs-bits '(:r1 :r14)))
 	(flow-of '(ret)) '(0 0)
-	(regs-in (regs-bits '(:r14 :r0 :r5))) '(:r0 :r5 :r14)
-	(regs-in 0) '())
+	(regs-in (regs-bits '(:r14 :r0 :r5))) '(:r0 :r5 :r14))
+
+(defq re_lf "\n")
+;(relies), where a function goes by more than is declared of what it calls:
+;a function made up, as an assembled one is left. It calls :sys_mem :alloc,
+;which takes :r0, gives :r0 and :r1 and is declared to trash :r0 to :r2,
+;and then reads :r1, which it was given, :r2, which it was not, and :r3,
+;which is not trashed
+(defq re_probe "obj/vp/tests/scratch_relies_probe")
+(save (cat "(\qtests/scratch_relies_probe\q" re_lf "((label '_0)" re_lf "(long -1)" re_lf "(short _9 _1 _6 _8 4096)" re_lf
+		"(label '_1)" re_lf "(cpy-cr 8 :r0)" re_lf "(cpy-cr 5 :r2)" re_lf "(cpy-cr 6 :r3)" re_lf
+		"(call-p _7)" re_lf "(add-rr :r1 :r0)" re_lf "(add-rr :r2 :r0)" re_lf "(add-rr :r3 :r0)" re_lf
+		"(xor-rr :r4 :r4)" re_lf "(ret)" re_lf
+		"(label '_6)" re_lf "(label '_7)" re_lf "(long (- _8 *pc*))" re_lf
+		"(label '_8)" re_lf "(string \qsys/mem/alloc\q)" re_lf "(byte 0)" re_lf "(label '_9))" re_lf ")" re_lf) re_probe)
+(defq re_out (list))
+(defun re-said (name ok)
+	;the classes are read under a lock, which another test may hold too long:
+	;then the check is skipped, said so, not passed. If it is not said, what
+	;was said is what the failure shows: it failed the once on the Pi, in a
+	;run of every test, and what it said was not kept
+	(if (found? (join re_out "") "The classes could not be read")
+		(test-skip name "the classes could not be read")
+		(assert-eq name "said" (if ok "said" (cat "not said: " (join re_out " | "))))))
+(pipe-run "relies -v tests/scratch_relies_probe" (# (push re_out %0)))
+(re-said "relies: a register read after a call declared to trash it and not give it is said; not one it gives, one it leaves, nor one made 0 by itself"
+	(found? (join re_out "") "tests/scratch_relies_probe (4): after sys/mem/alloc, :r2"))
+(pii-remove re_probe)
+;(relies -s), the other way round: a register put by round a call that
+;leaves it. A function made up that pushes :r1 and :r3 round :sys_mem
+;:alloc, which trashes :r0 to :r2 and gives :r0 and :r1: :r3 is put by
+;for nothing, :r1 is not
+(defq re_probe "obj/vp/tests/scratch_saves_probe")
+(save (cat "(\qtests/scratch_saves_probe\q" re_lf "((label '_0)" re_lf "(long -1)" re_lf "(short _9 _1 _6 _8 4096)" re_lf
+		"(label '_1)" re_lf "(cpy-cr 8 :r0)" re_lf "(push :r1 :r3)" re_lf
+		"(call-p _7)" re_lf "(pop :r1 :r3)" re_lf "(add-rr :r3 :r0)" re_lf "(ret)" re_lf
+		"(label '_6)" re_lf "(label '_7)" re_lf "(long (- _8 *pc*))" re_lf
+		"(label '_8)" re_lf "(string \qsys/mem/alloc\q)" re_lf "(byte 0)" re_lf "(label '_9))" re_lf ")" re_lf) re_probe)
+(setq re_out (list))
+(pipe-run "relies -s -q tests/scratch_saves_probe" (# (push re_out %0)))
+(re-said "relies -s: a register pushed round a call that leaves it is said, and not one the call gives"
+	(and (found? (join re_out "") "round sys/mem/alloc, :r3, put by") (not (found? (join re_out "") ":r1"))))
+(pii-remove re_probe)

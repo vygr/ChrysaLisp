@@ -2,15 +2,11 @@
 
 (import "gui/lisp.inc")
 
-;room for it all: as it is
-(assert-eq "room for it" "(854 480)" (str (view-room 854 480 0 100 '(0 0 1920 1080))))
-;the width the limit: all of it, the height of the shape, rounded down
-(assert-eq "the width the limit, all of it" "(1000 562)" (str (view-room 1706 960 0 100 '(0 0 1000 2000))))
-(assert-eq "a frame border round it, all the rest" "(990 556)" (str (view-room 1366 768 10 100 '(0 0 1000 2000))))
-;the height the limit: all of it, the width of the shape
-(assert-eq "the height the limit, all of it" "(1066 600)" (str (view-room 1706 960 0 100 '(0 0 3000 700))))
-;each its own side the limit, never past the room either way
-(each (lambda (sw)
-		(bind '(w h) (view-room 1706 960 0 100 (list 0 0 sw 3000)))
-		(assert-true (cat "width " (str sw) " all of it") (= w sw)))
-	'(999 1001 1023 1279 1365))
+;as it is; the limit all of it, the other side of the shape, rounded down;
+;and where what is round it is more than the screen, no less than one
+(assert-list-eq "room for it, the width the limit, a frame border round it, all the rest, the height the limit, and no room at all"
+	'((854 480) (1000 562) (990 556) (1066 600) (1 1))
+	(list (view-room 854 480 0 100 '(0 0 1920 1080)) (view-room 1706 960 0 100 '(0 0 1000 2000)) (view-room 1366 768 10 100 '(0 0 1000 2000))
+		(view-room 1706 960 0 100 '(0 0 3000 700)) (view-room 854 480 200 100 '(0 0 100 50))))
+;the side that is the limit is all the room there is, never one short
+(assert-list-eq "a width of an odd size, all of it" '(999 1001 1365) (map (# (first (view-room 1706 960 0 100 (list 0 0 %0 3000)))) '(999 1001 1365)))

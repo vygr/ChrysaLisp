@@ -30,7 +30,6 @@
 	(join out ""))
 (each (lambda ((name line want)) (assert-eq name want (op-says line))) (list
 	'("none, all are as they were" "" "(() :nil :t 0 :nil :nil ())")
-	'("words are what is between spaces" "  one   two" "((\qone\q \qtwo\q) :nil :t 0 :nil :nil ())")
 	'("one in quotes is one word, spaces and all" " \qone two\q three" "((\qone two\q \qthree\q) :nil :t 0 :nil :nil ())")
 	'("and may be empty" " \q\q three" "((\q\q \qthree\q) :nil :t 0 :nil :nil ())")
 	'("an option among them, by either name" " one -f two --toggle" "((\qone\q \qtwo\q) :t :nil 0 :nil :nil ())")

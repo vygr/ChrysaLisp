@@ -15,9 +15,10 @@
 (assert-list-eq "one not there has no sound and no length" (list :nil +double_0) (list (get :sound lp_loop) (get :half lp_loop)))
 ;silent from the start, nothing is said to the service, but time goes on
 (. lp_loop :feed +double_0 +double_1 +double_0 +double_1/2)
-(assert-list-eq "fed silence it is not loud, and has no voices" '(:nil (:nil :nil :nil)) (list (get :loud lp_loop) (get :voices lp_loop)))
-(assert-list-eq "its wobble and its heads go on" '(2.2 0.7) (map (# (/ (n2q (n2i (+ (* (get %0 lp_loop) (const (n2d 1000))) +double_1/2))) 1000.0)) '(:wobble_at :heads_at)))
+(defun lp-now () (list (if (get :loud lp_loop) :t) (get :voices lp_loop)))
+(defq lp_heads (map (# (/ (n2q (n2i (+ (* (get %0 lp_loop) (const (n2d 1000))) +double_1/2))) 1000.0)) '(:wobble_at :heads_at)) lp_quiet (lp-now))
 (. lp_loop :feed +double_1 +double_1 +double_1/2 +double_1/2)
-(assert-list-eq "loud, with no sound to play it is only told so" '(:t (:nil :nil :nil)) (list (if (get :loud lp_loop) :t) (get :voices lp_loop)))
+(assert-list-eq "fed silence it is not loud, and has no voices, its wobble and its heads go on, and loud, with no sound to play it is only told so"
+	'((:nil (:nil :nil :nil)) (2.2 0.7) (:t (:nil :nil :nil))) (list lp_quiet lp_heads (lp-now)))
 (. (. lp_loop :close) :close)
-(assert-list-eq "closed, and again, it is quiet" '(:nil (:nil :nil :nil)) (list (get :loud lp_loop) (get :voices lp_loop)))
+(assert-list-eq "closed, and again, it is quiet" '(:nil (:nil :nil :nil)) (lp-now))

@@ -383,6 +383,13 @@ Key points:
 	like, which `:open` and `:fit` use, in the units of its `:min_width`,
 	characters on a Vdu. Do not set a minimum to measure and put it back.
 
+*	A property a class gives itself, `(def this :maximum 0)`, hides that of
+	what it is in: a `Progress` with a `:maximum` of its own drew nothing in
+	an `Hchart`, whose bars are out of the chart's. One that may be said
+	above it is asked for as it is used, `(ifn (get :maximum this) 0)`. And
+	a change to a widget runs its own module alone, so run those of the
+	widgets made of it too.
+
 *	A Backdrop's size is its own `:min_width` and `:min_height`, not its
 	children's: a canvas made anew the size of its place in one never holds
 	the window big. A window is dragged no smaller than its `:pref_size`,

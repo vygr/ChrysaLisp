@@ -355,6 +355,12 @@
 						(each! (# (push todo %0)) (list items) -1 0))))
 			((tree-bin-atom stream v)))))
 
+(defun tree-bin-blk (stream size)
+	; (tree-bin-blk stream size) -> str
+	;all of so many bytes, a stream that ends before them is a tree cut short
+	(defq blk (read-blk stream size))
+	(if (and blk (= (length blk) size)) blk (throw "Tree cut short !" stream)))
+
 (defun tree-bin-get (stream)
 	; (tree-bin-get stream) -> forms
 	;the typed lists, or an atom, the binary form after its magic is, as
@@ -366,18 +372,18 @@
 		(cond
 			((= tag +tree_tag_nil))
 			((= tag +tree_tag_t) (setq value :t))
-			((= tag +tree_tag_int) (setq value (read-long stream)))
-			((= tag +tree_tag_fixed) (setq value (first (push (fixeds) (read-blk stream +long_size)))))
-			((= tag +tree_tag_double) (setq value (first (push (doubles) (read-blk stream +long_size)))))
-			((= tag +tree_tag_float) (setq value (first (push (floats) (read-blk stream +int_size)))))
+			((= tag +tree_tag_int) (setq value (ifn (read-long stream) (throw "Tree cut short !" stream))))
+			((= tag +tree_tag_fixed) (setq value (first (push (fixeds) (tree-bin-blk stream +long_size)))))
+			((= tag +tree_tag_double) (setq value (first (push (doubles) (tree-bin-blk stream +long_size)))))
+			((= tag +tree_tag_float) (setq value (first (push (floats) (tree-bin-blk stream +int_size)))))
 			((or (= tag +tree_tag_sym) (= tag +tree_tag_str))
-				(defq n (read-long stream) text (if (> n 0) (read-blk stream n) ""))
+				(defq n (read-long stream) text (if (> n 0) (tree-bin-blk stream n) ""))
 				(setq value (if (= tag +tree_tag_sym) (sym text) text)))
 			((= tag +tree_tag_array)
 				(defq type (elem-get +tree_kinds (read-char stream)) n (read-long stream)
 					bytes (* n (nums-width (tree-make (list type 0)))))
 				(setq value (list (list type n)))
-				(if (> n 0) (push value (read-blk stream bytes))))
+				(if (> n 0) (push value (tree-bin-blk stream bytes))))
 			((= tag +tree_tag_list)
 				(defq type (elem-get +tree_kinds (read-char stream)) size (read-long stream)
 					n (read-long stream))

@@ -30,13 +30,16 @@
 			0xff000000 0xffffffff 0xff00ff00 ip_red ip_red))
 	ip_all (ip-pixels ip_can))
 
-(each (lambda ((type what))
-		(each (lambda ((rle lz4 how))
-				(defq file (ip-file ip_can type rle lz4))
-				(assert-list-eq (cat what how ", its size and type") (list 5 3 type) (CPM-info (string-stream file)))
-				(assert-true (cat what how ", the same picture") (eql ip_all (ip-pixels (CPM-load (string-stream file))))))
-			'((:nil :nil "") (:t :nil ", runs") (:nil :t ", lz4") (:t :t ", both"))))
-	'((32 "32 bits") (24 "24 bits") (12 "12 bits")))
+(defun ip-differ (type)
+	; (ip-differ type) -> ((rle lz4) ...)
+	;the packings whose file does not say its size and type, or is not the
+	;same picture read again
+	(filter (lambda ((rle lz4))
+			(defq file (ip-file ip_can type rle lz4))
+			(nand (eql (str (list 5 3 type)) (str (CPM-info (string-stream file))))
+				(eql ip_all (ip-pixels (CPM-load (string-stream file))))))
+		'((:nil :nil) (:t :nil) (:nil :t) (:t :t))))
+(assert-list-eq "the same picture of 32 bits, of 24 and of 12, plain, by runs, by lz4 and by both" '(() () ()) (map (const ip-differ) '(32 24 12)))
 
 ;alpha is kept by 32 bits, of a picture whose colours are not yet
 ;multiplied by it
@@ -47,14 +50,9 @@
 
 ;the head: 24 bits is 3 bytes a pixel after it
 (defq ip_plain (ip-file ip_can 24))
-(assert-eq "the head and the pixels" (+ +cpm_size (* 5 3 3)) (length ip_plain))
-(assert-eq "it begins" "MPC." (slice ip_plain 0 4))
+(assert-list-eq "the head and the pixels, and how it begins" (list (+ +cpm_size (* 5 3 3)) "MPC.") (list (length ip_plain) (slice ip_plain 0 4)))
 (assert-list-eq "a frame of a film is one" '(5 3 24) (CPM-info (string-stream (ip-file ip_can 24 :nil :nil "MLF."))))
 
-(defq ip_not '(-1 -1 -1))
-(assert-list-eq "another kind of file" ip_not (CPM-info (string-stream (cat "GIF8" (slice ip_plain 4 -1)))))
-(assert-eq "is not loaded" :nil (CPM-load (string-stream (cat "GIF8" (slice ip_plain 4 -1)))))
-(assert-list-eq "a head cut short" ip_not (CPM-info (string-stream (slice ip_plain 0 (dec +cpm_size)))))
-(assert-eq "is not loaded" :nil (CPM-load (string-stream (slice ip_plain 0 (dec +cpm_size)))))
-(assert-list-eq "no stream" ip_not (CPM-info :nil))
-(assert-eq "nor loaded" :nil (CPM-load :nil))
+(assert-list-eq "another kind of file, a head cut short and no stream, are of no size and not loaded" '(((-1 -1 -1) :nil) ((-1 -1 -1) :nil) ((-1 -1 -1) :nil))
+	(map (lambda (file) (map (# (%0 (if file (string-stream file)))) (list CPM-info CPM-load)))
+		(list (cat "GIF8" (slice ip_plain 4 -1)) (slice ip_plain 0 (dec +cpm_size)) :nil)))

@@ -8,7 +8,6 @@
 	(join out ""))
 
 (test-cases
-	(eo-out "echo one two") "one two\n"
 	;the spaces between args are not of them, those in a quoted one are
 	(eo-out "echo   one    two  ") "one two\n"
 	(eo-out "echo \qone  two\q three") "one  two three\n"

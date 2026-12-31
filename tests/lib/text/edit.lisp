@@ -1,419 +1,256 @@
+(report-header "Edit: every (edit- ) call, find and replace with whole words, regexp, no matches, empty text, several cursors, a focus")
+
 (import "lib/text/document.inc")
 (import "lib/text/edit.inc")
 
-(report-header "Text Edit Library (edit.inc)")
+(defq *file* "test.txt" *edit* (Document +buffer_flag_syntax))
 
-; Setup environment
-(defq *file* "test.txt")
-(defq *edit* (Document +buffer_flag_syntax))
+(defun ee-doc (text)
+	; the document holds just the text, the cursor at the top
+	(edit-select-all) (edit-delete)
+	(edit-set-focus +invalid_focus)
+	(edit-insert text)
+	(edit-top))
 
-; --- Basic Mutation ---
-(edit-insert "Line 1\nLine 2\nLine 3")
-(edit-select-all)
-; We expect 3 lines. edit-get-text joins with \n and trims final \n.
-(assert-eq "edit-get-text" "Line 1\nLine 2\nLine 3" (edit-get-text))
-(assert-eq "edit-get-filename" "test.txt" (edit-get-filename))
+(defun ee-csr (text &rest ops)
+	; where the cursor is after the ops
+	(ee-doc text)
+	(each (# (%0)) ops)
+	(list (edit-cx) (edit-cy)))
 
-; --- Navigation ---
-(edit-top)
-(assert-eq "edit-cx top" 0 (edit-cx))
-(assert-eq "edit-cy top" 0 (edit-cy))
+(defun ee-copy (text &rest ops)
+	; what is selected after the ops
+	(ee-doc text)
+	(each (# (%0)) ops)
+	(edit-copy))
 
-(edit-down 2)
-(assert-eq "edit-cy down 2" 2 (edit-cy))
+(defun ee-text (text &rest ops)
+	; all the text after the ops, its blank lines out as (edit-get-text) does
+	(ee-doc text)
+	(each (# (%0)) ops)
+	(edit-select-all)
+	(edit-get-text))
 
-(edit-home)
-(assert-eq "edit-cx home" 0 (edit-cx))
+; --- where each goes, from the top ---
+(defq ee_three "Line 1\nLine 2\nLine 3")
+(test-cases
+	(ee-csr ee_three (# (edit-down 2)) (const edit-end)) '(6 2)
+	(ee-csr ee_three (# (edit-down 2)) (const edit-end) (const edit-home) (# (edit-up 1))) '(0 1)
+	(ee-csr ee_three (const edit-bottom)) '(0 3)
+	(edit-eof?) :t
+	(ee-csr ee_three (# (edit-right 3)) (const edit-left)) '(2 0)
+	(edit-eof?) :nil
+	(ee-csr "  word" (const edit-ws-right)) '(2 0)
+	(ee-csr "  word" (# (edit-right 2)) (const edit-ws-left)) '(0 0)
+	(ee-csr "(A) (B)" (# (edit-right 4)) (const edit-bracket-right)) '(6 0)
+	(ee-csr "(A) (B)" (# (edit-right 6)) (const edit-bracket-left)) '(4 0))
 
-(edit-end)
-(assert-eq "edit-cx end" 6 (edit-cx))
+; --- what each selects ---
+(test-cases
+	(ee-copy ee_three (# (edit-select-right 2))) "Li"
+	(ee-copy ee_three (# (edit-right 3)) (# (edit-select-left 2))) "in"
+	(ee-copy ee_three (# (edit-select-down 1))) "Line 1\n"
+	(ee-copy ee_three (const edit-bottom) (# (edit-select-up 1))) "Line 3\n"
+	(ee-copy ee_three (const edit-select-end)) "Line 1"
+	(ee-copy ee_three (const edit-end) (const edit-select-home)) "Line 1"
+	(ee-copy ee_three (# (edit-down 1)) (const edit-select-top)) "Line 1\n"
+	(ee-copy ee_three (# (edit-down 2)) (const edit-select-bottom)) "Line 3\n"
+	(ee-copy "  (bracket) " (const edit-select-ws-right)) "  "
+	(ee-copy "  (bracket) " (const edit-end) (const edit-select-ws-left)) " "
+	(ee-copy "(bracket)" (const edit-select-bracket-right)) "(bracket"
+	(ee-copy "(bracket)" (# (edit-right 8)) (const edit-select-bracket-left)) "(bracket"
+	(ee-copy "P1 L1\n\nSEP" (const edit-select-paragraph)) "P1 L1\n"
+	(ee-copy "word1 word2" (const edit-select-word)) "word1"
+	(ee-copy "(form (block))" (# (edit-right 7)) (const edit-select-block)) "(block)"
+	(ee-copy "(form (block))" (# (edit-right 1)) (const edit-select-form)) "form"
+	(ee-copy ee_three (const edit-select-line)) "Line 1\n"
+	;one found, one more, and the one before
+	(ee-copy ee_three (# (edit-find "Line")) (const edit-find-next) (const edit-find-add-next)) "Line\fLine"
+	(ee-copy "(A) (B) (C)" (# (edit-find "B")) (const edit-find-next) (const edit-find-prev)) "B"
+	;the last alone of every one found
+	(ee-copy ee_three (# (edit-find "Line \\d" :x)) (const edit-add-cursors) (const edit-primary)) "Line 3")
 
-(assert-eq "edit-eof? false" :nil (edit-eof?))
-(edit-bottom)
-(assert-eq "edit-eof? true" :t (edit-eof?))
-
-; --- Selection ---
-(edit-top)
-(edit-select-down 1)
-; Selecting down from (0,0) to (0,1) includes the newline of Line 1
-(assert-eq "edit-copy selection" "Line 1\n" (edit-copy))
-
-(edit-select-all)
-(assert-eq "edit-copy all" "Line 1\nLine 2\nLine 3\n" (edit-copy))
-
-; --- Search & Find ---
-(edit-top)
-(edit-find "Line")
-(edit-find-next)
-(assert-eq "edit-find-next selection" "Line" (edit-copy))
-
-(edit-find-add-next)
-(assert-eq "edit-find-add-next count" 2 (length (. *edit* :get_cursors)))
-(assert-eq "edit-copy multi-cursor formfeed" "Line\fLine" (edit-copy))
-
-; --- Mutation Utilities ---
-(edit-select-all)
-(edit-upper)
-(edit-select-all)
-(assert-eq "edit-upper" "LINE 1\nLINE 2\nLINE 3" (edit-get-text))
-
-(edit-lower)
-(edit-select-all)
-(assert-eq "edit-lower" "line 1\nline 2\nline 3" (edit-get-text))
-
-; --- Complex Replace ---
-(edit-top)
-(edit-find "line")
-(edit-cursors) ; set cursors to all "line"
-(edit-replace "WORD")
-(edit-select-all)
-(assert-eq "edit-replace" "WORD 1\nWORD 2\nWORD 3" (edit-get-text))
-
-; --- Split/Join ---
-(defq parts (edit-split-text "A\nB\fC"))
-(assert-list-eq "edit-split-text" '("A" "B" "C") parts)
-(assert-eq "edit-join-text" "A\nB\nC" (edit-join-text parts))
-
-; --- Primary ---
-(edit-top)
-(edit-find "WORD")
-(edit-add-cursors)
-(assert-eq "Cursors count before primary" 3 (length (. *edit* :get_cursors)))
-(edit-primary)
-(assert-eq "Cursors count after primary" 1 (length (. *edit* :get_cursors)))
-
-; --- White Space & Brackets ---
-(edit-select-all)
-(edit-delete)
-(edit-insert "  (bracket)  ")
-(edit-top)
-(edit-select-ws-right)
-(assert-eq "edit-select-ws-right" "  " (edit-copy))
-
-(edit-top)
-(edit-right 2)
-(edit-select-bracket-right)
-(assert-eq "edit-select-bracket-right" "(bracket" (edit-copy))
-
-(edit-end)
-(edit-select-ws-left)
-(assert-eq "edit-select-ws-left" "  " (edit-copy))
-
-(edit-end)
-(edit-left 2)
-(edit-select-bracket-left)
-(assert-eq "edit-select-bracket-left" "(bracket)" (edit-copy))
-
-; --- Multi-line Multi-cursor ---
-(edit-select-all) (edit-delete)
-(edit-insert "A1\nA2\nSEP\nB1\nB2")
-(edit-top)
-; Selection 1: A1\nA2\n (lines 0,1)
-(. *edit* :set_cursor 0 0 0 2)
-; Selection 2: B1\nB2\n (lines 3,4)
-(. *edit* :add_cursor 0 3 0 5)
-(assert-eq "Multi-line: Two cursors" 2 (length (. *edit* :get_cursors)))
-
-; Verify copy: Expect "A1\nA2\n\fB1\nB2\n"
-(assert-eq "Multi-line: Copy result" "A1\nA2\n\fB1\nB2\n" (edit-copy))
-
-; Transform and Paste (Include trailing newlines in each part to match selections)
-(edit-paste "X1\nX2\n\fY1\nY2\n")
-(edit-select-all)
-(assert-eq "Multi-line: Paste result" "X1\nX2\nSEP\nY1\nY2" (edit-get-text))
-
-; --- Paste Scenarios ---
-(edit-select-all)
-(edit-delete)
-(edit-insert "A\nB")
-(edit-top)
-(edit-find "A") (edit-find-next)
-(edit-find "B") (edit-find-add-next)
-(assert-eq "Paste: Two cursors" 2 (length (. *edit* :get_cursors)))
-
-; Scenario 1: Matching parts
-(edit-paste "1\f2")
-(edit-select-all)
-(assert-eq "Paste: Matching parts content" "1\n2" (edit-get-text))
-
-; Scenario 2: Non-matching parts
-(edit-select-all) (edit-delete)
-(edit-insert "1\n2\n3")
-(edit-top)
-(edit-find "1") (edit-find-next)
-(edit-find "2") (edit-find-add-next)
-(edit-find "3") (edit-find-add-next)
-(assert-eq "Paste: Three cursors" 3 (length (. *edit* :get_cursors)))
-(edit-paste "X\fY") ; 2 parts, 3 cursors -> joins parts with \n -> "X\nY"
-(edit-select-all)
-(assert-eq "Paste: Non-matching parts content" "X\nY\nX\nY\nX\nY" (edit-get-text))
-
-; --- Paragraph Selection, Split, and Reflow ---
-(edit-select-all) (edit-delete)
-(edit-insert "P1 L1\n\nSEP\n\nP2 L1")
-(edit-top)
-(edit-select-paragraph)
-; select_paragraph on line 0 selects up to the next non-blank line delimiter
-(assert-eq "edit-select-paragraph single" "P1 L1\n" (edit-copy))
-
-(edit-select-all) (edit-delete)
-(edit-insert "P1 L1\n\nSEP\n\nP2 L1")
-(edit-top)
-(edit-find "P1") (edit-find-next)
-(edit-find "P2") (edit-find-add-next)
-
-; Test split on both paragraphs
-(edit-split)
-(edit-select-all)
-; edit-get-text joined with \n and strips empty lines
-(assert-eq "edit-split multi-paragraph" "P1\nL1\nSEP\nP2\nL1" (edit-get-text))
-
-; Test reflow on both paragraphs
-(edit-select-all) (edit-delete)
-(edit-insert "a b c\n\nSEP\n\ne f g")
-(edit-top)
-(edit-find "a") (edit-find-next)
-(edit-find "e") (edit-find-add-next)
-(defq old_wrap (. *edit* :get_wrap_width))
+; --- what each makes of the text ---
+(test-cases
+	(ee-text "a" (const edit-select-all) (const edit-indent)) "    a"
+	(ee-text "    a" (const edit-outdent)) "a"
+	(ee-text "ABC" (const edit-end) (# (edit-backspace 1))) "AB"
+	(ee-text "ABC" (# (edit-delete 1))) "BC"
+	(ee-text "code" (const edit-comment)) ";; code"
+	(ee-text ";; code" (const edit-comment)) "code"
+	(ee-text "C\nA\nB\nB" (const edit-select-all) (const edit-sort)) "A\nB\nB\nC"
+	(ee-text "A\nB\nB" (const edit-select-all) (const edit-unique)) "A\nB"
+	(ee-text "  text  " (const edit-trim)) "  text"
+	(ee-text "code" (const edit-select-all) (# (edit-paste (cat (edit-cut) "pasted")))) "code\npasted"
+	;at each of several cursors
+	(ee-text "P1 L1\n\nSEP\n\nP2 L1" (# (edit-find "P\\d" :x)) (const edit-cursors) (const edit-split)) "P1\nL1\nSEP\nP2\nL1")
+(defq ee_wrap (. *edit* :get_wrap_width))
 (. *edit* :set_wrap_width 4)
-(edit-reflow)
-(edit-select-all)
-; edit-get-text joined with \n and strips empty lines
-(assert-eq "edit-reflow multi-paragraph" "a b\nc\nSEP\ne f\ng" (edit-get-text))
-(. *edit* :set_wrap_width old_wrap)
+(assert-eq "two paragraphs broken again to the width" "a b\nc\nSEP\ne f\ng"
+	(ee-text "a b c\n\nSEP\n\ne f g" (# (edit-find "[ae]" :x)) (const edit-cursors) (const edit-reflow)))
+(. *edit* :set_wrap_width ee_wrap)
 
-; --- Additional Utility Tests ---
-(edit-select-all)
-(edit-delete)
-(edit-insert "word1 word2 word3")
-(edit-top)
-(edit-select-word)
-(assert-eq "edit-select-word" "word1" (edit-copy))
+(assert-eq "the file's name" "test.txt" (edit-get-filename))
+(assert-list-eq "a text as parts, lines and form feeds, and one of them" '(("A" "B" "C") "A\nB\nC")
+	(list (edit-split-text "A\nB\fC") (edit-join-text '("A" "B" "C"))))
 
-(edit-select-all)
-(edit-indent)
-(edit-select-all)
-(assert-eq "edit-indent" "    word1 word2 word3" (edit-get-text))
+(defun ee-replace (text rep pattern &rest flags)
+	; put text in the document, find pattern, put a cursor on each match,
+	; replace them, and give the text that results
+	(ee-doc text)
+	(apply edit-find (cat (list pattern) flags))
+	(edit-cursors)
+	(edit-replace rep)
+	(edit-select-all)
+	(edit-get-text))
 
-(edit-outdent)
+(defun ee-count (text pattern &rest flags)
+	; how many matches a find gives cursors for. There is always one cursor,
+	; so count the cursors that have something selected.
+	(ee-doc text)
+	(apply edit-find (cat (list pattern) flags))
+	(edit-cursors)
+	(length (filter (lambda ((cx cy ax ay &ignore)) (or (/= cx ax) (/= cy ay)))
+			(. *edit* :get_cursors))))
+
+; --- plain find and replace ---
+(test-cases
+	(ee-replace "cat cats concat cat" "X" "cat") "X Xs conX X"
+	(ee-replace "a.b axb" "X" "a.b") "X axb"
+	;replace with nothing deletes
+	(ee-replace "a-b-c" "" "-") "abc"
+	;the replacement can hold the pattern
+	(ee-replace "a b" "aa" "a") "aa b")
+
+; --- whole words ---
+(test-cases
+	(ee-replace "cat cats concat cat" "X" "cat" :w) "X cats concat X"
+	(ee-replace "cat\ncats\ncat" "X" "cat" :w) "X\ncats\nX")
+
+; --- regexp, and regexp with whole words ---
+(test-cases
+	;the word breaks apply to every alternative
+	(ee-replace "cat cats dog dogs" "X" "cat|dog" :x :w) "X cats X dogs"
+	;capture groups, with and without whole words
+	(ee-replace "tom@home ann@work" "$2:$1" "(\\w+)@(\\w+)" :x) "home:tom work:ann")
+
+; --- ignore case ---
+(test-cases
+	(ee-count "Line line LINE" "LINE" :i) 3)
+
+;ignore case replace, the matches are found in the text as it is
+(test-cases
+	(ee-replace "Line line LINE" "x" "line" :i) "x x x"
+	(ee-replace "Line liner LINE" "x" "line" :i :w) "x liner x")
+
+; --- nothing found leaves the text alone ---
+(test-cases
+	(ee-replace "some text" "X" "zzz") "some text"
+	;an empty pattern finds nothing
+	(ee-replace "some text" "X" "") "some text")
+
+; --- an empty document ---
+(test-cases
+	(ee-replace "" "X" "a") "")
+
+; --- replacing in a selection that has no match in it ---
+(ee-doc "alpha beta")
+(edit-find "gamma")
 (edit-select-all)
-(assert-eq "edit-outdent" "word1 word2 word3" (edit-get-text))
-
+(edit-replace "X")
 (edit-select-all)
-(edit-delete)
-(edit-insert "ABC")
-(edit-backspace 1)
-(edit-select-all)
-(assert-eq "edit-backspace ABC" "AB" (edit-get-text))
+(assert-eq "replace over a selection with no match" "alpha beta" (edit-get-text))
 
-(edit-top)
-(edit-delete 1)
-(edit-select-all)
-(assert-eq "edit-delete AB" "B" (edit-get-text))
+; --- several cursors, one on every match of a find ---
+(defun ee-multi (text pattern action &rest flags)
+	; put text in the document, put a cursor on each match of pattern, run
+	; the action, and give all the text, exactly as it is, less the line
+	; end a document always finishes with
+	(ee-doc text)
+	(apply edit-find (cat (list pattern) flags))
+	(edit-cursors)
+	(action)
+	(edit-select-all)
+	(if (ends-with "\n" (defq all (. *edit* :copy))) (most all) all))
 
-; --- Commenting ---
-(edit-select-all)
-(edit-delete)
-(edit-insert "code")
-(edit-select-all)
-(edit-comment)
-(edit-select-all)
-(assert-eq "edit-comment" ";; code" (edit-get-text))
-(edit-comment) ; uncomment
-(edit-select-all)
-(assert-eq "edit-uncomment" "code" (edit-get-text))
+;typing, deleting and case changes happen at every cursor
+(test-cases
+	(ee-multi "a b a" "a" (# (edit-insert "X"))) "X b X"
+	;typing replaces the selection, even with nothing
+	(ee-multi "a b a" "a" (# (edit-insert ""))) " b "
+	(ee-multi "a b a" "a" (const edit-delete)) " b "
+	(ee-multi "ab cd ab" "ab" (const edit-upper)) "AB cd AB"
+	(ee-multi "AB cd AB" "AB" (const edit-lower)) "ab cd ab"
+	;matches that touch each other
+	(ee-multi "aaa" "a" (# (edit-insert "bb"))) "bbbbbb"
+	;matches on several lines
+	(ee-multi "x\nx\nx" "x" (# (edit-insert "yy"))) "yy\nyy\nyy"
+	;text with a line break in it, at every cursor
+	(ee-multi "a,a" "a" (# (edit-insert "1\n2"))) "1\n2,1\n2"
+	(ee-multi "a,a" "," (const edit-break)) "a\na")
 
-; --- Cut & Paste ---
-(edit-select-all)
-(defq cut_text (edit-cut))
-(assert-eq "edit-cut result" "code\n" cut_text)
-(edit-paste "pasted")
-(edit-select-all)
-(assert-eq "edit-paste" "pasted" (edit-get-text))
+;copy_parts gives each selection, in a list
+(defq ee_parts (list))
+(test-cases
+	(ee-multi "ab b cd" "\\w+" (# (setq ee_parts (. *edit* :copy_parts))) :x) "ab b cd"
+	ee_parts '("ab" "b" "cd"))
 
-; --- Sort & Unique ---
-(edit-select-all)
-(edit-delete)
-(edit-insert "C\nA\nB\nB")
-(edit-select-all)
-(edit-sort)
-(edit-select-all)
-(assert-eq "edit-sort" "A\nB\nB\nC" (edit-get-text))
-(edit-unique)
-(edit-select-all)
-(assert-eq "edit-unique" "A\nB\nC" (edit-get-text))
+;paste, one part for each cursor
+(test-cases
+	;when the parts do not match the cursors, each cursor gets them all, as lines
+	(ee-multi "a b a" "a" (# (edit-paste "same"))) "same\n b same\n"
+	;paste_parts takes a list, so a part can be empty, which deletes
+	(ee-multi "a b a" "a" (# (. *edit* :paste_parts (list "" "Z")))) " b Z"
+	(ee-multi "a b a" "a" (# (. *edit* :paste_parts (list "" "")))) " b "
+	(ee-multi "a b a" "a" (# (. *edit* :paste_parts (list "longer" "x")))) "longer b x")
 
-; --- Trim & Split ---
-(edit-select-all)
-(edit-delete)
-(edit-insert "  text  ")
-(edit-trim)
-(edit-select-all)
-(assert-eq "edit-trim" "  text" (edit-get-text))
+;moving the cursors, then typing
+(test-cases
+	(ee-multi "a\nb\nc" "\\w" (# (edit-home) (edit-insert ">")) :x) ">a\n>b\n>c"
+	(ee-multi "a\nb\nc" "\\w" (# (edit-end) (edit-insert ";")) :x) "a;\nb;\nc;"
+	(ee-multi "ab\ncd" "\\w\\w" (# (edit-left) (edit-insert "<")) :x) "<ab\n<cd"
+	(ee-multi "ab\ncd" "\\w\\w" (# (edit-right) (edit-insert ">")) :x) "ab>\ncd>")
 
-(edit-select-all)
-(edit-delete)
-(edit-insert "one two three")
-(edit-select-all)
-(edit-split)
-(edit-select-all)
-(assert-eq "edit-split" "one\ntwo\nthree" (edit-get-text))
+;cursors that land on the same place become one
+(test-cases
+	(ee-multi "a a" "a" (# (edit-home) (edit-insert ">"))) ">a a"
+	(ee-multi "a a" "a" (# (edit-end) (edit-insert "<"))) "a a<"
+	(ee-multi "a\na" "a" (# (edit-top) (edit-insert "^"))) "^a\na")
 
-; --- More Selection & Navigation ---
-(edit-top)
-(edit-insert "Line 1\nLine 2")
-(edit-top)
-(edit-right 2)
-(edit-select-left 2)
-(assert-eq "edit-select-left" "Li" (edit-copy))
-
-(edit-top)
-(edit-select-right 2)
-(assert-eq "edit-select-right" "Li" (edit-copy))
-
-(edit-bottom)
-(edit-select-up 1)
-(assert-true "edit-select-up" (nempty? (edit-copy)))
-
-(edit-top)
-(edit-select-down 1)
-(assert-true "edit-select-down" (nempty? (edit-copy)))
-
-(edit-top)
-(edit-select-end)
-(assert-eq "edit-select-end" "Line 1" (edit-copy))
-
-(edit-select-home)
-(assert-eq "edit-select-home" "" (edit-copy)) ; collapsed to start
-
-(edit-bottom)
-(edit-select-top)
-(assert-true "edit-select-top" (nempty? (edit-copy)))
-
-(edit-top)
-(edit-select-bottom)
-(assert-true "edit-select-bottom" (nempty? (edit-copy)))
-
-(edit-top)
-(edit-insert "  word")
-(edit-top)
-(edit-ws-right)
-(assert-eq "edit-ws-right" 2 (edit-cx))
-(edit-ws-left)
-(assert-eq "edit-ws-left" 0 (edit-cx))
-
-; --- Structural Selection ---
-(edit-select-all)
-(edit-delete)
-(edit-insert "(form (block))")
-(edit-top)
-(edit-right 7) ; Inside (block)
-(edit-select-block)
-(assert-eq "edit-select-block" "(block)" (edit-copy))
-
-(edit-top)
-(edit-right 1) ; on 'f' of form
-(edit-select-form)
-(assert-eq "edit-select-form" "form" (edit-copy))
-
-(edit-select-all)
-(edit-delete)
-(edit-insert "Line 1\nLine 2")
-(edit-top)
-(edit-select-line)
-(assert-eq "edit-select-line" "Line 1\n" (edit-copy))
-
-(edit-select-all)
-(edit-delete)
-(edit-insert "(A) (B) (C)")
-(edit-find "B")
-(edit-find-next)
-(edit-find-prev)
-(assert-eq "edit-find-prev" "B" (edit-copy))
-
-(edit-bottom)
-(. *edit* :set_cursor 8 0) ; Move to '(' of (C)
-(edit-bracket-right)
-(assert-eq "edit-bracket-right nav" 10 (edit-cx)) ; should be at ')' of (C)
-
-(edit-bracket-left)
-(assert-eq "edit-bracket-left nav" 8 (edit-cx)) ; should be back at '(' of (C)
-
-; --- Focus Region ---
-(edit-select-all) (edit-delete)
-(edit-insert "Line 1\nLine 2\nLine 3\nLine 4\nLine 5")
-; Set focus to lines 1-3 (Line 2, Line 3, Line 4)
+; --- a focus: lines 1 to 3 of 5, and it goes with what is put in above it ---
+(ee-doc "Line 1\nLine 2\nLine 3\nLine 4\nLine 5")
 (. *edit* :set_cursor 0 1 0 4)
 (edit-set-focus)
-; csr-floor might produce (0 4 0 1) or (0 1 0 4) but both represent lines 1-3.
-; Let's extract and check lines to be sure.
-(bind '(fx1 fy1 fx2 fy2) (edit-get-focus))
-(assert-true "Focus region start" (or (= fy1 1) (= fy2 1)))
-(assert-true "Focus region end" (or (= fy1 4) (= fy2 4)))
-
-; Find "Line" should wrap within focus (Line 2, 3, 4) for navigation methods
+(defun ee-focus ()
+	; the first line of the focus and the line after its last
+	(defq f (edit-get-focus))
+	(list (min (second f) (elem-get f 3)) (max (second f) (elem-get f 3))))
 (edit-top)
 (edit-find "Line")
-(edit-find-next) (assert-eq "Focus find 1" 1 (edit-cy))
-(edit-find-next) (assert-eq "Focus find 2" 2 (edit-cy))
-(edit-find-next) (assert-eq "Focus find 3" 3 (edit-cy))
-; Perform wrap explicitly since low-level find_next does not wrap automatically
-(unless (edit-find-next) (edit-top) (edit-find-next))
-(assert-eq "Focus find 4 (wrap)" 1 (edit-cy))
-
-; Test focus adjustment on insert
-(edit-top)
-(edit-insert "NEW\n") ; Insert at line 0
-(bind '(fx1 fy1 fx2 fy2) (edit-get-focus))
-(assert-true "Focus after insert start" (or (= fy1 2) (= fy2 2)))
-(assert-true "Focus after insert end" (or (= fy1 5) (= fy2 5)))
-
-; Test focus adjustment on delete
-(edit-top)
-(edit-delete 4) ; Delete the "NEW\n"
-(bind '(fx1 fy1 fx2 fy2) (edit-get-focus))
-(assert-true "Focus after delete start" (or (= fy1 1) (= fy2 1)))
-(assert-true "Focus after delete end" (or (= fy1 4) (= fy2 4)))
-
-; Test edit-filter-cursors (bridge find to cursors in focus)
+(assert-list-eq "a find goes from one to the next in it, and round again" '(1 2 3 1)
+	(map (lambda (&ignore) (unless (edit-find-next) (edit-top) (edit-find-next)) (edit-cy)) (str-alloc 4)))
+(assert-list-eq "as it is, a line put in above it, and taken out" '((1 4) (2 5) (1 4))
+	(list (ee-focus) (progn (edit-top) (edit-insert "NEW\n") (ee-focus)) (progn (edit-top) (edit-delete 4) (ee-focus))))
 (edit-find "Line")
 (edit-cursors)
 (edit-filter-cursors)
-(assert-eq "edit-focus-cursors count" 3 (length (. *edit* :get_cursors)))
-(each (lambda (csr) (assert-true "Cursor in focus (edit-focus-cursors)" (csr-within (edit-get-focus) csr)))
-	(. *edit* :get_cursors))
+(assert-list-eq "of a cursor on each found, those in it are kept" '(1 2 3)
+	(map (const second) (. *edit* :get_cursors_sorted)))
 
-; Test complex scenario: find, select paragraph, set focus, refined find, replace
-(edit-select-all) (edit-delete)
-(edit-set-focus +invalid_focus)
-(edit-insert "Para 1: text text\n\nPara 2: word word\n\nPara 3: text text")
-(edit-top)
+;one paragraph of three found, made the focus, and only its words replaced
+(ee-doc "Para 1: text word\n\nPara 2: word word\n\nPara 3: word text")
 (edit-find "Para 2")
 (edit-find-next)
 (edit-select-paragraph)
-(edit-set-focus) ; Focus on Para 2
-(edit-find "word") ; Global find
-(edit-cursors) ; Sets cursors to ALL "word" matches (Para 2 has some)
-(edit-filter-cursors) ; Explicit filter to Para 2
-(assert-eq "Complex focus scenario count" 2 (length (. *edit* :get_cursors)))
+(edit-set-focus)
+(edit-find "word")
+(edit-cursors)
+(edit-filter-cursors)
 (edit-replace "WORD")
 (edit-select-all)
-; edit-get-text joined with \n and strips empty lines
-(assert-eq "Complex focus scenario result"
-	"Para 1: text text\nPara 2: WORD WORD\nPara 3: text text"
-	(edit-get-text))
-
-; Clear focus
+(assert-eq "replaced in the focus alone" "Para 1: text word\nPara 2: WORD WORD\nPara 3: word text" (edit-get-text))
 (edit-set-focus +invalid_focus)
-(assert-eq "Clear focus" +invalid_focus (edit-get-focus))
-
-; --- Break (Smart Newline) ---
-(edit-select-all) (edit-delete)
-(edit-insert "    Edit line")
-(. *edit* :set_cursor 13 0) ; end of "line"
-(edit-break)
-(assert-eq "edit-break L0" "    Edit line\n" (. *edit* :get_text_line 0))
-(assert-eq "edit-break L1" "    \n" (. *edit* :get_text_line 1))
+(assert-eq "no focus again" +invalid_focus (edit-get-focus))
 
 ; --- edit-print, the selected text, or its arguments ---
 (test-cases

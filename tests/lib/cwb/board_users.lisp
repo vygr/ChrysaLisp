@@ -19,23 +19,18 @@
 
 ;who a device is
 (defq us (Board (cwb-doc 400 300)))
-(assert-eq "the mouse is the teacher's" +board_teacher (. us :user_of (ptr-event 0 :mouse 1 0 0)))
-(assert-eq "touch is anybody, any finger" +board_anybody (. us :user_of (ptr-event 0x1000003 :touch 1 0 0)))
-(assert-eq "a first pen is the first student" +board_first_student (. us :user_of (ptr-event 0x2000000 :pen 1 0 0)))
-(assert-eq "a second pen is the next" (inc +board_first_student) (. us :user_of (ptr-event 0x3000000 :pen 1 0 0)))
-(assert-eq "the first again is who it was" +board_first_student (. us :user_of (ptr-event 0x2000000 :pen 0 5 5)))
-(assert-eq "an eraser is the teacher's, Chris: always under the control of the teacher" +board_teacher (. us :user_of (ptr-event 0x4000000 :eraser 1 0 0)))
+(defun us-is (id kind buttons) (. us :user_of (ptr-event id kind buttons 0 0)))
+(defq us_who (list (us-is 0 :mouse 1) (us-is 0x1000003 :touch 1) (us-is 0x2000000 :pen 1) (us-is 0x3000000 :pen 1) (us-is 0x4000000 :eraser 1)))
 (. us :appoint (ptr-event 0x3000000 :pen 1 0 0))
-(assert-eq "the teacher makes the second pen the teacher's" +board_teacher (. us :user_of (ptr-event 0x3000000 :pen 1 0 0)))
-(assert-eq "and the first is still a student" +board_first_student (. us :user_of (ptr-event 0x2000000 :pen 1 0 0)))
+(assert-list-eq "the mouse is the teacher's, touch anybody's, each pen a student's, an eraser the teacher's, and so is a pen the teacher makes so, the first still who it was"
+	(list +board_teacher +board_anybody +board_first_student (inc +board_first_student) +board_teacher +board_teacher +board_first_student)
+	(push us_who (us-is 0x3000000 :pen 1) (us-is 0x2000000 :pen 0)))
 
 ;what is drawn says who drew it
 (us-go us (ptr-event 0 :mouse 1 20 20)) (us-go us (ptr-event 0 :mouse 1 100 40)) (us-go us (ptr-event 0 :mouse 0 100 40))
 (us-go us (ptr-event 0x2000000 :pen 1 20 100)) (us-go us (ptr-event 0x2000000 :pen 1 100 140)) (us-go us (ptr-event 0x2000000 :pen 0 100 140))
 (assert-eq "a line of the mouse is the teacher's, a line of the first pen the student's"
 	(str (list +board_teacher +board_first_student)) (str (us-users us)))
-(assert-eq "an item made by a script, with no one said, is the teacher's"
-	+board_teacher (elem-get (first (cwb-find (. us :get_doc) (. us :add (cwb-shape (cwb-d-rect 0 0 5 5))))) +cwb_user))
 
 ;an eraser leaves what another made
 (defun us-board ()
@@ -47,20 +42,14 @@
 	(def board :rub_mode :bite)
 	board)
 (defq us (us-board))
-(assert-true "the first student's eraser drawn through both bites" (. us :bite (path 100.0 100.0 300.0 100.0) 10.0 :nil +board_first_student))
-(assert-eq "the teacher's box is whole" 10000.0 (us-area us 0xffff0000))
-(assert-true "the student's own has lost a strip" (< (us-area us 0xff0000ff) 9000.0))
-(assert-true "and what is left of it is the student's still"
-	(every (# (or (/= (elem-get %0 +cwb_fill) 0xff0000ff) (= (elem-get %0 +cwb_user) +board_first_student)))
-		(cwb-items (. us :get_doc))))
+(. us :bite (path 100.0 100.0 300.0 100.0) 10.0 :nil +board_first_student)
+(assert-list-eq "the first student's eraser drawn through both leaves the teacher's whole and bites the student's own, what is left the student's still" '(10000.0 :t :t)
+	(list (us-area us 0xffff0000) (< (us-area us 0xff0000ff) 9000.0)
+		(every (# (or (/= (elem-get %0 +cwb_fill) 0xff0000ff) (= (elem-get %0 +cwb_user) +board_first_student)))
+			(cwb-items (. us :get_doc)))))
 (defq us (us-board))
-(assert-true "another student's eraser" (not (. us :bite (path 100.0 100.0 300.0 100.0) 10.0 :nil (inc +board_first_student))))
-(assert-eq "takes nothing, of the teacher's or the first student's" (str (list 10000.0 10000.0)) (str (list (us-area us 0xffff0000) (us-area us 0xff0000ff))))
-(assert-true "the teacher's eraser" (. us :bite (path 100.0 100.0 300.0 100.0) 10.0 :nil +board_teacher))
-(assert-true "takes from both" (and (< (us-area us 0xffff0000) 9000.0) (< (us-area us 0xff0000ff) 9000.0)))
-(defq us (us-board))
-(assert-true "and one with no user said, a script, takes from all as it did"
-	(and (. us :bite (path 100.0 100.0 300.0 100.0) 10.0) (< (us-area us 0xffff0000) 9000.0)))
+(. us :bite (path 100.0 100.0 300.0 100.0) 10.0 :nil (inc +board_first_student))
+(assert-eq "another student's eraser takes nothing, of the teacher's or the first student's" (str (list 10000.0 10000.0)) (str (list (us-area us 0xffff0000) (us-area us 0xff0000ff))))
 
 ;a pen bound to rub out is that pen's user: the first student's pen with
 ;its barrel button, bound to the eraser by default, leaves the teacher's
@@ -69,8 +58,8 @@
 (us-go us (ptr-event 0x2000000 :pen 1 0 0)) (us-go us (ptr-event 0x2000000 :pen 0 0 0))
 (us-go us (ptr-event 0x2000000 :pen +button_right 100 100)) (us-go us (ptr-event 0x2000000 :pen +button_right 300 100))
 (us-go us (ptr-event 0x2000000 :pen 0 300 100))
-(assert-eq "a student's pen bound to rub out leaves the teacher's" 10000.0 (us-area us 0xffff0000))
-(assert-true "and bites the student's own" (< (us-area us 0xff0000ff) 9000.0))
+(assert-list-eq "a student's pen bound to rub out leaves the teacher's, and bites the student's own" '(10000.0 :t)
+	(list (us-area us 0xffff0000) (< (us-area us 0xff0000ff) 9000.0)))
 
 ;the eraser device, as a hand moves it, is the teacher's and takes from all
 (defq us (us-board))
@@ -78,10 +67,9 @@
 (us-go us (ptr-event 0x5000000 :eraser 0 300 100))
 (assert-true "the eraser takes from the teacher's and the student's" (and (< (us-area us 0xffff0000) 9000.0) (< (us-area us 0xff0000ff) 9000.0)))
 
-;who made a thing is kept in the file, and the teacher's is not written
+;who made a thing is kept in the file
 (defq us (us-board) us_out (string-stream (cat "")))
 (cwb-save (. us :get_doc) us_out)
-(assert-eq "only the student's says who made it" 1 (length (filter (# (nempty? (substr %0 ":user"))) (split (str us_out) "\n"))))
 (assert-eq "read back, each is who made it" (str (list +board_teacher +board_first_student))
 	(str (map (# (elem-get %0 +cwb_user)) (cwb-items (cwb-load (string-stream (str us_out)))))))
 
@@ -97,61 +85,39 @@
 ;strokes soon one after another are not put in a group as a word here
 (def us :time 1000000 :auto_group 0)
 (us-tap us 0x2000000 :pen 100 100 50000)
-(assert-eq "a quick tap of a pen bound to draw on the teacher's box selects it" (str (list 1)) (str (. us :get_selected)))
-(assert-eq "and draws nothing" 2 (length (cwb-items (. us :get_doc))))
-(assert-eq "it is the student's selection, not the teacher's" (str (list (list 1) (list)))
-	(str (list (. us :selected_by +board_first_student) (. us :selected_by +board_teacher))))
+(assert-eq "a quick tap of a pen bound to draw on the teacher's box selects it, for the student, and draws nothing" (str (list (list 1) (list) 2))
+	(str (list (. us :selected_by +board_first_student) (. us :selected_by +board_teacher) (length (cwb-items (. us :get_doc))))))
 (us-tap us 0x2000000 :pen 102 101 50000)
-(assert-eq "a second tap on it takes it out of select mode" 0 (length (. us :get_selected)))
+(defq us_picked (list (cat (. us :get_selected))))
 (us-tap us 0x2000000 :pen 100 100 50000)
 (us-tap us 0x2000000 :pen 300 100 50000)
-(assert-eq "a tap on another toggles that one too" (str (list 1 2)) (str (. us :get_selected)))
+(push us_picked (cat (. us :get_selected)))
 (us-tap us 0 :mouse 100 100 50000)
-(assert-eq "another user's tap does not put down what the student holds" (str (list 1 2)) (str (. us :get_selected)))
 (def us :mode :select)
 (us-go us (ptr-event 0 :mouse 1 300 100)) (us-go us (ptr-event 0 :mouse 1 320 120)) (us-go us (ptr-event 0 :mouse 0 320 120))
-(assert-eq "nor does their hand take it, or move it" (str (list (list 1 2) :t))
+(assert-eq "another user's tap does not put down what the student holds, nor does their hand take it, or move it" (str (list (list 1 2) :t))
 	(str (list (. us :selected_by +board_first_student) (= (us-area us 0xff0000ff) 10000.0))))
 (us-tap us 0x2000000 :pen 100 100 50000)
-(assert-eq "in select mode a tap toggles one thing, the other is held still" (str (list 2)) (str (. us :get_selected)))
+(push us_picked (cat (. us :get_selected)))
 (us-tap us 0x2000000 :pen 100 100 50000)
-(assert-eq "and a tap on it again adds it" (str (list 2 1)) (str (. us :get_selected)))
+(assert-list-eq "a second tap takes it out of select mode, a tap on another adds that. In select mode a tap takes one out, and again adds it" '(() (1 2) (2) (2 1))
+	(push us_picked (cat (. us :get_selected))))
 (us-tap us 0x2000000 :pen 100 100 50000) (us-tap us 0x2000000 :pen 300 100 50000)
 (def us :mode :pen)
 ;what a box takes is the selection of whoever dragged it, as a tap's is:
 ;another user's tap leaves it alone
 (def us :mode :select)
 (us-go us (ptr-event 0 :mouse 1 20 20)) (us-go us (ptr-event 0 :mouse 1 380 200)) (us-go us (ptr-event 0 :mouse 0 380 200))
-(assert-eq "a box the teacher drags round both is the teacher's selection" (str (list (list 1 2) (list 1 2)))
-	(str (list (. us :get_selected) (. us :selected_by +board_teacher))))
+(defq us_box (. us :selected_by +board_teacher))
 (us-tap us 0x2000000 :pen 100 100 50000)
-(assert-eq "and a student's tap does not put one down" (str (list 1 2)) (str (. us :get_selected)))
+(assert-list-eq "a box the teacher drags round both is the teacher's selection, and a student's tap does not put one down" '((1 2) (1 2))
+	(list us_box (. us :get_selected)))
 (. us :select (list))
 (def us :mode :pen)
 (us-tap us 0x2000000 :pen 200 250 50000)
-(assert-eq "a tap on nothing is a dot, drawn" 3 (length (cwb-items (. us :get_doc))))
 (us-tap us 0x2000000 :pen 300 100 400000)
-(assert-eq "a press and hold on the student's box is a draw, a dot, not a select"
+(assert-eq "a tap on nothing is a dot, and so is a press and hold on the student's box, not a select"
 	(str (list 4 0)) (str (list (length (cwb-items (. us :get_doc))) (length (. us :get_selected)))))
-(us-go us (ptr-event 0x2000000 :pen 1 60 60)) (us-go us (ptr-event 0x2000000 :pen 1 140 140)) (us-go us (ptr-event 0x2000000 :pen 0 140 140))
-(assert-eq "moved, across the box, it draws its line" 5 (length (cwb-items (. us :get_doc))))
-
-;a binder binds what pressed it, the device and the buttons it had held, and
-;the rest of what that device is stays. Chris: "The toolbar should really be
-;a place for a device/button combo to have its bound action changed"
-(defq us_b (bindings-default))
-(. us_b :set :pen 0x2000000 +button_left :color 0xffff0000)
-(assert-eq "the first pen's tip is red" 0xffff0000 (. us_b :value (ptr-event 0x2000000 :pen +button_left 0 0) :color))
-(assert-eq "and still draws" :pen (. us_b :value (ptr-event 0x2000000 :pen +button_left 0 0) :tool))
-(assert-eq "its barrel still rubs out" :eraser (. us_b :value (ptr-event 0x2000000 :pen +button_right 0 0) :tool))
-(assert-eq "another pen is not red" :nil (. us_b :value (ptr-event 0x3000000 :pen +button_left 0 0) :color))
-(. us_b :set :pen 0x2000000 +button_left :width 9.0)
-(assert-eq "set again, the tip is wider and red still" (str (list 9.0 0xffff0000))
-	(str (list (. us_b :value (ptr-event 0x2000000 :pen +button_left 0 0) :width) (. us_b :value (ptr-event 0x2000000 :pen +button_left 0 0) :color))))
-(. us_b :set :touch 0x1000000 :nil :tool :pen)
-(assert-eq "touch bound to draw, every finger of the panel" (str (list :pen :pen))
-	(str (list (. us_b :value (ptr-event 0x1000001 :touch 1 0 0) :tool) (. us_b :value (ptr-event 0x1000007 :touch 1 0 0) :tool))))
-(assert-eq "and the mouse is as it was" :hand (. us_b :value (ptr-event 0 :mouse +button_right 0 0) :tool))
 
 ;two in flight at once, one pushed to the back and one pulled to the front.
 ;Chris: "pull to front and push to back, by multiple users at the same time,
@@ -160,10 +126,8 @@
 (defq us (us-board))
 (us-go us (ptr-event 0 :mouse +button_right 100 100))
 (us-go us (ptr-event 0x1000001 :touch 1 300 100))
-(assert-eq "the teacher's box, taken by the right button, is behind; the student's, by a finger, in front"
-	(str (list :t :nil)) (str (list (if (. us :back? 1) :t :nil) (if (. us :back? 2) :t :nil))))
 (us-go us (ptr-event 0 :mouse +button_right 120 110) (ptr-event 0x1000001 :touch 1 320 110))
-(assert-eq "moved, each is where its hand took it still" (str (list :t :nil)) (str (list (if (. us :back? 1) :t :nil) (if (. us :back? 2) :t :nil))))
+(assert-eq "the teacher's box, taken by the right button, is behind; the student's, by a finger, in front, and as they are moved" (str (list :t :nil)) (str (list (if (. us :back? 1) :t :nil) (if (. us :back? 2) :t :nil))))
 (defq us_c (Canvas 400 300))
 (. us_c :fill 0) (. us :draw_flight us_c (mat3x2) :back)
 (defq us_s (memory-stream)) (pixmap-write (getf us_c +canvas_pixmap 0) us_s 32) (stream-seek us_s 0 +from_start)

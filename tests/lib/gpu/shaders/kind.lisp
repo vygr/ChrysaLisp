@@ -12,7 +12,8 @@
 	(defq func (shader-vp-func kd_prog name))
 	(map (# (sk-call func %0 3)) '(1.0 1.9 2.1 2.9 3.0 3.1 3.9 4.1 5.0)))
 
-(assert-list-eq "that one, as near as blending leaves it" '(0 0 0 1 1 1 0 0 0) (kd-each 'is))
-(assert-list-eq "that one or one before it" '(1 1 1 1 1 1 0 0 0) (kd-each 'to))
-(assert-list-eq "that one or one after it" '(0 0 0 1 1 1 1 1 1) (kd-each 'from))
-(assert-eq "the first of them, a little under 0" 1 (sk-call (shader-vp-func kd_prog 'is) -0.1 0))
+(assert-list-eq "that one, as near as blending leaves it, that one or one before it, that one or one after it, the first of them, a little under 0" '((0 0 0 1 1 1 0 0 0) (1 1 1 1 1 1 0 0 0) (0 0 0 1 1 1 1 1 1) 1) (list
+	(kd-each 'is)
+	(kd-each 'to)
+	(kd-each 'from)
+	(sk-call (shader-vp-func kd_prog 'is) -0.1 0)))

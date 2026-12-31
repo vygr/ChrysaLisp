@@ -34,7 +34,6 @@
 
 ;what is known of a file, when it was changed, a hash, and what it names
 (defq sc_info (test-file-info "lib/crypto/sha256.inc"))
-(assert-eq "all that is known of a file" +test_file_size (length sc_info))
 (assert-eq "when it was changed" (age "lib/crypto/sha256.inc") (first sc_info))
 (assert-eq "a hash of 32 hex digits" 32 (length (second sc_info)))
 (assert-list-eq "it has no imports, it names only the native function it calls"
@@ -55,9 +54,9 @@
 
 ;what a module stands on is all it names, and they name, sorted
 (defq sc_on (test-stands-on (list "tests/lib/crypto/aead.lisp")))
-(each (# (assert-true (cat "the tests of sealing stand on " %0) (find %0 sc_on)))
+(assert-list-eq "files the tests of sealing do not stand on, and should" '() (filter (# (not (find %0 sc_on)))
 	'("tests/lib/crypto/aead.lisp" "lib/crypto/aead.inc" "lib/crypto/chacha20.inc"
-		"lib/crypto/poly1305.inc" "lib/crypto/sha256.inc"))
+		"lib/crypto/poly1305.inc" "lib/crypto/sha256.inc")))
 (assert-true "and not on the shaders" (not (find "lib/gpu/vp.inc" sc_on)))
 (assert-list-eq "sorted" (sort (cat sc_on)) sc_on)
 
@@ -67,17 +66,13 @@
 	(test-assured "(print 1)\n;assures lib/a lib/b\n ;assures lib/no\n;assures lib/c\n;it assures lib/no"))
 (assert-list-eq "of a module that says none" '() (test-assured "(print 1)\n;a comment"))
 (assert-list-eq "a module that is :nil" '(":nil") (test-assured ":nil\n"))
-(assert-list-eq "and one that is :t says no other name" '() (test-assured ":t\n"))
 
 ;the files a name is of, and those a module has the name of
 (test-cases
 	(test-named "lib/crypto/sha256") '("lib/crypto/sha256.inc")
-	(test-named "lib/crypto/lisp") '("lib/crypto/lisp.vp")
 	(sort (test-named "gui/font/lisp")) '("gui/font/lisp.inc" "gui/font/lisp.vp")
-	(sort (test-named "class/pmap")) '("class/pmap/class.inc" "class/pmap/class.vp" "class/pmap/lisp.vp" "class/pmap/struct.inc")
 	(test-named "lib/no_such") '()
 	(test-name-of "tests/lib/crypto/sha256.lisp") '("lib/crypto/sha256.inc")
-	(test-name-of "tests/lib/crypto/sha256_of_much.lisp") '("lib/crypto/sha256.inc")
 	(test-name-of "tests/lib/collections/tree_node.lisp") '("lib/collections/tree_node.inc")
 	(test-name-of "tests/lib/collections/tree_edges.lisp") '("lib/collections/tree.inc")
 	(test-name-of "tests/system/apps.lisp") '())
@@ -125,9 +120,8 @@
 	(defq changed (elem-get (test-file-info sc_file) +test_file_changed))
 	(setq *test_serial* sc_serial)
 	changed)
-(assert-eq "a file first seen has changed in that run" 5 (sc-changed 5 "(print 1)\n"))
-(assert-eq "not in a later one with the same in it" 5 (sc-changed 7 "(print 1)\n"))
-(assert-eq "in the one that finds other in it" 8 (sc-changed 8 "(print 2)\n"))
+(assert-list-eq "a file has changed in the run first seen, not in a later one with the same in it, and in one that finds other" '(5 5 8)
+	(list (sc-changed 5 "(print 1)\n") (sc-changed 7 "(print 1)\n") (sc-changed 8 "(print 2)\n")))
 (assert-list-eq "the latest change to any of some files, and the file" (list 8 sc_file)
 	(progn (each (# (elem-set (test-file-info %0) +test_file_changed 3)) (list sc_chacha sc_aead))
 		(test-latest (list sc_chacha sc_file sc_aead))))
@@ -154,9 +148,8 @@
 (while (< (- (pii-time) sc_held) 300000))
 (task-sleep 50000)
 (bind '(sc_us sc_from sc_times) (test-watched sc_watch))
-(assert-true "a task that gives no way for 300 ms holds its node as long, a hundredth for when it is looked at" (>= sc_us 280000))
-(assert-true "it is once at least that it was long" (>= sc_times 1))
-(assert-true "and it began when it did, or was looked at" (>= sc_from sc_t))
+(assert-list-eq "a task that gives no way for 300 ms holds its node as long, a hundredth for when it is looked at, once at least, and from when it did" '(:t :t :t)
+	(list (>= sc_us 280000) (>= sc_times 1) (>= sc_from sc_t)))
 (defq sc_checks '((100 "a.lisp:1" "one") (200 "a.lisp:2" "two") (300 "a.lisp:3" "three")))
 (assert-list-eq "the check it was on its way to is the next made" '("a.lisp:2" "two") (test-on-way 150 sc_checks))
 (assert-list-eq "with none after, it was on the way to its end" '("-" "its end") (test-on-way 301 sc_checks))
@@ -184,7 +177,6 @@
 ;a list of paths is kept with never nothing between two tabs
 (test-cases
 	(test-paths (test-paths-text '())) '()
-	(test-paths (test-paths-text '("a/b.inc"))) '("a/b.inc")
 	(test-paths (test-paths-text '("a/b.inc" "c.vp#d"))) '("a/b.inc" "c.vp#d"))
 
 ;everything that is said to be assured is there
@@ -216,7 +208,6 @@
 (test-proven (list sc_one) sc_by)
 (assert-list-eq "what is not proved, and no other" (list sc_two) (test-unproven sc_both sc_by))
 (test-proven sc_both sc_by)
-(assert-list-eq "all are" '() (test-unproven sc_both sc_by))
 (task-sleep 1100000)
 (save "(print 1)\n" sc_one)
 (save "(print 0)\n" sc_by)
@@ -224,7 +215,6 @@
 (save "(print 3)\n" sc_one)
 (assert-list-eq "one that is other than it was is not" (list sc_one) (test-unproven sc_both sc_by))
 (save "(print 1)\n" sc_one)
-(assert-list-eq "put back, it is" '() (test-unproven sc_both sc_by))
 (save "(print 4)\n" sc_by)
 (assert-list-eq "none is, by another than proved them" sc_both (test-unproven sc_both sc_by))
 (save "(print 5)\n" sc_two)

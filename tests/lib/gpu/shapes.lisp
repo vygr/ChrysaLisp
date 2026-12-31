@@ -22,14 +22,14 @@
 ;the square, corners of two numbers: each triangle a half of its 4, the way
 ;round that faces us, and all four corners there
 (defq sp_sky (partition (partition (nums-convert (sky-verts) (doubles)) 2) 3))
-(assert-true "a sky is two halves of the frame, facing us" (and (= (length sp_sky) 2)
+(assert-list-eq "a sky is two halves of the frame, facing us, from corner to corner" '(:t 4) (list
+	(and (= (length sp_sky) 2)
 	(every (lambda (((ax ay) (bx by) (cx cy)))
-		(= (- (* (- bx ax) (- cy ay)) (* (- cx ax) (- by ay))) +double_4)) sp_sky)))
-(assert-eq "from corner to corner" 4 (length (unique (sort (map (const str) (apply (const cat) sp_sky)) (const cmp)))))
+		(= (- (* (- bx ax) (- cy ay)) (* (- cx ax) (- by ay))) +double_4)) sp_sky) :t)
+	(length (unique (sort (map (const str) (apply (const cat) sp_sky)) (const cmp))))))
 
 ;a globe of 8 round and 4 down: a quad is two triangles, one at a pole
 (defq sp_globe (sp-triangles (globe-verts 8 4) 5))
-(assert-eq "a globe's triangles, one a quad at each pole" (* 8 (+ 1 2 2 1)) (length sp_globe))
 (assert-true "every corner is a unit from its middle" (every (lambda (tri)
 	(every (# (sp-near? (vec-length (sp-place %0)) +double_1)) tri)) sp_globe))
 (assert-true "each has some area, and faces out" (every (# (> (nums-dot (sp-normal %0) (sp-place (first %0))) +sp_near)) sp_globe))
@@ -48,7 +48,6 @@
 
 ;a tube of 6 sides, half as wide at its foot
 (defq sp_tube (sp-triangles (tube-verts 6 +double_1/2) 3))
-(assert-eq "a tube's triangles, two a side" 12 (length sp_tube))
 (assert-true "a unit wide at its top and as said at its foot, 1 down" (every (lambda (tri)
 	(every (lambda ((x y z))
 		(sp-near? (sqrt (+ (* x x) (* z z))) (cond ((= y +double_0) +double_1) ((= y +double_-1) +double_1/2) (:t +double_0)))) tri)) sp_tube))

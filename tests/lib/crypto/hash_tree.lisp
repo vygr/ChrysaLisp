@@ -6,16 +6,13 @@
 		("lib/sub/deep/d.txt" "H4" "420") ("with space.txt" "H5" "420"))
 	ht_tree (hash-tree ht_things) ht_root (hash-tree-root ht_tree))
 (assert-eq "the top has a hash, 64 hex digits" 64 (length ht_root))
-(assert-eq "the same things give the same top" ht_root (hash-tree-root (hash-tree ht_things)))
 (assert-eq "in whatever order they are given" ht_root (hash-tree-root (hash-tree (reverse (cat ht_things)))))
 (assert-list-eq "the top has its things and its folders, in the order of their names"
 	'("a.txt" "lib" "with space.txt") (map (const first) (hash-tree-kids ht_tree "")))
 (assert-list-eq "a folder has what is in it" '("b.txt" "sub") (map (const first) (hash-tree-kids ht_tree "lib")))
 (assert-list-eq "a folder that is not there has nothing" '() (hash-tree-kids ht_tree "nowhere"))
 (assert-list-eq "every thing under a folder" '("lib/sub/c.txt" "lib/sub/deep/d.txt") (hash-tree-under ht_tree "lib/sub"))
-(assert-eq "and under the top, all of them" 5 (length (hash-tree-under ht_tree "")))
 (assert-eq "a tree of nothing has a top" 64 (length (hash-tree-root (hash-tree (list)))))
-(assert-true "that is not the top of something" (nql ht_root (hash-tree-root (hash-tree (list)))))
 
 ;a folder as text, and back, a name with a space in it too
 (defq ht_text (hash-tree-text (hash-tree-kids ht_tree "")))

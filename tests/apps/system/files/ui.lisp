@@ -3,7 +3,7 @@
 (import "apps/system/files/child.lisp")
 
 (defq fu_root (cat "tests/scratch/files_ui_" (str (pii-pid))) reply_mbox (mail-mbox) *running* :t
-	*save* :nil *names* :nil *given* (list) *exts* (list) *app* :nil *app_places* (list "") *pattern* ""
+	*save* :nil *names* :nil *given* (list) *exts* (list) *app* :nil *app_places* (list "") *pattern* "" fu_wrong 0
 	*folder* "." *items* (list) *replace* :nil *place_list* (list))
 (each (# (save "some text" (cat fu_root %0))) '("/a.txt" "/b.md" "/in/c.txt"))
 (go-to fu_root)
@@ -14,7 +14,7 @@
 	; (fu-answer) -> :nil | path
 	;what it has answered, if it has, and it is as it was before
 	(defq said (if (mail-poll (list reply_mbox)) (mail-read reply_mbox)))
-	(assert-eq "it goes when it has answered, and not before" (not said) *running*)
+		(if (eql (not said) *running*) :nil (++ fu_wrong))
 	(setq *running* :t)
 	said)
 (defun fu-ok (name)
@@ -24,61 +24,54 @@
 (defun fu-note () (get :text *note*))
 
 ;to open
-(assert-eq "no name is no answer" :nil (fu-ok " "))
-(assert-eq "and it says so" "Take a file, or write its name." (fu-note))
-(assert-eq "nor one that is not there" :nil (fu-ok "z.txt"))
-(assert-eq "and it says which" "No file z.txt here." (fu-note))
-(assert-eq "one that is" (cat fu_root "/a.txt") (fu-ok " a.txt "))
-(assert-eq "one in a folder in it" (cat fu_root "/in/c.txt") (fu-ok "in/c.txt"))
-(assert-eq "a folder is gone into, not answered" :nil (fu-ok "in"))
-(assert-list-eq "and is the one open, the name let go of" (list (cat fu_root "/in") '("c.txt") "")
-	(list *folder* *items* (. *name* :get_text)))
+(assert-list-eq "no name is no answer, nor one that is not there, and it says which"
+	'((:nil "Take a file, or write its name.") (:nil "No file z.txt here.")) (map (# (list (fu-ok %0) (fu-note))) '(" " "z.txt")))
+(assert-list-eq "one that is, and one in a folder in it" (list (cat fu_root "/a.txt") (cat fu_root "/in/c.txt")) (map (const fu-ok) '(" a.txt " "in/c.txt")))
+(defq fu_in (list (fu-ok "in") *folder* *items* (. *name* :get_text)))
 (fu-act +event_up)
-(assert-list-eq "up is out of it" (list fu_root '("in/" "a.txt" "b.md")) (list *folder* *items*))
+(assert-list-eq "a folder is gone into, not answered, the one open, the name let go of, and up is out of it"
+	(list (list :nil (cat fu_root "/in") '("c.txt") "") (list fu_root '("in/" "a.txt" "b.md"))) (list fu_in (list *folder* *items*)))
 
 ;a row
 (action-item 0)
-(assert-eq "a folder's goes in" (cat fu_root "/in") *folder*)
+(defq fu_went *folder*)
 (fu-act +event_up)
 (action-item 1)
-(assert-list-eq "a file's takes its name, no more" '("a.txt" :nil) (list (. *name* :get_text) (fu-answer)))
+(defq fu_taken (list (. *name* :get_text) (fu-answer)))
 (action-item 1)
-(assert-eq "and again is the answer" (cat fu_root "/a.txt") (fu-answer))
+(assert-list-eq "a folder's goes in, a file's takes its name, no more, and again is the answer" (list (cat fu_root "/in") '("a.txt" :nil) (cat fu_root "/a.txt"))
+	(list fu_went fu_taken (fu-answer)))
 
 ;the fields
 (. *path* :set_text (cat " ./" fu_root "/in/ "))
 (fu-act +event_path)
-(assert-eq "a folder written" (cat fu_root "/in") *folder*)
+(setq fu_went *folder*)
 (. *path* :set_text "no/such")
 (fu-act +event_path)
-(assert-list-eq "one not there is not gone to, and it says so" (list (cat fu_root "/in") "No folder no/such.") (list *folder* (fu-note)))
+(assert-list-eq "a folder written, and one not there is not gone to, and it says so" (list (cat fu_root "/in") (cat fu_root "/in") "No folder no/such.") (list fu_went *folder* (fu-note)))
 (fu-act +event_up)
 (. *kinds* :set_text ".md .cwb")
 (fu-act +event_kinds)
-(assert-list-eq "the kinds written" '("b.md") *items*)
+(defq fu_kinds *items*)
 (. *kinds* :set_text "")
 (fu-act +event_kinds)
 (. *filter* :set_text " ^a ")
 (fu-act +event_filter)
-(assert-list-eq "the filter written" '("a.txt") *items*)
+(assert-list-eq "the kinds written, and the filter" '(("b.md") ("a.txt")) (list fu_kinds *items*))
 (. *filter* :set_text "")
 (fu-act +event_filter)
 
 ;to save
 (setq *save* :t)
-(assert-eq "no name is no answer" :nil (fu-ok ""))
-(assert-eq "and it says so, of saving" "Write a name." (fu-note))
-(assert-eq "one not there" (cat fu_root "/new.txt") (fu-ok "new.txt"))
-(assert-eq "one that is there is asked of" :nil (fu-ok "a.txt"))
-(assert-eq "by its name" "a.txt is here. OK again to replace it." (fu-note))
-(assert-eq "another is asked of too" :nil (fu-ok "b.md"))
-(assert-eq "so the first is once more" :nil (fu-ok "a.txt"))
-(assert-eq "and the second time is the answer" (cat fu_root "/a.txt") (fu-ok "a.txt"))
-(setq *exts* '(".cwb"))
-(assert-eq "of one kind, the name is of that kind" (cat fu_root "/drawing.cwb") (fu-ok "drawing"))
-(assert-eq "not twice" (cat fu_root "/drawing.cwb") (fu-ok "drawing.cwb"))
-(setq *exts* '(".cwb" ".md"))
-(assert-eq "of two it is as it is written" (cat fu_root "/drawing") (fu-ok "drawing"))
+(assert-list-eq "no name is no answer, and it says so, of saving, one not there is, and one that is there is asked of, by its name"
+	(list '(:nil "Write a name.") (cat fu_root "/new.txt") '(:nil "a.txt is here. OK again to replace it."))
+	(list (list (fu-ok "") (fu-note)) (fu-ok "new.txt") (list (fu-ok "a.txt") (fu-note))))
+(assert-list-eq "another is asked of too, so the first is once more, and the second time is the answer" (list :nil :nil (cat fu_root "/a.txt"))
+	(map (const fu-ok) '("b.md" "a.txt" "a.txt")))
+(defun fu-kind (exts name) (setq *exts* exts) (fu-ok name))
+(assert-list-eq "of one kind, the name is of that kind, not twice, and of two it is as it is written"
+	(list (cat fu_root "/drawing.cwb") (cat fu_root "/drawing.cwb") (cat fu_root "/drawing"))
+	(map (const fu-kind) '((".cwb") (".cwb") (".cwb" ".md")) '("drawing" "drawing.cwb" "drawing")))
 (fu-act +event_close)
-(assert-eq "closed, it is none" "" (fu-answer))
+(assert-list-eq "closed, it is none, and it went each time it had answered, and not before" '("" 0) (list (fu-answer) fu_wrong))
 (pii-remove fu_root)

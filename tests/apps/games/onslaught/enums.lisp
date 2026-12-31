@@ -24,8 +24,9 @@
 				'() :nil 0 h))
 		(map! (const !) '() 0 count))))
 ;the last frame of each that a sprite is shown as, and so how many it has
-(each (lambda ((file w h last_frame))
-		(assert-eq (cat "every frame of " file " is there and has something on it") (inc last_frame) (oe-drawn file w h (inc last_frame))))
+(assert-list-eq "every frame of every strip is there and has something on it, (strip has should)" '() (filter (# %0) (map (lambda ((file w h last_frame))
+			(defq got (oe-drawn file w h (inc last_frame)))
+			(if (/= got (inc last_frame)) (list file got (inc last_frame))))
 	(list (list "frm_64x64_l" 64 64 +frm_64x64_l_skeleton_horse4)
 		(list "frm_64x64" 64 64 +frm64x64_tower3)
 		(list "frm_64x32_l" 64 32 +frm64x32_l_carpet1)
@@ -38,7 +39,7 @@
 		(list "frm_16x64" 16 64 +frm_16x64_sword)
 		(list "frm_16x16_l" 16 16 +frm_16x16_l_skeladd3)
 		(list "frm_16x16" 16 16 +frm_16x16_bones4)
-		(list "campain" 8 8 +frm_campain_player)))
+		(list "campain" 8 8 +frm_campain_player)))))
 
 ;the maps kept with it, of a tile a byte or of its number in two
 (assert-list-eq "each battle map is the size said" (map! (const (# (* +map_width +map_height))) '() 0 5)

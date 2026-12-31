@@ -5,9 +5,10 @@ kind. Each has a good reason behind it, the speed and the size of the system
 are bought with them, and each is small once known. Most give an error that
 points somewhere else, or no error at all, which is why they are here.
 
-All but the two that say otherwise are checked by
-`tests/class/lisp/root_traps.lisp`, so this file can not say what is no longer so.
-If a trap is fixed its test fails, and it comes out of here.
+Most are checked by `tests/class/lisp/root_traps.lisp`: if one of those is
+fixed its test fails, and it comes out of here. Not checked are the order of a
+map, an open pipe, the clock, the names of a command, a `(defq)` in a loop and
+`(obj-set)` of no bytes.
 
 ## Names
 
@@ -45,7 +46,8 @@ symbols of operators use `cond` with `eql`, or `find` on a quoted list.
 
 A parameter list is macro expanded with the rest. A parameter called `bits`
 or `when`, both macros, is seen as a call of the macro. The error is
-`symbol_not_bound`, and says nothing of the parameter.
+`(bind (param ...) seq) wrong_num_of_args`, and says nothing of the
+parameter.
 
 ```vdu
 (defun f (bits) bits) ; no

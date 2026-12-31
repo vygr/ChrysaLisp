@@ -39,28 +39,25 @@
 	(and got (starts-with (cat what " ") got) (hex-decode (slice got (inc (length what)) -1))))
 
 ;1. the hello
-(defq lw_hello (lw-heard "hello"))
-(assert-eq "the hello is 60 bytes" 60 (length (ifn lw_hello "")))
-(when (= (length (ifn lw_hello "")) 60)
-	(assert-eq "0 to 6, the word" "CLDOOR3" (slice lw_hello 0 7))
-	(assert-eq "7 to 10, the version, a uint" 1 (lw-uint lw_hello 7))
-	(assert-true "11 to 26, the nonce, not nothing" (not (lw-zero? (slice lw_hello 11 27))))
-	(assert-true "27 to 58, the share, not nothing" (not (lw-zero? (slice lw_hello 27 59))))
-	(assert-eq "59, the listener's seal byte is 0" 0 (code lw_hello 1 59)))
+(defq lw_hello (ifn (lw-heard "hello") ""))
+(assert-list-eq "the hello: 60 bytes, the word, the version, a uint, a nonce and a share, neither nothing, and the listener's seal byte, 0"
+	(list 60 "CLDOOR3" 1 :nil :nil 0)
+	(if (= (length lw_hello) 60)
+		(list 60 (slice lw_hello 0 7) (lw-uint lw_hello 7) (lw-zero? (slice lw_hello 11 27))
+			(lw-zero? (slice lw_hello 27 59)) (code lw_hello 1 59))
+		(list (length lw_hello))))
 ;4. and 5. the proof
 (assert-eq "the proof is HMAC-SHA256 of the first 11 bytes, L and what was said" "proof right"
 	(mail-read lw_reply))
 
 ;the ping
-(defq lw_ping (lw-heard "ping"))
-(assert-eq "the first ping is 48 bytes" 48 (length (ifn lw_ping "")))
-(when (= (length (ifn lw_ping "")) 48)
-	(assert-eq "0, the wire length, 40" 40 (lw-uint lw_ping 0))
-	(assert-eq "4, the wire type, 1, a ping" 1 (lw-uint lw_ping 4))
-	(assert-eq "8 to 23, the node id of the sender" (task-nodeid) (slice lw_ping 8 24))
-	(assert-eq "24 to 39, its system id" (cat (system-id)) (slice lw_ping 24 40))
-	(assert-true "40, its task count, a uint" (< (lw-uint lw_ping 40) 100000))
-	(assert-eq "44 to 47, the pad, 0" (char 0 4) (slice lw_ping 44 48)))
+(defq lw_ping (ifn (lw-heard "ping") ""))
+(assert-list-eq "the first ping: 48 bytes, the wire length, the wire type, the node id of the sender, its system id, a count of tasks, and the pad, 0"
+	(list 48 40 1 (task-nodeid) (cat (system-id)) :t (char 0 4))
+	(if (= (length lw_ping) 48)
+		(list 48 (lw-uint lw_ping 0) (lw-uint lw_ping 4) (slice lw_ping 8 24) (slice lw_ping 24 40)
+			(< (lw-uint lw_ping 40) 100000) (slice lw_ping 44 48))
+		(list (length lw_ping))))
 
 ;a fragment: mail from here to the made up node goes over this link
 (lw-heard "pinged")
@@ -73,19 +70,18 @@
 (mail-send (cat (char 0x51ab0d 8) lw_node) (str-alloc 200000))
 (task-sleep 100000)
 (mail-send lw_to lw_body)
-(defq lw_frag (lw-heard "frag"))
-(assert-eq "a fragment is 72 bytes and its data" (+ 72 (length lw_body)) (length (ifn lw_frag "")))
-(when (= (length (ifn lw_frag "")) (+ 72 (length lw_body)))
-	(assert-eq "0, the wire length, 64 and the data" (+ 64 (length lw_body)) (lw-uint lw_frag 0))
-	(assert-eq "4, the wire type, 2, a fragment" 2 (lw-uint lw_frag 4))
-	(assert-eq "8 to 31, dest, the net id it was sent to" lw_to (slice lw_frag 8 32))
-	;a mail-send of Lisp gives none, and the wire has what the message had
-	(assert-eq "32 to 55, src, the net id it is from, here none" (cat (char 0 8) (char 0 8) (char 0 8)) (slice lw_frag 32 56))
-	(assert-eq "56, the length of this fragment's data" (length lw_body) (lw-uint lw_frag 56))
-	(assert-eq "60, its offset in the message" 0 (lw-uint lw_frag 60))
-	(assert-eq "64, the whole message's length, 0 for one of one fragment" 0 (lw-uint lw_frag 64))
-	(assert-eq "68 to 71, the pad, 0" (char 0 4) (slice lw_frag 68 72))
-	(assert-eq "72 on, the data, as it was sent" lw_body (slice lw_frag 72 -1)))
+(defq lw_frag (ifn (lw-heard "frag") "") lw_size (length lw_body) lw_whole (= (length lw_frag) (+ 72 lw_size)))
+;a mail-send of Lisp gives no src, and the wire has what the message had
+(assert-list-eq "a fragment: 72 bytes and its data, the wire length, the wire type, dest, the net id it was sent to, and src, here none"
+	(list (+ 72 lw_size) (+ 64 lw_size) 2 lw_to (cat (char 0 8) (char 0 8) (char 0 8)))
+	(if lw_whole
+		(list (length lw_frag) (lw-uint lw_frag 0) (lw-uint lw_frag 4) (slice lw_frag 8 32) (slice lw_frag 32 56))
+		(list (length lw_frag))))
+(assert-list-eq "the length of its data, its offset, the whole message's length, 0 for one of one fragment, the pad, 0, and the data as it was sent"
+	(list lw_size 0 0 (char 0 4) lw_body)
+	(if lw_whole
+		(list (lw-uint lw_frag 56) (lw-uint lw_frag 60) (lw-uint lw_frag 64) (slice lw_frag 68 72) (slice lw_frag 72 -1))
+		(list (length lw_frag))))
 ;every message of one fragment, the kernel's too: its src and offset are 0,
 ;not what the block it was made in had from a fragment of the parcel
 (bind '(lw_ones lw_stale) (map! (const str-to-num)

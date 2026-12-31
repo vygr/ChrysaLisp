@@ -11,6 +11,6 @@
 		"tests/scratch/gpu_planet_kinds.shader"))
 ;the shader asks for one from a giant on, an Earth is what is left; and for a
 ;layer from the clouds, then from what it is, its colours what is left
-(assert-true "an Earth is before the rest" (< +planet_earth +planet_giant))
-(assert-true "a planet's maps are the layers the shader makes, in its order, then what else is kept of one"
-	(< +planet_maps_colour +planet_maps_info +planet_maps_cloud +planet_maps_storms))
+(assert-list-eq "an Earth is before the rest, a planet's maps are the layers the shader makes, in its order, then what else is kept of one" '(:t :t) (list
+	(< +planet_earth +planet_giant)
+	(< +planet_maps_colour +planet_maps_info +planet_maps_cloud +planet_maps_storms)))

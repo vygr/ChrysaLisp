@@ -5,11 +5,8 @@
 	;the last value put
 	(def hl_env 'a 1 'b 2) 2
 	(set hl_env 'a 3 'b 4) 4
-	(get 'a hl_env) 3
 	;(get) looks up through the parents, (def?) in the one it is given
-	(def? 'a hl_env) 3
-	(def? 'zz hl_env) :nil
-	(get 'zz hl_env) :nil
+	(list (get 'a hl_env) (def? 'a hl_env) (def? 'zz hl_env) (get 'zz hl_env)) '(3 3 :nil :nil)
 	(sort (map (const first) (tolist hl_env))) '(a b)
 	;it gives the environment, one not there is no error
 	(eql (undef hl_env 'a 'zz) hl_env) :t
@@ -42,9 +39,9 @@
 (assert-error "def? of a str" (def? "a") {(def? sym [env]) wrong_types})
 (assert-error "penv of a num" (penv 5) {(penv [env]) wrong_types})
 (each (lambda (buckets)
-		(assert-error (cat "an env of " (str buckets)) (env buckets) {(env [num]) wrong_types})
-		(assert-error (cat "resized to " (str buckets)) (env-resize buckets hl_env) {(env-resize num [env]) wrong_types})
-		(assert-error (cat "copied to " (str buckets)) (env-copy hl_env buckets) {(env-copy env num) wrong_types}))
+		(assert-error (cat "an env of " (str buckets)) (env buckets) {(env [num]) wrong_types}))
 	'(0 -1 1.5))
+(assert-error "resized to less than none" (env-resize -1 hl_env) {(env-resize num [env]) wrong_types})
+(assert-error "copied to less than none" (env-copy hl_env -1) {(env-copy env num) wrong_types})
 (assert-error "a copy of what is no environment" (env-copy (list) 1) {(env-copy env num) wrong_types})
 (assert-list-eq "after all of which it is as it was" '((+hl_k 1) (b 4)) (sort (tolist hl_env) (# (cmp (first %0) (first %1)))))

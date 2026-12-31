@@ -18,11 +18,10 @@
 	tn_hhi (doubles +tn_hi +tn_hi +tn_hi +tn_hi +tn_hi +tn_hi (const (n2d 7.25)) +tn_hi +tn_hi)
 	tn_floors (doubles +tn_lo +tn_lo +tn_lo +tn_lo +tn_lo +tn_lo +tn_lo +double_1 +tn_lo))
 (land-fit tn_hs tn_los tn_his tn_hlo tn_hhi tn_floors +double_2 +double_1/2)
-(assert-true "free, under a ceiling, eased by 1/8, by 1/2, below and eased, on a floor, a hard ceiling, a floor of floors, a narrow shoulder"
-	(eql tn_hs (tn-d 5.0 8.0 7.875 7.5 6.875 6.0 7.25 8.0 7.96875)))
-(assert-true "the soft floors as they were" (eql tn_los (doubles +tn_lo +tn_lo +tn_lo +tn_lo +tn_lo +double_6 +tn_lo +tn_lo +double_7)))
-(assert-true "the soft ceilings within the hard"
-	(eql tn_his (doubles +tn_hi +double_8 +double_8 +double_8 +double_8 +tn_hi (const (n2d 7.25)) +double_8 +double_8)))
+(assert-list-eq "free, under a ceiling, eased by 1/8, by 1/2, below and eased, on a floor, a hard ceiling, a floor of floors, a narrow shoulder, the soft floors as they were, the soft ceilings within the hard" '(:t :t :t) (list
+	(eql tn_hs (tn-d 5.0 8.0 7.875 7.5 6.875 6.0 7.25 8.0 7.96875))
+	(eql tn_los (doubles +tn_lo +tn_lo +tn_lo +tn_lo +tn_lo +double_6 +tn_lo +tn_lo +double_7))
+	(eql tn_his (doubles +tn_hi +double_8 +double_8 +double_8 +double_8 +tn_hi (const (n2d 7.25)) +double_8 +double_8))))
 (assert-error "bounds not as many as the heights" (land-fit tn_hs (tn-d 1.0) tn_his tn_hlo tn_hhi tn_floors +double_2 +double_1/2)
 	{(land-fit hs los his hlo hhi floors soft share) wrong_types})
 
@@ -60,13 +59,12 @@
 (defun tn-fits (us ws hs &optional places made out)
 	(reduce-fits us ws hs (ifn places (nums 4)) (ifn made tn_made) +tn_tiny +tn_tol (setd out (nums 0 9)))
 	out)
-(assert-true "held by the first, within tol" (eql (tn-fits tn_us tn_ws (list (tn-d 0.0 0.0 0.0 0.0 0.25))) (nums 1 0)))
-(assert-eq "not within tol" 0 (first (tn-fits tn_us tn_ws (list (tn-d 0.0 0.0 0.0 0.0 1.0)))))
-(assert-eq "the first holding it decides, a corner not its own no help" 0
-	(first (tn-fits tn_us tn_ws (list (tn-d 0.0 0.0 2.0 0.0 1.0)))))
-(assert-true "a place in the second, held by its corner"
-	(eql (tn-fits (tn-d 0.0 1.0 1.0 0.0 0.75) (tn-d 0.0 0.0 1.0 1.0 0.75) (list (tn-d 0.0 0.0 2.0 0.0 1.0))) (nums 1 1)))
-(assert-true "nothing held, the triangle alone" (eql (tn-fits tn_us tn_ws (list)) (nums 1 0)))
+(assert-list-eq "held by the first, within tol, not within tol, the first holding it decides, a corner not its own no help, a place in the second, held by its corner, nothing held, the triangle alone" '(:t 0 0 :t :t) (list
+	(eql (tn-fits tn_us tn_ws (list (tn-d 0.0 0.0 0.0 0.0 0.25))) (nums 1 0))
+	(first (tn-fits tn_us tn_ws (list (tn-d 0.0 0.0 0.0 0.0 1.0))))
+	(first (tn-fits tn_us tn_ws (list (tn-d 0.0 0.0 2.0 0.0 1.0))))
+	(eql (tn-fits (tn-d 0.0 1.0 1.0 0.0 0.75) (tn-d 0.0 0.0 1.0 1.0 0.75) (list (tn-d 0.0 0.0 2.0 0.0 1.0))) (nums 1 1))
+	(eql (tn-fits tn_us tn_ws (list)) (nums 1 0))))
 (assert-error "a held of other length" (tn-fits tn_us tn_ws (list (tn-d 0.0 0.0))) tn_fits_sig)
 (assert-error "a held that is a nums" (tn-fits tn_us tn_ws (list (nums 0 0 0 0 0))) tn_fits_sig)
 (assert-error "a place there is not" (tn-fits tn_us tn_ws (list) (nums 5)) tn_fits_sig)

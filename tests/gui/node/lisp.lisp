@@ -12,8 +12,7 @@
 		this))
 (ui-window nd_window (:paper 0xff112233)
 	(ui-element nd_node (Nd-told) (:text "a node")))
-(assert-list-eq "it has no paper of its own, a text has" '(:nil 0) (list (def? :paper nd_node) (def? :paper (Text))))
-(assert-eq "but what is behind it" 0xff112233 (get :paper nd_node))
+(assert-list-eq "it has no paper of its own, a text has, but what is behind it" '(:nil 0 0xff112233) (list (def? :paper nd_node) (def? :paper (Text)) (get :paper nd_node)))
 
 (. nd_node :set_bounds 5 5 20 10)
 (defun nd-does (&rest events)
@@ -28,12 +27,10 @@
 
 (assert-list-eq "pressed and let go of, it tells of it the once, as it is let go"
 	(list (list +text_state_pressed 0) (list 0 1)) (nd-does '(:mouse_down 0) '(:mouse_up 0)))
-(assert-list-eq "dragged out it is not pressed, and let go of there it tells of nothing"
-	(list (list +text_state_pressed 1) (list 0 1) (list 0 1)) (nd-does '(:mouse_down 0) '(:mouse_move 20) '(:mouse_up 20)))
-(assert-list-eq "dragged out and in again it is"
-	(list (list +text_state_pressed 1) (list 0 1) (list +text_state_pressed 1) (list 0 2))
-	(nd-does '(:mouse_down 19) '(:mouse_move -1) '(:mouse_move 19) '(:mouse_up 19)))
+(assert-list-eq "dragged out it is not pressed, in again it is, and let go of outside it tells of nothing"
+	(list (list +text_state_pressed 1) (list 0 1) (list +text_state_pressed 1) (list 0 1) (list 0 1))
+	(nd-does '(:mouse_down 19) '(:mouse_move -1) '(:mouse_move 19) '(:mouse_move 20) '(:mouse_up 20)))
 (def nd_node :state +text_state_selected)
 (assert-list-eq "one that is selected stays so"
-	(list (list (bit-mask +text_state_selected +text_state_pressed) 2) (list +text_state_selected 3))
+	(list (list (bit-mask +text_state_selected +text_state_pressed) 1) (list +text_state_selected 2))
 	(nd-does '(:mouse_down 0) '(:mouse_up 0)))

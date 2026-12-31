@@ -5,8 +5,7 @@
 
 (defq cf_field (pk-field "apps/demos/drive/parts/conifer.shader"))
 (bind '(cf_isles cf_x cf_y cf_z) (pk-crown cf_field))
-(assert-eq "its crown is the one piece" 1 cf_isles)
-(assert-true "and closed, none of it at the faces of the cube it is made in" (not (pk-open? cf_field)))
+(assert-list-eq "its crown is the one piece, and closed, none of it at the faces of the cube it is made in" '(1 :nil) (list cf_isles (pk-open? cf_field)))
 (assert-true "its trunk, -0.6 up, ends in the crown"
 	(< (cf_field (doubles +double_0 (const (n2d -0.6)) +double_0)) +double_0))
 (defun cf-round (out up)

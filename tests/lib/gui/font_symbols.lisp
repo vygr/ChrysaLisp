@@ -3,9 +3,8 @@
 
 (assert-list-eq "a loop is its points" '((:loop (1.0 2.0 3.0 4.0 5.0 6.0))) (s-loop 1 2 3 4 5 6))
 (assert-list-eq "each thing is a list, to be put together" '((:ring 1.0 2.0 3.0) (:disc 4.0 5.0 6.0)) (cat (s-ring 1 2 3) (s-disc 4 5 6)))
-(defq sg_ring (cat (s-ring 5 7 2) (s-line 1 2 3 4)))
-(assert-list-eq "mirrored twice, or flipped, or turned, it is as it was" (list sg_ring sg_ring sg_ring)
-	(list (s-mirror (s-mirror sg_ring)) (s-flip (s-flip sg_ring)) (s-turn (s-turn sg_ring))))
+(assert-list-eq "mirrored, left is right, flipped, top is bottom, turned, across is down" '((:line (18.0 6.0 6.0 18.0)) (:line (6.0 18.0 18.0 6.0)) (:ring 7.0 5.0 2.0))
+	(map (const first) (list (s-mirror (s-line 6 6 18 18)) (s-flip (s-line 6 6 18 18)) (s-turn (s-ring 5 7 2)))))
 (assert-list-eq "smaller about 2 2, its radius too" '((:disc 7.0 12.0 1.5)) (s-small (s-disc 12 22 3) 0.5))
 (assert-list-eq "a quarter from 0 is from the right to the top, y down" '((18 12) (12 6)) (progn
 	(defq sg_arc (partition (second (first (s-arc 12 12 6 0 90))) 2))
@@ -16,15 +15,14 @@
 
 ;two that go round opposite ways are made to go the one way, by the biggest
 (defq sg_square (path 0.0 0.0 10.0 0.0 10.0 10.0 0.0 10.0) sg_back (path 0.0 10.0 10.0 10.0 10.0 0.0 0.0 0.0))
-(assert-list-eq "one that goes the right way is let be" (list sg_square) (sym-wind (list sg_square)))
-(assert-list-eq "one that does not is turned" (list sg_square) (sym-wind (list sg_back)))
+(assert-list-eq "one that goes the right way is let be, one that does not is turned" (list (list sg_square) (list sg_square)) (map (# (sym-wind (list %0))) (list sg_square sg_back)))
 
 ;a glyph of a triangle, docs/ai_digest/ctf_command.md, by hand: the work
 ;grid is 192 a side, 8192 of the font, the ink from x 48 to 144, y 0 down:
 ;its code, its width, how long its commands are, 0, a move and three lines
 (defq sg_glyph (sym-glyph 0xe001 (list (path 48.0 0.0 144.0 0.0 48.0 192.0))))
-(assert-list-eq "its code, width and the length of its commands" (list 0xe001 4096 (* 4 6)) (list (get-ushort sg_glyph 0) (get-short sg_glyph 2) (get-uint sg_glyph 4)))
+(assert-list-eq "its code, width, the length of its commands, and a whole number of ints long" (list 0xe001 4096 (* 4 6) 0)
+	(list (get-ushort sg_glyph 0) (get-short sg_glyph 2) (get-uint sg_glyph 4) (% (length sg_glyph) +int_size)))
 (assert-list-eq "a move and a line to each, and back, its left edge at 0"
 	'((0 0 -7680) (1 4096 -7680) (1 0 512) (1 0 -7680))
 	(partition (map! (# (get-short sg_glyph (+ 12 (* 2 (!))))) '() 0 12) 3))
-(assert-eq "a whole number of ints long" 0 (% (length sg_glyph) +int_size))

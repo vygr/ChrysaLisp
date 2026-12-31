@@ -18,11 +18,9 @@
 	(bind '((sx sy) (sx1 sy1)) (vec-bounds-2d (path-stroke-polygons (list) radius join raw)))
 	(max (- min_x sx) (- min_y sy) (- sx1 max_x) (- sy1 max_y)))
 
-(assert-true "font" font)
-(each (lambda (text)
-		(assert-true (cat "round joins, " text) (<= (stroke-reach text +join_round) (* radius 1.2)))
-		(assert-true (cat "bevel joins, " text) (<= (stroke-reach text +join_bevel) (* radius 1.2))))
-	'("r" "sqrt-ff" "cpy-dr" "mkv"))
+(defq texts '("r" "sqrt-ff" "cpy-dr" "mkv"))
+(assert-list-eq "the texts whose stroke reaches past its radius, by round joins, and by bevels" '(() ())
+	(map (lambda (join) (filter (# (> (stroke-reach %0 join) (* radius 1.2))) texts)) (list +join_round +join_bevel)))
 
 ;a mitre on the outside of a turn is still a mitre, a square comes out square
 (defq box (list (path 0.0 0.0 100.0 0.0 100.0 100.0 0.0 100.0)))

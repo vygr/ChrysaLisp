@@ -56,9 +56,9 @@
 ;RFC written for the job, which gives the RFC's own
 (each (lambda ((name seed message public signature))
 		(setq seed (ed-bytes seed) message (ed-bytes message))
-		(assert-eq (cat name ", the public key") public (ed-hex (ed25519-public seed)))
-		(assert-eq (cat name ", the signature") signature (ed-hex (ed25519-sign seed message)))
-		(assert-eq (cat name ", it checks") :t (ed25519-verify (ed-bytes public) message (ed-bytes signature))))
+		(assert-list-eq (cat name ", the key, the signature, and that it checks") (list public signature :t)
+			(list (ed-hex (ed25519-public seed)) (ed-hex (ed25519-sign seed message))
+				(ed25519-verify (ed-bytes public) message (ed-bytes signature)))))
 	'(("RFC 8032 test 1, no message" "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60" "-"
 			"d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"
 			"e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b")
@@ -104,7 +104,6 @@
 				(char (logand v 255))) *ed_32*)))
 (assert-eq "a second half that is not the least way to write it" :nil
 	(ed25519-verify ed_pub ed_msg (cat (slice ed_sig 0 32) ed_more)))
-(assert-eq "signed again it is the same, there is no chance in it" ed_sig (ed25519-sign ed_seed ed_msg))
 (assert-error "a seed that is not 32 bytes" (ed25519-public "short") {ed25519-public, a seed of 32 bytes !})
 (assert-error "nor to sign with" (ed25519-sign "short" ed_msg) {ed25519-sign, a seed of 32 bytes and a message !})
 

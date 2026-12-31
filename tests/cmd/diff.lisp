@@ -18,10 +18,8 @@
 	(di-out (cat "cat " di_b " | diff " di_a)) "2c2\n< b\n---\n> x\n4d3\n< d\n5a5\n> f\n"
 	;-s, the second made the first
 	(di-out (cat "diff -s " di_a " " di_b)) "2c2\n< x\n---\n> b\n3a4\n> d\n5d5\n< f\n"
-	(di-out (cat "cat " di_b " | diff -s " di_a)) "2c2\n< x\n---\n> b\n3a4\n> d\n5d5\n< f\n"
 	;the same file is no different, and with one not there nothing is said
 	(di-out (cat "diff " di_a " " di_a)) ""
-	(di-out (cat "diff " di_a " " di_base "none")) ""
-	(di-out "diff") "")
+	(di-out (cat "diff " di_a " " di_base "none")) "")
 
 (each (const pii-remove) (list di_a di_b))

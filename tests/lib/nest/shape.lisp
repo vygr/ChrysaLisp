@@ -38,29 +38,33 @@
 	(map (# (list (n2q (first %0)) (n2i (second %0)))) (partition out 2)))
 
 (defun ts-is (name want shape &rest places)
-	; (ts-is name ((off of) ...) shape (x y z) ...)
-	(assert-true name (every (lambda ((off of) (got_off got_of)) (and (< (abs (- off got_off)) 0.002) (= of got_of))) want
-		(apply (const ts-off) (cat (list shape) places)))))
+	; (ts-is name ((off of) ...) shape (x y z) ...) -> () | ((name got))
+	;is it so far off each place, and of what
+	(defq got (apply (const ts-off) (cat (list shape) places)))
+	(if (every (lambda ((off of) (got_off got_of)) (and (< (abs (- off got_off)) 0.002) (= of got_of))) want got)
+		'() (list (list name got))))
 
-(ts-is "a ball, its middle, on it and off it" '((-2.0 1) (0.0 1) (3.0 1)) (nest-shape ts_ball) '(0 0 0) '(2 0 0) '(0 5 0))
-(ts-is "a box, a corner of it and by a face" '((3.0 2) (1.0 2) (-1.0 2)) (nest-shape (nest-part +nest_kind_box 2 '(1 2 3))) '(3 4 4) '(0 0 4) '(0 0 0))
-(ts-is "a rod stood on y, over it and beside it" '((1.0 1) (2.0 1)) (nest-shape (nest-part +nest_kind_rod 1 '(1 3 0))) '(0 4 0) '(3 1 0))
-(ts-is "a cone, in it and beside its foot" '((-1.0 1) (1.0 1)) (nest-shape (nest-part +nest_kind_cone 1 '(2 1 2))) '(0 0 0) '(3 -1 0))
-(ts-is "a ring, its middle and on it" '((3.0 1) (0.0 1)) (nest-shape (nest-part +nest_kind_ring 1 '(4 1 0))) '(0 0 0) '(0 0 5))
-(ts-is "a gear, on the end of a tooth, over one and beside it, its middle, and between two" '((0.0 1) (2.0 1) (-1.0 1) (0.0 1)) (nest-shape (nest-part +nest_kind_gear 1 '(8 1 16)))
-	'(8.9 0 0) '(8 3 0) '(0 0 0) (list (* 6.9 0.980785) 0 (* 6.9 0.19509)))
-(ts-is "an ellipsoid, on it each way" '((0.0 1) (0.0 1) (0.0 1)) (nest-shape (nest-part +nest_kind_ellipsoid 1 '(1 2 3))) '(1 0 0) '(0 2 0) '(0 0 3))
-(ts-is "one moved, turned a quarter about z and rounded" '((0.0 1) (0.0 1)) (nest-shape (nest-part +nest_kind_box 1 '(1 3 1) '(5 0 0) :nil :nil
-	(quat-axis-angle (doubles +double_0 +double_0 +double_1) (* +double_pi +double_1/2)) 0.5)) '(8.5 0 0) '(5 1.5 0))
-(ts-is "one cut out of another is of what the cut is of" '((1.0 2) (0.0 2) (-0.5 1)) (nest-shape (nest-part +nest_kind_box 1 '(3 3 3)) (nest-part +nest_kind_ball 2 '(1 0 0) '(0 0 0) +nest_join_cut))
-	'(0 0 0) '(1 0 0) '(2.5 0 0))
-(ts-is "or of what was there, if of none" '((0.0 1)) (nest-shape (nest-part +nest_kind_box 1 '(3 3 3)) (nest-part +nest_kind_ball 0 '(1 0 0) '(0 0 0) +nest_join_cut)) '(1 0 0))
-(ts-is "where both are, of the one whose face is nearer" '((-1.0 2) (1.0 2)) (nest-shape (nest-part +nest_kind_box 1 '(3 3 3)) (nest-part +nest_kind_ball 2 '(1 0 0) '(0 0 0) +nest_join_both)) '(0 0 0) '(2 0 0))
-(ts-is "but a wall of it" '((2.0 1) (-0.5 1)) (nest-shape (nest-part +nest_kind_ball 1 '(3 0 0)) (nest-part +nest_kind_ball 0 '(0 0 0) '(0 0 0) +nest_join_shell 1.0)) '(0 0 0) '(2.5 0 0))
-(ts-is "a soft cut takes a quarter as much more off its edge as it is soft" '((-0.75 1)) (nest-shape (nest-part +nest_kind_box 1 '(3 3 3)) (nest-part +nest_kind_ball 0 '(1 0 0) '(0 0 0) +nest_join_cut 1.0)) '(2 0 0))
-(ts-is "and so does the soft edge of what is in both" '((-0.75 1)) (nest-shape (nest-part +nest_kind_box 1 '(3 3 3)) (nest-part +nest_kind_ball 2 '(3 0 0) '(0 0 0) +nest_join_both 1.0)) '(2 0 0))
-(ts-is "a solid's cut is as soft" '((-0.75 1)) (nest-solid (list (nest-shape (nest-part +nest_kind_box 1 '(3 3 3)))) (list (nest-shape (nest-part +nest_kind_ball 0 '(1 0 0)))) 0 1.0) '(2 0 0))
-(ts-is "two run into each other, a quarter as deep as it is soft" '((-0.25 1)) (nest-shape (nest-part +nest_kind_ball 1 '(1 0 0) '(1 0 0)) (nest-part +nest_kind_ball 2 '(1 0 0) '(-1 0 0) +nest_join_melt 1.0)) '(0 0 0))
+(assert-list-eq "how far off each kind of part is: those told otherwise, and what" '() (cat
+	(ts-is "a ball, its middle, on it and off it" '((-2.0 1) (0.0 1) (3.0 1)) (nest-shape ts_ball) '(0 0 0) '(2 0 0) '(0 5 0))
+	(ts-is "a box, a corner of it and by a face" '((3.0 2) (1.0 2) (-1.0 2)) (nest-shape (nest-part +nest_kind_box 2 '(1 2 3))) '(3 4 4) '(0 0 4) '(0 0 0))
+	(ts-is "a rod stood on y, over it and beside it" '((1.0 1) (2.0 1)) (nest-shape (nest-part +nest_kind_rod 1 '(1 3 0))) '(0 4 0) '(3 1 0))
+	(ts-is "a cone, in it and beside its foot" '((-1.0 1) (1.0 1)) (nest-shape (nest-part +nest_kind_cone 1 '(2 1 2))) '(0 0 0) '(3 -1 0))
+	(ts-is "a ring, its middle and on it" '((3.0 1) (0.0 1)) (nest-shape (nest-part +nest_kind_ring 1 '(4 1 0))) '(0 0 0) '(0 0 5))
+	(ts-is "a gear, on the end of a tooth, over one and beside it, its middle, and between two" '((0.0 1) (2.0 1) (-1.0 1) (0.0 1)) (nest-shape (nest-part +nest_kind_gear 1 '(8 1 16)))
+		'(8.9 0 0) '(8 3 0) '(0 0 0) (list (* 6.9 0.980785) 0 (* 6.9 0.19509)))
+	(ts-is "an ellipsoid, on it each way" '((0.0 1) (0.0 1) (0.0 1)) (nest-shape (nest-part +nest_kind_ellipsoid 1 '(1 2 3))) '(1 0 0) '(0 2 0) '(0 0 3))
+	(ts-is "one moved, turned a quarter about z and rounded" '((0.0 1) (0.0 1)) (nest-shape (nest-part +nest_kind_box 1 '(1 3 1) '(5 0 0) :nil :nil
+		(quat-axis-angle (doubles +double_0 +double_0 +double_1) (* +double_pi +double_1/2)) 0.5)) '(8.5 0 0) '(5 1.5 0))))
+(assert-list-eq "parts joined, cut and run into each other: those told otherwise, and what" '() (cat
+	(ts-is "one cut out of another is of what the cut is of" '((1.0 2) (0.0 2) (-0.5 1)) (nest-shape (nest-part +nest_kind_box 1 '(3 3 3)) (nest-part +nest_kind_ball 2 '(1 0 0) '(0 0 0) +nest_join_cut))
+		'(0 0 0) '(1 0 0) '(2.5 0 0))
+	(ts-is "or of what was there, if of none" '((0.0 1)) (nest-shape (nest-part +nest_kind_box 1 '(3 3 3)) (nest-part +nest_kind_ball 0 '(1 0 0) '(0 0 0) +nest_join_cut)) '(1 0 0))
+	(ts-is "where both are, of the one whose face is nearer" '((-1.0 2) (1.0 2)) (nest-shape (nest-part +nest_kind_box 1 '(3 3 3)) (nest-part +nest_kind_ball 2 '(1 0 0) '(0 0 0) +nest_join_both)) '(0 0 0) '(2 0 0))
+	(ts-is "but a wall of it" '((2.0 1) (-0.5 1)) (nest-shape (nest-part +nest_kind_ball 1 '(3 0 0)) (nest-part +nest_kind_ball 0 '(0 0 0) '(0 0 0) +nest_join_shell 1.0)) '(0 0 0) '(2.5 0 0))
+	(ts-is "a soft cut takes a quarter as much more off its edge as it is soft" '((-0.75 1)) (nest-shape (nest-part +nest_kind_box 1 '(3 3 3)) (nest-part +nest_kind_ball 0 '(1 0 0) '(0 0 0) +nest_join_cut 1.0)) '(2 0 0))
+	(ts-is "and so does the soft edge of what is in both" '((-0.75 1)) (nest-shape (nest-part +nest_kind_box 1 '(3 3 3)) (nest-part +nest_kind_ball 2 '(3 0 0) '(0 0 0) +nest_join_both 1.0)) '(2 0 0))
+	(ts-is "a solid's cut is as soft" '((-0.75 1)) (nest-solid (list (nest-shape (nest-part +nest_kind_box 1 '(3 3 3)))) (list (nest-shape (nest-part +nest_kind_ball 0 '(1 0 0)))) 0 1.0) '(2 0 0))
+	(ts-is "two run into each other, a quarter as deep as it is soft" '((-0.25 1)) (nest-shape (nest-part +nest_kind_ball 1 '(1 0 0) '(1 0 0)) (nest-part +nest_kind_ball 2 '(1 0 0) '(-1 0 0) +nest_join_melt 1.0)) '(0 0 0))))
 
 (bind '(ts_mid ts_half) (nest-shape-box (nest-shape (nest-part +nest_kind_ball 1 '(1 0 0) '(3 0 0)) (nest-part +nest_kind_box 1 '(1 2 1)) (nest-part +nest_kind_ball 1 '(9 0 0) '(0 0 0) +nest_join_cut))))
 (assert-list-eq "the box round a shape is of what is put to it, not what is cut" '(1.5 0.0 0.0 2.5 2.0 1.0) (map (const n2q) (cat ts_mid ts_half)))
@@ -151,24 +155,27 @@
 		(if (nql (>= id 0) (>= (n2i any) 0)) (++ ts_none))
 		(and (>= id 0) (> along +double_0) (> (nums-dot way (doubles (n2d x) (n2d y) (n2d z))) +double_1/10) (++ ts_none)))
 	ts_lined (partition ts_got 6))
-(assert-true "some of the lines meet something, and some nothing" (< 40 ts_hits 190))
-(assert-true "each meets first what it should, where it should, 0 along if it starts in it" (= ts_wrong 0))
-(assert-true "any will do for a shadow, and the way out is not from behind" (= ts_none 0))
+(assert-list-eq "some of the lines meet something, and some nothing, each meets first what it should, where it should, 0 along if it starts in it, any will do for a shadow, and the way out is not from behind" '(:t :t :t) (list
+	(< 40 ts_hits 190)
+	(= ts_wrong 0)
+	(= ts_none 0)))
 (assert-list-eq "a block is as big as was said, its round edges and all" (doubles +double_4 +double_3 +double_2) (nest-part-half (nest-block 1 '(4 3 2) 0.5)))
 (assert-list-eq "a part is as long by however few numbers its size is said" (list +nest_part_size +nest_part_size)
 	(map (# (length (nest-part +nest_kind_ball 1 %0))) '((5) (5 0 0))))
 
 ;what goes round one another round a ring, twists, winds and is let through, where each can be said
-(ts-is "two strands with no turn, in each, between them and far off" '((-0.5 1) (-0.5 1) (0.5 1) (14.5 1)) (nest-shape (nest-part +nest_kind_strands 1 '(4 1 0.5 0))) '(5 0 0) '(0 0 3) '(4 0 0) '(20 0 0))
-(ts-is "with half a turn one is over the other half way round" '((-0.4961 1) (-0.4961 1)) (nest-shape (nest-part +nest_kind_strands 1 '(4 1 0.5 0.5))) '(-4 1 0) '(-4 -1 0))
-(ts-is "a band, its edge, its face, and that it stands on its edge half way round" '((0.0 1) (0.0 1) (0.0 1)) (nest-shape (nest-part +nest_kind_band 1 '(4 1 0.25 0.5))) '(5 0 0) '(4 0.25 0) '(-4 1 0))
-(ts-is "a post with half a turn in it, its side, its corner an eighth round, and over it" '((0.0 1) (0.0 1) (2.0 1)) (nest-shape (nest-part +nest_kind_twist 1 '(1 3 0.5))) '(1 0 0) (list 1.41421 1.5 0) '(0 5 0))
+(assert-list-eq "how far off more of them are: those told otherwise, and what" '() (cat
+	(ts-is "two strands with no turn, in each, between them and far off" '((-0.5 1) (-0.5 1) (0.5 1) (14.5 1)) (nest-shape (nest-part +nest_kind_strands 1 '(4 1 0.5 0))) '(5 0 0) '(0 0 3) '(4 0 0) '(20 0 0))
+	(ts-is "with half a turn one is over the other half way round" '((-0.4961 1) (-0.4961 1)) (nest-shape (nest-part +nest_kind_strands 1 '(4 1 0.5 0.5))) '(-4 1 0) '(-4 -1 0))
+	(ts-is "a band, its edge, its face, and that it stands on its edge half way round" '((0.0 1) (0.0 1) (0.0 1)) (nest-shape (nest-part +nest_kind_band 1 '(4 1 0.25 0.5))) '(5 0 0) '(4 0.25 0) '(-4 1 0))
+	(ts-is "a post with half a turn in it, its side, its corner an eighth round, and over it" '((0.0 1) (0.0 1) (2.0 1)) (nest-shape (nest-part +nest_kind_twist 1 '(1 3 0.5))) '(1 0 0) (list 1.41421 1.5 0) '(0 5 0))))
 ;what winds is no fatter for being round than was said, or a ray would step into it
-(ts-is "a twisted post with round edges, its side" '((0.0 1)) (nest-shape (nest-part +nest_kind_twist 1 '(1 3 0.5) '(0 0 0) +nest_join_add 0 :nil 0.5)) '(1.5 0 0))
-(ts-is "a band with round edges, its edge and its face" '((0.0 1) (0.0 1)) (nest-shape (nest-part +nest_kind_band 1 '(4 1 0.25 0.5) '(0 0 0) +nest_join_add 0 :nil 0.5)) '(5.5 0 0) '(4 0.75 0))
-(ts-is "one side of a sheet, on it, out of it and in it" '((0.0 2) (0.7351 2) (-0.7351 2)) (nest-shape (nest-part +nest_kind_ball 1 '(10)) (nest-part +nest_kind_sheet 2 '(8 0) '(0 0 0) +nest_join_both)) '(0 0 0) '(2 0 0) '(-2 0 0))
-(ts-is "a sponge, its middle and a corner of it" '((1.0 1) (-1.0 1)) (nest-shape (nest-part +nest_kind_sponge 1 '(3 1))) '(0 0 0) '(2 2 2))
-(ts-is "and let through again there" '((0.3333 1)) (nest-shape (nest-part +nest_kind_sponge 1 '(3 2))) '(2 2 2))
+(assert-list-eq "how far off more of them are: those told otherwise, and what" '() (cat
+	(ts-is "a twisted post with round edges, its side" '((0.0 1)) (nest-shape (nest-part +nest_kind_twist 1 '(1 3 0.5) '(0 0 0) +nest_join_add 0 :nil 0.5)) '(1.5 0 0))
+	(ts-is "a band with round edges, its edge and its face" '((0.0 1) (0.0 1)) (nest-shape (nest-part +nest_kind_band 1 '(4 1 0.25 0.5) '(0 0 0) +nest_join_add 0 :nil 0.5)) '(5.5 0 0) '(4 0.75 0))
+	(ts-is "one side of a sheet, on it, out of it and in it" '((0.0 2) (0.7351 2) (-0.7351 2)) (nest-shape (nest-part +nest_kind_ball 1 '(10)) (nest-part +nest_kind_sheet 2 '(8 0) '(0 0 0) +nest_join_both)) '(0 0 0) '(2 0 0) '(-2 0 0))
+	(ts-is "a sponge, its middle and a corner of it" '((1.0 1) (-1.0 1)) (nest-shape (nest-part +nest_kind_sponge 1 '(3 1))) '(0 0 0) '(2 2 2))
+	(ts-is "and let through again there" '((0.3333 1)) (nest-shape (nest-part +nest_kind_sponge 1 '(3 2))) '(2 2 2))))
 (assert-true "the box each is in" (every (# (< (vec-length (nums-sub (nest-part-half %0) (apply (const doubles) (map (const n2d) %1)))) (const (n2d 0.001))))
 	(list (nest-part +nest_kind_strands 1 '(4 1 0.5 0.5)) (nest-part +nest_kind_band 1 '(4 0.3 0.4 0.5)) (nest-part +nest_kind_twist 1 '(1 3 0.5)) (nest-part +nest_kind_sponge 1 '(3 1)))
 	'((5.5 1.5 5.5) (4.5 0.5 4.5) (1.4142 3 1.4142) (3 3 3))))
@@ -189,7 +196,7 @@
 (assert-true "a ball of glass is gone right through, and a bubble only through the wall of it" (every (# (< (abs (- (ts-through %0) (n2d %1))) (const (n2d 0.12))))
 	(list (nest-shape (nest-part +nest_kind_ball 1 '(4))) (nest-shape (nest-part +nest_kind_ball 1 '(4)) (nest-part +nest_kind_ball 0 '(0) '(0 0 0) +nest_join_shell 1))) '(8 1)))
 
-(ts-is "a wedge, its slope, its top edge and over its foot" '((0.0 1) (0.0 1) (1.0 1)) (nest-shape (nest-part +nest_kind_wedge 1 '(3 1 1))) '(0 0 0) '(0 1 -1) (list 0 0.7071 0.7071))
+(assert-list-eq "a wedge, its slope, its top edge and over its foot" '() (ts-is "a wedge, its slope, its top edge and over its foot" '((0.0 1) (0.0 1) (1.0 1)) (nest-shape (nest-part +nest_kind_wedge 1 '(3 1 1))) '(0 0 0) '(0 1 -1) (list 0 0.7071 0.7071)))
 
 ;a solid of any number is as a shape of the same parts is, that looks at them all
 (defq ts_wall (nest-part +nest_kind_box 1 '(12 6 1)) ts_post (nest-part +nest_kind_box 2 '(1 7 2) '(13 0 0)) ts_holes (list
@@ -203,11 +210,12 @@
 (defq ts_offs_a (apply (const ts-off) (cat (list ts_listed) ts_places)) ts_offs_b (apply (const ts-off) (cat (list ts_solid) ts_places)))
 (assert-true "a solid is as far off as all of it looked at, out of it, on it and in it, and of the same"
 	(every (lambda ((a of_a) (b of_b)) (and (< (abs (- a b)) 0.002) (= of_a of_b))) ts_offs_a ts_offs_b))
-(assert-true "places of each material were tried, in it and out" (and (every (lambda (of) (some (# (and (>= (first %0) 0.0) (= (second %0) of))) ts_offs_a)) '(1 2 3 4)) (some (# (< (first %0) 0.0)) ts_offs_a)))
-(assert-list-eq "and the box round it is of what is put together" (map (const str) (nest-shape-box ts_listed)) (map (const str) (nest-shape-box ts_solid)))
-(ts-is "two shapes of a solid run into each other" '((-0.25 1)) (nest-solid (list (nest-shape (nest-part +nest_kind_ball 1 '(1 0 0) '(1 0 0))) (nest-shape (nest-part +nest_kind_ball 1 '(1 0 0) '(-1 0 0)))) :nil 1.0) '(0 0 0))
+(assert-list-eq "places of each material were tried, in it and out, and the box round it is of what is put together" (list :t (map (const str) (nest-shape-box ts_listed))) (list
+	(and (every (lambda (of) (some (# (and (>= (first %0) 0.0) (= (second %0) of))) ts_offs_a)) '(1 2 3 4)) (some (# (< (first %0) 0.0)) ts_offs_a) :t)
+	(map (const str) (nest-shape-box ts_solid))))
+(assert-list-eq "two shapes of a solid run into each other" '() (ts-is "two shapes of a solid run into each other" '((-0.25 1)) (nest-solid (list (nest-shape (nest-part +nest_kind_ball 1 '(1 0 0) '(1 0 0))) (nest-shape (nest-part +nest_kind_ball 1 '(1 0 0) '(-1 0 0)))) :nil 1.0) '(0 0 0)))
 (assert-error "no solid in a solid" (nest-solid (list ts_solid)) "A solid in a solid")
-(ts-is "and one that runs into the next does so as far off as that is felt" '((1.25 1) (0.0 1)) (nest-solid (map (# (nest-shape (nest-part +nest_kind_ball 1 '(1 0 0) %0))) '((0 0 0) (0 5.5 0))) :nil 2.0) '(0 2.75 0) '(0 -1 0))
+(assert-list-eq "and one that runs into the next does so as far off as that is felt" '() (ts-is "and one that runs into the next does so as far off as that is felt" '((1.25 1) (0.0 1)) (nest-solid (map (# (nest-shape (nest-part +nest_kind_ball 1 '(1 0 0) %0))) '((0 0 0) (0 5.5 0))) :nil 2.0) '(0 2.75 0) '(0 -1 0)))
 (assert-list-eq "the box round what is melted has room for how both swell" '(2.25 1.25 1.25)
 	(map (const n2q) (second (nest-shape-box (nest-shape (nest-part +nest_kind_ball 1 '(1 0 0) '(-1 0 0)) (nest-part +nest_kind_ball 1 '(1 0 0) '(1 0 0) +nest_join_melt 1.0))))))
 
@@ -256,9 +264,9 @@
 
 (defq ts_aside (quat-axis-angle (doubles +double_1 +double_0 +double_0) (* +double_pi +double_1/2)))
 (each (lambda ((name by shape))
-		(assert-eq (cat "how a ray meets " name) by (n2i (elem-get shape +nest_shape_by)))
-		(bind '(hits unlike leans) (ts-both shape 400))
-		(assert-list-eq (cat "it is where it is by steps, " name) '(:t :t :t) (list (> hits 40) (<= unlike 4) (<= leans (/ hits 20)))))
+	(bind '(hits unlike leans) (ts-both shape 400))
+	(assert-list-eq (cat "met by its spans, it is where it is by steps, " name) (list by :t :t :t)
+		(list (n2i (elem-get shape +nest_shape_by)) (> hits 40) (<= unlike 4) (<= leans (/ hits 20)))))
 	(list
 		(list "a vault, a slab with two rods out of it" +nest_by_spans (nest-solid (list (nest-shape (nest-part +nest_kind_box 1 '(6 4 6)))) (list (nest-shape (nest-part +nest_kind_rod 2 '(5 7) '(0 -4 0) :nil :nil ts_aside)
 			(nest-part +nest_kind_rod 2 '(5 7) '(0 -4 0) :nil :nil (quat-axis-angle (doubles +double_0 +double_0 +double_1) (* +double_pi +double_1/2)))))))
@@ -291,13 +299,14 @@
 	ts_two (nest-sent (list (list ts_rows (nest-links ts_rows)
 	(cat (nest-thing (doubles +double_0 +double_0 +double_0) ts_unturned 0 +double_1 0) (nest-thing (doubles +double_0 (const (n2d 16)) +double_0) ts_unturned 0 +double_1 1))) ts_none ts_none)))
 (ts-run ts_lets '() (length ts_ups) (list ts_block ts_two ts_ups ts_covers))
-(assert-true "no light comes by where two blocks meet" (not (some! (# (< %0 (const (n2f 0.99)))) (list ts_covers) :nil 0 -3)))
-(assert-true "some does just in from an edge" (< +float_1/10 (elem-get ts_covers -3) (const (n2f 0.6))))
-(assert-true "and all of it out past that" (< (last ts_covers) (const (n2f 0.001))))
+(assert-list-eq "no light comes by where two blocks meet, some does just in from an edge, and all of it out past that" '(:t :t :t) (list
+	(not (some! (# (< %0 (const (n2f 0.99)))) (list ts_covers) :nil 0 -3))
+	(< +float_1/10 (elem-get ts_covers -3) (const (n2f 0.6)))
+	(< (last ts_covers) (const (n2f 0.001)))))
 ;and of one with a hollow in it, or that is round, met by its spans
 (each (lambda ((name shape))
 		(ts-run ts_lets '() (length ts_ups) (list shape ts_two ts_ups ts_covers))
-		(assert-true (cat "its edge is soft too, " name) (< +float_0 (elem-get ts_covers -3) (const (n2f 0.6))))
-		(assert-true (cat "and it is all in the way further in, " name) (> (elem-get ts_covers -5) (const (n2f 0.99)))))
+		(assert-list-eq (cat "its edge is soft too, and it is all in the way further in, " name) '(:t :t)
+			(list (< +float_0 (elem-get ts_covers -3) (const (n2f 0.6))) (> (elem-get ts_covers -5) (const (n2f 0.99))))))
 	(list (list "a solid with a hollow" (nest-solid (list ts_block) (list (nest-shape (nest-part +nest_kind_box 1 '(4 4 4))))))
 		(list "a rod" (nest-shape (nest-part +nest_kind_rod 1 '(8 8))))))

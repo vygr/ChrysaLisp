@@ -30,22 +30,26 @@
 (. rg_view :sub_opaque 0 0 rg_size rg_size)
 (assert-list-eq "all of it taken off is none" '() (draws-region rg_view +view_opaque_region))
 
-;each way a box can lie over another: each of its sides in it or past it
+;each way a box can lie over another, each of its sides in it or past it:
+;those taken off, and those put on, that are not what a grid of them is
+(defq rg_off (list) rg_on (list))
 (each (lambda (x)
 		(each (lambda (x1)
 				(each (lambda (y)
 						(each (lambda (y1)
-								(defq w (- x1 x) h (- y1 y) what (cat (str (list x y x1 y1)) " of (5 5 15 15)"))
+								(defq w (- x1 x) h (- y1 y))
 								(. (defq off (View)) :add_opaque 5 5 10 10)
 								(. off :sub_opaque x y w h)
-								(assert-eq (cat "taken off, " what) (rg-mark (rg-mark (rg-none) 5 5 10 10 1) x y w h 0) (rg-counts off))
+								(if (nql (rg-mark (rg-mark (rg-none) 5 5 10 10 1) x y w h 0) (rg-counts off)) (push rg_off (list x y x1 y1)))
 								(. (defq on (View)) :add_opaque 5 5 10 10)
 								(. on :add_opaque x y w h)
-								(assert-eq (cat "put on, " what) (rg-mark (rg-mark (rg-none) 5 5 10 10 1) x y w h 1) (rg-counts on)))
+								(if (nql (rg-mark (rg-mark (rg-none) 5 5 10 10 1) x y w h 1) (rg-counts on)) (push rg_on (list x y x1 y1))))
 							'(12 20)))
 					'(2 8)))
 			'(12 20)))
 	'(2 8))
+(assert-list-eq "taken off (5 5 15 15), each of these boxes that left it wrong" '() rg_off)
+(assert-list-eq "put on over it, each of these" '() rg_on)
 ;beside it, touching a side or a corner, it is as it was
 (assert-true "one that only touches it takes nothing off"
 	(every (lambda ((x y)) (. (defq view (View)) :add_opaque 5 5 10 10)

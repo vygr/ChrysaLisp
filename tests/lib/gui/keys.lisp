@@ -21,10 +21,8 @@
 	ky_all (map (const ky-maps) '("macbook_uk" "macbook_us" "microsoft_uk" "microsoft_us")))
 (bind '((& ky_mac_uk_shift) (& ky_mac_us_shift) (& ky_pc_uk_shift) (ky_pc_us ky_pc_us_shift)) ky_all)
 
-(assert-eq "a US keyboard's digits, shifted" "!@#$%^&*()" (ky-row ky_pc_us_shift ky_digits))
-(assert-eq "as a MacBook's" "!@#$%^&*()" (ky-row ky_mac_us_shift ky_digits))
-(assert-eq "its marks" "\\'`" (ky-row ky_pc_us ky_marks))
-(assert-eq "and shifted" (cat "|" (char +char_double_quote) "~") (ky-row ky_pc_us_shift ky_marks))
+(assert-list-eq "a US keyboard's digits, shifted, a MacBook's, its marks, and shifted" (list "!@#$%^&*()" "!@#$%^&*()" "\\'`" (cat "|" (char +char_double_quote) "~"))
+	(map (const ky-row) (list ky_pc_us_shift ky_mac_us_shift ky_pc_us ky_pc_us_shift) (list ky_digits ky_digits ky_marks ky_marks)))
 (assert-eq "a UK MacBook has its hash on shift 3, a program needs it" (ascii-code "#") (. ky_mac_uk_shift :find +sc_3))
 (assert-eq "a UK keyboard's quote and at are the other way round" (cat (char +char_double_quote) "@")
 	(ky-row ky_pc_uk_shift (list +sc_2 +sc_apostrophe)))

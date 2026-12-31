@@ -5,11 +5,9 @@
 	'(a ,lq_a) '(a (unquote lq_a))
 	`(a (b ,lq_a) lq_a) '(a (b 5) lq_a)
 	`,lq_a 5
-	`(,(+ lq_a 1) ,(list lq_a)) '(6 (5))
 	;a list is spliced where it is, one of none is nothing
 	`(~lq_list x ~lq_list) '(1 2 x 1 2)
 	`(a ~(list) b) '(a b)
-	`((~lq_list)) '((1 2))
 	;what is not a list goes in as it is
 	`(a ~lq_a) '(a 5)
 	;a quote within is no bar to it
@@ -21,10 +19,8 @@
 (assert-eq "and none of the outer's" "(a `(b ,lq_a))" (str `(a `(b ,lq_a))))
 
 ;an error in what is unquoted is what it all comes to
-(assert-error "of an unquote" `(a ,(throw "lq, on purpose" 1)) "lq, on purpose")
 (assert-error "of a splice" `(a ~(throw "lq, on purpose" 1)) "lq, on purpose")
 (assert-error "and lists down" `(a (b (c ,(throw "lq, on purpose" 1)) d) e) "lq, on purpose")
-(assert-list-eq "one caught is what the handler gives" '(a :caught) (list 'a (catch `(b ,(throw "lq, on purpose" 1)) :caught)))
 
 ;a quote is the one list, a quasi-quote is made each time
 (defun lq-quote () '(1 (2)))

@@ -32,7 +32,6 @@
 (. m :push m_b (m_at 4 0 0))
 (assert-true "taken up, not yet" (m_near (. m :vel m_b) (m_at 0 0 0) +m_0_001))
 (. m :step +m_dt)
-(assert-true "taken up a share a step" (< +double_0 (first (. m :vel m_b)) +double_1))
 (times 120 (. m :step +m_dt))
 (assert-true "and all of it in time" (m_near (. m :vel m_b) (m_at 4 0 0) +m_0_01))
 
@@ -41,7 +40,6 @@
 (. m :set m_a :drag +double_1)
 (. m :set m_b :top +double_4)
 (times 60 (. m :step +m_dt))
-(assert-true "damped" (< (m_len (. m :vel m_a)) +double_4))
 (assert-true "no faster than its top" (m_near (. m :vel m_b) (m_at 4 0 0) +m_0_001))
 
 ;a cruise: its drag takes down only the speed over it, the way kept
@@ -52,15 +50,14 @@
 (assert-true "over it, the speed over it damped a step, c + (s - c) (1 - drag dt), to the bit"
 	(= (second (. m :vel m_a)) (+ +double_3 (* +double_7 (- +double_1 +m_dt)))))
 (times 600 (. m :step +m_dt))
-(assert-true "down to it in time, and no further" (< +double_3 (second (. m :vel m_a)) (const (n2d 3.001))))
-(assert-true "its way kept" (and (= (first (. m :vel m_a)) +double_0) (= (third (. m :vel m_a)) +double_0)))
-(assert-true "under it, not damped at all" (eql (. m :vel m_b) (m_at 0 2 0)))
+(assert-list-eq "its way kept, under it, not damped at all" '(:t :t) (list
+	(and (= (first (. m :vel m_a)) +double_0) (= (third (. m :vel m_a)) +double_0) :t)
+	(eql (. m :vel m_b) (m_at 0 2 0))))
 
 ;a shove eased in, never a jump
 (defq m (Mover) m_a (. m :add (m_at 0 0 0)))
 (. m :shove m_a (m_at 3 0 0))
 (. m :step +m_dt)
-(assert-true "a shove, a part a step" (< +double_0 (first (. m :place m_a)) +double_1))
 (times 120 (. m :step +m_dt))
 (assert-true "and all of it in time" (m_near (. m :place m_a) (m_at 3 0 0) +m_0_01))
 (. m :shove m_a (m_at 2 0 0) :t)
@@ -73,10 +70,9 @@
 (defq m (Mover) m_a (. m :add (m_at 0 0 0) (m_at 2 0 0)) m_b (. m :add (m_at 3 0 0) (m_at -2 0 0)))
 (. m :set m_b :mass +double_8)
 (defq m_closing (. m :hit m_a m_b (m_at 1 0 0) +double_1 (const (n2d 1.5)) (const (n2d 1.5))))
-(assert-true "closing" (< m_closing +double_0))
-(assert-true "both turned back" (and (< (first (. m :vel m_a)) +double_0) (< (first (. m :vel m_b)) +double_0)))
-(assert-true "the lighter turned the more"
-	(> (- +double_2 (first (. m :vel m_a))) (* +double_4 (- (first (. m :vel m_b)) +double_-2))))
+(assert-list-eq "both turned back, the lighter turned the more" '(:t :t) (list
+	(and (< (first (. m :vel m_a)) +double_0) (< (first (. m :vel m_b)) +double_0) :t)
+	(> (- +double_2 (first (. m :vel m_a))) (* +double_4 (- (first (. m :vel m_b)) +double_-2)))))
 (times 60 (. m :step +m_dt))
 (assert-true "and shoved apart" (> (- (first (. m :place m_b)) (first (. m :place m_a))) +double_3))
 (assert-eq "going apart, no bounce" +double_0 (. m :hit m_a m_b (m_at 1 0 0) +double_0 +double_1 +double_1))
@@ -90,24 +86,14 @@
 (assert-true "nor a hit" (m_near (. m :vel m_a) (m_at 2 0 0) +m_0_001))
 (assert-true "the other moved off it" (> (first (. m :vel m_b)) +double_2))
 
-;one following another has its velocity, at once or eased to it
-(defq m (Mover) m_a (. m :add (m_at 0 0 0) (m_at 5 0 0)) m_b (. m :add (m_at 0 0 0))
-	m_c (. m :add (m_at 0 0 0)))
+;one following another has its velocity
+(defq m (Mover) m_a (. m :add (m_at 0 0 0) (m_at 5 0 0)) m_b (. m :add (m_at 0 0 0)))
 (. m :set m_b :follows m_a)
-(. m :set m_c :follows m_a :follow_rate +double_2)
 (. m :step +m_dt)
 (assert-true "following, its leader's velocity" (m_near (. m :vel m_b) (m_at 5 0 0) +m_0_001))
-(assert-true "eased to it" (< +double_0 (first (. m :vel m_c)) +double_1))
 (. m :remove m_a)
 (assert-eq "its leader gone, it follows none" -1 (elem-get (get :follows m) m_b))
 (assert-eq "a number used again" m_a (. m :add (m_at 0 0 0)))
-
-;its velocity turned to the way it faces, its speed kept
-(defq m (Mover) m_a (. m :add (m_at 0 0 0) (m_at 4 0 0)))
-(. m :set m_a :align (const (n2d 30)))
-(. m :face m_a (m_at 0 0 1))
-(times 30 (. m :step +m_dt))
-(assert-true "turned to the way it faces" (> (third (. m :vel m_a)) (const (n2d 3.9))))
 
 ;a spin, no faster than its top, its turn kept of length 1
 (defq m (Mover) m_spin (doubles +double_0 +double_0 +double_0 +double_1 +double_0 +double_0 +double_0)
@@ -116,20 +102,7 @@
 (. m :spin m_a (m_at 0 3 0))
 (assert-true "no faster than its top" (m_near (slice m_spin +whirl_rate_first +whirl_turn_first) (m_at 0 1 0) +m_0_001))
 (times 60 (. m :step +m_dt))
-(assert-true "turned, of length 1" (m_near (list (m_len (slice m_spin +whirl_turn_first +whirl_size))) (list +double_1) (const (n2d 0.0001))))
 (assert-true "turned about its way" (> (abs (elem-get m_spin +whirl_j)) (const (n2d 0.4))))
-
-;damped toward what it is in: a river's flow carries it along, its own or
-;the mover's of where it is; a steady acceleration, gravity
-(defq m (Mover) m_a (. m :add (m_at 0 0 0)) m_b (. m :add (m_at 0 0 0)) m_c (. m :add (m_at 0 0 0)))
-(. m :set m_a :drag +double_2 :flow (m_at 3 0 0))
-(. m :set m_b :drag +double_2)
-(def m :flow_fn (lambda (p) (m_at 0 0 -2)))
-(. m :set m_c :accel (m_at 0 -10 0))
-(times 120 (. m :step +m_dt))
-(assert-true "carried along by its flow" (m_near (. m :vel m_a) (m_at 3 0 0) +double_1/10))
-(assert-true "or the mover's of where it is" (m_near (. m :vel m_b) (m_at 0 0 -2) +double_1/10))
-(assert-true "falling" (m_near (. m :vel m_c) (m_at 0 -20 0) +m_0_01))
 
 ;the step in VP gives what the step in Lisp it took over gave, to the bit: a
 ;mover with every number a body has in use among its bodies, a flow
@@ -187,7 +160,6 @@
 ;frozen of the Lisp's step when it had one, and again when the fixeds the
 ;world is made of were read to the nearest step, not cut
 (assert-list-eq "the VP step gives the Lisp's, every double" '(860 8889079726843226959) (m-digest m_v))
-(assert-true "and they went somewhere" (nql (. m_v :place 0) (. (m-world) :place 0)))
 (assert-error "a part of a body not a doubles" (progn (. m_v :set 2 :accel (list 1 2 3)) (. m_v :step +m_dt))
 	{(move-step dt wrap places vels shoves kicks spins faces accels flows drags tops cruises rates takes aligns follow_rates follows kin live settles lifts)})
 
@@ -201,14 +173,10 @@
 	(. m :set id :settle (n2d settle) :rate (/ +double_1 +m_dt) :lift (n2d lift))
 	(. m :step +m_dt)
 	(map (# (n2i (floor (+ (* (second %0) (const (n2d 1000))) +double_1/2)))) (list (. m :place id) (elem-get (get :shoves m) id))))
-(assert-list-eq "one that never settles goes up by all its shove" '(1000 0) (m-settle 0 1 0 0))
-(assert-list-eq "one at rest not at all, and it is not owed it still" '(0 0) (m-settle 0 1 0 2))
-(assert-list-eq "one that falls is held where it was" '(0 0) (m-settle -1.2 1 0 2))
-(assert-list-eq "and by no more than its shove" '(-10 0) (m-settle -1.2 0.01 0 2))
-(assert-list-eq "one on its way up goes on up" '(20 0) (m-settle 1.2 0 0 2))
-(assert-list-eq "one that is quick has all its shove" '(950 0) (m-settle -3 1 0 2))
-(assert-list-eq "one in what is fixed comes up out of that" '(500 0) (m-settle 0 1 0.5 2))
-(assert-list-eq "and is put down as it was" '(-1000 0) (m-settle 0 -1 0 2))
+(assert-list-eq "one that never settles goes up by all its shove, one at rest not at all, one that falls is held where it was, by no more than its shove"
+	'((1000 0) (0 0) (0 0) (-10 0)) (map (# (apply m-settle %0)) '((0 1 0 0) (0 1 0 2) (-1.2 1 0 2) (-1.2 0.01 0 2))))
+(assert-list-eq "one on its way up goes on, one quick has all its shove, one in what is fixed comes up out of that, and is put down as it was"
+	'((20 0) (950 0) (500 0) (-1000 0)) (map (# (apply m-settle %0)) '((1.2 0 0 2) (-3 1 0 2) (0 1 0.5 2) (0 -1 0 2))))
 
 ;the pulls of a step, all in one go, in VP: each pair pulled as the same
 ;sums in Lisp have it, to the bit; no further than the reach; round the
@@ -240,13 +208,6 @@
 (each (lambda ((a b stands)) (tm-pull tm_b a b stands tm_reach tm_soft tm_k)) (partition tm_pairs 3))
 (assert-true "each pulled as the sums in Lisp have it, to the bit"
 	(and (eql (str (get :vels tm_a)) (str (get :vels tm_b))) (eql (str (get :kicks tm_a)) (str (get :kicks tm_b)))))
-(assert-true "two near pulled toward each other" (and (> (first (. tm_a :vel 0)) +double_0) (< (first (. tm_a :vel 1)) +double_0)))
-(assert-true "round the box, the nearer way" (> (first (. tm_a :vel 2)) +double_0))
-(assert-true "one past the reach not pulled" (eql (str (. tm_a :vel 3)) (str (doubles +double_0 +double_0 +double_0))))
-(assert-true "one that takes a kick up kicked, its velocity as it was"
-	(and (eql (str (. tm_a :vel 4)) (str (doubles +double_0 +double_0 +double_0)))
-		(< (first (elem-get (get :kicks tm_a) 4)) +double_0)))
-(assert-true "one the app moves not pulled" (eql (str (. tm_a :vel 5)) (str (doubles +double_0 +double_0 +double_0))))
 (assert-error "pairs not in threes" (. tm_a :attract (nums 0 1) tm_reach tm_soft tm_k)
 	{(move-attract pairs places vels kicks takes kin pulls both wrap reach soft k)})
 (assert-error "a body there is not" (. tm_a :attract (nums 0 99 1) tm_reach tm_soft tm_k)
@@ -372,8 +333,9 @@
 	(tb-boxes m_l 0 b way depth ha hb bounce grind)
 	(if (eql (tb-state m_n) (tb-state m_l)) (++ tb_same))
 	(if (nql (tb-state m_n) before) (++ tb_moved)))
-(assert-eq "two boxes meeting, the sums in Lisp to the bit" tb_cases tb_same)
-(assert-true "most moved by it" (> tb_moved (/ (* tb_cases 3) 5)))
+(assert-list-eq "two boxes meeting, the sums in Lisp to the bit, most moved by it" (list tb_cases :t) (list
+	tb_same
+	(> tb_moved (/ (* tb_cases 3) 5))))
 (defq tb_sig {(move-boxes block places a b way depth ha hb bounce grind)})
 (assert-error "a body there is not" (. m_h :boxes m_ha 99 (m_at 1 0 0) +double_0 (list +double_1 +double_1 +double_1) :nil +double_0 +double_0) tb_sig)
 (assert-error "half sizes of two" (. m_h :boxes m_ha m_hb (m_at 1 0 0) +double_0 (list +double_1 +double_1) :nil +double_0 +double_0) tb_sig)

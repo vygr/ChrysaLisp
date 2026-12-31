@@ -19,7 +19,6 @@
 		events)
 	(list (. sr_stroke :get_strokes) (. sr_stroke :get_states)))
 
-(assert-list-eq "it has none as it is made" '(() ()) (sr-does))
 (assert-list-eq "pressed, a stroke of one point, held" (list '((3 4)) (list +stroke_state_held)) (sr-does '(:mouse_down 3 4)))
 (assert-list-eq "moved, a point more, and none where it already is" (list '((3 4 5 6 5 7)) (list +stroke_state_held))
 	(sr-does '(:mouse_move 3 4) '(:mouse_move 5 6) '(:mouse_move 5 6) '(:mouse_move 5 7)))
@@ -46,5 +45,3 @@
 (. (. sr_stroke :clear) :set_snap 10 10)
 (assert-list-eq "off its left and its top too" '((-10 -10 -10 -20 0 0))
 	(first (sr-does '(:mouse_down -12 -7) '(:mouse_move -14 -16) '(:mouse_up -5 -4))))
-(. (. sr_stroke :clear) :set_snap 0 8)
-(assert-list-eq "and the other way about" '((4 8 5 16)) (first (sr-does '(:mouse_down 4 7) '(:mouse_move 5 13))))

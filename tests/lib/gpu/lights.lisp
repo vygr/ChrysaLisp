@@ -15,3 +15,12 @@
 (assert-list-eq "those not yet out" (list (first gl_flashes)) (flashes-left gl_flashes +double_2))
 (assert-list-eq "half as bright half way, of its own colour, or of the one said" (list (list +double_0 gl_at +double_2 +double_5) (list +double_0 gl_at +double_2 +double_3))
 	(cat (flashes-lights (most gl_flashes) gl_at +double_2 +double_3) (flashes-lights (rest gl_flashes) gl_at +double_1/2 +double_3)))
+
+;lights, the nearest four and four of none
+(defq gl_in (lights-vals (cat (lights-near (map (lambda (d) (light-of gl_at (doubles (n2d d) +double_0 +double_0) +double_2 gl_at)) '(9 2 7 1 5)) 4) (lights-near (list) 4))))
+(assert-list-eq "the inputs of eight lights, the nearest four the nearest first" '(17 (1 2 5 7)) (list (length gl_in) (map! (# (n2i (first (second %0)))) (list gl_in) 0 4)))
+(assert-list-eq "one of none has no brightness, and it is lit if any is" (list :t +double_1 +double_0)
+	(list (some! (# (= (elem-get (second %0) 3) +double_0)) (list gl_in) :t 4 8) (second (last gl_in)) (second (last (lights-vals (lights-near (list) 8))))))
+(assert-list-eq "fewer lamps than four, each with its name, and none for the last" '(tone0 -1 tone1 3 tone2 8 tone3 0)
+	(reduce! (lambda (out (name (r &ignore))) (push out name (n2i r)))
+		(list (lamps-vals (map (# (list (doubles (n2d %0) +double_0 +double_0) +double_9 (doubles (n2d %0) +double_1 +double_1))) '(8 -1 3)) gl_at)) (list) 4 8))

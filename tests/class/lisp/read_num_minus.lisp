@@ -4,14 +4,10 @@
 	;the first form the reader gives for the text
 	(first (read (string-stream text) (ascii-code " "))))
 
-(assert-eq "a minus alone is the symbol" :t (eql (rm-read "-") (sym "-")))
-(assert-eq "a minus then a space" "(- ax 24)" (str (rm-read "(- ax 24)")))
-(assert-eq "a minus then a close bracket" "(-)" (str (rm-read "(-)")))
-(assert-eq "a minus then an open bracket" "(- (a) b)" (str (rm-read "(-(a) b)")))
-(assert-eq "two is the one symbol" :t (eql (rm-read "--") (sym "--")))
-(assert-eq "and in a form" "(-- i)" (str (rm-read "(-- i)")))
-(assert-eq "a longer symbol" :t (eql (rm-read "-+-") (sym "-+-")))
-(assert-eq "a minus at the end of the text" "(a -)" (str (rm-read "(a -)")))
+(assert-list-eq "a minus alone, two, and one in a longer symbol: those that are not the symbol" '()
+	(filter (# (nql (rm-read %0) (sym %0))) '("-" "--" "-+-")))
+(assert-list-eq "a minus in a form, by a space, a bracket of either kind, and another"
+	'("(- ax 24)" "(-)" "(- (a) b)" "(-- i)" "(a -)")
+	(map (# (str (rm-read %0))) '("(- ax 24)" "(-)" "(-(a) b)" "(-- i)" "(a -)")))
 (assert-eq "a negative number" -12 (rm-read "-12"))
 (assert-eq "a negative fixed point number" -0.5 (rm-read "-0.5"))
-(assert-eq "a subtraction still works" 3 (eval (rm-read "(- 5 2)")))

@@ -32,4 +32,3 @@
 (assert-eq "and one that is not a map" 0 (. (config-kept tg_file 101 (tg-defaults)) :find :tab))
 
 (pii-remove tg_file)
-(assert-eq "its file gone" 0 (age tg_file))

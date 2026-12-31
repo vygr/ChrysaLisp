@@ -4,10 +4,5 @@
 (import "gui/texture/lisp.inc")
 (import "gui/font/lisp.inc")
 
-(defq te_font (create-font "fonts/Hack-Regular.ctf" 31) te_wide (font-sym-texture te_font 'wide-as-this)
-	te_narrow (font-sym-texture te_font 'i))
-(each (lambda (name texture text)
-		(assert-list-eq (cat "the fields of a texture, " name) (font-glyph-bounds te_font text)
-			(getf-> texture (+texture_width 0) (+texture_height 0)))
-		(assert-eq (cat "and its handle, " name) (first (texture-metrics texture)) (getf texture +texture_handle 0)))
-	'("a wide one" "a narrow one") (list te_wide te_narrow) '("wide-as-this" "i"))
+(defq te_font (create-font "fonts/Hack-Regular.ctf" 31) te_wide (font-sym-texture te_font 'wide-as-this))
+(assert-list-eq "the fields of a texture, its handle, then its width and its height" (cat (texture-metrics te_wide)) (getf-> te_wide (+texture_handle 0) (+texture_width 0) (+texture_height 0)))

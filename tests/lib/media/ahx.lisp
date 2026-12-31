@@ -4,15 +4,14 @@
 (import "./made.inc")
 
 ;the parts of a byte and of 32 bits that are signed
-(assert-list-eq "a byte" '(-128 127 -1 0) (map (const ahx-s8) '(0x80 0x7f 0x1ff 0x100)))
-(assert-list-eq "32 bits" '(-2147483648 2147483647 -1 0) (map (const ahx-s32) '(0x80000000 0x7fffffff 0xffffffff 0x100000000)))
-(assert-list-eq "a filter's value, 16 bits of it a part of 1, held to a byte's" (list (<< 127 16) (* -128 65536) 0x12345 -0x12345)
-	(map (const ahx-clip) (list (<< 200 16) (* -200 65536) 0x12345 -0x12345)))
+(assert-list-eq "a byte, 32 bits, and a filter's value, 16 bits of it a part of 1, held to a byte's"
+	(list '(-128 127 -1 0) '(-2147483648 2147483647 -1 0) (list (<< 127 16) (* -128 65536) 0x12345 -0x12345))
+	(list (map (const ahx-s8) '(0x80 0x7f 0x1ff 0x100)) (map (const ahx-s32) '(0x80000000 0x7fffffff 0xffffffff 0x100000000))
+		(map (const ahx-clip) (list (<< 200 16) (* -200 65536) 0x12345 -0x12345))))
 
 ;names one after another
-(assert-list-eq "a name and where the next is" '("one" 4) (ahx-text "one\x00two\x00" 0))
-(assert-list-eq "the last, with no 0 after it" '("two" 8) (ahx-text "one\x00two" 4))
-(assert-list-eq "past the end" '("" 9) (ahx-text "one\x00two" 9))
+(assert-list-eq "a name and where the next is, the last, with no 0 after it, and past the end" '(("one" 4) ("two" 8) ("" 9))
+	(list (ahx-text "one\x00two\x00" 0) (ahx-text "one\x00two" 4) (ahx-text "one\x00two" 9)))
 
 ;a song of 4 rows a track, two tracks, two positions and one instrument
 (defun ae-file (magic version first_none restart)
@@ -33,21 +32,17 @@
 		(char-be restart 2) (made-bytes '(4 1 1 0)) body "title\x00bass\x00"))
 
 (defq ae_song (ahx-read (ae-file "THX" 1 :nil 1)))
-(assert-list-eq "its kind, name, channels and restart" '("AHX" "title" 4 1) (map (# (. ae_song :find %0)) '(:kind :title :channels :restart)))
-(assert-eq "twice 50 frames a second" 2 (. ae_song :find :mult))
+(assert-list-eq "its kind, name, channels, restart, and twice 50 frames a second" '("AHX" "title" 4 1 2) (map (# (. ae_song :find %0)) '(:kind :title :channels :restart :mult)))
 (assert-list-eq "a position's tracks and transposes" '((0 1 0 1) (0 -2 0 3)) (first (. ae_song :find :positions)))
-(assert-list-eq "a step, its instrument across two bytes" '(1 1 12 0x40 0 0) (slice (second (. ae_song :find :tracks)) 0 6))
-(assert-list-eq "and one of the highest note" '(60 32 15 3 0 0) (slice (second (. ae_song :find :tracks)) 6 12))
+(assert-list-eq "a step, its instrument across two bytes, and one of the highest note" '(1 1 12 0x40 0 0 60 32 15 3 0 0) (slice (second (. ae_song :find :tracks)) 0 12))
 (assert-list-eq "shown as a tracker's, C-1 is 13, and the track of none" (list (list 13 1 +no_volume 12 0x40) (list 0 0 +no_volume 0 0))
 	(list (made-cells (first (. ae_song :find :patterns)) 0 1 4) (made-cells (first (. ae_song :find :patterns)) 0 0 4)))
 (assert-list-eq "a first track that is not in the file is of nothing" (str (. ae_song :find :tracks))
 	(. (ahx-read (ae-file "THX" 1 :t 1)) :find :tracks))
 (defq ae_ins (second (. ae_song :find :instruments)))
-(assert-list-eq "its instrument" '("bass" 64 5 0x23 5 0x3f) (map (# (. ae_ins :find %0)) '(:name :volume :wave_length :filter_speed :filter_lower :filter_upper)))
-(assert-list-eq "its envelope" '(1 2 3 4 5 6 7) (. ae_ins :find :env))
-(assert-list-eq "its cut, let go of, and its vibrato" '(3 :t 7 11) (list (. ae_ins :find :hard_cut_frames)
-	(if (. ae_ins :find :hard_cut_release) :t) (. ae_ins :find :vib_depth) (. ae_ins :find :vib_speed)))
-(assert-list-eq "a line of its list, note, waveform and fixed" '(25 3 1) (slice (first (. ae_ins :find :plist)) 0 3))
+(assert-list-eq "its instrument, and its envelope" '("bass" 64 5 0x23 5 0x3f (1 2 3 4 5 6 7)) (map (# (. ae_ins :find %0)) '(:name :volume :wave_length :filter_speed :filter_lower :filter_upper :env)))
+(assert-list-eq "its cut, let go of, its vibrato, and a line of its list, note, waveform and fixed" '(3 :t 7 11 (25 3 1)) (list (. ae_ins :find :hard_cut_frames)
+	(if (. ae_ins :find :hard_cut_release) :t) (. ae_ins :find :vib_depth) (. ae_ins :find :vib_speed) (slice (first (. ae_ins :find :plist)) 0 3)))
 (assert-eq "a restart past the end is the last" 1 (. (ahx-read (ae-file "THX" 1 :nil 9)) :find :restart))
 (assert-list-eq "what is not one" '(:nil :nil :nil) (list (ahx-read "") (ahx-read (ae-file "THY" 1 :nil 0)) (ahx-read (ae-file "THX" 2 :nil 0))))
 
@@ -55,13 +50,13 @@
 (defq ae_voice (ahx-voice 0 128))
 (assert-list-eq "a note fixed, and one past the last" '(3424 1712 113 113) (map (# (ahx-period ae_voice %0 :t)) '(1 13 60 99)))
 (scatter ae_voice :track_period 13 :transpose 12)
-(assert-eq "on the track's note and its transpose, 1 no further" 856 (ahx-period ae_voice 1 :nil))
+(defq ae_plain (ahx-period ae_voice 1 :nil))
 (. ae_voice :insert :vib_period -6)
-(assert-eq "with its vibrato" 850 (ahx-period ae_voice 1 :nil))
+(assert-list-eq "on the track's note and its transpose, 1 no further, and with its vibrato" '(856 850) (list ae_plain (ahx-period ae_voice 1 :nil)))
 
 ;the clock of a PAL Amiga is 3546895 a second, over the period and the rate
-(assert-eq "a step a frame, of 16.16" (/ (* 3546895 65536) (* 428 44100)) (ahx-delta (scatter (Emap) :rate 44100) 428))
-(assert-eq "never none" 1 (ahx-delta (scatter (Emap) :rate 1000000000000) 3424))
+(assert-list-eq "a step a frame, of 16.16, and never none" (list (/ (* 3546895 65536) (* 428 44100)) 1)
+	(list (ahx-delta (scatter (Emap) :rate 44100) 428) (ahx-delta (scatter (Emap) :rate 1000000000000) 3424)))
 
 ;the replayer's pi is a float, so the sine of its quarter turn is a hair
 ;under 1, and what is cut to a whole number is 254

@@ -17,4 +17,3 @@
 
 ;what (print) says is what (str) does, one after another and a line end
 (assert-eq "print of a list and a str" "(a 'b \qc d\q)c d\n" (test-output "(print '(a 'b {c d}) {c d})"))
-(assert-eq "prin has no line end" "(a)1" (test-output "(prin '(a) 1)"))

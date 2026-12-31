@@ -1,3 +1,4 @@
+(import "lib/consts/numbers.inc")
 (import "lib/collections/tree.inc")
 
 (report-header "Tree Edges: empty collections and awkward values through save and load")
@@ -15,43 +16,22 @@
 	(. m :insert :k val)
 	(. (te-round m) :find :k))
 
+(defun te-not-back (vals)
+	; those of the values that come back of another type, or not the same
+	(filter (# (defq back (te-value %0))
+		(nand (eql (str (type-of back)) (str (type-of %0))) (eql back %0))) vals))
+
 ; --- empty collections ---
-(test-cases
-	(. (te-round (Fmap)) :size) 0
-	(. (te-round (Emap)) :empty?) :t
-	(. (te-round (Fset)) :size) 0
-	(. (te-value (Fmap)) :size) 0
-	(te-value (list)) '())
-
-; --- values that need care in the file ---
-(test-cases
-	(te-value "") ""
-	(te-value -5) -5
-	(te-value -1.5) -1.5
-	(te-value :t) :t
-	(te-value 'a_symbol) 'a_symbol
-	(te-value "a b\tc") "a b\tc"
-	(te-value "line1\nline2") "line1\nline2"
-	(te-value "say \qhi\q") "say \qhi\q"
-	(te-value "{brace}") "{brace}"
-	(te-value "(paren)") "(paren)"
-	(te-value "[square]") "[square]"
-	(te-value "back\\slash") "back\\slash"
-	(te-value "; not a comment") "; not a comment"
-	(te-value (list 1 (list 2 (list)) "x" :s)) '(1 (2 ()) "x" :s))
-
-;a string too long for one chunk is split, and joined on load
-(defq te_long (apply (const cat) (map! (# (str (!) ",")) '() 0 400)))
-(assert-eq "long string round trip" te_long (te-value te_long))
-(assert-true "long string is long" (> (length te_long) 1000))
+(assert-list-eq "an empty map, set, map in a map and list" '(:t 0 0 ())
+	(list (. (te-round (Emap)) :empty?) (. (te-round (Fset)) :size) (. (te-value (Fmap)) :size) (te-value (list))))
+(assert-list-eq "lists in a list, the last empty" '(1 (2 ()) "x" :s) (te-value (list 1 (list 2 (list)) "x" :s)))
 
 ; --- keys that are not symbols ---
 (defq te_m (Fmap))
 (. te_m :insert "str key" 1)
 (. te_m :insert 7 2)
 (defq te_l (te-round te_m))
-(assert-eq "string key" 1 (. te_l :find "str key"))
-(assert-eq "number key" 2 (. te_l :find 7))
+(assert-list-eq "a string key and a number key" '(1 2) (list (. te_l :find "str key") (. te_l :find 7)))
 
 ; --- an Lmap keeps its order ---
 (defq te_m (Lmap))
@@ -63,31 +43,19 @@
 (defq te_s (Fset))
 (each (# (. te_s :insert %0)) (list 1 "two" :three))
 (defq te_l (te-round te_s))
-(assert-eq "set size" 3 (. te_l :size))
-(assert-true "set str member" (. te_l :find "two"))
-(assert-true "set sym member" (. te_l :find :three))
+(assert-list-eq "a set of a number, a str and a symbol" '(3 1 "two" :three) (list (. te_l :size) (. te_l :find 1) (. te_l :find "two") (. te_l :find :three)))
 
 ; --- nothing to load gives :nil ---
-(test-cases
-	(tree-load :nil) :nil
-	(tree-load (memory-stream)) :nil
-	(tree-load (string-stream "")) :nil
-	(tree-load (string-stream "  \n")) :nil
-	(tree-load (string-stream "; just a comment")) :nil)
+(assert-list-eq "no stream, an empty one, one of spaces, and of a comment" '(:nil :nil :nil :nil)
+	(list (tree-load :nil) (tree-load (memory-stream)) (tree-load (string-stream "  \n")) (tree-load (string-stream "; just a comment"))))
+(assert-error "one cut short" (tree-load (string-stream "((:Fmap 1)\n\t:k")) "missing ) wrong_types")
 
 ;an array of numbers is a tree value, of any kind, the hex of its bytes, so
 ;each number comes back to the bit, a double and a float too
 (defq +te_third (n2d (/ 1.0 3.0)) +te_tenth (n2f 0.1))
-(defq te_nums (te-value (nums 1 -2 3)) te_fixeds (te-value (fixeds 1.5 -2.25))
-	te_doubles (te-value (doubles +te_third (neg +te_third))) te_floats (te-value (floats +te_tenth))
-	te_bytes (te-value (bytes 0 127 255)) te_ints (te-value (ints -1 2147483647)))
-(assert-true "a nums value, a nums back" (and (nums?? te_nums) (equal? te_nums (nums 1 -2 3))))
-(assert-true "a fixeds value, a fixeds back" (and (fixeds?? te_fixeds) (equal? te_fixeds (fixeds 1.5 -2.25))))
-(assert-true "a doubles value, a doubles back to the bit"
-	(and (doubles? te_doubles) (equal? te_doubles (doubles +te_third (neg +te_third)))))
-(assert-true "a floats value, a floats back" (and (floats? te_floats) (equal? te_floats (floats +te_tenth))))
-(assert-true "a raw bytes and ints back" (and (equal? te_bytes (bytes 0 127 255)) (equal? te_ints (ints -1 2147483647))))
-(assert-eq "an empty doubles, an empty doubles back" 0 (length (te-value (doubles))))
+(assert-list-eq "arrays not back, or of another kind" '()
+	(te-not-back (list (nums 1 -2 3) (fixeds 1.5 -2.25) (path 1.0 2.0) (doubles +te_third (neg +te_third))
+		(floats +te_tenth) (bytes 0 127 255) (shorts -1 2) (ints -1 2147483647) (doubles))))
 
 ;a long one is a line of its hex each 16 elements, never part of one
 (defq te_long (doubles) te_ss (string-stream (cat "")))
@@ -101,17 +69,8 @@
 ;a double or a float alone is its bits, (:double "hex") (:float "hex"), as
 ;the reader has no text for them; a symbol that does not print as itself is
 ;its name, (:sym "name"); one that does is as it was
-(defq te_d (te-value +te_third) te_f (te-value +te_tenth))
-(assert-true "a double value, a double back to the bit" (and (double? te_d) (not (float? te_d)) (= te_d +te_third)))
-(assert-true "a float value, a float back" (and (float? te_f) (= te_f +te_tenth)))
-(assert-eq "a symbol with a space" (sym "a b") (te-value (sym "a b")))
-(assert-eq "a symbol with a bracket" (sym "a(b") (te-value (sym "a(b")))
-(assert-eq "a symbol that looks a number" (sym "12") (te-value (sym "12")))
-(assert-eq "a symbol of a minus and a digit" (sym "-5") (te-value (sym "-5")))
-(assert-eq "a minus alone, a symbol" (sym "-") (te-value (sym "-")))
-(defq te_ss (string-stream (cat "")))
-(tree-save te_ss (scatter (Fmap) :k 'plain))
-(assert-true "a plain symbol is written as itself" (found? (str te_ss) "plain"))
+(assert-list-eq "numbers and symbols not back, or of another type" '()
+	(te-not-back (list "" -5 -1.5 :t 'a_symbol +te_third +te_tenth (sym "a b") (sym "a(b") (sym "12") (sym "-5") (sym "-"))))
 
 ;a str is its text in quotes, to be read and edited: printable ASCII and
 ;UTF-8 as they are, the reader's escapes, and any other byte \xHH, nothing
@@ -122,16 +81,14 @@
 	(tree-save ss (scatter (Fmap) :k v))
 	;a tab, :k and a space before it
 	(slice (second (split (str ss) "\n")) 4 -1))
-(assert-eq "a str as it is" "\qls -l\q" (te-line "ls -l"))
-(assert-eq "its escapes" "\qa\\tb\\qc\\q\\\\\q" (te-line "a\tb\qc\q\\"))
-(assert-eq "UTF-8 as it is" "\qcaf\xc3\xa9 \xe2\x82\xac\q" (te-line "caf\xc3\xa9 \xe2\x82\xac"))
-(assert-eq "a byte not of UTF-8, \\xHH, the rest as it is" "\qa\\xFFb\\x01\q" (te-line (cat "a" (char 255) "b" (char 1))))
-(assert-eq "a UTF-8 lead cut short, \\xHH" "\q\\xC3x\q" (te-line (cat (char 0xc3) "x")))
-(assert-eq "an overlong form, \\xHH" "\q\\xC0\\x80\q" (te-line (cat (char 0xc0) (char 0x80))))
-(assert-eq "a surrogate, \\xHH" "\q\\xED\\xA0\\x80\q" (te-line (cat (char 0xed) (char 0xa0) (char 0x80))))
-(assert-eq "a symbol not plain, its name in quotes" "(:sym \qa b\q)" (te-line (sym "a b")))
+(assert-list-eq "its escapes, UTF-8 as it is, and a symbol, plain and not"
+	(list "\qa\\tb\\qc\\q\\\\\q" "\qcaf\xc3\xa9 \xe2\x82\xac\q" "plain" "(:sym \qa b\q)")
+	(map (const te-line) (list "a\tb\qc\q\\" "caf\xc3\xa9 \xe2\x82\xac" 'plain (sym "a b"))))
+(assert-list-eq "\\xHH: a byte not of UTF-8, a lead cut short, an overlong form and a surrogate"
+	(list "\qa\\xFFb\\x01\q" "\q\\xC3x\q" "\q\\xC0\\x80\q" "\q\\xED\\xA0\\x80\q")
+	(map (const te-line) (list (cat "a" (char 255) "b" (char 1)) (cat (char 0xc3) "x") (cat (char 0xc0) (char 0x80))
+		(cat (char 0xed) (char 0xa0) (char 0x80)))))
 (defq te_bytes (apply (const cat) (map! (# (char (!))) '() 0 256)))
-(assert-eq "every byte, 0 to 255, back" te_bytes (te-value te_bytes))
 (assert-eq "every byte a symbol, back" (sym te_bytes) (te-value (sym te_bytes)))
 (defq te_pairs (apply (const cat) (map! (# (cat (char (!)) (char (- 255 (!))))) '() 0 256)))
 (assert-eq "every pair of bytes, back" te_pairs (te-value te_pairs))
@@ -146,10 +103,7 @@
 	(tree-load (string-stream "((:Fmap 1)\n\t:k 1)\n\n; a note\n")))
 
 ;the root may be an atom of any kind, and comes back as it was
-(assert-eq "a number root" 42 (te-round 42))
-(assert-eq "a str root" "x y" (te-round "x y"))
-(assert-eq "a keyword root" :k (te-round :k))
-(assert-true "a double root, to the bit" (= (te-round +te_third) +te_third))
+(assert-list-eq "roots not back" '() (filter (# (nql (te-round %0) %0)) (list 42 "x y" :k +te_third)))
 (assert-list-eq "a list that begins :double is a list" '(:double "x") (te-round (list :double "x")))
 
 ;a tree of before, its numbers written as numbers, is read as it was
@@ -176,12 +130,18 @@
 	(nums 1 -2) (fixeds 1.5) (path 1.0 2.0) te_long (floats +te_tenth) (bytes 0 255) (shorts -1 2) (ints -1 7)
 	(doubles) (list (scatter (Fmap) :deep (list (doubles +te_third)))))
 	te_bad (filter (# (nql (te-text %0) (te-text (te-bin-round %0)))) te_samples))
-(assert-eq "every sample through the binary writes the same text" 0 (length te_bad))
+(assert-list-eq "samples that write another text once through the binary" '() te_bad)
 (assert-eq "the binary begins with a 0 byte, the text never" 0 (code (first (te-bin (list 1)))))
-(assert-true "a double through the binary is a double" (double? (. (te-bin-round (scatter (Fmap) :k +te_third)) :find :k)))
 (assert-true "an array's binary is its bytes, not its hex: smaller" (< (length (te-bin te_long)) (length (te-text te_long))))
 (assert-error "a binary tree of a later version is not read"
 	(tree-load (string-stream (cat (char 0) "TRE" (char 99)))) {Not a tree of this version !})
+;cut short in its last value, a byte of it left or none: refused, not read
+;with :nil there
+(assert-error "a binary cut short in a number" (tree-load (string-stream (most (te-bin (list 1 "a" 3))))) {Tree cut short !})
+(assert-error "in a double" (tree-load (string-stream (most (te-bin (list 1 +te_third))))) {Tree cut short !})
+(assert-error "in a float, none of it left" (tree-load (string-stream (slice (te-bin (list 1 +float_3)) 0 (dec (neg +int_size))))) {Tree cut short !})
+(assert-error "in a str" (tree-load (string-stream (most (te-bin (list 1 "abc"))))) {Tree cut short !})
+(assert-error "in an array" (tree-load (string-stream (most (te-bin (nums 1 2))))) {Tree cut short !})
 
 ; --- several trees on a stream, each saved after the one before: (tree-load-all)
 ;reads them all, text or binary, a mix; (tree-load) one alone ---
@@ -191,14 +151,9 @@
 (tree-save te_ss (list 3 "x"))
 (tree-save te_ss +te_third)
 (defq te_all (tree-load-all (string-stream (str te_ss))))
-(assert-eq "every tree, in order" 4 (length te_all))
-(assert-eq "the first a map" 1 (. (first te_all) :find :a))
-(assert-eq "the second from the binary" "two" (second te_all))
-(assert-list-eq "the third a list" '(3 "x") (third te_all))
-(assert-true "the last a double, to the bit" (= (last te_all) +te_third))
-(assert-list-eq "none, none" '() (tree-load-all (string-stream "")))
-(assert-list-eq "no stream, none" '() (tree-load-all :nil))
-(assert-list-eq "one, a list of it" '(1 2) (first (tree-load-all (string-stream "((:list 2) 1 2)"))))
+(assert-list-eq "every tree, in order, of the text and of the binary" '(4 1 "two" (3 "x") :t)
+	(list (length te_all) (. (first te_all) :find :a) (second te_all) (third te_all) (= (last te_all) +te_third)))
+(assert-list-eq "none, and no stream, none" '(() ()) (list (tree-load-all (string-stream "")) (tree-load-all :nil)))
 (assert-error "a stream of several is not one tree"
 	(tree-load (string-stream (str te_ss))) {More after the tree !})
 (defq te_ss (string-stream (cat "")))

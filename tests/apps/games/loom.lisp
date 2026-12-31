@@ -78,24 +78,28 @@
 		(list "S_START" "") (list "BAR1A0" (tl-picture 16 32 32)) (list "S_END" "")))
 	tl_file)
 
+;one that is none: of another's letters, cut short in its head, and in the
+;directory at its end
+(defq tl_bytes (load tl_file) tl_cut (cat tl_file ".cut"))
+(assert-list-eq "no WAD, by its letters, cut short in its head or its directory" '(:nil :nil :nil) (map (lambda (data)
+		(save data tl_cut)
+		(if (wad-open tl_cut) :t))
+	(list (cat "XWAD" (slice tl_bytes 4 -1)) (slice tl_bytes 0 8) (slice tl_bytes 0 -10))))
+(pii-remove tl_cut)
+
 (defq tl_wad (wad-open tl_file))
-(assert-true "a WAD" tl_wad)
 (assert-list-eq "its one level" '("MAP01") (wad-levels tl_wad))
 (assert-eq "a lump by its name" 4096 (length (wad-lump tl_wad (wad-find tl_wad "FLOOR"))))
 
 (defq tl_level (wad-level tl_wad "MAP01"))
-(assert-eq "seven lines" 49 (length (. tl_level :find :lines)))
-(assert-eq "two sectors" 2 (length (. tl_level :find :sectors)))
-(assert-eq "a corner, signed" (const (n2d 320)) (elem-get (. tl_level :find :corners) 8))
-(assert-eq "the room's leaf" 0 (bsp-leaf (. tl_level :find :bsp) +double_1 +double_1))
-(assert-eq "the door's leaf" 1 (bsp-leaf (. tl_level :find :bsp) (const (n2d 300)) +double_1))
+(assert-list-eq "a corner of it, and the leaves of the room and of the door" '(320 0 1)
+	(cat (list (n2i (elem-get (. tl_level :find :corners) 8))) (map (# (bsp-leaf (. tl_level :find :bsp) (n2d %0) +double_1)) '(1 300))))
 (assert-eq "no level of that name" :nil (wad-level tl_wad "MAP02"))
 
 ;a patch: each column its own number, top of it at its place
 (bind '(w h left top cols masks) (wad-picture (wad-lump tl_wad (wad-find tl_wad "BAR1A0"))))
-(assert-list-eq "a picture's size and place" '(16 32 0 32) (list w h left top))
-(assert-eq "its column, its number" 5 (code (elem-get cols 5) 1 31))
-(assert-eq "a pixel there" 255 (code (elem-get masks 5) 1 0))
+(assert-list-eq "a picture's size and place, a column's number, a pixel there" '(16 32 0 32 5 255)
+	(list w h left top (code (elem-get cols 5) 1 31) (code (elem-get masks 5) 1 0)))
 
 ;the bake: the room's three walls of one side and its floor and ceiling, two
 ;triangles each. The door's sector may move, so all of it, its line's too,
@@ -103,49 +107,47 @@
 ;its own walls none, its ceiling at its floor
 (defq tl_baked (bake-level tl_wad "MAP01"))
 (assert-eq "the still triangles" 10 (/ (length (. tl_baked :find :verts)) (* 3 +bake_vert_size)))
-(assert-list-eq "the sector that may move" '(0 1) (. tl_baked :find :moving))
 (assert-list-eq "where the player starts" '(128 128 0 90) (. tl_baked :find :start))
-(assert-eq "the barrel, the one thing shown" 1 (length (. tl_baked :find :things)))
-(assert-list-eq "its frames, the one it has" '("BAR1A") (elem-get (first (. tl_baked :find :things)) +baked_thing_keys))
-(assert-eq "not deaf, no ambush flag" :nil (elem-get (first (. tl_baked :find :things)) +baked_thing_deaf))
-(assert-eq "no shadow, not a spectre" :nil (elem-get (first (. tl_baked :find :things)) +baked_thing_shadow))
-(assert-eq "no pain elemental, no lost soul to make" :nil (. (. tl_baked :find :spawns) :find 3006))
+;its frames, the one it has; not deaf, of no ambush flag, nor a shadow, no
+;spectre; and no lost souls to make, as there is no pain elemental
+(assert-list-eq "the barrel, the one thing shown" '(1 ("BAR1A") :nil :nil :nil) (progn
+	(defq things (. tl_baked :find :things) thing (first things))
+	(list (length things) (elem-get thing +baked_thing_keys) (elem-get thing +baked_thing_deaf) (elem-get thing +baked_thing_shadow)
+		(. (. tl_baked :find :spawns) :find 3006))))
 (bind '(aw ah pixels) (. tl_baked :find :atlas))
-(assert-eq "the atlas's pixels" (* aw ah 4) (length pixels))
-(assert-eq "the colormap's" (* 34 256 4) (length (. tl_baked :find :colormap)))
-(assert-eq "each a colour of the palette, the 7th" 0xff070707 (code (. tl_baked :find :colormap) 4 0))
+(assert-list-eq "the atlas's pixels, and the colormap's, each a colour of the palette, the 7th" (list (* aw ah 4) (* 34 256 4) 0xff070707)
+	(list (length pixels) (length (. tl_baked :find :colormap)) (code (. tl_baked :find :colormap) 4 0)))
 
 ;the door opened from the room: the door's sector goes up to 4 under the
 ;room's ceiling, the room's upper of it and its walls then of the moving mesh
 (defq tl_movers (movers-make) tl_moved (. tl_baked :find :level) tl_sectors (. tl_moved :find :sectors))
-(assert-eq "the moving, shut" 6 (/ (length (bake-moving tl_baked)) (* 3 +bake_vert_size)))
-(defq tl_links (hunt-links tl_moved))
-(assert-list-eq "a noise in the room, the door shut, the room only" '(0 :nil)
-	(list (. (hunt-noise tl_moved tl_links 0) :find 0) (. (hunt-noise tl_moved tl_links 0) :find 1)))
+(defq tl_links (hunt-links tl_moved) tl_door_is (lambda ()
+	;the moving triangles, and which rooms a noise in the first is heard in
+	(cat (list (/ (length (bake-moving tl_baked)) (* 3 +bake_vert_size)))
+		(map (# (. (hunt-noise tl_moved tl_links 0) :find %0)) '(0 1)))))
+(assert-list-eq "the door shut: its upper, and a noise in the room heard there only" '(6 0 :nil) (tl_door_is))
 ;its line made a door of the blue key, then a plain door's again
 (defq tl_door (+ (* 2 +linedef_size) +linedef_special) tl_moved_lines (. tl_moved :find :lines)
 	tl_plain (elem-get tl_moved_lines tl_door) tl_blue_door 26)
 (elem-set tl_moved_lines tl_door tl_blue_door)
-(assert-eq "a door of a key, another's held" :nil
-	(movers-use tl_movers tl_moved (const (n2d 230)) +tl_middle +double_1 +double_0 :nil '(:red)))
-(assert-eq "heard locked" :locked (first (first (movers-heard tl_movers))))
+(assert-list-eq "a door of a key, another's held, is heard locked" '(:nil :locked)
+	(list (movers-use tl_movers tl_moved (const (n2d 230)) +tl_middle +double_1 +double_0 :nil '(:red)) (first (first (movers-heard tl_movers)))))
 (elem-set tl_moved_lines tl_door tl_plain)
-(assert-eq "the door used, facing it" :t (movers-use tl_movers tl_moved (const (n2d 230)) +tl_middle +double_1 +double_0))
+(movers-use tl_movers tl_moved (const (n2d 230)) +tl_middle +double_1 +double_0)
 (times 40 (movers-step tl_movers tl_moved +double_1/10 :nil))
-(assert-eq "the door open" 124 (elem-get (second tl_sectors) +sectordef_ceiling))
-(assert-eq "open, the noise goes through it" 0 (. (hunt-noise tl_moved tl_links 0) :find 1))
-(assert-eq "its walls now there, the upper left over it" 12 (/ (length (bake-moving tl_baked)) (* 3 +bake_vert_size)))
-(assert-eq "heard going up" :door_open (first (first (movers-heard tl_movers))))
+(assert-list-eq "used, facing it, open and heard going up" '(124 :door_open)
+	(list (elem-get (second tl_sectors) +sectordef_ceiling) (first (first (movers-heard tl_movers)))))
+(assert-list-eq "its walls now there, the upper left over it, and a noise goes through" '(12 0 0) (tl_door_is))
 
 ;a shot from the player's start at the barrel, 40 to the left of it, at
 ;the height of an eye, meets it, by its number; gone, it meets nothing
 (defq tl_walk (walk-make tl_moved (. tl_baked :find :leaf_sectors) (. tl_baked :find :moving)
 		(. tl_baked :find :things) +tl_middle +tl_middle)
 	tl_from (const (doubles (n2d 24) (n2d 41) (n2d -64))) tl_way (const (doubles +double_1 +double_0 +double_0)))
-(assert-eq "a shot meets the barrel" 0 (first (walk-shot tl_walk tl_from tl_way +tl_far)))
-(assert-eq "16 short of its middle" 24 (n2i (second (walk-shot tl_walk tl_from tl_way +tl_far))))
+(defq tl_shot (# (walk-shot tl_walk tl_from tl_way +tl_far)) tl_met (tl_shot))
 (walk-gone tl_walk 0)
-(assert-eq "once it is gone, the room's wall" :nil (first (walk-shot tl_walk tl_from tl_way +tl_far)))
+(assert-list-eq "a shot meets the barrel, 16 short of its middle; once it is gone, the room's wall" '(0 24 :nil)
+	(list (first tl_met) (n2i (second tl_met)) (first (tl_shot))))
 
 (pii-remove tl_file)
 
@@ -157,15 +159,14 @@
 
 ;the weapons: what is picked up, by its sprite, and the held one's shot
 (defq tl_arms (weapons-make))
-(assert-list-eq "the fist's key, the fist, till the chainsaw is had" '(1) (weapons-of-key tl_arms 1))
+(defq tl_fists (weapons-of-key tl_arms 1))
 (assert-list-eq "a weapon, health when full, a power, nothing" '(:weapon :taken :invuln :nil)
 	(list (weapons-pickup tl_arms "CSAW") (weapons-pickup tl_arms "STIM")
 		(first (weapons-pickup tl_arms "PINV")) (weapons-pickup tl_arms "XXXX")))
-(assert-list-eq "the chainsaw after the fist" '(1 8) (weapons-of-key tl_arms 1))
-(assert-eq "it is held" "chainsaw" (elem-get (weapons-of (elem-get tl_arms +arsenal_held)) +weapon_name))
+(assert-list-eq "the fist's key, the fist, and the chainsaw once it is had, and held" '((1) (1 8) "chainsaw")
+	(list tl_fists (weapons-of-key tl_arms 1) (elem-get (weapons-of (elem-get tl_arms +arsenal_held)) +weapon_name)))
 (assert-list-eq "the pistol just fired, and long after" '("B" "A" "A" :nil)
 	(cat (weapons-firing +held_pistol 0) (weapons-firing +held_pistol 100)))
-(assert-eq "the most shells" 50 (weapons-most tl_arms :shells))
 (weapons-pickup tl_arms "BPAK")
 (assert-list-eq "with the backpack, twice, and some of each" '(100 4)
 	(list (weapons-most tl_arms :shells) (weapons-stock tl_arms :shells)))

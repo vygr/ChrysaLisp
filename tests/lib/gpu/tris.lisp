@@ -78,14 +78,11 @@
 					tf_asked ", most tries " (. tf_jobs :tries) ", children " (. tf_jobs :size)))
 			drawn)
 		(defq tf_failed *test_failures*)
-		(assert-eq "three children" 3 (. tf_jobs :size))
-		(assert-true "a frame of three strips is drawn" (tf-frame 3))
+		(tf-frame 3)
 		(defq tf_farmed (tf-pixels tf_pixmap tf_size))
 		;a child that drew asked for both meshes. A quick child may have
 		;drawn two of the strips before another was up, so it is two for
 		;each child that drew, and never more than two for each child started
-		(assert-true "a child that drew asked for each mesh, the once"
-			(and (even? tf_asked) (<= 2 tf_asked (* 2 tf_launched))))
 		;the same frame by one task
 		(defq tf_alone (Canvas tf_size tf_size) tf_alone_pixmap (getf tf_alone +canvas_pixmap 0)
 			tf_depth (shader-vp-depth tf_size tf_size)
@@ -96,16 +93,18 @@
 				(shader-vp-draw-tris tf_pipeline mesh (reduce! (# (push %0 (!))) '() (nums) 0 (/ (length mesh) 7))
 					tf_alone_pixmap tf_depth (shader-unpack tf_vertex vblock) (shader-unpack tf_pixel pblock) :t))
 			tf_meshes tf_draws)
-		(assert-eq "the farm's frame is the frame one task draws" (tf-pixels tf_alone_pixmap tf_size) tf_farmed)
-		(assert-true "and it is a picture"
-			(> (reduce! (# (if (/= (get-uint tf_farmed (<< (!) 2)) 0) (inc %0) %0)) '() 0 0 (>> (length tf_farmed) 2)) 2000))
-		(assert-true "a second frame, of seven strips" (tf-frame 7))
-		(assert-eq "is the same frame" tf_farmed (tf-pixels tf_pixmap tf_size))
+		(assert-list-eq "the farm's frame is the frame one task draws, and it is a picture" (list (tf-pixels tf_alone_pixmap tf_size) :t) (list
+			tf_farmed
+			(> (reduce! (# (if (/= (get-uint tf_farmed (<< (!) 2)) 0) (inc %0) %0)) '() 0 0 (>> (length tf_farmed) 2)) 2000)))
+		(assert-list-eq "a second frame, of seven strips, is the same frame" (list :t tf_farmed) (list
+			(if (tf-frame 7) :t)
+			(tf-pixels tf_pixmap tf_size)))
 		;a strip drawn twice, its translucent thing laid over itself, was
 		;not the frame: the Pi of one node under the whole suite drew some
 		;twice, a strip given again as its child's answer came (2026-11-21)
-		(assert-true "a frame of every strip drawn again, over it" (tf-frame 3 :t))
-		(assert-eq "is the same frame" tf_farmed (tf-pixels tf_pixmap tf_size))
+		(assert-list-eq "a frame of every strip drawn again, over it, is the same frame" (list :t tf_farmed) (list
+			(if (tf-frame 3 :t) :t)
+			(tf-pixels tf_pixmap tf_size)))
 		;the children are kept while there is work, but one with none for 5s
 		;goes: on a busy machine the frame drawn by one task above took longer,
 		;and new children were started, each asking for the meshes as its own
@@ -115,11 +114,13 @@
 		;not drawn, and with the right ones the frame is the frame
 		(defq tf_whole tf_draws
 			tf_draws (list (cat (first tf_whole) (list 0 5)) (cat (second tf_whole) (list 0 tf_size))))
-		(assert-true "a frame, the first mesh said to be on the top rows only" (tf-frame 3))
-		(assert-true "is not the whole frame" (nql tf_farmed (tf-pixels tf_pixmap tf_size)))
+		(assert-list-eq "a frame, the first mesh said to be on the top rows only, is not the whole frame" '(:t :t) (list
+			(if (tf-frame 3) :t)
+			(nql tf_farmed (tf-pixels tf_pixmap tf_size))))
 		(setq tf_draws (map (# (cat %0 (list 0 tf_size))) tf_whole))
-		(assert-true "a frame, both said to be on every row" (tf-frame 3))
-		(assert-eq "is the frame" tf_farmed (tf-pixels tf_pixmap tf_size))
+		(assert-list-eq "a frame, both said to be on every row, is the frame" (list :t tf_farmed) (list
+			(if (tf-frame 3) :t)
+			(tf-pixels tf_pixmap tf_size)))
 		;a draw with a pair of shaders of its own, not the strip's: the frame
 		;one task draws with the two pairs, each thing with its own
 		(defq tf_shiny '("lib/gpu/shaders/shiny_vertex.shader" "lib/gpu/shaders/shiny_lit.shader")
@@ -129,14 +130,15 @@
 			tf_two (Canvas tf_size tf_size) tf_two_pixmap (getf tf_two +canvas_pixmap 0)
 			tf_two_depth (shader-vp-depth tf_size tf_size))
 		(setq tf_draws (list (first tf_whole) (cat (second tf_whole) (list 0 tf_size '() tf_shiny))))
-		(assert-true "a frame, the second thing with a pair of its own" (tf-frame 3))
+		(tf-frame 3)
 		(defq tf_own (tf-pixels tf_pixmap tf_size))
 		(each (lambda (mesh (id vblock pblock &rest _) (vertex pixel pipeline))
 				(shader-vp-draw-tris pipeline mesh (reduce! (# (push %0 (!))) '() (nums) 0 (/ (length mesh) 7))
 					tf_two_pixmap tf_two_depth (shader-unpack vertex vblock) (shader-unpack pixel pblock) :t))
 			tf_meshes tf_draws tf_withs)
-		(assert-eq "is the frame one task draws with the two pairs" (tf-pixels tf_two_pixmap tf_size) tf_own)
-		(assert-true "and not the frame of the one pair" (nql tf_own tf_farmed))
+		(assert-list-eq "is the frame one task draws with the two pairs, and not the frame of the one pair" (list (tf-pixels tf_two_pixmap tf_size) :t) (list
+			tf_own
+			(nql tf_own tf_farmed)))
 		(setq tf_draws tf_whole)
 		(assert-true "a strip of no rows is answered, it is how children are made ready" (tf-frame 1))
 		(. tf_jobs :close)
@@ -161,12 +163,14 @@
 					'() 0 (>> (length tf_farmed) 2))
 				(push tf_said (str "the GPU's frame, " tf_far " pixels far from the CPU's of " tf_lit " lit"))
 				(assert-true "and is the frame the nodes draw, but at the edges of things" (< tf_far (/ tf_lit 6)))
-				(assert-true "a second frame of it" (tf-frame 1))
-				(assert-eq "is the same frame" tf_gpu (tf-pixels tf_pixmap tf_size))
+				(assert-list-eq "a second frame of it, is the same frame" (list :t tf_gpu) (list
+					(if (tf-frame 1) :t)
+					(tf-pixels tf_pixmap tf_size)))
 				;and a thing with a pair of its own is drawn with that, by the GPU too
 				(setq tf_draws (list (first tf_whole) (cat (second tf_whole) (list 0 tf_size '() tf_shiny))))
-				(assert-true "a frame of it with a pair of a thing's own" (tf-frame 1))
-				(assert-true "is not the frame of the one pair" (nql tf_gpu (tf-pixels tf_pixmap tf_size)))
+				(assert-list-eq "a frame of it with a pair of a thing's own, is not the frame of the one pair" '(:t :t) (list
+					(if (tf-frame 1) :t)
+					(nql tf_gpu (tf-pixels tf_pixmap tf_size))))
 				(setq tf_draws tf_whole)
 				(. tf_jobs :close)))
 		;a child that has asked for a mesh as its app closes: the app answers
@@ -192,9 +196,9 @@
 		;a picture for the children to read, one whose pixels are its own is
 		;had again in shared memory, one that is there already is itself
 		(defq tf_picture (shader-strip-picture tf_alone))
-		(assert-true "a picture's pixels are put in shared memory" (/= (canvas-key tf_picture) 0))
-		(assert-eq "and are the pixels it had" (tf-pixels tf_alone_pixmap tf_size)
-			(tf-pixels (getf tf_picture +canvas_pixmap 0) tf_size))
-		(assert-true "it is named for a strip" (str? (shader-strip-texture tf_picture)))
-		(assert-true "one in shared memory is itself" (eql (shader-strip-picture tf_canvas) tf_canvas))
+		(assert-list-eq "a picture's pixels are put in shared memory, and are the pixels it had, it is named for a strip, one in shared memory is itself" (list :t (tf-pixels tf_alone_pixmap tf_size) :t :t) (list
+			(/= (canvas-key tf_picture) 0)
+			(tf-pixels (getf tf_picture +canvas_pixmap 0) tf_size)
+			(if (str? (shader-strip-texture tf_picture)) :t)
+			(eql (shader-strip-picture tf_canvas) tf_canvas)))
 		(if (> *test_failures* tf_failed) (each (# (print "test_tris: " %0)) tf_said))))

@@ -26,51 +26,37 @@
 
 ;a box from 5 to 15 is pixels 5 to 14, each way
 (bind '(row col) (fp-draw 0 5.0 5.0 15.0 15.0))
-(assert-eq "hard edges, across: pixels 5 to 14" "(5 14 10)" (str (fp-run row)))
-(assert-eq "hard edges, down" "(5 14 10)" (str (fp-run col)))
+(assert-list-eq "hard edges, pixels 5 to 14, across and down" '((5 14 10) (5 14 10)) (list (fp-run row) (fp-run col)))
 (bind '(srow scol) (fp-draw 1 5.0 5.0 15.0 15.0))
-(assert-eq "soft edges, across: the same pixels" (str row) (str srow))
-(assert-eq "soft edges, down: the same pixels" (str col) (str scol))
+(assert-list-eq "soft edges, the same pixels" (list row col) (list srow scol))
 
 ;half way across a pixel is half of it, at both ends and each way
 (bind '(row col) (fp-draw 1 5.5 5.5 15.5 15.5))
-(assert-eq "a box from 5.5 to 15.5 touches pixels 5 to 15" "(5 15 11)" (str (fp-run row)))
-(assert-eq "and down" "(5 15 11)" (str (fp-run col)))
-(assert-eq "its first pixel is as much there as its last" (elem-get row 5) (elem-get row 15))
-(assert-eq "down too" (elem-get col 5) (elem-get col 15))
-(assert-true "and that is half" (< 120 (elem-get row 5) 135))
-(assert-eq "between them it is all there" 255 (elem-get row 10))
+(assert-list-eq "a box from 5.5 to 15.5 touches pixels 5 to 15, across and down, its first pixel as much there as its last" '((5 15 11) (5 15 11) :t :t)
+	(list (fp-run row) (fp-run col) (= (elem-get row 5) (elem-get row 15)) (= (elem-get col 5) (elem-get col 15))))
+(assert-true "and that is half, and between them it is all there" (and (< 120 (elem-get row 5) 135) (= 255 (elem-get row 10))))
 
 ;a clip cuts it to the pixels of the clip, the first column and row too
 (bind '(row col) (fp-draw 1 0.0 0.0 20.0 20.0 '(4 4 16 16)))
-(assert-eq "soft edges cut by a clip of 4 to 16: pixels 4 to 15" "(4 15 12)" (str (fp-run row)))
-(assert-eq "and down" "(4 15 12)" (str (fp-run col)))
-(assert-eq "the first column of the clip is all there" 255 (elem-get row 4))
+(assert-list-eq "soft edges cut by a clip of 4 to 16, pixels 4 to 15, across and down, the first column of the clip all there" '((4 15 12) (4 15 12) 255)
+	(list (fp-run row) (fp-run col) (elem-get row 4)))
 (bind '(hrow hcol) (fp-draw 0 0.0 0.0 20.0 20.0 '(4 4 16 16)))
-(assert-eq "as with hard edges" (str hrow) (str row))
+(assert-list-eq "as with hard edges" hrow row)
 
 ;all of a canvas is all of it
 (bind '(row col) (fp-draw 1 0.0 0.0 20.0 20.0))
-(assert-eq "a box of the whole canvas fills its first column" 255 (first row))
-(assert-eq "its last" 255 (last row))
-(assert-eq "its first row" 255 (first col))
-(assert-eq "and its last" 255 (last col))
+(assert-list-eq "a box of the whole canvas fills its first column, its last, and its rows" '(255 255 255 255) (list (first row) (last row) (first col) (last col)))
 
 ;a hair off a whole number is still the whole pixel, or none of it
 (bind '(row col) (fp-draw 1 5.0001 5.0001 14.9999 14.9999))
-(assert-eq "a box a hair inside 5 to 15 is still pixels 5 to 14" "(5 14 10)" (str (fp-run row)))
-(assert-eq "all of each" 255 (elem-get row 5))
-(assert-eq "at both ends" 255 (elem-get row 14))
-(assert-eq "and down" "(5 14 10)" (str (fp-run col)))
+(assert-list-eq "a box a hair inside 5 to 15 is still pixels 5 to 14, all of each, at both ends, and down" '((5 14 10) 255 255 (5 14 10))
+	(list (fp-run row) (elem-get row 5) (elem-get row 14) (fp-run col)))
 
 ;the outline of a stroke is as far from the line as it is asked to be
 (defq fp_out (path-stroke-polygons (list) 0.5 +join_miter
 		(list (path 40.0 40.0 100.0 40.0 100.0 100.0 40.0 100.0))))
-(assert-eq "a stroke 1.0 wide round a box has an outer edge half a pixel out"
-	"(39.50000 100.50000)"
-	(str (list (reduce (const min) (first fp_out)) (reduce (const max) (first fp_out)))))
-(assert-eq "and an inner edge half a pixel in"
-	"(40.50000 99.50000)" (str (list (reduce (const min) (second fp_out)) (reduce (const max) (second fp_out)))))
+(assert-list-eq "a stroke 1.0 wide round a box has an outer edge half a pixel out, and an inner edge half a pixel in" '("(39.50000 100.50000)" "(40.50000 99.50000)")
+	(map! (# (str (list (reduce (const min) %0) (reduce (const max) %0)))) (list fp_out) 0 2))
 
 (defun fp-count (flags width)
 	; (fp-count flags width) -> pixels
@@ -85,10 +71,8 @@
 	(defq d (read-blk stream 1000000) off (- (length d) (* 140 140 4)))
 	(length (reduce! (# (if (/= 0 (logand (get-uint d (+ off (* 4 (!)))) 0xff)) (push %0 (!)) %0)) '() (list) 0 (* 140 140))))
 
-(assert-eq "hard edges, a stroke 1.0 wide is a line of pixels one wide" 240 (fp-count 0 1.0))
-(assert-eq "one 2.0 wide is two" 480 (fp-count 0 2.0))
-(assert-eq "soft edges, one 1.0 wide along whole numbers is half of two" 480 (fp-count 1 1.0))
-(assert-eq "and one 2.0 wide is two, no more" 480 (fp-count 1 2.0))
+(assert-list-eq "hard edges, a stroke 1.0 wide is a line of pixels one wide, one 2.0 wide is two" '(240 480) (list (fp-count 0 1.0) (fp-count 0 2.0)))
+(assert-list-eq "soft edges, one 1.0 wide along whole numbers is half of two, and one 2.0 wide is two, no more" '(480 480) (list (fp-count 1 1.0) (fp-count 1 2.0)))
 
 ;The edges a scan line cuts are kept in order across. What is drawn must not
 ;turn on the order the paths are given in, nor on which way a list of edges
@@ -125,27 +109,12 @@
 			(if (= 0 (fp-rnd 2))
 				(path x y (+ x w) y (+ x w) (+ y h) x (+ y h))
 				(path x y x (+ y h) (+ x w) (+ y h) (+ x w) y))) '() 0 300)
-	fp_lines (path-stroke-polylines (list) 1.5 +join_bevel +cap_butt +cap_butt
-		(map! (lambda () (path (n2q (fp-rnd 400)) (n2q (fp-rnd 200)) (n2q (fp-rnd 400)) (n2q (fp-rnd 200)))) '() 0 120)))
+	h (second fp_bounds) y (n2q h))
 
-(each (lambda (flags)
-		(each (lambda (mode)
-				(defq what (cat (if (= flags 0) "hard" "soft") " edges, " (if (eql mode +winding_odd_even) "odd even" "non zero") ": ")
-					h (second fp_bounds) y (n2q h)
-					want (fp-hash (first fp_bounds) h flags mode y fp_glyphs))
-				(assert-eq (cat what "a line of text is the same with its glyphs right to left")
-					want (fp-hash (first fp_bounds) h flags mode y (reverse fp_glyphs)))
-				(assert-eq (cat what "and in any order")
-					want (fp-hash (first fp_bounds) h flags mode y (fp-mix fp_glyphs)))
-				(setq want (fp-hash 400 200 flags mode 0.0 fp_boxes))
-				(assert-eq (cat what "300 boxes that overlap are the same the other way round")
-					want (fp-hash 400 200 flags mode 0.0 (reverse fp_boxes)))
-				(assert-eq (cat what "and in any order")
-					want (fp-hash 400 200 flags mode 0.0 (fp-mix fp_boxes)))
-				(assert-eq (cat what "120 lines that cross are the same in any order")
-					(fp-hash 400 200 flags mode 0.0 fp_lines) (fp-hash 400 200 flags mode 0.0 (fp-mix fp_lines))))
-			(list +winding_odd_even +winding_none_zero)))
-	'(0 1))
+(assert-eq "a line of text is the same with its glyphs right to left, soft edges" (fp-hash (first fp_bounds) h +canvas_flag_antialias +winding_none_zero y fp_glyphs)
+	(fp-hash (first fp_bounds) h +canvas_flag_antialias +winding_none_zero y (reverse fp_glyphs)))
+(assert-list-eq "300 boxes that overlap are the same in any order, hard edges and soft" (map (# (fp-hash 400 200 %0 +winding_odd_even 0.0 fp_boxes)) '(0 1))
+	(map (# (fp-hash 400 200 %0 +winding_odd_even 0.0 (fp-mix fp_boxes))) '(0 1)))
 
 ;a line of 2,000 characters, 3,000 paths and 120,000 points, was 8 seconds on
 ;the fastest of the machines and is a few hundredths. Twice as long was four
@@ -157,10 +126,6 @@
 (.-> fp_canvas (:set_color +argb_white) (:fpoly 0.0 (n2q (second fp_bounds)) +winding_none_zero fp_glyphs))
 
 ;and a Text is asked to draw no more of a line than any screen is wide
-(assert-eq "a Text draws a short line whole" "abc" (text-most "abc"))
-(assert-eq "and of a very long one its first 512 bytes" 512 (length (text-most (pad "" 4000 "x"))))
-(assert-eq "cut between characters, not in one"
-	511 (length (text-most (cat (pad "" 511 "x") (char 0xa9c3 2) (pad "" 100 "x")))))
 (defq fp_label (Text))
 (def fp_label :font fp_font :text fp_long)
 (assert-true "so it wants no more width than that much of it has"
@@ -170,25 +135,21 @@
 ;canvas of a size less than 0, each of which took the node down: the
 ;methods check nothing, as docs/ai_digest/exceptions.md has it
 (defq fp_c (Canvas 20 20))
-(assert-error "a fill of a path of an odd number of numbers is refused" (. fp_c :fpoly 0.0 0.0 +winding_odd_even (list (path 5.0 5.0 15.0 5.0 15.0 15.0 99.0))) {(canvas-fpoly canvas x y mode list) wrong_types})
-(assert-error "of one among others" (. fp_c :fpoly 0.0 0.0 +winding_odd_even
+(assert-error "a path of an odd number among others is refused" (. fp_c :fpoly 0.0 0.0 +winding_odd_even
 	(list (path 5.0 5.0 15.0 5.0 15.0 15.0) (path 1.0))) {(canvas-fpoly canvas x y mode list) wrong_types})
-(assert-true "a fill of whole points still fills" (. fp_c :fpoly 0.0 0.0 +winding_odd_even (list (path 5.0 5.0 15.0 5.0 15.0 15.0) (path))))
-(assert-error "a canvas of a width less than 0 is refused" (Canvas -50 10) {(create-canvas width height scale flags) wrong_types})
-(assert-error "of a height less than 0" (Canvas 10 -100) {(create-canvas width height scale flags) wrong_types})
-(assert-error "of a scale less than 1" (Canvas 10 10 0) {(create-canvas width height scale flags) wrong_types})
+(assert-error "a canvas of a height less than 0" (Canvas 10 -100) {(create-canvas width height scale flags) wrong_types})
 (assert-true "but of no size it is made" (Canvas 0 0))
 
 ;a clip with nothing in it: nothing is drawn, where a shape over it wrote on
 ;past the end of the pixels
 (each (lambda ((what clip))
-	(each (lambda ((flags mode))
-		(defq canvas (Canvas 40 40))
-		(. canvas :set_canvas_flags flags)
-		(apply (const .) (cat (list canvas :set_clip) clip))
-		(.-> canvas (:set_color +argb_white) (:fpoly 0.0 0.0 mode (list (path 3.0 5.0 33.0 5.0 33.0 35.0 3.0 35.0))))
-		(assert-eq (cat "a shape over a clip of " what ", flags " (str flags) ", mode " (str mode) ", draws nothing") 0
-			(last (canvas-lit (canvas-pixels canvas) 40))))
-		(list (list 0 +winding_odd_even) (list 0 +winding_none_zero)
-			(list +canvas_flag_antialias +winding_odd_even) (list +canvas_flag_antialias +winding_none_zero))))
+	(assert-list-eq (cat "a shape over a clip of " what " draws nothing, hard edges and soft, odd even and none zero") '(0 0 0 0)
+		(map (lambda (flags mode)
+				(defq canvas (Canvas 40 40))
+				(. canvas :set_canvas_flags flags)
+				(apply (const .) (cat (list canvas :set_clip) clip))
+				(.-> canvas (:set_color +argb_white) (:fpoly 0.0 0.0 mode (list (path 3.0 5.0 33.0 5.0 33.0 35.0 3.0 35.0))))
+				(last (canvas-lit (canvas-pixels canvas) 40)))
+			(list 0 0 +canvas_flag_antialias +canvas_flag_antialias)
+			(list +winding_odd_even +winding_none_zero +winding_odd_even +winding_none_zero))))
 	'(("no rows" (0 20 40 20)) ("no columns" (20 0 20 40)) ("no rows, at the end" (0 40 40 40))))

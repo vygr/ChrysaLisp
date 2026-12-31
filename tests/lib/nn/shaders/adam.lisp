@@ -24,8 +24,9 @@
 (times 3 (adam-step ad_params ad_grads ad_state ad_rate))
 (ad-step 2 ad_bufs 2 2)
 (ad-step 3 ad_bufs 2 2)
-(assert-list-eq "three steps, as lib/nn/adam.inc" ad_params (nk-near ad_params (cat ad_w ad_b)))
-(assert-list-eq "and the means it keeps" (first ad_state) (nk-near (first ad_state) ad_means))
+(assert-list-eq "three steps, as lib/nn/adam.inc, and the means it keeps" (list ad_params (first ad_state)) (list
+	(nk-near ad_params (cat ad_w ad_b))
+	(nk-near (first ad_state) ad_means)))
 
 ;of no inputs only biases, their error a row a sample, and none past the
 ;least and the most it may be
