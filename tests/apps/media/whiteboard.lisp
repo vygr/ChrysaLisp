@@ -406,7 +406,13 @@
 			;draws it this once, and the nodes are started
 			"(setq *farm_ms* -1 *farm_shapes* 0) (. *board* :touch +board_dirty_doc) (wa-redraw)"
 			"(prin (list *framing* (if (get :jobs *stripes*) :started :not) (wa-same)))"
-			"(print (list (wa-pump (lambda () (. *stripes* :ready?))) (. *stripes* :cheap?)))"
+			;a node that asked for the document as this task drew it all, and had no
+			;answer in time on a loaded machine, is brought in step again, as the
+			;app's (:keep) does
+			"(defq wa_tries 0 wa_said :nil)"
+			"(until (or (. *stripes* :cheap?) (= (++ wa_tries) 5))"
+			" (. *stripes* :warm) (setq wa_said (wa-pump (lambda () (. *stripes* :ready?)))))"
+			"(print (list wa_said (. *stripes* :cheap?)))"
 			;a change, and the nodes draw it
 			"(. *board* :select (list 5 6)) (. *board* :transform (mat3x2-translate 100 80)) (. *board* :select (list))"
 			"(. *committed* :fill 0) (wa-redraw) (prin (list *framing* (. *stripes* :busy?)))"

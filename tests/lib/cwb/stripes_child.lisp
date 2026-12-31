@@ -57,4 +57,9 @@
 	(assert-list-eq "no rows is nothing to draw, but to be in step" '(4 0 0) (ws-said))
 	(ws-asks 5 0 1 0 40 "")
 	(assert-list-eq "pixels that are not there, and it says so" '(5 0 -1) (ws-said))
+	;the document sent it again, as one that was too long in coming would be
+	(mail-send ws_reply (stripes-delta ws_doc (list) -1 1))
+	(ws-asks 6 ws_key 2 40 ws_h "")
+	(mail-send (getf (ws-read ws_sync) +stripe_sync_reply) (stripes-delta ws_doc (list (list 2 (list))) 1 2))
+	(assert-list-eq "an answer that came late is not taken for the next" '(6 40 2) (ws-said))
 	(mail-send ws_child ""))

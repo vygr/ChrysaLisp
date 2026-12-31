@@ -11,7 +11,7 @@
 (import "./stripes.inc")
 
 (defq held (list)
-	doc (cwb-doc) items (Fmap 101) have -1 sync_mbox (mail-mbox)
+	doc (cwb-doc) items (Fmap 101) have -1
 	bands :nil +band 64.0)
 
 (defun band-of (y count)
@@ -54,15 +54,14 @@
 
 (defun in-step (version sync)
 	;have the document at that version, or a newer, asking for it if not.
-	;:nil if no answer comes
+	;:nil if no answer comes. One that comes after that is not to be taken
+	;for the next: it was, and the child was a version behind from then on
 	(or (>= have version)
-		(progn
-			(mail-send sync (setf-> (str-alloc +stripe_sync_size)
-					(+stripe_sync_reply sync_mbox) (+stripe_sync_have have)))
-			(and (defq text (mail-read-timeout sync_mbox (const (* 10 +second))))
-				(defq now (stripes-apply doc items text))
-				(setq bands :nil have now)
-				(>= have version)))))
+		(and (defq text (mail-ask sync (setf-> (str-alloc +stripe_sync_size) (+stripe_sync_have have))
+					(const (* 10 +second))))
+			(defq now (stripes-apply doc items text))
+			(setq bands :nil have now)
+			(>= have version))))
 
 (defun draw-stripe (key reply msg)
 	(bind '(shared version zoom back sync width height y y1 gap style a b tx c d ty)
