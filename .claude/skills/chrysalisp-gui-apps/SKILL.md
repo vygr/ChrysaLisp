@@ -901,6 +901,12 @@ Key points:
 	*	Esc runs and holds an app that can be held: its loop takes a
 		message's id by `(view-event msg +event_fly)`,
 		`lib/gui/escape.inc`, the event of its button, not by `(getf msg +ev_msg_target_id)`.
+		Its clock is `(app-frame-clock going)`, all that waits or is due in its
+		world timed by that, never a clock of its own; and held it gives no frame
+		once `(app-still? going)`, asked in `(next-frame)`, what changes the
+		picture meanwhile calling `(app-wake)`. The render lets its farm go
+		after 3 s of that, and the next frame makes it again, 15 ms on the
+		M4: Flight, 2026-12-31.
 
 	*	What the wheel does a pinch does too, for a phone. A loop that reads
 		the mouse on its own view takes each message of its window through

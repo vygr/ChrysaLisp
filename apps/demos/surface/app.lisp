@@ -47,11 +47,11 @@
 		(ui-grid *names* (:grid_width 1))
 		(ui-grid *values* (:grid_width 1))
 		(ui-grid *sliders* (:grid_width 1)))
-	(ui-label *status* (:text "..." :font :font_body))
 	;the pixels of the canvas are in shared memory, the nodes of this
 	;machine draw their tiles straight onto them
 	(ui-element *canvas* (if shared_pixmap (Canvas-pixmap shared_pixmap)
-			(Canvas +width +height +scale))))
+			(Canvas +width +height +scale)))
+	(ui-label *status* (:text "..." :font :font_body)))
 
 ;a second, of (pii-time)
 

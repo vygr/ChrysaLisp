@@ -2,6 +2,7 @@
 (import "usr/env.inc")
 (import "gui/lisp.inc")
 (import "lib/files/config.inc")
+(import "lib/gui/escape.inc")
 (import "lib/math/matrix.inc")
 (import "lib/math/view.inc")
 (import "lib/math/scalar.inc")
@@ -42,7 +43,7 @@
 ;Pixabay Content License.
 
 (enums +event +event_size
-	(enum path prev music next day))
+	(enum fly path prev music next day))
 
 ;the timer is last, what is first in the list is what is read first, and
 ;a frame can take longer than a tick
@@ -115,19 +116,19 @@
 	;and where in the day it is, (Day)
 	sun_at sun daylight (doubles +double_1 +double_1 +double_1) shine (doubles +double_1 +double_1 +double_1)
 	day :nil night +double_0
-	select :nil id :t render :nil frames 0 since (pii-time) began (pii-time)
+	select :nil id :t render :nil frames 0 since (pii-time) began (pii-time) frame_last (pii-time)
 	;when the last frame was given, how long this task took over it, and
 	;when the next tick of the timer is due
 	given 0 frame_took 0 due 0
 	;the size wanted, the size of the canvas drawn on, and the canvas still
 	;on show till a frame of a new one is whole
 	want +small size +small shown :nil zoom 0
-	;where round the eight it was taken up, and when the flight was last
-	;moved on
-	round_at +double_0 moved (pii-time)
+	;where round the eight it was taken up
+	round_at +double_0
 	;the flight, the eight or along the valleys: where it is and its way,
-	;level, how high, how fast it turns, and the middle of the eight
-	path :eight place (doubles +double_0 +double_0) way (doubles +double_0 +double_1)
+	;level, how high, how fast it turns, and the middle of the eight; and
+	;whether it flies on or is held
+	flying :t path :eight place (doubles +double_0 +double_0) way (doubles +double_0 +double_1)
 	;how far out a flight may start, and how high over the water the land
 	;must be there
 	+launch_reach (n2d 4000) +launch_over +double_2 +launch_steps (n2d 10000) +launch_turns (n2d 3600)
@@ -201,6 +202,9 @@
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Flight" (+sym_close +sym_max +sym_min) +event_close)
 	(ui-flow _ (:flow_flags +flow_right_fill)
+		;the flight, held and let go, then the way of flying
+		(ui-tool-bar *fly* (:paper :paper_toolbar2)
+			(ui-buttons (+sym_run_hold) +event_fly))
 		(. (ui-radio-bar *path* (+sym_infinity +sym_full_auto +sym_manual)) :connect +event_path)
 		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
 			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev))
@@ -509,16 +513,20 @@
 	;the moon, the craft, the sky behind them, so none of it is worked out
 	;where they are, the clouds, and the beams. Forward is along its way,
 	;looking down a little, and it leans into a turn by its lean, the
-	;tangent of the angle, made of its cosine and sine, no angle
-	(defq now (pii-time) dt (/ (n2d (- now moved)) +double_second))
-	(setq moved now)
-	(bind '(fx fz lean_to) (case path (:eight (eight-pose dt)) (:valleys (valley-pose dt)) (:t (mouse-pose dt))))
+	;tangent of the angle, made of its cosine and sine, no angle. Held,
+	;nothing moves and the clock waits, the frame drawn as it is
+	(bind '(dt seconds) (app-frame-clock flying))
+	(bind '(fx fz lean_to) (cond
+		((not flying) (list (first way) (second way) lean_want))
+		((eql path :eight) (eight-pose dt))
+		((eql path :valleys) (valley-pose dt))
+		(:t (mouse-pose dt))))
 	;the lean, and how the nose is, sprung to what the way of flying wants,
 	;so a change of it is a roll and a pitch that gathers, not a kick
 	(bind '(l lv) (spring-step lean lean_v lean_to dt +spring_k))
 	(setq lean l lean_v lv lean_want lean_to)
 	;the craft about fly, each by its own rules
-	(fleet-fly dt)
+	(if flying (fleet-fly dt))
 	;the nose up a little as it climbs and down as it comes down
 	(bind '(p pv) (spring-step pitch pitch_v (- (if (eql path :eight) +pitch_eight +pitch_valley) (* +double_1/2 (/ rising +speed))) dt +spring_k))
 	(setq pitch p pitch_v pv)
@@ -535,7 +543,6 @@
 		spread_x (view-spread +spread_y (first size) (second size))
 		lens (view-lens spread_x +spread_y +near +far)
 		view (view-matrix lens look eye)
-		seconds (/ (n2d (- moved began)) +double_second)
 		;the GPU's land, or the CPU's of bigger cells, moved under the eye by
 		;whole cells of it
 		gpu (eql (. render :mode) :gpu) fine (and gpu (= detail 0)) cell (if fine +cell +cell_cpu)
@@ -618,7 +625,8 @@
 	;name has been up, the flight not gone on till then
 	(cond
 		((. render :busy))
-		((hold-on? (const making)) (setq moved (pii-time)))
+		((hold-on? (const making)) (setq frame_last (pii-time)))
+		((app-still? flying))
 		(:t (defq start (pii-time))
 			(if shown (app-canvas-show))
 			(app-canvas-new)
@@ -678,6 +686,7 @@
 		place (launch-place) way (launch-way))
 	(path-set (. *config* :find :path))
 	(. *path* :set_selected (find path '(:eight :valleys :mouse)))
+	(app-run-show *fly* flying)
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music)
 		sounds (Sounds +recordings))
@@ -714,18 +723,22 @@
 					(. render :mesh (+ +mesh_craft part) (push (floats) (slice msg +part_reply_data -1))
 						(first craft_files))
 					(elem-set parts_had part :t)
+					(app-wake)
 					(when (= out 0) (. jobs :close) (setq jobs :nil))))
 			;a tip of a button the pointer has stopped over
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_main)
 				(cond
-					((= (setq id (getf msg +ev_msg_target_id)) +event_close)
+					((= (setq id (view-event msg +event_fly)) +event_close)
 						(setq id :nil))
 					((app-common id +sizes))
+					((= id +event_fly)
+						(app-run-show *fly* (setq flying (not flying)))
+						(app-wake))
 					((= id +event_path)
 						(path-set (elem-get '(:eight :valleys :mouse) (. *path* :get_selected))))
 					;the day dragged to another time of it
-					((= id +event_day) (. day :drag))
+					((= id +event_day) (. day :drag) (app-wake))
 					;the pointer over the picture is the stick, and off it, none
 					((app-on-view? msg +ev_type_mouse)
 						(setq stick (app-stick msg))
@@ -746,7 +759,9 @@
 				;what each side took, the CPU's building it, paced, and the
 				;GPU's, from given to shown, (Details)
 				(app-frame-tick took +pace ladder (elem-get select +select_timer))
-				(when (defq rate (app-frame-rate (hold-up?)))
+				(defq still (app-still? flying))
+				(if still (. *status* :set_text (cat "held" (app-music-status))))
+				(when (defq rate (app-frame-rate (or still (hold-up?))))
 					(detail-fit rate)
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(. render :how)

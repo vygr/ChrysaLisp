@@ -42,10 +42,12 @@ Jukebox favourites behind it.
 
 ## Using it
 
-* The toolbar: Eight, Valleys and Mouse; the song before, play or pause and
-  the song after, of the user's Jukebox favourites, the ones it has kept.
+* The toolbar: the first button, or Esc, holds the flight and lets it go, the
+  craft, the clouds and the time of day with it. A second on it stops drawing,
+  till its size, the time of day or anything else seen is changed; Eight, Valleys and Mouse; the song before, play or pause and the song
+  after, of the user's Jukebox favourites, the ones it has kept.
 
-* The slider under it: the time of day.
+* The slider under it: the time of day, which can be moved while it is held.
 
 * The window's max and min buttons: a size up or down of three, 640 by
   480, 1024 by 768 and 1280 by 960, the one it was left at kept; one

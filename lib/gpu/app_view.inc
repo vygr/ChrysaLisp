@@ -35,7 +35,10 @@
 
 ;a frame a tick at most, 60 a second, the rate said each second, and how
 ;often a place that has changed is kept
-(defq +app_timer_rate (/ +second 60) +rate_every +second +app_keep_every (* 5 +second))
+(defq +app_timer_rate (/ +second 60) +rate_every +second +app_keep_every (* 5 +second)
+	;how long frames are given after an app is held, or something of it
+	;held has changed, and till when they are, (app-wake)
+	+app_awake +second app_awake 0)
 
 ;(hold-say)'s fonts, how long it waits for the GUI to show it, how
 ;soon it may say more, and how long the name is up at the least, us; how
@@ -419,6 +422,22 @@
 	(setq frame_last now)
 	(list dt (/ (n2d (- now began)) +double_second)))
 
+(defun app-wake ()
+	; (app-wake)
+	;something of what is seen has changed, or may have: frames are given for
+	;a while, though the app is held
+	(setq app_awake (+ (pii-time) +app_awake)))
+
+(defun app-still? (going)
+	; (app-still? going) -> :t | :nil
+	;held, and nothing of it changed for a while: no frame is to be given, the
+	;clock waiting, (app-frame-clock), and the render lets its farm go if that
+	;is long, (:tick), the next frame making it again
+	(if going (app-wake))
+	(when (> (pii-time) app_awake)
+		(app-frame-clock :nil)
+		:t))
+
 (defun app-place-keep (place saved)
 	; (app-place-keep place saved)
 	;(saved) called if the place is not the one kept, +app_keep_every after that
@@ -498,9 +517,9 @@
 	;the GUI resized, when the size it is set to is fitted again,
 	;(view-room), and the music's buttons. :nil if it is none of these
 	(cond
-		((= id +event_max) (app-zoom-set sizes (inc zoom)) :t)
-		((= id +event_min) (app-zoom-set sizes (dec zoom)) :t)
-		((= id +event_layout) (app-zoom-set sizes zoom) :t)
+		((= id +event_max) (app-zoom-set sizes (inc zoom)) (app-wake) :t)
+		((= id +event_min) (app-zoom-set sizes (dec zoom)) (app-wake) :t)
+		((= id +event_layout) (app-zoom-set sizes zoom) (app-wake) :t)
 		((= id +event_prev) (. music :move -1) :t)
 		((= id +event_next) (. music :move 1) :t)
 		((= id +event_music) (app-music-flip) :t)))
@@ -508,5 +527,5 @@
 ;module
 (export-symbols '(+app_timer_rate app-canvas app-size-set app-zoom-set app-canvas-new app-canvas-show
 	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-spot hold-up? hold-fold hold-lines hold-start hold-canvas hold-events hold-show hold-resize hold-say hold-open hold-again hold-done hold-ready hold-culled hold-on?
-	app-frame-pace app-frame-due? app-frame-tick app-frame-rate app-frame-clock +app_keep_every app-place-keep app-common app-key? app-key-held app-held? app-on-view? app-stick app-run-show app-music-status app-music-show app-music-flip))
+	app-frame-pace app-frame-due? app-frame-tick app-frame-rate app-frame-clock +app_awake app_awake app-wake app-still? +app_keep_every app-place-keep app-common app-key? app-key-held app-held? app-on-view? app-stick app-run-show app-music-status app-music-show app-music-flip))
 (env-pop)

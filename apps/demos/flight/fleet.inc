@@ -128,11 +128,17 @@
 	+cow_ground (n2d 1.2) +cow_size (n2d 1.6) +cow_shrink_at (n2d 0.8) +cow_shrink_rate +double_5
 	+cow_spin (n2d 1.3) +cow_tumble (n2d 0.6) +seen_cone (n2d 0.9) +seen_reach (n2d 1.4))
 
+(defun fleet-time ()
+	; (fleet-time) -> num
+	;the time the craft go by, us: the frames' clock, (app-frame-clock), which
+	;waits while the flight is held
+	(- frame_last began))
+
 (defun craft-node (kind size wait)
 	; (craft-node kind size wait) -> scene_node
 	;a craft, its kind, how big, and when it first comes, in microseconds
 	(def (defq craft (Scene-node (str kind))) :kind kind :size (n2d size) :live :nil
-		:wait (+ (pii-time) wait) :at (doubles +double_0 +double_0 +double_0)
+		:wait (+ (fleet-time) wait) :at (doubles +double_0 +double_0 +double_0)
 		:head (doubles +double_1 +double_0) :lean +double_0 :turn +double_0 :climb +double_0)
 	craft)
 
@@ -285,12 +291,12 @@
 		x (+ px (* fx far) (* (neg fz) off)) z (+ pz (* fz far) (* fx off)))
 	;low over the land this time, its light on it, or up with the flight,
 	;the more of them up the higher the flight is
-	(def craft :live :t :phase :in :side side :hops 0 :next (pii-time) :born (pii-time)
+	(def craft :live :t :phase :in :side side :hops 0 :next (fleet-time) :born (fleet-time)
 		;a beam on the land, now and then, from one that comes in low to stop
 		;and use it, whatever the height of the flight
 		:beam (defq beam (and (find (get :kind craft) '(:scout :triangle :blob)) (< (random 6) 5)))
 		:skim (or beam (skim?)) :up (rnd-between +up_least +up_most)
-		:until (+ (pii-time) (n2i (rnd-between +ahead_least +ahead_most)))
+		:until (+ (fleet-time) (n2i (rnd-between +ahead_least +ahead_most)))
 		:at (doubles x (+ (max height (land-at x z)) (rnd-between +come_over_least +come_over_most)) z)
 		:head (doubles (neg fx) (neg fz)) :speed (ifn (get :cruise craft) +double_0)
 		:lean +double_0 :turn +double_0 :climb +double_0)
@@ -306,7 +312,7 @@
 	; (craft-gone craft)
 	;gone into the haze, out of the fleet's world, and back after a while,
 	;sooner after a snatch
-	(def craft :live :nil :wait (+ (pii-time) (n2i (if (get :beam craft)
+	(def craft :live :nil :wait (+ (fleet-time) (n2i (if (get :beam craft)
 		(rnd-between +gone_snatch_least +gone_snatch_most) (rnd-between +gone_least +gone_most)))))
 	(when (defq thing (get :thing craft))
 		(. fleet_world :remove thing)
@@ -425,7 +431,7 @@
 	(bind '(gx gy gz) (get :stop craft))
 	;over a hill between it and its place it climbs, as one on the move
 	;does, and is never under the land it is over
-	(defq k (min +double_1 (* dt +hover_ease)) now (pii-time)
+	(defq k (min +double_1 (* dt +hover_ease)) now (fleet-time)
 		over (max gy (+ (land-along cx cz gx gz) +craft_floor))
 		x (+ cx (* (- gx cx) k)) z (+ cz (* (- gz cz) k))
 		y (max (+ cy (* (- over cy) k)) (+ (land-at x z) +craft_last)))
@@ -462,7 +468,7 @@
 	;one way and the other too
 	(bind '(cx cy cz) (get :at craft))
 	(bind '(hx hz) (get :head craft))
-	(defq now (pii-time) phase (get :phase craft) t (/ (n2d (- now (get :born craft))) +double_second)
+	(defq now (fleet-time) phase (get :phase craft) t (/ (n2d (- now (get :born craft))) +double_second)
 		goal (swoop-goal craft t))
 	(bind '(gx gy gz) goal)
 	(defq dx (- gx cx) dz (- gz cz) d (+ (sqrt (+ (* dx dx) (* dz dz))) +d_least)
@@ -519,8 +525,8 @@
 	;a dart that slows to a stop, or a drift, as quick as the craft's :ease,
 	;a hover, then another; after its :hops, at the flight and past it
 	;close, then straight up and gone
-	(defq now (pii-time) hops (get :hops craft) most (get :hops_most craft))
-	(when (> now (get :next craft))
+	(defq now (fleet-time) hops (get :hops craft) most (get :hops_most craft))
+	(when (>= now (get :next craft))
 		(def craft :next (+ now (n2i (if (= hops most) +last_wait (rnd-between (get :wait_lo craft) (get :wait_hi craft)))))
 			:hops (inc hops)
 			:goal (cond
@@ -622,7 +628,7 @@
 	; (fleet-fly dt)
 	;each craft that is about flies by its kind; one gone comes again when
 	;its time is up, if there are not already as many about as may be
-	(defq now (pii-time) about (reduce (# (if (get :live %1) (inc %0) %0)) crafts 0))
+	(defq now (fleet-time) about (reduce (# (if (get :live %1) (inc %0) %0)) crafts 0))
 	(each (lambda (craft)
 			(cond
 				((get :live craft)
@@ -702,7 +708,7 @@
 	(reduce (lambda (draws craft)
 			(when (and (beaming? craft) (not (get :wet craft)) (elem-get parts_had +craft_cow))
 				(bind '(x y z) (get :at craft))
-				(defq from (get :beamed craft) t (/ (n2d (- (pii-time) from)) (n2d (- (get :until craft) from)))
+				(defq from (get :beamed craft) t (/ (n2d (- (fleet-time) from)) (n2d (- (get :until craft) from)))
 					t (ease-unit t)
 					ground (+ (land-at x z) +cow_ground) top (- y (* (get :size craft) +double_1/4))
 					s (* +cow_size (- +double_1 (* +double_1/2 (max +double_0 (- t +cow_shrink_at)) +cow_shrink_rate))))
@@ -749,5 +755,5 @@
 ;module, the crafts and how they fly and are drawn: their numbers,
 ;prebound, go with it
 (export-symbols '(fleet_world flight_thing moos make-scout make-orb make-blob make-triangle make-jelly make-top
-	fleet-fly fleet-lights fleet-beams fleet-draws))
+	fleet-time fleet-fly fleet-lights fleet-beams fleet-draws))
 (env-pop)

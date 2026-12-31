@@ -104,6 +104,16 @@
 	av_dt
 	(< (abs (- (av-ms av_now) (av-ms av_was))) 10)))
 
+;held, and nothing changed: frames for a while, then none, the clock waiting
+(assert-true "going, never still" (not (app-still? :t)))
+(assert-true "just held, frames are still given" (not (app-still? :nil)))
+(setq app_awake 0 began (- began +second) frame_last (- frame_last +second) av_was (- frame_last began))
+(assert-list-eq "a while on, it is still, and its clock has not moved" (list :t av_was) (list (app-still? :nil) (- frame_last began)))
+(app-wake)
+(assert-true "something changed, frames are given again" (not (app-still? :nil)))
+(setq app_awake 0)
+(assert-true "let go, it is not still" (not (app-still? :t)))
+
 ;the place kept as it goes
 (defq kept "(1 2)" kept_at (pii-time) av_saves 0)
 (defun av-save () (setq av_saves (inc av_saves) kept_at (pii-time)))

@@ -6,10 +6,12 @@
 
 ;how high the land is here, flat, all of it, where the flight is over it, and
 ;how near the land a craft may ever be, fleet.inc's +craft_last; the most
-;craft about at once; a frame; and where the flight is from its middle
+;craft about at once; a frame; where the flight is from its middle; and the
+;frames' clock, a second on and still, so nothing here goes by the machine's
 (defq +ff_land (n2d 30) +ff_high (n2d 100) +ff_last +double_3 +ff_about 3 +ff_dt (n2d 0.02)
 	land_height (lambda (&ignore) +ff_land)
-	place (doubles +double_0 +double_0) way (doubles +double_0 +double_1) height +ff_high lean_want +double_0)
+	place (doubles +double_0 +double_0) way (doubles +double_0 +double_1) height +ff_high lean_want +double_0
+	frame_last (+ began +second))
 (setq parts_had (map (const (lambda (&ignore) :t)) craft_parts))
 
 (defun ff-live () (filter (# (get :live %0)) crafts))
@@ -54,7 +56,7 @@
 
 ;what is drawn of one, 100 ahead: a draw for each part of it, turned and
 ;sized, never a mirror, which would turn its faces inside out
-(each (# (def %0 :live :nil :wait (+ (pii-time) (* 60 +second)))) crafts)
+(each (# (def %0 :live :nil :wait (+ (fleet-time) (* 60 +second)))) crafts)
 (defq ff_scout (first crafts) ff_eye (doubles (first place) height (second place)) ff_to (doubles +double_0 +double_0 +double_1))
 (def ff_scout :live :t :phase :pace :at (nums-add-scaled ff_eye ff_to +ff_high))
 (defun ff-drawn (forward) (length (fleet-draws :nil ff_eye forward +double_1)))
@@ -75,7 +77,7 @@
 
 ;a beam, on a craft stopped over land: it snaps on, a cow comes up it, and
 ;the land has its light where the craft is
-(defq ff_now (pii-time))
+(defq ff_now (fleet-time))
 (def ff_scout :phase :beam :beam :t :wet :nil :stop (cat (get :at ff_scout)) :beamed ff_now
 	:until (+ ff_now (* 60 +second)) :beam_power +double_0)
 (assert-list-eq "no beam to see as it comes on, then a beam, all but full on in a second" '(0 1 :t)
@@ -92,4 +94,4 @@
 (while (and (get :live ff_scout) (> ff_most 0))
 	(ff-frames 20)
 	(setq ff_most (- ff_most 20)))
-(assert-true "it goes, off into the haze and out of the world, to come back later" (and (not (get :live ff_scout)) (not (get :thing ff_scout)) (> (get :wait ff_scout) (pii-time))))
+(assert-true "it goes, off into the haze and out of the world, to come back later" (and (not (get :live ff_scout)) (not (get :thing ff_scout)) (> (get :wait ff_scout) (fleet-time))))
