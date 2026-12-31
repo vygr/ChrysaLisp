@@ -176,7 +176,7 @@ it has one
 ### :step
 
 ```code
-(. mover :step dt) -> mover
+(. mover :step dt [caller]) -> mover
 
 each body moved on dt seconds: as much of its kick taken up as it
 takes in the time; its velocity come to its leader's if it follows
@@ -185,7 +185,8 @@ its top; its place on by it and by as much of its shove as eases in,
 kept in the box; turned on as fast as it tumbles. A kinematic body
 moved only by its shove. Done in VP, move-step, the flows of the
 mover's :flow_fn found first, for the bodies it moves with drag and
-no flow of their own
+no flow of their own, all in the one (callback), in the env of who
+asked, so it sees its own names, not these
 ```
 
 ### :turned

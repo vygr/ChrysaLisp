@@ -42,9 +42,10 @@ to the right more: side 0 the left, 1 the right
 ### :stand
 
 ```code
-(. gait :stand x z yaw ground) -> gait
+(. gait :stand x z yaw ground [caller]) -> gait
 
-both feet set down under a body there
+both feet set down under a body there. The ground, (ground x z), is
+run in the env of who asked, (callback), so it sees its own names
 ```
 
 ### :step

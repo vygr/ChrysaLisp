@@ -160,6 +160,14 @@
 ;frozen of the Lisp's step when it had one, and again when the fixeds the
 ;world is made of were read to the nearest step, not cut
 (assert-list-eq "the VP step gives the Lisp's, every double" '(860 8889079726843226959) (m-digest m_v))
+;its caller has names the step has too, and the flow sees the caller's
+(defun m-flow-sees ()
+	(defq dt :mine flows :mine out (list) m (Mover) id (. m :add (doubles +double_0 +double_0 +double_0)))
+	(. m :set id :drag +double_1)
+	(def m :flow_fn (lambda (p) (push out dt flows) :nil))
+	(. m :step +m_dt)
+	out)
+(assert-list-eq "a flow sees its caller's names" '(:mine :mine) (m-flow-sees))
 (assert-error "a part of a body not a doubles" (progn (. m_v :set 2 :accel (list 1 2 3)) (. m_v :step +m_dt))
 	{(move-step dt wrap places vels shoves kicks spins faces accels flows drags tops cruises rates takes aligns follow_rates follows kin live settles lifts)})
 

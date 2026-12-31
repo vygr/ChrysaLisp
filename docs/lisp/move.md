@@ -64,7 +64,8 @@ So drag with a flow is a river that carries what is in it, a strong drag
 swept along, a weak one drifting slowly into it; and a body's own flow is
 the speed it would go, come to as fast as its drag: a swimmer, a sub.
 `(def mover :flow_fn (lambda (place) ...))` gives the velocity of what is
-there, or `:nil`, a current that changes from place to place.
+there, or `:nil`, a current that changes from place to place. It sees the
+names of whoever stepped the mover, or its world, not the library's.
 
 ## Changing How It Goes
 

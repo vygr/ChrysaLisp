@@ -183,10 +183,11 @@ bodies added from now tested every n calls
 ### :exact?
 
 ```code
-(. collide :exact? a b) -> :t | :nil
+(. collide :exact? a b [caller]) -> :t | :nil
 
 do two bodies whose bounds meet really touch: the first's narrow test
-says, else the second's, else yes
+says, else the second's, else yes. A test is run in the env of who
+asked, (callback), so it sees its own names, not these
 ```
 
 ### :hold
@@ -277,7 +278,7 @@ the bodies a ball of r at a place meets, :within
 ### :pairs
 
 ```code
-(. collide :pairs [narrow_fn]) -> ((a b depth way stands) ...)
+(. collide :pairs [narrow_fn caller]) -> ((a b depth way stands) ...)
 
 the bodies that touch, of the pairs whose leader is due this call,
 by their ranks, each pair once, a the less, how deep, the way from a to b,
@@ -289,7 +290,7 @@ in its own cells of the grid and the wide ones, those it leads whose
 boxes square to the world meet its, then their bounds, all in VP,
 collide-pairs; then their narrow tests, (:exact?), and (narrow_fn
 collide a b depth way) -> :nil | (depth way), of all pairs, if
-given. The next call after
+given, both run in the env of who asked. The next call after
 ```
 
 ### :reach

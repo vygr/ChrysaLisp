@@ -246,8 +246,8 @@
 			(get :pull this) (get :pulls_back this) (ifn (get :wrap this) (const (doubles))) reach soft k)
 		this)
 
-	(defmethod :step (dt)
-		; (. mover :step dt) -> mover
+	(defmethod :step (dt &optional caller)
+		; (. mover :step dt [caller]) -> mover
 		;each body moved on dt seconds: as much of its kick taken up as it
 		;takes in the time; its velocity come to its leader's if it follows
 		;one, turned to the way it faces, damped by its drag, no faster than
@@ -255,12 +255,18 @@
 		;kept in the box; turned on as fast as it tumbles. A kinematic body
 		;moved only by its shove. Done in VP, move-step, the flows of the
 		;mover's :flow_fn found first, for the bodies it moves with drag and
-		;no flow of their own
+		;no flow of their own, all in the one (callback), in the env of who
+		;asked, so it sees its own names, not these
 		(defq flows (get :flows this) flow_fn (get :flow_fn this))
-		(if flow_fn
-			(setq flows (map (lambda (at flow drag alive moved)
-					(cond (flow) ((and (= alive 1) (= moved 0) (> drag +double_0)) (flow_fn at))))
-				(get :places this) flows (get :drag this) (get :live this) (get :kinematic this))))
+		(when flow_fn
+			(defq ids (list) places (list))
+			(each (lambda (at flow drag alive moved)
+					(when (and (not flow) (= alive 1) (= moved 0) (> drag +double_0)) (push ids (!)) (push places at)))
+				(get :places this) flows (get :drag this) (get :live this) (get :kinematic this))
+			(setd caller (penv))
+			(defq asked (list places))
+			(setq flows (cat flows))
+			(each (# (elem-set flows %0 %1)) ids (callback map! caller flow_fn asked)))
 		(move-step dt (ifn (get :wrap this) (const (doubles)))
 			(get :places this) (get :vels this) (get :shoves this) (get :kicks this) (get :spins this)
 			(get :faces this) (get :accels this) flows (get :drag this) (get :top this) (get :cruise this) (get :rate this)

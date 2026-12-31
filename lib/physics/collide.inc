@@ -621,13 +621,15 @@
 		; (. collide :shape id) -> :nil | shape
 		(elem-get (get :shapes this) id))
 
-	(defmethod :exact? (a b)
-		; (. collide :exact? a b) -> :t | :nil
+	(defmethod :exact? (a b &optional caller)
+		; (. collide :exact? a b [caller]) -> :t | :nil
 		;do two bodies whose bounds meet really touch: the first's narrow test
-		;says, else the second's, else yes
+		;says, else the second's, else yes. A test is run in the env of who
+		;asked, (callback), so it sees its own names, not these
+		(setd caller (penv))
 		(cond
-			((defq fnc (elem-get (get :narrows this) a)) (fnc this a b))
-			((defq fnc (elem-get (get :narrows this) b)) (fnc this a b))
+			((defq fnc (elem-get (get :narrows this) a)) (callback fnc caller this a b))
+			((defq fnc (elem-get (get :narrows this) b)) (callback fnc caller this a b))
 			(:t)))
 
 	(defmethod :reshape (id bound)
@@ -764,8 +766,8 @@
 			(setq at (if (and best (<= (second best) end)) far end)))
 		best)
 
-	(defmethod :pairs (&optional narrow_fn)
-		; (. collide :pairs [narrow_fn]) -> ((a b depth way stands) ...)
+	(defmethod :pairs (&optional narrow_fn caller)
+		; (. collide :pairs [narrow_fn caller]) -> ((a b depth way stands) ...)
 		;the bodies that touch, of the pairs whose leader is due this call,
 		;by their ranks, each pair once, a the less, how deep, the way from a to b,
 		;and how many calls its test stands for, its leader's :every; of
@@ -776,7 +778,8 @@
 		;boxes square to the world meet its, then their bounds, all in VP,
 		;collide-pairs; then their narrow tests, (:exact?), and (narrow_fn
 		;collide a b depth way) -> :nil | (depth way), of all pairs, if
-		;given. The next call after
+		;given, both run in the env of who asked. The next call after
+		(setd caller (penv))
 		(defq grid (collide-broad this :t)
 			out (collide-pairs (get :flat this) (get :flat_sizes this)
 				(get :flat_reaches this) (get :flat_ranks this) (get :wrap this) (get :call this)
@@ -789,8 +792,8 @@
 		(def this :call (inc (get :call this)))
 		(if (or narrow_fn (some (const identity) narrows))
 			(reduce (lambda (kept (a b depth way stands))
-					(and (or (nor (elem-get narrows a) (elem-get narrows b)) (. this :exact? a b))
-						(defq m (if narrow_fn (narrow_fn this a b depth way) (list depth way)))
+					(and (or (nor (elem-get narrows a) (elem-get narrows b)) (. this :exact? a b caller))
+						(defq m (if narrow_fn (callback narrow_fn caller this a b depth way) (list depth way)))
 						(push kept (list a b (first m) (second m) stands)))
 					kept)
 				out (list))

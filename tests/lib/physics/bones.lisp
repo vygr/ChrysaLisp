@@ -75,6 +75,14 @@
 	(if (tr-at? (. tr_legs :place :shin (doubles +double_0 +double_-3 +double_0)) tr_to) :t)
 	(if (tr-at? (. tr_legs :place :thigh (doubles +double_0 +double_-3 +double_0)) (. tr_legs :place :shin)) :t)))
 
+;the ground a walk is over sees the names of who asked, not the walk's
+(defun tr-ground-sees ()
+	(defq side :mine rate :mine out (list) gait (Gait +double_1 +double_4 +double_1 +double_6)
+		ground (lambda (x z) (push out side rate) +double_0))
+	(. gait :step +double_0 +double_0 +double_0 +double_8 +double_1/10 ground)
+	out)
+(assert-true "the ground sees its caller's names" (every (# (eql %0 :mine)) (tr-ground-sees)))
+
 ;a walk over ground that rises, 8 m a second for 10 s: a foot that stands
 ;does not move, each lands on the ground, the two in turn, and none is
 ;further from under the body than its legs reach

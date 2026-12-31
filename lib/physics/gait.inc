@@ -43,20 +43,23 @@
 		(defq out (if (= side 0) (neg (get :apart this)) (get :apart this)))
 		(list (+ x (* out (cos yaw))) (+ z (* out (sin yaw)))))
 
-	(defmethod :stand (x z yaw ground)
-		; (. gait :stand x z yaw ground) -> gait
-		;both feet set down under a body there
+	(defmethod :stand (x z yaw ground &optional caller)
+		; (. gait :stand x z yaw ground [caller]) -> gait
+		;both feet set down under a body there. The ground, (ground x z), is
+		;run in the env of who asked, (callback), so it sees its own names
+		(setd caller (penv))
 		(def this :swing :nil :pace +double_0
 			:feet (map (lambda (side)
 					(bind '(fx fz) (. this :home side x z yaw))
-					(list (doubles fx (ground fx fz) fz) yaw)) '(0 1)))
+					(list (doubles fx (callback ground caller fx fz) fz) yaw)) '(0 1)))
 		this)
 
 	(defmethod :step (x z yaw speed dt ground)
 		; (. gait :step x z yaw speed dt ground) -> :nil | (side at)
 		;the walk on by dt, the body now at x z facing yaw, going speed along
 		;it, less back: the foot that came down, if one did, and where
-		(unless (get :feet this) (. this :stand x z yaw ground))
+		(defq caller (penv))
+		(unless (get :feet this) (. this :stand x z yaw ground caller))
 		(raise :feet :stride)
 		(defq landed :nil rate (/ (abs speed) stride))
 		(unless (get :swing this)
@@ -83,7 +86,7 @@
 			(defq left (/ (- +double_1 k) (max rate +gait_shuffle))
 				on (+ (* speed left) (cond ((> speed +double_1/20) (* stride +double_1/2)) ((< speed (const (neg +double_1/20))) (* stride (const (neg +double_1/2)))) (+double_0))))
 			(bind '(hx hz) (. this :home side (+ x (* on (sin yaw))) (- z (* on (cos yaw))) yaw))
-			(defq to (doubles hx (ground hx hz) hz)
+			(defq to (doubles hx (callback ground caller hx hz) hz)
 				f (/ (max +double_0 (- k +gait_both)) (const (- +double_1 +gait_both))) e (ease-unit f)
 				;over what is between, higher for a step up
 				rise (* (+ (get :lift this) (max +double_0 (- (second to) (second from)))) (sin (* +double_pi f)))

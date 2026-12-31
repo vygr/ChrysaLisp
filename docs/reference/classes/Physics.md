@@ -220,7 +220,7 @@ bodies: what comes apart from inside another, till it is clear
 ### :meet
 
 ```code
-(. physics :meet [env]) -> physics
+(. physics :meet [caller]) -> physics
 
 each two that meet this step handed to the handler of their kinds,
 or gathered, (:gather), or bounced and shoved apart, the Mover's hit,
@@ -230,7 +230,7 @@ gathered, or kept, (:keep). The sweep itself gathers, keeps and
 bounces, in VP, (. collide :routes) (:keep) (:bounces): only what a
 handler is to be told comes back to be told here. Nothing to meet,
 with no thing that moves of a body or a sense: the fixed never meet
-each other. A handler is run in the env of who asked, env, the
+each other. A handler is run in the env of who asked, caller, the
 caller's if not said, (callback), so it sees its own, not these.
 The other tasks of the node given a turn between pairs,
 (task-slice): a heap of thousands meeting is many each step
@@ -251,11 +251,12 @@ reaches, (. collide :reach). The same nums each time
 ### :move
 
 ```code
-(. physics :move dt) -> physics
+(. physics :move dt [caller]) -> physics
 
 all moved on by dt, and the world's bounds kept as they move and
 turn, turned again every so many steps as the world was made, if any
-thing that moves has a body or a sense
+thing that moves has a body or a sense. The Mover's :flow_fn is run in
+the env of who asked
 ```
 
 ### :mover

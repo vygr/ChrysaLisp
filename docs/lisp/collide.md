@@ -114,7 +114,8 @@ sound.
 
 *	`(. world :narrow id fn [shape])`, a test of the body's exact shape,
 	`(fn world a b) -> :t | :nil`, asked only of pairs whose bounds meet,
-	and what it keeps for it, `(. world :shape id)`.
+	and what it keeps for it, `(. world :shape id)`. It sees the names of
+	whoever asked for the pairs, not the library's.
 
 ## How It Is Fast
 

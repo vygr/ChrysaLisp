@@ -34,6 +34,19 @@
 (assert-true "and nothing else done of them: they pass through"
 	(> (first (. (. tw :mover) :vel tw_rock)) +double_0))
 
+;what a step is given to run sees the names of who stepped the world, not the
+;world's nor the parts' under it
+(defun tw-sees ()
+	(defq dt :mine table :mine out (list) world (Physics (tw-at 100 100 100) +double_8)
+		rock (. world :add :rock (tw-at 10 10 10) tw_ball :drag +double_1 :type +type_a))
+	(. world :add :ship (tw-at 11 10 10) tw_ball :type +type_a)
+	(def (. world :mover) :flow_fn (lambda (at) (push out dt) :nil))
+	(. (. world :collide) :narrow (. world :body rock) (lambda (w a b) (push out table) :t))
+	(. world :on :rock :ship (lambda (a b way depth stands) (push out table)))
+	(. world :step +tw_dt)
+	out)
+(assert-list-eq "a flow, a narrow test and a handler see their caller's names" '(:mine :mine :mine) (tw-sees))
+
 ;a thing that tumbles: its box turned as it spins, the world following
 (defq tw (Physics (tw-at 100 100 100) +double_8)
 	tw_t (. tw :add :crate (tw-at 50 50 50) tw_box :tumble :t :scale +double_2 :type +type_a))

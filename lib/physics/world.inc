@@ -541,20 +541,21 @@
 		(physics-table this)
 		pairs)
 
-	(defmethod :move (dt)
-		; (. physics :move dt) -> physics
+	(defmethod :move (dt &optional caller)
+		; (. physics :move dt [caller]) -> physics
 		;all moved on by dt, and the world's bounds kept as they move and
 		;turn, turned again every so many steps as the world was made, if any
-		;thing that moves has a body or a sense
-		(. (get :mover this) :step dt)
+		;thing that moves has a body or a sense. The Mover's :flow_fn is run in
+		;the env of who asked
+		(. (get :mover this) :step dt (ifn caller (penv)))
 		(when (> (get :bodied this) 0)
 			(if (= (% (get :steps this) (get :every this)) 0) (. (get :collide this) :refile)
 				(. (get :collide this) :stale)))
 		(def this :steps (inc (get :steps this)))
 		this)
 
-	(defmethod :meet (&optional env)
-		; (. physics :meet [env]) -> physics
+	(defmethod :meet (&optional caller)
+		; (. physics :meet [caller]) -> physics
 		;each two that meet this step handed to the handler of their kinds,
 		;or gathered, (:gather), or bounced and shoved apart, the Mover's hit,
 		;if neither, off a fixed thing all of the way, the ground a body of
@@ -563,11 +564,11 @@
 		;bounces, in VP, (. collide :routes) (:keep) (:bounces): only what a
 		;handler is to be told comes back to be told here. Nothing to meet,
 		;with no thing that moves of a body or a sense: the fixed never meet
-		;each other. A handler is run in the env of who asked, env, the
+		;each other. A handler is run in the env of who asked, caller, the
 		;caller's if not said, (callback), so it sees its own, not these.
 		;The other tasks of the node given a turn between pairs,
 		;(task-slice): a heap of thousands meeting is many each step
-		(setd env (penv))
+		(setd caller (penv))
 		(defq table (get :table this) body_kinds (get :body_kinds this) things (get :things this)
 			nk (length (get :names this)) met (get :met this))
 		(each (const clear) (get :gathers this))
@@ -578,19 +579,20 @@
 				(bind '(fnc other) (elem-get table (+ (* (elem-get body_kinds a) nk) (elem-get body_kinds b))))
 				(cond
 					(other (elem-set met 0 b) (elem-set met 1 a)
-						(callback fnc env (elem-get things b) (elem-get things a) (nums-scale way +double_-1) depth stands))
+						(callback fnc caller (elem-get things b) (elem-get things a) (nums-scale way +double_-1) depth stands))
 					(:t (elem-set met 0 a) (elem-set met 1 b)
-						(callback fnc env (elem-get things a) (elem-get things b) way depth stands)))
+						(callback fnc caller (elem-get things a) (elem-get things b) way depth stands)))
 				(task-slice))
-			(if (> (get :bodied this) 0) (. (get :collide this) :pairs) '()))
+			(if (> (get :bodied this) 0) (. (get :collide this) :pairs :nil caller) '()))
 		this)
 
 	(defmethod :step (dt)
 		; (. physics :step dt) -> physics
 		;all moved on by dt, (:move), and each two things that meet handed to
 		;the handler of their kinds, (:meet), in the caller's env
-		(. this :move dt)
-		(. this :meet (penv)))
+		(defq caller (penv))
+		(. this :move dt caller)
+		(. this :meet caller))
 
 	(defmethod :kind (thing)
 		; (. physics :kind thing) -> kind

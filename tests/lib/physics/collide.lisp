@@ -212,6 +212,13 @@
 (assert-eq "the first's test says" 1 (length (. c_w :pairs)))
 (. c_w :narrow c_p :nil)
 (assert-eq "else the second's" 0 (length (. c_w :pairs)))
+;its caller has names the library has too, and each test sees the caller's
+(defun c-sees ()
+	(defq fnc :mine grid :mine kept :mine out (list))
+	(. c_w :narrow c_p (lambda (w a b) (push out fnc grid) :t))
+	(. c_w :pairs (lambda (w a b depth way) (push out kept grid) :nil))
+	out)
+(assert-list-eq "a test sees its caller's names" '(:mine :mine :mine :mine) (c-sees))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; spread over calls: each body every so many, the player every one
