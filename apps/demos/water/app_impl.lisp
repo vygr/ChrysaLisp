@@ -54,10 +54,9 @@
 
 ;a chunk known: :out as a child makes it, :none when it has no surface,
 ;:mesh when its mesh is the render's; its mesh's number, its place, how
-;many cubes it was made of, when it was asked for, and the stones on its
-;floors and its mesh
+;many cubes it was made of, and the stones on its floors and its mesh
 (enums +chunk_known 0
-	(enum state id cx cy cz cubes asked lying verts))
+	(enum state id cx cy cz cubes lying verts))
 ;a chunk let go of, kept: its middle, and how many bytes it counts as
 (enums +kept 0
 	(enum cubes verts lying mid bytes))
@@ -148,7 +147,7 @@
 	view (const (n2d 90)) murk +double_1/20 +murk_gone (n2d 4.6)
 	;the diver: where the eye is, the way it looks and its up, the pointer,
 	;how fast it turns at most and how fast it swims
-	eye :nil forward :nil up :nil turned 0 stick :nil
+	eye :nil forward :nil up :nil stick :nil
 	+turn_most (n2d 0.3) +swim +double_2
 	;the auto pilot, a Nav, lib/nav: the stiffness of its turn over the
 	;reef and in the caves, a spring, and how much it is damped, more than
@@ -236,20 +235,23 @@
 	field_water :nil field_junction :nil field_link :nil field_bend :nil field_warp :nil field_lit :nil field_bed :nil
 	;how far under the seabed the caves are counted from
 	+under_bed +double_2
-	select :nil id :t render :nil frames 0 since (pii-time) began (pii-time)
+	select :nil id :t render :nil frames 0 since (pii-time) began (pii-time) frame_last (pii-time)
 	given 0 frame_took 0 due 0 jobs :nil
 	want +small size +small shown :nil zoom 0
 	music :nil music_on :t
 	;the way of flying, :auto or :mouse; whether it swims on or is held
 	mode :auto swimming :t
+	;the clock of all that goes on in it, us, set as a frame begins, so it
+	;waits while the swim is held. It starts an hour on, as what was last
+	;done at 0, a school scared, is long ago
+	+swim_start (* 3600 +second) swim_now +swim_start
 	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "water.tre"))
 
-;the numbers of the functions below: a second, of (pii-time); the longest
-;step of time a frame; the ways of the lattice from a junction, across,
-;along and the diagonals, k 3 to 6, and up, 7, field.shader; how far round
-;a chunk's middle it reaches; how far past the view a chunk is let go of
-(defq +dt_most +double_1/10
-	+ways ''((3 1 0 0) (4 0 0 1) (5 1 0 1) (6 1 0 -1)) +chunk_reach (n2d 15) +let_go (n2d 34)
+;the numbers of the functions below: the ways of the lattice from a
+;junction, across, along and the diagonals, k 3 to 6, and up, 7,
+;field.shader; how far round a chunk's middle it reaches; how far past
+;the view a chunk is let go of
+(defq +ways ''((3 1 0 0) (4 0 0 1) (5 1 0 1) (6 1 0 -1)) +chunk_reach (n2d 15) +let_go (n2d 34)
 	+half_chunk (n2d 8.5)
 	;how far from the rock a chunk's middle is, either way, for it to have
 	;no surface: the field changes by no more than about 2 a unit moved,
@@ -572,7 +574,7 @@
 	;way it came through them, the junctions it has passed
 	(cond
 		((< (second here) 0) (push trail here))
-		(:t (if (nempty? trail) (setq cave_left (pii-time))) (setq trail (list))))
+		(:t (if (nempty? trail) (setq cave_left swim_now)) (setq trail (list))))
 	(when (and (< (second here) 0) (empty? escape))
 		(setq escape (way-out here came))
 		(if (empty? escape) (setq escape (way-out here)))
@@ -583,7 +585,7 @@
 		(setq escape (if (nempty? on) (progn (setq options on) (slice escape 1 -1)) (list))))
 	;over the reef, keen to go caving once it has been out a while
 	(defq a (junction-of here) best :nil best_score +double_0 level (second here)
-		keen (> (- (pii-time) cave_left) +cave_rest))
+		keen (> (- swim_now cave_left) +cave_rest))
 	(each (lambda (option)
 			(bind '((& l &ignore) &ignore) option)
 			(defq way (nums-sub (junction-of (first option)) a) score (+ (nums-dot (vec-norm way) forward)
@@ -721,14 +723,12 @@
 	(nav-turn-to pilot (quat-frame aim_way (nav-up-level pilot aim_way dt)) dt)
 	(setq forward (get :way pilot) up (get :up pilot)))
 
-(defun turn-eye ()
-	; (turn-eye) -> dt
+(defun turn-eye (dt)
+	; (turn-eye dt)
 	;the eye turned toward where it is going, the auto pilot's aim or the
 	;pointer's, eased, and no faster than it can; upright again of the
 	;world's up, the less the nearer straight up or down it looks. Its ways
-	;made square and of length 1 again. The seconds since last time
-	(defq now (pii-time) dt (min (/ (n2d (- now turned)) +double_second) +dt_most))
-	(setq turned now)
+	;made square and of length 1 again
 	;the pilot, a Nav, where the eye is
 	(unless pilot
 		(setq pilot (Nav eye forward up))
@@ -743,17 +743,7 @@
 		((eql mode :auto) (auto-turn dt))
 		(:t (def pilot :stick stick)
 			(nav-turn-pointer pilot dt)
-			(setq forward (get :way pilot) up (get :up pilot))))
-	dt)
-
-(defun hold-still ()
-	; (hold-still) -> dt
-	;held, nothing moves and the clocks wait: the time since the last frame
-	;added to each, so all goes on from where it was as it is let go
-	(defq gone (- (pii-time) turned))
-	(setq turned (+ turned gone) began (+ began gone) was_at (+ was_at gone) ping_at (+ ping_at gone)
-		cave_left (+ cave_left gone))
-	+double_0)
+			(setq forward (get :way pilot) up (get :up pilot)))))
 
 (defun stone-attach (key stone)
 	; (stone-attach key stone)
@@ -834,8 +824,8 @@
 	;is, and from the side it is on; the seabed and the caves make none, nor
 	;the weed, the ping ringing away into the open water where no stone is
 	;in reach
-	(when (and (. sounds :pick :ping) (> (- (defq now (pii-time)) ping_at) +ping_every))
-		(setq ping_at now echoes 0)
+	(when (and (. sounds :pick :ping) (> (- swim_now ping_at) +ping_every))
+		(setq ping_at swim_now echoes 0)
 		(. sounds :play :ping :volume +ping_loud)
 		;an echo d away, of side -1 left to 1 right, loud as much of the
 		;nearest as it is
@@ -908,17 +898,16 @@
 		(defq way (nums-scale (defq d (nums-sub p q)) (recip (max (sqrt (nums-dot d d)) +dt_least))))
 		(setq hard (max hard (neg (nums-dot v way))))
 		(each (# (push keys %0) (push ways :nil)) ids))
-	(when (nempty? (. touches :update (pii-time) keys ways))
+	(when (nempty? (. touches :update swim_now keys ways))
 		(if frame_log (. frame_log :add :thuds))
 		(thud-play hard))
-	(defq now (pii-time))
 	(cond
-		((or (not was) (nql mode :auto)) (setq was (cat eye) was_at now))
-		((> (sqrt (nums-dot (defq d (nums-sub eye was)) d)) +headway) (setq was (cat eye) was_at now))
-		((> (- now was_at) +stuck_long)
+		((or (not was) (nql mode :auto)) (setq was (cat eye) was_at swim_now))
+		((> (sqrt (nums-dot (defq d (nums-sub eye was)) d)) +headway) (setq was (cat eye) was_at swim_now))
+		((> (- swim_now was_at) +stuck_long)
 			;stuck a long while: a new line from where it is
 			(++ stucks)
-			(setq was (cat eye) was_at now)
+			(setq was (cat eye) was_at swim_now)
 			(head-out))))
 
 (defun chunk-key (cx cy cz)
@@ -990,9 +979,9 @@
 				(defq mid mesh_next)
 				(setq mesh_next (inc mesh_next))
 				(. render :mesh mid verts (first reef_files))
-				(. chunks :insert key (list :mesh mid cx cy cz cubes (pii-time) lying verts))
+				(. chunks :insert key (list :mesh mid cx cy cz cubes lying verts))
 				(chunk-stones key lying))
-			((. chunks :insert key (list :none 0 cx cy cz cubes 0 '() :nil))))
+			((. chunks :insert key (list :none 0 cx cy cz cubes '() :nil))))
 		(if frame_log (. frame_log :add :reloads))
 		:t))
 
@@ -1032,7 +1021,7 @@
 								((>= far reach))
 								((and (not known) (> (abs (field_water (chunk-centre cx cy cz))) +no_surface))
 									;surely all rock or all water, none of the farm's time
-									(. chunks :insert (chunk-key cx cy cz) (list :none 0 cx cy cz cubes 0 '() :nil)))
+									(. chunks :insert (chunk-key cx cy cz) (list :none 0 cx cy cz cubes '() :nil)))
 								((not known)
 									(push wanted (list (- far (* +double_1/2 (nums-dot d forward))) cx cy cz)))))
 						'() (- ecx r) (+ ecx r 1)))
@@ -1042,7 +1031,7 @@
 			(defq key (chunk-key cx cy cz))
 			(unless (chunk-reload key cx cy cz cubes)
 				(bind '(mid job) (chunk-job key cx cy cz cubes))
-				(. chunks :insert key (list :out mid cx cy cz cubes (pii-time) '() :nil))
+				(. chunks :insert key (list :out mid cx cy cz cubes '() :nil))
 				(push asks job)))
 		wanted)
 	(if (nempty? asks) (. jobs :add asks))
@@ -1223,8 +1212,10 @@
 	;it, the reef and the water behind it
 	(if frame_log (. frame_log :frame))
 	;held, the eye, the fish and the clock still, the frame drawn as it is
-	(defq dt (if swimming (turn-eye) (hold-still)))
+	(bind '(dt seconds) (app-frame-clock swimming))
+	(setq swim_now (+ +swim_start (- frame_last began)))
 	(when swimming
+		(turn-eye dt)
 		(swim dt)
 		(prop-heard dt)
 		(sonar-heard))
@@ -1233,7 +1224,7 @@
 		(if (in-caves?) (. frame_log :add :caves)))
 	(frame-mark frame_log 0)
 	(when swimming
-		(setq schools (schools-move schools field_water eye forward view dt +surface prop_gain physics
+		(setq schools (schools-move schools field_water eye forward view swim_now dt +surface prop_gain physics
 			(lambda (p r) (map (lambda ((id &ignore)) (list (. stone_world :centre id) (. stone_world :reach id)))
 				(. stone_world :near p r +type_stone)))))
 		(. physics :step dt))
@@ -1248,7 +1239,7 @@
 			(field_lit eye (const (doubles +double_0 +double_1 +double_0)) +double_2))) open) (min +double_1 (* dt +open_ease)))))
 	(if (= (% frames +want_every) 0) (chunks-want))
 	(frame-mark frame_log 2)
-	(defq right (vec-cross-3d forward up) seconds (/ (n2d (- (pii-time) began)) +double_second)
+	(defq right (vec-cross-3d forward up)
 		spread_x (view-spread +spread_y (first size) (second size))
 		look (view-look right up forward)
 		;the frustum's sides are at the near plane, the frame's at a distance of 1
@@ -1304,7 +1295,7 @@
 (defun next-frame ()
 	;the next frame, if the last is whole, and the first once the reef in
 	;view has come
-	(unless (or (. render :busy) (hold-on? (const making)))
+	(unless (or (. render :busy) (hold-on? (const making)) (app-still? swimming))
 		(defq start (pii-time))
 		(if shown (app-canvas-show))
 		(app-canvas-new)
@@ -1343,7 +1334,7 @@
 	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
 		(elem-get select +select_reply) (list (max 1 (dec (length (lisp-nodes :t))))) :t))
 	(setq sounds (Sounds +recordings)
-		ping_at (- (pii-time) (- +ping_every +ping_first)))
+		ping_at (- swim_now (- +ping_every +ping_first)))
 	(setq detail (min 4 (. *config* :find :detail))
 		ladder (Details 4 +sub_frames_rungs detail (. *config* :find :gpu_rung))
 		sub_frames (sub-frames-rung (. (. ladder :gpu) :rung)) view (elem-get +view_of detail) mode (. *config* :find :mode)
@@ -1351,7 +1342,7 @@
 		;facing any way
 		going (launch-cell) eye (clear-of-rock (junction-of going))
 		forward (launch-way eye) up (doubles +double_0 +double_1 +double_0)
-		turned (pii-time) cave_left (pii-time))
+		frame_last (pii-time) cave_left swim_now)
 	;the sub a thing of the world, the eye its place, going where it faces:
 	;a ball as far clear of the stones as it keeps, met by the world's
 	;sweep with each stone, shark and ray it touches, sub-met
@@ -1383,7 +1374,10 @@
 			((. music :mail idx msg))
 			((= idx +select_task) (. jobs :launched msg))
 			((= idx +select_reply)
-				(when (. jobs :answered msg) (chunk-came msg)))
+				;what a child made, seen though the swim is held
+				(when (. jobs :answered msg)
+					(chunk-came msg)
+					(app-wake)))
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_main)
 				(cond
@@ -1393,6 +1387,7 @@
 					((= id +event_swim)
 						;held or let go, and the place kept at once
 						(setq swimming (not swimming))
+						(app-wake)
 						(app-run-show *swim* swimming)
 						(config-save))
 					((= id +event_mode)
@@ -1418,7 +1413,9 @@
 				;GPU's, from given to shown, (Details)
 				(app-frame-tick took +pace ladder (elem-get select +select_timer))
 				(. jobs :refresh (const (* 20 +second)))
-				(when (defq rate (app-frame-rate (hold-up?)))
+				(defq still (app-still? swimming))
+				(if still (. *status* :set_text (cat "held" (app-music-status))))
+				(when (defq rate (app-frame-rate (or still (hold-up?))))
 					(detail-fit rate)
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(. render :how)

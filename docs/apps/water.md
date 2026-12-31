@@ -55,8 +55,9 @@ always under the water, and the user's Jukebox favourites play behind it.
 ## Using it
 
 * The toolbar: the first button, or Esc, holds the swim and lets it go, the eye,
-  the fish and the clock still while it is held, the frame drawn as it
-  is; Auto pilot and Mouse; the song before, play or pause and the song
+  the fish and the clock still while it is held. A second on it stops
+  drawing, till its size is changed, more of the reef comes or it is let
+  go; Auto pilot and Mouse; the song before, play or pause and the song
   after, of the user's Jukebox favourites. Where the eye is, the way it
   faces and whether it is held are kept in its config, to say where a run
   was left; each run starts swimming at a place of its own.

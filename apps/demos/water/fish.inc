@@ -329,8 +329,8 @@
 		(list (doubles +double_0 +double_0 +double_0) :nil (list :box +double_1/2 +shark_deep +shark_wide))
 		(list (doubles +ray_mid +ray_mid_up +double_0) :nil (list :box +ray_half +ray_deep +ray_span))))
 
-(defun school-new (water eye forward far kind world)
-	; (school-new water eye forward far kind world) -> :nil | school
+(defun school-new (water eye forward far kind world now)
+	; (school-new water eye forward far kind world now) -> :nil | school
 	;a school of a kind far off ahead of the eye, a +school of +fish: each
 	;a thing of the world, lib/physics, a small ball of its kind's bit, a
 	;shark's or a ray's a box about it, turned as it swims by turn, and its
@@ -341,7 +341,7 @@
 		(defq long (n2d long) type (fish-type kind) solid (within kind +fish_kind_lone)
 			ball (list (doubles +double_0 +double_0 +double_0) :nil (list :sphere (* long +body_part))))
 		(defq heading (vec-unit (doubles (- (rnd-unit) +double_1/2) +double_0 (- (rnd-unit) +double_1/2)) +fish_ahead))
-		(list kind at (pii-time)
+		(list kind at now
 			(map! (lambda ()
 					(defq p (nums-add at (doubles (* (- (rnd-unit) +double_1/2) +double_4) (* (- (rnd-unit) +double_1/2) +double_2)
 							(* (- (rnd-unit) +double_1/2) +double_4)))
@@ -490,17 +490,17 @@
 	(each (# (unless %1 (push kept %0))) out gone)
 	kept)
 
-(defun schools-move (schools water eye forward view dt surface noise world &optional stones)
-	; (schools-move schools water eye forward view dt surface noise world [stones]) -> schools
+(defun schools-move (schools water eye forward view now dt surface noise world &optional stones)
+	; (schools-move schools water eye forward view now dt surface noise world [stones]) -> schools
 	;each fish a thing of the world, lib/physics, moved by its mover, its steering its velocity; a
 	;school let go of, its bodies with it
 	;(stones at r) -> ((centre reach) ...), the stones a ball of r there
 	;meets, asked the once a school a step, round its middle
 	;the schools moved on a step, regrouped, (schools-regroup), those gone
 	;far off let go of and new ones come in their place ahead, as many fish
-	;of each kind as there should be. The
+	;of each kind as there should be, now the time of the clock they go by. The
 	;louder the diver's scooter, noise 0 to 1, the further off they flee it
-	(defq out (list) now (pii-time) sharks (list) shy (* +diver_near (+ +double_1 (* noise +noise_shy))))
+	(defq out (list) sharks (list) shy (* +diver_near (+ +double_1 (* noise +noise_shy))))
 	(each (lambda (school)
 			(enum-bind +school school kind fish)
 			(if (= kind +fish_kind_shark) (push sharks (elem-get (first fish) +fish_at))))
@@ -553,7 +553,7 @@
 			(while (and (< have due) (or (within kind +fish_kind_schooling) (= (random +shark_seldom) 0))
 					;at first round the diver, after out where the water hides them
 					(defq s (school-new water eye forward
-						(* view (if (empty? schools) (+ +first_least (* (rnd-unit) +first_more)) +comes)) kind world)))
+						(* view (if (empty? schools) (+ +first_least (* (rnd-unit) +first_more)) +comes)) kind world now)))
 				(push out s)
 				(setq have (+ have (length (elem-get s +school_fish))))))
 		'() 0 +fish_kind_size)
