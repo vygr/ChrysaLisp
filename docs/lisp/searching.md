@@ -173,8 +173,8 @@ docs/diagrams/regexp_pipeline.cwb
 pattern, the result kept in the engine's cache by the pattern:
 
 1. `tokenize` breaks it into characters, classes, any character, asserts
-   (`^`, `$` and `!`, a whole word's edge), brackets and operators, putting
-   in the joins between them.
+   (`^`, `$` and the edges of a word), brackets and operators, putting in
+   the joins between them.
 
 2. `postfix` puts those in postfix order, so each operator follows what it
    works on.

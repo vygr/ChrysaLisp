@@ -34,7 +34,9 @@
     pattern, with -x, or with -w; else it is the text itself:
         ^  start of line
         $  end of line
-        !  start/end of word
+        !  start/end of a ChrysaLisp word, my-name is one
+        \\b start/end of a word of \\w, my-name is two
+        \\B not one
         .  any char
         +  one or more
         *  zero or more
@@ -43,7 +45,7 @@
         *? lazy zero or more
         ?? lazy zero or one
         |  or
-        [] class, [0-9], [abc123]
+        [] class, [0-9], [abc123], [^ \\t], [\\w.-]
         () group
         \\r return
         \\f form feed
@@ -51,7 +53,7 @@
         \\n line feed
         \\q double quote
         \\t tab
-        \\s [ \\t]
+        \\s [ \\r\\f\\v\\n\\t]
         \\S [^ \\r\\f\\v\\n\\t]
         \\d [0-9]
         \\D [^0-9]

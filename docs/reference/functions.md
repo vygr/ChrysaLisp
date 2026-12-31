@@ -3694,7 +3694,7 @@ what follows step i, a test taking a count of characters it chooses:
 between, :assert the end past an assert; :nil if a shorter count could
 let a match on that the longest would not, a test it is not disjoint
 from, ^, $ of a test that takes a line feed, or a word's edge of one
-that takes other than a word's characters or none
+that may take none, or that takes some of a word and some not, or \B
 ```
 
 ### chain-steps
@@ -6069,6 +6069,15 @@ is it the signature of this message, by the holder of the secret
 that this is the public key of ?
 ```
 
+### edge-class
+
+```code
+(edge-class edge) -> chars
+
+what a word's edge looks for, a whole word's what is not of one, \b and
+\B the characters of a word
+```
+
 ### elem-erase
 
 ```code
@@ -6085,6 +6094,12 @@ native, has to have the Lock service
 (elem-erase2 array idx) -> array
 
 looked up as it is called, so an image from before it still starts
+```
+
+### empty-one
+
+```code
+an alternative or a group with nothing in it, that takes nothing
 ```
 
 ### empty?
@@ -6156,6 +6171,22 @@ was and the one that is: a symbol font not of the theme is the size it was
 
 ```code
 (env? form) -> :t | :nil
+```
+
+### esc-char
+
+```code
+(esc-char c) -> char
+
+the character an escape that is no class stands for, itself if no other
+```
+
+### esc-class
+
+```code
+(esc-class c) -> :nil | (:class chars) | (:not_class chars)
+
+the class of characters an escape stands for, if it does
 ```
 
 ### escape-regexp
@@ -16776,6 +16807,17 @@ comes out, 0 if it starts in it; :nil if it never meets it ahead
 :inherit for one that is to be its parent's: inherit, or a value not known
 ```
 
+### read-class
+
+```code
+(read-class line i) -> (type chars end)
+
+the class in brackets whose first character is at i, its characters in
+order, and where its ] is. A ] is of it if it is the first, a - if it
+is the first or the last or beside a class, and an escape is as it is
+outside, but \b, a backspace
+```
+
 ### read-col
 
 ```code
@@ -16964,6 +17006,15 @@ the right, a column of two pixels a sample, joined to the one before
 
 ```code
 (reflow words line_width [indent tab_width]) -> lines
+```
+
+### regexp-lower
+
+```code
+(regexp-lower pattern) -> pattern
+
+a regexp for a text in lower case. An escape stays the one it was, \S
+is not \s, but \u, a letter of no case is \l
 ```
 
 ### regexp-native
@@ -18335,6 +18386,12 @@ are; sure if the first is known to pass
 the character at the place is one the test passes, or on to a label.
 
 bound if the 0 after a text's last would pass it
+```
+
+### scan-word-edge
+
+```code
+on past if the place is a whole word's edge, or a \b or a \B
 ```
 
 ### scatter

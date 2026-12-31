@@ -17,11 +17,90 @@
 (defun output (op token) (push out_types op) (push out_tokens token))
 (defun concat? (&optional o) (if concat (output :op (ifn o concat))))
 
+(defun empty-one ()
+	;an alternative or a group with nothing in it, that takes nothing
+	(concat?)
+	(output :empty "")
+	(setq concat +op_cat))
+
 (defun cache (elem) ;graph element cache
 	(memoize (str elem) elem 11))
 
+;the characters that repeat what is before them
+(defq +rep_chars "+*?")
+
+(defun esc-class (c)
+	; (esc-class c) -> :nil | (:class chars) | (:not_class chars)
+	;the class of characters an escape stands for, if it does
+	(case c
+		("s" (list :class +char_class_white_space))
+		("S" (list :not_class +char_class_white_space))
+		("d" (list :class +char_class_digit))
+		("D" (list :not_class +char_class_digit))
+		("l" (list :class +char_class_lower))
+		("u" (list :class +char_class_upper))
+		("a" (list :class +char_class_alpha))
+		("p" (list :class +char_class_alpha_num))
+		("w" (list :class +char_class_word))
+		("W" (list :not_class +char_class_word))
+		("x" (list :class +char_class_hex))
+		(:t :nil)))
+
+(defun esc-char (c)
+	; (esc-char c) -> char
+	;the character an escape that is no class stands for, itself if no other
+	(case c
+		("q" "\q")
+		("r" "\r")
+		("f" "\f")
+		("v" "\v")
+		("n" "\n")
+		("t" "\t")
+		(:t c)))
+
+(defun read-class (line i)
+	; (read-class line i) -> (type chars end)
+	;the class in brackets whose first character is at i, its characters in
+	;order, and where its ] is. A ] is of it if it is the first, a - if it
+	;is the first or the last or beside a class, and an escape is as it is
+	;outside, but \b, a backspace
+	(defq type :class n (length line) chars (list) first_at i done :nil
+		one (lambda ()
+			;the character or class at i, and on past it
+			(if (>= i n) (throw "Regexp class not closed !" line))
+			(defq c (elem-get line i))
+			(++ i)
+			(cond
+				((nql c "\\") c)
+				((>= i n) (throw "Regexp class not closed !" line))
+				(:t (setq c (elem-get line i))
+					(++ i)
+					(cond
+						((eql c "b") "\b")
+						((esc-class c))
+						((esc-char c)))))))
+	(and (< i n) (eql (elem-get line i) "^")
+		(setq type :not_class first_at (++ i)))
+	(until done
+		(cond
+			((and (< first_at i n) (eql (elem-get line i) "]")) (setq done :t))
+			(:t (defq from (one) at i)
+				(cond
+					((list? from)
+						(bind '(kind members) from)
+						(if (eql kind :class)
+							(each (# (push chars %0)) members)
+							(each! (# (unless (find (defq c (char (!))) members) (push chars c))) '() 0 256)))
+					((and (< (inc i) n) (eql (elem-get line i) "-") (nql (elem-get line (inc i)) "]")
+							(progn (++ i) (str? (defq to (one)))))
+						(if (< (code to) (code from)) (throw "Regexp class range !" line))
+						(each! (# (push chars (char (!)))) '() (code from) (inc (code to))))
+					(:t (setq i at)
+						(push chars from))))))
+	(list type (apply (const cat) (usort chars)) i))
+
 (defun tokenize (line)
-	(defq state :space concat :nil token :nil
+	(defq state :space concat :nil
 		out_types (list) out_tokens (list)
 		i 0 l (length line))
 	(while (< i l)
@@ -33,6 +112,9 @@
 						(concat?)
 						(setq state :esc))
 					((defq _ (is-op-char? c))
+						(unless (eql concat +op_cat)
+							(if (nql c "|") (throw "Regexp bad operator !" c))
+							(empty-one))
 						(if (and (find c "+*?") (< (inc i) l) (eql (elem-get line (inc i)) "?"))
 							(progn
 								(output :op (cat c "?"))
@@ -40,6 +122,7 @@
 							(output :op c))
 						(setq concat (elem-get (static-q (+op_cat +op_cat +op_cat :nil)) _)))
 					((defq _ (is-bracket-char? c))
+						(and (eql c ")") (nql concat +op_cat) (empty-one))
 						(concat? (elem-get (list concat +op_tac) _))
 						(output (elem-get '(:lrb :rrb) _) c)
 						(setq concat (elem-get (static-q (+op_tac +op_cat)) _)))
@@ -49,7 +132,9 @@
 						(setq concat +op_cat))
 					((eql c "[")
 						(concat?)
-						(setq token (list) state :class))
+						(bind '(type chars end) (read-class line (inc i)))
+						(output type chars)
+						(setq concat +op_cat i end))
 					((eql c ".")
 						(concat?)
 						(output :wild c)
@@ -57,32 +142,12 @@
 					(:t (concat?)
 						(output :lit c)
 						(setq concat +op_cat))))
-			(:class
-				(cond
-					((eql c "]")
-						(output :class (apply (const cat) token))
-						(setq concat +op_cat state :space))
-					(:t (push token c))))
 			(:esc
-				(case c
-					(:t (output :lit c))
-					("q" (output :lit "\q"))
-					("r" (output :lit "\r"))
-					("f" (output :lit "\f"))
-					("v" (output :lit "\v"))
-					("n" (output :lit "\n"))
-					("t" (output :lit "\t"))
-					("s" (output :class " \t"))
-					("S" (output :class "^ \r\f\v\n\t"))
-					("d" (output :class "0-9"))
-					("D" (output :class "^0-9"))
-					("l" (output :class "a-z"))
-					("u" (output :class "A-Z"))
-					("a" (output :class "A-Za-z"))
-					("p" (output :class "A-Za-z0-9"))
-					("w" (output :class "A-Za-z0-9_"))
-					("W" (output :class "^A-Za-z0-9_"))
-					("x" (output :class "A-Fa-f0-9")))
+				(defq is_class (esc-class c))
+				(cond
+					((find c "bB") (output :assert c))
+					(is_class (output (first is_class) (second is_class)))
+					((output :lit (esc-char c))))
 				(setq concat +op_cat state :space)))
 		(++ i))
 	(unless (eql state :space) (throw "Regexp bad state !" state))
@@ -124,22 +189,19 @@
 			(push stack (case type
 					(:lit (cache (static-qq ((,+rx_in ,token)))))
 					(:wild (static-q ((+rx_any))))
-					(:class
-						(if (eql (first token) "^")
-							(defq n :t token (rest token))
-							(defq n :nil))
-						(setq token (char-class token))
-						(cache (if n
-								(static-qq ((,+rx_out ,token)))
-								(static-qq ((,+rx_in ,token))))))
+					(:class (cache (static-qq ((,+rx_in ,token)))))
+					(:empty '())
+					(:not_class (cache (static-qq ((,+rx_out ,token)))))
 					(:assert (case token
 							("^" (static-q ((+rx_bol +rx_text))))
 							("$" (static-q ((+rx_eol))))
-							("!" (static-q ((+rx_word))))))
+							("!" (static-q ((+rx_word +rx_edge_whole))))
+							("b" (static-q ((+rx_word +rx_edge_is))))
+							("B" (static-q ((+rx_word +rx_edge_not))))))
 					(:lrb (cache (static-qq ((,+rx_open ,token)))))
 					(:rrb (cache (static-qq ((,+rx_close ,token)))))
 					(:op (defq a (pop stack))
-						(and (find (first token) +op_chars) (notany (# (<= (first %0) +rx_any)) a)
+						(and (find (first token) +rep_chars) (notany (# (<= (first %0) +rx_any)) a)
 							(throw "Regexp bad operator !" token))
 						(case token
 							((+op_cat +op_tac) (cat (pop stack) a))
@@ -340,7 +402,7 @@
 						(setq i (+ i 2)))
 					((setq steps :nil))))
 			((= kind +rx_split) (setq steps :nil))
-			((or (= kind +rx_bol) (>= kind +rx_open)) (push steps (list kind (second elem) 0 0 :nil)) (++ i))
+			((or (= kind +rx_bol) (>= kind +rx_word)) (push steps (list kind (second elem) 0 0 :nil)) (++ i))
 			((push steps (list kind "" 0 0 :nil)) (++ i))))
 	steps)
 
@@ -355,6 +417,12 @@
 		((= ka +rx_in) (every (# (find %0 cb)) ca))
 		((= kb +rx_in) (every (# (find %0 ca)) cb))))
 
+(defun edge-class (edge)
+	; (edge-class edge) -> chars
+	;what a word's edge looks for, a whole word's what is not of one, \b and
+	;\B the characters of a word
+	(if (= edge +rx_edge_whole) +char_class_not_whole_word +char_class_word))
+
 (defun chain-follow (steps i)
 	; (chain-follow steps i) -> :nil | :t | :end | :assert
 	;what follows step i, a test taking a count of characters it chooses:
@@ -362,7 +430,7 @@
 	;between, :assert the end past an assert; :nil if a shorter count could
 	;let a match on that the longest would not, a test it is not disjoint
 	;from, ^, $ of a test that takes a line feed, or a word's edge of one
-	;that takes other than a word's characters or none
+	;that may take none, or that takes some of a word and some not, or \B
 	(defq x (elem-get steps i) j (inc i) n (length steps) out :none pure :t)
 	(bind '(xk xc xmin &ignore) x)
 	(while (eql out :none)
@@ -378,8 +446,10 @@
 							(setq out :nil) (++ j)))
 					((= k +rx_word)
 						(setq pure :nil)
-						(if (and (= xk +rx_in) (> xmin 0)
-								(notany (# (find %0 +char_class_not_whole_word)) xc))
+						(defq edge_cls (edge-class c))
+						(if (and (= xk +rx_in) (> xmin 0) (/= c +rx_edge_not)
+								(or (notany (# (find %0 edge_cls)) xc)
+									(and (= c +rx_edge_is) (every (# (find %0 edge_cls)) xc))))
 							(++ j) (setq out :nil)))
 					((not (chain-disjoint? x (elem-get steps j))) (setq out :nil))
 					((= mn 0) (++ j))
@@ -426,7 +496,7 @@
 				(cond
 					((eql k :lit) (if (= (length c) 1) (class-at c classes)))
 					((<= k +rx_out) (if (/= mx 0) (class-at c classes)))
-					((= k +rx_word) (class-at +char_class_not_whole_word classes))))
+					((= k +rx_word) (class-at (edge-class c) classes))))
 			out)
 		(defq looked (length classes))
 		(each (lambda (step)
@@ -438,7 +508,7 @@
 							(push prog +rx_lit (class-at c classes) 0 0)))
 					;a test that takes none is no step
 					((<= k +rx_any) (if (/= mx 0) (push prog k (if (= k +rx_any) 0 (class-at c classes)) mn mx)))
-					((= k +rx_word) (push prog k (class-at +char_class_not_whole_word classes) 0 0))
+					((= k +rx_word) (push prog k (class-at (edge-class c) classes) c 0))
 					((or (= k +rx_bol) (>= k +rx_open)) (push prog k c 0 0))
 					((push prog k 0 0 0))))
 			out)
@@ -456,7 +526,7 @@
 				((= kind +rx_split)
 					(setq a (dec (length elem)) b (second elem))
 					(if (= a 2) (setq c (third elem))))
-				((= kind +rx_word) (setq a (class-at +char_class_not_whole_word classes)))
+				((= kind +rx_word) (setq b (second elem) a (class-at (edge-class b) classes)))
 				((or (= kind +rx_bol) (>= kind +rx_open)) (setq a (second elem))))
 			(push prog kind a b c))
 		graph)

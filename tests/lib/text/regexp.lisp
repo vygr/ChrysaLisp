@@ -48,6 +48,42 @@
 	(matches "xAf09g" "\\x+") '(((1 5)))
 	(matches "a1_2-3" "[0-9_]+") '(((1 4)) ((5 6))))
 
+; --- the edges of a word: ! as ChrysaLisp has them, \\b and \\B as others do ---
+(test-cases
+	(matches "my-name" "!name!") '()
+	(matches "my-name" "\\bname\\b") '(((3 7)))
+	(matches "a_b ab" "\\bb") '()
+	(matches "ab b" "\\Bb") '(((1 2)))
+	;the longest is not the one that ends at an edge
+	(matches "a-" "[a-]+\\b") '(((0 1)))
+	(match? "" "\\b") :nil
+	(match? "" "\\B") :t)
+
+; --- white space, and what is in brackets: an escape as it is outside, a ]
+;first, a - last or beside a class ---
+(test-cases
+	(matches "a \n\tb" "\\s+") '(((1 4)))
+	(matches "t \t\\" "[ \\t]+") '(((1 3)))
+	(matches "a.b-c d" "[\\w.-]+") '(((0 5)) ((6 7)))
+	(matches "b-1" "[a-\\d]+") '(((1 3)))
+	(matches "a, b" "[^\\s,]+") '(((0 1)) ((3 4)))
+	(matches "a]b" "[]a]+") '(((0 2)))
+	(matches "a]b" "[^\\]]") '(((0 1)) ((2 3)))
+	(match? "b" "[c-a]") :nil
+	(match? "a" "[a") :nil)
+
+; --- an alternative that takes nothing, an anchor alone or none at all ---
+(test-cases
+	(matches "a,b" ",|$") '(((1 2)) ((3 3)))
+	(matches "a,b" "(,|$)") '(((1 2) (1 2)) ((3 3) (3 3)))
+	(matches "ab b" "(a|)b") '(((0 2) (0 1)) ((3 4) (3 3)))
+	(match? "a" "()*") :nil)
+
+; --- a regexp for any case is of the same escapes ---
+(test-cases
+	(second (query "\\S\\D\\U\\uA\\\\S" :nil :t :t)) "\\S\\Du\\la\\\\s"
+	(match? "ab" (first (query "\\u\\S" :nil :t :t))) :t)
+
 ; --- escaped characters match themselves only ---
 (test-cases
 	(match? "a.b" "a\\.b") :t

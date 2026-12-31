@@ -72,6 +72,21 @@
 			(matches text meta))))
 	out)
 
+(defun regexp-lower (pattern)
+	; (regexp-lower pattern) -> pattern
+	;a regexp for a text in lower case. An escape stays the one it was, \S
+	;is not \s, but \u, a letter of no case is \l
+	(defq esc :nil out (list ""))
+	(each (lambda (c)
+			(cond
+				((not esc) (if (eql c "\\") (setq esc :t) (push out (to-lower c))))
+				(:t (setq esc :nil)
+					(push out (cond
+						((eql c "u") "\\l")
+						((or (find c "SDWB") (eql c (to-lower c))) (cat "\\" c))
+						((to-lower c))))))) pattern)
+	(apply (const cat) (push out (if esc "\\" ""))))
+
 (defun query (_p _w _x _i &optional _l)
 	; (query pattern whole_words regexp ignore_case [lines]) -> (meta pattern)
 	;the pattern made ready for match?, matches and matches-lines: a regexp
@@ -79,7 +94,7 @@
 	;word edges, plain text as it is by :literal. An empty pattern stays
 	;empty, as a regexp it matches as it would without, as plain text nothing.
 	;Given lines, it is for (lines-matching), no match over a line's end
-	(if _i (setq _p (to-lower _p)))
+	(if _i (setq _p (if _x (regexp-lower _p) (to-lower _p))))
 	(if (eql _p "") (setq _w :nil))
 	(and _w (not _x)
 		(setq _p (escape-regexp _p)))

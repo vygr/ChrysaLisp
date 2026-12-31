@@ -37,7 +37,7 @@
 				(:t (if (= kind +rx_lit) (setq leads :nil taken (inc taken)))
 					;^ of the text failing, no later place can pass it
 					(and (= kind +rx_bol) (= a +rx_text) (setq to ''none))
-					(push steps (list kind (if (= kind +rx_lit) (cat "'" (str (map (const code) cls))) a) -1 (if nul :t :nil) 0 0 :nil to)))))
+					(push steps (list kind (if (= kind +rx_lit) (cat "'" (str (map (const code) cls))) a) -1 (if nul :t :nil) least 0 :nil to)))))
 		(partition prog 4))
 	(list run_step steps))
 

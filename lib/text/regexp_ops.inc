@@ -12,6 +12,10 @@
 ;a chain's literal, two or more characters compared, a kind of no program
 (defq +rx_lit 9)
 
+;the edges of a word: a whole word's, !, as ChrysaLisp has words, my-name
+;one; and \b and \B, one and not one, as grep and others have them
+(defq +rx_edge_whole 0 +rx_edge_is 1 +rx_edge_not 2)
+
 ;what a ^ is the start of: the text, or any line of it
 (defq +rx_text 0 +rx_line 1)
 

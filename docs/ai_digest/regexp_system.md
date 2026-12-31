@@ -42,9 +42,19 @@ takes:
 * `(+rx_split offset1 [offset2])`: Take no character, a split or a jump to
   the elements at those offsets, used for loops, branches and quantifiers.
 
-* `(+rx_bol which)`, `(+rx_eol)`, `(+rx_word)`: An anchor, `^` (start, of the
-  text, `+rx_text`, or of any line, `+rx_line`), `$` (end of the text or of a
-  line), or `!` (a whole word's edge), passed only where it holds.
+* `(+rx_bol which)`, `(+rx_eol)`, `(+rx_word edge)`: An anchor, `^` (start, of
+  the text, `+rx_text`, or of any line, `+rx_line`), `$` (end of the text or of
+  a line), or an edge of a word, passed only where it holds.
+
+The edges of a word are of two kinds. `!` is ChrysaLisp's, `+rx_edge_whole`:
+an end of the text, or a character either side that is no part of a Lisp name,
+so `my-name` is one word. It is what whole words are found by, the Editor's
+and `grep -w`. `\b` and `\B`, `+rx_edge_is` and `+rx_edge_not`, are what other
+regexps have, between a `\w` and what is not one, so `my-name` is two.
+
+Inside brackets an escape is what it is outside, `[ \t]`, `[\w.-]`, `[^\s,]`,
+but `\b`, a backspace. A `]` is of the class if it is first, a `-` if it is
+first, last or beside a class.
 
 A pattern compiled for `lines` is to find the lines of a text of many that
 match, the text searched as one, `(lines-matching)`. Its `^` is of any line,

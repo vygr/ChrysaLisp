@@ -217,14 +217,36 @@
 		(vp-sub-cr 1 cnt)
 	(loop-until `(,cnt = 0)))
 
-(defun rx-edge (at table out tmp)
-	;out not 0 if the character before a place of a text or the one there is
-	;in the class of a table, at the text's object and the place added
-	(vp-load-rcr-ub at (dec +str_data) tmp)
-	(vp-load-rrr-ub table tmp out)
-	(vp-load-rcr-ub at +str_data tmp)
-	(vp-load-rrr-ub table tmp tmp)
-	(vp-or-rr tmp out))
+(defun rx-word (elem at end)
+	;:r3 not 0 if a word's edge, the element, holds at a place of slot_text,
+	;end its length. A whole word's: an end of the text, or a character
+	;either side in its class. \b, one side of a word and the other not, an
+	;end of the text not, and \B where it is not. :r0 to :r4 trashed
+	(assign `((:rsp slot_text) (,elem 8)) '(:r1 :r0))
+	(vp-add-rr at :r1)
+	(rx-table :r0 :r2)
+	(vp-xor-rr :r3 :r3)
+	(vpif `(,at > 0))
+		(assign `((:r1 ,(dec +str_data) ub)) '(:r3))
+		(vp-load-rrr-ub :r2 :r3 :r3)
+	(endif)
+	;the 0 after a text's last is of no word
+	(assign '((:r1 +str_data ub)) '(:r4))
+	(vp-load-rrr-ub :r2 :r4 :r4)
+	(assign `((,elem 16)) '(:r0))
+	(vpif `(:r0 = ,+rx_edge_whole))
+		(vp-or-rr :r4 :r3)
+		(vpif `(,at = 0))
+			(vp-cpy-cr 1 :r3)
+		(elseif `(,at = ,end))
+			(vp-cpy-cr 1 :r3)
+		(endif)
+	(else)
+		(vp-xor-rr :r4 :r3)
+		(vpif `(:r0 = ,+rx_edge_not))
+			(vp-xor-cr 1 :r3)
+		(endif)
+	(endif))
 
 (defun rx-on ()
 	;the way on from the record :r8 of the element :r10, to the next
@@ -346,13 +368,8 @@
 			;a whole word's edge: the start or the end of the text, or a
 			;character either side not of a word
 			(assign '((:rsp slot_si) (:rsp slot_tl)) '(:r9 :r11))
-			(vpif '(:r9 > 0) '(:r9 < :r11))
-				(assign '((:rsp slot_text) (:r12 8)) '(:r1 :r0))
-				(vp-add-rr :r9 :r1)
-				(rx-table :r0 :r2)
-				(rx-edge :r1 :r2 :r3 :r4)
-				(continueif '(:r3 = 0) ex)
-			(endif)
+			(rx-word :r12 :r9 :r11)
+			(continueif '(:r3 = 0) ex)
 			(rx-on)
 		(endif)
 	(loop-end))
@@ -631,13 +648,8 @@
 			(else)
 				;a whole word's edge: the start or the end of the text, or a
 				;character either side not of a word
-				(vpif '(:r13 > 0) '(:r13 < :r14))
-					(assign '((:rsp slot_text) (:r11 8)) '(:r1 :r0))
-					(vp-add-rr :r13 :r1)
-					(rx-table :r0 :r2)
-					(rx-edge :r1 :r2 :r3 :r4)
-					(breakif '(:r3 = 0) 'steps)
-				(endif)
+				(rx-word :r11 :r13 :r14)
+				(breakif '(:r3 = 0) 'steps)
 			(endif)
 			(vp-add-cr (<< 1 +rx_elem_shift) :r11)
 		(loop-end)

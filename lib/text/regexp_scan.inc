@@ -63,8 +63,7 @@
 	(gotoif `(,ch /= ,+char_lf) to)
 	(vp-label out))
 
-(defun scan-word-edge (index to)
-	(defq out (sym (cat "out_" (str step))))
+(defun scan-whole-edge (index to)
 	(gotoif `(,at = ,base) out)
 	(gotoif `(,at = ,end) out)
 	(vp-load-rcr-ub at -1 ch)
@@ -74,6 +73,21 @@
 	(scan-look index)
 	(gotoif `(,ch = 0) to)
 	(vp-label out))
+
+(defun scan-word-edge (index edge to)
+	;on past if the place is a whole word's edge, or a \b or a \B
+	(defq out (sym (cat "out_" (str step))))
+	(if (= edge +rx_edge_whole) (scan-whole-edge index to)
+		(vp-xor-rr was was)
+		(gotoif `(,at = ,base) out)
+		(vp-load-rcr-ub at -1 ch)
+		(scan-look index)
+		(vp-cpy-rr ch was)
+		(vp-label out)
+		;the 0 after a text's last is of no word
+		(scan-char)
+		(scan-look index)
+		(gotoif (list ch (if (= edge +rx_edge_is) '= '/=) was) to)))
 
 (defun rx-scan (name way used run_step steps)
 	;the function of a chain. A step is (kind index one bound least most
@@ -92,7 +106,7 @@
 		;trashes
 		;:r1-:r14
 
-		(vp-rdef (base start end tabs rec at ch run t0 t1 t2 t3 t4))
+		(vp-rdef (base start end tabs rec at ch run t0 t1 t2 t3 t4 was))
 		(defq tables (list t0 t1 t2 t3 t4))
 
 		(entry `(,base ,start ,end ,tabs ,rec))
@@ -128,7 +142,7 @@
 					((= kind +rx_bol)
 						(if (= index +rx_text) (gotoif `(,at /= ,base) to) (scan-line-edge base -1 to)))
 					((= kind +rx_eol) (scan-line-edge end 0 to))
-					((= kind +rx_word) (scan-word-edge index to))
+					((= kind +rx_word) (scan-word-edge index least to))
 					(:t (vp-cpy-rr at ch)
 						(vp-sub-rr base ch)
 						(vp-store-rrc ch rec (* +long_size (inc index))))))

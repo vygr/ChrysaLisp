@@ -24,7 +24,8 @@
 (each (lambda (pattern)
 		(assert-list-eq pattern '() (cat (rm-differ pattern :nil) (rm-differ pattern :t))))
 	'("\\w\\w\\w\\s+\\w\\w" "\\w+-\\w+-\\w+" "\\w+\\s+\\w+" "[0-9]+\\.[0-9]+" "(\\w+)-(\\w+)"
-		"^ab" "ab$" "^\\s*$" "!\\w+!" "[^a-c]+" "a[^ ]b" "a.*" ".*" "\\s?\\d" "\\s*$" "foo-\\S+"
+		"^ab" "ab$" "^[ \\t]*$" "!\\w+!" "[^a-c]+" "a[^ ]b" "a.*" ".*" "\\s?\\d" "[ \\t]*$" "foo-\\S+"
+		"\\b\\w+\\b" "\\w\\B[^a]" "\\b[ -]+\\b"
 		"[a-c]+[0-2]*\\s*[d-f]*_?[3-5]?[x-z]*"))
 
 ;one with an alternative in it is left as it was
