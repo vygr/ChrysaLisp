@@ -133,7 +133,7 @@
 								(static-qq ((,+rx_out ,token)))
 								(static-qq ((,+rx_in ,token))))))
 					(:assert (case token
-							("^" (static-q ((+rx_bol))))
+							("^" (static-q ((+rx_bol +rx_text))))
 							("$" (static-q ((+rx_eol))))
 							("!" (static-q ((+rx_word))))))
 					(:lrb (cache (static-qq ((,+rx_open ,token)))))
@@ -157,6 +157,21 @@
 								(cat a (cache `((,+rx_split 1 ,ob)))))
 							("+?" (defq ob (neg (length a)))
 								(cat a (cache `((,+rx_split ,ob 1)))))))))) postfix_output) (pop stack))
+
+(defun in-lines (graph)
+	; (in-lines graph) -> graph
+	;the graph with no test that takes a line feed, and its ^ the start of any
+	;line. A line has no line feed in it, so it is matched as it was, and in
+	;a text of many no match goes from one line on to the next
+	(map (lambda (elem)
+			(bind '(kind &optional cls &ignore) elem)
+			(cond
+				((= kind +rx_any) (list +rx_out +char_class_lf))
+				((= kind +rx_bol) (list kind +rx_line))
+				((and (= kind +rx_in) (find "\n" cls)) (list kind (apply (const cat) (cat (list "") (split cls "\n")))))
+				((and (= kind +rx_out) (not (find "\n" cls))) (list kind (apply (const cat) (sort (cat (list "\n") (map (const identity) cls))))))
+				(elem)))
+		graph))
 
 (defun first-set (meta)
 	; (first-set meta) -> :nil | (:in class) | (:out class)
@@ -205,6 +220,36 @@
 		(nempty? chars)
 		(apply (const cat) chars)))
 
+(defun plain-words (tokens)
+	; (plain-words tokens) -> (str ...)
+	;the texts of a pattern that is one plain literal or another, in their
+	;order, none if it is not
+	(bind '(toks types) tokens)
+	(defq words (list "") plain (some! (lambda (tok type)
+			(cond
+				((eql type :lit) (push words (cat (pop words) tok)))
+				((nql type :op) :nil)
+				((eql tok "|") (push words ""))
+				((find tok (list +op_cat +op_tac)))))
+		(list toks types) :t 1 -2))
+	(if (and plain (> (length words) 1) (every (const nempty?) words)) words (list)))
+
+(defun words-tables (words)
+	; (words-tables words) -> str
+	;for each character the words it is the first of, a bit each, then those
+	;it is the second of, any if there is none: a place none has a bit of in
+	;both is not looked at again. Past eight words the bits are shared
+	(defq firsts (map! (# 0) '() 0 256) seconds (cat firsts))
+	(each (lambda (word)
+			(defq bit (<< 1 (logand (!) 7)) at (code (first word)))
+			(elem-set firsts at (logior bit (elem-get firsts at)))
+			(cond
+				((defq next (second word))
+					(elem-set seconds (code next) (logior bit (elem-get seconds (code next)))))
+				(:t (setq seconds (map (# (logior bit %0)) seconds)))))
+		words)
+	(apply (const cat) (map (const char) (cat firsts seconds))))
+
 (defun required-literal (tokens)
 	; (required-literal tokens) -> str
 	;the longest run of characters every match of the pattern holds, "" if
@@ -231,6 +276,24 @@
 			(:t (if (= depth 1) (setq run ""))))
 		(++ i))
 	(if alt "" best))
+
+;the most patterns an engine keeps compiled
+(defq +metas_kept 256)
+
+;a table with no character in it, and the byte of one that is
+(defq +class_none (apply (const cat) (map! (# (char 0)) '() 0 256)) +class_has (char 1))
+
+(defun class-table (cls)
+	; (class-table cls) -> str
+	;a class as a byte for each character there is, 1 one of the class, so
+	;the native looks a character up, no search. A chain's literal is in
+	;the list of classes too, its characters in any order
+	(defq from 0 out (list ""))
+	(each (# (defq to (code %0))
+			(push out (slice +class_none from to) +class_has)
+			(setq from (inc to)))
+		(usort (map (const identity) cls)))
+	(apply (const cat) (push out (slice +class_none from -1))))
 
 (defun class-at (cls classes)
 	; (class-at cls classes) -> index
@@ -277,7 +340,7 @@
 						(setq i (+ i 2)))
 					((setq steps :nil))))
 			((= kind +rx_split) (setq steps :nil))
-			((>= kind +rx_open) (push steps (list kind (second elem) 0 0 :nil)) (++ i))
+			((or (= kind +rx_bol) (>= kind +rx_open)) (push steps (list kind (second elem) 0 0 :nil)) (++ i))
 			((push steps (list kind "" 0 0 :nil)) (++ i))))
 	steps)
 
@@ -323,15 +386,17 @@
 					((setq out :t))))))
 	out)
 
-(defun chain (graph classes)
-	; (chain graph classes) -> :nil | prog
+(defun chain (graph)
+	; (chain graph) -> :nil | (prog classes looked)
 	;the graph as a chain the native runs with no thread and no step taken
 	;back, four longs a step: a test its class, then the fewest and most it
 	;takes, -1 no most; a literal of two or more characters its class, the
 	;text; a group's edge its slot; a word's edge the class of no word. :nil
 	;unless every test that chooses its count is followed by what makes its
 	;longest count the only one that can match, chain-follow, a lazy one by
-	;a test that must take a character, or by the end, where it takes fewest
+	;a test that must take a character, or by the end, where it takes fewest.
+	;The classes a character is looked up in come first, looked of them, then
+	;the literals' texts, that need no table
 	(when (defq steps (chain-steps graph))
 		(each (lambda (step)
 				(bind '(k c mn mx lazy) step)
@@ -356,7 +421,14 @@
 						(push out step))))
 			steps)
 		(if (nempty? run) (push out (list :lit (apply (const cat) run) 1 1)))
-		(defq prog (nums))
+		(defq prog (nums) classes (list))
+		(each (lambda ((k c mn mx &ignore))
+				(cond
+					((eql k :lit) (if (= (length c) 1) (class-at c classes)))
+					((<= k +rx_out) (if (/= mx 0) (class-at c classes)))
+					((= k +rx_word) (class-at +char_class_not_whole_word classes))))
+			out)
+		(defq looked (length classes))
 		(each (lambda (step)
 				(bind '(k c mn mx &ignore) step)
 				(cond
@@ -367,10 +439,10 @@
 					;a test that takes none is no step
 					((<= k +rx_any) (if (/= mx 0) (push prog k (if (= k +rx_any) 0 (class-at c classes)) mn mx)))
 					((= k +rx_word) (push prog k (class-at +char_class_not_whole_word classes) 0 0))
-					((>= k +rx_open) (push prog k c 0 0))
+					((or (= k +rx_bol) (>= k +rx_open)) (push prog k c 0 0))
 					((push prog k 0 0 0))))
 			out)
-		prog))
+		(list prog classes looked)))
 
 (defun program (graph)
 	; (program graph) -> (prog classes)
@@ -385,7 +457,7 @@
 					(setq a (dec (length elem)) b (second elem))
 					(if (= a 2) (setq c (third elem))))
 				((= kind +rx_word) (setq a (class-at +char_class_not_whole_word classes)))
-				((>= kind +rx_open) (setq a (second elem))))
+				((or (= kind +rx_bol) (>= kind +rx_open)) (setq a (second elem))))
 			(push prog kind a b c))
 		graph)
 	(list prog classes))
@@ -397,33 +469,41 @@
 	;:search_lines; a meta of :nil finds nothing
 	(def this :meta_cache (Fmap num_buckets) :literal_cache (Fmap num_buckets))
 
-	(defmethod :compile (pattern &optional whole_words)
-		; (. regexp :compile pattern [whole_words]) -> :nil | meta
+	(defmethod :compile (pattern &optional whole_words lines)
+		; (. regexp :compile pattern [whole_words lines]) -> :nil | meta
 		;the pattern is made group 0. For whole words the word break tests
 		;go outside that group, so they apply to the pattern as a whole, not
-		;just to its first and last alternatives.
+		;just to its first and last alternatives. For lines no match goes
+		;over the end of one, so a text of many is searched as it is
 		(raise :meta_cache)
 		(setq pattern (if whole_words (cat "!(" pattern ")!") (cat "(" pattern ")")))
-		(unless (defq meta (. meta_cache :find pattern))
+		(defq key (if lines (cat pattern "\n") pattern))
+		(unless (defq meta (. meta_cache :find key))
 			;the graph, and where in a text a match of it may start
 			(setq meta (catch (progn (defq tokens (tokenize pattern)
-							graph (compile (postfix tokens)))
+							graph (compile (postfix tokens)) graph (if lines (in-lines graph) graph))
 						(bind '(prog classes) (program graph))
 						;where a match may begin, a way and a class for the native, or
 						;a plain literal, which the native finds with no program
 						(defq first_set (first-set graph) tier +rx_tier_program
 							way (cond ((nil? first_set) +rx_way_any)
 								((eql (first first_set) :in) +rx_way_in) (+rx_way_out))
-							cls (if first_set (second first_set) ""))
+							cls (if first_set (second first_set) "")
+							literal (if whole_words :nil (plain-literal tokens))
+							looked (length classes))
 						(cond
-							((defq literal (and (not whole_words) (plain-literal tokens)))
+							((and literal (nand lines (find "\n" literal)))
 								(setq tier +rx_tier_literal cls literal))
 							;a chain, its steps run in turn and none taken back
-							((defq steps (chain graph classes))
-								(setq tier +rx_tier_chain prog steps)))
+							((defq steps (chain graph))
+								(bind '(prog classes looked) steps)
+								(setq tier +rx_tier_chain)))
+						(defq words (if (or whole_words (/= tier +rx_tier_program)) (list) (plain-words tokens)))
+						(and lines (some (# (find "\n" %0)) words) (setq words (list)))
 						;what every match holds, that a text must hold to be run, of a
-						;pattern that runs its program
-						(defq need (if (= tier +rx_tier_program) (required-literal tokens) ""))
+						;pattern that runs its program, and for (lines-matching) of any
+						(defq held (if (= tier +rx_tier_literal) "" (required-literal tokens))
+							need (if (= tier +rx_tier_program) held ""))
 						;the natives that run it, lib/text/lisp.vp, looked up here, when
 						;a pattern is first used, and not as this file is read: every
 						;task reads it, root.inc imports it, and a node of an image
@@ -432,8 +512,19 @@
 						(list (ffi "lib/text/regexp_search") (ffi "lib/text/regexp_lines")
 							way cls prog classes
 							(* 2 (reduce (# (if (eql %1 :lrb) (inc %0) %0)) (second tokens) 0))
-							tier need)) :t))
-			(. meta_cache :insert pattern meta))
+							tier need
+							;a plain literal looks nothing up
+							(cond
+								((= tier +rx_tier_literal) "")
+								((nempty? words) (words-tables words))
+								((apply (const cat) (map (const class-table) (cat (list cls) (slice classes 0 looked))))))
+							words held)) :t))
+			;every task of a node has the one engine, that is there as long as
+			;the node is: full, it starts again. A meta in use is its user's too
+			(when (>= (. meta_cache :size) +metas_kept)
+				(. meta_cache :empty)
+				(. (get :literal_cache this) :empty))
+			(. meta_cache :insert key meta))
 		(if (eql meta :t) :nil meta))
 
 	(defmethod :literal (text)
@@ -445,7 +536,8 @@
 		(raise :literal_cache)
 		(unless (defq meta (. literal_cache :find text))
 			(setq meta (if (eql text "")
-					(cat (slice (defq empty (. this :compile "")) 0 2) (list +rx_way_in "") (slice empty 4 -1))
+					(cat (slice (defq empty (. this :compile "")) 0 2) (list +rx_way_in "") (slice empty 4 9)
+						(list +class_none (list) ""))
 					(. this :compile (escape-regexp text))))
 			(. literal_cache :insert text meta))
 		meta)

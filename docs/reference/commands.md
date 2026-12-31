@@ -804,7 +804,8 @@ Usage: grep [options] [pattern] [path] ...
         -h --help: this help info.
         -e --exp pattern: the pattern, as an option.
         -f --file: file mode, default :nil.
-        -w --words: whole words mode, default :nil.
+        -w --words: whole words mode, default :nil. A name may have
+            a ! or a ? in it, so neither ends a word.
         -x --regexp: regexp mode, default :nil.
         -c --coded: encoded pattern mode, default :nil.
         -m --md: md doc mode, default :nil.

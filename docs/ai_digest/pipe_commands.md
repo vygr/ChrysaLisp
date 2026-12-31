@@ -266,16 +266,21 @@ options.
 
     * **Core Logic:**
 
-        * Uses `(query pattern opt_w opt_x opt_i)` to get the pattern
-          compiled.
+        * Uses `(query pattern opt_w opt_x opt_i :t)` to get the pattern
+          compiled, for lines.
 
-        * `grep-stream`: Reads a stream line by line, applies `(. search
-          :match? line meta)`, the line lowered with `-i`, and prints
-          matching lines. Handles `-m` (markdown mode) by skipping "```"
+        * `grep-blocks`: Reads a file 128KB of whole lines at a time,
+          `read-lines`, and searches each as one text, `lines-matching`.
+          The way of a file, but for `-m`, `-v` and `-C`, which look at
+          every line.
+
+        * `grep-stream`: Reads stdin line by line, so each is said as it
+          comes, applies `(match? line meta)`, the line lowered with `-i`,
+          and prints matching lines. Handles `-m` (markdown mode) by skipping "```"
           code blocks.
 
-        * `grep-file`: Reads a file line by line. If a match is found,
-          prints the filename and stops for that file. Also handles `-m`.
+        * `grep-file`: If a match is found in a file, prints the filename
+          and stops for that file. Also handles `-m`.
 
     * **Distribution:**
 

@@ -1055,6 +1055,49 @@
 
 (def-func-end)
 
+(defun str-recase (first last)
+	;the letters from first to last put in the other case, len bytes from
+	;src_data to dst_data, dst_end the end of them: eight at a time, then
+	;what is left. A letter is 0x20 from its other. Of eight, the low 7 bits
+	;of each with 0x80 less first added have the top bit set from first on,
+	;with 0x7f less last past last, neither carries to the next, and a byte
+	;that had its own top bit set is no letter
+	(vp-rdef (from past low top bytes in_range out_range) '(:r8 :r9 :r10 :r11 :r12 :r13 :r14))
+	(defq each_byte 0x0101010101010101)
+	(vp-cpy-cr (* each_byte (- 0x80 first)) from)
+	(vp-cpy-cr (* each_byte (- 0x7f last)) past)
+	(vp-cpy-cr (* each_byte 0x7f) low)
+	(vp-cpy-rr low top)
+	(vp-xor-cr -1 top)
+	(loop-start)
+		(breakif `(,len < ,+long_size))
+		(vp-load-rcr src_data 0 bytes)
+		(vp-cpy-rr bytes in_range)
+		(vp-and-rr low in_range)
+		(vp-cpy-rr in_range out_range)
+		(vp-add-rr from in_range)
+		(vp-add-rr past out_range)
+		(vp-xor-rr out_range in_range)
+		(vp-cpy-rr bytes out_range)
+		(vp-and-rr top out_range)
+		(vp-xor-rr top out_range)
+		(vp-and-rr out_range in_range)
+		(vp-shr-cr 2 in_range)
+		(vp-xor-rr in_range bytes)
+		(vp-store-rrc bytes dst_data 0)
+		(vp-simd vp-add-cr `(,+long_size) `(,src_data ,dst_data))
+		(vp-sub-cr +long_size len)
+	(loop-end)
+	(loop-start)
+		(breakif `(,dst_data = ,dst_end))
+		(vp-load-rcr-ub src_data 0 ch)
+		(vpif `(,ch >= ,first) `(,ch <= ,last))
+			(vp-xor-cr 0x20 ch)
+		(endif)
+		(vp-store-rrc-b ch dst_data 0)
+		(vp-simd vp-add-cr `(,+byte_size) `(,src_data ,dst_data))
+	(loop-end))
+
 (def-method :str :lisp_upper)
 	;inputs
 	;:r0 = lisp object (ptr)
@@ -1063,7 +1106,7 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r7, :d0-:d15
+	;:r1-:r14, :d0-:d15
 
 	(vp-rdef (this ch args src_data dst_data dst_end len src) '(:r7))
 
@@ -1081,16 +1124,7 @@
 		;though as it is written it leaves it
 		(assign `((,src +str_length) (& ,src +str_data) (& ,args +str_data)) `(,len ,src_data ,dst_data))
 		(vp-lea-rrr dst_data len dst_end)
-		(loop-start)
-			(vp-load-rcr-ub src_data 0 ch)
-			(vp-simd vp-add-cr `(,+byte_size) `(,src_data ,dst_data))
-			(vpif `(,ch >= ,(ascii-code "a")))
-				(vpif `(,ch <= ,(ascii-code "z")))
-					(vp-sub-cr (- (ascii-code "a") (ascii-code "A")) ch)
-				(endif)
-			(endif)
-			(vp-store-rrc-b ch dst_data (neg +byte_size))
-		(loop-until `(,dst_data = ,dst_end))
+		(str-recase (ascii-code "a") (ascii-code "z"))
 	(endif)
 
 	(exit :str :lisp_upper `(,this ,args))
@@ -1110,7 +1144,7 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r7, :d0-:d15
+	;:r1-:r14, :d0-:d15
 
 	(vp-rdef (this ch args src_data dst_data dst_end len src) '(:r7))
 
@@ -1128,16 +1162,7 @@
 		;though as it is written it leaves it
 		(assign `((,src +str_length) (& ,src +str_data) (& ,args +str_data)) `(,len ,src_data ,dst_data))
 		(vp-lea-rrr dst_data len dst_end)
-		(loop-start)
-			(vp-load-rcr-ub src_data 0 ch)
-			(vp-simd vp-add-cr `(,+byte_size) `(,src_data ,dst_data))
-			(vpif `(,ch >= ,(ascii-code "A")))
-				(vpif `(,ch <= ,(ascii-code "Z")))
-					(vp-add-cr (- (ascii-code "a") (ascii-code "A")) ch)
-				(endif)
-			(endif)
-			(vp-store-rrc-b ch dst_data (neg +byte_size))
-		(loop-until `(,dst_data = ,dst_end))
+		(str-recase (ascii-code "A") (ascii-code "Z"))
 	(endif)
 
 	(exit :str :lisp_lower `(,this ,args))

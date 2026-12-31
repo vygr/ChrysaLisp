@@ -10,9 +10,13 @@
 
 ;files of this run's own, by its pid
 (defq gc_pid (str (pii-pid)) gc_a (cat "tests/scratch/test_grep_a_" gc_pid ".txt")
-	gc_b (cat "tests/scratch/test_grep_b_" gc_pid ".txt"))
+	gc_b (cat "tests/scratch/test_grep_b_" gc_pid ".txt")
+	gc_c (cat "tests/scratch/test_grep_c_" gc_pid ".txt"))
 (save "a1\nb2 x\nc3\nd4\ne5 x\nf6\ng7\nh8\ni9\nj10 x x\nk11\nplain words here\n" gc_a)
 (save "q X\n" gc_b)
+
+;lines over the end of what is searched at once, the last with no line feed
+(save (cat (apply (const cat) (map! (# (cat "line " (str (!)) "\n")) '() 0 30000)) "z end") gc_c)
 
 ;the help whole, the quotes of its example not ending it
 (defq gc_help (gc-run "grep -h"))
@@ -33,6 +37,8 @@
 	(gc-run (cat "grep -k x " gc_a)) '("3")
 	(gc-run (cat "grep -k -i x " gc_a " " gc_b)) (list (cat gc_a ":3") (cat gc_b ":1"))
 	(gc-run (cat "grep -v -k x " gc_a)) '("9")
+	(gc-run (cat "grep -x -n \q9999$|^z\q " gc_c)) '("10000:line 9999" "20000:line 19999" "30000:line 29999" "30001:z end")
+	(gc-run (cat "grep -x -k ^line " gc_c)) '("30000")
 	;lines about each match, -- between groups apart
 	(gc-run (cat "grep -n -C 1 x " gc_a))
 		'("1-a1" "2:b2 x" "3-c3" "4-d4" "5:e5 x" "6-f6" "--" "9-i9" "10:j10 x x" "11-k11")
@@ -46,4 +52,4 @@
 	(sort (gc-run (cat "grep -f -i x " gc_a " " gc_b))) (sort (list gc_a gc_b))
 	(gc-run (cat "grep -f -k \qx x\q " gc_a " " gc_b)) (list (cat gc_a ":1")))
 
-(each (# (if (pii-fstat %0) (pii-remove %0))) (list gc_a gc_b))
+(each (# (if (pii-fstat %0) (pii-remove %0))) (list gc_a gc_b gc_c))

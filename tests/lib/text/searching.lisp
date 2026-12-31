@@ -13,6 +13,31 @@
 (assert-list-eq "text as it is, and a pattern" '(:nil :t) (list (found? "abc" "a.c") (match? "abc" "a.c")))
 (assert-list-eq "each place of it, none over another" '(((0 2)) ((2 4))) (substr "aaaaa" "aa"))
 
+;a text of many lines searched as one finds the lines each finds alone:
+;an anchor, a ., a class that takes a line feed, a match of nothing, a
+;word's edge, and what every match holds in a line that does not match
+(defq lm_lines '("" "a b" "ab c" "" " foo.bar" "foo x" "bar foo" "-- x --" "aXb" "foobar" "")
+	lm_text (join lm_lines "\n"))
+(defun lm-same (pattern whole_words regexp)
+	(bind '(alone &ignore) (query pattern whole_words regexp :nil))
+	(bind '(many &ignore) (query pattern whole_words regexp :nil :t))
+	(eql (str (filter (# (match? %0 alone)) lm_lines))
+		(str (map (lambda ((s e)) (slice lm_text s e)) (partition (lines-matching lm_text many) 2)))))
+(assert-list-eq "lines of a text, as each alone" '()
+	(filter (# (not (lm-same %0 :nil :t))) '("^a" "a|^foo" "b$" "^$" "" "x*" "a.*b" "[^a]+" "\\W" "^[^a]*$"
+		"a\\nb" "(foo).(bar)" "foo.+r" "!foo!" "[a\n]")))
+(assert-list-eq "whole words, and text as it is" '(:t :t :t)
+	(list (lm-same "foo" :t :nil) (lm-same "." :nil :nil) (lm-same "\n" :nil :nil)))
+
+;the lines of a stream, a size that ends in one, at the end of one, and
+;past the last, an empty line at the end kept
+(assert-list-eq "whole lines, some at a time" '(("ab\n" "c") ("ab" "\nc") ("ab\n\nc") ("a\n"))
+	(map (lambda ((text size))
+			(defq in (string-stream (cat text)) out (list))
+			(while (defq some_lines (read-lines in size)) (push out some_lines))
+			out)
+		'(("ab\n\nc\n" 3) ("ab\n\nc" 1) ("ab\n\nc" 100) ("a\n\n" 100))))
+
 ;a replacement is compiled the once, and is good for any text
 (defq sg_swap (replace-compile "$2=$1"))
 (assert-eq "the same str, the same thing made" sg_swap (replace-compile "$2=$1"))

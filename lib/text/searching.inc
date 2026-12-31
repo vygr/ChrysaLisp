@@ -33,20 +33,61 @@
 	;the matches of each line, as matches gives them, every line in one call
 	(. +regexp :search_lines _l _p))
 
-(defun query (_p _w _x _i)
-	; (query pattern whole_words regexp ignore_case) -> (meta pattern)
+(defun read-lines (stream size)
+	; (read-lines stream size) -> :nil | text
+	;the next lines of a stream, whole, some size bytes of them, the line
+	;feed of the last left out, :nil at its end
+	(when (defq text (read-blk stream size))
+		(cond
+			((defq more (read-line stream)) (cat text more))
+			((ends-with "\n" text) (most text))
+			(text))))
+
+(defun lines-matching (text meta)
+	; (lines-matching text meta) -> (start end ...)
+	;where each line of a text is that a pattern made for lines matches, a
+	;(query) given lines. The text is searched as one, for what every match
+	;holds if that is known, and only a line with that in it is looked at
+	(defq out (nums) edge -1 size (length text) held (if meta (last meta) "")
+		line-at (lambda (found)
+			;the line of a match, if not the one before's
+			(when (> (defq at (first (first found))) edge)
+				(setq edge (ifn (find "\n" text at) size))
+				(ifn (rfind "\n" text at) 0))))
+	(cond
+		((nil? meta))
+		((match? "" meta)
+			;one that may match nothing at all does so at every character
+			(defq start 0)
+			(while (<= start size)
+				(setq edge (ifn (find "\n" text start) size))
+				(if (match? (slice text start edge) meta) (push out start edge))
+				(setq start (inc edge))))
+		((> (length held) 1)
+			(each (lambda (found)
+					(and (defq start (line-at found)) (match? (slice text start edge) meta)
+						(push out start edge)))
+				(substr text held)))
+		((each (lambda (found) (if (defq start (line-at found)) (push out start edge)))
+			(matches text meta))))
+	out)
+
+(defun query (_p _w _x _i &optional _l)
+	; (query pattern whole_words regexp ignore_case [lines]) -> (meta pattern)
 	;the pattern made ready for match?, matches and matches-lines: a regexp
 	;compiled, whole words a plain pattern escaped and compiled with its
 	;word edges, plain text as it is by :literal. An empty pattern stays
-	;empty, as a regexp it matches as it would without, as plain text nothing
+	;empty, as a regexp it matches as it would without, as plain text nothing.
+	;Given lines, it is for (lines-matching), no match over a line's end
 	(if _i (setq _p (to-lower _p)))
 	(if (eql _p "") (setq _w :nil))
 	(and _w (not _x)
 		(setq _p (escape-regexp _p)))
 	(list
 		(cond
-			(_w (. +regexp :compile _p :t))
-			(_x (. +regexp :compile _p))
+			(_w (. +regexp :compile _p :t _l))
+			(_x (. +regexp :compile _p :nil _l))
+			((and _l (nql _p "")) (. +regexp :compile (escape-regexp _p) :nil _l))
 			((. +regexp :literal _p)))
 		(if _w (cat "!(" _p ")!") _p)))
 
@@ -139,7 +180,7 @@
 	(replace-matches text (substr text pattern) compiled))
 
 ;module
-(export-symbols '(found? match? substr matches matches-lines query replace-compile
+(export-symbols '(found? match? substr matches matches-lines read-lines lines-matching query replace-compile
 		replace-matches replace-edits replace-str-edits
 		replace-regex replace-str))
 (env-pop)

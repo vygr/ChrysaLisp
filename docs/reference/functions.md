@@ -3663,7 +3663,7 @@ on to the next after cols of them, from 0 0
 ### chain
 
 ```code
-(chain graph classes) -> :nil | prog
+(chain graph) -> :nil | (prog classes looked)
 
 the graph as a chain the native runs with no thread and no step taken
 back, four longs a step: a test its class, then the fewest and most it
@@ -3671,7 +3671,9 @@ takes, -1 no most; a literal of two or more characters its class, the
 text; a group's edge its slot; a word's edge the class of no word. :nil
 unless every test that chooses its count is followed by what makes its
 longest count the only one that can match, chain-follow, a lazy one by
-a test that must take a character, or by the end, where it takes fewest
+a test that must take a character, or by the end, where it takes fewest.
+The classes a character is looked up in come first, looked of them, then
+the literals' texts, that need no table
 ```
 
 ### chain-disjoint?
@@ -3989,6 +3991,16 @@ x, no lower than lo and no higher than hi
 (class-at cls classes) -> index
 
 the place of a class in the list of classes, put on its end if new
+```
+
+### class-table
+
+```code
+(class-table cls) -> str
+
+a class as a byte for each character there is, 1 one of the class, so
+the native looks a character up, no search. A chain's literal is in
+the list of classes too, its characters in any order
 ```
 
 ### classes-stale?
@@ -9510,6 +9522,16 @@ this writer has had, sent, before it
 (in-get-state in) -> num
 ```
 
+### in-lines
+
+```code
+(in-lines graph) -> graph
+
+the graph with no test that takes a line feed, and its ^ the start of any
+line. A line has no line feed in it, so it is matched as it was, and in
+a text of many no match goes from one line on to the next
+```
+
 ### in-mbox
 
 ```code
@@ -10712,6 +10734,16 @@ the first n fields of a line, a space after each, and all that is after
 them as it is, a file's name with any spaces it has. (split) lets go of
 an empty part, so a name with two together came back with one. :nil if
 there are not so many
+```
+
+### lines-matching
+
+```code
+(lines-matching text meta) -> (start end ...)
+
+where each line of a text is that a pattern made for lines matches, a
+(query) given lines. The text is searched as one, for what every match
+holds if that is known, and only a line with that in it is looked at
 ```
 
 ### link-text
@@ -15670,6 +15702,15 @@ it inside the group of the whole: its brackets, then characters joined
 by concatenations, at least one
 ```
 
+### plain-words
+
+```code
+(plain-words tokens) -> (str ...)
+
+the texts of a pattern that is one plain literal or another, in their
+order, none if it is not
+```
+
 ### plan-cap
 
 ```code
@@ -16636,12 +16677,13 @@ the turn that is none
 ### query
 
 ```code
-(query pattern whole_words regexp ignore_case) -> (meta pattern)
+(query pattern whole_words regexp ignore_case [lines]) -> (meta pattern)
 
 the pattern made ready for match?, matches and matches-lines: a regexp
 compiled, whole words a plain pattern escaped and compiled with its
 word edges, plain text as it is by :literal. An empty pattern stays
-empty, as a regexp it matches as it would without, as plain text nothing
+empty, as a regexp it matches as it would without, as plain text nothing.
+Given lines, it is for (lines-matching), no match over a line's end
 ```
 
 ### quote?
@@ -16764,6 +16806,15 @@ the first form of a text, :nil if it is not one, a bracket short say
 
 a length in pixels, of its unit; :percent for a %, :nil for a unit not
 known
+```
+
+### read-lines
+
+```code
+(read-lines stream size) -> :nil | text
+
+the next lines of a stream, whole, some size bytes of them, the line
+feed of the last left out, :nil at its end
 ```
 
 ### read-num
@@ -28600,6 +28651,16 @@ with the app, the login app's of a session of a user say
 a word too long for a line, a file path or a link, as the parts that
 do fit. It is cut after a / _ - . or ) where it can be, and where a
 run between two of those is still too long, after any character
+```
+
+### words-tables
+
+```code
+(words-tables words) -> str
+
+for each character the words it is the first of, a bit each, then those
+it is the second of, any if there is none: a place none has a bit of in
+both is not looked at again. Past eight words the bits are shared
 ```
 
 ### wreck-adrift?

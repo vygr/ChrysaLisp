@@ -216,6 +216,15 @@
 		(vp-sub-cr 1 cnt)
 	(loop-until `(,cnt = 0)))
 
+(defun rx-edge (at table out tmp)
+	;out not 0 if the character before a place of a text or the one there is
+	;in the class of a table, at the text's object and the place added
+	(vp-load-rcr-ub at (dec +str_data) tmp)
+	(vp-load-rrr-ub table tmp out)
+	(vp-load-rcr-ub at +str_data tmp)
+	(vp-load-rrr-ub table tmp tmp)
+	(vp-or-rr tmp out))
+
 (defun rx-on ()
 	;the way on from the record :r8 of the element :r10, to the next
 	;element, in the record's place
@@ -312,9 +321,15 @@
 			(assign '(:r11) '((:r9 16)))
 			(rx-on)
 		(elseif `(:r13 = ,+rx_bol))
-			;^, at the start of the text
+			;^, at the start of the text, or of a line if it is of lines
 			(assign '((:rsp slot_si)) '(:r9))
-			(continueif '(:r9 > 0) ex)
+			(vpif '(:r9 > 0))
+				(assign '((:r12 8) (:rsp slot_text)) '(:r11 :r14))
+				(continueif `(:r11 = ,+rx_text) ex)
+				(vp-add-rr :r9 :r14)
+				(assign `((:r14 ,(dec +str_data) ub)) '(:r9))
+				(continueif `(:r9 /= ,+char_lf) ex)
+			(endif)
 			(rx-on)
 		(elseif `(:r13 = ,+rx_eol))
 			;$, at the end of the text or of a line
@@ -323,7 +338,7 @@
 				(assign '((:rsp slot_text)) '(:r11))
 				(vp-add-rr :r9 :r11)
 				(assign '((:r11 +str_data ub)) '(:r9))
-				(continueif '(:r9 /= 10) ex)
+				(continueif `(:r9 /= ,+char_lf) ex)
 			(endif)
 			(rx-on)
 		(else)
@@ -331,18 +346,11 @@
 			;character either side not of a word
 			(assign '((:rsp slot_si) (:rsp slot_tl)) '(:r9 :r11))
 			(vpif '(:r9 > 0) '(:r9 < :r11))
-				(assign '((:r12 8) (:rsp slot_cls)) '(:r11 :r14))
-				(vp-shl-cr 3 :r11)
-				(vp-add-rr :r11 :r14)
-				(assign '((:r14 0) (:rsp slot_s)) '(:r0 :r1))
-				(call :str :bfind '(:r0 :r1) '(:r0 & :r2))
-				(vpif '(:r2 < 0))
-					(assign '((:rsp slot_si) (:rsp slot_text)) '(:r9 :r11))
-					(vp-add-rr :r9 :r11)
-					(assign '((:r11 +str_data ub)) '(:r1))
-					(call :str :bfind '(:r0 :r1) '(& & :r2))
-					(continueif '(:r2 < 0) ex)
-				(endif)
+				(assign '((:rsp slot_text) (:r12 8)) '(:r1 :r0))
+				(vp-add-rr :r9 :r1)
+				(rx-table :r0 :r2)
+				(rx-edge :r1 :r2 :r3 :r4)
+				(continueif '(:r3 = 0) ex)
 			(endif)
 			(rx-on)
 		(endif)
@@ -351,17 +359,51 @@
 ;the frame of the regexp natives: the program and its work, the text of a
 ;run, what a run of lines keeps, and the list the matches go in
 (structure slot 0
-	(ptr this args text prog cls block cur nxt stack endtr seen first lines out ml need)
-	(long tl len slots pay rsize cap si s end step curn nxtn sp matched over i way li j last mode tier skip)
+	(ptr this args text prog cls block cur nxt stack endtr seen first lines out ml need ftab tabs words)
+	(long tl len slots pay rsize cap si s end step curn nxtn sp matched over i way li j last mode tier skip wordn)
 	(struct rec (* +rx_rec_longs +long_size)))
+
+;a class as a table, a byte for each character, 1 one of the class
+(defq +rx_table_shift 8)
+
+(defun rx-table (index table)
+	;the class of an index, as its table, the index used up
+	(assign '((:rsp slot_tabs)) `(,table))
+	(vp-shl-cr +rx_table_shift index)
+	(vp-add-rr index table))
+
+(defun rx-skip (in table text place end tmp)
+	;place on past every character in the class of a table, or not in it if
+	;in is :nil, to end at most; text the first byte of it
+	(vpif `(,place < ,end))
+		(loop-start)
+			(vp-load-rrr-ub text place tmp)
+			(vp-load-rrr-ub table tmp tmp)
+			(breakif (if in `(,tmp = 0) `(,tmp /= 0)))
+			(vp-add-cr 1 place)
+		(loop-until `(,place >= ,end))
+	(endif))
+
+(defun rx-first ()
+	;:r2 the next place from slot_si the first set allows, by its way :r9,
+	;to slot_si too
+	(assign '((:rsp slot_text) (:rsp slot_ftab) (:rsp slot_si) (:rsp slot_tl)) '(:r0 :r1 :r2 :r3))
+	(vp-add-cr +str_data :r0)
+	(vpif `(:r9 = ,+rx_way_in))
+		(rx-skip :nil :r1 :r0 :r2 :r3 :r4)
+	(else)
+		(rx-skip :t :r1 :r0 :r2 :r3 :r4)
+	(endif)
+	(assign '(:r2) '((:rsp slot_si))))
 
 (defun rx-check-meta ()
 	;a compiled pattern, :r3, to 'error unless it is one: a list of the
 	;natives, then the way, the first set, the program, the classes, the
-	;count of slots, the tier and the text a match must hold, each of its
-	;class; :r0 and :r1 kept
+	;count of slots, the tier, the text a match must hold, the tables of the
+	;first set and the classes, and the words if it is only those, the tables
+	;then of them, each of its class; :r0 and :r1 kept
 	(assign '((:r3 +array_length)) '(:r4))
-	(gotoif '(:r4 < 9) 'error)
+	(gotoif '(:r4 < 11) 'error)
 	(assign '((:r3 +array_begin)) '(:r4))
 	(each (lambda (e)
 			(bind '(i cls) e)
@@ -369,15 +411,28 @@
 			(assign '((:r5 +obj_vtable)) '(:r5))
 			(f-bind cls :vtable :r6)
 			(gotoif '(:r5 /= :r6) 'error))
-		'((2 :num) (3 :str) (4 :nums) (5 :list) (6 :num) (7 :num) (8 :str))))
+		'((2 :num) (3 :str) (4 :nums) (5 :list) (6 :num) (7 :num) (8 :str) (9 :str) (10 :list))))
 
 (defun rx-meta ()
 	;a compiled pattern's parts, :r3, to the frame, then its work made
 	(assign '((:r3 +array_begin)) '(:r9))
 	(assign '((:r9 64)) '(:r5))
 	(assign '(:r5) '((:rsp slot_need)))
+	;the first set's table, then a class's each
+	(assign '((:r9 72)) '(:r5))
+	(vp-add-cr +str_data :r5)
+	(assign '(:r5) '((:rsp slot_ftab)))
+	(vp-add-cr (<< 1 +rx_table_shift) :r5)
+	(assign '(:r5) '((:rsp slot_tabs)))
 	(assign '((:r9 16) (:r9 24) (:r9 32) (:r9 40) (:r9 48) (:r9 56)) '(:r7 :r8 :r3 :r4 :r6 :r10))
 	(assign '((:r7 +num_value) (:r6 +num_value) (:r10 +num_value)) '(:r7 :r6 :r5))
+	;any of some words, a tier of its own
+	(assign '((:r9 80)) '(:r9))
+	(assign '((:r9 +array_begin) (:r9 +array_length)) '(:r10 :r9))
+	(assign '(:r10 :r9) '((:rsp slot_words) (:rsp slot_wordn)))
+	(vpif '(:r9 /= 0))
+		(vp-cpy-cr +rx_tier_words :r5)
+	(endif)
 	(assign '(:r7 :r8 :r6 :r5) '((:rsp slot_way) (:rsp slot_first) (:rsp slot_slots) (:rsp slot_tier)))
 	(rx-setup))
 
@@ -447,13 +502,7 @@
 		(assign '((:rsp slot_way)) '(:r9))
 		(vpif '(:r9 /= 0))
 			;on to the next place the first set allows, by one native skip
-			(assign '((:rsp slot_text) (:rsp slot_first) (:rsp slot_si)) '(:r0 :r1 :r2))
-			(vpif '(:r9 = 1))
-				(call :str :bskipn '(:r0 :r1 :r2) '(& & :r2))
-			(else)
-				(call :str :bskip '(:r0 :r1 :r2) '(& & :r2))
-			(endif)
-			(assign '(:r2) '((:rsp slot_si)))
+			(rx-first)
 			(assign '((:rsp slot_tl)) '(:r11))
 			(breakif '(:r2 >= :r11) 'starts)
 		(endif)
@@ -475,19 +524,13 @@
 						(vpif `(:r10 = ,+rx_any))
 							(vp-cpy-cr 1 :r9)
 						(else)
-							(assign '((:rsp slot_text) (:r11 8) (:rsp slot_cls)) '(:r1 :r0 :r2))
+							;in its class, 1, or not, the other way about for +rx_out
+							(assign '((:rsp slot_text) (:r11 8)) '(:r1 :r0))
 							(vp-add-rr :r13 :r1)
 							(assign '((:r1 +str_data ub)) '(:r1))
-							(vp-shl-cr 3 :r0)
-							(vp-add-rr :r2 :r0)
-							(assign '((:r0 0)) '(:r0))
-							(call :str :bfind '(:r0 :r1) '(& & :r2))
-							;in its class or not, by the sign of where it was found
-							(assign '((:r11 0)) '(:r10))
-							(vp-shr-cr 63 :r2)
-							(vp-xor-rr :r10 :r2)
-							(vp-xor-cr 1 :r2)
-							(vp-cpy-rr :r2 :r9)
+							(rx-table :r0 :r2)
+							(vp-load-rrr-ub :r2 :r1 :r9)
+							(vp-xor-rr :r10 :r9)
 						(endif)
 					(endif)
 					(assign '((:r11 16)) '(:r8))
@@ -498,15 +541,14 @@
 					(vpif `(:r10 = ,+rx_any))
 						(vp-cpy-rr :r14 :r2)
 					(else)
-						(assign '((:rsp slot_text) (:r11 8) (:rsp slot_cls)) '(:r0 :r1 :r2))
-						(vp-shl-cr 3 :r1)
-						(vp-add-rr :r2 :r1)
-						(assign '((:r1 0)) '(:r1))
+						(assign '((:rsp slot_text) (:r11 8)) '(:r0 :r3))
+						(vp-add-cr +str_data :r0)
+						(rx-table :r3 :r1)
 						(vp-cpy-rr :r13 :r2)
 						(vpif `(:r10 = ,+rx_in))
-							(call :str :bskip '(:r0 :r1 :r2) '(& & :r2))
+							(rx-skip :t :r1 :r0 :r2 :r14 :r3)
 						(else)
-							(call :str :bskipn '(:r0 :r1 :r2) '(& & :r2))
+							(rx-skip :nil :r1 :r0 :r2 :r14 :r3)
 						(endif)
 					(endif)
 					;the first to take any, a run from here fails as from any place in it
@@ -549,10 +591,18 @@
 				(vp-add-rr :r10 :r9)
 				(assign '(:r13) '((:r9 +long_size)))
 			(elseif `(:r10 = ,+rx_bol))
-				;^, at the start of the text, or no later place passes
+				;^, at the start of the text, or no later place passes; or of a
+				;line if it is of lines
 				(vpif '(:r13 /= 0))
-					(vp-cpy-cr -2 :r13)
-					(break 'steps)
+					(assign '((:r11 8)) '(:r9))
+					(vpif `(:r9 = ,+rx_text))
+						(vp-cpy-cr -2 :r13)
+						(break 'steps)
+					(endif)
+					(assign '((:rsp slot_text)) '(:r9))
+					(vp-add-rr :r13 :r9)
+					(assign `((:r9 ,(dec +str_data) ub)) '(:r9))
+					(breakif `(:r9 /= ,+char_lf) 'steps)
 				(endif)
 			(elseif `(:r10 = ,+rx_eol))
 				;$, at the end of the text or of a line
@@ -560,26 +610,17 @@
 					(assign '((:rsp slot_text)) '(:r9))
 					(vp-add-rr :r13 :r9)
 					(assign '((:r9 +str_data ub)) '(:r9))
-					(breakif '(:r9 /= 10) 'steps)
+					(breakif `(:r9 /= ,+char_lf) 'steps)
 				(endif)
 			(else)
 				;a whole word's edge: the start or the end of the text, or a
 				;character either side not of a word
 				(vpif '(:r13 > 0) '(:r13 < :r14))
-					(assign '((:rsp slot_text) (:r11 8) (:rsp slot_cls)) '(:r1 :r0 :r2))
+					(assign '((:rsp slot_text) (:r11 8)) '(:r1 :r0))
 					(vp-add-rr :r13 :r1)
-					(assign `((:r1 ,(dec +str_data) ub)) '(:r1))
-					(vp-shl-cr 3 :r0)
-					(vp-add-rr :r2 :r0)
-					(assign '((:r0 0)) '(:r0))
-					(call :str :bfind '(:r0 :r1) '(:r0 & :r2))
-					(vpif '(:r2 < 0))
-						(assign '((:rsp slot_text)) '(:r1))
-						(vp-add-rr :r13 :r1)
-						(assign '((:r1 +str_data ub)) '(:r1))
-						(call :str :bfind '(:r0 :r1) '(& & :r2))
-						(breakif '(:r2 < 0) 'steps)
-					(endif)
+					(rx-table :r0 :r2)
+					(rx-edge :r1 :r2 :r3 :r4)
+					(breakif '(:r3 = 0) 'steps)
 				(endif)
 			(endif)
 			(vp-add-cr (<< 1 +rx_elem_shift) :r11)
@@ -599,6 +640,56 @@
 		(endif)
 		(assign '(:r9) '((:rsp slot_si)))
 	(loop-until '(:r9 > :r14)))
+
+(defun rx-words ()
+	;any of the words, from slot_si: the leftmost place one is, and there the
+	;first of them. :r0 the text, :r1 the place, :r2 the end, :r3 and :r4 the
+	;words a first and a second character may be of, :r5 the first here. The
+	;byte after a text's last is there to be read, a 0
+	(assign '((:rsp slot_text) (:rsp slot_si) (:rsp slot_tl) (:rsp slot_ftab) (:rsp slot_tabs))
+		'(:r0 :r1 :r2 :r3 :r4))
+	(vp-add-cr +str_data :r0)
+	(vpif '(:r1 < :r2))
+		(vp-load-rrr-ub :r0 :r1 :r5)
+		(loop-start 'words)
+			(vp-load-rrr-ub :r3 :r5 :r6)
+			(vp-add-cr 1 :r1)
+			(vp-load-rrr-ub :r0 :r1 :r5)
+			(vp-load-rrr-ub :r4 :r5 :r7)
+			(vp-and-rr :r7 :r6)
+			(vpif '(:r6 /= 0))
+				;each word in turn, :r8 its place in the list, :r9 the end of that
+				(vp-sub-cr 1 :r1)
+				(assign '((:rsp slot_words) (:rsp slot_wordn)) '(:r8 :r9))
+				(vp-shl-cr (log2 +ptr_size) :r9)
+				(vp-add-rr :r8 :r9)
+				(loop-start 'word)
+					(assign '((:r8 0)) '(:r10))
+					(assign '((:r10 +str_length)) '(:r11))
+					(vp-lea-rrr :r1 :r11 :r12)
+					(vpif '(:r12 <= :r2))
+						(vp-add-cr +str_data :r10)
+						(vp-xor-rr :r13 :r13)
+						(loop-start 'same)
+							(vp-lea-rrr :r1 :r13 :r14)
+							(vp-load-rrr-ub :r0 :r14 :r14)
+							(vp-load-rrr-ub :r10 :r13 :r7)
+							(breakif '(:r14 /= :r7) 'same)
+							(vp-add-cr 1 :r13)
+						(loop-until '(:r13 = :r11))
+						(vpif '(:r13 = :r11))
+							;found: its start, its end, and group 0
+							(assign '((:rsp slot_endtr)) '(:r9))
+							(assign '(:r12 :r1 :r1 :r12) '((:rsp slot_end) (:r9 0) (:r9 8) (:r9 16)))
+							(break 'words)
+						(endif)
+					(endif)
+					(vp-add-cr +ptr_size :r8)
+				(loop-until '(:r8 = :r9))
+				(vp-add-cr 1 :r1)
+			(endif)
+		(loop-until '(:r1 >= :r2))
+	(endif))
 
 (defun rx-run ()
 	;a run from slot_si of slot_text, slot_tl long: the leftmost match, its
@@ -646,6 +737,8 @@
 		(loop-end)
 	(elseif `(:r9 = ,+rx_tier_chain))
 		(rx-chain)
+	(elseif `(:r9 = ,+rx_tier_words))
+		(rx-words)
 	(else)
 	;a place each time round, a char each step
 	(loop-start 'places)
@@ -656,13 +749,7 @@
 			(vpif '(:r9 /= 0) '(:r10 = 0))
 				;no thread running: on to the next place the first set allows, by
 				;one native skip, a character in the class, or one not in it
-				(assign '((:rsp slot_text) (:rsp slot_first) (:rsp slot_si)) '(:r0 :r1 :r2))
-				(vpif '(:r9 = 1))
-					(call :str :bskipn '(:r0 :r1 :r2) '(& & :r2))
-				(else)
-					(call :str :bskip '(:r0 :r1 :r2) '(& & :r2))
-				(endif)
-				(assign '(:r2) '((:rsp slot_si)))
+				(rx-first)
 				;the first set takes a character, so none at the end
 				(assign '((:rsp slot_tl)) '(:r11))
 				(breakif '(:r2 >= :r11) 'places)
@@ -726,17 +813,12 @@
 			(vp-add-rr :r9 :r12)
 			(assign '((:r12 0)) '(:r13))
 			(vpif `(:r13 /= ,+rx_any))
-				;a class, the character in it or not
-				(assign '((:r12 8) (:rsp slot_cls)) '(:r11 :r14))
-				(vp-shl-cr 3 :r11)
-				(vp-add-rr :r11 :r14)
-				(assign '((:r14 0) (:rsp slot_s)) '(:r0 :r1))
-				(call :str :bfind '(:r0 :r1) '(& & :r2))
-				(vpif `(:r13 = ,+rx_in))
-					(continueif '(:r2 < 0) 'threads)
-				(else)
-					(continueif '(:r2 >= 0) 'threads)
-				(endif)
+				;a class, the character in it, 1, or not: no pass for +rx_in if 0,
+				;for +rx_out if 1
+				(assign '((:r12 8) (:rsp slot_s)) '(:r11 :r1))
+				(rx-table :r11 :r14)
+				(vp-load-rrr-ub :r14 :r1 :r2)
+				(continueif '(:r2 = :r13) 'threads)
 			(endif)
 			;passed: every way on from it
 			(assign '((:rsp slot_stack)) '(:r11))

@@ -2,6 +2,10 @@
 (import "lib/task/cmd.inc")
 (import "service/lock/app.inc")
 
+;how many bytes of a file are searched at a time, read straight from the
+;host, and how long the node is held for, some 2ms at the worst on an M4
+(defq +grep_block 131072)
+
 (defq usage `(
 (("-h" "--help")
 "Usage: grep [options] [pattern] [path] ...
@@ -10,7 +14,8 @@
         -h --help: this help info.
         -e --exp pattern: the pattern, as an option.
         -f --file: file mode, default :nil.
-        -w --words: whole words mode, default :nil.
+        -w --words: whole words mode, default :nil. A name may have
+            a ! or a ? in it, so neither ends a word.
         -x --regexp: regexp mode, default :nil.
         -c --coded: encoded pattern mode, default :nil.
         -m --md: md doc mode, default :nil.
@@ -133,24 +138,56 @@
 			stream)
 		(if opt_k (print (if name (str name ":") "") count))))
 
+;call (hit at line) for each line of a file that matches, till it gives
+;other than :nil, at its number if -n: a block of whole lines at a time
+;searched as one text
+(defun grep-blocks (stream hit)
+	(defq at 1 done :nil)
+	(while (and (not done) (defq text (read-lines stream +grep_block)))
+		;the lines before a place counted, from the last place asked for
+		(defq seen 0 count-to (# (if opt_n
+				(setq at (+ at (length (substr (slice text seen %0) "\n"))) seen %0))))
+		(setq done (some (lambda ((start end))
+				(task-slice)
+				(count-to start)
+				(hit at (slice text start end)))
+			(partition (lines-matching (if opt_i (to-lower text) text) meta) 2)))
+		(count-to (length text))
+		(++ at)
+		(task-slice))
+	done)
+
+;-m, -v and -C go by what the lines round one are, so look at every line
+(defun grep-by-line? () (or opt_m opt_v (> opt_C 0)))
+
 ;the file's name to stdout if a line of it is one to show, with -k and
 ;how many lines are, if any are
 (defun grep-file (file)
 	(with-read-lock file
 		(when (defq state :nil count 0 stream (file-stream file))
-			(lines! (lambda (line)
-					(task-slice)
-					(when (grep-line? line)
-						(setq count (inc count))
-						(unless opt_k (print file) :t)))
-				stream)
+			(defq found (lambda (& &)
+					(setq count (inc count))
+					(unless opt_k (print file) :t)))
+			(if (grep-by-line?)
+				(lines! (lambda (line)
+						(task-slice)
+						(if (grep-line? line) (found 0 line)))
+					stream)
+				(grep-blocks stream found))
 			(and opt_k (> count 0) (print file ":" count))
 			(setq stream :nil))))
 
 (defun grep-path (file &optional name)
 	(with-read-lock file
 		(when (defq stream (file-stream file))
-			(grep-stream stream name)
+			(cond
+				((grep-by-line?) (grep-stream stream name))
+				(:t (defq count 0)
+					(grep-blocks stream (lambda (at line)
+						(setq count (inc count))
+						(unless opt_k (grep-hit at line))
+						:nil))
+					(if opt_k (print (if name (str name ":") "") count))))
 			(setq stream :nil))))
 
 (defun main ()
@@ -164,7 +201,7 @@
 		(and (eql pattern "") (> (length args) 1)
 			(defq pattern (second args) args (erase args 1 2)))
 		(if opt_c (setq pattern (hex-decode pattern)))
-		(when (bind '(meta &ignore) (query pattern opt_w opt_x opt_i))
+		(when (bind '(meta &ignore) (query pattern opt_w opt_x opt_i :t))
 			(cond
 				(opt_f
 					(defq jobs (options-files args))

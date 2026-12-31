@@ -115,6 +115,24 @@ perform the search.
 apps/desktop/docs/search.inc "action-find-down" ""
 ```
 
+## The lines of a text that match
+
+To find which lines of a file match, do not look at each: a line at a time is
+a call a line, and most of the time goes there. Give `query` its fifth
+argument, `lines`, and `(lines-matching text meta)` searches a text of many
+lines as one, and gives where each line that matches starts and ends.
+
+```lisp
+(defq lines_text "one cat\ntwo dogs\nthree cats")
+(map (lambda ((start end)) (slice lines_text start end))
+	(partition (lines-matching lines_text (first (query "^t.*s$" :nil :t :nil :t))) 2))
+```
+
+`(read-lines stream size)` gives the next whole lines of a stream, some
+`size` bytes of them, to search so. `grep` does, and finds a text in 50MB of
+1.7 million lines in 34 ms on an M4, where a line at a time took 577, and one
+of five names in the same time, where it took 837.
+
 ## Greedy and lazy operators in regular expressions
 
 The regular expression wildcard repeat operators, `*`, `+` and `?`, are what

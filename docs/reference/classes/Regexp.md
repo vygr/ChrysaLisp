@@ -15,11 +15,12 @@ a text found as it is, :literal, its meta given to :match?, :search and
 ### :compile
 
 ```code
-(. regexp :compile pattern [whole_words]) -> :nil | meta
+(. regexp :compile pattern [whole_words lines]) -> :nil | meta
 
 the pattern is made group 0. For whole words the word break tests
 go outside that group, so they apply to the pattern as a whole, not
-just to its first and last alternatives.
+just to its first and last alternatives. For lines no match goes
+over the end of one, so a text of many is searched as it is
 ```
 
 ### :literal

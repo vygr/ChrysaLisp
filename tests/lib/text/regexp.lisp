@@ -89,6 +89,28 @@
 	;^ is the start of the text, not of each line
 	(matches "ab\nab" "^ab") '(((0 2))))
 
+; --- plain text or another, no program run: the leftmost, and there the first given,
+; --- as the program has it, given them in a group ---
+(defq rw_high (char 233))
+(assert-list-eq "one word or another, as the program finds them" '()
+	(filter (lambda ((text words))
+			(nql (str (map (const first) (matches text words)))
+				(str (map (const first) (matches text (cat "(" words ")"))))))
+		(list '("xabcab" "a|ab") '("xabcab" "ab|a") '("foobar foo" "foo|foobar|bar") '("aaaa" "aa|aaa") '("b" "bc|b")
+			(list (cat "y" rw_high rw_high) (cat rw_high rw_high "|" rw_high))
+			;more of them than there are bits
+			'("hq zab i" "a|b|c|d|e|f|g|h|zab|i"))))
+(test-cases
+	(matches "a foobar" "foo|foobar|bar") '(((2 5)) ((5 8)))
+	(match? "bc" "bd|cb") :nil)
+
+; --- an engine keeps so many patterns and no more, one in use still good ---
+(defq rk_engine (Regexp 11) rk_held (. rk_engine :compile "[a-c]+z"))
+(each! (lambda () (. rk_engine :literal (cat "text " (str (!))))) '() 0 600)
+(assert-true "patterns kept, a limit to them"
+	(every (# (<= (. (get %0 rk_engine) :size) 256)) '(:meta_cache :literal_cache)))
+(assert-list-eq "one held as they were let go of" '(((1 4))) (. rk_engine :search "xabz" rk_held))
+
 ; --- a lazy repeat takes the fewest, a greedy one the most, in one pattern too ---
 (test-cases
 	(matches "ab" "a??b") '(((0 2)))

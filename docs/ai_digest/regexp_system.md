@@ -42,9 +42,15 @@ takes:
 * `(+rx_split offset1 [offset2])`: Take no character, a split or a jump to
   the elements at those offsets, used for loops, branches and quantifiers.
 
-* `(+rx_bol)`, `(+rx_eol)`, `(+rx_word)`: An anchor, `^` (start), `$` (end
-  of the text or of a line), or `!` (a whole word's edge), passed only where
-  it holds.
+* `(+rx_bol which)`, `(+rx_eol)`, `(+rx_word)`: An anchor, `^` (start, of the
+  text, `+rx_text`, or of any line, `+rx_line`), `$` (end of the text or of a
+  line), or `!` (a whole word's edge), passed only where it holds.
+
+A pattern compiled for `lines` is to find the lines of a text of many that
+match, the text searched as one, `(lines-matching)`. Its `^` is of any line,
+and no test of it takes a line feed: `.` is a class not of one, a `[^...]` has
+one added and a class that had one is without it. A line has no line feed in
+it, so each is matched as it would be alone, and no match goes over its end.
 
 * `(+rx_open slot)` and `(+rx_close slot)`: A group's start and end, noting
   the position in that slot of the way's trace.
@@ -98,7 +104,7 @@ whichever runs it:
   after one that takes no line feed, a word's edge only after one that takes
   only a word's characters, and at least one. Such a pattern never needs a
   way taken back, so it runs as steps in turn, `rx-chain` in
-  `lib/text/lisp.vp`: a run of a class by one `bskip` or `bskipn`, a literal
+  `lib/text/lisp.vp`: a run of a class by one skip, a literal
   of two or more characters compared, a test of one character, an assert, a
   group's edge noted, from each place the first set allows, the first place
   every step passes the match. A lazy repeat before a character it can not
@@ -106,11 +112,23 @@ whichever runs it:
   run that is the first thing a try takes, and fails, fails the same from any
   place inside it, so the next try starts past it.
 
+* **Words**, `plain-words`, a pattern that is one plain text or another,
+  `foo|bar|bat`, no group in it. `rx-words` looks up each character among
+  the words' first and the next among their second, a bit a word, and only
+  where a word has both is any compared, in their order, so the first given
+  is the match as it is of the program. Past eight the bits are shared.
+
 * **The program**, the one pass above, for the rest. What every match of it
   holds, the longest run of characters at the top of the pattern each taken
   at least once, `lock` of `.*lock`, `_` of `(\w+)_(\d+)`, none of an
   alternative at the top, `required-literal`, is looked for first, in
   registers, and a text or a line without it is not run at all.
+
+A class is a table to the native, `class-table`, a byte for each character
+there is, made as the pattern is compiled: a test is one load. It was a
+binary search of the class, a call a character. The texts of a chain's
+literals are in the list of classes after those, and have none. `\w+-\w+-\w+` of a line went
+from 313 ns to 166 on an M4, `(eql|nql) ` from 294 to 246.
 
 A tier that runs no threads keeps its match in the native's frame and makes
 no work. `^\S+`, a pattern `pipe.inc` once used, `\(defq [a-z_]+ ` and
@@ -192,12 +210,14 @@ copying.
 The engine includes several optimizations:
 
 1. **Fast Path Scanning:** The places a match may begin, the pattern's first
-   set, are passed over by one `bskipn` or `bskip`, and a plain literal or a
+   set, are passed over by one skip by its table, and a plain literal or a
    chain runs no threads at all, the tiers above.
 
 2. **Meta-Data Caching:** Compiled NFA objects are cached in an `Fmap` keyed by
-   the pattern string, ensuring that the compilation step only happens once per
-   unique pattern.
+   the pattern string, so a pattern is compiled once. The engine is one for a
+   node, all its tasks share it, so it keeps `+metas_kept` patterns, 256, and
+   then starts again: a pattern in use is held by what uses it. A pattern is
+   some 1.5 KB, and 256 bytes for each class its native looks up.
 
 3. **Graph Element Caching:** During compilation, individual NFA segments are
    memoized to reduce object churn and memory usage.

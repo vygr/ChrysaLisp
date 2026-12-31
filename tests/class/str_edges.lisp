@@ -78,6 +78,14 @@
 	(to-upper "aBc1") "ABC1"
 	(to-lower "aBc1") "abc1")
 
+;eight at a time and what is left over, of every length to two of those: the
+;letters alone, not what is next to them, nor those with a top bit more
+(defq se_mix (cat "@AMZ[`amz{" (char 193) (char 225) "Zz@A" (char 218)) se_up (cat "@AMZ[`AMZ{" (char 193) (char 225) "ZZ@A" (char 218))
+	se_down (cat "@amz[`amz{" (char 193) (char 225) "zz@a" (char 218)))
+(assert-list-eq "case, every length" '()
+	(filter (# (or (nql (to-upper (slice se_mix 0 %0)) (slice se_up 0 %0)) (nql (to-lower (slice se_mix 0 %0)) (slice se_down 0 %0))))
+		(map! (const !) '() 0 18)))
+
 ; --- tabs, (expand str tab_width idx) and (compress str tab_width idx), idx is the column the string starts at ---
 (test-cases
 	(expand "\tb" 4 0) "    b"

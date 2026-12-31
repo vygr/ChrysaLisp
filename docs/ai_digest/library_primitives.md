@@ -4142,7 +4142,16 @@ substitution.
 	`matches-lines`, the first of the two it gives: a regexp compiled, whole
 	words or plain text.
 
-	*	`(query pattern whole_words regexp ignore_case) -> (meta pattern)`
+	*	`(query pattern whole_words regexp ignore_case [lines]) -> (meta pattern)`
+
+*	**`lines-matching`**: Where each line of a text of many is that a pattern
+	matches, the text searched as one: a `query` given `lines`.
+
+	*	`(lines-matching text meta) -> (start end ...)`
+
+*	**`read-lines`**: The next whole lines of a stream, some `size` bytes.
+
+	*	`(read-lines stream size) -> :nil | text`
 
 *	**`replace-compile`**: Compiles a substitution string supporting `$1`
 	capture group references.
