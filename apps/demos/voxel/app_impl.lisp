@@ -146,8 +146,7 @@
 		(. (ui-radio-bar *smooth* (+sym_rect +sym_group +sym_filled_rect) (:paper :paper_toolbar2)) :connect +event_smooth)
 		(. (ui-radio-bar *fly* (+sym_full_auto +sym_manual)) :connect +event_fly)
 		(. (ui-toggle-bar *lamp* (+sym_media_live)) :connect +event_lamp)
-		(ui-grid *music* (:grid_height 1 :font :font_symbol)
-			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev)))
+		(ui-app-music))
 	;the time of day, which goes on, and is dragged to another
 	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
 	(ui-app-view +small))
@@ -156,7 +155,6 @@
 (ui-tool-tips *smooth* '("no smoothing" "edges" "all"))
 (ui-tool-tips *fly* '("auto" "keys, mouse"))
 (ui-tool-tips *lamp* '("lamp, L"))
-(ui-tool-tips *music* '("prev" "play" "next"))
 
 (defun eye-ways ()
 	; (eye-ways) -> (forward right up)

@@ -115,13 +115,13 @@
 			(ui-buttons (+sym_open +sym_save) +event_rec_open))
 		(ui-backdrop _ (:paper :paper_toolbar)))
 	(. (ui-slider *timeline* (:value 0 :maximum 0 :portion 1 :min_height 18 :paper :paper_toolbar2)) :connect +event_timeline)
-	(ui-label *status* (:text "..." :font :font_body))
 	;the members and objects, and beside them what was done, two widgets so
 	;each has its own turns of the wheel. Chris: "mouse wheel overrun
 	;between the 2 lists, because they are not separate widgets"
 	(ui-flow _ (:flow_flags +flow_right)
 		(ui-canvas *canvas* +grid_w +height 1)
-		(ui-canvas *log* +log_w +height 1)))
+		(ui-canvas *log* +log_w +height 1))
+	(ui-label *status* (:text "..." :font :font_body)))
 
 ;a recording is played at the speed it was made, stopped where it is, gone to
 ;either end of, or an event back or on, and at its end it follows what comes.

@@ -258,8 +258,7 @@
 		(ui-tool-bar *run* (:paper :paper_toolbar2)
 			(ui-buttons (+sym_run_hold) +event_run))
 		(. (ui-radio-bar *mode* (+sym_full_auto +sym_manual)) :connect +event_mode)
-		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
-			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev)))
+		(ui-app-music))
 	;where round the light is, which goes on, and is dragged to another
 	(. (ui-slider *light* (:value 0 :maximum +light_steps :portion 1 :min_height 12)) :connect +event_light)
 	(ui-app-view +small))
@@ -268,7 +267,6 @@
 (def *level* :tip_text "level")
 (ui-tool-tips *train* '("training"))
 (ui-tool-tips *mode* '("autopilot" "manual"))
-(ui-tool-tips *music* '("prev" "play" "next"))
 
 (defun try-of (level)
 	; (try-of level) -> roll

@@ -598,14 +598,12 @@
 		(ui-tool-bar *fly* (:paper :paper_toolbar2)
 			(ui-buttons (+sym_run_hold) +event_fly))
 		(. (ui-radio-bar *mode* (+sym_full_auto +sym_semi_auto +sym_manual)) :connect +event_mode)
-		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
-			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev)))
+		(ui-app-music))
 	;the time, which goes on, and is dragged to another
 	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
 	(ui-app-view +small))
 
 (ui-tool-tips *mode* '("autopilot" "assisted" "manual"))
-(ui-tool-tips *music* '("prev" "play" "next"))
 
 (defun auto-way ()
 	; (auto-way) -> doubles

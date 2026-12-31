@@ -244,8 +244,7 @@
 		(. (ui-radio-bar *mode* (+sym_route +sym_pin)) :connect +event_mode)
 		(. (ui-radio-bar *told* (+sym_play +sym_pause +sym_down)) :connect +event_told)
 		(. (ui-radio-bar *eye* (+sym_find +sym_full_auto +sym_manual)) :connect +event_eye)
-		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
-			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev)))
+		(ui-app-music))
 	;the time of day, which goes on, and is dragged to another
 	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
 	;the board of the race or of the battle, a button for each of them, (board-lay),
@@ -260,7 +259,6 @@
 (ui-tool-tips *mode* '("race" "battle"))
 (ui-tool-tips *told* '("walk" "stand" "limp"))
 (ui-tool-tips *eye* '("follow" "tour" "by hand"))
-(ui-tool-tips *music* '("prev" "play" "next"))
 
 (defun members ()
 	; (members) -> ((kind [weapons]) ...)

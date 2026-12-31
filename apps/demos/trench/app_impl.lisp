@@ -523,13 +523,11 @@
 			(ui-buttons (+sym_run_hold) +event_fly))
 		(. (ui-radio-bar *mode* (+sym_full_auto +sym_semi_auto)) :connect +event_mode)
 		(. (ui-radio-bar *level* (+sym_level_easy +sym_level_normal +sym_level_hard) (:paper :paper_toolbar2)) :connect +event_level)
-		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar :font :font_symbol)
-			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev)))
+		(ui-app-music (:paper :paper_toolbar)))
 	(ui-app-view +small))
 
 (ui-tool-tips *mode* '("autopilot" "you shoot"))
 (ui-tool-tips *level* '("easy" "normal" "hard"))
-(ui-tool-tips *music* '("prev" "play" "next"))
 
 (defun chunk-ahead (k)
 	; (chunk-ahead k) -> num

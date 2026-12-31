@@ -411,8 +411,7 @@
 			(ui-buttons (+sym_run_hold) +event_ride))
 		;who drives: the auto pilot, the hand steering, or the hand all of it
 		(. (ui-radio-bar *mode* (+sym_full_auto +sym_manual +sym_media_live) (:paper :paper_toolbar2)) :connect +event_mode)
-		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar :font :font_symbol)
-			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev)))
+		(ui-app-music (:paper :paper_toolbar)))
 	;the time of day, which goes on, and is dragged to another
 	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
 	(ui-app-view +small
@@ -421,7 +420,6 @@
 		(ui-element *hands* (map-canvas (/ (second +small) +map_part)))))
 
 (ui-tool-tips *mode* '("auto pilot" "manual" "training, live"))
-(ui-tool-tips *music* '("prev" "play" "next"))
 
 ;;;;;;;;;;;;;;;;
 ; the map

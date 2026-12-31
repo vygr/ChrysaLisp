@@ -20,7 +20,8 @@
 ;				drawn began, (app-frame-clock)
 ;	held		the keys held down, (app-key-held)
 ;	kept kept_at	the place last kept, a str, and when, (app-place-keep)
-;	*music* music music_on	its music's buttons, back, play and on; its (Music),
+;	*music* music music_on	its music's buttons, back, play and on, made by
+;				(ui-app-music); its (Music),
 ;				apps/media/jukebox/music.inc; and is it to play
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -69,6 +70,19 @@
 		(ui-status *status* (:text "..." :font :font_body))
 		(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first ,small) :min_height (second ,small))
 			(ui-element *canvas* (app-canvas ,small)) ~x))))
+
+(defmacro ui-app-music (&optional p e)
+	; (ui-app-music [props event])
+	;the buttons of the music of such an app, *music*: the song before, play or
+	;pause, and the song after, connected to event and the two after it, +event_prev
+	;if none is said. A grid of one row, each as wide as the widest, so
+	;as play turns to pause nothing moves
+	(ui-props p
+		:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
+	(setq e (ifn e '+event_prev))
+	(static-qqp (ui-grid *music* ,p
+		(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) ,e
+			(:tip_text (elem-get '("prev" "play" "next") (!)))))))
 
 (defun app-canvas-new ()
 	; (app-canvas-new)
@@ -541,7 +555,7 @@
 		((= id +event_music) (app-music-flip) :t)))
 
 ;module
-(export-symbols '(+app_timer_rate app-canvas ui-app-view app-size-set app-zoom-set app-canvas-new app-canvas-show
+(export-symbols '(+app_timer_rate app-canvas ui-app-view ui-app-music app-size-set app-zoom-set app-canvas-new app-canvas-show
 	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-spot hold-up? hold-fold hold-lines hold-start hold-canvas hold-events hold-show hold-resize hold-say hold-open hold-again hold-done hold-ready hold-culled hold-on?
 	app-frame-pace app-frame-due? app-frame-tick app-frame-rate app-frame-clock +app_awake app_awake app-wake app-still? +app_keep_every app-place-keep app-common app-key? app-key-held app-held? app-on-view? app-stick app-run-show app-music-status app-music-show app-music-flip))
 (env-pop)

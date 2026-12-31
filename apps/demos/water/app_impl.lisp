@@ -309,12 +309,10 @@
 		(ui-tool-bar *swim* (:paper :paper_toolbar2)
 			(ui-buttons (+sym_run_hold) +event_swim))
 		(. (ui-radio-bar *mode* (+sym_full_auto +sym_manual)) :connect +event_mode)
-		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
-			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev)))
+		(ui-app-music))
 	(ui-app-view +small))
 
 (ui-tool-tips *mode* '("auto pilot" "mouse"))
-(ui-tool-tips *music* '("prev" "play" "next"))
 
 (defun at-cell (c)
 	; (at-cell c) -> doubles

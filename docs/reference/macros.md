@@ -884,6 +884,17 @@ the way of its :pdir, to its :target and no further, and the slide
 over once there. period and fx are the caller's own, and are set
 ```
 
+### ui-app-music
+
+```code
+(ui-app-music [props event])
+
+the buttons of the music of such an app, *music*: the song before, play or
+pause, and the song after, connected to event and the two after it, +event_prev
+if none is said. A grid of one row, each as wide as the widest, so
+as play turns to pause nothing moves
+```
+
 ### ui-app-view
 
 ```code

@@ -206,14 +206,12 @@
 		(ui-tool-bar *fly* (:paper :paper_toolbar2)
 			(ui-buttons (+sym_run_hold) +event_fly))
 		(. (ui-radio-bar *path* (+sym_infinity +sym_full_auto +sym_manual)) :connect +event_path)
-		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
-			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_prev)))
+		(ui-app-music))
 	;the time of day, which goes on, and is dragged to another
 	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
 	(ui-app-view +small))
 
 (ui-tool-tips *path* '("eight" "valleys" "mouse"))
-(ui-tool-tips *music* '("prev" "play" "next"))
 
 (defun land-verts (cells cell tiles tx tz)
 	; (land-verts cells cell tiles tx tz) -> floats

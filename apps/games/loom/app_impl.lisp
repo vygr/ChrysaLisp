@@ -286,19 +286,16 @@
 		(. (ui-radio-bar *gpu* ("CPU" "GPU") (:paper :paper_toolbar2 :font :font_body)) :connect +event_gpu)
 		;the skill, what is in a level and how hard it hurts
 		(. (ui-radio-bar *skill* ("Easy" "Normal" "Hard") (:font :font_body)) :connect +event_skill)
-		;the music, the song before, play or pause, the song after; and the
-		;game's time, paused or going, and a step of it, paused: each a grid
-		;of one row, its buttons as wide as its widest, so one whose symbol
-		;changes fits each and nothing moves
-		(ui-grid *music* (:grid_height 1 :paper :paper_toolbar :font :font_symbol)
-			(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) +event_song_prev))
+		;the music; and the game's time, paused or going, and a step of it,
+		;paused, a grid of one row, its buttons as wide as its widest, so one
+		;whose symbol changes fits each and nothing moves
+		(ui-app-music (:paper :paper_toolbar) +event_song_prev)
 		(ui-grid *time* (:grid_height 1 :paper :paper_toolbar2 :font :font_symbol)
 			(ui-buttons (+sym_pause +sym_step) +event_pause)))
 	(ui-app-view +small))
 
 (ui-tool-tips *levels* '("level before" "level after"))
 (ui-tool-tips *wads* '("next WAD"))
-(ui-tool-tips *music* '("prev" "play" "next"))
 (ui-tool-tips *time* '("pause, Esc" "step"))
 
 (defun picture-of (w h pixels)
