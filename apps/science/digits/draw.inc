@@ -8,6 +8,10 @@
 ;are a percent, a check's as many as if it was of a test's
 (defq +grey_most (n2d 255) +top_least (n2d 0.0001) +percent (n2d (/ +mnist_test 100)))
 
+;how far a chart's words are from its edges, and the room for those by the
+;loss's two scales, the widest of them and as much again before the lines
+(defq +chart_edge 6 +loss_room 52 +right_room 62)
+
 ;the foot of the scale of how many are right, a percentage, and that many
 (defq +chart_floor 80 +chart_right_floor (/ (* +chart_floor +mnist_test) 100))
 
@@ -17,6 +21,12 @@
 	(.-> canvas (:set_color colour)
 		(:fpoly (n2q x) (n2q y) +winding_none_zero
 			(map (const second) (outline-text text +nn_view_font (* size 2))))))
+
+(defun draw-words-to (canvas text x y size colour)
+	; (draw-words-to canvas text x y size colour) -> x
+	;words with their right at x and their foot at y, and where their left is
+	(draw-words canvas text (setq x (- x (nn-view-width text size))) y size colour)
+	x)
 
 (defun draw-line (canvas colour width points)
 	; (draw-line canvas colour width (x y x y ...))
@@ -32,18 +42,18 @@
 	;part after each epoch, a line, and each test, a point, how many right
 	;of +mnist_test on a scale of their own from +chart_floor to 100%
 	(bind '(w h) (. canvas :pref_size))
-	(defq x0 44 y0 34 x1 (- w 48) y1 (- h 30) shown (slice losses (max 0 (- (length losses) +chart_steps)) -1)
+	(defq x0 +loss_room y0 34 x1 (- w +right_room) y1 (- h 30)
+		left (- x0 +chart_edge) edge (- w +chart_edge) shown (slice losses (max 0 (- (length losses) +chart_steps)) -1)
 		first_step (- (length losses) (length shown))
 		top (max +double_1/2 (reduce (const max) shown +double_0)))
 	(.-> canvas (:fill +chart_back) (:set_color +chart_grid))
 	(each! (lambda () (defq y (+ y0 (/ (* (!) (- y1 y0)) 4))) (. canvas :fbox x0 y (- x1 x0) 1)) '() 0 5)
-	(draw-words canvas "loss" 6 16 11 +chart_loss)
-	(draw-words canvas (double-to-str top 2) 6 (+ y0 4) 10 +chart_text)
-	(draw-words canvas "0" 30 (+ y1 4) 10 +chart_text)
-	(draw-words canvas "valid" (- w 100) 16 11 +chart_valid)
-	(draw-words canvas "test" (- w 40) 16 11 +chart_test)
-	(draw-words canvas "100%" (- w 44) (+ y0 4) 10 +chart_text)
-	(draw-words canvas (cat (str +chart_floor) "%") (- w 40) (+ y1 4) 10 +chart_text)
+	(draw-words canvas "loss" +chart_edge 16 11 +chart_loss)
+	(draw-words-to canvas (double-to-str top 2) left (+ y0 4) 10 +chart_text)
+	(draw-words-to canvas "0" left (+ y1 4) 10 +chart_text)
+	(draw-words-to canvas "valid" (- (draw-words-to canvas "test" edge 16 11 +chart_test) 12) 16 11 +chart_valid)
+	(draw-words-to canvas "100%" edge (+ y0 4) 10 +chart_text)
+	(draw-words-to canvas (cat (str +chart_floor) "%") edge (+ y1 4) 10 +chart_text)
 	(defq span (max 1 (dec (length shown))))
 	(draw-line canvas +chart_loss 1.5
 		(reduce (lambda (out v)

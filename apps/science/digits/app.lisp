@@ -85,9 +85,6 @@
 		(ui-label _ (:text " " :font :font_body :flow_flags +flow_flag_align_vcenter))
 		(. (ui-element *net_bar* (Radiobar (map (const first) +digits_nets))
 				(:font :font_body :paper :paper_toolbar2 :border :border_button)) :connect +event_net)
-		;room for the longest status, the toolbar no wider than the canvases
-		(ui-label *status* (:text "" :font :font_body :min_width 440
-			:flow_flags +flow_flag_align_vcenter))
 		(ui-backdrop _ (:paper :paper_toolbar)))
 	(ui-flow _ (:flow_flags +flow_right_fill)
 		(ui-element *net_canvas* (Canvas +digits_net_width +digits_net_height))
@@ -95,7 +92,8 @@
 			(ui-element *loss_canvas* (Canvas 480 236))
 			(ui-flow _ (:flow_flags +flow_right_fill)
 				(ui-element *feat_canvas* (Canvas 240 268))
-				(ui-element *conf_canvas* (Canvas 240 268))))))
+				(ui-element *conf_canvas* (Canvas 240 268)))))
+	(ui-status *status* (:text "..." :font :font_body)))
 
 (import "./config.inc")
 
@@ -119,7 +117,7 @@
 
 (defun show-status (&optional text)
 	(. *status* :set_text (ifn text
-		(cat " epoch " (str epoch) "  step " (str step) "  rate " (double-to-str (rate-now) 4)
+		(cat "epoch " (str epoch) "  step " (str step) "  rate " (double-to-str (rate-now) 4)
 			(if (> speed 0) (cat "  " (str speed) "/s") "")
 			(if (nempty? valids) (cat "  valid " (percent (second (last valids)))) "")
 			(if (nempty? tests) (cat "  test " (percent (second (last tests)))) "")
@@ -157,7 +155,7 @@
 			(unless fetch
 				(elem-set select +select_fetch (defq reply (mail-mbox)))
 				(mail-send (setq fetch (open-child (cat *app_root* "fetch.lisp") +kn_call_pin)) reply)
-				(show-status " fetching the data set"))
+				(show-status "fetching the data set"))
 			:nil)
 		(:t (setq data (mnist-load (buf +mnist_data_bytes))
 				params_buf (buf +digits_params_bytes)
@@ -415,7 +413,7 @@
 (defun fetched (msg)
 	;what the fetch says, a file started on, all kept, or why not
 	(case (first msg)
-		("+" (show-status (cat " fetching " (rest msg))))
+		("+" (show-status (cat "fetching " (rest msg))))
 		("." (setq fetch :nil)
 			(when (data-ready :nil)
 				(defq then after)
@@ -426,7 +424,7 @@
 					(:test (test-start)))))
 		("!" (setq fetch :nil after :nil training :nil)
 			(buttons)
-			(show-status (cat " could not fetch: " (rest msg))))))
+			(show-status (cat "could not fetch: " (rest msg))))))
 
 (defun reset ()
 	(farm-forget)
@@ -503,7 +501,7 @@
 	;so till the first frame it is not bare
 	(each (# (.-> %0 (:fill +chart_back) (:swap +swap_write)))
 		(list *net_canvas* *loss_canvas* *feat_canvas* *conf_canvas*))
-	(show-status " ready, the data set is fetched when it is first wanted")
+	(show-status "ready, the data set is fetched when it is first wanted")
 	(. *window* :open)
 	(setq last_t (pii-time))
 	(mail-timeout (elem-get select +select_timer) +frame_rate 0)

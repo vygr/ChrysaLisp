@@ -71,11 +71,9 @@
 		(. (ui-radio-bar *pal_toolbar* (+sym_filled_circle +sym_filled_circle +sym_filled_circle
 					+sym_filled_circle +sym_filled_circle +sym_filled_circle +sym_filled_circle)
 				(:font :font_medium_symbol)) :connect +event_pal)
-		;its text as wide as it gets, the window is laid out to that
-		(ui-label *status* (:text " x20000 deepest  10000.0 ms " :font :font_body
-				:flow_flags +flow_flag_align_vcenter))
 		(ui-backdrop _ (:paper :paper_toolbar)))
-	(ui-element *canvas* (ifn shared_canvas (Canvas +width +height))))
+	(ui-element *canvas* (ifn shared_canvas (Canvas +width +height)))
+	(ui-status *status* (:text "..." :font :font_body)))
 
 ;each palette's chip in its colour
 (each (lambda (button palette)
@@ -103,8 +101,8 @@
 (defun status ()
 	;how far in, and if it is as far as it goes
 	(defq k (n2i (/ +home_z z)))
-	(. *status* :set_text (cat " x" (str k) (if (<= z +z_min) " deepest" "")
-			"  " (tenths (/ took 100)) " ms ")))
+	(. *status* :set_text (cat "x" (str k) (if (<= z +z_min) " deepest" "")
+			"  " (tenths (/ took 100)) " ms")))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; the farm, and a picture of it

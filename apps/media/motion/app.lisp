@@ -81,18 +81,19 @@
 		;a button for each film of the app, by the names found as it starts
 		(. (ui-element *film_bar* (Radiobar film_names :nil)
 			(:paper :paper_toolbar :font :font_body :border :border_button)) :connect +event_film)
-		(ui-label *status* (:text " 400 figures  100.0 tick  100.0 draw " :font :font_body
-				:flow_flags +flow_flag_align_vcenter))
 		(ui-backdrop _ (:paper :paper_toolbar)))
 	;where the scene is, dragged to seek; in front of it, till the scene's
 	;length is found, how far the child that finds it has got
 	(ui-flow _ (:flow_flags +flow_stack_fill)
 		(. (ui-slider *timeline* (:value 0 :maximum 0 :portion 1 :min_height 14)) :connect +event_timeline)
 		(ui-progress *scan* (:value 0 :maximum 1 :min_height 14)))
-	(ui-backdrop *picture* (:style :plain :paper +argb_black :ink +argb_black
-			:min_width (/ +motion_width 2) :min_height (/ +motion_height 2)
-			:want_width +motion_width :want_height +motion_height)
-		(ui-element *canvas* (make-canvas +motion_width +motion_height))))
+	;the status line is at the bottom, and it is the picture that stretches
+	(ui-flow _ (:flow_flags +flow_up_fill)
+		(ui-status *status* (:text "..." :font :font_body))
+		(ui-backdrop *picture* (:style :plain :paper +argb_black :ink +argb_black
+				:min_width (/ +motion_width 2) :min_height (/ +motion_height 2)
+				:want_width +motion_width :want_height +motion_height)
+			(ui-element *canvas* (make-canvas +motion_width +motion_height)))))
 
 (defun canvas-want ()
 	;a canvas of the size the picture is now, for the child to draw on
@@ -236,9 +237,9 @@
 		(. *timeline* :dirty_all))
 	(setq tick_us (+ tick_us tick) draw_us (+ draw_us draw) frames (inc frames))
 	(when (>= (- (defq now (pii-time)) last_show) 500000)
-		(. *status* :set_text (cat " " (str figures) " figures  "
+		(. *status* :set_text (cat (str figures) " figures  "
 				(tenths (/ tick_us frames 100)) " tick  "
-				(tenths (/ draw_us frames 100)) " draw "))
+				(tenths (/ draw_us frames 100)) " draw"))
 		(setq tick_us 0 draw_us 0 frames 0 last_show now)))
 
 (defun seek (step)
