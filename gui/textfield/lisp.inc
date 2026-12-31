@@ -63,7 +63,8 @@
 
 (defclass Textfield () (Label)
 	; (Textfield) -> textfield
-	(def this :cursor 0 :anchor 0 :clear_text "" :hint_text "" :text ""
+	;with no cursor till it is first laid out, at the end of what it has then
+	(def this :cursor :nil :anchor :nil :clear_text "" :hint_text "" :text ""
 		:mode :nil :state 1)
 
 	(defmethod :draw ()
@@ -97,6 +98,9 @@
 
 	(defmethod :layout ()
 		; (. textfield :layout) -> textfield
+		(unless (get :cursor this)
+			(defq cursor (length (get :clear_text this)))
+			(def this :cursor cursor :anchor cursor))
 		(cond
 			((eql (defq text (get :clear_text this)) "")
 				(defq text (get :hint_text this) mode :nil)
@@ -119,7 +123,9 @@
 
 	(defmethod :set_text (text)
 		; (. textfield :set_text text) -> textfield
-		(def this :clear_text text :cursor (length text) :anchor 0)
+		;the cursor at its end, none of it selected
+		(defq cursor (length text))
+		(def this :clear_text text :cursor cursor :anchor cursor)
 		(.-> this :layout :dirty))
 
 	(defmethod :get_text ()
