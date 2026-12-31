@@ -103,9 +103,10 @@ Client applications interact with `@Lock` via RPC helper functions:
 *	`lock-claim-rpc` transparently ensures the lock service is running via
 	`ensure-lock-service`, allocates a disposable mailbox, sends a claim
 	request, and waits for confirmation. It defaults to `+lock_mode_write` if the
-	mode argument is omitted, ensuring safe mutual exclusion by default and
-	retaining 100% backward compatibility with legacy call sites (such as
-	`files-classes-info`).
+	mode argument is omitted, ensuring safe mutual exclusion by default. It waits
+	10 seconds if not told how long, and then what was to be done under the
+	lock is not done, `with-read-lock` and `with-write-lock` give `:nil`: say how
+	long where the one before may be slow, and look at what is given back.
 
 *	`lock-release-rpc` does not require a mode argument because a key can only
 	ever reside in either the write list or the read list at any given moment.

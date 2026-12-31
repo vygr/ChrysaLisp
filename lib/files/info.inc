@@ -13,7 +13,10 @@
 (defq *lib_root* (path-to-file)
 	+lib_file (first (repl-info))
 	+class_db_file (cat *lib_root* "class_db.tre")
-	+func_db_file (cat *lib_root* "func_db.tre"))
+	+func_db_file (cat *lib_root* "func_db.tre")
+	;how long to wait for one: as long as a slow machine with much to do may
+	;take to read all the source again
+	+db_patience (* 300 +second))
 
 (defun format-group (prefix indices)
 	; (format-group prefix indices) -> (str ...)
@@ -338,7 +341,7 @@
 	(inherit-signatures class_db)
 	(build-method-overrides class_db)
 	(tree-save (file-stream +class_db_file +file_open_write) class_db)
-	(with-write-lock +func_db_file
+	(with-write-lock (+func_db_file +db_patience)
 		(tree-save (file-stream +func_db_file +file_open_write) func_db))
 	class_db)
 
@@ -346,33 +349,39 @@
 	; (files-all-vp-source) -> ordered_files
 	(tsort (files-all-source '(".vp") 2) (const files-depends)))
 
-(defun database-stale? (cache_file lib_file vp_files)
-	;the time of a file is to the second. A source written in the second
-	;the cache was made in is taken to be newer than it: trace -w writes
-	;sources just after it reads them, and the cache then said, to the
+(defun classes-stale? ()
+	; (classes-stale?) -> :t | :nil
+	;is any source the classes were read from newer than what is kept of
+	;them: this file, each .vp, and each class.inc, where the methods are
+	;declared. The time of a file is to the second. A source written in the
+	;second the cache was made in is taken to be newer than it: trace -w
+	;writes sources just after it reads them, and the cache then said, to the
 	;next that asked, what they had been
-	(defq cache_age (age cache_file))
-	(some (# (>= (age %0) cache_age)) (cat vp_files (list lib_file))))
+	(defq cache_age (age +class_db_file))
+	(some (# (>= (age %0) cache_age)) (cat (files-all-source '(".vp" "class.inc") 2) (list +lib_file))))
+
+(defun database-read (file)
+	; (database-read file) -> db
+	;as many as want to may read it at once
+	(or (with-read-lock (file +db_patience) (tree-load (file-stream file)))
+		(throw "Database not read, its lock was not had !" file)))
 
 (defun files-classes-info (&optional forced)
-	; (files-classes-info [forced]) -> :nil | class_db
-	(with-write-lock +class_db_file
-		(catch
-			(progn
-				(defq vp_files (files-all-vp-source))
-				;the methods are declared in the class.inc files, which are not
-				;among the .vp: one changed is as much a reason to read it all again
-				(if (or forced (database-stale? +class_db_file +lib_file
-							(cat vp_files (files-all-source '("class.inc") 2))))
-					(build-and-save-databases vp_files))
-				(tree-load (file-stream +class_db_file)))
-			:nil)))
+	; (files-classes-info [forced]) -> class_db
+	;looked at with no lock, so that only one that is to read the source
+	;again keeps the rest waiting. One that waited looks again, what it
+	;waited for may have been that
+	(if (or forced (classes-stale?))
+		(with-write-lock (+class_db_file +db_patience)
+			(if (or forced (classes-stale?))
+				(build-and-save-databases (files-all-vp-source)))))
+	(database-read +class_db_file))
 
 (defun files-function-info (&optional class_db)
-	; (files-function-info [class_db]) -> :nil | func_db
-	(if (setd class_db (files-classes-info))
-		(with-read-lock +func_db_file
-			(tree-load (file-stream +func_db_file)))))
+	; (files-function-info [class_db]) -> func_db
+	;class_db is only to say they are had already, and so are up to date
+	(unless class_db (files-classes-info))
+	(database-read +func_db_file))
 
 ;module
 (export-symbols '(files-classes-info files-function-info files-all-vp-source format-group))

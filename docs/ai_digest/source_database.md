@@ -125,6 +125,11 @@ than any of the `.vp` files returned by `files-all-vp-source`, the `class.inc`
 files, or the library file. If it is stale or missing, the rebuild pipeline is
 triggered, and `func_db.tre` is made with it.
 
+That look is with no lock. The write lock is taken only to rebuild, and the one
+that has it looks again first, as what it waited for may have been the rebuild.
+The databases are then loaded under a read lock, any number of commands at once.
+A lock not had in 5 minutes is an error.
+
 ```file
 lib/files/info.inc "(defun files-classes-info" ""
 ```

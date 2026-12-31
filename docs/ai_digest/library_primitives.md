@@ -486,12 +486,12 @@ parts of a path, `path-name`, `path-dir`, `path-ext`, `path-stem`,
 *	**`files-classes-info`**: Builds or loads the cached class database
 	(`class_db.tre`).
 
-	*	`(files-classes-info [forced]) -> :nil | class_db`
+	*	`(files-classes-info [forced]) -> class_db`
 
 *	**`files-function-info`**: Builds or loads the cached function database
 	(`func_db.tre`).
 
-	*	`(files-function-info [class_db]) -> :nil | func_db`
+	*	`(files-function-info [class_db]) -> func_db`
 
 *	**`files-all-vp-source`**: Returns all VP source files topologically sorted
 	by dependency.

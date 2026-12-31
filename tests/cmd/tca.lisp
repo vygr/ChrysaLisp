@@ -103,7 +103,8 @@
 (assert-list-eq "this command, by this module" tc_own (tc-run "tca -s cmd/tca.lisp"))
 (assert-list-eq "paths from stdin" tc_own (tc-run "echo cmd/tca.lisp | tca -s"))
 (assert-list-eq "a test module is not a source file" '() (tc-run "tca tests/cmd/tca.lisp"))
+;and anything it says that is not of the file, an error say
 (assert-list-eq "a native, by the name (ffi) gives it" '("class/num/lisp.vp (43) native class/num/lisp_add, tested")
-	(filter (# (found? %0 "/lisp_add,")) (tc-run "tca -v class/num/lisp.vp")))
+	(filter (# (or (found? %0 "/lisp_add,") (not (starts-with "class/num/lisp.vp" %0)))) (tc-run "tca -v class/num/lisp.vp")))
 
 (each (const pii-remove) tc_made)

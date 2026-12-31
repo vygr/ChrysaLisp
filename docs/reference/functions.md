@@ -3970,6 +3970,19 @@ x, no lower than lo and no higher than hi
 the place of a class in the list of classes, put on its end if new
 ```
 
+### classes-stale?
+
+```code
+(classes-stale?) -> :t | :nil
+
+is any source the classes were read from newer than what is kept of
+them: this file, each .vp, and each class.inc, where the methods are
+declared. The time of a file is to the second. A source written in the
+second the cache was made in is taken to be newer than it: trace -w
+writes sources just after it reads them, and the cache then said, to the
+next that asked, what they had been
+```
+
 ### classify
 
 ```code
@@ -5153,14 +5166,12 @@ its own names are of no caller's: a function given it that names one
 has the walk's
 ```
 
-### database-stale?
+### database-read
 
 ```code
-the time of a file is to the second. A source written in the second
+(database-read file) -> db
 
-the cache was made in is taken to be newer than it: trace -w writes
-sources just after it reads them, and the cache then said, to the
-next that asked, what they had been
+as many as want to may read it at once
 ```
 
 ### date
@@ -7046,7 +7057,11 @@ roots, +source_roots of class/lisp/root.inc, and of no other folder
 ### files-classes-info
 
 ```code
-(files-classes-info [forced]) -> :nil | class_db
+(files-classes-info [forced]) -> class_db
+
+looked at with no lock, so that only one that is to read the source
+again keeps the rest waiting. One that waited looks again, what it
+waited for may have been that
 ```
 
 ### files-depends
@@ -7068,7 +7083,9 @@ return all the dir paths
 ### files-function-info
 
 ```code
-(files-function-info [class_db]) -> :nil | func_db
+(files-function-info [class_db]) -> func_db
+
+class_db is only to say they are had already, and so are up to date
 ```
 
 ### files-scan
