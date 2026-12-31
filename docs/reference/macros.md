@@ -884,6 +884,18 @@ the way of its :pdir, to its :target and no further, and the slide
 over once there. period and fx are the caller's own, and are set
 ```
 
+### ui-app-view
+
+```code
+(ui-app-view small [body])
+
+the last of the window of such an app, under its bars of tools: its
+picture, small the least size of it, with what else is over that, and its
+line of status under it, *backdrop*, *canvas* and *status*. The words
+of the line never make the window wider, (Status), and it is as tall as
+they are, so all the rest is the picture's
+```
+
 ### ui-backdrop
 
 ```code
@@ -1021,6 +1033,12 @@ are by :item_fn, put in a ui-scroll
 
 ```code
 (ui-stack name tabs [props] [body]) -> stack
+```
+
+### ui-status
+
+```code
+(ui-status name [props] [body]) -> status
 ```
 
 ### ui-stroke

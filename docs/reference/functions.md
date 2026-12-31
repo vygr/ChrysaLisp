@@ -1407,7 +1407,8 @@ as it is
 the window the size of the frame wanted, now; the canvas of it is made
 when the next frame is given, (app-canvas-new). No bigger than the screen
 has room for with the window's title and toolbars, its shape kept,
-(view-room); its border and shadow may be off the screen. The app's
+(view-room); its border and shadow may be off the screen. Where the
+toolbars hold the window wider than that, it is as wide as they do. The app's
 name, if it is up, is drawn again to fit it, (hold-resize)
 ```
 
@@ -1418,6 +1419,26 @@ name, if it is up, is drawn again to fit it, (hold-resize)
 
 where the pointer of a mouse event of the canvas is over it, from its
 middle, 1 its right edge and its top
+```
+
+### app-still?
+
+```code
+(app-still? going) -> :t | :nil
+
+held, and nothing of it changed for a while: no frame is to be given, the
+clock waiting, (app-frame-clock), and the render lets its farm go if that
+is long, (:tick), the next frame making it again. Never while the app's
+name is up, (hold-up?), so one that opens held has its first frame
+```
+
+### app-wake
+
+```code
+(app-wake)
+
+something of what is seen has changed, or may have: frames are given for
+a while, though the app is held
 ```
 
 ### app-zoom-set

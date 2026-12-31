@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
-	:width 250
+	:width 311
 	:height 589
 	:background 4294967295
 	:style :plain
 	:grid 32
-	:next_id 63
+	:next_id 67
 	:items
 	((:list 1)
 		((:list 7)
@@ -741,7 +741,7 @@
 					:stroke
 					0
 					:text
-					"4 classes come of it"
+					"5 classes come of it"
 					:font
 					"fonts/OpenSans-Bold.ctf"
 					:font_size
@@ -763,7 +763,7 @@
 							:id
 							13
 							:items
-							((:list 4)
+							((:list 5)
 								((:list 5)
 									:group
 									:id
@@ -773,13 +773,13 @@
 										((:list 5)
 											:group
 											:id
-											51
+											52
 											:items
 											((:list 2)
 												((:list 11)
 													:shape
 													:id
-													55
+													57
 													:d
 													"M 6 0 L 49.48145 0 A 6 6 0 0 1 55.48145 6 L 55.48145 18 A 6 6 0 0 1 49.48145 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 													:fill
@@ -792,7 +792,7 @@
 												((:list 15)
 													:shape
 													:id
-													56
+													58
 													:kind
 													:text
 													:fill
@@ -822,15 +822,15 @@
 										((:list 5)
 											:group
 											:id
-											52
+											53
 											:items
 											((:list 2)
 												((:list 11)
 													:shape
 													:id
-													57
+													59
 													:d
-													"M 6 0 L 60.57031 0 A 6 6 0 0 1 66.57031 6 L 66.57031 18 A 6 6 0 0 1 60.57031 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
+													"M 6 0 L 47.17578 0 A 6 6 0 0 1 53.17578 6 L 53.17578 18 A 6 6 0 0 1 47.17578 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 													:fill
 													4294112502
 													:stroke
@@ -841,7 +841,7 @@
 												((:list 15)
 													:shape
 													:id
-													58
+													60
 													:kind
 													:text
 													:fill
@@ -849,7 +849,7 @@
 													:stroke
 													0
 													:text
-													Textfield
+													Status
 													:font_size
 													12
 													:pos
@@ -876,13 +876,67 @@
 										((:list 5)
 											:group
 											:id
-											53
+											54
 											:items
 											((:list 2)
 												((:list 11)
 													:shape
 													:id
-													59
+													61
+													:d
+													"M 6 0 L 60.57031 0 A 6 6 0 0 1 66.57031 6 L 66.57031 18 A 6 6 0 0 1 60.57031 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
+													:fill
+													4294112502
+													:stroke
+													4282140240
+													:width
+													1.20000
+												)
+												((:list 15)
+													:shape
+													:id
+													62
+													:kind
+													:text
+													:fill
+													4280296488
+													:stroke
+													0
+													:text
+													Textfield
+													:font_size
+													12
+													:pos
+													((:list 2)
+														10.00000
+														16.00000
+													)
+												)
+											)
+										)
+									)
+									:pos
+									((:list 2)
+										124.65723
+										0.00000
+									)
+								)
+								((:list 7)
+									:group
+									:id
+									50
+									:items
+									((:list 1)
+										((:list 5)
+											:group
+											:id
+											55
+											:items
+											((:list 2)
+												((:list 11)
+													:shape
+													:id
+													63
 													:d
 													"M 6 0 L 29.55664 0 A 6 6 0 0 1 35.55664 6 L 35.55664 18 A 6 6 0 0 1 29.55664 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 													:fill
@@ -895,7 +949,7 @@
 												((:list 15)
 													:shape
 													:id
-													60
+													64
 													:kind
 													:text
 													:fill
@@ -917,26 +971,26 @@
 									)
 									:pos
 									((:list 2)
-										138.05176
+										199.22754
 										0.00000
 									)
 								)
 								((:list 7)
 									:group
 									:id
-									50
+									51
 									:items
 									((:list 1)
 										((:list 5)
 											:group
 											:id
-											54
+											56
 											:items
 											((:list 2)
 												((:list 11)
 													:shape
 													:id
-													61
+													65
 													:d
 													"M 6 0 L 36.44141 0 A 6 6 0 0 1 42.44141 6 L 42.44141 18 A 6 6 0 0 1 36.44141 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 													:fill
@@ -949,7 +1003,7 @@
 												((:list 15)
 													:shape
 													:id
-													62
+													66
 													:kind
 													:text
 													:fill
@@ -971,7 +1025,7 @@
 									)
 									:pos
 									((:list 2)
-										181.60840
+										242.78418
 										0.00000
 									)
 								)

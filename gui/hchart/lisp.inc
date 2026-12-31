@@ -7,6 +7,10 @@
 (import "././grid/lisp.inc")
 (import "././progress/lisp.inc")
 
+;how much of the way down to what its bars now want a chart's maximum goes at
+;each (:update_scale), one part in so many
+(defq +hchart_fall 16)
+
 (defclass Hchart-bar () (Progress)
 	; (Hchart-bar) -> progress
 	;one bar of a chart, all of them in the one trough
@@ -26,7 +30,7 @@
 		(. scale_grid :add_child _))
 	(.-> this (:add_child title) (:add_child scale_grid) (:add_child bar_grid))
 	(def this :units 1 :scale_grid scale_grid :bar_grid bar_grid
-		:flow_flags +flow_down_fill :maximum 1 :value 0 :border 0)
+		:flow_flags +flow_down_fill :maximum 1 :value 0 :whole :nil :border 0)
 
 	(defgetmethod :bar_grid)
 
@@ -37,9 +41,9 @@
 
 	(defmethod :show_bar (bar val unit)
 		; (. hchart :show_bar bar val unit) -> hchart
-		;a bar of the chart at val, whose maximum is the most any has been, in
-		;whole units
-		(def this :maximum (align (max val (get :maximum this)) unit))
+		;a bar of the chart at val, whose maximum is no less than that, in whole
+		;units, and comes back down by (:update_scale)
+		(def this :whole unit :maximum (max (get :maximum this) (align (max val 1) unit)))
 		(def (. bar :dirty) :value val)
 		this)
 
@@ -50,8 +54,14 @@
 
 	(defmethod :update_scale ()
 		; (. hchart :update_scale) -> hchart
-		(raise :maximum :units)
-		(defq scale (.-> (get :scale_grid this) :dirty_all :children))
+		;the marks as its maximum is, that first a part of the way down to
+		;the most any bar now is, if that is less. One whose maximum is the
+		;app's own, not of (:show_bar), stays
+		(raise :maximum :units :whole)
+		(defq scale (.-> (get :scale_grid this) :dirty_all :children) bars (get :bar_grid this))
+		(when (and whole (> maximum (defq want (align (reduce (# (max %0 (get :value %1))) (. bars :children) 1) whole))))
+			(def this :maximum (setq maximum (- maximum (max 1 (/ (- maximum want) +hchart_fall)))))
+			(. bars :dirty_all))
 		(each (lambda (mark)
 				(defq val (/ (* maximum (inc (!))) (length scale)))
 				(def mark :text (str (/ val units) "|"))

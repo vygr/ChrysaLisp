@@ -8,6 +8,8 @@ docs/reference/classes/Textfield.cwb
 
 ```code
 (Textfield) -> textfield
+
+with no cursor till it is first laid out, at the end of what it has then
 ```
 
 ### :constraint
@@ -66,6 +68,8 @@ a window of a page of Docs that is being made
 
 ```code
 (. textfield :set_text text) -> textfield
+
+the cursor at its end, none of it selected
 ```
 
 ### :solid

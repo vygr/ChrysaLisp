@@ -29,13 +29,17 @@ docs/reference/classes/Hchart.cwb
 ```code
 (. hchart :show_bar bar val unit) -> hchart
 
-a bar of the chart at val, whose maximum is the most any has been, in
-whole units
+a bar of the chart at val, whose maximum is no less than that, in whole
+units, and comes back down by (:update_scale)
 ```
 
 ### :update_scale
 
 ```code
 (. hchart :update_scale) -> hchart
+
+the marks as its maximum is, that first a part of the way down to
+the most any bar now is, if that is less. One whose maximum is the
+app's own, not of (:show_bar), stays
 ```
 

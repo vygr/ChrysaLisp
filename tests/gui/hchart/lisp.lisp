@@ -1,4 +1,4 @@
-(report-header "Horizontal chart: its bars, the most any has been, and its scale")
+(report-header "Horizontal chart: its bars, its maximum, and its scale")
 ;nothing before it, so what it needs and does not import is an error here
 (import "gui/hchart/lisp.inc")
 (import "usr/env.inc")
@@ -19,7 +19,7 @@
 	;the bar at val, and what each bar is then out of
 	(. hc_chart :show_bar bar val 1024)
 	(list (get :value bar) (get :maximum hc_one) (get :maximum hc_two)))
-(assert-list-eq "a value, out of the next whole unit, all bars the same, a whole unit out of itself, one more of the next, and a smaller one still of the most there has been"
+(assert-list-eq "a value, out of the next whole unit, all bars the same, a whole unit out of itself, one more of the next, and a smaller one still of that"
 	'((700 1024 1024) (2048 2048 2048) (2049 3072 3072) (10 3072 3072))
 	(map (const hc-show) (list hc_one hc_two hc_two hc_two) '(700 2048 2049 10)))
 
@@ -28,6 +28,19 @@
 	(map (# (get :text %0)) (. (get :scale_grid hc_chart) :children)))
 (hc-show hc_one 8192)
 (assert-list-eq "a mark for each quarter of it, in its units" '("2|" "4|" "6|" "8|") (hc-marks))
+
+(defun hc-fall (val)
+	; (hc-fall val) -> (first falling steps last)
+	;the one bar at val, the other at 10: its maximum after a tick, if each
+	;after was less till it stayed, if that took many, and where it stayed
+	(hc-show hc_one val)
+	(defq tops (list (get :maximum hc_chart)))
+	(until (progn (. hc_chart :update_scale) (= (last tops) (get :maximum hc_chart))) (push tops (get :maximum hc_chart)))
+	(list (second tops) (every (const >) (most tops) (rest tops)) (> (length tops) 16) (last tops)))
+(assert-list-eq "a peak gone, its maximum comes down a little at a time, to a whole unit over the most any bar is"
+	'(7808 :t :t 2048) (hc-fall 1500))
+(assert-list-eq "and is up at once" '(9000 9216 9216) (hc-show hc_one 9000))
+
 (def hc_chart :maximum 4000 :units 1)
 (assert-list-eq "or in ones" '("1000|" "2000|" "3000|" "4000|") (hc-marks))
 

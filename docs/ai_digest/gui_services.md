@@ -644,12 +644,14 @@ are made available via `gui/lisp.inc`.
     * `(:add_bar)`: Adds a new `Progress` bar to the chart and returns it.
 
     * `(:show_bar bar val unit)`: A bar at a value, and the chart's maximum
-      the most any has been, in whole units.
+      no less than that, in whole units.
 
     * `(:layout_bars)`: Lays out the dynamically added bars.
 
-    * `(:update_scale)`: Updates the chart's scale display based on current
-      values.
+    * `(:update_scale)`: Updates the chart's scale display, its maximum first
+      a part of the way down to the most any bar now is. Called at each tick,
+      it goes up at once and comes down gradually. One whose `:maximum` is the
+      app's own, `:show_bar` never called, stays.
 
 *Example:*
 
