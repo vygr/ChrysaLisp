@@ -413,11 +413,3 @@
 (times 30 (rocks-move +frame_dt) (. sf_world :refile) (rocks-collide +frame_dt))
 (assert-true "the field goes on, the boxes turned as their rocks tumble"
 	(eql (str (. sf_world :turned (first sf_bodies))) (str (quat-mul (slice (elem-get (first rocks) +asteroid_spin) +whirl_turn_first +whirl_size) sf_fit))))
-;the clock of the field, held and let go
-(field-hold :t)
-(defq sf_at (field-time))
-(task-sleep 2000)
-(assert-eq "held, its clock stands still" sf_at (field-time))
-(field-hold :nil)
-(assert-true "let go, it goes on from there, what it was held left out"
-	(and (>= (field-time) sf_at) (<= (+ (field-time) 2000) (pii-time))))

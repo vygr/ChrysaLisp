@@ -136,7 +136,8 @@ behind it.
 ## Using it
 
 * The toolbar: the first button, or Esc, holds the flight and lets it go, all of
-  it still, a blast half gone off too, and still drawn, at any size; Auto pilot
+  it still, a blast half gone off too. A second on it stops drawing, till its
+  size is changed or it is let go; Auto pilot
   and Mouse; the song before, play or pause and the
   song after, of the user's Jukebox favourites, the ones it has kept.
 

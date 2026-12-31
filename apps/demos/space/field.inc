@@ -59,9 +59,10 @@
 	;a thing of it, its number its own, each buoy one after them, what the
 	;world was made of, its mover, and a frame's seconds for its pulls
 	physics :nil physics_of :nil mover :nil pull_pairs :nil meet_now 0
-	;the clock of all that goes on in it, (field-time): how long it has been
-	;held in all, and when it was held, :nil as it goes
-	field_away 0 field_held :nil
+	;the clock of all that goes on in it, us, the app's to set as it begins a
+	;frame, so it waits while the app is held. It starts an hour on, as what
+	;was last done at 0 is long ago
+	+field_start (* 3600 +second) field_now +field_start
 	+buoys 32 +buoys_at_swarms 20 +buoy_round (n2d 100) +buoy_close (n2d 24) +buoy_ease (n2d 1.5)
 	;how fast a rock's shove out of another is eased in, of what is left of
 	;it a second, so most of it in the frames before the pair meets again
@@ -192,18 +193,6 @@
 	+buoy_drift_least (n2d 0.4) +buoy_near +double_4 +crowd_hazard (n2d 0.65) +crowd_full +double_5
 	+close_hazard (n2d 100))
 
-
-(defun field-time ()
-	; (field-time) -> num
-	;the time by the field's own clock, as (pii-time), less all it was held
-	(- (ifn field_held (pii-time)) field_away))
-
-(defun field-hold (held)
-	; (field-hold held)
-	;the field's clock stopped, or let go on from where it was
-	(cond
-		(held (unless field_held (setq field_held (pii-time))))
-		(field_held (setq field_away (+ field_away (- (pii-time) field_held)) field_held :nil))))
 
 (defun rock-tumble ()
 	; (rock-tumble) -> doubles
@@ -600,7 +589,7 @@
 	;spin down to +blast_calm of it, so a heap it breaks settles. The pieces
 	;of a rock just broken, parting, a missile's passes over, left to be hit
 	;again; a nuke's throws them out with the rest
-	(defq moved 0 reach (ifn reach +blast_reach) strength (ifn strength +blast_strength) now (field-time)
+	(defq moved 0 reach (ifn reach +blast_reach) strength (ifn strength +blast_strength) now field_now
 		count (length rocks))
 	;only the rocks the front can have come to, those the world has near
 	;the place, in their order, not every rock there is
@@ -760,7 +749,7 @@
 	;green at a swarm, ice blue in open space; one come to its station,
 	;buoys-bring, kept by its cluster's big rock from then. Where each goes
 	;is the field's mover's, rocks-move
-	(defq now (field-time) k (min +double_1 (* dt +buoy_ease)))
+	(defq now field_now k (min +double_1 (* dt +buoy_ease)))
 	(each (lambda (buoy)
 			(enum-bind +marker buoy hazard colour station coming)
 			(when (and (/= coming 0) (> now coming))
@@ -834,7 +823,7 @@
 			(elem-set gone +marker_hazard +double_0)
 			(elem-set gone +marker_station best)
 			(elem-set gone +marker_calm 0)
-			(elem-set gone +marker_coming (+ (field-time) (n2i (* long +micro))))
+			(elem-set gone +marker_coming (+ field_now (n2i (* long +micro))))
 			(field-mover)
 			(buoy-follow (find gone buoys)))))
 
@@ -876,7 +865,7 @@
 				;brought flies in
 				(defq to (way-from-eye at (elem-get calm +marker_at)) by (sqrt (nums-dot to to)) long (/ by +bring_speed))
 				(nums-add vel (nums-scale to (recip (max long +double_1/2))) (elem-get calm +marker_vel))
-				(elem-set calm +marker_coming (+ (field-time) (n2i (* long +micro)))))
+				(elem-set calm +marker_coming (+ field_now (n2i (* long +micro)))))
 			(field-mover)
 			(buoy-follow (find calm buoys)))))
 
@@ -1022,7 +1011,7 @@
 			(each! (# (elem-set spin (!) %0)) (list (nums-scale (rnd-way) (* (rnd-unit) +tumble_most))))
 			(nums-scale +doubles_zero3 +double_1 shove)
 			(elem-set rock_hits j 0)
-			(elem-set rock_parting j (+ (field-time) +part_long))
+			(elem-set rock_parting j (+ field_now +part_long))
 			;of the cluster it broke in, as the clusters are now
 			(when (>= c 0) (push (elem-get clusters c) j) (elem-set owner j c)))
 		donors)
@@ -1172,18 +1161,18 @@
 	;seconds, a pair's for as many frames as its test stands for. A rock
 	;and a buoy, the buoy the lighter shoved off it, the world's own
 	(field-physics)
-	(setq meet_now (field-time))
+	(setq meet_now field_now)
 	(. physics :meet)
 	(. mover :attract pull_pairs +pull_reach +pull_soft (* +pull dt)))
 
 ;module, what the app and the tests use: its own numbers, prebound into
 ;its functions as they are made, go with it
 (export-symbols
-	'(field_away field_held rocks clusters cluster_info buoys buoy_turns physics physics_of mover pull_pairs meet_now hits bumps kind_reach kind_shapes rock_hits rock_parting rock_start rock_pool rock_pool_of rock_place thread_offsets
+	'(+field_start field_now rocks clusters cluster_info buoys buoy_turns physics physics_of mover pull_pairs meet_now hits bumps kind_reach kind_shapes rock_hits rock_parting rock_start rock_pool rock_pool_of rock_place thread_offsets
 	+rock_kinds +rock_count +field +field_round +clusters +meet_parts +rock_far +fade_near +fade_far
 	+buoys +station_reach +buoy_red +buoy_green +buoy_blue +calm_looks +nuke_looks +nuke_hazard +rim_most +spin_most
 	+blast_front +blast_reach +blast_strength +blast_kick_most +nuke_kick_most
-	field-time field-hold field-physics field-mover rnd way-from-eye field-apart out-of-sight? cluster-mass cluster-of clusters-summarise clusters-merge clusters-reseed clusters-tend make-rocks make-buoys rock-at rock-spin rock-strike
+	field-physics field-mover rnd way-from-eye field-apart out-of-sight? cluster-mass cluster-of clusters-summarise clusters-merge clusters-reseed clusters-tend make-rocks make-buoys rock-at rock-spin rock-strike
 	rocks-blast rocks-damage rocks-in-core rocks-pool rocks-world rocks-shaped buoys-shaped rocks-collide rocks-move clusters-refresh
 	cluster-again buoy-follow buoy-look buoys-move buoys-bring buoys-restation thread-start thread-step))
 (env-pop)

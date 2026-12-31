@@ -234,7 +234,7 @@
 	eye :nil
 	;the pictures, the Pillars and the nebula of all of the sky
 	nebula_map :nil sky_map :nil nebula_pixels :nil sky_pixels :nil
-	select :nil id :t render :nil frames 0 since (pii-time) began (pii-time)
+	select :nil id :t render :nil frames 0 since (pii-time) began (pii-time) frame_last (pii-time)
 	;when the last frame was given, how long this task took over it, that
 	;eased over frames, what it paces by, and when the next tick of the
 	;timer is due
@@ -261,10 +261,10 @@
 	;the music, the user's Jukebox favourites, apps/media/jukebox/music.inc,
 	;and whether the user wants it, kept whether or not there is any to play
 	music :nil music_on :t
-	;the way the eye looks and its up, turned as it goes, when the eye was
-	;last turned, and where the pointer is over the picture, -1 to 1 across
-	;and up, or :nil when it is not
-	forward :nil up :nil turned 0 stick :nil
+	;the way the eye looks and its up, turned as it goes, and where the
+	;pointer is over the picture, -1 to 1 across and up, or :nil when it is
+	;not
+	forward :nil up :nil stick :nil
 	;the pilot that turns it, a Nav, lib/nav; the big rock it is visiting,
 	;and since when; when the ship last bumped a rock head on,
 	;and the way to it
@@ -297,7 +297,7 @@
 	;(config-save)
 	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "space.tre"))
 
-;the numbers of the functions below: a second, of (field-time); the least
+;the numbers of the functions below: a second, of field_now; the least
 ;size of a rock the tour seeks out, the least it is ahead, and how far to
 ;its side it is passed; the bob of the eye on the tour and how long it
 ;takes; the longest step of time a frame; the least a crunch throws its
@@ -316,7 +316,7 @@
 ;fired from, how bright a missile's glow is, and how much of a buoy's own
 ;lamp lights it
 (defq +visit_side (n2d 12)
-	+bob +double_1/20 +bob_long (* +double_9 +double_second) +dt_most +double_1/10 +spray_throw_least (n2d 1.5)
+	+bob +double_1/20 +bob_long (* +double_9 +double_second) +spray_throw_least (n2d 1.5)
 	+grain_least +double_1/5 +grain_spread (n2d 0.8)
 	+beat_apart (n2d 0.37) +thrust_quiet (n2d 0.01) +out_of_sight (n2d 60) +shatter_throw (n2d 14)
 	+nozzle_back (n2d 0.8) +bomb_glow_least (n2d 1.5) +trail_shrink (n2d 0.85)
@@ -377,7 +377,7 @@
 	;well past it, then the next. With none, a slow wander, a while before
 	;it looks again, so a choice is made the once, not each frame. A
 	;cluster by its number, its middle where its mass is now
-	(defq now (field-time))
+	(defq now field_now)
 	(bind '(ex ey ez) eye)
 	(and visit (empty? (elem-get clusters visit)) (setq visit :nil))
 	(when (or (> (- now visit_since) (if visit +visit_long +visit_retry))
@@ -424,7 +424,7 @@
 	;a spray of grains thrown out from a place, each its own way, as fast as
 	;throw a few and most slower, as big as grain, the oldest let go of if
 	;there are too many
-	(defq now (/ (n2d (- (field-time) began)) +double_second) grains (list))
+	(defq now (/ (n2d (- frame_last began)) +double_second) grains (list))
 	(times +spray_grains
 		(push grains (particle-piece at (nums-scale (rnd-way) (* throw (+ +grain_least (* +grain_spread (rnd-unit) (rnd-unit)))))
 			(rnd-way) +double_0 grain now)))
@@ -453,18 +453,15 @@
 	(setq burning (and (eql mode :auto)
 		(if burning (< ship_speed want) (< ship_speed (* want +burn_from))))))
 
-(defun turn-eye ()
-	; (turn-eye) -> dt
+(defun turn-eye (dt)
+	; (turn-eye dt)
 	;the eye turned, across about its up and up and down about its across,
 	;toward a heading chosen through the rocks, rocks-thread, round the way
 	;the auto pilot wants, or straight where the pointer is, which steers.
 	;The turn is eased to what is wanted, and no faster than a ship turns. It leans into a
 	;turn, and comes upright again of the galaxy's up. Its ways are made
-	;square and of length 1 again, so they do not drift. The seconds since
-	;last time
-	(defq now (field-time) dt (min (/ (n2d (- now turned)) +double_second) +dt_most)
-		right (vec-cross-3d forward up))
-	(setq turned now)
+	;square and of length 1 again, so they do not drift
+	(defq right (vec-cross-3d forward up))
 	;the pilot, a Nav, lib/nav, turns it: toward the pointer, a player's
 	;turn, gentle near the middle and still as it is let go; or the auto
 	;pilot's, sprung toward a heading chosen through the rocks round the way
@@ -488,8 +485,7 @@
 			(if (nums? step) (setq heading step thread :nil) (setq thread step))
 			(unless heading (setq heading forward))
 			(nav-turn-to pilot (quat-frame heading (nav-up-lean pilot heading dt)) dt)))
-	(setq forward (get :way pilot) up (get :up pilot))
-	dt)
+	(setq forward (get :way pilot) up (get :up pilot)))
 
 (defun drawn? (r reach sides)
 	; (drawn? r reach sides) -> :t | :nil
@@ -594,7 +590,7 @@
 	; (cracks-due)
 	;the cracks of the rocks a nuke shattered whose moment has come, heard
 	;as hits, as hard as a blast's
-	(defq now (field-time))
+	(defq now field_now)
 	(setq cracks (filter (lambda ((due x y z))
 			(cond ((> due now)) ((push hits (list x y z +blast_crunch +blast_size)) :nil)))
 		cracks)))
@@ -671,7 +667,7 @@
 	;each buoy's lamp now: where it is, nearest the eye, on top of the buoy,
 	;and as bright as it is, a flash of its colour or the dim glow between,
 	;flashing the faster the greater its hazard, each in its own time
-	(defq now (/ (n2d (field-time)) +double_second))
+	(defq now (/ (n2d field_now) +double_second))
 	(setq lamps (map (lambda (buoy)
 			(enum-bind +marker buoy at hazard colour armed)
 			(defq rate (+ +flash_least (* hazard (- +flash_most +flash_least)))
@@ -680,7 +676,7 @@
 			(list (place-near at)
 				;one armed to go nuclear flashes white, fast
 				(if (> armed 0)
-					(if (< (% (- (field-time) armed) +armed_beat) (/ +armed_beat 2)) +armed_flash (nums-scale +armed_flash +flash_dim))
+					(if (< (% (- field_now armed) +armed_beat) (/ +armed_beat 2)) +armed_flash (nums-scale +armed_flash +flash_dim))
 					(nums-scale colour (if on +double_1 +flash_dim)))))
 		buoys)
 		;and those near enough to the eye to light a rock it sees
@@ -740,7 +736,7 @@
 	;throwing them all out, heard
 	;one going off a frame, the others of a heap the frames after, so no
 	;frame breaks more than one nuke's rocks
-	(defq now (field-time) boomed :nil)
+	(defq now field_now boomed :nil)
 	(each (lambda (buoy)
 			(enum-bind +marker buoy at over armed)
 			(cond
@@ -801,7 +797,7 @@
 	;touches now: heard as a rock comes in to those it touches, never as
 	;one goes, from the side of the one come, as loud as the ship was
 	;closing on it, before it is stopped
-	(defq come (. ship_touches :update (field-time) (map (const first) touching)))
+	(defq come (. ship_touches :update field_now (map (const first) touching)))
 	(when (nempty? come)
 		(bind '(id & way &ignore) (some (# (if (= (first %0) (first come)) %0)) touching))
 		(defq closing (nums-dot (. mover :vel ship) way)
@@ -818,7 +814,7 @@
 	(when (< (length bombs) +bombs_most)
 		(defq at (nums-add eye (nums-scale way +missile_ahead))
 			vel (nums-add (nums-scale way +bomb_speed) (nums-scale forward ship_speed)))
-		(push bombs (list at vel (field-time) (. mover :add at vel)))
+		(push bombs (list at vel field_now (. mover :add at vel)))
 		;its launch, from the ship
 		(. sounds :play :launch :volume +launch_loud)))
 
@@ -849,7 +845,7 @@
 	;and throws out grains as a hit does, its body let go of. Each blast's
 	;front on, the rocks it goes over thrown out, rocks-blast, till its light
 	;is gone
-	(defq now (field-time))
+	(defq now field_now)
 	(setq bombs (filter (lambda ((at way born id))
 			(cond
 				((> (- now born) +bomb_fuse)
@@ -906,7 +902,7 @@
 	;rock before a buoy's: a bomb's its own, a blast's as bright as it is,
 	;fading; and the glows of both, each (at colour size), a blast's the
 	;bigger as its front goes out
-	(defq now (field-time) glows (list))
+	(defq now field_now glows (list))
 	(setq blast_lamps (cat
 			(map (lambda ((at way &ignore))
 					(defq near (place-near at)
@@ -1002,7 +998,7 @@
 	;bright as it is now; lit as a rock is, by a blast's light before the
 	;nearest other buoy's lamp, and by the ship's ping; and by its own lamp,
 	;off its middle, as it flashes
-	(defq out (list) turn (/ (n2d (field-time)) +buoy_turn_long))
+	(defq out (list) turn (/ (n2d field_now) +buoy_turn_long))
 	(when buoy_had
 		(each (lambda ((at colour) axis)
 				;its body's middle, along its way up from its lamp
@@ -1076,9 +1072,12 @@
 (defun draw-frame ()
 	;the eye turned and gone on, kept in the box of the field, the way it
 	;looks, and the frame of it, the rocks and the sky behind them. Held,
-	;nothing moves, the field's clock stopped, the frame drawn as it is
+	;nothing moves and the clock waits, the field's too, the frame drawn as
+	;it is
 	(if frame_log (. frame_log :frame))
-	(defq dt (if flying (turn-eye) +double_0))
+	(bind '(dt seconds) (app-frame-clock flying))
+	(setq field_now (+ +field_start (- frame_last began)))
+	(if flying (turn-eye dt))
 	(if frame_log (. frame_log :turn forward up))
 	;the auto pilot burns as it needs; the ship's thrust its steady push,
 	;its drag slowing it, going where it faces, the field's mover's
@@ -1100,8 +1099,8 @@
 	(if flying (rocks-collide (min dt +meet_dt_most)))
 	(frame-mark frame_log 2)
 	;now and then a cluster out of sight made lively again
-	(when (>= (- (field-time) refreshed) +refresh_every)
-		(setq refreshed (field-time))
+	(when (>= (- field_now refreshed) +refresh_every)
+		(setq refreshed field_now)
 		(clusters-refresh eye (+ +rock_far +out_of_sight))
 		(clusters-tend)
 		(clusters-merge)
@@ -1127,7 +1126,7 @@
 	(each (lambda ((id depth way))
 			(. mover :hit ship id way depth +ship_reach (. (field-physics) :reach id))
 			(and (eql mode :auto) (> (nums-dot forward way) +bump_head_on)
-				(setq bumped (field-time) bump_way way visit :nil visit_since 0 thread :nil)))
+				(setq bumped field_now bump_way way visit :nil visit_since 0 thread :nil)))
 		touching)
 	(setq ship_speed (sqrt (nums-dot (defq v (. mover :vel ship)) v)))
 	(defq right (vec-cross-3d forward up)
@@ -1140,7 +1139,7 @@
 	(defq sides (view-sides forward right up spread_x +spread_y))
 	;the ship's ping where it is now, and as bright as it is
 	(setq ping_at (nums-add eye (nums-add (nums-scale up +ping_top) (nums-scale forward (neg +ping_back))))
-		ping (if (< (% (field-time) +ping_round) +ping_long) +ping_flash +dark))
+		ping (if (< (% field_now +ping_round) +ping_long) +ping_flash +dark))
 	;the buoys on, one of them looked at, and each one's lamp now
 	(when flying
 		(buoys-move dt)
@@ -1154,7 +1153,6 @@
 	(if flying (visitor-step dt eye forward right up world spread_x +spread_y))
 	(frame-mark frame_log 4)
 	(defq rd (rock-draws view sides) bd (cat (buoy-draws view sides) (missile-draws view sides))
-		seconds (/ (n2d (- (field-time) began)) +double_second)
 		vd (visitor-draws +mesh_visitor visitor_had visitor_files (list sky_map) view eye up
 			(list (list 'eye eye))
 			(list (list 'sun sun_at) (list 'eye eye) (list 'sun_light sun_light) (list 'time seconds)
@@ -1207,7 +1205,7 @@
 	;frame of it is whole, before the next is given. When it was given, and
 	;how long this task took over it, are kept, and that eased into the time
 	;it paces by, over +pace_ease frames
-	(unless (or (. render :busy) (hold-on? (const making)))
+	(unless (or (. render :busy) (hold-on? (const making)) (app-still? flying))
 		(defq start (pii-time))
 		(if shown (app-canvas-show))
 		(app-canvas-new)
@@ -1292,7 +1290,7 @@
 		mode (if +bench :mouse (. *config* :find :mode))
 		;the Pillars ahead, level, at first
 		forward (vec-norm (doubles (first pillars_at) +double_0 (third pillars_at)))
-		up (doubles +double_0 +double_1 +double_0) turned (field-time))
+		up (doubles +double_0 +double_1 +double_0) frame_last (pii-time))
 	;the ship a thing of the field's world, the eye its place, damped by its
 	;drag, going where it faces: a ball as far as it reaches, met every
 	;step, as the rocks, met a part a step, are not, with each rock and
@@ -1359,6 +1357,7 @@
 						(:t (unless (some (const identity) (defq had (elem-get kinds_had kind)))
 								(rocks-shaped kind shape reach))
 							(elem-set had level :t)))
+					(app-wake)
 					(when (= out 0) (. jobs :close) (setq jobs :nil))))
 			;a tip of a button the pointer has stopped over
 			((= idx +select_tip) (. *window* :tip msg))
@@ -1368,9 +1367,9 @@
 						(setq id :nil))
 					((app-common id +sizes))
 					((= id +event_fly)
-						;held or let go, its clock with it, and the thrust not heard
-						;while it is held
-						(field-hold (not (setq flying (not flying))))
+						;held or let go, and the thrust not heard while it is held
+						(setq flying (not flying))
+						(app-wake)
 						(when (and thrust_on (not flying))
 							(sfx-release thrust_voice)
 							(setq thrust_on :nil))
@@ -1397,7 +1396,9 @@
 				;what each side took, the CPU's building it, paced, and the
 				;GPU's, from given to shown, (Details)
 				(app-frame-tick took_avg +pace ladder (elem-get select +select_timer))
-				(when (defq rate (app-frame-rate (hold-up?)))
+				(defq still (app-still? flying))
+				(if still (. *status* :set_text (cat "held" (app-music-status))))
+				(when (defq rate (app-frame-rate (or still (hold-up?))))
 					(unless +bench (detail-fit rate))
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(. render :how)
