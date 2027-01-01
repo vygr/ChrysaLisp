@@ -211,8 +211,9 @@ current environment by use of the `(env-resize num [e])` function.
 
 A number of buckets more than 1 is made up to the next power of two, 7 asked
 for is 8 and 509 is 512, so that a key's bucket is the low bits of its hash
-and no divide. Ask for the number wanted, a prime of old habit or not, it
-makes no difference.
+and no divide. Ask for a power of two, as that is what it will be. An `Fmap` or
+an `Fset` is not so: it has as many as it is asked for and divides, so a prime
+suits it.
 
 You may wish to increase the number of buckets in the current environment,
 beyond the default of 1, if it's going to contain an extremely large number of

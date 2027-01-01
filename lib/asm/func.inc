@@ -55,7 +55,7 @@
 	;the scope of the function being assembled: its registers' names and
 	;its labels, tens of them, and every name that is not one of them is
 	;looked for here on its way up, so it has buckets
-	(env-resize 7)
+	(env-resize 8)
 	(defq *strings* (clear '()) *paths* (clear '()) *consts* (clear '())
 		*links* (clear '()) *emit_list* (clear '())
 		*switch_stk* (clear '()) *switch* :nil *switch_nxt* 0)

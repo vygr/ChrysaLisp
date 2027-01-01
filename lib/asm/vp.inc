@@ -30,7 +30,7 @@
 
 (defun emit-vp-code (emit_list)
 	;remove nops and rename labels
-	(defq out (list) labels (env 11)
+	(defq out (list) labels (env 16)
 		last_op :nil pc -1 pc_sym :nil)
 	;scan the emit list and filter while gathering the label renames
 	(each (lambda (inst)
@@ -286,7 +286,7 @@
 	;of a form is the one written, of every op but a store, which writes
 	;none, and a swap, which writes both; a register copied to itself is
 	;not written
-	(defq forms (list) by (env 11))
+	(defq forms (list) by (env 16))
 	(each! (lambda ()
 			(defq k (!))
 			(each (lambda (chain)

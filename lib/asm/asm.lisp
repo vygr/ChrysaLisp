@@ -46,7 +46,7 @@
 				(throw "No translator to this CPU here, make install makes them !" cpu)))))
 
 (defun main ()
-	(defq *msg* :nil *placed* :nil *trans* (env 11))
+	(defq *msg* :nil *placed* :nil *trans* (env 16))
 	(within-compile-env (lambda ()
 		(job-child +_timeout (lambda (*msg* &ignore)
 			(defq *reply_key* (getf *msg* +job_key) *reply_mbox* (getf *msg* +job_reply))

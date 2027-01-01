@@ -63,7 +63,7 @@
 	(dec-method :lisp_n2d class/num/lisp_n2d :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_n2f class/num/lisp_n2f :static (:r0 :r1) (:r0 :r1)))
 
-(defcvar 'num_num_buckets 499)
+(defcvar 'num_num_buckets 512)
 
 ;;;;;;;;;;;;;;;;
 ; inline methods

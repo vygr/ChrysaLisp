@@ -116,7 +116,7 @@
 (defun manifest-load (path)
 	; (manifest-load path) -> env
 	;what was made, and from what: a file to the keys noted of it
-	(defq m (env 101))
+	(defq m (env 128))
 	(catch (progn
 			(and (defq data (load path)) (nempty? data)
 				(each (lambda (e) (def m (sym (first e)) (rest e))) (first (read (string-stream data)))))
@@ -202,7 +202,7 @@
 	;nothing to be told. A folder listed in the second it was last changed
 	;is not kept, more may come in that second. With force every folder
 	;under the roots is listed. Not a folder whose name begins with a dot
-	(defq kept (if force (env 1) (manifest-load +make_walk)) seen (env 401)
+	(defq kept (if force (env 1) (manifest-load +make_walk)) seen (env 512)
 		now (/ (pii-time) +second) stack (cat +source_roots) paths (list) dirty :nil)
 	(while (defq dir (pop stack))
 		(defq k (sym dir) a (age dir) was (get k kept))
@@ -311,7 +311,7 @@
 	; (scans-load) -> (scans keys)
 	;the scans kept, an env of file to (age scan hash), and the keys kept,
 	;an env of .vp file to key
-	(defq scans (env 101) keys (env 101))
+	(defq scans (env 128) keys (env 128))
 	(catch (progn
 			(when (and (defq data (load +make_scans)) (nempty? data)
 					(eql (str (first (setq data (first (read (string-stream data)))))) (str (scans-key))))
@@ -392,7 +392,7 @@
 	(scans-farm files)
 	;a file that is new to the walk goes on the end of it: known by a set,
 	;to look along the list for each was most of the walk
-	(defq seen (env 401))
+	(defq seen (env 512))
 	(each (# (def seen (sym %0) :t)) files)
 	(each-mergeable (#
 			(unless (get (sym %0) info)
@@ -415,7 +415,7 @@
 	;are. The includes have loops, so by a walk, not once a file. base is
 	;such a fold of a file this one includes itself, with that file first:
 	;all that reaches is had already and is not walked again
-	(defq seen (env 101) todo (list file) x 0 s 0 n 0 had :nil)
+	(defq seen (env 128) todo (list file) x 0 s 0 n 0 had :nil)
 	(and base (find (first base) (first (get (sym file) info)))
 		(setq had (second base) x (third base) s (elem-get base 3) n (last base)))
 	(while (defq f (pop todo))
@@ -465,7 +465,7 @@
 	;that is not of these: what it is made of was not looked at. known is
 	;every file there is info of
 	(when (nempty? changed)
-		(defq users (env 101) hit (env 101) todo (cat changed) old keys)
+		(defq users (env 128) hit (env 128) todo (cat changed) old keys)
 		(each (lambda (f)
 				(each (lambda (d) (defq k (sym d)) (def users k (push (ifn (get k users) (list)) f)))
 					(first (get (sym f) info)))) known)
@@ -473,7 +473,7 @@
 			(unless (get (defq k (sym f)) hit)
 				(def hit k :t)
 				(each (# (push todo %0)) (ifn (get k users) '()))))
-		(setq keys (env 101))
+		(setq keys (env 128))
 		(each (lambda (f) (and (not (get (defq k (sym f)) hit)) (defq v (get k old)) (def keys k v))) vps))
 	(when (nempty? (defq need (filter (# (not (get (sym %0) keys))) vps)))
 		(setq scanned :t)
@@ -504,12 +504,12 @@
 	;many of them were read again. The bundles of files that have gone are
 	;taken away with it, and the manifest kept if any were
 	(bind '(scans keys) (scans-load))
-	(defq ages (env 31) info (env 101) vals (env 101) scanned :nil changed (list)
+	(defq ages (env 32) info (env 128) vals (env 128) scanned :nil changed (list)
 		all (copy files) vps (tree-walk all) vpman (manifest-load (vp-manifest)))
 	(keys-fresh vps all)
 	(if scanned (scans-save scans keys))
 	(if (bundles-gone vpman (vp-dir)) (manifest-save vpman (vp-manifest)))
-	(defq facts (env 11))
+	(defq facts (env 16))
 	(def facts 'f_vps vps 'f_all all 'f_info info 'f_keys keys 'f_classes classes
 		'f_vpman vpman 'f_scans scans 'f_read (length changed))
 	facts)
@@ -576,7 +576,7 @@
 					(undef all k))) (tolist all))
 		(when (nempty? gone)
 			;not one that some file makes now, a function may have moved
-			(defq now (env 1009))
+			(defq now (env 1024))
 			(each (lambda ((& names)) (each (# (def now (sym %0) :t)) names)) (tolist all))
 			(each (# (unless (get (sym %0) now) (pii-remove (cat "obj/" cpu "/" abi "/" %0)))) gone))
 		(manifest-save all path)))
@@ -607,7 +607,7 @@
 	;the code a farm said it made, noted in the manifest of each platform it
 	;was made for, by the translator there is now. Of the caller's mans,
 	;dirty and did
-	(defq plats (env 11))
+	(defq plats (env 16))
 	(each (lambda ((file cpu abi nh &rest names))
 			(defq k (plat-key cpu abi))
 			(unless (get k plats) (def plats k (list (sym cpu) (sym abi) (list))))
@@ -753,8 +753,8 @@
 	(setd files vps)
 	(defq facts (tree-facts files classes) files (get 'f_vps facts)
 		keys (get 'f_keys facts) vpman (get 'f_vpman facts)
-		mans (env 11) dirty (env 11) did (env 11) errors (list) vp_made :nil assembled 0
-		bootman (if boot (manifest-load +make_boot)) boot_dirty :nil booting (env 11)
+		mans (env 16) dirty (env 16) did (env 16) errors (list) vp_made :nil assembled 0
+		bootman (if boot (manifest-load +make_boot)) boot_dirty :nil booting (env 16)
 		;the VP is the same for every platform, it is assembled as the first
 		asm_cpu (first (first targets)) asm_abi (second (first targets))
 		;the bundles that are of their key and are not the files noted, by

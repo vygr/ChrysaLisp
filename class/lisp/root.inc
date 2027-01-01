@@ -1864,7 +1864,7 @@
 
 (defun within-compile-env (_f)
 	; (within-compile-env lambda)
-	(defq *compile_env* (env-resize 1999))
+	(defq *compile_env* (env-resize 2048))
 	(defmacro defcvar (&rest b) (static-qq (def *compile_env* ~b)))
 	(defmacro deffvar (&rest b) (static-qq (def *func_env* ~b)))
 	(defun include (module) (import module *compile_env*))
@@ -1921,4 +1921,4 @@
 ;at all, as the first of most lists the reader expands and binds is not, was
 ;a scan of all of it, every time. So now it is spread over buckets, a symbol
 ;that is not here costs a look at one short bucket.
-(env-resize 509)
+(env-resize 512)

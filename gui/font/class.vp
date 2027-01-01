@@ -105,7 +105,7 @@
 	(call :sym :intern_cstr '((:rsp slot_name)) '(:r1))
 	(assign '((:rsp slot_this)) '(:r0))
 	(assign '(:r1) '((:r0 +font_name)))
-	(call :hmap :create '(101) '(:r1))
+	(call :hmap :create '(128) '(:r1))
 	(assign '((:rsp slot_this)) '(:r0))
 	(assign '(:r1 (:rsp slot_data)) '((:r0 +font_sym_map) :r0))
 	(vpif '(:r0 /= 0))

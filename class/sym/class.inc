@@ -14,7 +14,7 @@
 	(dec-method :lisp_sym class/sym/lisp_sym :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_gensym class/sym/lisp_gensym :static (:r0 :r1) (:r0 :r1)))
 
-(defcvar 'num_sym_buckets 499)
+(defcvar 'num_sym_buckets 512)
 
 ;;;;;;;;;;;;;;;;
 ; static symbols

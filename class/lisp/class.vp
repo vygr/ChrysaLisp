@@ -135,7 +135,7 @@
 		(assign '((:rsp slot_this)) '(:r1))
 		(assign '(:r0) '((:r1 +lisp_environment)))
 	(vp-label 'local_env)
-		(call :hmap :create '(19) '(:r0))
+		(call :hmap :create '(32) '(:r0))
 		(assign '((:rsp slot_this)) '(:r1))
 		(call :hmap :set_parent '(:r0 (:r1 +lisp_environment)) '(:r0))
 		(assign '((:rsp slot_this)) '(:r1))
