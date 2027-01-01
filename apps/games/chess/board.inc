@@ -27,8 +27,8 @@
 	;dial's own up is out of it, with 12 along its x
 	+clock_lean (quat-axis-angle (doubles +double_0 +double_0 +double_1) (n2d -0.95))
 	+clock_dial (quat-mul +clock_lean +along_x)
-	;what a dial shows, seconds to a turn of each hand, the hour's and the minute's
-	+clock_hour (n2d 43200) +clock_minute (n2d 3600))
+	;what a dial shows, seconds to a turn of each hand, the hour's, the minute's and the red one
+	+clock_hour (n2d 43200) +clock_minute (n2d 3600) +clock_second (n2d 60))
 
 (defun square-at (file rank &optional up)
 	; (square-at num num [num]) -> doubles
@@ -121,9 +121,10 @@
 		(piece-sides design))
 	(board-made kit)
 	(def this :mark (map (# (. kit :shape (nest-shape (nest-part +nest_kind_rod +part_may (list %0 +mark_high))))) (list +mark_small +mark_big))
-		;the clock's hands, the hour's and the minute's, each from the middle of its dial to 12, and a button
+		;the clock's hands, the hour's, the minute's and the red one, each from the middle of its dial to 12, and a button
 		:hands (map (# (. kit :shape (nest-shape %0))) (list (nest-part +nest_kind_box +part_clock_hand '(8.5 0.4 1.3) '(6.5 5.2 0))
-			(nest-part +nest_kind_box +part_clock_hand '(13 0.4 0.8) '(10 6.2 0))))
+			(nest-part +nest_kind_box +part_clock_hand '(13 0.4 0.8) '(10 6.2 0))
+			(nest-part +nest_kind_box +part_clock_second '(15 0.3 0.4) '(8.5 7.1 0))))
 		:button (. kit :shape (nest-shape (nest-part +nest_kind_rod +part_lamp_brass '(7 6))))
 		:kit kit :kinds kinds :gen 0 :men (Scenery))
 	(. this :clear)
@@ -162,18 +163,18 @@
 		(. (get :men this) :put (elem-get (get :mark this) (if big 1 0)) (nums-add at (const (doubles +double_0 (n2d +mark_high) +double_0))) :stuff part :own 1)
 		this)
 
-	(defmethod :clock (used black)
-		; (. board :clock (secs secs) :t|:nil) -> board
-		;the clock as it is when white and then black have used so long, and one of them is to move, whose button
-		;is up, and the other's down
+	(defmethod :clock (used moved black)
+		; (. board :clock (secs secs) (secs secs) :t|:nil) -> board
+		;the clock as it is when white and then black have used so long, and had as the last move was made, that the
+		;red hands show, and one of them is to move, whose button is up, and the other's down
 		(defq men (get :men this) up (const (doubles +double_0 +double_1 +double_0)))
-		(each (lambda (secs mine)
-				(each (lambda (hand turn)
+		(each (lambda (secs then mine)
+				(each (lambda (hand turn secs)
 						(. men :put hand (clock-side mine 0 +set_clock_high) :own 78
 							:turn (quat-mul +clock_dial (quat-axis-angle up (/ (* (n2d secs) (const (neg +double_2pi))) turn)))))
-					(get :hands this) (list +clock_hour +clock_minute))
+					(get :hands this) (list +clock_hour +clock_minute +clock_second) (list secs secs then))
 				(. men :put (get :button this) (clock-side mine 12 (+ (* 2 +set_clock_high) (if (eql mine black) 4 -2))) :turn +clock_lean :own 79))
-			used '(:nil :t))
+			used moved '(:nil :t))
 		this)
 
 	(defmethod :send ()

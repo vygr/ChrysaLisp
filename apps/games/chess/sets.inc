@@ -19,4 +19,4 @@
 (defun set-materials (num lamp_on)
 	; (set-materials num :t|:nil) -> (name ...)
 	;what each +part is of, in a set, and the lamp, lit or not, the clock and the marks, the same in all
-	(cat (rest (elem-get *sets* num)) (list :brass :green_enamel (if lamp_on :lamp :pearl)) '(:ivory :ebony :green_enamel :red_enamel :blue_enamel)))
+	(cat (rest (elem-get *sets* num)) (list :brass :green_enamel (if lamp_on :lamp :pearl)) '(:ivory :ebony :red_enamel :green_enamel :red_enamel :blue_enamel)))

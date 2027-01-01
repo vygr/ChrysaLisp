@@ -9,7 +9,8 @@ a GPU.
 ## Playing
 
 *	Click a man and the squares it can go to are shown, then click one of
-	them, or drag the man there.
+	them, or drag the man there. The move is made as you let go of the
+	button: slide off the board first and there is none.
 
 *	The buttons after the first are a new game, undo, redo, agree a draw and
 	give up. Undo takes back your move and what the machine said to it.
@@ -30,9 +31,14 @@ a GPU.
 *	The chess clock stands across the board from the lamp, a dial to each
 	side on the half nearer its chair. It shows the time each side has
 	used, and there is no limit to it. The button of the side to move is
-	up, and that side's hands go. It starts at a game's first move, stops
+	up, and that side's hands go; the red one, of the seconds, goes only as a
+	move is made. It starts at a game's first move, stops
 	at its end and while the game is held, and the line under the board has
-	the same times to the second.
+	the same times to the second. A game that was fetched tells what each
+	side had used at every move, and the clock shows that as you go through
+	it. The famous games tell no times, so for them it goes as the game
+	plays itself, by how long each move is on the board here, not by what
+	the players took.
 
 *	`Set` is which men and board are on the table. The slider is the time of
 	day, which goes by the clock: a day and a night take some 66 minutes. It

@@ -91,7 +91,7 @@
 	(ensure-net-service)
 	(defq file (games-file site player) name (url-encode (to-lower player)))
 	(bind '(text why) (if (= site +site_lichess)
-			(games-page (cat +lichess name "?max=" (str +games_wanted)))
+			(games-page (cat +lichess name "?clocks=true&max=" (str +games_wanted)))
 			(games-chesscom name)))
 	(defq games (if text (games-split text) (list)))
 	(cond

@@ -123,11 +123,13 @@
 	;the day as it is, (day-on), how long it has gone on here, seconds, and when that was last seen to, and when
 	;a picture held still is next to have more of it
 	day :nil day_at +double_0 day_seen (pii-time) day_due 0 sun_at :nil moon_way :nil sun :nil haze :nil above :nil daylight :nil shine :nil night +double_0 lamp_on :nil
-	;what each side has used of its time, white's and then black's, us, and what the clock shows of it, secs
-	used (list 0 0) clock_shows :nil
+	;what each side has used of its time, white's and then black's, us; what the clock shows of it, secs, and what
+	;it was as the last move was made; and of a game that tells, what it was at each place in it, (pgn-used)
+	used (list 0 0) clock_shows :nil clock_moved :nil timed_at :nil
 	;the square that is picked, the moves that wait for what a pawn is to be, and the pointer: its
-	;buttons, where it was, where it was pressed, was that on the man picked already, and is the board turned by it
-	picked :nil made :nil pressed 0 pointer '(0 0) pressed_at '(0 0) again :nil turning :nil drag_by +double_-1
+	;buttons, where it was, where it was pressed, was that on the man picked already, was it on a square he may go
+	;to, and is the board turned by it
+	picked :nil made :nil pressed 0 pointer '(0 0) pressed_at '(0 0) again :nil aimed :nil turning :nil drag_by +double_-1
 	;does the machine play on, (run-flip)
 	running :t
 	;the book, :nil till it is there, is it still to come, what the game is called by it, and of how much of what moves that is
@@ -196,10 +198,19 @@
 	; (ended?) -> :t | :nil
 	(/= (. match :ended) +ended_not))
 
+(defun shown? ()
+	; (shown?) -> :t | :nil
+	;is it a game of others, by its names, and not one played here
+	(nempty? (get :tags match)))
+
 (defun clock-on? ()
 	; (clock-on?) -> :t | :nil
-	;does the clock go: from a game's first move to its end, while it is the last of it that is looked at
-	(and (not auto) (> (get :at match) 0) (. match :last?) (not (ended?))))
+	;does the clock go: from a game's first move to its end, while it is the last of it that is looked at, and as a
+	;game of others plays itself, for how long each side's moves are here; but not for one that has its own times
+	(cond
+		(timed_at :nil)
+		(auto (and (shown?) (not (. match :last?))))
+		((and (> (get :at match) 0) (. match :last?) (not (ended?))))))
 
 (defun time-tick ()
 	; (time-tick)
@@ -300,7 +311,7 @@
 		(each (# (defq to (move-to %0))
 				(. board :show (if (= (. match :man to) 0) +part_may +part_take) (square-place to) (/= (. match :man to) 0)))
 			(filter (# (= (move-from %0) picked)) (get :legal match))))
-	(. (. board :clock (setq clock_shows (used-secs)) (. match :black?)) :send))
+	(. (. board :clock (setq clock_shows (used-secs)) clock_moved (. match :black?)) :send))
 
 (defun men-put ()
 	; (men-put)
@@ -325,6 +336,8 @@
 	;the game is at another place: each man who is to be somewhere else than he is seen goes there from that,
 	;whatever has changed, a move, one taken back, or all of a game. Who is taken goes to his rank behind the
 	;board, over the others, and comes from there so
+	(if timed_at (setq used (elem-get timed_at (get :at match))))
+	(setq clock_moved (used-secs))
 	(defq now (pii-time) men (. match :men) was stands goes (list) still (list))
 	(setq stands (map! (lambda () :nil) (list) 0 +squares))
 	(each (lambda ((own man at slot))
@@ -372,7 +385,7 @@
 (defun move-make (move)
 	; (move-make move)
 	(think-stop)
-	(setq after (list) picked :nil made :nil)
+	(setq after (list) picked :nil made :nil timed_at :nil)
 	(auto-set :nil)
 	;it is no more the game of who its names are of
 	(def match :tags (pmap))
@@ -385,6 +398,8 @@
 	(think-stop)
 	(setq picked :nil made :nil after (list))
 	(. match :show at)
+	;one of others is timed again from its start
+	(and (shown?) (= (get :at match) 0) (setq used (list 0 0)))
 	;a game that plays itself goes on from there
 	(setq auto_due (+ (pii-time) +auto_time))
 	(men-go))
@@ -392,7 +407,7 @@
 (defun match-new ()
 	; (match-new)
 	(think-stop)
-	(setq picked :nil made :nil after (list) used (list 0 0))
+	(setq picked :nil made :nil after (list) used (list 0 0) timed_at :nil)
 	(auto-set :nil)
 	(def match :tags (pmap))
 	(. match :start +fen_start (list))
@@ -446,8 +461,8 @@
 
 (defun square-click (at)
 	; (square-click at) -> :t | :nil
-	;a square is pressed by a person whose move it is: a man of theirs is picked, or the one that is goes
-	;there. :nil if there is nothing in it
+	;a square is clicked by a person whose move it is: a man of theirs is picked, as the button goes down, or the
+	;one that is goes there, as it is let go of. :nil if there is nothing in it
 	(cond
 		((or (ended?) (/= (side-by) +by_person)) :nil)
 		((and picked (nempty? (defq moves (. match :to picked at))))
@@ -668,8 +683,9 @@
 	(scatter (Emap) :version +config_version :zoom 1 :sides (list +by_person +by_machine) :level 1 :set 0
 		;which view, and the eye as it is turned from that: round, up, flat and how near; the chair last sat in,
 		;and how far round and up from it; where in the day it is; and the game, a PGN, :nil for a new one,
-		;how far on in it is looked at, :nil the last of it, and what each side has used of its time
-		:view +seat_white :eye (doubles +chair_round +chair_up +double_0 +double_1) :seat +seat_white :sat (doubles +chair_round +chair_up) :day (n2i +day_first) :game :nil :at :nil :used (list 0 0)
+		;how far on in it is looked at, :nil the last of it, what each side has used of its time, and had at each place
+	;of it if it tells
+		:view +seat_white :eye (doubles +chair_round +chair_up +double_0 +double_1) :seat +seat_white :sat (doubles +chair_round +chair_up) :day (n2i +day_first) :game :nil :at :nil :used (list 0 0) :times :nil
 		;whose games were last asked for
 		:player ""))
 
@@ -677,7 +693,7 @@
 	; (config-back)
 	;all as it was left. What was kept may be of a Chess with more sets than this
 	(defq least (# (max 0 (min %0 (dec %1)))) eye (. *config* :find :eye))
-	(setq sides (. *config* :find :sides) used (. *config* :find :used) level (least (. *config* :find :level) (length *levels*)))
+	(setq sides (. *config* :find :sides) used (. *config* :find :used) timed_at (. *config* :find :times) level (least (. *config* :find :level) (length *levels*)))
 	(. *white* :set_selected (first sides))
 	(. *black* :set_selected (second sides))
 	(. *level* :set_selected level)
@@ -701,7 +717,7 @@
 	;a view on its way is kept as what it was going to, and what an older Chess had here is not kept on
 	(bind '(round up flat) (if swing (third swing) (list round_by up_by (if unflat +double_0 flat_by))))
 	(setq *config* (scatter (config-default) :zoom zoom :spot (hold-spot) :sides sides :level level :set set_on
-		:view from :eye (doubles round up flat near_by) :seat seat :sat (doubles sat_round sat_up) :day (n2i (. day :at)) :used used :game (. match :write) :at (if (. match :last?) :nil (get :at match))
+		:view from :eye (doubles round up flat near_by) :seat seat :sat (doubles sat_round sat_up) :day (n2i (. day :at)) :used used :times timed_at :game (. match :write) :at (if (. match :last?) :nil (get :at match))
 		:player (get :clear_text *player*)))
 	(config-keep +config_file *config*))
 
@@ -758,6 +774,7 @@
 		(setq picked :nil made :nil after (list) used (list 0 0) game_at at running :t)
 		(app-run-show *run* running)
 		(. match :read text)
+		(setq timed_at (pgn-used (get :tags match) text (length (get :moves match))))
 		(. match :show 0)
 		(auto-set :t)
 		(. *list* :refresh)
@@ -908,9 +925,11 @@
 						(defq buttons (getf msg +ev_msg_mouse_buttons) at (app-stick msg))
 						(cond
 							((and (/= buttons 0) (= pressed 0))
-								;what is no square to press turns the board, and so does any other button
-								(setq pressed_at at again :nil drag_by (drag-way msg)
-									turning (or (not (bits? buttons +button_left)) (not (defq square (square-seen msg))) (nor (setq again (eql square picked)) (square-click square)))))
+								;what is no square to press turns the board, and so does any other button. A square to
+								;go to is only aimed at till the button is let go of
+								(setq pressed_at at again :nil aimed :nil drag_by (drag-way msg)
+									turning (or (not (bits? buttons +button_left)) (not (defq square (square-seen msg)))
+										(nor (setq aimed (and picked (nempty? (. match :to picked square)))) (setq again (eql square picked)) (square-click square)))))
 							;from straight over it takes a drag, and no press that shakes, and then it is seen as by an eye
 							((and (/= buttons 0) turning (or (< flat_by +double_1) (dragged? at)))
 								(setq swing :nil)
@@ -920,12 +939,12 @@
 								(seat-keep)
 								(stir))
 							((and (= buttons 0) (/= pressed 0) picked (not turning))
-								;a man may be taken to his square and let go there. One that was picked already
-								;and is taken nowhere is put down
+								;he goes to the square the button is let go of on, if he may, whether he is taken there
+								;or it was pressed. One that was picked already and is taken nowhere is put down
 								(cond
-									((dragged? at)
+									((or aimed (dragged? at))
 										(defq square (square-seen msg :t))
-										(and square (not made) (nempty? (. match :to picked square)) (square-click square)))
+										(and square (or aimed (not made)) (nempty? (. match :to picked square)) (square-click square)))
 									(again (square-click picked)))))
 						(setq pressed buttons pointer at)
 						(. *window* :event msg))

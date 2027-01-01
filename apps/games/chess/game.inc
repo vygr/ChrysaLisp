@@ -5,6 +5,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./mind.inc")
+(import "lib/text/searching.inc")
 
 ;how a game stands: it goes on, is won, or is drawn, by how. Given up and agreed are said, not on the board
 (enums +ended 0
@@ -137,6 +138,34 @@
 		words)
 	(list tags moves result wrong))
 
+(defun pgn-us (text)
+	; (pgn-us text) -> us
+	;a time as a PGN has it, h:mm:ss, its seconds in tenths or not
+	(reduce (# (+ (* %0 60) (n2i (* (n2q (str-to-num %1)) (const (n2q +second)))))) (split text ":") 0))
+
+(defun pgn-used (tags text count)
+	; (pgn-used tags str count) -> :nil | ((us us) ...)
+	;what white and then black had used of their time at each place of a game of so many moves, its start the
+	;first, :nil if that is not told of every move, or its time is not by the game. What is told is what each had
+	;left, with what is added for a move: of Chess.com that is so from the first move on, and of the rest from the
+	;second, as no time is taken for the first; and there one who began with less has nothing added
+	(defq left (map (# (pgn-us (slice text (+ (first (first %0)) (const (length "%clk "))) (second (first %0)))))
+			(matches text "%clk [0-9]+:[0-9]+:[0-9]+[0-9.]*"))
+		rule (split (ifn (pfind tags "TimeControl") "") "+") black (if (found? (ifn (pfind tags "FEN") "") " b ") 1 0))
+	(when (and (> count 1) (= (length left) count) (<= 1 (length rule) 2)
+			(every (lambda (part) (every (# (find %0 "0123456789")) part)) rule))
+		(defq whole (* (str-to-num (first rule)) +second) more (if (second rule) (* (str-to-num (second rule)) +second) 0)
+			begins (if (eql (pfind tags "Site") "Chess.com") (list (list (+ whole more) more) (list (+ whole more) more))
+				(map (# (defq from (elem-get left (logand (+ %0 black) 1))) (list from (if (< from whole) 0 more))) '(0 1)))
+			used (list 0 0))
+		(reduce (lambda (out has)
+				(defq side (logand (+ (!) black) 1))
+				(bind '(from more) (elem-get begins side))
+				(setq used (cat used))
+				(elem-set used side (max (elem-get used side) (- (+ from (* more (>> (!) 1))) has)))
+				(push out used))
+			left (list used))))
+
 (defun pgn-write (tags fen moves result)
 	; (pgn-write tags fen moves result) -> str
 	;a game as a PGN, of lines no longer than 79
@@ -157,5 +186,5 @@
 	(join (push lines line "") "\n"))
 
 ;module
-(export-symbols '(game-seen game-ended move-from move-to move-made move-man move-plain move-write move-read pgn-words pgn-read pgn-write))
+(export-symbols '(game-seen game-ended move-from move-to move-made move-man move-plain move-write move-read pgn-words pgn-read pgn-used pgn-write))
 (env-pop)

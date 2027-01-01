@@ -26,11 +26,11 @@
 
 ;what each part of all that is on the table is of, a stuff of the app's own, so that it may be picked: of a side's
 ;three, its pieces, their trim and their jewels, white's and then black's; the board's; the table, and the
-;lamp that stands on it, its brass, its shade and what shines under that; and the faces and hands of the clock,
+;lamp that stands on it, its brass, its shade and what shines under that; and the faces and hands of the clock, and its hands of seconds,
 ;whose case is of what the board's frame is, and its rims of the lamp's brass
 (enums +part +vox_mat_own_first
 	(group white (enum white_body white_trim white_jewel))
 	(group black (enum black_body black_trim black_jewel))
-	(enum light dark frame inlay table lamp_brass lamp_shade lamp_light clock_face clock_hand)
+	(enum light dark frame inlay table lamp_brass lamp_shade lamp_light clock_face clock_hand clock_second)
 	;and the marks on the squares, by what they mean
 	(enum may take picked))

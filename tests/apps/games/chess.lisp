@@ -202,6 +202,18 @@
 		(book-pick cg_book (mind-set cg_mind "8/8/4k3/8/8/4K3/4P3/8 w - - 0 1"))
 		(book-name cg_book +fen_start (get :moves cg_match) 4)))
 
+;the times of a game, as each site has them: what is added counts from the first move or from the second, one who
+;began with half has none, and a day for a move is no clock's
+(defq cg_timed (lambda (site rule a b c d)
+	(defq text (cat "[Site \q" site "\q]\n[TimeControl \q" rule "\q]\n\n1. e4 {[%clk 0:0" a "]} 1... e5 {[%clk 0:0" b "]} 2. Nf3 {[%clk 0:0" c "]} 2... Nc6 {[%clk 0:0" d "]} *"))
+	(. cg_match :read text)
+	(pgn-used (get :tags cg_match) text (length (get :moves cg_match)))))
+(assert-list-eq "what each side had used after each move, by the site's own way of telling it"
+	'(((0 0) (500000 0) (500000 2000000) (3500000 2000000) (3500000 2000000)) ((0 0) (0 0) (0 0) (4000000 0) (4000000 5000000)) :nil)
+	(list (cg_timed "Chess.com" "180+1" "3:00.5" "2:59" "2:58.5" "3:00")
+		(cg_timed "https://lichess.org/x" "180+2" "3:00" "1:30" "2:58" "1:25")
+		(cg_timed "Chess.com" "1/86400" "3:00" "3:00" "3:00" "3:00")))
+
 ;a file of many games, as the sites give them
 (defq cg_file "[Event \qX\q]\r\n[White \qA, b\q]\r\n[Black \qC\q]\r\n[Date \q1999.??.??\q]\r\n[Result \q0-1\q]\r\n\r\n1. e4 {[%clk 0:03]} 0-1\r\n\r\n\r\n[White \qD\q]\n[Variant \qAtomic\q]\n\n1. e4 *\n\n[White \qE\q]\n[Variant \qStandard\q]\n\n1. d4 1/2-1/2"
 	cg_games (games-split cg_file))
