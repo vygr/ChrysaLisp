@@ -107,9 +107,9 @@
 		(defq file (logand (!) 7) rank (>> (!) 3) pale (= (logand (+ file rank) 1) (if light_a1 0 1)))
 		(. kit :put (. kit :shape (if pale light dark)) (table-square file rank deep) :turn +along_x :own (+ (!) 11))))
 
-(defclass Table-desk (sides) :nil
-	; (Table-desk (men men)) -> board
-	;a table and its lamp, and the men to come, white's and black's, each kind of man the shapes he is
+(defclass Table-desk (sides &optional no_lamp) :nil
+	; (Table-desk (men men) [:t]) -> board
+	;a table and its lamp, if the game has none of its own, and the men to come, white's and black's, each kind of man the shapes he is
 	;built of, ((shape rise) ...), the first what stands on the board and each other so far up from the top of it
 	(defq kit (Scenery) kinds (list))
 	;each kind of man, white's and then black's, the shapes it is of and how far up each is
@@ -128,7 +128,7 @@
 			(push kinds men))
 		sides)
 	(. kit :put (. kit :shape (nest-shape (nest-part +nest_kind_rod +part_table (list +table_big +table_thick)))) (const (doubles 0d (n2d (- (neg +table_top_down) +table_thick)) 0d)) :own 5)
-	(table-lamp-made kit)
+	(unless no_lamp (table-lamp-made kit))
 	(def this :mark (map (# (. kit :shape (nest-shape (nest-part +nest_kind_rod +part_may (list %0 +mark_high))))) (list +mark_small +mark_big))
 		;how long after what took him a man who is taken goes, us
 		:late 0

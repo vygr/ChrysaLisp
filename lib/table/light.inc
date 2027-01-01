@@ -53,7 +53,7 @@
 	;the lamp on or off, by how dark it is, the picture made anew with it
 	(unless (eql lamp_on (defq on (> night +lamp_dark)))
 		(setq lamp_on on still_time 0)
-		(. lit :materials (table-materials set_on lamp_on (. game :stuffs set_on)))))
+		(. lit :materials (. game :materials set_on lamp_on))))
 
 (defun table-light ()
 	; (table-light) -> ((name val) ...)
@@ -62,10 +62,11 @@
 	(defq strong (vec-length sun) sunny (> (vec-dot sun sun_at) 0d)
 		room (lambda (by_day by_night)
 			(defq has (nums-add (nums-scale (nums-add (nums-scale by_day +haze_in) *day_room*) (- 1d night)) (nums-scale by_night night)))
-			(if lamp_on (nums-add has *lamp_room*) has)))
-	(list (list 'sun (vec-norm (nums-mul sun (const (doubles 1d +sky_lift 1d)))))
+			(nums-add (if lamp_on (nums-add has *lamp_room*) has) (get :room_more game))))
+	(bind '(lamp_at lamp_way &ignore) (. game :lamp))
+	(list (list 'sun (. game :sun_way (vec-norm (nums-mul sun (const (doubles 1d +sky_lift 1d))))))
 		(list 'light (if sunny (nums-scale shine (* strong +sun_gain)) (nums-scale *moon_light* strong)))
 		(list 'haze (room haze *night_low*)) (list 'above (room above *night_high*))
-		(list 'beam_at (const (doubles (n2d +table_lamp_x) (n2d (- +table_lamp_high 3)) 0d))) (list 'beam_way (const (doubles 0d -1d 0d)))
+		(list 'beam_at lamp_at) (list 'beam_way lamp_way)
 		(list 'beam (if lamp_on *lamp_light* (const (doubles 0d 0d 0d))))
 		(list 'backdrop +backdrop) (list 'about +vox_sky_air) (list 'far +far) (list 'night 0d) (list 'water_clock 0d) (list 'look +vox_look_all)))

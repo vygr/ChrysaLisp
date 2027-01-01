@@ -156,7 +156,7 @@
 	; (table-view +seat [:t])
 	;the eye gone to one of the views, or on its way there, the shorter way round, or, half way round, by the side
 	;the lamp is not on
-	(bind '(round up flat) (if (= to +seat_over) (list 0d +over_up 1d) (table-seat-view to)))
+	(bind '(round up flat) (if (= to +seat_over) (list 0d +over_up (get :over_flat game)) (table-seat-view to)))
 	(defq by (table-turn-near (- round round_by))
 		by (if (and (> (abs by) +swing_half) (< (sin (+ round_by (* by 0.5d))) 0d)) (- by (if (> by 0d) +double_2pi (neg +double_2pi))) by)
 		round (+ round_by by))

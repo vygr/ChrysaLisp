@@ -7,7 +7,8 @@ squares and stand by the board when taken, undo and redo, who plays each side
 and how hard the machine thinks, a panel of games to look at, and all of it
 kept as it was left. `apps/games/chess/` and `apps/games/draughts/` are played
 at it, and are where to start from. A game of one on a board of its own is played
-at it too, as `apps/games/solitaire/` is.
+at it too, as `apps/games/solitaire/` is, and one with no board at all, as
+`apps/games/twist/` is.
 
 ## What A Game Brings
 
@@ -68,7 +69,33 @@ scenery, ends with `(. this :built)`, and has:
 Its `:sides` is `:nil`, and its `:seats` the chair and the view from above. Its
 window is given tools of its own, which stand where those of the two sides would:
 `(table-window "Solitaire" :nil ((ui-label ...) ...))`. `(:stands ended black)`
-is what the line under the board says of it.
+is what the line under the board says of it. After the tools may come the least
+size of its picture and how many sets it has.
+
+## One With No Men
+
+What is played need not be men on squares. Twist's layers turn, and it has these
+of `(Table-game)` for its own, each of them the table's till it is written again:
+
+*	`(:go)` the match is at another place, and what is seen is to go there;
+	`(:put)` what is on its way, where it is now; and `(:lay)` all of it given to
+	the board. Each gives `:t` if it did it.
+
+*	`(:pointer msg buttons at)` the mouse on the picture, `:t` if it was the
+	game's.
+
+*	`(:materials num lamp_on)` what a set is of, and `(:lamp)` the light there is
+	by night, where it is, which way it shines and how big it is. `(Table-desk
+	men :t)` is a table with no lamp on it.
+
+*	`(:sun_way way)` where the sun is, by where the day has it.
+
+*	`(:keep)` and `(:keep_back kept)` what it has of its own to be found again,
+	and `(:close)` what it lets go of.
+
+*	`:sizes` of its picture, `:sets` how many, `:room_more` more light from the
+	room, `:light_wide` how wide the sun is, and `:over_flat`, 0 for a view from
+	above that is as an eye sees it.
 
 ## Who Thinks
 

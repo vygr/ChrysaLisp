@@ -17,11 +17,12 @@
 (import "./play_match.inc")
 (import "./panel.inc")
 
-(defmacro table-window (name &optional sites tools)
-	; (table-window name [(form ...) (form ...)])
+(defmacro table-window (name &optional sites tools small many)
+	; (table-window name [(form ...) (form ...) (w h) num])
 	;the window of a game, and the buttons of where else it has games from, in the panel of games. A game of one
-	;has tools of its own where who plays each side and how hard the machine is would be, and no others' games
-	(defq sites (ifn sites '()) games (if tools '() '((ui-buttons (+sym_open) +event_library)))
+	;has tools of its own where who plays each side and how hard the machine is would be, and no others' games. The
+	;least size of its picture, and how many sets it has, if they are its own
+	(defq small (ifn small '+small) many (ifn many '(length *table_sets*)) sites (ifn sites '()) games (if tools '() '((ui-buttons (+sym_open) +event_library)))
 		views (if tools '(+sym_pin +sym_grid) '(+sym_circle +sym_filled_circle +sym_grid))
 		view_tips (if tools '("chair" "above") '("white's chair" "black's chair" "above"))
 		ends (if tools '() '((ui-buttons (+sym_done +sym_close_file) +event_agree)))
@@ -47,10 +48,10 @@
 				~tools
 				(. (ui-radio-bar *view* ,views) :connect +event_view)
 				(ui-label _ (:text "Set" :font :font_body))
-				(. (ui-spinner *set* (:value 1 :minimum 1 :maximum (length *table_sets*))) :connect +event_set))
+				(. (ui-spinner *set* (:value 1 :minimum 1 :maximum ,many)) :connect +event_set))
 			;the time of day, which goes on as the game does, and is dragged to another
 			(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
-			(ui-app-view +small
+			(ui-app-view ,small
 				;the games there are to look at, over the picture, (table-panel-show)
 				(ui-flow *panel* (:flow_flags +flow_down_fill :filled :paper_window :paper :paper_window)
 					(ui-textfield *player* (:font :font_body :hint_text "player's name..." :clear_text ""))
@@ -95,7 +96,7 @@
 (defun table-set (num)
 	; (table-set num)
 	(setq set_on num)
-	(. lit :materials (table-materials num lamp_on (. game :stuffs num))))
+	(. lit :materials (. game :materials num lamp_on)))
 
 (defun table-board-on ()
 	; (table-board-on)
@@ -114,8 +115,8 @@
 	(scatter (Emap) :version (get :version game) :zoom 1 :sides (ifn (get :sides game) (list +by_person +by_person)) :level 1 :set 0
 		:view +seat_white :eye (doubles +chair_round +chair_up 0d 1d) :seat +seat_white :sat (doubles +chair_round +chair_up)
 		:day (n2i +day_first) :game :nil :at :nil :used (list 0 0) :times :nil
-		;whose games were last asked for
-		:player ""))
+		;whose games were last asked for, and what the game keeps of its own
+		:player "" :own :nil))
 
 (defun table-config-back ()
 	; (table-config-back)
@@ -126,18 +127,19 @@
 		(. *white* :set_selected (first sides))
 		(. *black* :set_selected (second sides))
 		(. *level* :set_selected level))
-	(def *set* :value (inc (least (. *config* :find :set) (length *table_sets*))))
+	(def *set* :value (inc (least (. *config* :find :set) (get :sets game))))
 	(.-> *set* :layout :dirty_all)
 	(table-set (dec (get :value *set*)))
 	(table-view (least (. *config* :find :view) +seat_size))
 	(bind '(round up flat near) eye)
-	(setq round_by round up_by up flat_by flat near_by near)
+	(setq round_by round up_by up flat_by (min flat (get :over_flat game)) near_by near)
 	;from over the board, the chair it goes back to is as that was left
 	(if (= from +seat_over)
 		(when (defq sat (. *config* :find :sat))
 			(setq seat (. *config* :find :seat) sat_round (first sat) sat_up (second sat)))
 		(table-seat-keep))
 	(. *player* :set_text (. *config* :find :player))
+	(if (defq own (. *config* :find :own)) (. game :keep_back own))
 	(if (defq text (. *config* :find :game)) (. match :read text))
 	(if (defq at (. *config* :find :at)) (. match :show at)))
 
@@ -147,7 +149,7 @@
 	(bind '(round up flat) (if swing (elem-get swing +swing_to) (list round_by up_by (if unflat 0d flat_by))))
 	(setq *config* (scatter (table-config) :zoom zoom :spot (hold-spot) :sides sides :level level :set set_on
 		:view from :eye (doubles round up flat near_by) :seat seat :sat (doubles sat_round sat_up) :day (n2i (. day :at)) :used used :times timed_at :game (. match :write) :at (if (. match :last?) :nil (get :at match))
-		:player (get :clear_text *player*)))
+		:player (get :clear_text *player*) :own (. game :keep)))
 	(config-keep (table-config-file) *config*))
 
 (defun table-making ()
@@ -179,7 +181,7 @@
 (defun table-no-gpu ()
 	; (table-no-gpu)
 	;the window, with only why there is nothing in it, till it is closed
-	(hold-open (get :name game) +hold_no_gpu +sizes 0)
+	(hold-open (get :name game) +hold_no_gpu (get :sizes game) 0)
 	(while (/= (getf (defq msg (mail-read (task-mbox))) +ev_msg_target_id) +event_close)
 		(. *window* :event msg))
 	(. *window* :close))
@@ -188,11 +190,11 @@
 	; (table-play)
 	(defq name (get :name game) service (mail-declare (mail-mbox) (cat "@" name) (cat name " 1.0")))
 	(setq *config* (config-kept (table-config-file) (get :version game) (table-config)))
-	(hold-open name "By Chris and Claude" +sizes (. *config* :find :zoom) (. *config* :find :spot))
+	(hold-open name "By Chris and Claude" (get :sizes game) (. *config* :find :zoom) (. *config* :find :spot))
 	;the timer is last, what is first in the list is read first, and a frame can take longer than a tick
 	(setq timer_at (+ +select_size (get :mboxes game)) select (task-mboxes (inc timer_at))
 		think (. game :thinker (elem-get select +select_think_task) (elem-get select +select_think_reply)) render (lit-render *canvas*) lit (Lit render) day (Day *day* (n2d (. *config* :find :day)) +day_slow))
-	(def lit :sun_wide +light_wide :beam_far +lamp_far :beam_big +lamp_big :beam_cone +lamp_cone)
+	(def lit :sun_wide (get :light_wide game) :beam_far +lamp_far :beam_big (third (. game :lamp)) :beam_cone +lamp_cone)
 	(hold-ready '())
 	;nothing is drawn while a player thinks, and the next move is not to wait for the GPU's child to begin again
 	(def render :idle :nil)
@@ -216,7 +218,7 @@
 				(cond
 					((= (setq id (view-event msg +event_run)) +event_close) (setq id :nil))
 					((= id +event_run) (table-run-flip))
-					((app-common id +sizes) (table-stir))
+					((app-common id (get :sizes game)) (table-stir))
 					((= id +event_new) (table-new))
 					((= id +event_undo) (table-undo))
 					((= id +event_redo) (table-redo))
@@ -264,6 +266,7 @@
 					((app-on-view? msg +ev_type_mouse)
 						(defq buttons (getf msg +ev_msg_mouse_buttons) at (app-stick msg))
 						(cond
+							((. game :pointer msg buttons at))
 							((and (/= buttons 0) (= pressed 0))
 								;what is no square to press turns the board, and so does any other button. A square to
 								;go to is only aimed at till the button is let go of
@@ -304,6 +307,7 @@
 	(table-think-stop)
 	(. picker :close)
 	(table-config-save)
+	(. game :close)
 	(. render :close)
 	(setq service :nil)
 	(. *window* :close))

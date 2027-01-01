@@ -538,6 +538,15 @@ something to copy.
 (if (> n 0) (obj-set out +str_data n v))
 ```
 
+### The same numbers in any order hash alike
+
+`(hash)` of a vector of numbers is the exclusive or of them all, shifted down
+by one, so `(nums 1 2 3)` and `(nums 3 2 1)` have the one hash, and two that are
+equal cancel out. A map keyed by such vectors, the orders things can be in say,
+has them all in one bucket and finds each by looking at every one before it.
+Twist's 40,320 orders of eight took 47 seconds so. Key by one number made of
+them, `(nums-dot v worths)`, and it was 0.4.
+
 ## A Constant List Is Its Quoted Form In A Backquote
 
 `(defq +names ''(a b c))` is `'(a b c)`, a list of two, `quote` and the list, so

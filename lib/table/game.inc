@@ -6,6 +6,7 @@
 
 (import "./games.inc")
 (import "./board.inc")
+(import "./sets.inc")
 (import "./vars.inc")
 
 (defclass Table-game (name version) :nil
@@ -17,7 +18,11 @@
 	(def this :name name :version version :mboxes 0 :man_highs '() :man_half 0d :ended_texts '()
 		:famous "" :folder "" :ending "" :light_a1 :nil
 		;who plays to begin with, or :nil for a game of one; and the views it has, by the signs of its window
-		:sides (list +by_person +by_machine) :seats (list +seat_white +seat_black +seat_over))
+		:sides (list +by_person +by_machine) :seats (list +seat_white +seat_black +seat_over)
+		;the sizes of its picture, how many sets it has, how much more light comes from the room, how
+		;wide the sun and the moon are, for how soft their shadows are, and from straight over are its lines side by
+		;side, 1, as a board is best seen, or as an eye sees it, 0
+		:light_wide +light_wide :over_flat 1d :room_more (doubles 0d 0d 0d) :sizes +sizes :sets (length *table_sets*))
 
 	(defmethod :board ()
 		; (. game :board) -> board
@@ -34,6 +39,42 @@
 		;what white's body, trim and jewel are of in a set, and black's, if not as the set has them
 		:nil)
 
+	(defmethod :materials (num lamp_on)
+		; (. game :materials num :t|:nil) -> (name ...)
+		;what each +part is of in a set, the lamp lit or not
+		(table-materials num lamp_on (. this :stuffs num)))
+
+	(defmethod :sun_way (way)
+		; (. game :sun_way way) -> way
+		;where the sun's light comes from, and the moon's, where the day has it if the game does not say
+		way)
+
+	(defmethod :lamp ()
+		; (. game :lamp) -> (at way big)
+		;the lamp that comes on as it gets dark: where it shines from, which way, and how big it is, for how soft its
+		;shadows are
+		(list (const (doubles (n2d +table_lamp_x) (n2d (- +table_lamp_high 3)) 0d)) (const (doubles 0d -1d 0d)) +lamp_big))
+
+	(defmethod :go ()
+		; (. game :go) -> :t | :nil
+		;the match is at another place: does the game see to it how that is come to, and not as men go, (table-go)
+		:nil)
+
+	(defmethod :put ()
+		; (. game :put) -> :t | :nil
+		;all that moves put where it is now, if it is the game that moves it, (table-put), glide :nil once it is there
+		:nil)
+
+	(defmethod :lay ()
+		; (. game :lay) -> :t | :nil
+		;all that moves laid on the board and sent, if it is no men, (table-lay)
+		:nil)
+
+	(defmethod :pointer (msg buttons at)
+		; (. game :pointer msg buttons (x y)) -> :t | :nil
+		;the pointer on the picture, if it does what the game says and not what it does to men and a board
+		:nil)
+
 	(defmethod :thinker (task_mbox reply_mbox)
 		; (. game :thinker task_mbox reply_mbox) -> think
 		;who thinks of the machine's moves: has :deep and :best, and (:begin mind) (:stop) (:known?) (:refresh)
@@ -43,6 +84,21 @@
 	(defmethod :open ()
 		; (. game :open)
 		;the window is there, and what there is to play at, but nothing of how it was left
+		:nil)
+
+	(defmethod :keep ()
+		; (. game :keep) -> :nil | tree
+		;what it has of its own to be found again as it is next opened
+		:nil)
+
+	(defmethod :keep_back (kept)
+		; (. game :keep_back tree)
+		;what it kept so, had back
+		:nil)
+
+	(defmethod :close ()
+		; (. game :close)
+		;the window goes: what it holds of its own is let go of
 		:nil)
 
 	(defmethod :result_as (result)

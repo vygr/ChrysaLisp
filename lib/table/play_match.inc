@@ -22,8 +22,8 @@
 		k (ease-unit (- gone (n2d leap))) off (- (* 2d k) 1d))
 	(list (if over (. board :over from to part high) (nums-add (nums-add (nums-scale from (- 1d k)) (nums-scale to k)) (doubles 0d (* high (- 1d (* off off))) 0d))) part))
 
-(defun table-lay ()
-	; (table-lay)
+(defun table-lay-men ()
+	; (table-lay-men)
 	;all the men as they stand, the marks, and the hands of the clock
 	(. board :clear)
 	;no two are cut from the same of what they are of, and each is from the same wherever he goes
@@ -40,8 +40,13 @@
 			(filter (# (= (table-move-from %0) picked)) (get :legal match))))
 	(. (. board :clock (setq clock_shows (table-used)) clock_moved (. match :black?)) :send))
 
-(defun table-put ()
-	; (table-put)
+(defun table-lay ()
+	; (table-lay)
+	;all that moves, men if the game does not say what, (:lay)
+	(unless (. game :lay) (table-lay-men)))
+
+(defun table-put-men ()
+	; (table-put-men)
 	;all the men where they are now, those that go somewhere on their way
 	(defq now (pii-time))
 	(when glide
@@ -52,19 +57,22 @@
 				(elem-set stands own (if (< part 1d) (list (elem-get (elem-get stands own) +stand_man) place) (list man to)))
 				(< part 1d)) glide))
 		(if (empty? glide) (setq glide :nil)))
-	(table-lay)
+	(table-lay))
+
+(defun table-put ()
+	; (table-put)
+	;all that moves where it is now, and what is to be done after it, once it is there
+	(unless (. game :put) (table-put-men))
 	(cond
 		(glide (table-stir))
 		((nempty? after) (defq next (first after)) (setq after (rest after)) (next))
 		(:t (table-settle))))
 
-(defun table-go ()
-	; (table-go)
+(defun table-go-men ()
+	; (table-go-men)
 	;the game is at another place: each man who is to be somewhere else than he is seen goes there from that,
 	;whatever has changed, a move, one taken back, or all of a game. Who is taken goes to his rank behind the
 	;board, over the others, and comes from there so
-	(if timed_at (setq used (elem-get timed_at (get :at match))))
-	(setq clock_moved (table-used))
 	(defq now (pii-time) men (. match :men) was stands goes (list) still (list))
 	(setq stands (map! (lambda () :nil) (list) 0 +squares))
 	(each (lambda (placed)
@@ -88,7 +96,14 @@
 	;more than a move has in it, and they all go over, one after the other, but none lands before the last is up
 	(if (> (length goes) +glide_move)
 		(setq goes (map (lambda (go) (enum-bind +go go own man from to began) (list own man from to (+ began (* (!) +glide_next)) +glide_all_time +glide_over :t '())) goes)))
-	(setq glide (if (nempty? (defq goes (cat still goes))) goes))
+	(setq glide (if (nempty? (defq goes (cat still goes))) goes)))
+
+(defun table-go ()
+	; (table-go)
+	;the game is at another place, and what is seen goes there
+	(if timed_at (setq used (elem-get timed_at (get :at match))))
+	(setq clock_moved (table-used))
+	(unless (. game :go) (table-go-men))
 	(table-put))
 
 (defun table-side-by ()

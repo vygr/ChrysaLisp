@@ -36,9 +36,17 @@
 	(:bronze ,+material_metal 0xb8854a 0xb8854a 32 150 70 0 0)
 	(:steel ,+material_brushed 0xc4c8cc 0xc4c8cc 32 150 70 0 0)
 	(:gunmetal ,+material_brushed 0x555c68 0x555c68 32 150 60 0 0)
+	;and titanium, by the colours it goes as it is heated
+	(:blue_titanium ,+material_metal 0x2c6cf0 0x2c6cf0 32 150 40 0 0)
+	(:violet_titanium ,+material_metal 0xa044c8 0xa044c8 32 150 40 0 0)
 	;stones
 	(:white_marble ,+material_veined 0xf0ece4 0x8e8c90 32 12 20 60 0)
 	(:black_marble ,+material_veined 0x18181c 0xb4aea0 32 14 16 0 0)
+	(:yellow_marble ,+material_veined 0xe8b848 0xfff2d4 32 12 20 40 0)
+	(:orange_marble ,+material_veined 0xe06c20 0xffe2c4 32 12 20 40 0)
+	(:red_marble ,+material_veined 0xa81f28 0xf2dcd6 32 12 20 20 0)
+	(:green_marble ,+material_veined 0x14693c 0xcfe8d6 32 12 20 20 0)
+	(:blue_marble ,+material_veined 0x1f44a8 0xdce4f6 32 12 20 20 0)
 	(:onyx ,+material_banded 0x0c0c10 0x2c2a30 32 16 8 0 0)
 	(:jade ,+material_banded 0x5fae7c 0x2f7a52 40 14 26 130 0)
 	(:lapis ,+material_grained 0x1f3f9c 0xd0a848 48 13 30 0 0)
@@ -74,6 +82,9 @@
 	(:red_enamel ,+material_plain 0xd02c24 0xd02c24 32 12 20 0 0)
 	(:yellow_enamel ,+material_plain 0xe0b030 0xe0b030 32 12 20 0 0)
 	(:blue_enamel ,+material_plain 0x2c64e0 0x2c64e0 32 12 20 0 0)
+	(:orange_enamel ,+material_plain 0xf07818 0xf07818 32 12 20 0 0)
+	(:white_enamel ,+material_plain 0xf2f0ec 0xf2f0ec 32 12 20 0 0)
+	(:black_enamel ,+material_plain 0x141416 0x141416 32 12 30 0 0)
 	;what burns, and what lights
 	(:wax ,+material_plain 0xf0e4cc 0xf0e4cc 32 10 90 200 0)
 	(:lamp ,+material_lit 0xfff2e0 0xfff2e0 32 0 0 255 0)

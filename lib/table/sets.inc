@@ -20,9 +20,9 @@
 	("Jade and lapis" :jade :bronze :topaz :lapis :bronze :topaz :white_marble :rosewood :rosewood :bronze :oak)
 	("Boxwood and rosewood" :boxwood :boxwood :boxwood :rosewood :rosewood :rosewood :maple :rosewood :walnut :maple :oak)))
 
-(defun table-materials (num lamp_on &optional men)
-	; (table-materials num :t|:nil [(name ...)]) -> (name ...)
+(defun table-materials (num lamp_on &optional men sets)
+	; (table-materials num :t|:nil [(name ...) (set ...)]) -> (name ...)
 	;what each +part is of, in a set, and the lamp, lit or not, the clock and the marks, the same in all. A
-	;game's men may be of others, the six of them, than those of Chess
-	(defq stuffs (elem-get *table_sets* num))
+	;game's men may be of others, the six of them, than those of Chess, or all its sets its own
+	(defq stuffs (elem-get (ifn sets *table_sets*) num))
 	(cat (ifn men (slice stuffs +set_men_first (inc +set_men_last))) (slice stuffs +set_board_first (inc +set_board_last)) (list :brass :green_enamel (if lamp_on :lamp :pearl)) '(:ivory :ebony :red_enamel :green_enamel :red_enamel :blue_enamel)))
