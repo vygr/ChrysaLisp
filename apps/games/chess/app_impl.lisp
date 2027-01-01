@@ -46,10 +46,10 @@
 	+still_times 32
 	;how many mirrors are seen, each in the one before
 	+mirrors 2
-	;how all but the game was left, and the version of that, the 2D Chess before this had 100; the game as it
-	;was left, a PGN; how long the machine may think of a move, by how hard it is to be
+	;how all was left, the game too, and the version of that, the 2D Chess before this had 100; how long the
+	;machine may think of a move, by how hard it is to be
 	*config* :nil +config_version 101 +config_file (cat (get :home *env*) "chess.tre")
-	+game_file (cat (get :home *env*) "chess.pgn") *levels* (list (/ +second 5) +second (* 5 +second))
+	*levels* (list (/ +second 5) +second (* 5 +second))
 	;how long a man takes to go to his square, and how high he goes on the way, a knight over others
 	+glide_time 450000 +glide_high (const (n2d 5)) +glide_knight (const (n2d 36))
 	;how long the picture is drawn as one that moves after what last moved in it
@@ -559,13 +559,13 @@
 (defun config-default ()
 	(scatter (Emap) :version +config_version :zoom 1 :sides (list +by_person +by_machine) :level 1 :set 0
 		;which view, and the eye as it is turned from that: round, up, flat and how near; the chair last sat in,
-		;and how far round and up from it; where in the day it
-		;is; and how far on in the game is looked at, :nil the last of it
-		:view +seat_white :eye (doubles +chair_round +chair_up +double_0 +double_1) :seat +seat_white :sat (doubles +chair_round +chair_up) :day (n2i +day_first) :at :nil))
+		;and how far round and up from it; where in the day it is; and the game, a PGN, :nil for a new one,
+		;and how far on in it is looked at, :nil the last of it
+		:view +seat_white :eye (doubles +chair_round +chair_up +double_0 +double_1) :seat +seat_white :sat (doubles +chair_round +chair_up) :day (n2i +day_first) :game :nil :at :nil))
 
 (defun config-back ()
 	; (config-back)
-	;all as it was left, the game read already. What was kept may be of a Chess with more sets than this
+	;all as it was left. What was kept may be of a Chess with more sets than this
 	(defq least (# (max 0 (min %0 (dec %1)))) eye (. *config* :find :eye))
 	(setq sides (. *config* :find :sides) level (least (. *config* :find :level) (length *levels*)))
 	(. *white* :set_selected (first sides))
@@ -582,6 +582,7 @@
 		(when (defq sat (. *config* :find :sat))
 			(setq seat (. *config* :find :seat) sat_round (first sat) sat_up (second sat)))
 		(seat-keep))
+	(if (defq text (. *config* :find :game)) (. match :read text))
 	(if (defq at (. *config* :find :at)) (. match :show at)))
 
 (defun config-save ()
@@ -589,7 +590,7 @@
 	;a view on its way is kept as what it was going to, and what an older Chess had here is not kept on
 	(bind '(round up flat) (if swing (third swing) (list round_by up_by flat_by)))
 	(setq *config* (scatter (config-default) :zoom zoom :spot (hold-spot) :sides sides :level level :set set_on
-		:view from :eye (doubles round up flat near_by) :seat seat :sat (doubles sat_round sat_up) :day (n2i (+ (get :start day) day_to)) :at (if (. match :last?) :nil (get :at match))))
+		:view from :eye (doubles round up flat near_by) :seat seat :sat (doubles sat_round sat_up) :day (n2i (+ (get :start day) day_to)) :game (. match :write) :at (if (. match :last?) :nil (get :at match))))
 	(config-keep +config_file *config*))
 
 (defun making () (list "the board" 0))
@@ -629,7 +630,6 @@
 	;nothing is drawn while a player thinks, and the next move is not to wait for the GPU's child to begin again
 	(def render :idle :nil)
 	(setq board (Board (staunton)))
-	(if (defq text (load +game_file)) (. match :read text))
 	(config-back)
 	(chairs-show)
 	(men-put)
@@ -712,7 +712,6 @@
 					(chairs-show)
 					(. *status* :set_text (match-status))))))
 	(think-stop)
-	(save (. match :write) +game_file)
 	(config-save)
 	(. render :close)
 	(setq service :nil)
