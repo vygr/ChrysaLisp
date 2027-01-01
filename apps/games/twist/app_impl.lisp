@@ -80,7 +80,7 @@
 	; (Twist) -> game
 	;a game of one. What is seen is the puzzle as it was mixed and the turns made of it since, :from and :shown, with
 	;the one on its way, (+spun), and those after it, :queue
-	(def this :mboxes (- +select_size +select_solver) :asked :nil :asked_till 0 :said "" :sides :nil :seats (list +seat_white +seat_over) :ended_texts '("" "" "" "Solved")
+	(def this :mboxes (- +select_size +select_solver) :asked :nil :asked_till 0 :said "" :solve_bar *solve* :sides :nil :seats (list +seat_white +seat_over) :ended_texts '("" "" "" "Solved")
 		:light_wide +sun_wide :over_flat 0d :room_more *room_more* :sizes +square :sets (length *twist_sets*) :spin *spin_first* :from :nil :shown (list) :seen (nums) :queue (list) :spun :nil :held :nil :spinning :nil
 		:sounds (Sounds +recordings) :last_sound 0)
 
@@ -152,13 +152,15 @@
 		(def this :asked :nil)
 		(unless (or busy (twist-solved? (get :pieces match) (get :mind match)))
 			(def this :asked (. this :place) :said (if (twist-solver? kind) "Solving" "No solver for this one yet") :asked_till (+ (pii-time) +solve_patience))
-			(if (twist-solver? kind)
+			(when (twist-solver? kind)
+				(. this :solving :t)
 				(task-away (cat *app_root* "solve.inc") `(twist-solve ,kind ',(get :mind match)) (elem-get select +select_solver)))))
 
 	(defmethod :mail (idx msg)
 		; (. game :mail idx msg)
 		;what was found, if the puzzle is still as it was asked of: the turns are put in the game after this place, and it
 		;plays itself from here, till the player turns it
+		(. this :solving :nil)
 		(when (eql (get :asked this) (. this :place))
 			(defq way (away-value msg))
 			(def this :asked (if way :nil (get :asked this)) :said "No answer")
@@ -167,7 +169,8 @@
 				(each (# (. match :play %0)) way)
 				(. match :show at)
 				(table-show at)
-				(table-auto :t))))
+				(table-auto :t)
+				(. this :solving :t))))
 
 	(defmethod :turn (at)
 		; (. game :turn num) -> turn

@@ -22,7 +22,7 @@
 		;the sizes of its picture, how many sets it has, how much more light comes from the room, how
 		;wide the sun and the moon are, for how soft their shadows are, and from straight over are its lines side by
 		;side, 1, as a board is best seen, or as an eye sees it, 0
-		:light_wide +light_wide :over_flat 1d :room_more (doubles 0d 0d 0d) :sizes +sizes :sets (length *table_sets*))
+		:solve_bar :nil :light_wide +light_wide :over_flat 1d :room_more (doubles 0d 0d 0d) :sizes +sizes :sets (length *table_sets*))
 
 	(defmethod :board ()
 		; (. game :board) -> board
@@ -95,6 +95,11 @@
 		; (. game :keep_back tree)
 		;what it kept so, had back
 		:nil)
+
+	(defmethod :solving (on)
+		; (. game :solving :t|:nil)
+		;the button of one that solves itself, in its :solve_bar, lit while it looks for a way and plays it
+		(if (get :solve_bar this) (def (. (first (. (get :solve_bar this) :children)) :dirty) :highlighted on)))
 
 	(defmethod :close ()
 		; (. game :close)

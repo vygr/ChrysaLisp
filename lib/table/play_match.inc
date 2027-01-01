@@ -124,7 +124,8 @@
 	; (table-auto :t | :nil)
 	;a game that is there made to play itself, from its start if it is at its end, or to stop
 	(setq auto on auto_due (+ (pii-time) +auto_time))
-	(def (. (table-auto-button) :dirty) :highlighted on))
+	(def (. (table-auto-button) :dirty) :highlighted on)
+	(unless on (. game :solving :nil)))
 
 (defun table-move (move)
 	; (table-move move)

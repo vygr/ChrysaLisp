@@ -27,7 +27,7 @@
 (defclass Solitaire () (Table-game "Solitaire" 101)
 	; (Solitaire) -> game
 	;a game of one
-	(def this :mboxes (- +select_size +select_solver) :asked :nil :found +solved_way :asked_till 0 :sides :nil :seats (list +seat_white +seat_over)
+	(def this :mboxes (- +select_size +select_solver) :asked :nil :found +solved_way :asked_till 0 :solve_bar *solve* :sides :nil :seats (list +seat_white +seat_over)
 		:ended_texts '("" "" "" "No jump left" "Solved" "Solved, and where it began"))
 
 	(defmethod :board ()
@@ -76,12 +76,14 @@
 		(def this :asked :nil)
 		(unless (or busy (empty? (get :legal match)))
 			(def this :asked (. this :place) :found +solved_asked :asked_till (+ (pii-time) +solve_patience))
+			(. this :solving :t)
 			(task-away (cat *app_root* "solve.inc") `(peg-solve ,(get :which match) ,(get :mind match)) (elem-get select +select_solver))))
 
 	(defmethod :mail (idx msg)
 		; (. game :mail idx msg)
 		;what was found, if the game is still where it was asked of: the jumps are put in the game after this
 		;place, and it plays itself from here
+		(. this :solving :nil)
 		(when (eql (get :asked this) (. this :place))
 			(bind '(known way) (ifn (away-value msg) '(+solved_lost ())))
 			(def this :found known)
@@ -91,7 +93,8 @@
 				(. match :show at)
 				(setq picked :nil made :nil timed_at :nil)
 				(table-put)
-				(table-auto :t))))
+				(table-auto :t)
+				(. this :solving :t))))
 
 	(defmethod :event (id msg)
 		; (. game :event id msg) -> :t | :nil

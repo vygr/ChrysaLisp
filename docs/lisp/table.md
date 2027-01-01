@@ -93,6 +93,9 @@ of `(Table-game)` for its own, each of them the table's till it is written again
 *	`(:keep)` and `(:keep_back kept)` what it has of its own to be found again,
 	and `(:close)` what it lets go of.
 
+*	`(:solving on)` lights the button of its `:solve_bar`, while it looks for a
+	way to solve itself and plays it. What stops that puts it out.
+
 *	`:sizes` of its picture, `:sets` how many, `:room_more` more light from the
 	room, `:light_wide` how wide the sun is, and `:over_flat`, 0 for a view from
 	above that is as an eye sees it.
