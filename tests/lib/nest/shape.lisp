@@ -203,12 +203,12 @@
 	(list (nest-part +nest_kind_strands 1 '(4 1 0.5d 0.5d)) (nest-part +nest_kind_band 1 '(4 0.3d 0.4d 0.5d)) (nest-part +nest_kind_twist 1 '(1 3 0.5d)) (nest-part +nest_kind_sponge 1 '(3 1)))
 	'((5.5 1.5 5.5) (4.5 0.5 4.5) (1.4142 3 1.4142) (3 3 3))))
 
-;how far on a ray is out of what is seen through, from where it meets it
+;how far on a ray is out of what is seen through, from where it meets it, and not square to the box that is in
 (defq ts_past (ts-kernel (cat (shader-text "lib/nest/nest.shader") {
 (defbuffer answers :float :write)
 (defun main :void (:int i)
-	(defq way (vec3 1.0 0.0 0.0) got (nest-met (vec3 -10.0 0.0 0.0) way 100.0 :nil))
-	(elem-set answers i (nest-past (+ (vec3 -10.0 0.0 0.0) (* way (:x got))) way (int (:y got)))))
+	(defq way (normalize (vec3 1.0 1.0 0.0)) from (* -10.0 way) got (nest-met from way 100.0 :nil))
+	(elem-set answers i (nest-leaves (+ from (* way (:x got))) way (int (:y got)))))
 })))
 (defun ts-through (shape &optional by)
 	; (ts-through shape [by]) -> double

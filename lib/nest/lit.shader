@@ -691,7 +691,7 @@
 							(setq in_way (reflect in_way side)))
 						(setq way in_way from (+ in_at (* out_side off)) gone (+ gone thick) left (* left (deep-tint tone (/ thick (elem-get nest_rows (+ at +nest_thing_big)))))))
 					(:t ;from where it is out of that, so that nothing by it is gone past
-						(defq over (+ (nest-past p way at) pane_past))
+						(defq over (+ (nest-leaves p way at) pane_past))
 						(setq left (* left tone) from (+ p (* way over)) gone (+ gone over)))))
 			(:t
 				;what is laid on it: by where it is in the thing, or in the world if it is laid so, as one

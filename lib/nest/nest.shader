@@ -505,21 +505,6 @@
 (defun nest-in :vec3 (:vec3 p :int at)
 	(/ (quatw-back (nest-four (+ at +nest_thing_turn_w)) (nest-home (- p (:xyz (nest-four at))) (nest-around))) (elem-get nest_rows (+ at +nest_thing_big))))
 
-;how far on a ray that is at a thing is out of it, for one to be seen through: of the box round
-;it, that is turned as it is, or if it is met by steps, as what is hollow is, out of what is there
-(defun nest-past :float (:vec3 p way :int at)
-	(defq shape (int (elem-get nest_rows (+ at +nest_thing_shape))) mid (:xyz (shape-four shape)) sizes (shape-four (+ shape +nest_shape_half_x)) half (:xyz sizes)
-		q (nest-in p at) w (quatw-back (nest-four (+ at +nest_thing_turn_w)) way) past (max 0.0 (:y (nest-span q (nest-over w) (- mid half) (+ mid half)))) along nest_spent)
-	(if (= (int (:w sizes)) +nest_by_shared) (setq past (max 0.0 (:y (shared-span q w shape)))))
-	(when (< (:w sizes) 0.5)
-		(for (n 0 nest_through)
-			(if (>= along past) (break))
-			(defq off (:x (shape-at (+ q (* w along)) shape)))
-			(if (> off nest_near) (break))
-			(setq along (+ along (max (- off) nest_spent))))
-		(setq past (min past along)))
-	(* past (elem-get nest_rows (+ at +nest_thing_big))))
-
 ;how far on a ray that goes into a thing, from a place on it, is where it comes out of what is
 ;there: by a formula of a ball, a box, any one part and what is in every part, back from the
 ;box it is in where its edges are round, and of any other by steps as far as it is in, and then onto it
