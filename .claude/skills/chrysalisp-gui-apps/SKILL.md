@@ -906,6 +906,11 @@ Key points:
 		pair with it, `Blasts` the fires': play the app and see that none
 		is built after the name has gone.
 
+	*	A big shader changed is a slow first start, not a hang: Metal's own
+		compiler took 12 s at one `lit.shader` the M4 had not met, and the
+		next start 1 s. The title counts the seconds, `(hold-wait)`. An app
+		closed in the middle of it begins again (2027-01-01).
+
 	*	An app that makes much before its first frame opens its window
 		first, `(hold-open name by sizes at [spot])`, before its render, and says
 		what it makes by `(hold-say what)`, in the function that makes

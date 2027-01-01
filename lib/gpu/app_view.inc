@@ -45,8 +45,9 @@
 ;(hold-say)'s fonts, how long it waits for the GUI to show it, how
 ;soon it may say more, and how long the name is up at the least, us; how
 ;long (hold-on?) is asked before it says what is being made, so what is
-;only read back is not said, and how long it waits for what does not come
-(defq +hold_bold "fonts/OpenSans-Bold.ctf" +hold_plain "fonts/OpenSans-Regular.ctf" +hold_shown 20000 +hold_least 100000 +hold_name_least +second +hold_quiet 250000 +hold_stuck (* 20 +second) +hold_no_gpu "It needs a GPU, and there is none here"
+;only read back is not said, how long it waits for what does not come, and
+;how long the GPU is at a shader before the seconds of it are said
+(defq +hold_bold "fonts/OpenSans-Bold.ctf" +hold_plain "fonts/OpenSans-Regular.ctf" +hold_shown 20000 +hold_least 100000 +hold_name_least +second +hold_quiet 250000 +hold_stuck (* 20 +second) +hold_long (* 2 +second) +hold_no_gpu "It needs a GPU, and there is none here"
 	;the name's sky, its horizon and its sand, and its edge, down it
 	*hold_chrome* '((0.0 0xff0b2f8c) (0.3 0xff3d8fe6) (0.5 0xfff0faff) (0.52 0xff24120a) (0.58 0xff7a4a14) (0.8 0xffe6b03a) (1.0 0xfffff0b8))
 	*hold_edge* '((0.0 0xffffffff) (0.5 0xff8ea4c0) (0.52 0xff3a2410) (1.0 0xffc89a50)))
@@ -424,10 +425,11 @@
 (defun hold-wait ()
 	; (hold-wait)
 	;the GPU is building the shaders (hold-on?) asked for, and a big one it has not met
-	;is many seconds: said, once they are not soon here
-	(and (defq said (get :hold_building *window*)) (nql said (get :hold_what *window*))
-		(> (- (pii-time) (get :hold_from *window*)) +hold_quiet)
-		(hold-say said)))
+	;is many seconds: said, once they are not soon here, and then for how long it has been,
+	;as it is seen to go on by that alone
+	(when (and (defq said (get :hold_building *window*)) (> (defq took (- (pii-time) (get :hold_from *window*))) +hold_quiet))
+		(if (> took +hold_long) (setq said (cat said ", the first time only, " (str (/ took +second)) " s")))
+		(if (nql said (get :hold_what *window*)) (hold-say said))))
 
 (defun app-frame-pace (took cpu)
 	; (app-frame-pace took cpu) -> us
@@ -584,6 +586,6 @@
 
 ;module
 (export-symbols '(+app_timer_rate app-canvas ui-app-view ui-app-music app-size-set app-zoom-set app-canvas-new app-canvas-show
-	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck +hold_no_gpu *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-spot hold-up? hold-fold hold-lines hold-start hold-canvas hold-events hold-show hold-resize hold-say hold-open hold-again hold-done hold-ready hold-culled hold-on? hold-wait
+	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck +hold_long +hold_no_gpu *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-spot hold-up? hold-fold hold-lines hold-start hold-canvas hold-events hold-show hold-resize hold-say hold-open hold-again hold-done hold-ready hold-culled hold-on? hold-wait
 	app-frame-pace app-frame-due? app-frame-tick app-frame-rate app-frame-clock +app_awake app_awake app-wake app-still? +app_keep_every app-place-keep app-common app-key? app-key-held app-held? app-on-view? app-stick app-run-show app-music-status app-music-show app-music-flip))
 (env-pop)
