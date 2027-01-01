@@ -26,4 +26,4 @@
 	(group black (enum black_body black_trim black_jewel))
 	(enum light dark frame inlay table lamp_brass lamp_shade lamp_light)
 	;and the marks on the squares, by what they mean
-	(enum may take last picked check))
+	(enum may take picked))

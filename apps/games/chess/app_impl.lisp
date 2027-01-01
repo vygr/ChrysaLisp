@@ -38,7 +38,7 @@
 (enums +seat 0
 	(enum white black over))
 
-;how far round and how far up the eye is from a chair
+;how far round and how far up the eye is from a chair, till it is dragged to another
 (defq +chair_round (n2d 0.45) +chair_up (n2d 0.62))
 
 (defq +sizes ''((640 480) (1024 768) (1280 960)) +small ''(640 480) +pace 2
@@ -54,14 +54,14 @@
 	+glide_time 450000 +glide_high (const (n2d 5)) +glide_knight (const (n2d 36))
 	;how long the picture is drawn as one that moves after what last moved in it
 	+stir_time 150000
-	;each view, as +seat has them: how far round and up the eye is, and are its lines side by side. And how
-	;long it takes to come round to one, how much of that is its going out, and its coming in, how far round is as near either way, and how much of the lens is left, its eye as much further off, as it
-	;comes to where they are
-	*views* (list (list +chair_round +chair_up +double_0) (list (const (+ +double_pi +chair_round)) +chair_up +double_0)
-		(list +double_0 (const (n2d 1.57)) +double_1))
-	+swing_time 2000000 +swing_out (const (n2d 0.3)) +swing_half (const (n2d 2.5)) +lens (const (n2d 0.42)) +lens_left (const (n2d 0.25)) +flat_off (const (n2d 600))
+	;how far up the eye is straight over it. And how long it takes to come round to a view, how much of that is
+	;its going out, and its coming in, how far round is as near either way, and how much of the lens is left, its
+	;eye as much further off, as it comes to where its lines are side by side
+	+over_up (const (n2d 1.57)) +swing_time 2000000 +swing_out (const (n2d 0.3)) +swing_half (const (n2d 2.5)) +lens (const (n2d 0.42)) +lens_left (const (n2d 0.25)) +flat_off (const (n2d 600))
 	;how far a drag of all of the picture turns the board, how low and high the eye may go, and how near and far,
-	;of as far as has all of it in the frame
+	;of as far as has all of it in the frame; and how far the pointer goes, of half the picture, before it is a
+	;man that is dragged
+	+drag_least (const (n2d 0.03))
 	+drag_turn (const (n2d 3)) +eye_low (const (n2d 0.12)) +eye_high (const (n2d 1.5)) +eye_near (const (n2d 0.35)) +eye_far (const (n2d 1.6))
 	;how high a man of each kind is, a +piece, and half how wide, for one to be picked by where he is seen
 	*man_highs* '(32 44 52 40 60 68) +man_half (const (n2d 7))
@@ -87,6 +87,9 @@
 	;the eye: how far round and up it is, how far off of what has all in the frame, and which view it is; and
 	;where that is, for what it was worked out
 	round_by +chair_round up_by +chair_up near_by +double_1 flat_by +double_0 from +seat_white swing :nil fit :nil fit_of :nil
+	;the chair last sat in, and how far round and up the eye is from a chair, as it was last dragged: the same
+	;from either, and come back to from over the board
+	seat +seat_white sat_round +chair_round sat_up +chair_up
 	;how much of the way off it is to where the board is in the frame whichever way it is turned, as it comes
 	;right round: once out, round, and once in, not out and in for each corner that goes by
 	round_off +double_0
@@ -101,8 +104,8 @@
 	;back does not take it back
 	day :nil day_to +double_0 day_at +double_0 sun_at :nil moon_way :nil sun :nil haze :nil above :nil daylight :nil shine :nil night +double_0 lamp_on :nil
 	;the square that is picked, the moves that wait for what a pawn is to be, and the pointer: its
-	;buttons, where it was, and is the board turned by it
-	picked :nil made :nil pressed 0 pointer '(0 0) turning :nil drag_by +double_-1
+	;buttons, where it was, where it was pressed, was that on the man picked already, and is the board turned by it
+	picked :nil made :nil pressed 0 pointer '(0 0) pressed_at '(0 0) again :nil turning :nil drag_by +double_-1
 	;does the machine play on, (run-flip)
 	running :t
 	;is the theme's ink a light one, (chairs-show)
@@ -228,7 +231,7 @@
 (defun men-put ()
 	; (men-put)
 	;all the men where they are now, one that goes to his square on his way, and the marks
-	(defq mind (get :mind match) part +double_1 goes '() taken :nil last (if (> (get :at match) 0) (elem-get (get :moves match) (dec (get :at match)))))
+	(defq mind (get :mind match) part +double_1 goes '() taken :nil)
 	(when glide
 		(bind '(from_when goes_now taken_now) glide)
 		(setq part (min +double_1 (/ (n2d (- (pii-time) from_when)) (const (n2d +glide_time)))) goes goes_now taken taken_now))
@@ -248,11 +251,6 @@
 		(. board :man (dec (logand man 7)) (bits? man +man_black) (square-place at) at))
 	;nothing is marked but while a man is picked, to show where he may go
 	(when picked
-		(when last
-			(. board :show +part_last (square-place (move-from last)) :t)
-			(. board :show +part_last (square-place (move-to last)) :t))
-		(when (mind-checked? mind)
-			(. board :show +part_check (square-place (if (. match :black?) (getf mind +mind_king_black) (getf mind +mind_king))) :t))
 		(. board :show +part_picked (square-place picked) :t)
 		(each (# (defq to (move-to %0))
 				(. board :show (if (= (. match :man to) 0) +part_may +part_take) (square-place to) (/= (. match :man to) 0)))
@@ -417,10 +415,11 @@
 	(defq p (board-met from way))
 	(if (and p (< (- (* (third p) (cos round_by)) (* (first p) (sin round_by))) +double_0)) +double_1 +double_-1))
 
-(defun square-seen (msg)
-	; (square-seen msg) -> :nil | at
-	;the square a mouse event is on: that of the man who is seen there, or that of the board, which is
-	;the one if a man that is picked may go there and may not to that of the man
+(defun square-seen (msg &optional drop)
+	; (square-seen msg [:t]) -> :nil | at
+	;the square a mouse event is on: that of the man who is seen there, or that of the board. A man of the side
+	;to move is always himself, but where one is let go of, drop; of any other it is the board behind him, if the
+	;man that is picked may go there and may not to that of this one
 	(bind '(from way) (pointer-ray msg))
 	(defq near (const (n2d 100000)) man_at :nil board_at :nil)
 	(each! (lambda ()
@@ -435,19 +434,52 @@
 			rank (n2i (floor (+ +double_4 (/ (third p) (const (n2d +set_square)))))))
 		(and (<= 0 file 7) (<= 0 rank 7) (setq board_at (+ file (* rank +rank)))))
 	(defq may (# (and picked %0 (nempty? (. match :to picked %0)))))
-	(cond ((may man_at) man_at) ((may board_at) board_at) (man_at) (board_at)))
+	(cond
+		((may man_at) man_at)
+		((and man_at (not drop) (eql (bits? (. match :man man_at) +man_black) (. match :black?))) man_at)
+		((may board_at) board_at)
+		(man_at)
+		(board_at)))
+
+(defun dragged? (at)
+	; (dragged? (x y)) -> :t | :nil
+	;has the pointer gone so far since it was pressed that a man is taken along by it, and it is no press alone
+	(> (vec-length (apply (const doubles) (map (const -) at pressed_at))) +drag_least))
 
 (defun view-of-sides ()
 	; (view-of-sides) -> +seat
 	;the chair to sit in by who plays: white's, unless only black is a person
 	(if (and (= (first sides) +by_machine) (= (second sides) +by_person)) +seat_black +seat_white))
 
+(defun turn-near (turn)
+	; (turn-near turn) -> turn
+	;the same way round, no more than half of one from none
+	(- turn (* (floor (+ (/ turn +double_2pi) +double_1/2)) +double_2pi)))
+
+(defun seat-round (to)
+	; (seat-round +seat) -> turn
+	(if (= to +seat_black) +double_pi +double_0))
+
+(defun seat-keep ()
+	; (seat-keep)
+	;the eye has been dragged: how it is turned from its chair, if it is in one, is kept
+	(when (<= from +seat_black)
+		(setq seat from sat_round (turn-near (- round_by (seat-round from))) sat_up up_by)))
+
+(defun seat-view (to)
+	; (seat-view +seat) -> (round up flat)
+	;where the eye is in a chair, turned as it was left. One that was dragged round to the other's side is there
+	;already as the other is sat in
+	(and (/= to seat) (> (abs sat_round) +double_hpi) (setq sat_round (turn-near (+ sat_round +double_pi))))
+	(setq seat to)
+	(list (+ (seat-round to) sat_round) sat_up +double_0))
+
 (defun view-set (to &optional slow)
 	; (view-set +seat [:t])
 	;the eye gone to one of the views, or on its way there, the shorter way round, or, half way round, by the side
 	;the lamp is not on
-	(bind '(round up flat) (elem-get *views* to))
-	(defq more (/ (- round round_by) +double_2pi) by (* (- more (floor (+ more +double_1/2))) +double_2pi)
+	(bind '(round up flat) (if (= to +seat_over) (list +double_0 +over_up +double_1) (seat-view to)))
+	(defq by (turn-near (- round round_by))
 		by (if (and (> (abs by) +swing_half) (< (sin (+ round_by (* by +double_1/2))) +double_0)) (- by (if (> by +double_0) +double_2pi (neg +double_2pi))) by)
 		round (+ round_by by))
 	(setq from to swing (if slow (list (pii-time) (list round_by up_by flat_by) (list round up flat))))
@@ -526,9 +558,10 @@
 
 (defun config-default ()
 	(scatter (Emap) :version +config_version :zoom 1 :sides (list +by_person +by_machine) :level 1 :set 0
-		;which view, and the eye as it is turned from that: round, up, flat and how near; where in the day it
+		;which view, and the eye as it is turned from that: round, up, flat and how near; the chair last sat in,
+		;and how far round and up from it; where in the day it
 		;is; and how far on in the game is looked at, :nil the last of it
-		:view +seat_white :eye (doubles +chair_round +chair_up +double_0 +double_1) :day (n2i +day_first) :at :nil))
+		:view +seat_white :eye (doubles +chair_round +chair_up +double_0 +double_1) :seat +seat_white :sat (doubles +chair_round +chair_up) :day (n2i +day_first) :at :nil))
 
 (defun config-back ()
 	; (config-back)
@@ -541,9 +574,14 @@
 	(def *set* :value (inc (least (. *config* :find :set) (length *sets*))))
 	(.-> *set* :layout :dirty_all)
 	(set-pick (dec (get :value *set*)))
-	(view-set (least (. *config* :find :view) (length *views*)))
+	(view-set (least (. *config* :find :view) +seat_size))
 	(bind '(round up flat near) eye)
 	(setq round_by round up_by up flat_by flat near_by near)
+	;from over the board, the chair it goes back to is as that was left
+	(if (= from +seat_over)
+		(when (defq sat (. *config* :find :sat))
+			(setq seat (. *config* :find :seat) sat_round (first sat) sat_up (second sat)))
+		(seat-keep))
 	(if (defq at (. *config* :find :at)) (. match :show at)))
 
 (defun config-save ()
@@ -551,7 +589,7 @@
 	;a view on its way is kept as what it was going to, and what an older Chess had here is not kept on
 	(bind '(round up flat) (if swing (third swing) (list round_by up_by flat_by)))
 	(setq *config* (scatter (config-default) :zoom zoom :spot (hold-spot) :sides sides :level level :set set_on
-		:view from :eye (doubles round up flat near_by) :day (n2i (+ (get :start day) day_to)) :at (if (. match :last?) :nil (get :at match))))
+		:view from :eye (doubles round up flat near_by) :seat seat :sat (doubles sat_round sat_up) :day (n2i (+ (get :start day) day_to)) :at (if (. match :last?) :nil (get :at match))))
 	(config-keep +config_file *config*))
 
 (defun making () (list "the board" 0))
@@ -620,10 +658,13 @@
 					((or (= id +event_white) (= id +event_black))
 						(think-stop)
 						(setq sides (list (. *white* :get_selected) (. *black* :get_selected)) picked :nil made :nil)
-						(if (<= from +seat_black) (view-set (view-of-sides) :t))
+						(and (<= from +seat_black) (/= (view-of-sides) from) (view-set (view-of-sides) :t))
 						(men-put))
 					((= id +event_level) (setq level (. *level* :get_selected)))
-					((= id +event_view) (view-set (. *view* :get_selected) :t))
+					((= id +event_view)
+						;the chair that is sat in already is as it first was
+						(and (= (defq to (. *view* :get_selected)) from) (/= to +seat_over) (setq sat_round +chair_round sat_up +chair_up))
+						(view-set to :t))
 					((= id +event_set) (set-pick (dec (get :value *set*))) (settle))
 					((= id +event_day) (. day :drag) (stir))
 					((app-key? msg)
@@ -642,16 +683,22 @@
 						(cond
 							((and (/= buttons 0) (= pressed 0))
 								;what is no square to press turns the board, and so does any other button
-								(setq turning (or (not (bits? buttons +button_left)) (not (defq square (square-seen msg))) (not (square-click square))) drag_by (drag-way msg)))
+								(setq pressed_at at again :nil drag_by (drag-way msg)
+									turning (or (not (bits? buttons +button_left)) (not (defq square (square-seen msg))) (nor (setq again (eql square picked)) (square-click square)))))
 							((and (/= buttons 0) turning)
 								(setq swing :nil)
 								(setq round_by (+ round_by (* drag_by +drag_turn (- (first at) (first pointer))))
 									up_by (max +eye_low (min +eye_high (- up_by (* +drag_turn +double_1/2 (- (second at) (second pointer)))))))
+								(seat-keep)
 								(stir))
 							((and (= buttons 0) (/= pressed 0) picked (not turning))
-								;a man may be taken to his square and let go there
-								(defq square (square-seen msg))
-								(and square (nql square picked) (not made) (square-click square))))
+								;a man may be taken to his square and let go there. One that was picked already
+								;and is taken nowhere is put down
+								(cond
+									((dragged? at)
+										(defq square (square-seen msg :t))
+										(and square (not made) (nempty? (. match :to picked square)) (square-click square)))
+									(again (square-click picked)))))
 						(setq pressed buttons pointer at)
 						(. *window* :event msg))
 					((. *window* :event msg))))
