@@ -46,7 +46,7 @@
 
 ;the numbers of a corner of the station's meshes and of the stalk's; how
 ;deep a hollow of one is filled, and of a section, all of it
-(defq +hulls_vert (+ +station_vert_size 3) +hulls_stalk_vert 7 +hulls_deep +double_1/2 +hulls_full (n2d 1000) +hulls_stalk (n2d 300)
+(defq +hulls_vert (+ +station_vert_size 3) +hulls_stalk_vert 7 +hulls_deep +double_1/2 +hulls_full 1000d +hulls_stalk 300d
 	;how square to the station's axis a face of a drum that is a side is
 	+hulls_side +double_1/2
 	+hulls_frame `'(,+station_x ,+station_y ,+station_z))
@@ -73,7 +73,7 @@
 				(defq out (vec-norm (doubles nx ny +double_0)) far (nums-dot out (nums-sub a (doubles mx my mz))))
 				(if (< far +double_0) (setq out (nums-scale out +double_-1) far (neg far)))
 				;a face's two triangles are of the one way out
-				(unless (some (# (> (nums-dot (first %0) out) (const (n2d 0.999)))) faces)
+				(unless (some (# (> (nums-dot (first %0) out) 0.999d)) faces)
 					(bind '(ox oy &ignore) out)
 					(defq across (map (# (abs (+ (* (- mx (first %0)) oy) (* (- (second %0) my) ox)))) (list a b c)))
 					(push faces (list out far (reduce (const max) across))))))

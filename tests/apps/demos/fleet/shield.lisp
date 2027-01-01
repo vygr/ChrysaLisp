@@ -4,7 +4,7 @@
 
 (defq tfs_shields (Shields 3))
 ;two missiles bring one down, if there is room for what it is round
-(defq +tfs_missile (n2d 0.55))
+(defq +tfs_missile 0.55d)
 (assert-list-eq "one missile, it holds, the second, it falls, only that one is down, and is hurt no more" '(:holds :falls (:nil :t :t) :nil)
 	(list (. tfs_shields :hit 0 +tfs_missile :t) (. tfs_shields :hit 0 +tfs_missile :t) (map (# (. tfs_shields :up? %0)) '(0 1 2)) (. tfs_shields :hit 0 +tfs_missile :t)))
 ;no room for it to come apart: it holds, whatever hits it
@@ -25,7 +25,7 @@
 	;but the slivers at its top, of no size
 	(filter (lambda (tri)
 			(bind '(a b c) (map (# (slice %0 0 3)) (partition tri tfs_stride)))
-			(> (vec-length (vec-cross-3d (nums-sub b a) (nums-sub c a))) (const (n2d 0.0001))))
+			(> (vec-length (vec-cross-3d (nums-sub b a) (nums-sub c a))) 0.0001d))
 		(partition tfs_mesh (* tfs_stride 3)))))
 (assert-true "whole faces, some of them its dome's, some its collar's" (and (= (% (length tfs_mesh) (* tfs_stride 3)) 0) (some (# (= (elem-get %0 +station_vert_kind) +kind_shield)) tfs_verts)
 	(some (# (= (elem-get %0 +station_vert_kind) +kind_lens)) tfs_verts)))
@@ -52,7 +52,7 @@
 ;one shot down, and up again as at first
 (. tfs_due :hit 0 +double_2 :t)
 (. tfs_due :raise 0)
-(assert-eq "raised, it is up, as strong as it was" :holds (. tfs_due :hit 0 (const (n2d 0.9)) :t))
+(assert-eq "raised, it is up, as strong as it was" :holds (. tfs_due :hit 0 0.9d :t))
 ;the nearest few
 (defq tfs_domes (map (# (list (!) (doubles (n2d %0) +double_0 +double_0) +double_1)) '(50 -10 30 20)))
 (assert-list-eq "the nearest first, no more than asked, fewer if there are, and none of none" '((1 3 2) (0 2 3 1) ()) (map (lambda (domes x n) (map (const first) (domes-near domes (doubles (n2d x) +double_0 +double_0) n)))

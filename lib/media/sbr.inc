@@ -56,14 +56,14 @@
 ;chirp's bandwidth new on, falling and rising, the new and the old, and
 ;the least kept; the gain's most and the limiter's boost; and the
 ;synthesis's scale
-(defq +sbr_q31_scale (/ +double_1 (n2d 2147483648))
-	+sbr_warp_alter (str-to-double "0.76923076923076923077") +sbr_sqrt_2 (sqrt +double_2)
-	+sbr_dequant_big (str-to-double "1e20") +sbr_predictor_most (n2d 16)
-	+sbr_relax (str-to-double "1.000001") +sbr_chirp_on (str-to-double "0.6")
-	+sbr_chirp_fall (n2d 0.75) +sbr_chirp_rise (str-to-double "0.90625")
-	+sbr_chirp_rise_was (str-to-double "0.09375") +sbr_chirp_least (str-to-double "0.015625")
-	+sbr_gain_most (n2d 100000) +sbr_boost_most (str-to-double "1.584893192")
-	+sbr_synthesis_scale (/ +double_1 (n2d 64)))
+(defq +sbr_q31_scale (/ +double_1 2147483648d)
+	+sbr_warp_alter 0.76923076923076923077d +sbr_sqrt_2 (sqrt +double_2)
+	+sbr_dequant_big 1e20 +sbr_predictor_most 16d
+	+sbr_relax 1.000001d +sbr_chirp_on 0.6d
+	+sbr_chirp_fall 0.75d +sbr_chirp_rise 0.90625d
+	+sbr_chirp_rise_was 0.09375d +sbr_chirp_least 0.015625d
+	+sbr_gain_most 100000d +sbr_boost_most 1.584893192d
+	+sbr_synthesis_scale (/ +double_1 64d))
 
 ;;;;;;;;;;;
 ; the tables
@@ -94,7 +94,7 @@
 			:smooth (map (const str-to-double) '("0.33333333333333" "0.30150283239582" "0.21816949906249" "0.11516383427084" "0.03183050093751"))
 			:limgain (map (const str-to-double) '("0.70795" "1.0" "1.41254" "10000000000"))
 			:bw (map (const str-to-double) '("0.0" "0.75" "0.9" "0.98"))
-			:flt_min (str-to-double "1.17549435e-38") :flt_eps (str-to-double "1.1920929e-7")
+			:flt_min 1.17549435e-38 :flt_eps 1.1920929e-7
 			:limiter_warp (map (const str-to-double) '("1.32715174233856803909" "1.18509277094158210129" "1.11987160404675912501"))
 			:zeros40 (fill (doubles) 40 +double_0) :zeros64 (fill (doubles) 64 +double_0))))
 

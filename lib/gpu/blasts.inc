@@ -38,28 +38,28 @@
 (defq +spark_files `'(,+particle_vertex "lib/gpu/shaders/spark_lit.shader")
 	;what pulls the sparks down, how few pixels a streak is; how big a shard and
 	;a streak of a hit are, of a blast's
-	+spark_pull (doubles +double_0 (n2d -9.81) +double_0) +spark_pixels +double_2 +shard_small (n2d 0.7) +streak_small (n2d 0.3)
+	+spark_pull (doubles +double_0 -9.81d +double_0) +spark_pixels +double_2 +shard_small 0.7d +streak_small 0.3d
 	;a ball of fire's specks, how far out they start, how fast and how big, how
 	;long they last, their colour and how much they hide
-	+ball_specks (n2d 90) +ball_out +double_4 +ball_fast (n2d 22) +ball_size (n2d 2.2) +ball_life (n2d 0.7) +ball_colour (doubles +double_1 (n2d 0.55) (n2d 0.15)) +ball_hide (n2d 0.8) +ball_pull (doubles +double_0 +double_0 +double_0)
+	+ball_specks 90d +ball_out +double_4 +ball_fast 22d +ball_size 2.2d +ball_life 0.7d +ball_colour (doubles +double_1 0.55d 0.15d) +ball_hide 0.8d +ball_pull (doubles +double_0 +double_0 +double_0)
 	;how bright one is to what is round it, and how long; and a fire, a metre of
 	;its size, and how far off it is then none
-	+ball_shines (n2d 4.5) +ball_flash (n2d 0.7) +fire_shines (n2d 1.8) +fire_shines_to (n2d 160)
+	+ball_shines 4.5d +ball_flash 0.7d +fire_shines 1.8d +fire_shines_to 160d
 	;how many shards and streaks a blast throws, and a hit
-	+blow_shards (n2d 60) +blow_streaks (n2d 50) +hit_streaks 7
+	+blow_shards 60d +blow_streaks 50d +hit_streaks 7
 	;smoke: puffs a second off a fire, how long one lasts, what the air does to
 	;it, its colour, how thick, and how far in from its edge it fades
-	+smoke_rate (n2d 9) +smoke_life (n2d 2.6) +smoke_pull (doubles (n2d 0.25) (n2d -0.95) (n2d 0.15)) +smoke_grey (doubles (n2d 0.17) (n2d 0.16) (n2d 0.15)) +smoke_thick (n2d 0.55) +smoke_soft (n2d 0.45)
+	+smoke_rate 9d +smoke_life 2.6d +smoke_pull (doubles 0.25d -0.95d 0.15d) +smoke_grey (doubles 0.17d 0.16d 0.15d) +smoke_thick 0.55d +smoke_soft 0.45d
 	;the most fires there may be
 	+fires_most 24
-	+grey_of (doubles (n2d 0.3) (n2d 0.59) (n2d 0.11)))
+	+grey_of (doubles 0.3d 0.59d 0.11d))
 
 (defun puff-light (sun daylight above)
 	; (puff-light sun daylight above) -> doubles
 	;the day's light on smoke, the sun's where it is up and the sky's, the same
 	;all over a frame, puff_lit.shader's light
-	(defq grey (nums-dot above +grey_of) sky (nums-add (nums-scale above (const (n2d 0.4))) (nums-scale (const (doubles +double_1 +double_1 +double_1)) (* grey (const (n2d 0.6))))))
-	(nums-add (nums-add (nums-scale daylight (* (const (n2d 1.2)) (max (second sun) +double_0))) (nums-scale sky (const (n2d 1.4)))) (const (doubles (n2d 0.06) (n2d 0.06) (n2d 0.06)))))
+	(defq grey (nums-dot above +grey_of) sky (nums-add (nums-scale above 0.4d) (nums-scale (const (doubles +double_1 +double_1 +double_1)) (* grey 0.6d))))
+	(nums-add (nums-add (nums-scale daylight (* 1.2d (max (second sun) +double_0))) (nums-scale sky 1.4d)) (const (doubles 0.06d 0.06d 0.06d))))
 ;module
 
 (defclass Blasts (scale mesh) :nil
@@ -108,7 +108,7 @@
 		(. (get :ball this) :add 0 seconds pieces)
 		(push (get :flashes this) (list at seconds big))
 		(. this :shards tone at seconds (n2i (* +blow_shards big)))
-		(sparks-throw (. this :shower +shard_tone) at seconds 0 (n2i (* +blow_streaks big)) (* size (const (n2d 1.3))) :nil (* size +streak_small))
+		(sparks-throw (. this :shower +shard_tone) at seconds 0 (n2i (* +blow_streaks big)) (* size 1.3d) :nil (* size +streak_small))
 		this)
 
 	(defmethod :burn (at big life seconds key)
@@ -127,7 +127,7 @@
 		;the smoke a thing hurt gives off in dt, from a place, puffs so big, the
 		;more the more it is hurt, 0 to 1
 		(if (< (rnd-unit) (* dt much +smoke_rate))
-			(. (get :smoke this) :add 0 seconds (list (particle-piece at (nums-scale (doubles (- (rnd-unit) +double_1/2) (+ +double_1 (rnd-unit)) (- (rnd-unit) +double_1/2)) (const (n2d 0.9)))
+			(. (get :smoke this) :add 0 seconds (list (particle-piece at (nums-scale (doubles (- (rnd-unit) +double_1/2) (+ +double_1 (rnd-unit)) (- (rnd-unit) +double_1/2)) 0.9d)
 				(rnd-way) +double_0 (* big (+ +double_1/2 (rnd-unit))) seconds))))
 		this)
 

@@ -36,8 +36,8 @@
 
 ;the numbers of the functions: the Q30 scale; and the decorrelator's
 ;impact of a transient and its decay
-(defq +ps_q30_scale (/ +double_1 (n2d 1073741824)) +ps_impact (n2d 1.5)
-	+ps_decay (str-to-double "0.76592833836465"))
+(defq +ps_q30_scale (/ +double_1 1073741824d) +ps_impact 1.5d
+	+ps_decay 0.76592833836465d)
 
 (defun ps-tables ()
 	; (ps-tables)

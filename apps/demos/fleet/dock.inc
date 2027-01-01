@@ -30,11 +30,11 @@
 ;the arm, half as wide and as deep; the pad, how thick, half as wide and as deep;
 ;the mouth of a berth or a pad: half as wide, how proud of its face, and the
 ;red rim round that; and the berth's half width, eight sided
-(defq +dock_in (n2d 43.5) +dock_out (* +port_radius (cos (const (/ +double_pi (n2d 8))))) +dock_half (* +dock_out (- (sqrt +double_2) +double_1))
-	+dock_ni 3 +dock_nj 7 +dock_wall (n2d 0.4) +dock_gun_out (n2d 56)
-	+arm_half (n2d 6) +arm_deep (n2d 9) +pad_thick +double_4 +pad_half (n2d 15) +pad_deep (n2d 18)
-	+mouth_half (n2d 4.8) +mouth_out (n2d 0.05) +rim_more (n2d 0.4) +rim_long (n2d 1.2) +rim_in (n2d 0.1)
-	+berth_half (* +berth_radius (cos (const (/ +double_pi (n2d 8))))) +octagon_cut (- +double_2 (sqrt +double_2)))
+(defq +dock_in 43.5d +dock_out (* +port_radius (cos (const (/ +double_pi 8d)))) +dock_half (* +dock_out (- (sqrt +double_2) +double_1))
+	+dock_ni 3 +dock_nj 7 +dock_wall 0.4d +dock_gun_out 56d
+	+arm_half 6d +arm_deep 9d +pad_thick +double_4 +pad_half 15d +pad_deep 18d
+	+mouth_half 4.8d +mouth_out 0.05d +rim_more 0.4d +rim_long 1.2d +rim_in 0.1d
+	+berth_half (* +berth_radius (cos (const (/ +double_pi 8d)))) +octagon_cut (- +double_2 (sqrt +double_2)))
 
 (defun dock-block (ni nj half deep long decks rooms seed)
 	; (dock-block ni nj half deep long decks rooms seed) -> block
@@ -69,7 +69,7 @@
 		(vessel-section (dock-block 6 3 +arm_half +arm_deep long (list +arm_deep) '(:stores :waiting) (inc seed))
 			(doubles +dock_out +double_0 +double_0) :nil
 			(vessel-collar +double_0 +arm_half +arm_deep cut +double_1/2))
-		(vessel-section (block-make 1 5 +pad_half +pad_deep +pad_thick +dock_wall (list (const (n2d 14)) (const (n2d 22))) +dock_wall +double_0
+		(vessel-section (block-make 1 5 +pad_half +pad_deep +pad_thick +dock_wall (list 14d 22d) +dock_wall +double_0
 				+kind_hull '(1 1 1) '(1 1 1))
 			(doubles (- end +pad_thick) +double_0 +double_0) :nil
 			(dock-mouth +pad_thick +pad_half +pad_deep pad_cut)))))

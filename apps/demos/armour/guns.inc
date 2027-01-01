@@ -36,7 +36,7 @@
 	*gun_bolts* (map (const (# (cat (list (first %0)) (map! (const n2d) (list %0) 1 -1))))
 		'((1 2.2 2.2 0.667 0.08) (3 0.44 3.0 1.0 0.05) (6 0.28 2.6 1.0 0.05) (2 0.24 3.2 1.0 0.035)))
 	;how wide its bolts are, about its barrel's opening
-	*gun_widths* (map (const n2d) '(0.12 0.2 0.26 0.25))
+	*gun_widths* '(0.12d 0.2d 0.26d 0.25d)
 	;its missiles: one for how many bolts, how hard in the player's bolts
 	;and how far one reaches, half the player's reaching less; :nil none
 	*gun_missiles* (map (const (# (if %0 (cat (list (first %0)) (map! (const n2d) (list %0) 1 -1))))) '(:nil (8 4.5 14) (8 9 18) :nil))
@@ -56,10 +56,10 @@
 	;how long after it first sees the player one fires, how long after a
 	;look found it it still does, how near its aim must be, and no missile
 	;any nearer than this
-	+gun_wait (n2d 0.7) +gun_sees (n2d 0.8) +gun_on (n2d 0.03) +gun_near (n2d 25)
+	+gun_wait 0.7d +gun_sees 0.8d +gun_on 0.03d +gun_near 25d
 	;how long before it fires it lays its gun on the next mark, and how
 	;long after a look found the player it holds it there
-	+gun_lay (n2d 0.6) +gun_holds (n2d 1.5)
+	+gun_lay 0.6d +gun_holds 1.5d
 	;one that is hidden, not posed, fires from this far ahead of its eye
 	+gun_ahead +double_3
 	;how many of its bolts, and of its missiles, are aimed to hit, how
@@ -67,8 +67,8 @@
 	;and how much more, most near the least, how far about that line at
 	;most, and how far down a missile that is to miss; and how far in, for
 	;each metre, the barrels of a pair are set to meet
-	+gun_true (n2d 0.05) +gun_true_missile (n2d 0.1) +gun_close (n2d 2.5) +gun_wide +double_4 +gun_first +double_4 +gun_more +double_4
-	+gun_wander +double_1 +gun_short +double_-7 +gun_meet (n2d 0.03))
+	+gun_true 0.05d +gun_true_missile 0.1d +gun_close 2.5d +gun_wide +double_4 +gun_first +double_4 +gun_more +double_4
+	+gun_wander +double_1 +gun_short +double_-7 +gun_meet 0.03d)
 
 (defun gun-wide (unit from at way &optional blast)
 	; (gun-wide unit from at way [blast]) -> doubles
@@ -86,7 +86,7 @@
 			(bolt-near (* (vec-dist from at) (elem-get (elem-get *gun_bolts* (get :design unit)) +gun_bolt_wide))))
 		(:t (defq ahead (if blast
 					(nums-scale (vec-norm (doubles (first way) +double_0 (third way)))
-						(* blast (rnd-between (const (n2d 1.15)) (const (n2d 1.7)))))
+						(* blast (rnd-between 1.15d 1.7d)))
 					(bolt-past way +gun_first +gun_more +gun_wander))
 				;on the flat, the way it would go, and how far that passes by
 				dx (- (+ (first at) (first ahead)) (first from)) dz (- (+ (third at) (third ahead)) (third from)) flat (max +double_1 (sqrt (+ (* dx dx) (* dz dz))))
@@ -196,7 +196,7 @@
 			(def unit :gun_count (inc (ifn (get :gun_count unit) 0)))
 			(if (> left 0)
 				(def unit :gun_left left :gun_at (+ now quick))
-				(def unit :gun_left many :gun_laid :nil :gun_at (+ now (* pause (rnd-between (const (n2d 0.85)) (const (n2d 1.15)))))))
+				(def unit :gun_left many :gun_laid :nil :gun_at (+ now (* pause (rnd-between 0.85d 1.15d)))))
 			:bolt)))
 
 ;module

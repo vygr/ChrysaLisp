@@ -7,7 +7,7 @@
 (assert-list-eq "a bout's marks are three, each of both" '(2 2 2) (map (const length) ts_marks))
 ;the numbers are changed where they are
 (defq ts_was (cat (first ts_net)))
-(bind '(ts_after & ts_many) (threat-learn ts_net ts_runs (const (n2d 0.001)) 1 :nil))
+(bind '(ts_after & ts_many) (threat-learn ts_net ts_runs 0.001d 1 :nil))
 (assert-true "all that was chosen is learnt from" (= (length (filter (const identity) (apply (const cat) ts_runs))) ts_many))
 (assert-true "something was, and the net is another for it" (and (> ts_many 0) (some (const /=) (first ts_after) ts_was)))
 

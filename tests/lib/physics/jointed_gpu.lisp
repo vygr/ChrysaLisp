@@ -4,7 +4,7 @@
 (import "lib/physics/jointed_gpu.inc")
 
 ;two boxes, a hinge between them, let fall on a floor, in a world of their own
-(defq jg_floor (list (doubles +double_0 +double_-1 +double_0) (doubles +double_5 +double_1 +double_5) :nil) jg_dt (const (/ +double_1 (n2d 60))) jg_many 8
+(defq jg_floor (list (doubles +double_0 +double_-1 +double_0) (doubles +double_5 +double_1 +double_5) :nil) jg_dt (const (/ +double_1 60d)) jg_many 8
 	jg_world (. (Jointed) :solids (list jg_floor)) jg_half (doubles +double_1/4 +double_1/4 +double_1/4)
 	jg_a (. jg_world :part (doubles +double_0 +double_1 +double_0) jg_half +double_2) jg_b (. jg_world :part (doubles +double_1/2 +double_1 +double_0) jg_half +double_1))
 (. jg_world :hinge jg_a jg_b (doubles +double_1/4 +double_1 +double_0) (doubles +double_0 +double_0 +double_1))
@@ -32,6 +32,6 @@
 		(defq jg_got (partition (nums-convert (gpu-read (first jg_bufs) 0 (jg_zeros (* jg_many jg_row))) (doubles)) jg_row)
 			jg_high (map (# (+ (second %0) (elem-get %0 (inc +state_row_on)) (n2d (second (elem-get jg_middles (% (/ (!) 2) 2)))))) jg_got)
 			jg_were (list (second (. jg_world :place jg_a)) (second (. jg_other :place jg_c))))
-		(assert-true "each does what the one of its kind on the CPU does" (every (# (or (odd? (!)) (< (abs (- %0 (elem-get jg_were (% (/ (!) 2) 2)))) (const (n2d 0.005))))) jg_high))
+		(assert-true "each does what the one of its kind on the CPU does" (every (# (or (odd? (!)) (< (abs (- %0 (elem-get jg_were (% (/ (!) 2) 2)))) 0.005d))) jg_high))
 		(assert-true "and one with nothing under it falls on" (every (# (or (even? (!)) (< %0 +double_0))) jg_high))
 		(crowd-free jg_crowd)))

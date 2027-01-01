@@ -25,11 +25,11 @@
 		-9223372036854775808)))
 
 (report-header "SQLite: records")
-(defq +sq_1_5 (n2d 1.5) +sq_9007199254740992 (n2d 9007199254740992))
+(defq +sq_1_5 1.5d +sq_9007199254740992 9007199254740992d)
 
 (defq all_kinds (list :nil 0 1 -1 127 -128 128 32767 -32769 8388607 -8388609
 	2147483647 -2147483649 140737488355327 -140737488355329 9223372036854775807
-	-9223372036854775808 +sq_1_5 (str-to-double "-1e300") "" "héllo"
+	-9223372036854775808 +sq_1_5 -1e300 "" "héllo"
 	(push (bytes) (hex-str "00ff10")) (bytes)))
 
 (assert-list-eq "record round trip" all_kinds (sqlite-record (sqlite-record-str all_kinds)))
@@ -192,7 +192,7 @@
 (assert-eq "quoted name" "odd name" (get :name info))
 (assert-list-eq "names" '("a" "b" "c" "d e") (map (# (get :name %0)) (get :cols info)))
 (assert-list-eq "types" '("varchar(10,2)" "double" "" "numeric") (map (# (get :type %0)) (get :cols info)))
-(assert-list-eq "defaults" (list "x'y" (const (n2d -1.5)) 7 :nil) (map (# (get :default %0)) (get :cols info)))
+(assert-list-eq "defaults" (list "x'y" -1.5d 7 :nil) (map (# (get :default %0)) (get :cols info)))
 (assert-list-eq "not null" '(:t :nil :nil :nil) (map (# (get :notnull %0)) (get :cols info)))
 (assert-eq "check" :t (get :check info))
 (assert-eq "no rowid alias of two" :nil (get :ipk info))
@@ -216,7 +216,7 @@
 
 (report-header "SQLite: keys sorted by their bytes")
 
-(defq mixed (list :nil 0 -1 1 +double_1/2 +double_-1/2 (str-to-double "-1e300") (str-to-double "1e300")
+(defq mixed (list :nil 0 -1 1 +double_1/2 +double_-1/2 -1e300 1e300
 	9223372036854775807 -9223372036854775808 9007199254740993 +sq_9007199254740992 +double_2
 	"" "a" "ab" "a\x00b" "b" "\xff" (bytes) (push (bytes) "\x00") (push (bytes) "a")))
 (defq pairs (reduce (lambda (out a) (reduce (lambda (out b) (push out (list a b))) mixed out)) mixed (list)))

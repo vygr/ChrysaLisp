@@ -27,15 +27,15 @@
 	;a metre in voxels, as (Wreck) :scale has it, how heavy a voxel is, as what is
 	;let go in ./tumble.inc is, by half its size, and how hard a shard lands to
 	;break, a bit never does
-	+glass_unit (n2d 40) +glass_heavy +double_1/8 +glass_breaks (n2d 150) +glass_never (n2d 1000000)
+	+glass_unit 40d +glass_heavy +double_1/8 +glass_breaks 150d +glass_never 1000000d
 	;how far under the world one is gone
-	+glass_lost (n2d 256)
+	+glass_lost 256d
 	;how fast what comes at a pane does to break it, straight at it
-	+glass_strikes (n2d 60)
+	+glass_strikes 60d
 	;how far the corners of a shard are put out, of the room there is, how much
 	;nearer to one end of a side the corner of a bit is, and how big what a shard
 	;is cut by is
-	+glass_out (n2d 0.24) +glass_off (n2d 0.16) +glass_cut 160)
+	+glass_out 0.24d +glass_off 0.16d +glass_cut 160)
 
 (defun glass-off (i j k)
 	; (glass-off i j k) -> double

@@ -66,7 +66,7 @@
 (times 6 (setq nm_sent (+ nm_sent 100000)) (nm-says 1 (list 2 nm_sent)) (nm-says 2 '(1 0))
 	(links-gather) (push nm_heats (get :heat (nm-link 1 2))))
 (assert-list-eq "a flow that lasts, the heat climbs each poll, does not jump to hot at once, is most of the way there after six, and never more than all" '(:t :t :t :t)
-	(list (every (const <) nm_heats (rest nm_heats)) (< (first nm_heats) +double_1/2) (> (last nm_heats) (const (n2d 0.7))) (<= (last nm_heats) +double_1)))
+	(list (every (const <) nm_heats (rest nm_heats)) (< (first nm_heats) +double_1/2) (> (last nm_heats) 0.7d) (<= (last nm_heats) +double_1)))
 (defq nm_top (last nm_heats))
 (times 6 (links-gather) (push nm_heats (get :heat (nm-link 1 2))))
 (assert-true "the flow stops, the heat falls" (< (last nm_heats) (* nm_top +double_1/2)))
@@ -87,9 +87,9 @@
 (times 400 (map-spring-step))
 (defq nm_linked (nm-dist 1 2) nm_loose (nm-dist 1 3))
 (assert-true "two nodes with a link settle about the spring's own length apart, and one with no link is pushed further off than that"
-	(and (< (* +rest (const (n2d 0.8))) nm_linked (* +rest (const (n2d 1.2)))) (> nm_loose nm_linked)))
+	(and (< (* +rest 0.8d) nm_linked (* +rest 1.2d)) (> nm_loose nm_linked)))
 (defq nm_mid (reduce (# (nums-add %0 (get :pos (. global_tasks :find (nm-id %1))))) '(1 2 3) (doubles +double_0 +double_0 +double_0)))
-(assert-true "the middle of it all stays in the middle" (< (nums-dot nm_mid nm_mid) (const (n2d 0.0001))))
+(assert-true "the middle of it all stays in the middle" (< (nums-dot nm_mid nm_mid) 0.0001d))
 (assert-true "it is drawn to fit, the furthest node is where it should be"
 	(< (abs (- (* zoom (sqrt (max (nums-dot (get :pos (. global_tasks :find (nm-id 3))) (get :pos (. global_tasks :find (nm-id 3))))
 							(nums-dot (get :pos (. global_tasks :find (nm-id 1))) (get :pos (. global_tasks :find (nm-id 1))))
@@ -97,11 +97,11 @@
 		+double_1/20))
 (defq nm_before (nm-dist 1 2))
 (times 400 (map-spring-step))
-(assert-true "left alone it stays where it settled" (< (abs (- (nm-dist 1 2) nm_before)) (const (n2d 0.01))))
+(assert-true "left alone it stays where it settled" (< (abs (- (nm-dist 1 2) nm_before)) 0.01d))
 ;a hot link pulls its ends together
 (def (nm-link 1 2) :heat +double_1)
 (times 400 (map-spring-step))
-(assert-true "a hot link is shorter, and its ends are not on top of each other" (< (* nm_linked (const (n2d 0.3))) (nm-dist 1 2) (* nm_linked (const (n2d 0.8)))))
+(assert-true "a hot link is shorter, and its ends are not on top of each other" (< (* nm_linked 0.3d) (nm-dist 1 2) (* nm_linked 0.8d)))
 
 ;how hard a node works, from how long it says it has been idle
 (defun nm-worker () (def (defq node (env 1)) :idle 0 :time 0 :busy +double_0) node)
@@ -114,7 +114,7 @@
 (each! (lambda () (node-busy nm_work 5000 (+ 3000000 (* (!) +second)))) '() 0 8)
 (defq nm_most (get :busy nm_work))
 (each! (lambda () (node-busy nm_work (+ 5000 (* (inc (!)) +second)) (+ 11000000 (* (!) +second)))) '() 0 8)
-(assert-true "and all but there if it goes on, and idle all of the time, it falls away to none" (and (> nm_most (const (n2d 0.99))) (< (get :busy nm_work) (const (n2d 0.01)))))
+(assert-true "and all but there if it goes on, and idle all of the time, it falls away to none" (and (> nm_most 0.99d) (< (get :busy nm_work) 0.01d)))
 (node-busy nm_work 12000000 19000000)
 (assert-true "it is never less than none, a clock is not that good" (>= (get :busy nm_work) +double_0))
 (defq nm_old (nm-worker))

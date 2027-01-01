@@ -7,7 +7,7 @@
 (import "lib/math/random.inc")
 (import "lib/consts/numbers.inc")
 
-(defq +th_close (n2d 0.0001) +th_far (n2d 40) th_bare (lambda (&ignore) (doubles)))
+(defq +th_close 0.0001d +th_far 40d th_bare (lambda (&ignore) (doubles)))
 (defun th-at (x y z) (doubles (n2d x) (n2d y) (n2d z)))
 (defun th-near? (a b) (< (vec-dist a b) +th_close))
 
@@ -31,7 +31,7 @@
 	(times (/ (length v) (* 3 +th_stride))
 		(defq o (* (!) 3 +th_stride) a (slice v o (+ o 3)) e1 (nums-sub (slice v (+ o 7) (+ o 10)) a) e2 (nums-sub (slice v (+ o 14) (+ o 17)) a)
 			h (vec-cross-3d way e2) det (nums-dot e1 h))
-		(when (> (abs det) (const (/ +double_1 (n2d 1000000000))))
+		(when (> (abs det) (const (/ +double_1 1000000000d)))
 			(defq s (nums-sub from a) u (/ (nums-dot s h) det) q (vec-cross-3d s e1) w (/ (nums-dot way q) det) t (/ (nums-dot e2 q) det))
 			(and (<= +double_0 u +double_1) (>= w +double_0) (<= (+ u w) +double_1) (<= +double_0 t +double_1) (or (not best) (< t best)) (setq best t))))
 	best)
@@ -39,7 +39,7 @@
 ;lines from outside at random through it, each held to every triangle
 (defq th_hull (Hull (mesh-solids th_verts +th_stride)) th_met 0 th_wrong 0)
 (times 600
-	(defq from (nums-scale (rnd-way) +th_far) way (nums-scale (nums-sub (nums-scale (rnd-way) (* (rnd-unit) (const (n2d 12)))) from) +double_2)
+	(defq from (nums-scale (rnd-way) +th_far) way (nums-scale (nums-sub (nums-scale (rnd-way) (* (rnd-unit) 12d)) from) +double_2)
 		t (th-first th_verts from way) g (. th_hull :meet from way))
 	(if t (++ th_met))
 	(unless (or (and t g (< (abs (- t g)) +th_close)) (nor t g)) (++ th_wrong)))
@@ -49,7 +49,7 @@
 (assert-eq "one that starts in it, at once" +double_0 (. th_hull :meet (th-at 0 0 0) (th-at 50 0 0)))
 (assert-true "one that ends short of it, not" (not (. th_hull :meet (th-at 0 0 30) (th-at 0 0 -19))))
 (assert-true "a thin thing is not stepped over"
-	(let ((hull (Hull (mesh-solids (progn (defq s (solid-make)) (member-box s (th-at 0 0 0) (th-at 50 0 0) (const (n2d 50)) (const (n2d 0.01)) (th-at 0 0 1) +double_0 th_bare) (solid-verts s)) +th_stride))))
+	(let ((hull (Hull (mesh-solids (progn (defq s (solid-make)) (member-box s (th-at 0 0 0) (th-at 50 0 0) 50d 0.01d (th-at 0 0 1) +double_0 th_bare) (solid-verts s)) +th_stride))))
 		(< (abs (- (. hull :meet (th-at 25 3 5000) (th-at 0 0 -10000)) +double_1/2)) +th_close)))
 
 ;one made of what was worked out of its solids is the same
@@ -73,7 +73,7 @@
 ;a solid with a hollow, a bent bar of two, cut till it has none: through
 ;the inside of its bend a line misses it
 (defq th_bent (list) th_ring (map! (lambda ()
-		(defq a (* (n2d (!)) (const (/ +double_pi (n2d 16)))))
+		(defq a (* (n2d (!)) (const (/ +double_pi 16d))))
 		(map (lambda ((r z)) (doubles (* (cos a) (n2d r)) (* (sin a) (n2d r)) (n2d z))) '((20 -1) (22 -1) (22 1) (20 1)))) '() 0 17))
 (defun th-quad (a b c d) (push th_bent a b c a c d))
 (times 16
@@ -85,7 +85,7 @@
 (assert-true "a line past the inside of a bend" (not (. th_bar :meet (th-at 0 -5 0) (th-at 0 24 0))))
 (assert-true "a line along where it is cut, square to it"
 	(every (lambda (z) (. th_bar :meet (th-at 0 40 z) (th-at 0 -30 0))) '(0 0.5 -0.5)))
-(assert-true "and on into it, near where it is" (< (const (n2d 0.655)) (. th_bar :meet (th-at 0 -5 0) (th-at 0 38 0)) (const (n2d 0.659))))
+(assert-true "and on into it, near where it is" (< 0.655d (. th_bar :meet (th-at 0 -5 0) (th-at 0 38 0)) 0.659d))
 
 ;a world of them, two of the one hull
 (defq th_world (Hulls) th_turned (mat4x4-axes (th-at 0 0 1) (th-at 0 1 0) (th-at -1 0 0) (th-at 100 0 0))
@@ -93,7 +93,7 @@
 	th_b (. th_world :put th_hull th_turned))
 (bind '(th_t th_id) (. th_world :meet (th-at 0 0 50) (th-at 0 0 -100)))
 (bind '(th_t th_id) (. th_world :meet (th-at 150 0 0) (th-at -300 0 0)))
-(assert-true "the nearer of the two, turned" (and (= th_id th_b) (< (abs (- (* th_t (const (n2d 300))) +th_far)) +th_close)))
+(assert-true "the nearer of the two, turned" (and (= th_id th_b) (< (abs (- (* th_t 300d) +th_far)) +th_close)))
 (bind '(th_deep th_out th_id) (. th_world :near (th-at 88 0 0) +double_5))
 (assert-true "the way out of it in the world" (and (= th_id th_b) (th-near? th_out (th-at -1 0 0)) (< (abs (- th_deep +double_3)) +th_close)))
 (. th_world :place th_b (mat4x4-axes (th-at 1 0 0) (th-at 0 1 0) (th-at 0 0 1) (th-at 0 0 200)))
@@ -107,7 +107,7 @@
 
 ;hulls in hulls: a yard of two of them side by side, that in a world,
 ;turned a quarter about z and moved, what is met there told by its path
-(defq +th_50 (n2d 50) +th_100 (n2d 100) +th_1000 (n2d 1000)
+(defq +th_50 50d +th_100 100d +th_1000 1000d
 	th_yard (Hulls) th_world (Hulls) th_model (lambda (x a) (mat4x4-axes (doubles (cos a) (sin a) +double_0) (doubles (neg (sin a)) (cos a) +double_0)
 		(th-at 0 0 1) (doubles x +double_0 +double_0)))
 	th_a (. th_yard :put th_hull (th_model +double_0 +double_0)) th_b (. th_yard :put th_hull (th_model +th_100 +double_0))
@@ -117,18 +117,18 @@
 (assert-list-eq "nothing where it is not, as deep as out of it" '(:nil :t) (list
 	(. th_world :meet (th-at 1100 0 50) (th-at 0 0 -100))
 	(if (th-near? (doubles (first (. th_world :near (th-at 1000 0 0) +double_1)) +double_0) (doubles (first (. th_hull :near (th-at 0 0 0) +double_1)) +double_0)) :t)))
-(. th_world :place th_in (th_model (const (n2d 2000)) +double_0))
+(. th_world :place th_in (th_model 2000d +double_0))
 (assert-list-eq "moved, all in it goes" (list :nil th_in th_b) (list (. th_world :meet (th-at 1000 100 50) (th-at 0 0 -100)) (second (defq th_got (. th_world :meet (th-at 2100 0 50) (th-at 0 0 -100)))) (third th_got)))
 (. th_yard :drop th_b)
 (defq th_wide (. (. th_world :refit th_in) :shape))
-(assert-true "one gone, bounded by what is left" (< (second (third th_wide)) (const (n2d 20))))
+(assert-true "one gone, bounded by what is left" (< (second (third th_wide)) 20d))
 (assert-list-eq "and not met, nor by a line that leans, that meets what is left" (list :nil (list th_in th_a)) (list
 	(. th_world :meet (th-at 2100 0 50) (th-at 0 0 -100))
 	(rest (. th_world :meet (th-at 2003 5 50) (th-at -6 -10 -100)))))
 ;round, turned on with no new bound, every way it may be turned in it
 (defq th_ring (Hulls) th_c (. th_ring :put th_hull (th_model +th_100 +double_0)) th_turning (Hulls) th_r (. th_turning :put th_ring (th_model +double_0 +double_0) :round))
 (assert-true "a round one is met however it is turned" (every (lambda (k)
-		(defq a (/ (* (n2d k) +double_2pi) (const (n2d 16))))
+		(defq a (/ (* (n2d k) +double_2pi) 16d))
 		(. th_turning :place th_r (th_model +double_0 a))
 		(. th_turning :meet (doubles (* +th_100 (cos a)) (* +th_100 (sin a)) +th_50) (th-at 0 0 -100)))
 	(map! (const !) '() 0 16)))

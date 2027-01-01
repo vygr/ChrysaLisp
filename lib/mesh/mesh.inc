@@ -28,7 +28,7 @@
 	(nums-convert v (floats)))
 
 ;what a vector of a mesh is rounded to, to find its like
-(defq +mesh_quant (n2d 0.0001))
+(defq +mesh_quant 0.0001d)
 
 (defun opt-vector (vector part)
 	; (opt-vector vector part) -> (new_vector new_indices)

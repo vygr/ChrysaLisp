@@ -30,7 +30,7 @@
 (env-push)
 
 ;the least step of a centripetal knot
-(defq +curve_knot_least (n2d 0.0001))
+(defq +curve_knot_least 0.0001d)
 
 ;;;;;;;;;;;;;;;;
 ; the control points and the spline through them

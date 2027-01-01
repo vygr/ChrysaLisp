@@ -39,7 +39,7 @@
 	(bit across down))
 
 ;how big a pool of glue is, and a tunnel's mouth, cells
-(defq +glue_wide 0.48 +mouth_wide 0.38)
+(defq +glue_wide 0.48d +mouth_wide 0.38d)
 
 ;what a face is part of
 (enums +skin 0

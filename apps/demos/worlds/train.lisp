@@ -34,11 +34,11 @@
 	;a child plays, how often they are measured, by how many children and in
 	;how many drills each, how many stacks they learn in, and how long one
 	;has to answer
-	*nerve_shapes* (list (list '(32 32) +rl_rate) (list '(32 32) (const (n2d 0.001))) (list '(64 32) (const (n2d 0.0006)))) +nerve_kids 5 +nerve_drills 12 +nerve_hard 12 +nerve_pool 600 +nerve_every 40 +nerve_judges 15 +nerve_judged 48
+	*nerve_shapes* (list (list '(32 32) +rl_rate) (list '(32 32) 0.001d) (list '(64 32) 0.0006d)) +nerve_kids 5 +nerve_drills 12 +nerve_hard 12 +nerve_pool 600 +nerve_every 40 +nerve_judges 15 +nerve_judged 48
 	;how many slow ones one lost is as bad as, as the best is chosen
 	+nerve_lost 5
 	+nerve_stacks 60 +nerve_patience (* 120 +second)
-	+nerve_hundred (n2d 100)
+	+nerve_hundred 100d
 	;the farm of children, and its mailboxes, a +nerve_select
 	*nerve_farm* :nil *nerve_select* :nil
 	;the drills not won, to be played again

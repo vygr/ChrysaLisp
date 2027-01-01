@@ -29,8 +29,8 @@
 (defq pillars_at (sky-way 0.25 0.12 -1.0)
 	pillars_across (vec-norm (vec-cross-3d pillars_at (doubles +double_0 +double_1 +double_0)))
 	pillars_up (vec-cross-3d pillars_across pillars_at)
-	+pillars_tall (n2d 0.4770)
-	pillars_size (doubles (* +pillars_tall (/ (const (n2d 6780)) (const (n2d 7071)))) +pillars_tall)
+	+pillars_tall 0.4770d
+	pillars_size (doubles (* +pillars_tall (/ 6780d 7071d)) +pillars_tall)
 	;the sun, off to one side and behind, so it lights what is seen from
 	;the side
 	sun_at (sky-way 0.85 0.3 0.45)
@@ -42,5 +42,5 @@
 	;white, and the Pillars' nebula's, from their way, its teal and blue,
 	;nearly half the sun's. A nebula is a great glow of the sky, not a
 	;point: its light wraps round a rock further than the sun's
-	sun_light (doubles +double_1 (const (n2d 0.94)) (const (n2d 0.84)))
-	pillars_light (nums-scale (doubles (const (n2d 0.55)) (const (n2d 0.85)) +double_1) (const (n2d 0.45))))
+	sun_light (doubles +double_1 0.94d 0.84d)
+	pillars_light (nums-scale (doubles 0.55d 0.85d +double_1) 0.45d))

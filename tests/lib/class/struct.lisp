@@ -8,8 +8,8 @@
 
 (defq sobj (str-alloc +st_test_size))
 
-(assert-list-eq "a fixed and a double" (list 123.45 (const (n2d 3.14159)))
-	(getf-> (setf-> sobj (+st_test_f1 123.45) (+st_test_r1 (const (n2d 3.14159)))) +st_test_f1 +st_test_r1))
+(assert-list-eq "a fixed and a double" (list 123.45 3.14159d)
+	(getf-> (setf-> sobj (+st_test_f1 123.45) (+st_test_r1 3.14159d)) +st_test_f1 +st_test_r1))
 
 ; --- Sub-structures ---
 (structure +st_inner 0

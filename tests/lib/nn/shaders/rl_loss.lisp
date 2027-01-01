@@ -6,7 +6,7 @@
 ;acts of two numbers, each with how much likelier it was when acted, a log,
 ;and its gain: inside the clip and out of it, either way, and what the CPU
 ;says of each, (rl-sample-error)
-(defq rs_acts 2 rs_outs (doubles +double_1/4 +double_-1/2 (const (n2d 0.75))) rs_did (doubles +double_1/2 (const (n2d -1.25))) rs_back +double_1/4
+(defq rs_acts 2 rs_outs (doubles +double_1/4 +double_-1/2 0.75d) rs_did (doubles +double_1/2 -1.25d) rs_back +double_1/4
 	rs_spreads (doubles +double_-1/2 +double_-1/4)
 	rs_model (nn-model '((:input 1) (:dense 3 :none) (:loss :mse)))
 	rs_agent (rl-agent rs_model (nn-init rs_model) '((:gauss 2)) 1 rs_spreads)

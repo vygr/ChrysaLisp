@@ -38,8 +38,8 @@
 (undef (env) 'old_env 'e1 'e3 'nest_ok 'got_push 'got_pop)
 
 ; --- a predicate with one ? is true of all that is built on its class, one with two of the class itself ---
-(defq pq_float (const (n2f 1.5)) pq_things (list
-	(list 'num 3) (list 'fixed 1.5) (list 'double (const (n2d 1.5))) (list 'float pq_float)
+(defq pq_float 1.5f pq_things (list
+	(list 'num 3) (list 'fixed 1.5) (list 'double 1.5d) (list 'float pq_float)
 	(list 'str "a") (list 'empty "") (list 'sym 'a) (list 'key :a) (list 'none :nil)
 	(list 'list (list)) (list 'nums (nums 1)) (list 'fixeds (fixeds 1.0)) (list 'doubles (doubles +double_1))
 	(list 'floats (floats pq_float)) (list 'path (path)) (list 'shorts (shorts 1)) (list 'env (env 1))))

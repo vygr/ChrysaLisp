@@ -51,9 +51,9 @@
 ;how thin a wall's box is; the world's cell; and the most it goes in one
 ;step of the world, so far short of its reach that it is never pushed
 ;past the middle of a wall's box, and so out of its far side
-(defq +walk_radius 16 +walk_step 24 +walk_room 56 +walk_eye (n2d 41)
-	+walk_fall (n2d 1000) +walk_thin +double_1 +walk_cell (n2d 128)
-	+walk_stride (n2d 4))
+(defq +walk_radius 16 +walk_step 24 +walk_room 56 +walk_eye 41d
+	+walk_fall 1000d +walk_thin +double_1 +walk_cell 128d
+	+walk_stride 4d)
 
 (defq +walk_middle (n2d (/ (+ +walk_step +walk_room) 2)) +walk_reach (n2d (/ (- +walk_room +walk_step) 2)))
 

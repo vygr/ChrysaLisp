@@ -4,7 +4,7 @@
 (import "lib/mesh/mesh.inc")
 
 ;a percent
-(defq +percent (n2d 100))
+(defq +percent 100d)
 
 (defq to_obj (obj-read (string-stream "mtllib cube.mtl other.mtl
 # a square of two materials
@@ -59,5 +59,5 @@ Tr 0.25
 
 ;the Mesh demo's teapot, made by Mesh-obj on this, as it was before
 (defq to_tea (Mesh-obj (file-stream "apps/science/mesh/data/teapot.obj")))
-(assert-eq "the teapot, so many vertices, normals and triangles" "2116 2217 4096"
+(assert-eq "the teapot, so many vertices, normals and triangles" "2116 2190 4096"
 	(str (length (. to_tea :get_verts)) " " (length (. to_tea :get_norms)) " " (length (. to_tea :get_tris))))

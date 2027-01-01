@@ -507,7 +507,7 @@
 			(part '(:rack) "rack" rack) (part '(:lamp) "lamp" (const mech-beacon))
 			(limb '(:thigh_l :thigh_r) "thigh" (# (thigh_of thigh girth edge))) (limb '(:shin_l :shin_r) "shin" (# (shin_of shin girth edge)))
 			(part '(:foot_l :foot_r) "foot" (# (foot_of ankle)))))
-	(list bones meshes (* big (n2d apart)) (* big (n2d (+ thigh shin)) (const (n2d 0.88))) (* big (n2d stride)) (* big (n2d ankle)) (n2d knees) (map (const n2d) pace)))
+	(list bones meshes (* big (n2d apart)) (* big (n2d (+ thigh shin)) 0.88d) (* big (n2d stride)) (* big (n2d ankle)) (n2d knees) (map (const n2d) pace)))
 
 (defun mech-pose (rig gait mech x z yaw aim pitch spin)
 	; (mech-pose rig gait mech x z yaw aim pitch spin) -> rig
@@ -515,8 +515,8 @@
 	;world, its guns up by pitch, its beacon turned by spin
 	(enum-bind +made_mech mech ankle knees)
 	(bind '(at lean) (. gait :hips x z))
-	(defq hips (quat-mul (quat-axis-angle +rig_up (neg yaw)) (quat-axis-angle +rig_back (* lean (const (n2d -0.035)))))
-		sway (* lean (const (n2d 0.16))) guns (quat-axis-angle +rig_right pitch)
+	(defq hips (quat-mul (quat-axis-angle +rig_up (neg yaw)) (quat-axis-angle +rig_back (* lean -0.035d)))
+		sway (* lean 0.16d) guns (quat-axis-angle +rig_right pitch)
 		ahead (doubles (sin yaw) +double_0 (neg (cos yaw))))
 	(. rig :turn :body (quat-axis-angle +rig_up (neg (- aim yaw))))
 	(. rig :turn :lamp (quat-axis-angle +rig_up spin))
@@ -525,7 +525,7 @@
 	(. rig :pose (nums-add at (doubles (* sway (cos yaw)) ankle (* sway (sin yaw)))) hips)
 	(each (lambda ((foot foot_yaw k) (thigh shin name))
 			;its heel up as it is lifted, its toe as it comes down
-			(defq toe (* (const (n2d 0.35)) (sin (* k +double_2pi))))
+			(defq toe (* 0.35d (sin (* k +double_2pi))))
 			(. rig :reach thigh shin (nums-add foot (doubles +double_0 ankle +double_0)) (nums-scale ahead knees) name)
 			(. rig :put name (quat-mul (quat-axis-angle +rig_up (neg foot_yaw)) (quat-axis-angle +rig_right (neg toe)))))
 		(. gait :feet) '((:thigh_l :shin_l :foot_l) (:thigh_r :shin_r :foot_r)))

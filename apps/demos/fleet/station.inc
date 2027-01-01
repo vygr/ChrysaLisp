@@ -53,8 +53,8 @@
 ;depth out, its corners' chamfer, and the bulkhead collar at each joint,
 ;how much bigger and how long; how fast it turns, radians a second, for
 ;a 1 g at its rim
-(defq +ring_radius (n2d 800) +ring_sections 24 +ring_half_wide (n2d 40) +ring_half_deep (n2d 25)
-	+ring_chamfer (n2d 8) +collar_more (n2d 3) +collar_long (n2d 5) +ring_turn (n2d 0.1107))
+(defq +ring_radius 800d +ring_sections 24 +ring_half_wide 40d +ring_half_deep 25d
+	+ring_chamfer 8d +collar_more 3d +collar_long 5d +ring_turn 0.1107d)
 
 ;a hull panel round, metres, ./station_lit.shader's hull_panel's, each
 ;face of plain hull laid from a whole one, so the panels' seams are where
@@ -65,29 +65,29 @@
 ;height; the spokes, one to each section, how wide round and how deep
 ;along the axis, how many sections each, and how much bigger the flange
 ;at each end of one is
-(defq +spindle_radius (n2d 45) +spindle_half (n2d 320) +hub_radius (n2d 120) +hub_half (n2d 60)
-	+spoke_wide (n2d 20) +spoke_deep (n2d 30) +spoke_pieces 3 +flange_more +double_2)
+(defq +spindle_radius 45d +spindle_half 320d +hub_radius 120d +hub_half 60d
+	+spoke_wide 20d +spoke_deep 30d +spoke_pieces 3 +flange_more +double_2)
 
 ;the docks round the spindle's top, ./dock.inc: how far out the corners
 ;of the eight sides of them are, half as high as they are and how far up
 ;their middle is, the top of the spindle there; the berth on that, its
 ;radius and how tall; the clamps, how many and how far out from the
 ;corners they reach
-(defq +port_radius (n2d 70) +port_half (n2d 25) +port_up (n2d 340) +core_top (+ +port_up +port_half) +berth_radius (n2d 22) +berth_tall (n2d 14)
-	+clamps 4 +clamp_out (n2d 40))
+(defq +port_radius 70d +port_half 25d +port_up 340d +core_top (+ +port_up +port_half) +berth_radius 22d +berth_tall 14d
+	+clamps 4 +clamp_out 40d)
 
 ;the bay at the spindle's foot: how far down it hangs, how much of it is
 ;up round the spindle, how thick its wall is, that clear of the cars; how
 ;many sides it has, the spindle's; the piers between its mouths, how wide,
 ;and from how far out, the stalk's; and how wide a strip of light is, and
 ;the red lip round the foot of it all high
-(defq +bay_deep (n2d 30) +bay_lap +double_8 +bay_thick +double_2 +bay_in (n2d 43.8) +bay_sides 16
-	+pier_wide +double_5 +pier_from (n2d 18) +bay_strip (n2d 0.8) +bay_lip +double_2)
+(defq +bay_deep 30d +bay_lap +double_8 +bay_thick +double_2 +bay_in 43.8d +bay_sides 16
+	+pier_wide +double_5 +pier_from 18d +bay_strip 0.8d +bay_lip +double_2)
 
 ;the solar wings: how far up, where each starts and ends out from the
 ;axis, how wide and how thin, and their masts' width
-(defq +solar_up (n2d 250) +solar_from (n2d 120) +solar_to (n2d 560) +solar_wide (n2d 140) +solar_thin +double_2
-	+mast_wide (n2d 14))
+(defq +solar_up 250d +solar_from 120d +solar_to 560d +solar_wide 140d +solar_thin +double_2
+	+mast_wide 14d)
 
 (defq +station_x (doubles +double_1 +double_0 +double_0) +station_y (doubles +double_0 +double_1 +double_0)
 	+station_z (doubles +double_0 +double_0 +double_1))
@@ -119,7 +119,7 @@
 			det (- (* du1 dw2) (* du2 dw1)) way (nums-sub (nums-scale e1 dw2) (nums-scale e2 dw1))
 			round (nums-sub (nums-scale e2 du1) (nums-scale e1 du2)) hand +double_1 flat :nil)
 		(cond
-			((> (* det det) (const (/ +double_1 (n2d 1000000))))
+			((> (* det det) (const (/ +double_1 1000000d)))
 				(setq way (vec-norm (nums-scale way (recip det))) round (nums-scale round (recip det)))
 				(if (< (nums-dot (vec-cross-3d n way) round) +double_0) (setq hand +double_2)))
 			((setq way (vec-norm (vec-cross-3d n (if (> (* (third n) (third n)) +double_1/2) +station_x +station_z)))
@@ -228,7 +228,7 @@
 		(bay-ways 3 +double_0))
 	(each (lambda ((& out))
 			(defq z (- (neg +spindle_half) +double_1/10))
-			(member-box s (at out (const (n2d 29.5)) z (const (n2d -20))) (at out (const (n2d 29.5)) z (const (n2d 20))) (const (n2d 19)) +double_1/2
+			(member-box s (at out 29.5d z -20d) (at out 29.5d z 20d) 19d +double_1/2
 				(nums-scale +station_z +double_-1) +kind_dock (const station-marks)))
 		(bay-ways 3 +double_1/2))
 	(station-solid s))
@@ -278,7 +278,7 @@
 	;turned to the sun's way square to the mast
 	(bind '(x y z) sun)
 	(defq along (- (* y (cos a)) (* x (sin a))) far (sqrt (+ (* along along) (* z z))))
-	(if (< far (const (n2d 0.001))) (list +double_1 +double_0) (list (/ z far) (/ (neg along) far))))
+	(if (< far 0.001d) (list +double_1 +double_0) (list (/ z far) (/ (neg along) far))))
 
 (defun station-parts (frame seconds &optional stalk)
 	; (station-parts frame seconds [stalk]) -> ((mesh model) ...)

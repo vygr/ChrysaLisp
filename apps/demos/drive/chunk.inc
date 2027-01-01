@@ -68,7 +68,7 @@
 (defq
 	;the cells of a chunk each way, how big one is at level 0, and how many
 	;levels, the last a few chunks to the horizon
-	+chunk_cells 32 +chunk_base (n2d 128) +chunk_levels 7
+	+chunk_cells 32 +chunk_base 128d +chunk_levels 7
 	;the samples of a piece of the road
 	+road_piece 64
 	;the levels of land that have trees, their meshes the finer the nearer;
@@ -91,40 +91,40 @@
 ;they reach at least, and more past where they meet the ground
 ;how far the land's mesh may leave its heights to be made of fewer
 ;triangles, (mesh-reduce), well within +under, so never up through the road
-(defq +land_flat (n2d 0.05)
+(defq +land_flat 0.05d
 	;how far a road's slopes reach from it, how much bigger each way a
 	;chunk's grid is made, and the cell a place's height alone is found on,
 	;(land-grid), (land-at)
-	+clay_reach (n2d 32) +clay_cell (n2d 4)
+	+clay_reach 32d +clay_cell 4d
 	;and for a place alone, its slopes worked out exactly, the spread only
 	;near it to correct, so nothing to agree with past a cell or two
-	+at_reach (n2d 8))
+	+at_reach 8d)
 ;what a vertex of the road carries for its kind, its number, and how much
 ;more in a tunnel
 (defq +tarmac (n2d +road_kind_tarmac) +concrete (n2d +road_kind_concrete) +painted (n2d +road_kind_painted)
 	+gravel (n2d +road_kind_gravel) +crowd (n2d +road_kind_crowd) +rubber (n2d +road_kind_rubber)
 	+inside (n2d +road_inside))
-(defq +under (n2d 0.3) +berm (n2d 6) +bridge_room (n2d 4) +land_cover (n2d 0.5)
-	+cut_slope (n2d 1.2) +fill_slope (n2d 0.7) +slope_reach (n2d 24) +slope_more (n2d 10)
+(defq +under 0.3d +berm 6d +bridge_room 4d +land_cover 0.5d
+	+cut_slope 1.2d +fill_slope 0.7d +slope_reach 24d +slope_more 10d
 	;how deep a skirt hangs, in cells
-	+skirt_cells (n2d 1.5)
+	+skirt_cells 1.5d
 	;how far in height the ground eases onto a cutting's slope at its top,
 	;so the crease is a shoulder a couple of cells across that the grid
 	;follows, not a line it steps along; and no
 	;more than this share of how far apart the two slopes are, so it fades
 	;to none where they meet at the berm and the land there is as it was
-	+crease_soft (n2d 12) +crease_share +double_1/2
+	+crease_soft 12d +crease_share +double_1/2
 	;how far proud of the road a kerb stands, circuit.inc has how wide; how
 	;far past the road's edge the track's flat edge reaches and how deep its
 	;bed is; how deep a deck's girder, how far apart its columns, in
 	;samples, and how wide one is
-	+kerb_lift (n2d 0.04) +bed_edge (n2d 3) +bed_deep (n2d 1) +deck_deep (n2d 2) +column_apart 12 +column_half (n2d 1.1)
+	+kerb_lift 0.04d +bed_edge 3d +bed_deep 1d +deck_deep 2d +column_apart 12 +column_half 1.1d
 	;a bridge's parapet, on its deck's edge where a barrier stands on the
 	;track's: how thick, how high
-	+wall_thick (n2d 0.4) +wall_high (n2d 0.9)
+	+wall_thick 0.4d +wall_high 0.9d
 	;how far down its outer face the parapet's paint goes, the rest the
 	;girder's concrete
-	+wall_band (n2d 0.3)
+	+wall_band 0.3d
 	;a barrier, as high and thick as a parapet: how far its height takes to
 	;rise at its ends, how far either way of the start it runs, how long a
 	;gap between two on a side is filled, joining them, and how long one
@@ -135,7 +135,7 @@
 	;end and back walls stand over the steps' edges, how long one
 	;is and how far before what it looks at, in samples, and how far either way
 	;of the start
-	+stand_gap (n2d 1) +stand_steps 5 +stand_tread (n2d 1.6) +stand_rise (n2d 0.8) +stand_rail (n2d 0.8)
+	+stand_gap 1d +stand_steps 5 +stand_tread 1.6d +stand_rise 0.8d +stand_rail 0.8d
 	+stand_long 30 +stand_before 6 +stand_start 40
 	;how long a stand's seats are between its aisles at most, in samples
 	+stand_aisle_apart 15
@@ -145,15 +145,15 @@
 	;past that the road over is a bridge and the walls by the road under
 	;may reach, in samples; how far under the road a column goes, under
 	;the land of any chunk
-	+cross_open 9 +cross_room (n2d 2) +cross_past 16 +column_sink (n2d 25)
+	+cross_open 9 +cross_room 2d +cross_past 16 +column_sink 25d
 	;how far from a bridge's end its parapet and girder take to rise to
 	;their full height, in samples, and the least depth of its girder
-	+ramp_samples 15 +deck_least (n2d 0.4)
+	+ramp_samples 15 +deck_least 0.4d
 	;a tunnel's tube: how far its walls are past the kerbs' place, how high
 	;its walls, how high its arch over them, how thick its roof, and how
 	;thick its sides; how thick the walls by a road under a crossing
-	+tube_side (n2d 1) +tube_wall (n2d 4.5) +tube_arch (n2d 2.5) +tube_crown (n2d 7) +tube_cover (n2d 1.5)
-	+tube_shell (n2d 1.5) +under_thick (n2d 0.6)
+	+tube_side 1d +tube_wall 4.5d +tube_arch 2.5d +tube_crown 7d +tube_cover 1.5d
+	+tube_shell 1.5d +under_thick 0.6d
 	;the arch's steps; how many samples of the road either way of a portal its cutting is
 	;kept from cutting behind its face, and its tunnel from keeping the
 	;land up in front of it
@@ -164,28 +164,28 @@
 	;so the land's step from
 	;the cutting up to the tunnel's earth is behind it; how far over the
 	;tube's roof its top is; and how far down into the land
-	+portal_band (n2d 0.8) +portal_reach (n2d 6) +portal_k 3 +portal_side (n2d 6) +portal_lip (n2d 0.3)
-	+portal_deep (n2d 4)
+	+portal_band 0.8d +portal_reach 6d +portal_k 3 +portal_side 6d +portal_lip 0.3d
+	+portal_deep 4d
 	;how far in front and behind a portal's face the land's heights there
 	;are taken; the land is cut along it across its block, (chunk-mouth)
-	+wing_step +double_1 +wing_far (n2d 80) +wing_least (n2d 0.1) +wing_hair (n2d 0.01)
+	+wing_step +double_1 +wing_far 80d +wing_least 0.1d +wing_hair 0.01d
 	;how far a face may be moved along its way so its cut is as clear of the
 	;grid's places as it can be, (chunk-faces): from +face_shift_least, so
 	;many steps of +face_shift_step, and how near a place may be to count
-	+face_reach_shift (n2d 0.2) +face_shift_least (n2d -0.03) +face_shift_step (n2d 0.005)
-	+face_shift_steps 37 +face_clear (n2d 0.02) +face_mouth_far (n2d 16)
-	+face_eps (n2d 0.05)
+	+face_reach_shift 0.2d +face_shift_least -0.03d +face_shift_step 0.005d
+	+face_shift_steps 37 +face_clear 0.02d +face_mouth_far 16d
+	+face_eps 0.05d
 	;how far from a portal no tree stands, past its block, so no crown
 	;comes through it
-	+portal_trees (n2d 8)
+	+portal_trees 8d
 	;the trees: how far apart their spots are, how far into its spot a tree
 	;may be and how far it wanders, the range of a hash, how thick the woods
 	;are from and how quickly, how likely a tree where they are thickest and
 	;where there are none, how steep a slope may be, how far its foot is
 	;sunk, and how tall each kind is, least and most
-	+tree_cell (n2d 13) +tree_jitter (n2d 0.1) +tree_spread (n2d 0.8)
-	+woods_from (n2d 0.42) +woods_gain (n2d 5) +woods_most (n2d 0.85) +lone_trees (n2d 0.02)
-	+tree_steep (n2d 0.6) +tree_sink (n2d 0.3) +tree_heights ''((10 20) (8 16) (14 22) (2 7) (13 20) (9 15))
+	+tree_cell 13d +tree_jitter 0.1d +tree_spread 0.8d
+	+woods_from 0.42d +woods_gain 5d +woods_most 0.85d +lone_trees 0.02d
+	+tree_steep 0.6d +tree_sink 0.3d +tree_heights ''((10 20) (8 16) (14 22) (2 7) (13 20) (9 15))
 	;how wide a tree of each kind is, of its kind's mesh at its height, at
 	;least, and how much more it may be, so trees of a kind are not all one
 	;shape: a bush the most, low and spreading or tall and round
@@ -193,18 +193,18 @@
 	;how far a tree of each kind leans at most, a way of chance, across of
 	;up, a conifer the least; and how much of the slope of the land it
 	;leans down it too
-	+tree_leans ''(0.035 0.09 0.05 0.1 0.08 0.09) +tree_downhill (n2d 0.15)
+	+tree_leans ''(0.035 0.09 0.05 0.1 0.08 0.09) +tree_downhill 0.15d
 	;of the woods' trees, and of the lone ones, the share up to each kind
-	+woods_kinds `'((,(n2d 0.32) ,+tree_conifer) (,(n2d 0.45) ,+tree_pine) (,(n2d 0.73) ,+tree_broadleaf)
-		(,(n2d 0.85) ,+tree_birch) (,(n2d 0.95) ,+tree_poplar) (,+double_1 ,+tree_bush))
-	+lone_kinds `'((,(n2d 0.38) ,+tree_broadleaf) (,(n2d 0.48) ,+tree_pine) (,(n2d 0.6) ,+tree_birch)
-		(,(n2d 0.7) ,+tree_poplar) (,+double_1 ,+tree_bush))
+	+woods_kinds `'((0.32d ,+tree_conifer) (0.45d ,+tree_pine) (0.73d ,+tree_broadleaf)
+		(0.85d ,+tree_birch) (0.95d ,+tree_poplar) (,+double_1 ,+tree_bush))
+	+lone_kinds `'((0.38d ,+tree_broadleaf) (0.48d ,+tree_pine) (0.6d ,+tree_birch)
+		(0.7d ,+tree_poplar) (,+double_1 ,+tree_bush))
 	;how far a bush, a crown with no trunk, is sat down, of its
 	;height, the foot of its crown on the land
-	+bush_sit (n2d 0.35)
+	+bush_sit 0.35d
 	;how far along a sample's slab reaches, of its step, more by how far out
 	;it is in its bend; how far into the bend's inside, of its radius
-	+slab_spread (n2d 0.55) +bend_inside (n2d 0.9)
+	+slab_spread 0.55d +bend_inside 0.9d
 	;the bounds of a height not carved
 	+no_lo +land_no_lo +no_hi +land_no_hi)
 

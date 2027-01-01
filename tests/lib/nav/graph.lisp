@@ -43,7 +43,7 @@
 
 ;five places along x, and a ring of four of them
 (assert-list-eq "the nearest, and the nearest of those that will do" '(3 1)
-	(list (graph-nearest ng_g (doubles (const (n2d 3.3)) +double_0 +double_1)) (graph-nearest ng_g (doubles (const (n2d 3.3)) +double_0 +double_1) (lambda (g n) (< n 2)))))
+	(list (graph-nearest ng_g (doubles 3.3d +double_0 +double_1)) (graph-nearest ng_g (doubles 3.3d +double_0 +double_1) (lambda (g n) (< n 2)))))
 (defq ng_ring (ng-places 4))
 (times 4 (graph-link ng_ring (!) (% (inc (!)) 4)))
 (assert-list-eq "a link shut by a cost of none is gone round, and all of them shut there is no way" '((0 3 2 1) :nil)

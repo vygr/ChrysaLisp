@@ -8,7 +8,7 @@
 ;the light an atom gets
 (assert-list-eq "all of the light at the front, two thirds of it at the back" '(:t :t) (list
 	(= (atom-light (dec +atom_levels)) +double_1)
-	(< (abs (- (atom-light 0) (/ +double_2 +double_3))) (const (n2d 0.0001)))))
+	(< (abs (- (atom-light 0) (/ +double_2 +double_3))) 0.0001d)))
 (assert-true "and more at each level between"
 	(some! (# (< (atom-light (!)) (atom-light (inc (!))))) '() :t 0 (dec +atom_levels)))
 
@@ -43,7 +43,7 @@
 ;a ball of radius 8.5 is 0.785 of the frame, one a pixel less 0.611
 (defq ma_cover (/ (reduce (# (+ %0 (last %1))) ma_red +double_0) (n2d (* +ma_side +ma_side))))
 (assert-true "its cover is that of a ball that fills the frame, or up to a pixel less for its smooth edge"
-	(< (const (n2d 0.611)) ma_cover (const (n2d 0.786))))
+	(< 0.611d ma_cover 0.786d))
 (assert-true "half the light is half the colour and the same cover"
 	(every (lambda (p q)
-			(and (= (last p) (last q)) (< (abs (- (* (first p) +double_1/2) (first q))) (const (n2d 0.0001))))) ma_red ma_half))
+			(and (= (last p) (last q)) (< (abs (- (* (first p) +double_1/2) (first q))) 0.0001d))) ma_red ma_half))

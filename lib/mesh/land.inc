@@ -54,9 +54,9 @@
 
 ;further than any land, so the least and most of a chunk's heights start
 ;past them; a bound that is none, under and over any land
-(defq +land_far (n2d 1000000000)
+(defq +land_far 1000000000d
 	;a step of a cut less than this, a centimetre, is welded, the one point
-	+land_weld (/ +double_1 (n2d 100)) +land_no_lo (n2d -1000000) +land_no_hi (n2d 1000000)
+	+land_weld (/ +double_1 100d) +land_no_lo -1000000d +land_no_hi 1000000d
 	;each number of a +land_up
 	+land_ups `'(,+land_up_y ,+land_up_nx ,+land_up_ny ,+land_up_nz))
 

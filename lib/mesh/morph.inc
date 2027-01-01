@@ -20,7 +20,7 @@
 (env-push)
 
 ;the most cells a grid has each way, and the least size of one
-(defq +morph_cells 64 +morph_least (/ +double_1 (n2d 1000000)))
+(defq +morph_cells 64 +morph_least (/ +double_1 1000000d))
 
 (defun mesh-grid (corners)
 	; (mesh-grid corners) -> (starts order place dims)

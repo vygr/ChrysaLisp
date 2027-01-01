@@ -2,10 +2,10 @@
 
 (import "lib/physics/move.inc")
 (import "lib/consts/numbers.inc")
-(defq +m_0_001 (n2d 0.001) +m_0_01 (n2d 0.01))
+(defq +m_0_001 0.001d +m_0_01 0.01d)
 
 ;places, near, and a frame step
-(defq +m_dt (/ +double_1 (n2d 60))
+(defq +m_dt (/ +double_1 60d)
 	m_at (lambda (x y z) (doubles (n2d x) (n2d y) (n2d z)))
 	m_near (lambda (a b e) (< (reduce max (map (lambda (x y) (abs (- x y))) a b) +double_0) e))
 	m_len (lambda (v) (sqrt (nums-dot v v))))
@@ -19,9 +19,9 @@
 
 ;out of one side of the box and in at the other
 (. m :set m_a :mass +double_1)
-(elem-set (. m :vel m_a) 0 (const (n2d -1200)))
+(elem-set (. m :vel m_a) 0 -1200d)
 (. m :step +m_dt)
-(assert-true "in at the other side" (> (first m_place) (const (n2d 90))))
+(assert-true "in at the other side" (> (first m_place) 90d))
 
 ;a kick by its mass, at once, or taken up at its rate
 (defq m (Mover) m_a (. m :add (m_at 0 0 0)) m_b (. m :add (m_at 0 0 0)))
@@ -69,7 +69,7 @@
 ;apart; going apart, no bounce
 (defq m (Mover) m_a (. m :add (m_at 0 0 0) (m_at 2 0 0)) m_b (. m :add (m_at 3 0 0) (m_at -2 0 0)))
 (. m :set m_b :mass +double_8)
-(defq m_closing (. m :hit m_a m_b (m_at 1 0 0) +double_1 (const (n2d 1.5)) (const (n2d 1.5))))
+(defq m_closing (. m :hit m_a m_b (m_at 1 0 0) +double_1 1.5d 1.5d))
 (assert-list-eq "both turned back, the lighter turned the more" '(:t :t) (list
 	(and (< (first (. m :vel m_a)) +double_0) (< (first (. m :vel m_b)) +double_0) :t)
 	(> (- +double_2 (first (. m :vel m_a))) (* +double_4 (- (first (. m :vel m_b)) +double_-2)))))
@@ -102,7 +102,7 @@
 (. m :spin m_a (m_at 0 3 0))
 (assert-true "no faster than its top" (m_near (slice m_spin +whirl_rate_first +whirl_turn_first) (m_at 0 1 0) +m_0_001))
 (times 60 (. m :step +m_dt))
-(assert-true "turned about its way" (> (abs (elem-get m_spin +whirl_j)) (const (n2d 0.4))))
+(assert-true "turned about its way" (> (abs (elem-get m_spin +whirl_j)) 0.4d))
 
 ;the step in VP gives what the step in Lisp it took over gave, to the bit: a
 ;mover with every number a body has in use among its bodies, a flow
@@ -112,11 +112,11 @@
 ;The middle of the box and how far round it, how fast, the least rate and
 ;its spread, a take and a mass, a kick, a follow rate, a way faced and how
 ;fast, gravity, a drag, a flow and a flow function's, a top
-(defq +m_mid (n2d 50) +m_spread (n2d 49) +m_fast (n2d 30) +m_rate_least +double_2 +m_rate_spread +double_8
-	+m_take (n2d 5) +m_mass +double_3 +m_kick_x +double_4 +m_kick_z (n2d -2) +m_follow +double_4
-	+m_face (doubles (n2d 0.6) (n2d 0.8) +double_0) +m_align +double_3
-	+m_gravity (doubles +double_0 (n2d -9.8) +double_1) +m_drag (n2d 1.5)
-	+m_flow (doubles +double_3 +double_0 +double_-1) +m_flow_x (n2d 0.01) +m_flow_z +double_1/2 +m_top (n2d 5))
+(defq +m_mid 50d +m_spread 49d +m_fast 30d +m_rate_least +double_2 +m_rate_spread +double_8
+	+m_take 5d +m_mass +double_3 +m_kick_x +double_4 +m_kick_z -2d +m_follow +double_4
+	+m_face (doubles 0.6d 0.8d +double_0) +m_align +double_3
+	+m_gravity (doubles +double_0 -9.8d +double_1) +m_drag 1.5d
+	+m_flow (doubles +double_3 +double_0 +double_-1) +m_flow_x 0.01d +m_flow_z +double_1/2 +m_top 5d)
 
 (defun m-world ()
 	; (m-world) -> mover
@@ -159,7 +159,7 @@
 (times 240 (. m_v :step +m_dt))
 ;frozen of the Lisp's step when it had one, and again when the fixeds the
 ;world is made of were read to the nearest step, not cut
-(assert-list-eq "the VP step gives the Lisp's, every double" '(860 8889079726843226959) (m-digest m_v))
+(assert-list-eq "the VP step gives the Lisp's, every double" '(860 8204111639649753356) (m-digest m_v))
 ;its caller has names the step has too, and the flow sees the caller's
 (defun m-flow-sees ()
 	(defq dt :mine flows :mine out (list) m (Mover) id (. m :add (doubles +double_0 +double_0 +double_0)))
@@ -180,7 +180,7 @@
 	(defq m (Mover) id (. m :add (m_at 0 0 0) (m_at 0 vel 0) :nil (m_at 0 shove 0)))
 	(. m :set id :settle (n2d settle) :rate (/ +double_1 +m_dt) :lift (n2d lift))
 	(. m :step +m_dt)
-	(map (# (n2i (floor (+ (* (second %0) (const (n2d 1000))) +double_1/2)))) (list (. m :place id) (elem-get (get :shoves m) id))))
+	(map (# (n2i (floor (+ (* (second %0) 1000d) +double_1/2)))) (list (. m :place id) (elem-get (get :shoves m) id))))
 (assert-list-eq "one that never settles goes up by all its shove, one at rest not at all, one that falls is held where it was, by no more than its shove"
 	'((1000 0) (0 0) (0 0) (-10 0)) (map (# (apply m-settle %0)) '((0 1 0 0) (0 1 0 2) (-1.2 1 0 2) (-1.2 0.01 0 2))))
 (assert-list-eq "one on its way up goes on, one quick has all its shove, one in what is fixed comes up out of that, and is put down as it was"
@@ -190,7 +190,7 @@
 ;sums in Lisp have it, to the bit; no further than the reach; round the
 ;box; a pair of two that both pull the once; a kick if a body takes one
 ;up; one the app moves not pulled
-(defq +tm_tiny (/ +double_1 (n2d 1000000)) +tm_box (n2d 100))
+(defq +tm_tiny (/ +double_1 1000000d) +tm_box 100d)
 (defun tm-pull (m a b stands reach soft k)
 	;the pull of one pair, as (. mover :attract) is to do it
 	(defq wrap (get :wrap m) d (nums-sub (. m :place b) (. m :place a)))
@@ -211,7 +211,7 @@
 	(. m :set 5 :kinematic :t)
 	m)
 (defq tm_a (tm-world) tm_b (tm-world) tm_pairs (nums 0 1 1  0 2 3  2 0 3  0 3 1  0 4 2  0 5 1  2 1 12)
-	tm_reach (const (n2d 20)) tm_soft +double_4 tm_k +double_1/20)
+	tm_reach 20d tm_soft +double_4 tm_k +double_1/20)
 (. tm_a :attract tm_pairs tm_reach tm_soft tm_k)
 (each (lambda ((a b stands)) (tm-pull tm_b a b stands tm_reach tm_soft tm_k)) (partition tm_pairs 3))
 (assert-true "each pulled as the sums in Lisp have it, to the bit"
@@ -238,7 +238,7 @@
 ;the bit, as the sums in Lisp, kept here as they were, on random boxes,
 ;both free, either the app's to move, or the one a fixed thing
 (import "lib/math/quaternion.inc")
-(defq +tb_least +double_1/2 +tb_rounds 4 +tb_gyre (/ +double_2 (n2d 9))
+(defq +tb_least +double_1/2 +tb_rounds 4 +tb_gyre (/ +double_2 9d)
 	*tb_signs* (list +double_-1 +double_1))
 (defun tb-body (mover id h)
 	(defq spin (elem-get (get :spins mover) id))

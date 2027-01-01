@@ -29,24 +29,24 @@
 	*car_coats* (list +vox_mat_coat_red +vox_mat_coat_white +vox_mat_coat_blue +vox_mat_coat_yellow
 		+vox_mat_coat_dark +vox_mat_coat_silver +vox_mat_coat_green)
 	;half how long a car is, how high and how wide, for what it meets
-	*car_half* (map (const n2d) '(9 3.4 3.6))
+	*car_half* '(9d 3.4d 3.6d)
 	;how big a plot is, how far all go round, and how many ways and lanes there are
 	+road_plot (n2d +vox_plot_big) +road_round (n2d (* +vox_plots +vox_plot_big)) +road_ways 4 +road_lanes (* +road_ways +vox_plots)
 	;how far a lane is from the middle of its road; and from the middle of a crossing how far
 	;back a car stops for it, where one that turns begins to, and where all are over it
-	+lane_out (n2d 8) +cross_stop (n2d 50) +cross_near (n2d (/ +vox_road_wide 2)) +bend_from (- +cross_stop +cross_near) +cross_over (+ +cross_stop +cross_near)
+	+lane_out 8d +cross_stop 50d +cross_near (n2d (/ +vox_road_wide 2)) +bend_from (- +cross_stop +cross_near) +cross_over (+ +cross_stop +cross_near)
 	;how big round a turn is, and how long
 	+bend_big (- +cross_near +lane_out) +bend_long (* +bend_big +double_hpi)
 	;how many cars there are to a lane, how fast the slowest and the quickest like to go, and any round a
 	;turn, how far off one slows for that, and how many turn
-	+lane_cars 5 +car_slow (n2d 42) +car_quick (n2d 60) +car_bends (n2d 22) +bend_ahead (n2d 40) +car_lefts (n2d 0.3)
+	+lane_cars 5 +car_slow 42d +car_quick 60d +car_bends 22d +bend_ahead 40d +car_lefts 0.3d
 	;how quick a car gets up to that, how hard it stops with ease, and the hardest; how long after the one ahead
 	;it likes to be, and how near to it, in time and in how far
-	+car_pulls (n2d 24) +car_stops (n2d 32) +car_hard (n2d -90) +car_after (n2d 0.9) +car_apart +double_5 +car_long (n2d 18) +car_least +double_1/2
+	+car_pulls 24d +car_stops 32d +car_hard -90d +car_after 0.9d +car_apart +double_5 +car_long 18d +car_least +double_1/2
 	+car_eases (* +double_2 (sqrt (* +car_pulls +car_stops)))
 	;how long a road has its turn, how long that is ending, and how long till the other has; how
 	;many cars there is room for from one crossing to the next, and how far off one looks at that
-	+signal_go +double_5 +signal_wait +double_1 +signal_half +double_8 +block_cars 3 +cross_ahead (n2d 110)
+	+signal_go +double_5 +signal_wait +double_1 +signal_half +double_8 +block_cars 3 +cross_ahead 110d
 	;of how many cars one looks about it each frame, and the most time a frame is
 	+car_looks 4 +traffic_dt +double_1/10
 	;how much further out than a car is what sleeps by it is woken
@@ -134,7 +134,7 @@
 		(times +vox_plots
 			(defq at (doubles (road-middle x) +double_0 (road-middle (!))))
 			(push (elem-get (get :signals this) (logand (+ x (!)) 1)) (. tumble :show +traffic_signal_stop at))
-			(. tumble :wall (nums-add at (const (doubles +double_0 (n2d 11) +double_0))) (const (doubles +double_2 (n2d 11) +double_2)))))
+			(. tumble :wall (nums-add at (const (doubles +double_0 11d +double_0))) (const (doubles +double_2 11d +double_2)))))
 	(def this :own (. tumble :count))
 	(. this :signal_on)
 

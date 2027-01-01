@@ -5,7 +5,7 @@
 (import "lib/mesh/mesh.inc")
 (import "lib/math/matrix.inc")
 (import "lib/consts/numbers.inc")
-(defq +rp_0_9f (n2f 0.9))
+(defq +rp_0_9f 0.9f)
 
 (defun rp-corners (mesh)
 	;a mesh as the mesh shaders want it, a vertex of its own for each
@@ -36,12 +36,12 @@
 	;own, and in a corner a square of one colour, two triangles of corners
 	;of 2 numbers each, by a pair whose vertex is not the render's
 	rp_draws (list
-		(list 0 (list (list 'model (mat4x4-mul (mat4x4-translate (const (n2d 0.3)) +double_0 (const (n2d -2.2))) (mat4x4-rotx (const (n2d 0.4)))))
+		(list 0 (list (list 'model (mat4x4-mul (mat4x4-translate 0.3d +double_0 -2.2d) (mat4x4-rotx 0.4d)))
 				(list 'lens rp_lens)) '((color (1.0 0.2 0.2 1.0))))
-		(list 1 (list (list 'model (mat4x4-mul (mat4x4-translate (const (n2d -0.3)) +double_1/10 +double_-3) (mat4x4-rotx (const (n2d 1.1)))))
+		(list 1 (list (list 'model (mat4x4-mul (mat4x4-translate -0.3d +double_1/10 +double_-3) (mat4x4-rotx 1.1d)))
 				(list 'lens rp_lens)) '((color (0.2 0.8 1.0 1.0))) '() rp_shiny)
 		(list 2 '() '((tint (1.0 0.9 0.1))) '() rp_flat))
-	rp_meshes (list (rp-corners (Mesh-sphere +double_1/2 8)) (rp-corners (Mesh-torus +double_1/3 (const (n2d 0.12)) 8))
+	rp_meshes (list (rp-corners (Mesh-sphere +double_1/2 8)) (rp-corners (Mesh-torus +double_1/3 0.12d 8))
 		(floats +float_1/2 +float_1/2 +rp_0_9f +float_1/2 +rp_0_9f +rp_0_9f
 			+float_1/2 +float_1/2 +rp_0_9f +rp_0_9f +float_1/2 +rp_0_9f)))
 

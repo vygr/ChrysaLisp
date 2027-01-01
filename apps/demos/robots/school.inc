@@ -52,9 +52,9 @@
 	+school_tiers 8 +school_hard +double_1 +school_easy +double_1/4
 	;those whose first size is more than a walker's own step, that begin at next to
 	;nothing, and how many of the levels it takes them to be as hard as the rest
-	+school_gentle `',(list +kind_stairs +kind_gap +kind_hurdles +kind_tunnel) +school_gentlest (n2d -0.85) +school_gentle_tiers +double_3
-	+school_timid (n2f 0.02)
-	+school_batches 6 +school_passes 4 +school_gamma (n2d 0.985) +school_entropy (n2d 0.002) +school_spread (n2d -1.7) +school_spread_two (n2d -3.2))
+	+school_gentle `',(list +kind_stairs +kind_gap +kind_hurdles +kind_tunnel) +school_gentlest -0.85d +school_gentle_tiers +double_3
+	+school_timid 0.02f
+	+school_batches 6 +school_passes 4 +school_gamma 0.985d +school_entropy 0.002d +school_spread -1.7d +school_spread_two -3.2d)
 
 (defun school-plan (name level)
 	; (school-plan name level) -> (piece ...)

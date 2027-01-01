@@ -17,7 +17,7 @@
 (import "./solids.inc")
 
 ;how far a world goes on, either way, that goes round
-(defq +scenery_endless (n2d 1000000000))
+(defq +scenery_endless 1000000000d)
 
 ;a shape that is put: itself, where it begins, and what is met of it, once that is asked
 (enums +scenery_kind 0

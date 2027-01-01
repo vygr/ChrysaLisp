@@ -113,7 +113,7 @@
 ;frames, the GUI's and the GPU's child's turns the ones it gives way for
 (defq +pace 4
 	;how high the frame is at a distance of 1, and how near and far it sees
-	+spread_y +double_1/2 +near +double_1 +far (n2d 20000)
+	+spread_y +double_1/2 +near +double_1 +far 20000d
 	;the fighter: how fast it turns at most, by the stick, and rolls, by
 	;the keys, radians a second; the share of the picture's half either
 	;side of its middle in which the pointer turns it not; how long it takes
@@ -121,8 +121,8 @@
 	;metres a second, forward and back or to the side, and how fast it
 	;gets up to that, and eases off to a stop let go, metres a second
 	;each second
-	+turn_most (n2d 1.2) +roll_most (n2d 1.8) +stick_dead (n2d 0.08) +turn_ease (n2d 0.15)
-	+speed_most (n2d 300) +speed_side (n2d 100) +speed_change (n2d 80) +speed_ease (n2d 30)
+	+turn_most 1.2d +roll_most 1.8d +stick_dead 0.08d +turn_ease 0.15d
+	+speed_most 300d +speed_side 100d +speed_change 80d +speed_ease 30d
 	;the autopilot: how fast it flies
 	+auto_speed +double_0
 	;semi-auto, you fly and it keeps you clear, (keep-clear): how far
@@ -130,76 +130,76 @@
 	;clear of the station it keeps you, metres, and how far off straight
 	;on it it feels for a way round, radians, kept so many frames while
 	;still in the way
-	+ahead_step (n2d 15) +ahead_samples 24 +ahead_clear (n2d 25) +ahead_feel (n2d 0.21) +clear_frames 8
-	+thousand (n2d 1000)
+	+ahead_step 15d +ahead_samples 24 +ahead_clear 25d +ahead_feel 0.21d +clear_frames 8
+	+thousand 1000d
 	;how often the place is kept if it has changed, in us
 	;the guns: four at the wing tips, each how far to the right of the
 	;cockpit and how far up, in the order they fire, crossing over, as
 	;Trench's craft's, and which fires next; a missile from so far under
 	;the cockpit
-	+gun_out (n2d 5.5) +gun_up (n2d 3.5) gun 0 +missile_down +double_2
+	+gun_out 5.5d +gun_up 3.5d gun 0 +missile_down +double_2
 	*guns* (list (doubles +gun_out +gun_up) (doubles (neg +gun_out) (neg +gun_up))
 		(doubles +gun_out (neg +gun_up)) (doubles (neg +gun_out) +gun_up))
 	;a bolt, Trench's craft's: how fast, how long it flies, how long and
 	;wide, never thinner than so many pixels, its colour, and how bright it
 	;lights what it passes, lib/gpu/lights.inc
-	+bolt_speed (n2d 1000) +bolt_life (n2d 1.6) +bolt_long (n2d 24) +bolt_wide +double_1/2 +bolt_pixels +double_4
+	+bolt_speed 1000d +bolt_life 1.6d +bolt_long 24d +bolt_wide +double_1/2 +bolt_pixels +double_4
 	;the batteries' bolts, Armour's foes': red, as wide as the gun's
 	;emitter, longer and slower than yours to be seen as they come, never
 	;thinner than so many pixels, gone once they have flown as far as a
 	;battery locks on; Trench's turrets' zap, how loud and how far off half
 	;as loud
-	+foe_colour (doubles +double_1 (n2d 0.15) (n2d 0.1)) +foe_speed (n2d 300) +foe_long (n2d 16) +foe_pixels +double_2
-	+foe_life +double_5 +foe_loud (n2d 0.7) +foe_heard (n2d 400)
+	+foe_colour (doubles +double_1 0.15d 0.1d) +foe_speed 300d +foe_long 16d +foe_pixels +double_2
+	+foe_life +double_5 +foe_loud 0.7d +foe_heard 400d
 	;the station's batteries' bolts, the same but green
-	+station_colour (doubles (n2d 0.2) +double_1 (n2d 0.35))
+	+station_colour (doubles 0.2d +double_1 0.35d)
 	;the fighters', your squadron's yellow and the enemy's green
-	+mates_colour (doubles +double_1 (n2d 0.85) (n2d 0.15)) +raiders_colour (doubles (n2d 0.15) +double_1 (n2d 0.2))
+	+mates_colour (doubles +double_1 0.85d 0.15d) +raiders_colour (doubles 0.15d +double_1 0.2d)
 	;how long a battery's bolt flies before it may hit, clear of its ship
-	+foe_clear (n2d 0.2)
+	+foe_clear 0.2d
 	;how far ahead a bolt for show looks at once, seconds
 	+show_look +double_1/10
-	+bolt_colour (doubles (n2d 0.3) (n2d 0.6) +double_1) +bolt_bright (n2d 2.5)
+	+bolt_colour (doubles 0.3d 0.6d +double_1) +bolt_bright 2.5d
 	;a missile, Armour's but straight: how fast, how long till it goes off,
 	;how long and wide, how fast it spins, its colour, how bright its motor
 	;lights what it passes, and the flash as it goes off, how long it lasts
 	;and how bright it is at first, dying away
-	+missile_speed (n2d 200) +missile_life +double_4 +missile_long +double_4 +missile_wide +double_1 +missile_spin +double_9
-	+missile_colour (doubles +double_1 (n2d 0.55) (n2d 0.15)) +missile_bright +double_5
+	+missile_speed 200d +missile_life +double_4 +missile_long +double_4 +missile_wide +double_1 +missile_spin +double_9
+	+missile_colour (doubles +double_1 0.55d 0.15d) +missile_bright +double_5
 	;the corvette's engines: how hard they burn docked, 1 under way, their
 	;flicker, the plume of glow out of each funnel, its colour, how long it
 	;is at least and more as they burn, how wide of the mouth, and its
 	;glows, one in another from the mouth, the longest the narrowest, each
 	;so much narrower and how bright
-	+engine_idle (n2d 0.45) +engine_flicker (n2d 0.05) +plume_colour (doubles (n2d 0.45) (n2d 0.7) +double_1)
-	+plume_least +double_4 +plume_more (n2d 40) +plume_wide (n2d 1.4) +plume_glows 4 +plume_narrower (n2d 0.22)
-	+plume_bright (n2d 0.3)
-	+burst_life (n2d 0.8) +burst_bright (n2d 40)
+	+engine_idle 0.45d +engine_flicker 0.05d +plume_colour (doubles 0.45d 0.7d +double_1)
+	+plume_least +double_4 +plume_more 40d +plume_wide 1.4d +plume_glows 4 +plume_narrower 0.22d
+	+plume_bright 0.3d
+	+burst_life 0.8d +burst_bright 40d
 	;its trail, discs of exhaust so far apart behind it, so big, the most
 	;a frame, lasting so long, how much they hide and their colour; and its
 	;fire as it goes off, specks flung out, how many, how far out they
 	;begin, how fast, how big, lasting so long and how much they hide; the
 	;least pixels one is across, and nothing pulling them
-	+trail_life (n2d 0.35) +trail_apart (n2d 0.45) +trail_size (n2d 0.375) +trail_specks 24 +trail_hide +double_1
-	+trail_colour (doubles (n2d 0.55) (n2d 0.75) +double_1)
-	+flare_life (n2d 0.7) +flare_specks 90 +flare_out +double_4 +flare_fast (n2d 22) +flare_size (n2d 2.2) +flare_hide (n2d 0.8)
+	+trail_life 0.35d +trail_apart 0.45d +trail_size 0.375d +trail_specks 24 +trail_hide +double_1
+	+trail_colour (doubles 0.55d 0.75d +double_1)
+	+flare_life 0.7d +flare_specks 90 +flare_out +double_4 +flare_fast 22d +flare_size 2.2d +flare_hide 0.8d
 	+puff_pixels +double_2 +no_pull (doubles +double_0 +double_0 +double_0)
 	;what of the ring is blasted to dust, a puff of grey metal where it
 	;was, lit by the sun: so many specks a metre of its size, no fewer, no
 	;more, nor more than so many a frame all told, each so big at least,
 	;thrown out so fast, lasting so long, how much they hide and how soft
 	;they are to their edges
-	+debris_specks (n2d 6) +debris_least 4 +debris_most 20 +debris_frame 400 +debris_size (n2d 0.3)
-	+debris_throw (n2d 2.5) +debris_life (n2d 2.5) +debris_hide (n2d 0.7) +debris_soft (n2d 0.4)
-	+debris_grey (doubles (n2d 0.6) (n2d 0.62) (n2d 0.66)) +debris_light (doubles (n2d 1.15) (n2d 1.12) (n2d 1.08))
+	+debris_specks 6d +debris_least 4 +debris_most 20 +debris_frame 400 +debris_size 0.3d
+	+debris_throw 2.5d +debris_life 2.5d +debris_hide 0.7d +debris_soft 0.4d
+	+debris_grey (doubles 0.6d 0.62d 0.66d) +debris_light (doubles 1.15d 1.12d 1.08d)
 	;what the energy cells flown through have made of the black hole bomb's
 	;charge, 0 to 1, and what each adds; and how loud one is as it is taken,
 	;how much of its sound, seconds, 5 as it was made, and how that fades
 	;the bomb's charge, and what it starts with, a full one
-	bomb_charge +double_1 +charge_start +double_1 +cell_charge (/ +double_1 (n2d 19.999)) +cell_loud +double_1/4 +cell_long +double_1/2 +cell_fade `'(,(n2d 0.01) ,(n2d 0.08) ,(n2d 0.6) ,(n2d 0.35))
+	bomb_charge +double_1 +charge_start +double_1 +cell_charge (/ +double_1 19.999d) +cell_loud +double_1/4 +cell_long +double_1/2 +cell_fade `'(0.01d 0.08d 0.6d 0.35d)
 	;how far off a cell or a pod is drawn in to you, and how fast it comes
 	;by the time it is by you
-	+scoop_far (n2d 120) +scoop_speed (n2d 150)
+	+scoop_far 120d +scoop_speed 150d
 	;the bomb, ./bomb.inc: asked for, B; since when it charges, :nil if it
 	;does not, and how long till it goes, as its sound has it; the hole that
 	;is out, :nil none, how fast it goes; what pulls it, (hole-pulls), and
@@ -208,19 +208,19 @@
 	;of its size, how far out it is drawn, and the least pixels it is
 	;across; its light, and its sound, which runs so long, how loud, and
 	;when the next of that is
-	bomb_asked :nil bomb_since :nil +bomb_wait (n2d 7) hole :nil +hole_speed (n2d 150) hole_pulls (list) hole_look 0
+	bomb_asked :nil bomb_since :nil +bomb_wait 7d hole :nil +hole_speed 150d hole_pulls (list) hole_look 0
 	;what of a section is falling in to it: how fast, how many things of
 	;it a frame, and how many of a wreck may be loose for more to be
-	hole_crush (list) +crush_fast (n2d 60) +crush_few 40 +crush_room 180
-	+hole_far (n2d 400) +hole_draw (n2d 150) +hole_skin +double_2 +hole_patches (n2d 1.2) +hole_storeys (n2d 1.3) +hole_slabs 2 +hole_torn (n2d 0.7) +hole_ring +double_3 +hole_half (n2d 6.5) +hole_pixels +double_3
-	+hole_bright (n2d 14) +hole_light (doubles (n2d 0.7) (n2d 0.82) +double_1) +hole_fizz 5
+	hole_crush (list) +crush_fast 60d +crush_few 40 +crush_room 180
+	+hole_far 400d +hole_draw 150d +hole_skin +double_2 +hole_patches 1.2d +hole_storeys 1.3d +hole_slabs 2 +hole_torn 0.7d +hole_ring +double_3 +hole_half 6.5d +hole_pixels +double_3
+	+hole_bright 14d +hole_light (doubles 0.7d 0.82d +double_1) +hole_fizz 5
 
 	;what is heard of it: nothing till it breaks something, then a crunch,
 	;any two of these at once, low, louder the more it has broken since the
 	;last, no fewer than so many, and no sooner after it, least and most,
 	;seconds
-	hole_broke 0 crunch_next +double_0 +crunch_parts 4 +crunch_full (n2d 60) +crunch_soft (n2d 0.35) +crunch_loud (n2d 0.9)
-	+crunch_low (n2d 0.45) +crunch_high (n2d 0.9) +crunch_least (n2d 0.12) +crunch_most (n2d 0.5) +crunch_heard (n2d 600)
+	hole_broke 0 crunch_next +double_0 +crunch_parts 4 +crunch_full 60d +crunch_soft 0.35d +crunch_loud 0.9d
+	+crunch_low 0.45d +crunch_high 0.9d +crunch_least 0.12d +crunch_most 0.5d +crunch_heard 600d
 	+hole_files `'("lib/gpu/shaders/part_reversed_vertex.shader" ,(cat *app_root* "hole.shader"))
 	;over a frame the GPU has bent round it, hole_frame.shader, and how much
 	;nearer than it a thing is that is not bent, and hides it, and how many
@@ -238,14 +238,14 @@
 	;place found for it it is then made, +dome_size; how flat it is there, of its size,
 	;how far out it is felt for from, and how much its middle counts against
 	;how high it is; and a flash of it
-	shields :nil shield_sites (list) shield_domes (list) shield_parts (list) shield_overs (list) shield_fell 0 +bolt_harm (n2d 0.09) +missile_harm (n2d 0.55) +shield_out (n2d 12) +shield_touch +double_2 +shield_rings +double_1/4 shield_rang +double_0
-	+dome_share (n2d 0.02) +dome_least +double_4 +dome_most (n2d 12) +dome_flat (n2d 0.35) +dome_over +double_5 +dome_middle (n2d 0.3) +dome_wide (n2d 0.3) +dome_size (n2d 0.8)
-	+shield_colour (doubles +double_1 (n2d 0.12) (n2d 0.85))
+	shields :nil shield_sites (list) shield_domes (list) shield_parts (list) shield_overs (list) shield_fell 0 +bolt_harm 0.09d +missile_harm 0.55d +shield_out 12d +shield_touch +double_2 +shield_rings +double_1/4 shield_rang +double_0
+	+dome_share 0.02d +dome_least +double_4 +dome_most 12d +dome_flat 0.35d +dome_over +double_5 +dome_middle 0.3d +dome_wide 0.3d +dome_size 0.8d
+	+shield_colour (doubles +double_1 0.12d 0.85d)
 	;how fast one that can be shot down now beats, radians a second
 	+ready_beat +double_8
 	;how many of the generators nearest you have a gauge, (shields-due),
 	;and its colours, what is left, past that, and none left
-	+dues_most 3 +dues_colours `'(,+shield_colour ,(doubles (n2d 0.16) (n2d 0.02) (n2d 0.13)) ,(doubles +double_1 (n2d 0.75) (n2d 0.95)))
+	+dues_most 3 +dues_colours `'(,+shield_colour ,(doubles 0.16d 0.02d 0.13d) ,(doubles +double_1 0.75d 0.95d))
 	;a ship of too many parts for one: how far aft along it the next's
 	;sections start, so each is round some 5,000 to 9,000; of each ship
 	;then the zone of each of its sections, :nil one that has the one; and
@@ -256,10 +256,10 @@
 	;one's frame; how many at once; how wide each gets, metres, and how
 	;long it takes, of a bolt, a missile, a shield that falls and the bomb;
 	;and the vessel whose shield the last shot met
-	ripples (list) +ripples_most 8 +ripple_bolt `'(,(n2d 9) ,(n2d 0.45)) +ripple_missile `'(,(n2d 24) ,(n2d 0.7))
-	+ripple_fall `'(,(n2d 160) ,(n2d 1.6)) +ripple_bomb `'(,(n2d 420) ,(n2d 2.2)) shield_met :nil
+	ripples (list) +ripples_most 8 +ripple_bolt `'(9d 0.45d) +ripple_missile `'(24d 0.7d)
+	+ripple_fall `'(160d 1.6d) +ripple_bomb `'(420d 2.2d) shield_met :nil
 	+hole_frame_files `'("lib/gpu/shaders/sky_reversed_vertex.shader" ,(cat *app_root* "hole_frame.shader"))
-	+hole_none (doubles +double_0 +double_0 +double_1 +double_0) +hole_front (n2d 300) +hole_behind (n2d 120) +hole_front_file `(cat *app_root* "hole_front.shader") +hole_bends (n2d 2.4) +hole_past (n2d 600) +shot_mask +double_3
+	+hole_none (doubles +double_0 +double_0 +double_1 +double_0) +hole_front 300d +hole_behind 120d +hole_front_file `(cat *app_root* "hole_front.shader") +hole_bends 2.4d +hole_past 600d +shot_mask +double_3
 	+hole_shot_files ''("lib/gpu/shaders/part_vertex.shader" "apps/demos/fleet/hole_shot.shader")
 	;the charges of the bolts and the missiles, Armour's: what a shot takes,
 	;how soon the next may go, how long after the last it begins to come
@@ -267,13 +267,13 @@
 	;the sight are drawn, all else further, and how far off a shot is aimed
 	;at what is under the sight, if that is nothing, and how near its line
 	;a thing adrift is aimed as far off as
-	bolt_charge (Charge (const (n2d 0.03)) (const (n2d 0.14)) +double_1/4 (const (n2d 0.35)))
-	missile_charge (Charge (const (n2d 0.17)) +double_1/4 +double_1/2 (const (n2d 0.08)))
-	+bar_at (n2d 1.2) +sight_far (n2d 4000) +sight_near +double_10 +zero_way (doubles +double_0 +double_0 +double_0)
+	bolt_charge (Charge 0.03d 0.14d +double_1/4 0.35d)
+	missile_charge (Charge 0.17d +double_1/4 +double_1/2 0.08d)
+	+bar_at 1.2d +sight_far 4000d +sight_near +double_10 +zero_way (doubles +double_0 +double_0 +double_0)
 	;the shots' sounds: how loud a bolt, how far to the side the guns are
 	;heard and a blast at most, of 1, and how far off a missile going off
 	;is half as loud
-	+shot_loud (n2d 0.6) +gun_pan (n2d 0.235) +hit_pan (n2d 0.78) +missile_heard (n2d 250)
+	+shot_loud 0.6d +gun_pan 0.235d +hit_pan 0.78d +missile_heard 250d
 	;a bolt's hit, a shield's if what it hits has one, a thud if not, no
 	;two alike: how low and how high it is pitched, how loud, of 1, your own
 	;shield's how much of that, and how
@@ -281,10 +281,10 @@
 	;sooner than +hit_apart after the last; who has a shield: the corvette,
 	;the shield round it its keep out, and you, so far round you, not the
 	;station
-	hit_next +double_0 +fighter_shield (n2d 6)
-	+hit_low (n2d 0.95) +hit_high (n2d 1.05) +hit_loud (n2d 0.6) +shield_loud (n2d 0.3) +own_loud +double_1/2 +hit_heard (n2d 300) +hit_apart (n2d 0.12)
+	hit_next +double_0 +fighter_shield 6d
+	+hit_low 0.95d +hit_high 1.05d +hit_loud 0.6d +shield_loud 0.3d +own_loud +double_1/2 +hit_heard 300d +hit_apart 0.12d
 	;a ship casting off, how far off it is half as loud, and its pitch, low
-	+cast_heard (n2d 400) +cast_pitch +double_1/2
+	+cast_heard 400d +cast_pitch +double_1/2
 	;the batteries, battery.inc, of each host that has them, vessels,
 	;and their bolts in flight, each (from vel born wide colour side), and their
 	;zap
@@ -298,9 +298,9 @@
 	;goes off to blow it up; the specks as one does, and its smoke once it
 	;has been hit, a puff every so many frames; and how near one passes to
 	;be heard, no sooner than so long after the last
-	fighters :nil craft_insts (list) +bay_clear +double_10 +bay_speed (n2d 45) +wing_apart (n2d 28) +pod_charge +double_2 +pod_most +double_10
-	+craft_bolt (n2d 0.3) +craft_bolt_life (n2d 1.2) +craft_blown (n2d 14) +craft_specks 40 +smoke_every 4 +smoke_size (n2d 1.1)
-	+flyby_near (n2d 60) +flyby_apart (n2d 1.5) +flyby_loud (n2d 0.7) flyby_next +double_0
+	fighters :nil craft_insts (list) +bay_clear +double_10 +bay_speed 45d +wing_apart 28d +pod_charge +double_2 +pod_most +double_10
+	+craft_bolt 0.3d +craft_bolt_life 1.2d +craft_blown 14d +craft_specks 40 +smoke_every 4 +smoke_size 1.1d
+	+flyby_near 60d +flyby_apart 1.5d +flyby_loud 0.7d flyby_next +double_0
 	;the batteries' houses and guns as last posed, of each host, a floats
 	;of their instances for each of (turret-meshes), or :nil if none,
 	;(guns-step)
@@ -317,8 +317,8 @@
 	;loop is, seconds, and its envelope, quickly up as the fighter thrusts
 	;and dying away as it stops
 	thrust_voice :nil thrust_on :nil
-	+thrust_loud (n2d 0.8) +thrusters_loud (n2d 0.45) +thrust_long +double_6
-	+thrust_shape `'(,(n2d 0.15) ,+double_0 ,+double_1 ,(n2d 1.2))
+	+thrust_loud 0.8d +thrusters_loud 0.45d +thrust_long +double_6
+	+thrust_shape `'(0.15d ,+double_0 ,+double_1 1.2d)
 	;the bolts flying, each (from vel born), and the missiles, each (from
 	;vel born trail_gone); the flashes of those gone off, each (at born
 	;life bright colour); their trails and fires; the way the next shot
@@ -335,7 +335,7 @@
 	;goes once round: none, every world an elevator world till the seed
 	;says which, the planet turning with the station over its foot, as a
 	;film has it, the sun going round them both
-	+planet_radius (n2d 6000000) +orbit_low +double_1 +orbit_high (n2d 1.6) +tilt_most (n2d 0.4) +planet_turns +double_0
+	+planet_radius 6000000d +orbit_low +double_1 +orbit_high 1.6d +tilt_most 0.4d +planet_turns +double_0
 	;the space elevator, its station at the middle of the battle, where the
 	;world starts, in a synchronous orbit as a film has it, its stalk up to
 	;it from the ground and no further, no counterweight past it, exotic
@@ -354,24 +354,24 @@
 	;station's middle, so far out from it along the sun's axis and so far
 	;across it, between the solar wings, beside the corvette docked on the
 	;spindle's top, facing its middle, its length across the view
-	+stalk_wide (n2d 40) +stalk_near (n2d 15000) +start_up (n2d 470) +start_out (n2d -210) +start_across (n2d -130)
-	+alone_up (n2d 280) +alone_out (n2d -460) +alone_across (n2d -140)
-	+climber_ground (n2d 7.36)
+	+stalk_wide 40d +stalk_near 15000d +start_up 470d +start_out -210d +start_across -130d
+	+alone_up 280d +alone_out -460d +alone_across -140d
+	+climber_ground 7.36d
 	;how far the fighter is kept from the stalk and the station, metres
-	+keep_clear (n2d 8) +keep_faces 4
+	+keep_clear 8d +keep_faces 4
 	;a piece adrift so long, metres, at the least is met by a fighter, yours
 	;or any, so far round its middle, so heavy as the pieces are; one ahead
 	;gone round from so near it; and how fast you met one that is heard
-	+bump_least +double_6 +bump_wide +double_4 +bump_mass (n2d 600) +bump_round (n2d 25) +bump_heard +double_2
+	+bump_least +double_6 +bump_wide +double_4 +bump_mass 600d +bump_round 25d +bump_heard +double_2
 	;how far off the face it meets what a shot does is, so it lights it
-	+flash_off (n2d 1.5)
+	+flash_off 1.5d
 	;a bolt's hit, its flash, how long and how bright, and its sparks,
 	;lib/gpu/sparks.inc, Armour's: how many shards and hot streaks,
 	;and how many streaks off a shield, no shards; the sun's light on the
 	;shards and the sky's, and the shaders
-	+spark_life (n2d 0.3) +spark_bright +double_8 +hit_shards 3 +hit_streaks 14 +held_streaks 3
-	+spark_daylight (doubles (n2d 1.5) (n2d 1.455) (n2d 1.38))
-	+spark_above (doubles (n2d 0.03) (n2d 0.035) (n2d 0.05))
+	+spark_life 0.3d +spark_bright +double_8 +hit_shards 3 +hit_streaks 14 +held_streaks 3
+	+spark_daylight (doubles 1.5d 1.455d 1.38d)
+	+spark_above (doubles 0.03d 0.035d 0.05d)
 	sparks :nil +sparks_files `'(,+particle_reversed_vertex "lib/gpu/shaders/spark_lit.shader")
 	;the station's parts, ./station.inc, their shaders, and as they are
 	;drawn into the sun's map
@@ -399,7 +399,7 @@
 	wrecks (list) ids_last 0 wreck_frames (list) host_places (list) moulds (list)
 	;those hit, by their numbers, and how far their pieces are still shot
 	;at; and of each vessel its sections hit, their hulls met no more
-	wrecks_hit (list) +wrecks_far (n2d 800) sections_open (list)
+	wrecks_hit (list) +wrecks_far 800d sections_open (list)
 	;all that is loose but what turns with the ring, one wreck, craft_n's,
 	;(loose-new), and the world as it is in the station's frame; and more
 	;batteries than any host has
@@ -408,7 +408,7 @@
 	;an (Adrift), how often a ship hit is looked at for one, (parts-off),
 	;when it next is, of each, and how many of its own size off one is
 	;lost, in your view and out of it
-	isle_blast :nil isles (list) +isle_every (n2d 0.2) isle_next (Fmap 11) stood_were (Fmap 11) +isle_specks 120 +isle_speck (n2d 0.06)
+	isle_blast :nil isles (list) +isle_every 0.2d isle_next (Fmap 11) stood_were (Fmap 11) +isle_specks 120 +isle_speck 0.06d
 	;the spokes broken, their sections of the ring let go of, and those
 	;with nothing left at their feet
 	spokes_broken (list) feet_gone (list)
@@ -417,8 +417,8 @@
 	;how near one a shot goes off to be a hit on it, of the blast's reach;
 	;of each design of ship the parts its turrets stand on and its engines'
 	;plasma is of, (hull-feet); and how fast one comes loose, metres a second
-	turrets_off (list) +turret_reach (n2d 12) hosts_reach (list) +turret_share (n2d 0.25) hull_feet (map (const (lambda (&ignore) :nil)) *designs*) mouth_feet (map (const (lambda (&ignore) :nil)) *designs*) +loose_out (n2d 1.5) +loose_away +double_2 +loose_spin (n2d 0.4)
-	ring :nil ring_bases :nil ring_box :nil ring_hit (list) +bolt_reach (n2d 9) +missile_reach (n2d 20)
+	turrets_off (list) +turret_reach 12d hosts_reach (list) +turret_share 0.25d hull_feet (map (const (lambda (&ignore) :nil)) *designs*) mouth_feet (map (const (lambda (&ignore) :nil)) *designs*) +loose_out 1.5d +loose_away +double_2 +loose_spin 0.4d
+	ring :nil ring_bases :nil ring_box :nil ring_hit (list) +bolt_reach 9d +missile_reach 20d
 	;the sun's map, lib/gpu/sun.inc, of the shade of what stands in the
 	;sun, the station: so many pixels across, a square so wide about the
 	;station, as wide as it is, so a moving shade's edge steps no more
@@ -429,7 +429,7 @@
 	;shade, lib/gpu/shaders/sun.shader; and how far out
 	;from a face, in its pixels, a place is looked up in it; the shaders of
 	;what is drawn into it, and the map when the GPU does not draw the frame
-	+sun_texels 4096 +sun_size (n2d 1800) +sun_deep (n2d 2000) +sun_push +double_3
+	+sun_texels 4096 +sun_size 1800d +sun_deep 2000d +sun_push +double_3
 	;each ship's own sun's map, (ship-lens), so many pixels across, about
 	;its middle, as wide and deep as it reaches each way and a quarter
 	;more, as (sun-lit) fades its shade over the edge of a map: a pixel
@@ -441,18 +441,18 @@
 	;+ship_near of it or it is on its way out, else one ship a frame in
 	;turn, the map kept on the GPU, ship_maps each ship's (lens size deep)
 	;its map was last drawn by, ship_turn whose turn was last
-	+ship_texels 4096 +ship_more (n2d 2.5) +guns_reach (n2d 10) +ship_near (n2d 400) +ship_round (n2d 1.25)
+	+ship_texels 4096 +ship_more 2.5d +guns_reach 10d +ship_near 400d +ship_round 1.25d
 	ship_maps (list) ship_turn 0
 	;the station's own map drawn every frame any of the ring is in view, as
 	;it turns: read a frame late its spokes are in their own shade; else
 	;every other; the view it was last drawn by, and how far round it is
-	sun_kept :nil +station_round (n2d 900)
+	sun_kept :nil +station_round 900d
 	;what is loose let go of, (loose-clear): how many times its size off,
 	;out of view and in it, where a leaf is two pixels; how many may be
 	;loose of all there is, and so many over that go a frame; and for how
 	;long the ways you faced are kept, how often one is, so what is
 	;behind you as you glance away is there as you look back
-	+loose_near (n2d 100) +loose_far (n2d 400) +loose_most 400 +loose_go 16 +seen_for +double_3 +seen_every (n2d 0.75)
+	+loose_near 100d +loose_far 400d +loose_most 400 +loose_go 16 +seen_for +double_3 +seen_every 0.75d
 	;and how many parts there may be in all, loose, of what is open and of
 	;what no shield is round, as many as are drawn at 60 frames a second
 	+scene_most 16000 scene_budget (Budget +loose_most +scene_most +loose_go)
@@ -461,7 +461,7 @@
 	;pixels across, so wide and deep, its middle so far of its size ahead
 	;of the eye: a pixel of 5.9 cm, its depth in steps of 9 mm, so the
 	;shade of a battery or a spoke near is as sharp as a ship's on itself
-	+close_texels 4096 +close_size (n2d 240) +close_deep (n2d 600) +close_ahead (n2d 0.25)
+	+close_texels 4096 +close_size 240d +close_deep 600d +close_ahead 0.25d
 	sun_blank :nil
 	;the stalk's face, its bump and its paint, apps/demos/fleet/bake_stalk.lisp
 	stalk_bump :nil stalk_paint :nil hull_bump :nil
@@ -474,7 +474,7 @@
 	;fleet goes round its orbit, seen as the sun going round the sky, from where
 	;Space has it, behind the planet and back, about the way across the
 	;two, and the planet turns +planet_turns times, (Day)
-	+day_slow (n2d 1800) day :nil
+	+day_slow 1800d day :nil
 	sun_axis (vec-norm (vec-cross-3d sun_at planet_way))
 	;the station's frame, held still: the ways across, along and up its
 	;axis, from the planet, right handed, and the turn from the world into
@@ -513,14 +513,14 @@
 	+taken_ring -1 take_frame 0
 	;how far from you a car knocked loose is let go of, and how far down the
 	;stalk one is drawn, metres
-	+lift_far (n2d 2000) +lift_sight (lift-below +lift_seen)
-	shoves :nil +shove_station -1 knocked (list) +ship_steady (n2d 0.16) +ship_budge (n2d 0.02)
-	+knock_least (n2d 0.25) +knock_full (n2d 4) +knock_low (n2d 0.35) +knock_apart (n2d 0.35) knock_next +double_0
+	+lift_far 2000d +lift_sight (lift-below +lift_seen)
+	shoves :nil +shove_station -1 knocked (list) +ship_steady 0.16d +ship_budge 0.02d
+	+knock_least 0.25d +knock_full 4d +knock_low 0.35d +knock_apart 0.35d knock_next +double_0
 	;how big what is loose is, at its longest, metres, for its crash on a
 	;hull to be heard, and so big it is heard in full; how fast it is to
 	;be stopped, metres a second, or it is but scraping along; and those
 	;there are, (crashes-was), looked for again every so many frames
-	+crash_big (n2d 10) +crash_full (n2d 40) +crash_least +double_1 +crash_every 8 crash_things (list)
+	+crash_big 10d +crash_full 40d +crash_least +double_1 +crash_every 8 crash_things (list)
 	;a ship's place in the frame of its sections, (vessel-frame)
 	+vessel_place `'(,(doubles +double_0 +double_0 +double_0) ,(quat-axis-angle (doubles +double_0 +double_1 +double_0) +double_hpi))
 	;the planet of the seed: how far its middle is, in its radii, its pole,
@@ -530,14 +530,14 @@
 	;and what world it is, ./world.inc
 	;one with rings is seen from further off, all of them in view, from over
 	;their one side or the other, its pole leant to you or away
-	+ringed_low (n2d 2.3) +ringed_high (n2d 3) +ringed_least (n2d 0.28) +ringed_most (n2d 0.5)
+	+ringed_low 2.3d +ringed_high 3d +ringed_least 0.28d +ringed_most 0.5d
 	world (world-of "home fleet") planet_far +double_3 pole sun_axis meridian_at +double_0
 	;the planet's maps, (planet-maps), lib/gpu/planet.inc
 	planet_maps :nil
 	;how many times its weather goes from one to the other and back as the
 	;time goes once round, a whole number, so it goes on smooth past the
 	;turn of the time
-	+cloud_cycles (n2d 12)
+	+cloud_cycles 12d
 	sun_way sun_at
 	;the seconds since the app began, as the frame being drawn has them
 	seconds_now +double_0
@@ -635,7 +635,7 @@
 	;is a place so far up from the ring's outer face, y in its frame, out
 	;past where what is thrown from it is let go of, 600 m, in as far as
 	;its frame bends round the axis true, (section-frame)
-	(and (station?) (< (const (n2d -700)) y (const (n2d 600)))))
+	(and (station?) (< -700d y 600d)))
 
 (defun ring-left (p r turn_now)
 	; (ring-left p r turn_now) -> :nil | (depth out)
@@ -2285,12 +2285,12 @@
 								;the higher and the nearer its middle the better
 								good (- (neg (/ least deep)) (* (abs share) +dome_middle) (* (abs across) +dome_middle)))
 							;behind what stands higher, fore or aft, it is not seen
-							(each (# (if (defq by (feel (nums-add p (nums-scale along (* r %0))))) (if (< by (- least r)) (-- good +dome_middle)))) (const `'(,(n2d 5) ,(n2d -5))))
+							(each (# (if (defq by (feel (nums-add p (nums-scale along (* r %0))))) (if (< by (- least r)) (-- good +dome_middle)))) (const `'(5d -5d)))
 							(and (> good best) (< (- most least) (* r +dome_flat)) (every (# (> (vec-dist %0 at) (+ wide +turret_reach))) guns)
 								(setq best good found (list n at (quat-frame along up) r)))))
-					(const `'(,+double_0 ,(n2d 0.05) ,(n2d -0.05) ,(n2d 0.1) ,(n2d -0.1) ,(n2d 0.15) ,(n2d -0.15) ,(n2d 0.2) ,(n2d -0.2) ,(n2d 0.25) ,(n2d -0.25) ,(n2d 0.3) ,(n2d -0.3) ,(n2d 0.35) ,(n2d -0.35) ,(n2d 0.4) ,(n2d -0.4)))))
-			(const `'(,+double_0 ,(n2d 0.1) ,(n2d -0.1) ,(n2d 0.2) ,(n2d -0.2) ,(n2d 0.3) ,(n2d -0.3))))
-		(setq r (* r (const (n2d 0.75)))))
+					(const `'(,+double_0 0.05d -0.05d 0.1d -0.1d 0.15d -0.15d 0.2d -0.2d 0.25d -0.25d 0.3d -0.3d 0.35d -0.35d 0.4d -0.4d))))
+			(const `'(,+double_0 0.1d -0.1d 0.2d -0.2d 0.3d -0.3d)))
+		(setq r (* r 0.75d)))
 	(ifn found (list n (nums-add mid (nums-scale up (* (elem-get size u) +double_1/2))) (quat-frame along up) +dome_least)))
 
 (defun shield-sites-new ()
@@ -2327,7 +2327,7 @@
 		((not (station?)))
 		;with no stalk, on the roof of a module of the docks
 		((not (elem-get world +world_stalk))
-			(push sites (list (inc ships) (const (doubles (n2d 55) +port_half +double_0)) (quat-unity) +dome_most (inc ships) 0)))
+			(push sites (list (inc ships) (const (doubles 55d +port_half +double_0)) (quat-unity) +dome_most (inc ships) 0)))
 		(:t (defq on (elem-get frames berth))
 		(push sites (list berth (frame-in (doubles (* (+ +spindle_radius +hub_radius) +double_1/2) +double_0 +hub_half) on)
 			(quat-mul (quat-conj (second on)) (quat-frame +station_x +station_z)) +dome_most berth 0))))
@@ -2340,8 +2340,8 @@
 	;a section of it, and each wedge of the hub's own
 	(each (lambda (kind)
 			(cond
-				((= kind +ship_core_low) (push sites (list (!) (const (doubles (n2d -224) (n2d 42) +double_0)) (quat-unity) +dome_most (!) 1)))
-				((= kind +ship_core_top) (push sites (list (!) (const (doubles (n2d 182) (n2d 42) +double_0)) (quat-unity) +dome_most (!) 2)))
+				((= kind +ship_core_low) (push sites (list (!) (const (doubles -224d 42d +double_0)) (quat-unity) +dome_most (!) 1)))
+				((= kind +ship_core_top) (push sites (list (!) (const (doubles 182d 42d +double_0)) (quat-unity) +dome_most (!) 2)))
 				((= kind +ship_wedge) (push sites (site_on (!) 0)))))
 		vessels)
 	;then the rest of each ship that is split, its first its own number
@@ -2373,7 +2373,7 @@
 	(each (lambda (site over)
 			(when (. shields :up? (!))
 				(bind '(at (qw qx qy qz) dome) (shield-place (!)))
-				(push shield_domes (list (!) (nums-add at (quat-vec3-rot (doubles qw qx qy qz) (doubles +double_0 (* dome +dome_up) +double_0))) (* dome (const (n2d 1.15)))))
+				(push shield_domes (list (!) (nums-add at (quat-vec3-rot (doubles qw qx qy qz) (doubles +double_0 (* dome +dome_up) +double_0))) (* dome 1.15d)))
 				(defq both (elem-get out (elem-get site +site_home)) k (if (= over 0) 1 0))
 				(elem-set both k (cat (ifn (elem-get both k) (floats)) (nums-convert (cat at (doubles dome qx qy qz qw)) (floats))))))
 		shield_sites shield_overs)
@@ -2906,8 +2906,8 @@
 (defun engine-burn (seconds)
 	; (engine-burn seconds) -> double
 	;how hard a ship's engines burn now, idling, flickering
-	(* +engine_idle (+ +double_1 (* +engine_flicker (+ (sin (* seconds (const (n2d 19))))
-		(* +double_1/2 (sin (* seconds (const (n2d 47))))))))))
+	(* +engine_idle (+ +double_1 (* +engine_flicker (+ (sin (* seconds 19d))
+		(* +double_1/2 (sin (* seconds 47d))))))))
 
 (defun engine-glows (view eye seconds)
 	; (engine-glows view eye seconds) -> draws
@@ -3755,7 +3755,7 @@
 					(if (eql (. ladder :fit rate) :gpu)
 						(setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
 					(unless jobs (. *status* :set_text (cat (str rate) " frames a second, "
-							(str (n2i (vec-length vel))) " m/s, day " (str (n2i (* (. day :at) (const (n2d 100))))) "%, orbit "
+							(str (n2i (vec-length vel))) " m/s, day " (str (n2i (* (. day :at) 100d))) "%, orbit "
 							(str (n2i (/ (* (- planet_far +double_1) +planet_radius) +thousand))) " km, " (. render :how)
 							(sub-frames-status render sub_frames)
 							(app-music-status))))))))

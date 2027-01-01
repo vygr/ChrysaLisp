@@ -36,7 +36,7 @@
 	;how many steps a tilt takes to go two cells, with and without
 	(defq took (lambda (items)
 		(defq try (Roll (ws-board 5 1 0 4 items 0) (first *feels*)) n 0)
-		(while (< (first (. try :place)) (const (n2d 2.5))) (++ n) (. try :step +roll_dt +double_1 +double_0))
+		(while (< (first (. try :place)) 2.5d) (++ n) (. try :step +roll_dt +double_1 +double_0))
 		n))
 	(> (took (list (board-item +trick_glue 1 +side_light))) (* 2 (took '())))))
 
@@ -188,7 +188,7 @@
 			(defq try (Roll (ws-board 3 3 4 0 (list (board-item +trick_wind 4 +side_light way)) 0) (first *feels*)))
 			(times 60 (. try :step +roll_dt +double_0 +double_0))
 			(bind '(x & z) (. try :place))
-			(setq x (n2i (* (- x (const (n2d 1.5))) (const (n2d 100)))) z (n2i (* (- z (const (n2d 1.5))) (const (n2d 100)))))
+			(setq x (n2i (* (- x 1.5d) 100d)) z (n2i (* (- z 1.5d) 100d)))
 			(cond ((< z 0 ) (if (= x 0) "N" "?")) ((> z 0) (if (= x 0) "S" "?")) ((> x 0) "E") ((< x 0) "W") ("none")))
 		(list +go_north +go_east +go_south +go_west)))
 (assert-list-eq "a run at a gap with a wind against it does not clear it" (map (lambda (&ignore) +said_lost) *feels*)
@@ -242,8 +242,8 @@
 			(cat (ws-stack 2) (ws-stack 2 "alpha")))
 		(list (> bats 5) right)))
 (assert-list-eq "its bat goes up at once, and back" (list +double_0 +double_0 +double_1 +double_0)
-	(map (# (bat-swung (list 5 +double_1) (first %0) (second %0)))
-		(map (# (list (first %0) (n2d (second %0)))) '((4 1.06) (5 0.5) (5 1.06) (5 2.0)))))
+	(map (# (/ (floor (+ (* (bat-swung (list 5 +double_1) (first %0) (second %0)) 1000d) 0.5d)) 1000d))
+		'((4 1.06d) (5 0.5d) (5 1.06d) (5 2d))))
 ;a crusher is floor to the solver, and to a ball that goes in as it opens;
 ;one in it as it shuts is lost, and one that comes to it shut is held off
 (defq ws_crusher (ws-board 5 1 0 4 (list (board-item +trick_crusher 2 +side_light +go_east)) 0) ws_in (+ +double_2 +double_1/2))
@@ -259,8 +259,8 @@
 (assert-list-eq "a ball in one as it shuts is lost, and one by it is not" '(:t :nil)
 	(list (first (ws-crush ws_in +double_3 +double_0)) (first (ws-crush (- ws_in +double_1) +double_3 +double_0))))
 (assert-true "one that comes to it shut is held off till it opens" (progn
-	(bind '(lost x) (ws-crush (const (n2d 1.2)) (const (n2d 2.9)) (const (n2d 0.12))))
-	(and (not lost) (< x (const (n2d 2.2))))))
+	(bind '(lost x) (ws-crush 1.2d 2.9d 0.12d))
+	(and (not lost) (< x 2.2d))))
 (assert-true "one switched on to it is not crushed" (progn
 	(defq try (Roll (elem-set (cat ws_crusher) +board_world +side_dark) (first *feels*)) lost :nil)
 	(elem-set (. try :place) 0 ws_in)
@@ -269,7 +269,7 @@
 	(not lost)))
 (assert-eq "the bot waits for it, from any time of it" 12 (length (filter (lambda (i)
 	(defq try (Roll ws_crusher (first *feels*)) bot (Bot ws_crusher try (list 1 1 1 1)) out :nil)
-	(set try :clock (* (n2d i) (const (n2d 0.3))))
+	(set try :clock (* (n2d i) 0.3d))
 	(until out (bind '(x z) (. bot :lean)) (setq out (. bot :on (. try :step +roll_dt x z) +roll_dt)))
 	(eql out :t)) (map! (const !) '() 0 12))))
 (defq ws_laser (ws-board 5 1 0 4 (list (board-item +trick_laser 2 +side_light +go_east)) 0))
@@ -333,7 +333,7 @@
 			(defq try (Roll (ws-lean +trick_slope +go_south) (first *feels*)))
 			(elem-set (. try :place) 0 (first (roll-at 6 2)))
 			(elem-set (. try :place) 2 z)
-			(if (. try :lip?) :t :nil)) (list (const (n2d 0.95)) (const (n2d 1.05))))
+			(if (. try :lip?) :t :nil)) (list 0.95d 1.05d))
 		(map (lambda (lean) (eql :t (ws-leant (ws-lean +trick_slope +go_south) 2 0 lean 3))) '(0 -0.5))))
 (assert-list-eq "a switch or a pick up on the lip of a pit is no leap" '(:nil :nil) (progn
 	(defq ws_pit (ws-lean +trick_slope +go_south) play (elem-set (board-start ws_pit) +play_cell 8))
@@ -382,7 +382,7 @@
 		(list (> slopes 20) (> chutes 4) right)))
 (assert-eq "the bot waits for a laser, from any time of it" 12 (length (filter (lambda (i)
 	(defq try (Roll ws_laser (first *feels*)) bot (Bot ws_laser try (list 1 1 1 1)) out :nil)
-	(set try :clock (* (n2d i) (const (n2d 0.3))))
+	(set try :clock (* (n2d i) 0.3d))
 	(until out (bind '(x z) (. bot :lean)) (setq out (. bot :on (. try :step +roll_dt x z) +roll_dt)))
 	(eql out :t)) (map! (const !) '() 0 12))))
 (assert-list-eq "each crusher and laser made is where its world lets the ball by, a crusher with a wall down both sides" (list :t :t)
@@ -480,7 +480,7 @@
 			(when (/= area +double_0)
 				(defq v (/ (- (* (- x ax) (- cz az)) (* (- cx ax) (- z az))) area) w (/ (- (* (- bx ax) (- z az)) (* (- x ax) (- bz az))) area) y (+ ay (* v (- by ay)) (* w (- cy ay))))
 				(and (>= v +double_0) (>= w +double_0) (<= (+ v w) +double_1) (setq high (max high y))))
-			high) floor (const (n2d -1000))))
+			high) floor -1000d))
 (assert-list-eq "the arrows of a slope and a chute are over their floor" '(:t :t) (map (lambda (trick)
 		(defq mesh (shape-slopes (ws-lean trick (if (= trick +trick_slope) +go_south +go_east)) +side_light) floor (ws-triangles mesh +skin_floor) brass (ws-triangles mesh +skin_gold))
 		(and (nempty? brass) (every (lambda (corners)
@@ -553,12 +553,12 @@
 	(defq hard (ws_tilt more 1 9))
 	(bind '(& & back &ignore) (ws_tilt try 1 0))
 	(bind '(left & slow &ignore) (ws_tilt try 12 0))
-	(list (> gone +double_1/4) (< (abs (- gone (first hard))) (const (n2d 0.002))) (< back +double_0) (< (+ (abs left) (abs slow)) (const (n2d 0.02))))))
+	(list (> gone +double_1/4) (< (abs (- gone (first hard))) 0.002d) (< back +double_0) (< (+ (abs left) (abs slow)) 0.02d))))
 (assert-list-eq "how far the water of a cell can run, to the walls" '((0 4 0 0) (0 1 0 1))
 	(list (roll-run (elem-get (ws-board 5 1 0 4 '() 0) +board_walls) 5 2 +side_light) (roll-run (elem-get (ws-board 2 2 0 3 '() 0) +board_walls) 2 3 +side_light)))
 (assert-list-eq "it heaps up at the end it comes to, as much less at the one it goes from, and across a passage too" '(:t :t :t :t) (progn
 	(defq run '(0 4 0 0) at (lambda (x z) (roll-heap run (n2d x) (n2d z))))
-	(bind '((west north) (mid &ignore) (east south)) (list (at 0 0) (roll-heap run (const (n2d 2.5)) +double_1/2) (at 5 1)))
+	(bind '((west north) (mid &ignore) (east south)) (list (at 0 0) (roll-heap run 2.5d +double_1/2) (at 5 1)))
 	(list (= mid +double_0) (= east (neg west)) (> east south) (= south (neg north)))))
 (assert-list-eq "a ball in it is deeper where it has heaped up, in none of it not" '(:t :t :t) (map (lambda ((feel cell more?))
 		(defq try (Roll (ws-board 5 1 cell 2 '() 0) (elem-get *feels* feel)))
@@ -586,7 +586,7 @@
 			(each (lambda ((x & z & & & east south &))
 					(when (and (= x (floor x)) (= (- z (floor z)) +double_1/2) (not (wall-stops? walls cell (if (= (n2i x) (% cell w)) +go_west +go_east) +side_light)))
 						(defq key (+ (* (n2i (* z +double_2)) 100) (n2i x)) was (. tops :find key))
-						(if was (if (> (+ (abs (- (first was) east)) (abs (- (second was) south))) (const (n2d 0.0005))) (++ steps)) (. tops :insert key (list east south)))))
+						(if was (if (> (+ (abs (- (first was) east)) (abs (- (second was) south))) 0.0005d) (++ steps)) (. tops :insert key (list east south)))))
 				tri))
 		(partition corners 3))
 	(list steps (length corners)))
@@ -600,7 +600,7 @@
 	;as hard as it can be swung: held over one way, and then the other
 	(times 600 (. try :slosh +roll_dt (if (< (!) 300) +double_-1 +double_1) +double_0) (setq most (max most (first (get :wash try)))))
 	(defq heap (abs (first (roll-heap run +wall_half +double_1/2))))
-	(and (= heap (abs (second (roll-heap run +double_1/2 +wall_half)))) (> most +double_1) (> (const (n2d 0.17)) (* (const (n2d 0.32)) heap most)))))
+	(and (= heap (abs (second (roll-heap run +double_1/2 +wall_half)))) (> most +double_1) (> 0.17d (* 0.32d heap most)))))
 (assert-true "a longer run heaps up more, to the most" (progn
 	(defq ends (map (# (second (roll-heap (list 0 0 0 (dec %0)) +double_1/2 (n2d %0)))) '(1 2 3 4)))
 	(and (every (const <) ends (rest ends)) (= (last ends) (second (roll-heap '(0 0 0 7) +double_1/2 +double_8))))))
@@ -614,13 +614,13 @@
 		(elem-set (get :wash try) 0 +double_1)
 		(. try :deep)) (list ws_gated (ws-board 6 1 0 5 '() 0))))))
 ;a very little, a little, and all but that
-(defq +ws_near (n2d 0.001) +ws_hair (n2d 0.01) +ws_past (- +double_1 +ws_hair))
+(defq +ws_near 0.001d +ws_hair 0.01d +ws_past (- +double_1 +ws_hair))
 ;the hole's cell is as full as the one next to it till its rim, where all of it goes
 (assert-true "water stands up to the rim of the hole, and falls there" (progn
-	(defq far (# (- (sqrt (+ (* (- (first %0) (const (n2d 5.5))) (- (first %0) (const (n2d 5.5)))) (* (- (third %0) +double_1/2) (- (third %0) +double_1/2)))) +roll_hole)))
+	(defq far (# (- (sqrt (+ (* (- (first %0) 5.5d) (- (first %0) 5.5d)) (* (- (third %0) +double_1/2) (- (third %0) +double_1/2)))) +roll_hole)))
 	(every (lambda (corner)
 			(defq off (far corner))
-			(cond ((> off (const (n2d 0.11))) (= (second corner) +double_0)) ((< off +ws_near) (= (second corner) +double_-1)) (:t)))
+			(cond ((> off 0.11d) (= (second corner) +double_0)) ((< off +ws_near) (= (second corner) +double_-1)) (:t)))
 		(filter (# (> (first %0) +double_5)) (partition (nums-convert (shape-water (ws-board 6 1 0 5 '() 0) +side_light) (doubles)) 9)))))
 
 ;the hole's sides begin where its rim ends: no part of the one is in the
@@ -645,7 +645,7 @@
 	(list least (length corners) dry))
 (assert-list-eq "a slope's floor is lit as it lies, its ends too" '(:t :t :t) (progn
 	(bind '(least many dry) (ws-faced (ws-board 5 1 0 4 (list (board-item +trick_slope 2 +side_light +go_south)) 0)))
-	(list (> least (const (n2d 0.98))) (> many 0) dry)))
+	(list (> least 0.98d) (> many 0) dry)))
 ;over a slope or a chute it is as deep as it is there: the floor under each
 ;corner is that the ball is on, up to near its top, and 0 off it
 (assert-list-eq "the water's top knows the floor under it, a slope's and a chute's" '((:t :t :t) (:t :t :t)) (map (lambda (trick)
@@ -663,7 +663,7 @@
 			corners (partition (nums-convert (shape-water board +side_light) (doubles)) 9)
 			across (# (filter (lambda ((x &ignore)) (< (abs (- x %0)) +ws_near)) corners))
 			gone? (# (and (nempty? %0) (every (lambda ((x y &ignore)) (= y +double_-1)) %0))))
-		(list (gone? (filter (lambda ((x y z &ignore)) (< (abs (- (vec-length (doubles (- x (const (n2d 4.5))) (- z +double_1/2))) +roll_hole)) +ws_near)) corners))
+		(list (gone? (filter (lambda ((x y z &ignore)) (< (abs (- (vec-length (doubles (- x 4.5d) (- z +double_1/2))) +roll_hole)) +ws_near)) corners))
 			(gone? (across +double_2)) (every (lambda ((x y &ignore)) (= y +double_0)) (across (- +double_2 +double_1/2)))))
 	(list 0 +side_both)))
 (assert-list-eq "it takes a ball along a passage, not across, and none where there is none" '(:t :nil :nil)
@@ -671,7 +671,7 @@
 			(defq try (Roll (ws-board 5 1 2 4 '() 0) (elem-get *feels* feel)) at (cat (. try :place)))
 			(elem-set (get :wash try) i +double_1)
 			(times 30 (. try :step +roll_dt +double_0 +double_0))
-			(> (roll-far at (. try :place)) (const (n2d 0.02))))
+			(> (roll-far at (. try :place)) 0.02d))
 		(list (list +feels_water 2) (list +feels_water 3) (list +feels_wood 2))))
 
 ;pits: more of them the higher the grade, in both worlds, and none a ball
@@ -775,18 +775,18 @@
 	(each (lambda (&ignore) (happen-around (!) +double_1/10) (happen-around +floor_wood)) *floors*)
 	;over the tiles, each of them heard or not
 	(each (# (happen-roll +floor_tile +double_1/2 :nil +double_0 (doubles (n2d %0) +double_0 +double_0))) (list 0 1 2))
-	(defq out (map (# (happen-knock (const (n2d 0.01)) %0 +double_0)) (list +side_light (bit-mask +side_both +side_steel) (bit-mask +side_both +side_weak))))
+	(defq out (map (# (happen-knock 0.01d %0 +double_0)) (list +side_light (bit-mask +side_both +side_steel) (bit-mask +side_both +side_weak))))
 	(happen-end)
 	out))
 ;three cells of tiles, two to a cell, have five joints, wood none
 (defun ws-joints (floor)
 	(setq happen_piece :nil)
-	(length (filter (# (happen-joint? floor (doubles (/ (n2d %0) (const (n2d 64))) +double_0 +double_0))) (map! (const !) '() 0 192))))
+	(length (filter (# (happen-joint? floor (doubles (/ (n2d %0) 64d) +double_0 +double_0))) (map! (const !) '() 0 192))))
 ;the cells of one with puddles, where it rains: 0, 5 and 8 of the first
 ;eleven have one, by the rule of it, each gone into once
 (assert-list-eq "each joint of the tiles is gone over once, wood has none, and a puddle is gone into once" '(5 0 3) (list (ws-joints +floor_tile) (ws-joints +floor_wood) (progn
 	(setq happen_piece :nil)
-	(length (filter (# (happen-joint? +floor_rain (doubles (/ (n2d %0) (const (n2d 16))) +double_0 +double_1/2))) (map! (const !) '() 0 176))))))
+	(length (filter (# (happen-joint? +floor_rain (doubles (/ (n2d %0) 16d) +double_0 +double_1/2))) (map! (const !) '() 0 176))))))
 (assert-list-eq "a cell with something on it, the start and the hole are used, the rest not, and have no puddle" '((:t :nil :t :nil :t) :nil)
 	(progn (setq happen_piece "out")
 		(list (map (# (if (board-used? (ws-board 5 1 0 4 (list (board-item +trick_glue 2 +side_light)) 0) %0) :t)) '(0 1 2 3 4))
@@ -799,7 +799,7 @@
 	(every (# (= (length %0) (inc +puffed_soft))) *puffs*) (every (lambda ((& (kind &ignore))) (< -1 kind (length *puffs*))) (partition *puff_haps* 2))))
 (assert-list-eq "a cell of the moon at once and a hundredth at a time, and wood" '(:t (0 0)) (progn
 	(defq all (second (puff-roll +floor_dust +double_1 +double_0)) bits 0 part +double_0)
-	(times 100 (bind '(& many left) (puff-roll +floor_dust (const (/ +double_1 (n2d 100))) part)) (setq part left bits (+ bits many)))
+	(times 100 (bind '(& many left) (puff-roll +floor_dust (const (/ +double_1 100d)) part)) (setq part left bits (+ bits many)))
 	(list (<= -1 (- all bits) 1) (slice (puff-roll +floor_wood +double_1 +double_0) 0 2))))
 (assert-list-eq "they fly, and are gone" '(12 1 0) (progn
 	(defq ws_puffs (puff-start 8) at (doubles +double_1 +double_1/4 +double_1))
@@ -821,22 +821,22 @@
 (assert-list-eq "stood on it is safe, rolled off and back on it is not" (list :nil :t :nil +said_lost) (progn
 	(defq try (Roll ws_asleep (first *feels*)) go (lambda (n lean) (defq out :nil) (times n (setq out (ifn out (some (# (if (= %0 +said_lost) %0)) (. try :step +roll_dt lean +double_0))))) out))
 	(. try :switch)
-	(until (>= (first (. try :place)) (const (n2d 2.4))) (go 1 +double_1))
+	(until (>= (first (. try :place)) 2.4d) (go 1 +double_1))
 	(nums-scale (. try :vel) +double_0 (. try :vel))
 	(until (. try :ready?) (go 1 +double_0))
 	(. try :switch)
-	(list (go 240 +double_0) (. try :spared?) (progn (until (>= (first (. try :place)) (const (n2d 3.1))) (go 1 +double_1)) (if (. try :spared?) :t)) (go 480 +double_-1))))
+	(list (go 240 +double_0) (. try :spared?) (progn (until (>= (first (. try :place)) 3.1d) (go 1 +double_1)) (if (. try :spared?) :t)) (go 480 +double_-1))))
 
 ;a try kept and gone on with: where the ball was, its world, its powers and
 ;switches, a power that was running still to be used
 (assert-list-eq "a try goes on from where it was kept" (list :t :t :nil :nil) (progn
 	(defq board (ws-board 5 1 0 4 (list (board-item +trick_speed 1 +side_light :nil 2)) 3) try (Roll board (first *feels*)) more (Roll board (first *feels*)))
-	(until (>= (first (. try :place)) (const (n2d 2.3))) (. try :step +roll_dt +double_1 +double_0))
+	(until (>= (first (. try :place)) 2.3d) (. try :step +roll_dt +double_1 +double_0))
 	(. try :use +trick_speed)
 	(. try :switch)
 	(defq kept (. try :kept))
 	(. more :resume kept)
-	(list (eql (str (. more :play)) (str (nums 2 +side_dark 2 0 0 2 0 0))) (< (roll-far (. more :place) (. try :place)) (const (n2d 0.002)))
+	(list (eql (str (. more :play)) (str (nums 2 +side_dark 2 0 0 2 0 0))) (< (roll-far (. more :place) (. try :place)) 0.002d)
 		(. (Roll board (first *feels*)) :resume '()) (. (Roll board (first *feels*)) :resume '(99000 500 1 0 0 0 0 0 0 0)))))
 
 ;so rough, the bot knocks on the walls it comes to at a corner
@@ -910,7 +910,7 @@
 		(until (>= (first (. try :place)) far) (. try :step +roll_dt +double_1 +double_0))
 		(. more :resume (. try :kept))
 		(map (lambda (roll) (times 600 (. roll :step +roll_dt +double_1/4 +double_0)) (elem-get (. roll :play) +play_flips)) (list try more)))
-	(map (const n2d) '(2.1 2.7))))
+	'(2.1d 2.7d)))
 (defq ws_drained (ws-dark (ws-board 5 1 0 4 (list (board-item +trick_drain 1 +side_light) (board-item +trick_trap 2 +side_light)) 2)))
 (assert-list-eq "a switch gone is not counted twice, and with none left it is lost" '(:nil :nil :t)
 	(map (lambda ((flips had)) (board-lost? ws_drained (nums 1 +side_light 0 0 0 flips 0 0) had)) '((1 :t) (1 :nil) (0 :t))))
@@ -987,7 +987,7 @@
 (assert-true "the walls shake at a knock, where it was, and are still again" (progn
 	(defq try (first (ws-bounce +feels_jelly)) shook (vec-length (get :wobble try)) hard (abs (third (get :jolt try))))
 	(times 1200 (. try :step +roll_dt +double_0 +double_0))
-	(and (> shook +double_1/10) (> hard +double_1/4) (< (vec-length (get :wobble try)) (const (n2d 0.01))))))
+	(and (> shook +double_1/10) (> hard +double_1/4) (< (vec-length (get :wobble try)) 0.01d))))
 (assert-true "and lean as the box does" (progn
 	(defq try (Roll (ws-board 3 1 0 1 '() 0) (elem-get *feels* +feels_jelly)))
 	(times 1200 (. try :step +roll_dt +double_1 +double_0))
@@ -1035,7 +1035,7 @@
 	trail)
 (defq ws_way (ws-trail '(0 2 4 6 12 112 118)))
 (assert-list-eq "a place each time it has gone far enough, joined but where it jumped" '(:nil :t :t :nil :t) (map (const last) ws_way))
-(defq ws_at (doubles (const (n2d 1.2)) +double_0 +double_1))
+(defq ws_at (doubles 1.2d +double_0 +double_1))
 (assert-list-eq "a piece for each two that are joined and one to the ball, none to one that has jumped, and what is too old is let go of" (list (* 4 18) (* 3 18) 0)
 	(list (length (trail-pieces ws_way ws_at +double_1)) (length (trail-pieces ws_way (doubles +double_4 +double_0 +double_1) +double_1))
 		(length (trail-on ws_way ws_at +double_10))))
@@ -1044,7 +1044,7 @@
 (assert-list-eq "a corner is rounded off, and its ends are where they were" '(:t :t :t)
 	(progn (defq ws_way (list)) (each (lambda ((x z)) (setq ws_way (trail-on ws_way (doubles (/ (n2d x) +double_10) +double_0 (/ (n2d z) +double_10)) +double_0))) '((0 0) (1 0) (2 0) (3 0) (3 1) (3 2) (3 3)))
 		(defq corner (elem-get ws_way 3))
-		(list (< (first corner) (const (n2d 0.29))) (> (third corner) +double_0) (= (first (first ws_way)) (third (first ws_way)) +double_0))))
+		(list (< (first corner) 0.29d) (> (third corner) +double_0) (= (first (first ws_way)) (third (first ws_way)) +double_0))))
 (assert-list-eq "it is no longer than it is to be, however fast the ball, and all of it is left at the ball" '(:t :t :t)
 	(progn (defq ws_way (list) k -1) (while (< (++ k) 60) (setq ws_way (trail-on ws_way (doubles (/ (n2d k) +double_10) +double_0 +double_0) +double_0)))
 		(defq end (last ws_way))
@@ -1054,9 +1054,9 @@
 		(defq all (trail-pieces ws_way (doubles +double_1/5 (/ +double_-3 +double_10) +double_0) +double_0))
 		(list (< (second (last ws_way)) (neg +double_1/5)) (every (# (= (elem-get %0 10) +float_0)) (partition all 18))
 			;level, its up is up, and down, ahead
-			(and (= (elem-get all 13) +float_1) (> (elem-get all -4) (const (n2f 0.99)))))))
+			(and (= (elem-get all 13) +float_1) (> (elem-get all -4) 0.99f)))))
 (assert-list-eq "it comes out of nothing where it begins, and after a jump" '(:t :t :t :t)
-	(progn (defq all (partition (trail-pieces (ws-trail '(0 10 20 30 200 210 220)) (doubles (const (n2d 2.3)) +double_0 +double_1) (const (n2d 0.7))) 18))
+	(progn (defq all (partition (trail-pieces (ws-trail '(0 10 20 30 200 210 220)) (doubles 2.3d +double_0 +double_1) 0.7d) 18))
 		(list (= (elem-get (first all) 3) +float_0) (> (elem-get (first all) 7) +float_0) (= (elem-get (elem-get all 3) 3) +float_0)
 			;short, and whole at the ball
-			(progn (defq all (trail-pieces (ws-trail '(0 10 20)) (doubles (/ +double_3 +double_10) +double_0 +double_1) +double_1/5)) (> (elem-get all (- (length all) 11)) (const (n2f 0.99)))))))
+			(progn (defq all (trail-pieces (ws-trail '(0 10 20)) (doubles (/ +double_3 +double_10) +double_0 +double_1) +double_1/5)) (> (elem-get all (- (length all) 11)) 0.99f)))))

@@ -55,15 +55,15 @@
 	((0.10 0.62 0.60) (0.0 0.138 0.255) (0.075 0.03 -0.075) (0.075 0.02 -0.06) (0.044) (0.0 0.08 -0.25) ())
 	((0.66 0.63 0.56) (0.0 0.0 0.364) (0.0 0.04 -0.133) (0.0 0.08 -0.106) (0.065) (0.0 0.225 -0.08) ()))
 	;how long the barrel of a piston is, and the least of its rod
-	+piston_long (n2d 0.12) +piston_least (n2d 0.0001)
+	+piston_long 0.12d +piston_least 0.0001d
 	;where each fan of a drone is, its eye, and its beacon; how wide its glass is; and its paint, and what is lit in an eye, of the crew's side and of the
 	;other
 	+drone_fans ''((-0.24 0.02 -0.18) (0.24 0.02 -0.18) (-0.24 0.02 0.18) (0.24 0.02 0.18)) +drone_eye_at ''(0.0 -0.012 0.2) +drone_beacon_at ''(0.0 0.075 -0.06)
-	+drone_glass (n2d 0.046) +side_coats ''((0.10 0.30 0.58) (0.42 0.09 0.07) (0.36 0.30 0.08)) +side_eyes ''((0.35 1.35 1.60) (2.1 0.22 0.10) (1.7 1.2 0.15))
+	+drone_glass 0.046d +side_coats ''((0.10 0.30 0.58) (0.42 0.09 0.07) (0.36 0.30 0.08)) +side_eyes ''((0.35 1.35 1.60) (2.1 0.22 0.10) (1.7 1.2 0.15))
 	;what the crew are painted of two sides that fight, and how much of their own is in it
-	+team_coats ''((0.05 0.22 0.78) (0.74 0.07 0.05)) +team_own (n2d 0.16)
+	+team_coats ''((0.05 0.22 0.78) (0.74 0.07 0.05)) +team_own 0.16d
 	;how far to a side one of the crew turns its head, radians
-	+look_most (n2d 0.7))
+	+look_most 0.7d)
 ;whose a thing is, the crew's or the other's, or no side's, that is against both
 (enums +side 0
 	(enum ours theirs wild))
@@ -236,7 +236,7 @@
 	(pipe +hide_rubber 0.004 '(0.135 0.25 -0.39) '(0.165 0.41 -0.43))
 	(drum 1 +hide_lamp 0.165 0.41 -0.43 '(0.0 -0.012) '(0.011 -0.006) '(0.011 0.006) '(0.0 0.012))
 	;the bellows of its neck
-	(solid-turned solid 16 2 (vec3-of 0 0.055 0) (map (lambda (z) (list (cond ((find (!) '(0 11)) +double_0) ((odd? (!)) +double_1/20) ((const (n2d 0.037)))) (n2d z))) '(0.37 0.37 0.385 0.4 0.415 0.43 0.445 0.46 0.475 0.49 0.505 0.505))
+	(solid-turned solid 16 2 (vec3-of 0 0.055 0) (map (lambda (z) (list (cond ((find (!) '(0 11)) +double_0) ((odd? (!)) +double_1/20) (0.037d)) (n2d z))) '(0.37 0.37 0.385 0.4 0.415 0.43 0.445 0.46 0.475 0.49 0.505 0.505))
 		(hide +hide_rubber +wear_flat)))
 
 (defun worker-head ()
@@ -888,7 +888,7 @@
 	; (look-argb kind [team]) -> argb
 	;the paint of one of the crew, or a side's, (look-coat), a little lighter, for a line of a graph or a
 	;name of a board
-	(reduce (# (+ (* %0 256) (n2i (* (const (n2d 255)) (min +double_1 (+ (* %1 (const (n2d 0.8))) +double_1/5)))))) (look-coat kind team) 0xff))
+	(reduce (# (+ (* %0 256) (n2i (* 255d (min +double_1 (+ (* %1 0.8d) +double_1/5)))))) (look-coat kind team) 0xff))
 
 (defun drone-row (side)
 	; (drone-row side) -> doubles

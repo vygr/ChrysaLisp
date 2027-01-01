@@ -60,7 +60,7 @@
 ;the reef's cell, field.shader's, how far a place is moved before its
 ;cell is found at most, the warp's, and how far ahead of it a ray to the
 ;light is marched
-(defq +reef_cell (n2d 68) +reef_back +double_4 +reef_ahead (n2d 31))
+(defq +reef_cell 68d +reef_back +double_4 +reef_ahead 31d)
 
 (defq +chunk_d (n2d +chunk_side) +light_d (n2d +light_steps)
 	;the stones: how many places each way of a chunk one may lie, how far
@@ -70,30 +70,30 @@
 	;much a floor faces up to have one, how much room over it a stone wants
 	;and how much of that it may be, and the least it may be; how far up is
 	;looked for open water, and how open, that wants no room counted
-	+stone_grid 8 +stone_d (/ (n2d +chunk_side) (n2d 8)) +floor_step +double_1 +grid_round 8704
-	+stones_most (n2d 0.2) +clump_scale (n2d 0.06) +region_scale (n2d 0.025)
-	+basalt_from (n2d 0.55) +facing_up (n2d 0.5) +room +double_2 +room_share (n2d 0.7) +bulk_least (n2d 0.25)
-	+room_probe (n2d 6) +room_open +double_4
+	+stone_grid 8 +stone_d (/ (n2d +chunk_side) 8d) +floor_step +double_1 +grid_round 8704
+	+stones_most 0.2d +clump_scale 0.06d +region_scale 0.025d
+	+basalt_from 0.55d +facing_up 0.5d +room +double_2 +room_share 0.7d +bulk_least 0.25d
+	+room_probe 6d +room_open +double_4
 	+slope_e +double_1/4
 	;the slabs of whole beds: how many places of their coarse grid each way
 	;of a chunk, how far apart, how many round the world, how many places
 	;have one, how far from the middle of one a smaller stone may lie, of
 	;its size, and how many places round a smaller stone may have one near
 	;enough to be in
-	+slabs_across 2 +slab_d (/ (n2d +chunk_side) (n2d 2)) +slab_round 2176 +slab_chance (n2d 0.35)
-	+slab_clear (n2d 0.75) +slab_near 2
+	+slabs_across 2 +slab_d (/ (n2d +chunk_side) 2d) +slab_round 2176 +slab_chance 0.35d
+	+slab_clear 0.75d +slab_near 2
 	;how far past its size a stone keeps from the ways into the caves
 	+cave_clear +double_2
 	;the patches of weed: how big, from where in them, over how much they
 	;grow from none to all, how much of the sky a place must have, and how
 	;far a clump is sunk, of its height
-	+weed_scale (n2d 0.035) +weed_from (n2d 0.5) +weed_edge (n2d 0.15) +weed_sky (n2d 0.3) +weed_sink (n2d 0.03)
+	+weed_scale 0.035d +weed_from 0.5d +weed_edge 0.15d +weed_sky 0.3d +weed_sink 0.03d
 	;how much thicker a patch of weed grows than one of stones, more of 1
 	+weed_thicker +double_1/2
 	;how far from a stone's middle a clump of weed keeps, of its bulk; and
 	;from a slab's, of the slab's bulk, its whole reach, and of the clump's
 	;bulk, the spread of its blades
-	+weed_off_stone (n2d 1.5) +weed_off_slab (n2d 1.3) +weed_spread (n2d 0.6))
+	+weed_off_stone 1.5d +weed_off_slab 1.3d +weed_spread 0.6d)
 
 (defun chunk-kernels ()
 	; (chunk-kernels) -> kernels
@@ -135,7 +135,7 @@
 		nz (- (+ (n2i (floor (/ (+ hi_z +reef_ahead) +reef_cell))) 2) z0)
 		out (cap (* 27 3 nx nz) (doubles))
 		;the ways a cell may have a tunnel
-		ways (const (doubles (n2d 3) (n2d 4) (n2d 5) (n2d 6) (n2d 7))))
+		ways (const (doubles 3d 4d 5d 6d 7d)))
 	(each! (lambda ()
 			(defq z (n2d (+ z0 (!))))
 			(each (lambda (l)
@@ -146,7 +146,7 @@
 							(each (# (push out (bend c %0))) ways)
 							(push out (chamber_there c) (chamber_size c)))
 						'() 0 nx))
-				(const (doubles (n2d -2) (n2d -1) (n2d 0)))))
+				(const (doubles -2d -1d 0d))))
 		'() 0 nz)
 	(list (nums-convert out (floats)) x0 z0 nx nz))
 

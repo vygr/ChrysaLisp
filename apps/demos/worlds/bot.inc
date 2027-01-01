@@ -24,29 +24,29 @@
 (defq ;how near the middle of a cell is on it, if nothing there is to be had
 	;yet, how hard it steers, and the seconds it may be at one step
 	;before it has failed
-	+bot_near (n2d 0.09) +bot_hard (n2d 6) +bot_slow (n2d 4) +bot_patience (n2d 20)
+	+bot_near 0.09d +bot_hard 6d +bot_slow 4d +bot_patience 20d
 	;or stood still, slower than this, short of the cell it rolls to: it is
 	;off its way, a wall between, as when it slid too far
-	+bot_still (n2d 0.05) +bot_stuck +double_3
+	+bot_still 0.05d +bot_stuck +double_3
 	;how many times in a level it may ask for another way, (bot-play)
 	+bot_asks 3
 	;seconds on a cell that will do as the middle of it
 	+bot_settled +double_3
 	;how near is there at a run, and too near to have a way to it
-	+bot_passed (n2d 0.3) +bot_there (n2d 0.001)
+	+bot_passed 0.3d +bot_there 0.001d
 	;how far past the middle of a cell it steers to run on into the wall,
 	;and how far is come to it
-	+bot_into +double_1/2 +bot_touch (n2d 0.2)
+	+bot_into +double_1/2 +bot_touch 0.2d
 	;how long a crusher or a laser is to let it by yet for it to go in,
 	;seconds, more than it takes to be so far past its middle, and never
 	;more than the most, as they are open for little longer
 	;how far off the middle of a crusher or a laser neither touches it
-	+bot_edge (n2d 0.4)
-	+bot_through (n2d 0.4) +bot_past +double_1/2 +bot_through_most +double_2
+	+bot_edge 0.4d
+	+bot_through 0.4d +bot_past +double_1/2 +bot_through_most +double_2
 	;how much of the fastest it may be stopped from it goes at
-	+bot_sure (n2d 0.85)
+	+bot_sure 0.85d
 	;how hot it may be, of melted, to go into a furnace
-	+bot_warm (n2d 0.15)
+	+bot_warm 0.15d
 	;the black ball: how near it is to be in the way, how slow is held up by
 	;it, how long that may be, and how long it then draws back, seconds, by
 	;as much more each time at the one step, and how long it lets it be
@@ -54,10 +54,10 @@
 	;side of it that is on, how often at a step it gives up going for one as
 	;it is held up by it, and how far off the middle it goes round
 	;it, as near a wall as there is
-	+bot_by (n2d 1.3) +bot_held +double_1/4 +bot_holds (n2d 0.5) +bot_draws (n2d 0.7) +bot_lets +double_10 +bot_gives 3 +bot_crowds (n2d 0.75) +bot_round (n2d 0.21)
+	+bot_by 1.3d +bot_held +double_1/4 +bot_holds 0.5d +bot_draws 0.7d +bot_lets +double_10 +bot_gives 3 +bot_crowds 0.75d +bot_round 0.21d
 	;how far on it steers for as it does, and how far up a ramp or down a
 	;furnace it looks for it, cells
-	+bot_ahead (n2d 0.6) +bot_looks (n2d 4.5))
+	+bot_ahead 0.6d +bot_looks 4.5d)
 
 (defun bot-into (at step far)
 	; (bot-into at step far) -> place

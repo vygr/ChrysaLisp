@@ -40,7 +40,7 @@
 	+trunk_tops ''(-0.6 -0.05 -0.25 -1 0.45 0.1) +trunk_wide ''(0.07 0.09 0.06 0 0.055 0.035) +trunk_sides ''(6 6 3)
 	;a trunk's foot, well under the land, so it meets the land of a
 	;coarser chunk, lower in a dip
-	+trunk_foot (n2f -1.4))
+	+trunk_foot -1.4f)
 
 (defun crown-corners (kind fine)
 	; (crown-corners kind fine) -> floats

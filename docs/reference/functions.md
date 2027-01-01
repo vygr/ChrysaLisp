@@ -27446,12 +27446,6 @@ on another machine; and (think state deep) looks so deep and gives (done nodes w
 (table-think-on? mbox deep) now and then if it is to go on
 ```
 
-### table-three
-
-```code
-(table-three (num num num)) -> doubles
-```
-
 ### table-time
 
 ```code

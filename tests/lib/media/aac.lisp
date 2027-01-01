@@ -4,12 +4,12 @@
 
 (import "lib/media/mp4.inc")
 (import "lib/media/aac.inc")
-(defq +ac_1000 (n2d 1000) +ac_7500 (n2d 7500))
+(defq +ac_1000 1000d +ac_7500 7500d)
 
 ;the rates, a sine's peak, how many samples a level is of, and an
 ;HE-AAC sine's peak
-(defq +rate_48k (n2d 48000) +rate_44k (n2d 44100) +sine_peak (n2d 8000) +rms_n (n2d 18000)
-	+he_peak (n2d 1024))
+(defq +rate_48k 48000d +rate_44k 44100d +sine_peak 8000d +rms_n 18000d
+	+he_peak 1024d)
 
 ;tone.m4a is half a second of 440 a second on the left and 660 on the
 ;right, 8000 high, at 48000, made AAC-LC by afconvert at 128 kbit/s. It
@@ -76,9 +76,9 @@
 		(list x) 6000 24000)
 	(/ (* +double_2 (sqrt (+ (* c c) (* s s)))) +rms_n))
 (assert-list-eq "HE-AAC: the left's 440 and the right's 660 as they were coded" '(:t :t)
-	(map (# (< +ac_7500 (he-tone %0 %1) (const (n2d 8800)))) (list he_left he_right) '(440 660)))
+	(map (# (< +ac_7500 (he-tone %0 %1) 8800d)) (list he_left he_right) '(440 660)))
 (assert-list-eq "HE-AAC: the left's band above the core made again, as ffmpeg makes it, the right with none made, it had none" '(:t :t)
-	(list (< +ac_7500 (he-second he_left) (const (n2d 11300))) (< (he-second he_right) (const (n2d 200)))))
+	(list (< +ac_7500 (he-second he_left) 11300d) (< (he-second he_right) 200d)))
 
 ;he_ps.m4a is half a second of 440 on the left and 660 on the right, made
 ;HE-AAC v2 by afconvert at 24 kbit/s: a core of one channel, SBR, and
@@ -97,7 +97,7 @@
 (assert-list-eq "HE-AAC v2: a core of one channel, SBR and PS, by its sync extensions, two channels of the one" '((2 7 22050 1 :t :t) :t)
 	(list (aac-track-config ps_track) (and (= (length ps_left) (length ps_right)) (> (length ps_left) 30000))))
 (assert-list-eq "HE-AAC v2: the left's 440, the right's 660, and each with little of the other's" '(:t :t :t :t)
-	(list (< (const (n2d 7000)) (he-tone ps_left 440) (const (n2d 8500))) (< +ac_7500 (he-tone ps_right 660) (const (n2d 9000)))
+	(list (< 7000d (he-tone ps_left 440) 8500d) (< +ac_7500 (he-tone ps_right 660) 9000d)
 		(< (he-tone ps_left 660) +ac_1000) (< (he-tone ps_right 440) +ac_1000)))
 
 ;windows.m4a is half a second of 440 on the left, and 660 on the right in
@@ -127,4 +127,4 @@
 			(setq sig (+ sig (* want want)) err (+ err (* (- x want) (- x want))))) '() 2048 22528)
 	(/ sig err))
 (assert-list-eq "a pair without a common window: every packet decodes, the left's 440 as it was, and the right's bursts of 660" '(0 :t :t)
-	(list wi_bad (> (wi-ratio wi_left 440 :nil) +ac_1000) (> (wi-ratio wi_right 660 :t) (const (n2d 100)))))
+	(list wi_bad (> (wi-ratio wi_left 440 :nil) +ac_1000) (> (wi-ratio wi_right 660 :t) 100d)))

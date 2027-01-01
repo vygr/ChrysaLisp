@@ -14,7 +14,7 @@
 	(nk-list ga_y)))
 (bind '(& & ga_x ga_y) (nk-run "lib/nn/shaders/gather.shader" ga_vals 3
 	(list ga_data (nk-ints '(3)) (nk-room 3) (nk-ints '(-1)))))
-(defq ga_want (nk-floats (map (# (/ (n2d %0) (const (n2d 255)))) '(128 127 1))))
+(defq ga_want (nk-floats (map (# (/ (n2d %0) 255d)) '(128 127 1))))
 (assert-list-eq "the last of the set, and its label" (list ga_want '(3)) (list
 	(nk-near ga_want ga_x)
 	(nk-list ga_y)))

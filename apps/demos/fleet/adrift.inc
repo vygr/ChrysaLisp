@@ -22,15 +22,15 @@
 	;the slower, by the root of how many, and the least and the most; how
 	;much of that is away from what it was part of, the rest away from the
 	;blast; and how fast its outside goes round, of how fast it goes
-	+adrift_parts (n2d 900) +adrift_speed (n2d 2.5) +adrift_least +double_1/2 +adrift_most (n2d 6)
-	+adrift_away (n2d 0.7) +adrift_round +double_1/2
+	+adrift_parts 900d +adrift_speed 2.5d +adrift_least +double_1/2 +adrift_most 6d
+	+adrift_away 0.7d +adrift_round +double_1/2
 	;how much faster it goes out from what stands, a second, and the most
 	;it does so, so it is gone in a minute or two
-	+adrift_out (n2d 0.15) +adrift_out_most (n2d 20)
+	+adrift_out 0.15d +adrift_out_most 20d
 	;how fast the bomb brings one in, metres a second, one of so many parts,
 	;+adrift_parts, the more the slower, and the least and the most; and
 	;the share a second of the way to that it comes on
-	+adrift_rush (n2d 40) +adrift_rush_least (n2d 15) +adrift_rush_most (n2d 60) +adrift_draw +double_1/2
+	+adrift_rush 40d +adrift_rush_least 15d +adrift_rush_most 60d +adrift_draw +double_1/2
 	;how slow a ship is as good as still, metres a second
 	+adrift_still +double_1/20)
 
@@ -48,8 +48,8 @@
 		;it goes, as fast as what it was part of went, and off from that,
 		;its middle at from, never into it, and from a blast, all in the
 		;world: so it turns about what is square to the two
-		(defq at (get :at this) away (vec-norm (nums-add (nums-sub at from) (const (doubles +double_0 (n2d 0.001) +double_0))))
-			by (if blast (vec-norm (nums-add (nums-sub at blast) (const (doubles (n2d 0.001) +double_0 +double_0)))) away)
+		(defq at (get :at this) away (vec-norm (nums-add (nums-sub at from) (const (doubles +double_0 0.001d +double_0))))
+			by (if blast (vec-norm (nums-add (nums-sub at blast) (const (doubles 0.001d +double_0 +double_0)))) away)
 			fast (min +adrift_most (max +adrift_least (* +adrift_speed (sqrt (/ +adrift_parts (n2d (max 1 (get :parts this))))))))
 			round (vec-cross-3d away by))
 		;hit from straight behind, any way round

@@ -5,7 +5,7 @@
 (import "apps/demos/fleet/capital.inc")
 
 (defq tve_corvette (map (const section-parts) (corvette-sections 0)) tve_sections (corvette-sections 0) tve_capital (map (const section-parts) (capital-sections 3))
-	+tve_near (n2d 0.01)
+	+tve_near 0.01d
 	tve_size (lambda ((lo hi)) (nums-sub hi lo))
 	;how wide each is, z
 	tve_wide (lambda (parts) (map (# (third (tve_size %0))) parts)))
@@ -26,5 +26,5 @@
 ;what is left of a section no longer along it than what is looked for
 ;between two ends, a wall across it: the box of it all, not none
 (defq tfv_wall (list (list (doubles +double_0 +double_0 +double_0) (doubles +double_1/4 +double_4 +double_4)) (list (doubles +double_0 +double_4 +double_0) (doubles +double_1/4 +double_8 +double_2))))
-(assert-list-eq "one thin panel is a box" '(((0 0 0) (250 4000 4000))) (map (# (map (# (map (# (n2i (* %0 (const (n2d 1000))))) %0)) %0)) (boxes-slabs (list (first tfv_wall)))))
-(assert-list-eq "two, the one round both" '(((0 0 0) (250 8000 4000))) (map (# (map (# (map (# (n2i (* %0 (const (n2d 1000))))) %0)) %0)) (boxes-slabs tfv_wall)))
+(assert-list-eq "one thin panel is a box" '(((0 0 0) (250 4000 4000))) (map (# (map (# (map (# (n2i (* %0 1000d))) %0)) %0)) (boxes-slabs (list (first tfv_wall)))))
+(assert-list-eq "two, the one round both" '(((0 0 0) (250 8000 4000))) (map (# (map (# (map (# (n2i (* %0 1000d))) %0)) %0)) (boxes-slabs tfv_wall)))

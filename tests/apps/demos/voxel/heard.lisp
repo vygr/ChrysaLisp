@@ -9,7 +9,7 @@
 (defq hd_ball (nest-shape (nest-part +nest_kind_ball +vox_mat_chrome '(4)) (nest-part +nest_kind_ball +vox_mat_gold '(3))))
 (assert-list-eq "a shape is of what its first part is, a solid of nothing" (list +vox_mat_chrome +vox_mat_none)
 	(map (const heard-stuff) (list hd_ball (nest-solid (list hd_ball)))))
-(assert-true "the bigger the lower, and neither is without end" (> (heard-pitch +double_0) (heard-pitch +double_8) (heard-pitch (const (n2d 16))) (heard-pitch (const (n2d 10000))) +double_0))
+(assert-true "the bigger the lower, and neither is without end" (> (heard-pitch +double_0) (heard-pitch +double_8) (heard-pitch 16d) (heard-pitch 10000d) +double_0))
 (assert-eq "and as it was recorded in the middle" +double_1 (heard-pitch +double_8))
 
 (defq hd_eye (doubles +double_0 +double_0 +double_0) hd_right (doubles +double_1 +double_0 +double_0))

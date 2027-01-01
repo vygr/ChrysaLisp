@@ -22,7 +22,7 @@
 	;the loose tower: where, how far out its stones are, half a stone, that meets
 	;the next at its inner corners, how many
 	;round and how many high, and how high its roof is, a cone, and how big round
-	+tower_x -92 +tower_z 86 +tower_out (n2d 30) *wedge_half* '(8.4 8 4) +tower_round 10 +tower_high 8 +tower_roof_half 26 +tower_roof_big 40
+	+tower_x -92 +tower_z 86 +tower_out 30d *wedge_half* '(8.4 8 4) +tower_round 10 +tower_high 8 +tower_roof_half 26 +tower_roof_big 40
 	;the teeth of the towers, how many round one: of the four, how far out from the yard's
 	;middle, how high their tops are, how far out the teeth are and half of one; and the
 	;same of the gate's two, and how far those are to each side
@@ -31,13 +31,13 @@
 	;they are, the middles of them, how high the middles of the two panes of one
 	;are, and where they are leaded, across and up; and of the glass in its round head,
 	;whose corners are in the stone
-	+hall_back -64 +hall_side 52 *hall_lights* '(-72 -24 24 72) *hall_deeps* (list (- +hall_back +hall_side) (+ +hall_back +hall_side)) *hall_ups* '(32 64) *leads_across* (map (const n2d) '(-9.9 0 9.9)) *leads_up* (map (const n2d) '(-15.9 -8 0 8 15.9))
-	+hall_head 85 *leads_head* (map (const n2d) '(-4.9 4.9))
+	+hall_back -64 +hall_side 52 *hall_lights* '(-72 -24 24 72) *hall_deeps* (list (- +hall_back +hall_side) (+ +hall_back +hall_side)) *hall_ups* '(32 64) *leads_across* '(-9.9d 0d 9.9d) *leads_up* '(-15.9d -8d 0d 8d 15.9d)
+	+hall_head 85 *leads_head* '(-4.9d 4.9d)
 	;the round window of each end, half to a pane: how far along and how high its middle,
 	;that of a half from it, and where one is leaded
-	+rose_end 108 +rose_high 112 +rose_half 10 *leads_rose* (map (const n2d) '(-19.9 -10 0 10 19.9))
+	+rose_end 108 +rose_high 112 +rose_half 10 *leads_rose* '(-19.9d -10d 0d 10d 19.9d)
 	;half how thick its glass is
-	+leaded_thick (n2d 0.8)
+	+leaded_thick 0.8d
 	*castle_kits* (map (# (glass-kit %0 +leaded_thick *leads_across* *leads_up*)) (list
 		(list +vox_mat_ruby +vox_mat_sapphire +vox_mat_amber +vox_mat_ruby +vox_mat_violet +vox_mat_amber +vox_mat_sapphire +vox_mat_emerald)
 		(list +vox_mat_emerald +vox_mat_amber +vox_mat_violet +vox_mat_emerald +vox_mat_opal +vox_mat_violet +vox_mat_amber +vox_mat_sapphire)))

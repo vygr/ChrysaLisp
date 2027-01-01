@@ -76,47 +76,47 @@
 ;big a ring is of a loop, as it goes round twice, the share of rings of
 ;three crossings, how much one of three and of five swells and shrinks
 ;of its radius, and how many control points it has a crossing at least
-(defq +rings (n2d 0.15) +knots (n2d 0.3) +eights (n2d 0.5)
-	+ring_size (n2d 0.62) +ring_threes (n2d 0.7) +ring_swell_3 (n2d 0.42) +ring_swell_5 (n2d 0.28) +ring_points 6
+(defq +rings 0.15d +knots 0.3d +eights 0.5d
+	+ring_size 0.62d +ring_threes 0.7d +ring_swell_3 0.42d +ring_swell_5 0.28d +ring_points 6
 	+tight_points ''(9 17) +tight_radius ''(620 320) +tight_spread ''(0.2 0.42) +tight_width ''(20 16) +tight_least ''(75 20)
-	+hilly_hills ''(3 28) +hilly_grade ''(0.04 0.12) +eight_size (n2d 0.58) +knot_size (n2d 0.62) +knot_skew (n2d 0.15)
-	+knot_wide (n2d 2.4) +knot_points 4 +lobe_least (n2d 22)
+	+hilly_hills ''(3 28) +hilly_grade ''(0.04 0.12) +eight_size 0.58d +knot_size 0.62d +knot_skew 0.15d
+	+knot_wide 2.4d +knot_points 4 +lobe_least 22d
 	;how far apart the samples are at most; how many steps of the spline to
 	;a segment at least, and how far apart at most, as the samples are taken
 	;along the straights between them and a long segment's few steps put a
 	;zigzag of centimetres into a tight bend, which a car following the road
 	;shook to; how many seeds are tried
-	+circuit_step (n2d 2) +circuit_fine 40 +circuit_fine_most +double_1/4 +circuit_tries 40
+	+circuit_step 2d +circuit_fine 40 +circuit_fine_most +double_1/4 +circuit_tries 40
 	;how many picks a knot is tried with before it steps down a lobe
 	+lobe_tries 6
 	;how far either way the sharpness is smoothed, in samples; how far a
 	;control point's angle may wander, of the step between them; how steep
 	;a bump is of its height over its width; the size of a cell of the grid
 	;the samples are found by
-	+circuit_smooth 12 +control_wander (n2d 0.35) +bump_slope (n2d 0.86)
-	+circuit_cell (n2d 50)
+	+circuit_smooth 12 +control_wander 0.35d +bump_slope 0.86d
+	+circuit_cell 50d
 	;the most a step may turn from the one before, its cos: past it a kink,
 	;the line doubling back on itself, that the smoothed sharpness misses
-	+kink_cos (n2d 0.7)
+	+kink_cos 0.7d
 	;the least radius a sample may turn at, where the spline puts all of a
 	;hairpin's turn at its control point, a corner the smoothed sharpness
 	;misses; how far either side of a run of them the line is eased, in
 	;samples; how many passes it is eased between looks, and at most
-	+round_least (n2d 15) +round_span 60 +round_look 8 +round_passes 4000
+	+round_least 15d +round_span 60 +round_look 8 +round_passes 4000
 	;the height's waves: how many at most, the shortest, in metres, how
 	;high it rises and falls of the hills, the gentlest a crest or dip may
 	;be, its least radius, and what its picks are seeded from, past the
 	;seed; how far the land's noise is moved by a seed at most
-	+profile_waves 12 +profile_shortest (n2d 500) +profile_rise (n2d 8) +profile_radius (n2d 600)
+	+profile_waves 12 +profile_shortest 500d +profile_rise 8d +profile_radius 600d
 	;the sharpest a crest or dip may be with the crossings' bumps, its least
 	;radius, how much less high the waves are made a time it is not, and
 	;how many times at most
-	+profile_crest (n2d 500) +profile_less (n2d 0.8) +profile_tries 12
+	+profile_crest 500d +profile_less 0.8d +profile_tries 12
 	;how much over its grade a circuit's rounding of waves may make it
-	+profile_room (n2d 1.001)
-	+profile_seed 15485863 +land_shift (n2d 20000)
+	+profile_room 1.001d
+	+profile_seed 15485863 +land_shift 20000d
 	;a bank's lean of a sharpness, radians to 1 over metres, and at most
-	+bank_gain (n2d 15) +bank_max (n2d 0.12)
+	+bank_gain 15d +bank_max 0.12d
 	;of the bends that are kerbed, the share leant a lean of their own,
 	;and at most how many; how much of a bend's lean each has, of the seed,
 	;1 as any, 0 flat, below 0 the other way, off camber: at least and at
@@ -124,27 +124,27 @@
 	;least pick taken so, as its log is; how far either way the lean turns
 	;over, in samples, how many passes of the box that is, and what its
 	;picks are seeded from, past the seed
-	+reverse_share (n2d 0.2) +reverse_most 2 +reverse_ease 12 +reverse_passes 2
-	+lean_least (n2d -0.3) +lean_most +double_1 +lean_bias +double_1/2 +lean_floor (n2d 0.001)
+	+reverse_share 0.2d +reverse_most 2 +reverse_ease 12 +reverse_passes 2
+	+lean_least -0.3d +lean_most +double_1 +lean_bias +double_1/2 +lean_floor 0.001d
 	+reverse_seed 104729
 	;how far one road clears another where it crosses over it, a bridge's
 	;deck and the room under it, and how much of the grade the bumps that
 	;make it may take
-	+cross_clear (n2d 7.5) +cross_grade (n2d 0.3)
+	+cross_clear 7.5d +cross_grade 0.3d
 	;a crossing that is a bridge over a tunnel: the share of those that may
 	;be, how far its roads are apart, the tube's crown and roof and the
 	;bridge's girder sitting on it, and how far its tunnel reaches either
 	;way of it, in samples, how far from it no trap, other crossing or
 	;start is, and how squarely it crosses at least, the sine of its angle
-	+stack_share (n2d 0.5) +stack_clear (n2d 10.5) +stack_span 30 +stack_room 45 +stack_steep (n2d 0.85)
+	+stack_share 0.5d +stack_clear 10.5d +stack_span 30 +stack_room 45 +stack_steep 0.85d
 	;how steep a crossing must be, the sine of its angle at least
-	+cross_steep (n2d 0.57)
+	+cross_steep 0.57d
 	;how near two parts may come that are not where it crosses, in road
 	;widths, and how far along from a crossing that is not asked
-	+clear_widths (n2d 3) +clear_far (n2d 150) +cross_near (n2d 70)
+	+clear_widths 3d +clear_far 150d +cross_near 70d
 	;how deep a trap is at least, of the straight before, and at most, how
 	;deep at its exit, and how far it eases in and out, in samples
-	+gravel_least (n2d 20) +gravel_of_straight (n2d 0.12) +gravel_most (n2d 60) +gravel_exit (n2d 6)
+	+gravel_least 20d +gravel_of_straight 0.12d +gravel_most 60d +gravel_exit 6d
 	+gravel_in 20 +gravel_out 8
 	;how far either way the gentlest stretch is looked for, where a circuit
 	;with no straight starts
@@ -153,13 +153,13 @@
 	;outside it, and over which the road is a straight, and how long one is
 	;at least; how far apart chevrons are, in samples; how wide a kerb is,
 	;for the road drawn and the cars on it
-	+kerb_wide (n2d 1.2) +kerb_radius (n2d 220) +sharp_radius (n2d 100) +straight_radius (n2d 700) +straight_long (n2d 250)
+	+kerb_wide 1.2d +kerb_radius 220d +sharp_radius 100d +straight_radius 700d +straight_long 250d
 	+chevron_apart 6
 	;the tunnels and bridges along it of the seed: how many of each at
 	;most, the share of those there, how long one is, in samples, at least
 	;and at most, how far it keeps from a crossing, the start, a trap and
 	;another, in samples, and what its picks are seeded from, past the seed
-	+structures_most 2 +structure_share (n2d 0.6) +tunnel_long ''(100 200) +bridge_long ''(50 100)
+	+structures_most 2 +structure_share 0.6d +tunnel_long ''(100 200) +bridge_long ''(50 100)
 	+structure_clear 50 +structure_seed 32452843
 		)
 

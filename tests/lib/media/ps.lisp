@@ -50,11 +50,11 @@
 	;the slot is of the 32
 	(defq far +double_0)
 	(each (lambda ((r i) (out_r out_i))
-			(defq part (if ramp? (/ (n2d (inc (!))) (const (n2d 32))) +double_1))
+			(defq part (if ramp? (/ (n2d (inc (!))) 32d) +double_1))
 			(each (# (setq far (max far (abs (- (* part %0) %1)) (abs (- (* part %2) %3))))) r out_r i out_i))
 		slots out)
 	far)
-(defq pt_first (pt-slots 0) pt_next (pt-slots 32) pt_near (const (str-to-double "0.000001")))
+(defq pt_first (pt-slots 0) pt_next (pt-slots 32) pt_near 0.000001d)
 ;split by the hybrid filters and summed, a band is itself. Nothing said of
 ;them, or as loud and alike, the two are the one: come to over the first
 ;frame, each slot 1/32 more, from the nothing there was, and then all of it

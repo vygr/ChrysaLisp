@@ -90,10 +90,10 @@
 
 (defq +collide_none (doubles +double_0 +double_0 +double_0)
 	;the least a world's width is taken as, of a way it does not wrap
-	+collide_width_least (doubles (/ +double_1 (* (n2d 1000000000) (n2d 1000000000)))
-		(/ +double_1 (* (n2d 1000000000) (n2d 1000000000))) (/ +double_1 (* (n2d 1000000000) (n2d 1000000000))))
+	+collide_width_least (doubles (/ +double_1 (* 1000000000d 1000000000d))
+		(/ +double_1 (* 1000000000d 1000000000d)) (/ +double_1 (* 1000000000d 1000000000d)))
 	;the half sizes of a body gone, so no box meets it
-	+collide_gone (neg (n2d 1000000000))
+	+collide_gone (neg 1000000000d)
 	;the most cells a body is filed in, one that covers more is with the
 	;wide ones, looked at by every look: past it the filing costs more than
 	;the looking, a pull as wide as half a world; the most bodies made or
@@ -103,7 +103,7 @@
 	;of two
 	+collide_wide_cells 125 +collide_fresh_most 64 +collide_count_most 0x100000 +collide_slots_least 1024
 	;how many cells long each piece of a cast is
-	+collide_cast_cells (n2d 4))
+	+collide_cast_cells 4d)
 
 (defun collide-reach (bound)
 	; (collide-reach bound) -> double

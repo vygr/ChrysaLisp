@@ -25,7 +25,7 @@
 (defq +sound_piece (* (/ +sound_rate 50) 2))
 
 ;the scale of a 16.16
-(defq +stages_q16 (n2d 65536))
+(defq +stages_q16 65536d)
 
 (defun sound-stage (fn &rest args)
 	; (sound-stage fn [arg ...]) -> stage

@@ -4,13 +4,13 @@
 (import "lib/math/curve.inc")
 (import "lib/math/profile.inc")
 (import "lib/consts/numbers.inc")
-(defq +tc_1_5 (n2d 1.5) +tc_15 (n2d 15))
+(defq +tc_1_5 1.5d +tc_15 15d)
 
 ;a side of the square in points; the knots' radius, how far their
 ;control points wander, how wide a knot is, how much a ring swells; how
 ;far apart along a curve parts are that may cross, and the grid's cell
-(defq +tc_side 200 +tc_side_d (n2d 200) +tc_knot_r (n2d 300) +tc_wander (n2d 0.35) +tc_wide (n2d 2.4)
-	+tc_swell (n2d 0.3) +tc_far (n2d 150) +tc_cell (n2d 50))
+(defq +tc_side 200 +tc_side_d 200d +tc_knot_r 300d +tc_wander 0.35d +tc_wide 2.4d
+	+tc_swell 0.3d +tc_far 150d +tc_cell 50d)
 
 (defun tc-near (a b tol)
 	(<= (abs (- a b)) tol))
@@ -25,18 +25,18 @@
 		(push zs (* r (sin a))))
 	(list xs zs))
 
-(defq tc_r (const (n2d 100))
+(defq tc_r 100d
 	;tolerances, as doubles: a fixed literal such as 0.0001 is 16.16
-	tc_tiny (/ +double_1 (const (n2d 1000000))) tc_small (/ +double_1 (const (n2d 10000))) tc_cm (/ +double_1 (const (n2d 100))))
+	tc_tiny (/ +double_1 1000000d) tc_small (/ +double_1 10000d) tc_cm (/ +double_1 100d))
 
 ;a value between the samples, the closed curve 0 4 8 4: at a sample its
 ;sample, between them the Catmull-Rom curve, round the loop either way
 (defq tc_mix (doubles +double_0 +double_4 +double_8 +double_4))
 (assert-eq "curve-mix at the first sample, nought" +double_0 (curve-mix tc_mix +double_0))
-(assert-list-eq "curve-mix half a sample before the first, the last's half way, curve-mix past the end, round again, curve-mix of one sample, that sample" (list +tc_1_5 (const (n2d 6.5)) +double_7) (list
+(assert-list-eq "curve-mix half a sample before the first, the last's half way, curve-mix past the end, round again, curve-mix of one sample, that sample" (list +tc_1_5 6.5d +double_7) (list
 	(curve-mix tc_mix +double_-1/2)
-	(curve-mix tc_mix (const (n2d 5.5)))
-	(curve-mix (doubles +double_7) (const (n2d 2.25)))))
+	(curve-mix tc_mix 5.5d)
+	(curve-mix (doubles +double_7) 2.25d)))
 
 ;several curves at the one place, in one call: each as (curve-mix) gives
 ;it, to the bit, at places before the first, between and past the end
@@ -46,7 +46,7 @@
 	(every (lambda (at)
 			(eql (curve-mixes tc_curves at (doubles +double_0 +double_0 +double_0))
 				(apply (const doubles) (map (# (curve-mix %0 at)) tc_curves))))
-		(list +double_0 +double_1 +double_1/2 +tc_1_5 +double_-1/2 (const (n2d 5.5)) (const (n2d -7.3)) (const (n2d 2.999)))))
+		(list +double_0 +double_1 +double_1/2 +tc_1_5 +double_-1/2 5.5d -7.3d 2.999d)))
 (assert-true "into an out longer than the curves, the rest as it was"
 	(= (last (curve-mixes tc_curves +double_1 (doubles +double_0 +double_0 +double_0 +double_7))) +double_7))
 (assert-error "no curves" (curve-mixes (list) +double_1 (doubles +double_0)) tc_mixes_sig)
@@ -62,7 +62,7 @@
 ;along a curve of ones and the curve 0 4 8 4, of the point 1 1.5
 (defq tc_ones (doubles +double_1 +double_1 +double_1 +double_1))
 (assert-eq "curve-angle at a sample, its samples' angle" (atan2 +double_8 +double_1) (curve-angle tc_ones tc_mix +double_2))
-(assert-eq "curve-angle round the loop again" (atan2 +tc_1_5 +double_1) (curve-angle tc_ones tc_mix (const (n2d 4.5))))
+(assert-eq "curve-angle round the loop again" (atan2 +tc_1_5 +double_1) (curve-angle tc_ones tc_mix 4.5d))
 (assert-error "curve-angle of curves of other lengths" (curve-angle tc_ones (doubles +double_1) +double_1) {(curve-angle xs zs at) wrong_types})
 (assert-error "curve-angle of no samples" (curve-angle (doubles) (doubles) +double_1) {(curve-angle xs zs at) wrong_types})
 
@@ -91,7 +91,7 @@
 (bind '(cxs czs step) (curve-resample xs zs +double_2))
 (defq tc_n (length cxs))
 (assert-true "resampled a whole number round, each a step apart, a little over the most asked"
-	(and (>= step +double_2) (< step (const (n2d 2.1))) (tc-near (* step (n2d tc_n)) (* +double_2pi tc_r) (/ +double_1 +double_10))))
+	(and (>= step +double_2) (< step 2.1d) (tc-near (* step (n2d tc_n)) (* +double_2pi tc_r) (/ +double_1 +double_10))))
 (assert-list-eq "each sample a step from the next, those that are not" '() (filter (lambda (i)
 		(defq j (% (inc i) tc_n) dx (- (elem-get cxs j) (elem-get cxs i)) dz (- (elem-get czs j) (elem-get czs i)))
 		(not (tc-near (sqrt (+ (* dx dx) (* dz dz))) step tc_cm)))
@@ -102,7 +102,7 @@
 (assert-true "its ways are of length 1 and its sharpness 1 over its radius"
 	(and (tc-near (+ (* (elem-get txs 9) (elem-get txs 9)) (* (elem-get tzs 9) (elem-get tzs 9))) +double_1 tc_tiny)
 		(tc-near (elem-get ks 9) (/ +double_1 tc_r) tc_small)))
-(assert-true "a circle has no kink" (curve-smooth? cxs czs (const (n2d 0.7))))
+(assert-true "a circle has no kink" (curve-smooth? cxs czs 0.7d))
 
 ;rounding: a circle no tighter than asked is as it was, a square's corners
 ;are eased to the radius asked
@@ -124,7 +124,7 @@
 (defq tc_sharp +double_0)
 (times (length qxs) (setq tc_sharp (max tc_sharp (abs (curve-turn qxs qzs (!))))))
 (assert-true "rounded, none turns sharper than 15 m, to a part in a hundred"
-	(<= tc_sharp (* (/ +double_1 +tc_15) (const (n2d 1.01)))))
+	(<= tc_sharp (* (/ +double_1 +tc_15) 1.01d)))
 
 ;crossings: a figure of eight crosses itself once, a loop not at all
 (defun tc-crossings (shape lobes)
@@ -140,14 +140,14 @@
 (defq tc_x (profile-solve (list (list +double_2 +double_1) (list +double_1 +double_3)) (list +double_3 +double_5)))
 (assert-true "the elimination solves 2x + y = 3, x + 3y = 5"
 	(and (tc-near (first tc_x) (/ +double_4 +double_5) tc_tiny) (tc-near (second tc_x) (/ +double_7 +double_5) tc_tiny)))
-(defq tc_n 2000 tc_step +double_2 tc_grade (const (n2d 0.06))
-	tc_hs (profile-make tc_n tc_step (const (n2d 40)) tc_grade (list (list 300 1300)) (list (const (n2d 7.5)))
-		(fill (doubles) 24 +double_1/2) (list 12 (const (n2d 500)) (const (n2d 600)) (const (n2d 500)) (const (n2d 0.8)) 12 (const (n2d 1.001)) (const (n2d 0.3)) (const (n2d 0.86)))))
+(defq tc_n 2000 tc_step +double_2 tc_grade 0.06d
+	tc_hs (profile-make tc_n tc_step 40d tc_grade (list (list 300 1300)) (list 7.5d)
+		(fill (doubles) 24 +double_1/2) (list 12 500d 600d 500d 0.8d 12 1.001d 0.3d 0.86d)))
 (assert-eq "a profile has a height for each sample" tc_n (length tc_hs))
 (assert-true "it keeps to its grade"
-	(<= (profile-steepest tc_hs tc_step) (* tc_grade (const (n2d 1.001)))))
+	(<= (profile-steepest tc_hs tc_step) (* tc_grade 1.001d)))
 (assert-true "its crossing clears by just what is asked, whichever way round"
-	(tc-near (abs (- (elem-get tc_hs 300) (elem-get tc_hs 1300))) (const (n2d 7.5)) tc_small))
+	(tc-near (abs (- (elem-get tc_hs 300) (elem-get tc_hs 1300))) 7.5d tc_small))
 (assert-true "its running mean of a level line is the line"
 	(every (# (tc-near %0 +double_3 tc_tiny)) (profile-box (fill (doubles) 50 +double_3) 5)))
 
@@ -156,13 +156,13 @@
 (defq tc_keys '((0 5 1) (1 2 1) (4 0 3) (4 -3 9)) tc_way (curve-through tc_keys 4))
 (assert-true "is at each of them" (every (lambda (key) (every (const =) (map (const n2d) key) (elem-get tc_way (* 4 (!))))) tc_keys))
 (assert-true "along a line it is that line, inside its ends"
-	(some! (# (< (abs (- (first %0) (* (n2d (!)) +double_1/2))) (const (n2d 0.0001)))) (list (curve-through '((0) (2) (4) (6)) 4)) :t 4 9))
+	(some! (# (< (abs (- (first %0) (* (n2d (!)) +double_1/2))) 0.0001d)) (list (curve-through '((0) (2) (4) (6)) 4)) :t 4 9))
 (assert-eq "one key is itself" 1 (length (curve-through '((1 2)) 4)))
 
 ;eight samples there and back, a unit apart: two ways across, and the line too near itself but where it crosses
 (assert-list-eq "the sine of a square crossing, and of two along each other" (list +double_1 +double_0)
 	(map (# (curve-sine (doubles +double_1 +double_0) (doubles +double_0 +double_1) 0 %0)) '(1 0)))
-(defq tc_bx (apply (const doubles) (map (const n2d) '(0 10 20 30 30 20 10 0))) tc_bz (apply (const doubles) (map (const n2d) '(0 0 0 0 1 1 1 1)))
+(defq tc_bx (doubles 0d 10d 20d 30d 30d 20d 10d 0d) tc_bz (doubles 0d 0d 0d 0d 1d 1d 1d 1d)
 	tc_bg (curve-grid tc_bx tc_bz +tc_cell))
 (assert-list-eq "a line there and back is not clear by two, is by a half, and is where it crosses" '(:nil :t :t)
 	(list (curve-clear? tc_bx tc_bz tc_bg +tc_cell +double_2 2 '() 3) (curve-clear? tc_bx tc_bz tc_bg +tc_cell +double_1/2 2 '() 3)

@@ -28,8 +28,8 @@
 ;into the open water it must be there for a leg not to be blocked, and how
 ;far apart the places it looks at for that are
 (defq +line_step +double_1 +centre_steps 8 +centre_most +double_1/2 +slope_across +double_1/5
-	+over_rock +double_4 +lift_step +double_1/2 +lift_steps 48 +line_top (n2d 25)
-	+hold 4 +line_bottom (n2d -1000)
+	+over_rock +double_4 +lift_step +double_1/2 +lift_steps 48 +line_top 25d
+	+hold 4 +line_bottom -1000d
 	+top_clear +double_2 +block_step +double_2)
 
 (defun route-funcs ()

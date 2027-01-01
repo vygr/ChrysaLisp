@@ -3,7 +3,7 @@
 (import "lib/mesh/check.inc")
 (import "lib/consts/numbers.inc")
 
-(defq la_tiny (/ +double_1 (const (n2d 1000000))))
+(defq la_tiny (/ +double_1 1000000d))
 (defun la-near? (a b) (every (# (< (abs (- %0 %1)) la_tiny)) a b))
 
 ;the 2 by 2 in the middle of a 4 by 4
@@ -26,7 +26,7 @@
 	out)
 (defun la-mesh (hs faces edge flat)
 	(land-mesh (land-normals hs +la_v +double_1) hs :nil +double_0 +double_0 +double_1 +la_cells (list)
-		(fill (doubles) (* +la_v +la_v) (const (n2d -100))) faces +double_10 edge +double_0 +double_1 flat))
+		(fill (doubles) (* +la_v +la_v) -100d) faces +double_10 edge +double_0 +double_1 flat))
 (defun la-top (verts)
 	; (la-top verts) -> doubles
 	;its triangles less the skirts, each of which has a corner a metre or
@@ -50,16 +50,16 @@
 	(mesh-misturned (slice la_verts 0 (* 32 3 +la_stride)) +la_stride)
 	(if (some! (# (< (abs (- (mesh-slope la_verts (!) +la_stride) +double_1/2)) la_tiny)) '() :t 0 32) :t)))
 ;as few as hold it: the 16 places of its border kept, a fan of 14
-(defq la_few (first (la-mesh la_hill (list) +double_0 (/ +double_1 (const (n2d 100))))))
+(defq la_few (first (la-mesh la_hill (list) +double_0 (/ +double_1 100d))))
 (assert-list-eq "a flat slope, the triangles its border needs, and closed" (list (+ 14 32) 0) (list
 	(la-tris la_few)
 	(la-open la_few)))
 
 ;a step, 0 to x 2 and 1 from 3, cut at 2.5 by a face that looks back
 ;along x and has a wall of 1 each way: flat land each side, an upright between
-(defq la_step (la-heights (lambda (x z) (if (> x (const (n2d 2.5))) +double_1 +double_0)))
+(defq la_step (la-heights (lambda (x z) (if (> x 2.5d) +double_1 +double_0)))
 	la_wall (list (list +double_0 +double_1) (list +double_10 +double_1))
-	la_face (list (const (n2d 2.5)) +double_2 +double_1 +double_0 +double_10 (list la_wall la_wall)))
+	la_face (list 2.5d +double_2 +double_1 +double_0 +double_10 (list la_wall la_wall)))
 (assert-eq "not cut, a cell's slope across it, 8 triangles" 8
 	(length (mesh-steep (la-top (first (la-mesh la_step (list) +double_0 +double_0))) +la_stride +double_1/10)))
 (defq la_cut (la-top (first (la-mesh la_step (list la_face) +double_0 +double_0))))
@@ -78,7 +78,7 @@
 	(push la_xs (* +double_10 (cos a))) (push la_zs (* +double_10 (sin a)))
 	(push la_txs (neg (sin a))) (push la_tzs (cos a)))
 (land-slabs +double_5 +double_-6 +double_1 13 la_xs la_zs la_txs la_tzs (fill (doubles) la_n +double_1/10)
-	(/ +double_2pi +double_4) (const (n2d 0.6)) (const (n2d 0.9)) (lambda (i) +double_2) (lambda (i) i)
+	(/ +double_2pi +double_4) 0.6d 0.9d (lambda (i) +double_2) (lambda (i) i)
 	(lambda (ctx i q a d ad dx dz)
 		(. la_seen :insert q)
 		;along and across are how far it is, by another pair of axes, and
@@ -89,5 +89,5 @@
 (assert-true "each place told how far along and across it is" la_true)
 (defun la-out (q) (vec-length (doubles (+ +double_5 (n2d (% q 13))) (+ +double_-6 (n2d (/ q 13))))))
 (assert-list-eq "every place 2 from the line is had, and none well past it" '(:t :t) (list
-	(if (some! (# (or (. la_seen :find (!)) (> (abs (- (la-out (!)) +double_10)) (const (n2d 1.95))))) '() :t 0 169) :t)
-	(if (some! (# (or (not (. la_seen :find (!))) (< (abs (- (la-out (!)) +double_10)) (const (n2d 2.1))))) '() :t 0 169) :t)))
+	(if (some! (# (or (. la_seen :find (!)) (> (abs (- (la-out (!)) +double_10)) 1.95d))) '() :t 0 169) :t)
+	(if (some! (# (or (not (. la_seen :find (!))) (< (abs (- (la-out (!)) +double_10)) 2.1d))) '() :t 0 169) :t)))

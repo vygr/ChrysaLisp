@@ -159,8 +159,8 @@
 		'(1 2 3 4 5) `(,los ,his ,hlo ,hhi ,floors))
 	;none low, none high, 0 and 4
 	(vp-lea-pr 'fn_consts consts)
-	(assign `((,consts ,(fn-const (n2d -1000000))) (,consts ,(fn-const (n2d 1000000)))
-			(,consts ,(fn-const (n2d 0))) (,consts ,(fn-const (n2d 4))))
+	(assign `((,consts ,(fn-const -1000000d)) (,consts ,(fn-const 1000000d))
+			(,consts ,(fn-const 0d)) (,consts ,(fn-const 4d)))
 		`(,no_lo ,no_hi ,zero ,four))
 
 	(loop-while `(,hs /= ,hs_end))
@@ -327,9 +327,9 @@
 	;from made here: each place with a value its own seed, one of none,
 	;+land_no_hi, or up +land_no_lo, none, -1
 	(vp-lea-pr 'fn_consts arg)
-	(assign `((,arg ,(fn-const (n2d 1000000)))) '(:d0))
+	(assign `((,arg ,(fn-const 1000000d))) '(:d0))
 	(vpif `(,up /= 0))
-		(assign `((,arg ,(fn-const (n2d -1000000)))) '(:d0))
+		(assign `((,arg ,(fn-const -1000000d))) '(:d0))
 	(endif)
 	(vp-xor-rr i i)
 	(loop-start)
@@ -695,7 +695,7 @@
 	(vp-load-rcr argv (* 4 +long_size) arg)
 	(assign `((,arg +num_value)) `(,tiny))
 	(vp-lea-pr 'fn_consts consts)
-	(assign `((,consts ,(fn-const (n2d 0)))) `(,zero))
+	(assign `((,consts ,(fn-const 0d))) `(,zero))
 	(vp-push this)
 
 	(vp-xor-rr tris tris)

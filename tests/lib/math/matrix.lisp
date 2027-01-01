@@ -65,7 +65,7 @@
 ;the 4x4: a quarter turn about each way of the world, and a run of vectors
 ;moved, whole vectors, and an out as long
 (defq mx_x (doubles +double_1 +double_0 +double_0) mx_y (doubles +double_0 +double_1 +double_0) mx_z (doubles +double_0 +double_0 +double_1)
-	mx_tiny (const (/ +double_1 (n2d 1000000))) mx_v (doubles +double_2 +double_-1 +double_3 +double_1)
+	mx_tiny (const (/ +double_1 1000000d)) mx_v (doubles +double_2 +double_-1 +double_3 +double_1)
 	mx_move (mat4x4-translate +double_1 +double_2 +double_3))
 (assert-list-eq "a quarter turn about x takes y to z, about y z to x, and about z x to y" '(:t :t :t)
 	(map (lambda (turn from to) (< (vec-dist (mat4x4-vec3-mul (turn +double_hpi) from) to) mx_tiny))

@@ -33,8 +33,8 @@
 ;where the wheels are and how big: the front and rear axles along x, how
 ;far out each side the middle of a front and of a rear wheel is, how far
 ;across a wheel is, half, and how wide a front and a rear tyre
-(defq +axle_front (n2d 1.8) +axle_rear (n2d -1.8) +track_front (n2d 0.8) +track_rear (n2d 0.78)
-	+wheel_r (n2d 0.36) +tyre_front (n2d 0.3) +tyre_rear (n2d 0.4))
+(defq +axle_front 1.8d +axle_rear -1.8d +track_front 0.8d +track_rear 0.78d
+	+wheel_r 0.36d +tyre_front 0.3d +tyre_rear 0.4d)
 
 ;each level, finest first: how many corners round a cross section, how
 ;many cross sections to each span between two keys, how many round a
@@ -53,34 +53,34 @@
 		(0.35 0.36 0.06 0.78) (-0.10 0.38 0.06 0.88) (-0.55 0.35 0.06 0.90)
 		(-1.00 0.29 0.07 0.80) (-1.45 0.21 0.09 0.66) (-1.85 0.15 0.12 0.54)
 		(-2.15 0.11 0.15 0.46) (-2.30 0.08 0.18 0.40))
-	+body_top (n2d 2.6) +body_bottom (n2d 6) +nose_accent (n2d 2.25)
+	+body_top 2.6d +body_bottom 6d +nose_accent 2.25d
 	;the canopy, from where to where along it and how far a normal points
 	;up where it is glass; and the stripe of its second colour
 	;down the middle of the rest, how far across one points at its edge
-	+glass_back (n2d -0.2) +glass_front (n2d 0.82) +glass_up (n2d 0.375) +stripe +double_1/4)
+	+glass_back -0.2d +glass_front 0.82d +glass_up 0.375d +stripe +double_1/4)
 
 ;the airbox behind the canopy, front to back, as the body's: its mouth
 ;dark; and the exhaust, its ends, how far across and its middle's height
 (defq +air_keys ''(
 		(-0.26 0.10 0.80 1.02) (-0.55 0.11 0.78 1.03) (-1.00 0.085 0.70 0.98)
 		(-1.55 0.045 0.60 0.86) (-2.00 0.015 0.50 0.72))
-	+air_round (n2d 3) +exhaust ''((-2.10 0.05 0.27 0.37) (-2.44 0.045 0.275 0.365)) +exhaust_sides 8)
+	+air_round 3d +exhaust ''((-2.10 0.05 0.27 0.37) (-2.44 0.045 0.275 0.365)) +exhaust_sides 8)
 
 ;the sidepods' cross sections, front to back: where along, their inner
 ;and outer sides, their bottom and top, and how round their top half is
 (defq +pod_keys ''(
 		(1.05 0.26 0.70 0.16 0.50) (0.70 0.26 0.80 0.08 0.58) (0.20 0.26 0.80 0.07 0.56)
 		(-0.40 0.26 0.74 0.07 0.50) (-0.95 0.24 0.60 0.08 0.42) (-1.45 0.20 0.38 0.12 0.32))
-	+pod_top (n2d 3.5)
+	+pod_top 3.5d
 	;the band of its second colour along its shoulder, how far up a normal
 	;points at its lower edge and its upper
-	+pod_band_low +double_1/4 +pod_band_high (n2d 0.675))
+	+pod_band_low +double_1/4 +pod_band_high 0.675d)
 
 ;the floor's outline, x and z, its underside and its top, and the
 ;diffuser up from its back
 (defq +floor_outline ''((1.45 0.28) (1.05 0.62) (0.75 0.86) (-1.45 0.86) (-1.75 0.62)
 		(-1.75 -0.62) (-1.45 -0.86) (0.75 -0.86) (1.05 -0.62) (1.45 -0.28))
-	+floor_under (n2d 0.03) +floor_top (n2d 0.05))
+	+floor_under 0.03d +floor_top 0.05d)
 
 ;the plates, of the wings and the diffuser: the front edge, x and y, the
 ;back edge, how far out each side, how thick and of what part. The rear
@@ -144,10 +144,10 @@
 ;near its height as the body there reaches, so far inside its top and
 ;bottom and so far into its side, of its half width; and how far down a
 ;normal of the body points for it to be of its underside
-(defq +rod (n2d 0.016) +bone_short (n2d 0.13) +bone_spread (n2d 0.28)
-	+bone_low (n2d 0.17) +bone_low_out +double_1/5 +bone_high (n2d 0.42) +bone_high_out (n2d 0.4)
-	+push_fore +double_1/10 +push_top (n2d 0.52) +mount_in (n2d 0.03) +mount_sink (n2d 0.85)
-	+under (n2d -0.55))
+(defq +rod 0.016d +bone_short 0.13d +bone_spread 0.28d
+	+bone_low 0.17d +bone_low_out +double_1/5 +bone_high 0.42d +bone_high_out 0.4d
+	+push_fore +double_1/10 +push_top 0.52d +mount_in 0.03d +mount_sink 0.85d
+	+under -0.55d)
 
 ;a tyre's profile, round from inside to out: how far from the axle and
 ;how far across from its middle, of the half of its width, less a
@@ -155,16 +155,16 @@
 ;rim it sits on, the alloy's lip and barrel, its hub and its spokes
 (defq +tyre_profile ''((0.235 -1.0 0.0) (0.30 -1.0 0.0) (0.33 -1.0 0.006) (0.35 -1.0 0.022)
 		(0.36 -1.0 0.05) (0.36 1.0 -0.05) (0.35 1.0 -0.022) (0.33 1.0 -0.006) (0.30 1.0 0.0) (0.235 1.0 0.0))
-	+rim_r (n2d 0.235) +lip_r (n2d 0.215) +lip_in (n2d 0.012) +barrel_in (n2d 0.08) +hub_r (n2d 0.055)
-	+spoke_in (n2d 0.04) +spoke_wide (n2d 0.016) +spoke_deep (n2d 0.01) +back_in (n2d 0.06)
+	+rim_r 0.235d +lip_r 0.215d +lip_in 0.012d +barrel_in 0.08d +hub_r 0.055d
+	+spoke_in 0.04d +spoke_wide 0.016d +spoke_deep 0.01d +back_in 0.06d
 	;how far the hub stands out of the spokes, of their depth
-	+hub_out (n2d 1.5)
+	+hub_out 1.5d
 	;which of the profile's spans is the coloured band; the brake's disc
 	;behind the spokes, and the nut in the hub, how many sides it has and
 	;how far it stands out; and how far round each way a spoke's inner and
 	;outer ends are from the middle of its pair, of the way to the next
-	+band_span 7 +brake_r (n2d 0.165) +brake_in (n2d 0.055) +nut_r (n2d 0.024) +nut_sides 6
-	+nut_out (n2d 0.008) +pair_in (n2d 0.16) +pair_out (n2d 0.27))
+	+band_span 7 +brake_r 0.165d +brake_in 0.055d +nut_r 0.024d +nut_sides 6
+	+nut_out 0.008d +pair_in 0.16d +pair_out 0.27d)
 
 ;what each part's vertices carry after their normals, its number
 (defq +p_paint (doubles (n2d +part_paint)) +p_accent (doubles (n2d +part_accent)) +p_carbon (doubles (n2d +part_carbon))

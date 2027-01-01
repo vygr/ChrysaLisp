@@ -50,7 +50,7 @@
 	;a body's numbers when not said: as heavy as 1, no drag, no top speed,
 	;a shove eased in at 10 a second, a little bounce, no grind nor grip,
 	;no top spin
-	+move_rate (n2d 10) +move_bounce +double_1/10)
+	+move_rate 10d +move_bounce +double_1/10)
 
 (defun move-add-to (v dv k)
 	; (move-add-to v dv k)

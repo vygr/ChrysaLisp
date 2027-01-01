@@ -24,7 +24,7 @@
 (env-push)
 
 ;how far inside a hole the place is that says which ring it is in
-(defq +tri_in (/ +double_1 (n2d 1024)))
+(defq +tri_in (/ +double_1 1024d))
 
 (defun tri-turn (xs ys a b c)
 	; (tri-turn xs ys a b c) -> double
@@ -149,7 +149,7 @@
 							(< (tri-turn xs ys (elem-get outer (% (+ (!) n -1) n)) c (elem-get outer (% (inc (!)) n))) +double_0)
 							(tri-in-at? tri (elem-get xs c) (elem-get ys c)))
 						(defq dx (- (elem-get xs c) mx) dy (abs (- (elem-get ys c) my))
-							turn (if (> dx +double_0) (/ dy dx) (const (n2d 1000000000))))
+							turn (if (> dx +double_0) (/ dy dx) 1000000000d))
 						(when (or (not near_turn) (< turn near_turn))
 							(setq near_turn turn at (!)))))
 				(list outer))

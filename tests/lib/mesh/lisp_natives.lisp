@@ -4,7 +4,7 @@
 (import "lib/mesh/reduce.inc")
 
 (defun tn-d (&rest xs) (apply (const doubles) (map (const n2d) xs)))
-(defq +tn_lo +land_no_lo +tn_hi +land_no_hi +tn_11 (n2d 11) +tn_tiny (const (n2d 0.0001)) +tn_tol +double_1/2
+(defq +tn_lo +land_no_lo +tn_hi +land_no_hi +tn_11 11d +tn_tiny 0.0001d +tn_tol +double_1/2
 	+tn_corner (+ (sqrt +double_2) +double_10) +tn_mid (+ (* (sqrt +double_2) +double_-1) +double_5))
 
 ;each height fitted to its bounds: held up to its floor, down to its
@@ -15,13 +15,13 @@
 	tn_los (doubles +tn_lo +tn_lo +tn_lo +tn_lo +tn_lo +double_6 +tn_lo +tn_lo +double_7)
 	tn_his (doubles +tn_hi +double_8 +double_8 +double_8 +double_8 +tn_hi +double_8 +double_8 +double_8)
 	tn_hlo (doubles +tn_lo +tn_lo +tn_lo +tn_lo +tn_lo +tn_lo +tn_lo +tn_lo +tn_lo)
-	tn_hhi (doubles +tn_hi +tn_hi +tn_hi +tn_hi +tn_hi +tn_hi (const (n2d 7.25)) +tn_hi +tn_hi)
+	tn_hhi (doubles +tn_hi +tn_hi +tn_hi +tn_hi +tn_hi +tn_hi 7.25d +tn_hi +tn_hi)
 	tn_floors (doubles +tn_lo +tn_lo +tn_lo +tn_lo +tn_lo +tn_lo +tn_lo +double_1 +tn_lo))
 (land-fit tn_hs tn_los tn_his tn_hlo tn_hhi tn_floors +double_2 +double_1/2)
 (assert-list-eq "free, under a ceiling, eased by 1/8, by 1/2, below and eased, on a floor, a hard ceiling, a floor of floors, a narrow shoulder, the soft floors as they were, the soft ceilings within the hard" '(:t :t :t) (list
 	(eql tn_hs (tn-d 5.0 8.0 7.875 7.5 6.875 6.0 7.25 8.0 7.96875))
 	(eql tn_los (doubles +tn_lo +tn_lo +tn_lo +tn_lo +tn_lo +double_6 +tn_lo +tn_lo +double_7))
-	(eql tn_his (doubles +tn_hi +double_8 +double_8 +double_8 +double_8 +tn_hi (const (n2d 7.25)) +double_8 +double_8))))
+	(eql tn_his (doubles +tn_hi +double_8 +double_8 +double_8 +double_8 +tn_hi 7.25d +double_8 +double_8))))
 (assert-error "bounds not as many as the heights" (land-fit tn_hs (tn-d 1.0) tn_his tn_hlo tn_hhi tn_floors +double_2 +double_1/2)
 	{(land-fit hs los his hlo hhi floors soft share) wrong_types})
 

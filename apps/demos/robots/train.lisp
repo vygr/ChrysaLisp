@@ -34,8 +34,8 @@
 	+train_exams 2
 	;how far a turn's acts are to move, by which each kind's rate is set, how
 	;much it is changed by, and the least, the first and the most of it
-	+train_moved_least (n2d 0.006) +train_moved_most (n2d 0.02) +train_change (n2d 1.5)
-	+train_rate_least (n2d 0.00003) +train_rate (n2d 0.0005) +train_rate_most (n2d 0.0015)
+	+train_moved_least 0.006d +train_moved_most 0.02d +train_change 1.5d
+	+train_rate_least 0.00003d +train_rate 0.0005d +train_rate_most 0.0015d
 	;a hundred of a hundred, as it is told
 	+train_all 100000
 	;how much of what the best are chosen by is how well they do as asked, the rest

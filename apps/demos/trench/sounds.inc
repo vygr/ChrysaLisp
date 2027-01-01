@@ -27,7 +27,7 @@
 		(:big "explosions/big_1" "explosions/big_2" "explosions/big_3" "explosions/big_4" "explosions/big_5")
 		(:mid "explosions/mid_1" "explosions/mid_2" "explosions/mid_3" "explosions/mid_4" "explosions/mid_5")
 		(:small "explosions/small_1" "explosions/small_2" "explosions/small_3" "explosions/small_4" "explosions/small_5"))
-	+sounds_near (n2d 40) +sounds_fade (n2d 600))
+	+sounds_near 40d +sounds_fade 600d)
 
 (defun sounds-heard (at eye right &optional fade)
 	; (sounds-heard at eye right [fade]) -> (loud pan)

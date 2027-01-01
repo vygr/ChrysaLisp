@@ -3,7 +3,7 @@
 (import "lib/gpu/bolts.inc")
 (import "lib/gpu/lights.inc")
 
-(defq +tb_little (n2d 0.0001) +tb_speed (n2d 50) tb_0 (doubles +double_0 +double_0 +double_0) tb_way (vec-norm (doubles +double_1 +double_2 +double_-3)))
+(defq +tb_little 0.0001d +tb_speed 50d tb_0 (doubles +double_0 +double_0 +double_0) tb_way (vec-norm (doubles +double_1 +double_2 +double_-3)))
 
 (defun tb-tris (verts)
 	;each triangle's three corners and the normal it gives
@@ -14,7 +14,7 @@
 	;how many are wound clockwise, or have a normal not out of the solid
 	(length (filter (lambda ((a b c n))
 			(defq mid (nums-add a (nums-add b c)))
-			(elem-set mid 2 (+ (third mid) (const (n2d 1.5))))
+			(elem-set mid 2 (+ (third mid) 1.5d))
 			(or (<= (nums-dot (vec-cross-3d (nums-sub b a) (nums-sub c a)) n) +double_0) (< (nums-dot n mid) +double_0)))
 		tris)))
 
@@ -54,7 +54,7 @@
 (assert-true "a missile at its tail" (= (tb-tip +double_-1) +double_-1))
 
 ;a flight straight or lobbed, landing where it is sent as long as it takes
-(defq tb_from (doubles +double_1 +double_2 +double_3) tb_to (const (doubles (n2d 60) +double_5 (n2d -80))) tb_pull (const (doubles +double_0 (n2d -30) +double_0)))
+(defq tb_from (doubles +double_1 +double_2 +double_3) tb_to (const (doubles 60d +double_5 -80d)) tb_pull (const (doubles +double_0 -30d +double_0)))
 (defun tb-lands (pull far)
 	(bind '(vel took) (arc-to tb_from tb_to +tb_speed pull far))
 	(assert-true "and lands where it is sent" (tb-near? (arc-at tb_from vel pull took) tb_to))
@@ -69,8 +69,8 @@
 	(< (abs (- took lob_took)) +tb_little)
 	(> (- (second half) (second tb_mid)) +double_5)))
 (assert-true "slowing up and down as it goes" (tb-near? (arc-vel vel tb_pull +double_1) (nums-add vel tb_pull)))
-(bind '(vel far_took half) (tb-lands tb_pull (const (n2d 25))))
-(assert-true "faster if far" (< far_took (* lob_took (const (n2d 0.75)))))
+(bind '(vel far_took half) (tb-lands tb_pull 25d))
+(assert-true "faster if far" (< far_took (* lob_took 0.75d)))
 (defq tb_specks (list) tb_gone (arc-trail tb_specks tb_from vel tb_pull far_took +double_1/10 +double_0 +double_9 +double_2 +double_1 8 +double_1))
 (assert-list-eq "a trail's discs, no more than asked, each born as it was there, how far it has gone since the last, no more than apart" '(:t :t :t) (list
 	(<= 1 (length tb_specks) 8)
@@ -88,8 +88,8 @@
 	(bind '(way took) (arc-to tb_from to speed pull far))
 	(vec-dist (arc-at tb_from way pull took) (nums-add tb_to (nums-scale vel took))))
 (defq tb_going (const (doubles +double_9 +double_0 +double_2)))
-(assert-true "meets what goes by" (< (tb-meets tb_going (const (n2d 400)) :nil :nil) (const (n2d 0.01))))
-(assert-true "a slow shot lobbed too" (< (tb-meets tb_going (const (n2d 110)) tb_pull (const (n2d 60))) +double_1/5))
+(assert-true "meets what goes by" (< (tb-meets tb_going 400d :nil :nil) 0.01d))
+(assert-true "a slow shot lobbed too" (< (tb-meets tb_going 110d tb_pull 60d) +double_1/5))
 (assert-true "right at what stands" (tb-near? (lead-at tb_to tb_0 tb_from +tb_speed) tb_to))
 
 ;a foe's, for show: across the view in front of an eye, or at it

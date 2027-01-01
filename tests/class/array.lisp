@@ -11,7 +11,7 @@
 
 (defq ta_makers (list (list "list" list '(1 2 3)) (list "nums" nums '(1 2 3))
 	(list "fixeds" fixeds '(1.0 2.0 3.0)) (list "path" path '(1.0 2.0 3.0))
-	(list "doubles" doubles (map (const n2d) '(1 2 3)))))
+	(list "doubles" doubles '(1d 2d 3d))))
 
 ; --- the same of every kind ---
 

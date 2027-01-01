@@ -8,8 +8,8 @@
 ;the rate, a sine's peak, the scale of the pcm out, the least a tone is
 ;over the rest; a click's peak, its tone and hum, and the least it is over
 ;the rest
-(defq +rate_48k (n2d 48000) +sine_peak (n2d 6000) +pcm_scale (n2d -16777216) +ratio_least (n2d 1000)
-	+click_peak (n2d 32767) +click_tone (n2d 0.9) +click_hum (n2d 0.01) +click_ratio_least (n2d 10000))
+(defq +rate_48k 48000d +sine_peak 6000d +pcm_scale -16777216d +ratio_least 1000d
+	+click_peak 32767d +click_tone 0.9d +click_hum 0.01d +click_ratio_least 10000d)
 
 ;six_eac3.mp4 and six_ac3.mp4 are half a second of 5.1, a tone on each
 ;channel, 6000 high, at 48000, made E-AC-3 and AC-3 by ffmpeg at 256
@@ -74,4 +74,4 @@
 (assert-true "short blocks: every frame decodes, and some were of them" (and (= bad 0) (> (. d :find :shorts) 0)))
 (assert-list-eq "short blocks: the tones between the clicks are as they were, and the right's click in short blocks is the click it was" '(:t :t :t)
 	(cat (map (# (> (a3-click-ratio (elem-get chans %0) %0 (* 5 1536) (* 7 1536)) +click_ratio_least)) '(0 1))
-		(list (> (a3-click-ratio (second chans) 1 (* 7 1536) (* 8 1536)) (const (n2d 100))))))
+		(list (> (a3-click-ratio (second chans) 1 (* 7 1536) (* 8 1536)) 100d))))

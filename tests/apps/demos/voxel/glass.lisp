@@ -5,9 +5,9 @@
 (import "./set_kit.inc")
 
 ;a pane cut unevenly, what is let go of a ball and nothing else
-(defq vg_across (map (const n2d) '(-30 -8 30)) vg_up (map (const n2d) '(-40 -10 12 40)) +vg_thick +double_1 vg_kit (glass-kit '(1) +vg_thick vg_across vg_up)
+(defq vg_across '(-30d -8d 30d) vg_up '(-40d -10d 12d 40d) +vg_thick +double_1 vg_kit (glass-kit '(1) +vg_thick vg_across vg_up)
 	vg_shapes (cat (list (list (nest-shape (nest-part +nest_kind_ball 1 '(5))) :ball)) (map (# (list %0 :thing)) (second vg_kit))) +vg_ball 0 +vg_pane 1
-	+vg_shards 6 +vg_area (n2d (* 60 80)) +vg_near (n2d 0.001))
+	+vg_shards 6 +vg_area (n2d (* 60 80)) +vg_near 0.001d)
 
 (defun vg-near? (a b)
 	; (vg-near? a b) -> :t | :nil
@@ -18,7 +18,7 @@
 	(reduce! (lambda (sum (a b)) (+ sum (* (- (first b) (first a)) (- (second b) (second a))))) (list vg_boxes) +double_0 from (+ from n)))
 (defun vg-all? (area)
 	; (vg-all? area) -> :t | :nil
-	(< (abs (- area +vg_area)) (const (* +vg_area (n2d 0.02)))))
+	(< (abs (- area +vg_area)) (const (* +vg_area 0.02d))))
 
 ;what it breaks into
 (assert-eq "a pane, its shards, and four bits to each" (+ 1 +vg_shards (* 4 +vg_shards)) (length (second vg_kit)))
@@ -55,12 +55,12 @@
 (assert-true "one at it breaks it before it is there, and goes on through" (progn
 	(defq ball (last (get :things vg_tumble)))
 	(sk-on vg_set vg_tumble 12)
-	(and (not (vg_up? vg_two)) (vg_up? vg_one) (< (first (elem-get ball +tumbled_at)) (const (n2d 94))) (< (first (. vg_tumble :vel ball)) (const (n2d -200))))))
+	(and (not (vg_up? vg_two)) (vg_up? vg_one) (< (first (elem-get ball +tumbled_at)) 94d) (< (first (. vg_tumble :vel ball)) -200d))))
 (assert-true "it is in shards then, all of that pane, that is turned as it was" (and (>= (length (. vg_tumble :pieces 1)) +vg_shards) (empty? (. vg_tumble :pieces 0))
-	(every (# (< (abs (- (first (elem-get %0 +tumbled_at)) (const (n2d 100)))) (const (n2d 60)))) (. vg_tumble :pieces))))
+	(every (# (< (abs (- (first (elem-get %0 +tumbled_at)) 100d)) 60d)) (. vg_tumble :pieces))))
 (sk-on vg_set vg_tumble 180)
 (assert-true "some break again as they land, and all lie flat by then, none under the floor" (and (> (length (. vg_tumble :pieces)) +vg_shards)
-	(every (# (and (> (second (elem-get %0 +tumbled_at)) (const (n2d 98))) (> (abs (second (quat-vec3-rot (slice (elem-get %0 +tumbled_spin) +whirl_turn_first +whirl_size) (const (doubles +double_0 +double_0 +double_1))))) (const (n2d 0.7)))))
+	(every (# (and (> (second (elem-get %0 +tumbled_at)) 98d) (> (abs (second (quat-vec3-rot (slice (elem-get %0 +tumbled_spin) +whirl_turn_first +whirl_size) (const (doubles +double_0 +double_0 +double_1))))) 0.7d)))
 		(. vg_tumble :pieces))))
 (sk-on vg_set vg_tumble 300)
 (assert-list-eq "and a while after there is one pane there, and nothing over" (list :t 0 (sk-at 100 142 0))

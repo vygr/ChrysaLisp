@@ -16,9 +16,9 @@
 (env-push)
 
 ;what a link costs over how long it is, the harder, and to turn round for one
-(defq +cost_hard +double_1 +cost_turn (n2d 10)
+(defq +cost_hard +double_1 +cost_turn 10d
 	;and one that it could not get over, metres more
-	+cost_shut (n2d 150)
+	+cost_shut 150d
 	;more than any ground has squares across, for each to be known by one number
 	+squares_row 100)
 
@@ -159,7 +159,7 @@
 		;how far along a route one in the first square of it is: into it to its middle,
 		;and out of that the way of the next
 		(defq off (nums-sub at (piece-middle (first route))) into (nums-dot off (way-doubles (elem-get (first route) +piece_way))) out (nums-dot off (way-doubles (elem-get (if (> (length route) 1) (second route) (first route)) +piece_way))))
-		(+ +piece_half (if (> out +double_0) (min out (* +piece_half (const (n2d 0.98)))) (max (const (* +piece_half (n2d -0.98))) (min +double_0 into)))))
+		(+ +piece_half (if (> out +double_0) (min out (* +piece_half 0.98d)) (max (const (* +piece_half -0.98d)) (min +double_0 into)))))
 
 	(defmethod :rows (route)
 		; (. arena :rows route) -> (rows solids)

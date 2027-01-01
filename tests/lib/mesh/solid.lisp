@@ -3,7 +3,7 @@
 
 ;solids of the library: a hull of rings, its bevels told from its flats, and
 ;what is turned on a lathe
-(defq sd_stride 8 sd_flat (doubles +double_1) sd_edge (doubles +double_2) sd_near (const (n2d 0.0001))
+(defq sd_stride 8 sd_flat (doubles +double_1) sd_edge (doubles +double_2) sd_near 0.0001d
 	sd_put (lambda (x h along) (doubles (n2d x) (n2d h) (n2d along))) sd_at (doubles +double_1 +double_2 +double_3))
 
 (defun sd-closed? (s)
@@ -40,7 +40,7 @@
 	(sd-count sd_two +double_2)
 	(sd-count sd_back +double_2)))
 (assert-true "a corner of a bevel of the middle length is a cut one"
-	(every (# (or (= (last %0) +double_1) (> (abs (third %0)) (const (n2d 0.79))) (< (abs (first %0)) (const (n2d 0.51))))) (partition (solid-verts sd_two) sd_stride)))
+	(every (# (or (= (last %0) +double_1) (> (abs (third %0)) 0.79d) (< (abs (first %0)) 0.51d))) (partition (solid-verts sd_two) sd_stride)))
 
 ;turned: a drum on each axis, sharp, and a dome, soft
 (defq sd_drum (list (list +double_0 +double_-1) (list +double_1 +double_-1) (list +double_1 +double_1 sd_edge) (list +double_1/2 +double_2) (list +double_0 +double_2)))
@@ -52,11 +52,11 @@
 		(list (if (sd-closed? s) :t) (if (sd-out? s sd_at) :t) (and (= (elem-get lo axis) (- (elem-get sd_at axis) +double_1)) (= (elem-get hi axis) (+ (elem-get sd_at axis) +double_2)) :t) (sd-count s +double_2))) '(0 1 2)))
 (defq sd_ball (solid-make))
 (solid-turned sd_ball 24 1 sd_none (map! (lambda ()
-	(defq a (* (n2d (!)) (const (/ +double_pi (n2d 12)))))
+	(defq a (* (n2d (!)) (const (/ +double_pi 12d))))
 	(list (if (find (!) '(0 12)) +double_0 (sin a)) (neg (cos a)))) '() 0 13) sd_flat :t)
 (assert-list-eq "a ball is closed, soft, its normals are near those of a ball" '(:t :t) (list
 	(if (sd-closed? sd_ball) :t)
-	(if (every (# (> (vec-dot (slice %0 0 3) (slice %0 4 7)) (const (n2d 0.98)))) (partition (solid-verts sd_ball) sd_stride)) :t)))
+	(if (every (# (> (vec-dot (slice %0 0 3) (slice %0 4 7)) 0.98d)) (partition (solid-verts sd_ball) sd_stride)) :t)))
 
 ;a skin, smooth: a ball of ovals along x, closed and out whichever way its
 ;rings are given or go round, its normals near a ball's; what draws it is
@@ -69,12 +69,12 @@
 	'((:t 160 960 0 :t) (:t 160 960 0 :t) (:t 160 960 0 :t)) (map (lambda (rings)
 		(defq s (solid-make) seen 0 m +double_2)
 		(solid-skin s rings (lambda (n p) (setq seen (inc seen)) (doubles m)) sd_flat sd_flat)
-		(list (if (sd-closed? s) :t) seen (sd-count s +double_2) (mesh-misturned (solid-verts s) sd_stride) (if (every (# (or (= (last %0) +double_1) (> (vec-dot (vec-norm (slice %0 0 3)) (slice %0 4 7)) (const (n2d 0.95))))) (partition (solid-verts s) sd_stride)) :t)))
+		(list (if (sd-closed? s) :t) seen (sd-count s +double_2) (mesh-misturned (solid-verts s) sd_stride) (if (every (# (or (= (last %0) +double_1) (> (vec-dot (vec-norm (slice %0 0 3)) (slice %0 4 7)) 0.95d))) (partition (solid-verts s) sd_stride)) :t)))
 	(list (sd-ovals 11 :nil) (sd-ovals 11 :t) (reverse (sd-ovals 11 :nil)))))
-(defq sd_ring (solid-oval 8 (const doubles) +double_5 +double_2 +double_1 +double_4 +double_2 (const (n2d 200)) +double_10))
+(defq sd_ring (solid-oval 8 (const doubles) +double_5 +double_2 +double_1 +double_4 +double_2 200d +double_10))
 (assert-list-eq "an oval starts at its top, in the middle of its side, and is nearly square where its power is high" '(:t :t) (list
 	(if (every (# (< (abs (- %0 %1)) sd_near)) (first sd_ring) (doubles +double_10 +double_4 +double_5)) :t)
-	(if (every (# (< (abs (- %0 %1)) (const (n2d 0.02)))) (elem-get sd_ring 3) (doubles (const (n2d 12)) +double_1 +double_5)) :t)))
+	(if (every (# (< (abs (- %0 %1)) 0.02d)) (elem-get sd_ring 3) (doubles 12d +double_1 +double_5)) :t)))
 
 ;bare, a corner has no 1 after its place; a box given is not grown after
 (defq sd_bare (solid-make :t))

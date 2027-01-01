@@ -11,8 +11,8 @@
 	(shader-vertex-attrs ti_vert)
 	(shader-instance-floats ti_vert)))
 (assert-eq "an instance's after every vertex, for the nodes" 14
-	(length (shader-instance-expand ti_vert (apply (const floats) (map (const n2f) '(1 2 3 4)))
-		(apply (const floats) (map (const n2f) '(5 6 7 8 9))))))
+	(length (shader-instance-expand ti_vert (floats 1f 2f 3f 4f)
+		(floats 5f 6f 7f 8f 9f))))
 (assert-error "an instance attr in a pixel shader"
 	(shader-compile (shader-read (string-stream "(definstance :vec2 at) (defun main :vec4 (:vec2 frag) (vec4 1.0))")))
 	{Shader, a pixel shader has no attrs !})
@@ -31,8 +31,8 @@
 	(def render :clear +argb_black)
 	;a square, corners -1 to 1, and three of it: red top left, green top
 	;right, blue below
-	(. render :mesh 0 (apply (const floats) (map (const n2f) '(-1.0 -1.0 1.0 -1.0 1.0 1.0 -1.0 -1.0 1.0 1.0 -1.0 1.0))))
-	(. render :mesh 1 (apply (const floats) (map (const n2f) '(-0.5 0.5 1.0 0.0 0.0 0.5 0.5 0.0 1.0 0.0 0.0 -0.5 0.0 0.0 1.0))))
+	(. render :mesh 0 (floats -1.0f -1.0f 1.0f -1.0f 1.0f 1.0f -1.0f -1.0f 1.0f 1.0f -1.0f 1.0f))
+	(. render :mesh 1 (floats -0.5f 0.5f 1.0f 0.0f 0.0f 0.5f 0.5f 0.0f 1.0f 0.0f 0.0f -0.5f 0.0f 0.0f 1.0f))
 	;and each a mesh of one instance of its own, for a run
 	(each (# (. render :mesh (+ 2 (!)) (apply (const floats) (map (const n2f) %0))))
 		'((-0.5 0.5 1.0 0.0 0.0) (0.5 0.5 0.0 1.0 0.0) (0.0 -0.5 0.0 0.0 1.0)))
@@ -46,10 +46,10 @@
 		'(-0.5 0.5 1.0 0.0 0.0 0.5 0.5 0.0 1.0 0.0 0.0 -0.5 0.0 0.0 1.0)))) '() '()))
 	;two draws with the very same instances and one between with its own,
 	;each alike but for them: sent the once, and the rest of a draw not again
-	ti_two (apply (const floats) (map (const n2f) '(-0.5 0.5 1.0 0.0 0.0 0.5 0.5 0.0 1.0 0.0)))
+	ti_two (floats -0.5f 0.5f 1.0f 0.0f 0.0f 0.5f 0.5f 0.0f 1.0f 0.0f)
 	;one draw with a run after it, two more of the mesh by the instances of others
 	ti_run (list (list (list 0 2 (nums 0 3 0 4)) '() '()))
-	ti_shared (map (# (list (list 0 %0) '() '())) (list ti_two (apply (const floats) (map (const n2f) '(0.0 -0.5 0.0 0.0 1.0))) ti_two))
+	ti_shared (map (# (list (list 0 %0) '() '())) (list ti_two (floats 0.0f -0.5f 0.0f 0.0f 1.0f) ti_two))
 	ti_draws ti_kept)
 
 (defun ti-check (pixels how)

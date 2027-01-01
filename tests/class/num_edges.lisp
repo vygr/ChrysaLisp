@@ -1,6 +1,6 @@
 (report-header "Integer Edges: overflow, division, shifts, n-ary forms")
 (import "lib/consts/numbers.inc")
-(defq +ie_1000000000 (n2d 1000000000))
+(defq +ie_1000000000 1000000000d)
 
 (defq edge_max 9223372036854775807 edge_min -9223372036854775808)
 
@@ -94,8 +94,8 @@
 (assert-eq "right, keeping the sign, by -62 is by 2" -4 (>>> -16 -62))
 
 ; --- a double made an integer is toward 0 ---
-(assert-eq "2.9 is 2" 2 (n2i (const (n2d 2.9))))
-(assert-eq "-2.9 is -2" -2 (n2i (const (n2d -2.9))))
+(assert-eq "2.9 is 2" 2 (n2i 2.9d))
+(assert-eq "-2.9 is -2" -2 (n2i -2.9d))
 ;one too big to be an integer is not the same on every CPU, the most
 ;negative number on x86-64 and the biggest on ARM64. The emulator is the
 ;one thing on whatever it runs: the biggest, and the most negative for one

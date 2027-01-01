@@ -4,7 +4,7 @@
 (import "lib/consts/numbers.inc")
 
 ;how near a loss and a parameter are near enough
-(defq +loss_near (n2d 0.001) +param_near (n2d 0.0001))
+(defq +loss_near 0.001d +param_near 0.0001d)
 
 ;a data set of bytes, a picture of 16 a sample, 4 by 4, then a label each
 (defq ng_n 40 ng_labels (* ng_n 16)
@@ -14,7 +14,7 @@
 	;a batch of 11, its labels 3 of each and 2 of the last: of 12, 3 of each,
 	;a model whose guesses are all but even has gradients that sum to all
 	;but nothing, and a step that moves no number far enough to be seen
-	ng_batch (map! (# (% (* (!) 3) ng_n)) '() 0 11) ng_k (/ +double_1 (const (n2d 255))))
+	ng_batch (map! (# (% (* (!) 3) ng_n)) '() 0 11) ng_k (/ +double_1 255d))
 
 (defun ng-near (a b tol) (<= (abs (- a b)) tol))
 
@@ -69,14 +69,14 @@
 	((not (defq ng_gpu (nn-gpu ng_cap 64)))
 		(test-skip "the loss of no chance on the GPU" "this node has no GPU"))
 	(:t (defq ng_p (fill (floats) (nn-params ng_cap) +float_0) ng_x (fill (floats) 16 +float_0))
-		(elem-set ng_p (elem-get (first (nn-layers ng_cap)) +nn_layer_biases) (const (n2f 200)))
+		(elem-set ng_p (elem-get (first (nn-layers ng_cap)) +nn_layer_biases) 200f)
 		(nn-gpu-data ng_gpu ng_data)
 		(nn-gpu-params ng_gpu ng_p)
 		(bind '(ng_gl &ignore) (nn-gpu-forward ng_gpu (list 1) 0 ng_labels))
 		(defq ng_out (nn-forward ng_cap (nn-net ng_cap ng_p) (nn-scale-bytes (slice ng_data 16 32) ng_k ng_x)
 			(nn-scratch ng_cap)))
 		(assert-true "the loss of no chance is the least chance's, as the Lisp model's"
-			(ng-near ng_gl (nn-loss ng_out 3) (const (n2d 0.001))))
+			(ng-near ng_gl (nn-loss ng_out 3) 0.001d))
 		;the buffers are for a batch of capacity, 64 here
 		(assert-error "a batch bigger than the model was made for is refused"
 			(nn-gpu-forward ng_gpu (map! (# (% (!) ng_n)) '() 0 65) 0 ng_labels) {A batch bigger than the GPU model was made for !})

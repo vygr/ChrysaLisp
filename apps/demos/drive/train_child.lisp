@@ -25,7 +25,7 @@
 (import "lib/streams/stages.inc")
 (import "./train.inc")
 
-(defq +child_milli (n2d 1000)
+(defq +child_milli 1000d
 	;the drivers read, each (id brain argb) in their order, and where and
 	;when they were kept
 	*child_drivers* (list) *child_kept* :nil)

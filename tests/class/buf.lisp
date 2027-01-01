@@ -30,15 +30,15 @@
 			(list +type_short 4 -300 -300) (list +type_ushort 6 65000 65000)
 			(list +type_int 8 -70000 -70000) (list +type_uint 12 0xfffffffe 0xfffffffe)
 			(list +type_long 16 -5000000000 -5000000000) (list +type_fixed 24 1.5 1.5)
-			(list +type_double 32 (const (n2d 2.5)) (const (n2d 2.5)))))))
+			(list +type_double 32 2.5d 2.5d)))))
 (assert-eq "the last long of the block" 99 (buf-get (buf-set b 4088 +type_long 99) 4088 +type_long))
 (buf-set b 100 11 "hello world")
 (assert-eq "bytes in and out, as a str" "hello world" (buf-get b 100 11))
 ;a vector of numbers in whole, its elements' bytes, and back by push
-(defq bv (doubles (const (n2d 1.5)) (const (n2d -2.25)) (const (n2d 1000))))
+(defq bv (doubles 1.5d -2.25d 1000d))
 (buf-set b 200 (* 3 +long_size) bv)
 (assert-eq "a doubles in whole, back by push" bv (push (doubles) (buf-get b 200 (* 3 +long_size))))
-(assert-eq "part of a vector" 1000 (n2i (buf-get (buf-set b 256 +long_size (doubles (const (n2d 1000)))) 256 +type_double)))
+(assert-eq "part of a vector" 1000 (n2i (buf-get (buf-set b 256 +long_size (doubles 1000d)) 256 +type_double)))
 (assert-error "a vector with fewer bytes than asked" (buf-set b 200 (* 4 +long_size) bv) {(buf-set buf offset type val) wrong_types})
 (assert-error "a str with fewer bytes than asked" (buf-set b 100 20 "hello") {(buf-set buf offset type val) wrong_types})
 (assert-error "not a list, its elements are objects" (buf-set b 0 8 (list 1)) {(buf-set buf offset type val) wrong_types})
@@ -51,7 +51,7 @@
 (assert-error "no object references set" (buf-set b 0 0 b) {(buf-set buf offset type val) wrong_types})
 ;the type past the last, +type_double_be
 (assert-error "not a type" (buf-get b 0 (dec +type_double_be)) {(buf-get buf offset type) wrong_types})
-(assert-eq "a float" (const (n2f -2.5)) (buf-get (buf-set b 8 +type_float (const (n2f -2.5))) 8 +type_float))
+(assert-eq "a float" -2.5f (buf-get (buf-set b 8 +type_float -2.5f) 8 +type_float))
 ;the high byte first, at any place
 (buf-set (buf-set b 17 +type_short_be -2) 19 +type_int_be 0x80000001)
 (assert-list-eq "a short high first, and its bytes" '(-2 0xfffe)
@@ -59,7 +59,7 @@
 (assert-list-eq "an int high first, its bytes, and the first of them" (list (- 1 0x80000000) 0x80000001 0x80)
 	(list (buf-get b 19 +type_int_be) (buf-get b 19 +type_uint_be) (buf-get b 19 +type_ubyte)))
 (assert-eq "a long high first" 0x0102030405060708 (buf-get (buf-set b 23 +type_long_be 0x0102030405060708) 23 +type_long_be))
-(assert-eq "a double high first" (const (n2d -2.5)) (buf-get (buf-set b 31 +type_double_be (const (n2d -2.5))) 31 +type_double_be))
+(assert-eq "a double high first" -2.5d (buf-get (buf-set b 31 +type_double_be -2.5d) 31 +type_double_be))
 (assert-error "high first past the end" (buf-get b 4089 +type_long_be) {(buf-get buf offset type) not_valid_index})
 (assert-error "not a buf" (buf-get "abcdefgh" 0 +type_long) {(buf-get buf offset type) wrong_types})
 

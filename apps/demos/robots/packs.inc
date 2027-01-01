@@ -17,7 +17,7 @@
 
 ;how long till another is there, seconds. The rest of it is ./rows.inc's, for they
 ;learn by it
-(defq +pack_gone (n2d 20))
+(defq +pack_gone 20d)
 ;module
 
 (defclass Packs (pieces) :nil
@@ -43,7 +43,7 @@
 		(each (lambda (pack)
 				(bind '(at left &ignore) pack)
 				(if (> left +double_0) (elem-set pack +pack_left (max +double_0 (- left dt)))
-					(when (defq runner (some (# (and (> (. %0 :hurt) (const (n2d +pack_hurt))) (= (get :wreck %0) +double_0)
+					(when (defq runner (some (# (and (> (. %0 :hurt) +pack_hurt) (= (get :wreck %0) +double_0)
 							(defq off (nums-sub (. %0 :place) at)) (< (+ (* (first off) (first off)) (* (third off) (third off))) (const (n2d (* +pack_near +pack_near)))) %0)) runners))
 						(. runner :charge (const (n2d +pack_mends)))
 						(elem-set pack +pack_left +pack_gone)

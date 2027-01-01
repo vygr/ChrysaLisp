@@ -13,7 +13,7 @@
 		(test-skip "a field on the GPU" "this node has no GPU"))
 	(:t
 		(bind '(fg_vals fg_bufs) (rock-form (doubles +double_1 +double_2 +double_3) (list +double_1 +double_1 +double_1) '() '()))
-		(defq fg_field (field-load "lib/mesh/rock.shader") fg_step (const (recip (n2d 32))))
+		(defq fg_field (field-load "lib/mesh/rock.shader") fg_step (const (recip 32d)))
 		(assert-true "a field the GPU's kernel was made for" (num? (third fg_field)))
 		;its trial on this machine's GPU, (shader-gpu-kernel-tried): what it
 		;found kept, and gone by again with no trial

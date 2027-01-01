@@ -19,18 +19,18 @@
 ;a bright one's spikes, how long, the least and the spread, of the least
 ;and the spread of a part, its halo, glow, ring and core, the least of its
 ;ring, its spikes' width and their brightness
-(defq +faint_least (n2d 0.4) +faint_bright (n2d 0.75) +middling_glow (n2d 0.12)
-	+middling_glow_size (n2d 2.6) +middling_least (n2d 0.6) +middling_spread (n2d 0.4)
-	+middling_size (n2d 1.1) +spike_least +double_8 +spike_spread (n2d 34)
-	+spike_least_part (n2d 0.35) +spike_spread_part (n2d 0.65) +bright_halo +double_9
-	+bright_glow +double_5 +bright_ring (n2d 2.6) +bright_ring_least (n2d 0.6)
-	+bright_core (n2d 1.4) +spike_wide (n2d 0.7) +spike_bright (n2d 0.45))
+(defq +faint_least 0.4d +faint_bright 0.75d +middling_glow 0.12d
+	+middling_glow_size 2.6d +middling_least 0.6d +middling_spread 0.4d
+	+middling_size 1.1d +spike_least +double_8 +spike_spread 34d
+	+spike_least_part 0.35d +spike_spread_part 0.65d +bright_halo +double_9
+	+bright_glow +double_5 +bright_ring 2.6d +bright_ring_least 0.6d
+	+bright_core 1.4d +spike_wide 0.7d +spike_bright 0.45d)
 
 
 ;the colours a faint, a middling and a bright star are between
-(defq star_faint_hues (list (list (const (n2d 0.72)) (const (n2d 0.82)) +double_1) (list +double_1 (const (n2d 0.86)) (const (n2d 0.68))))
-	star_middling_hues (list (list (const (n2d 0.8)) (const (n2d 0.87)) +double_1) (list +double_1 (const (n2d 0.84)) (const (n2d 0.66))))
-	star_bright_hues (list (list +double_1 (const (n2d 0.93)) (const (n2d 0.82))) (list +double_1 (const (n2d 0.72)) (const (n2d 0.55)))))
+(defq star_faint_hues (list (list 0.72d 0.82d +double_1) (list +double_1 0.86d 0.68d))
+	star_middling_hues (list (list 0.8d 0.87d +double_1) (list +double_1 0.84d 0.66d))
+	star_bright_hues (list (list +double_1 0.93d 0.82d) (list +double_1 0.72d 0.55d)))
 
 ;a flat view's stars, how many pixels of it to each, the sky's map's own,
 ;and its spikes' ways, across and down

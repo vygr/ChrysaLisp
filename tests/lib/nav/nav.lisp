@@ -4,7 +4,7 @@
 (import "lib/consts/numbers.inc")
 
 ;places, near, a straight way and a frame step
-(defq +n_eps (/ +double_1 (n2d 1000000)) +n_dt (/ +double_1 (n2d 30))
+(defq +n_eps (/ +double_1 1000000d) +n_dt (/ +double_1 30d)
 	n_near (lambda (a b e) (< (reduce max (map (lambda (x y) (abs (- x y))) a b) +double_0) e))
 	n_at (lambda (x y z) (doubles (n2d x) (n2d y) (n2d z)))
 	n_d (lambda (a b) (/ (n2d a) (n2d b))))
@@ -121,12 +121,12 @@
 ;node and out again comes back along itself, and one that follows it by
 ;nav-aim-follow alone, its aim so far on along the path, has it where it
 ;stands, and stops. Three nodes in a line, 4 apart
-(defq n_row (graph) n_pace (const (/ +double_1 (n2d 20)))
+(defq n_row (graph) n_pace (const (/ +double_1 20d))
 	n_follow (lambda (start goal)
 		;a walker led by the aim alone, a pace a step: where it is after
 		;600, and the least x it was at
 		(defq nav (Nav start (n_at 1 0 0)) at (cat start) least (first start))
-		(def nav :route_fn nav-route-graph :graph n_row :step +double_1/2 :smooth 1 :predict +double_0 :lead_least (const (n2d 0.7)))
+		(def nav :route_fn nav-route-graph :graph n_row :step +double_1/2 :smooth 1 :predict +double_0 :lead_least 0.7d)
 		(. nav :go goal)
 		(times 600
 			(def nav :at at)
@@ -172,7 +172,7 @@
 (assert-eq "more of it on the end" 3 (length (get :path n_nav)))
 
 ;a rock on its way, a ball: round it, never into it
-(defq n_rock (n_at 0 0 -15) n_ball (lambda (p) (- (vec-dist p n_rock) +double_3)) n_close (const (n2d 100)))
+(defq n_rock (n_at 0 0 -15) n_ball (lambda (p) (- (vec-dist p n_rock) +double_3)) n_close 100d)
 (defq n_nav (Nav (n_at 0 0 0) (n_at 0 0 -1)))
 (def n_nav :cruise +double_4 :field_fn n_ball :clear +double_2 :body +double_1
 	:avoid_fn nav-avoid-field :move_fn nav-move-field)
@@ -180,11 +180,11 @@
 (times 450 (. n_nav :step +n_dt) (setq n_close (min n_close (n_ball (get :at n_nav)))))
 (assert-list-eq "never into the rock, and past it" '(:t :t) (list
 	(>= n_close (n_d 99 100))
-	(< (third (get :at n_nav)) (const (n2d -20)))))
+	(< (third (get :at n_nav)) -20d)))
 
 ;the same by a cone of ways, each asked how near the rock it goes, a
 ;nimbler turn, as a thing near what is in its way has
-(defq n_close (const (n2d 100)) n_nav (Nav (n_at 0 0 0) (n_at 0 0 -1)))
+(defq n_close 100d n_nav (Nav (n_at 0 0 0) (n_at 0 0 -1)))
 (def n_nav :cruise +double_4 :k +double_3 :clear +double_2 :avoid_fn nav-avoid-cone
 	:clear_fn (lambda (nav way)
 		(defq at (get :at nav) to (nums-sub n_rock at) t (max +double_0 (min +double_10 (nums-dot to way))))
@@ -193,7 +193,7 @@
 (times 450 (. n_nav :step +n_dt) (setq n_close (min n_close (n_ball (get :at n_nav)))))
 (assert-list-eq "round the rock by the cone, and past it by the cone" '(:t :t) (list
 	(> n_close +double_1)
-	(< (third (get :at n_nav)) (const (n2d -20)))))
+	(< (third (get :at n_nav)) -20d)))
 
 ;stuck: against a wall it can not go through, told so
 (defq n_nav (Nav (n_at 0 0 0) (n_at 0 0 -1)))
@@ -215,7 +215,7 @@
 ;the edge
 (assert-list-eq "dead in the middle, bent, gentle near the middle, full at the edge" '(:t :t :t) (list
 	(= (nav-stick +double_1/20 +double_1/10 +double_2) +double_0)
-	(< (nav-stick (const (n2d 0.55)) +double_1/10 +double_2) (const (n2d 0.3)))
+	(< (nav-stick 0.55d +double_1/10 +double_2) 0.3d)
 	(if (n_near (list (nav-stick +double_-1 +double_1/10 +double_2)) (list +double_-1) +n_eps) :t)))
 
 ;a player's turn: toward the stick, and still the step the stick is let
@@ -227,7 +227,7 @@
 (def n_nav :stick :nil)
 (defq n_way (cat (get :way n_nav)))
 (nav-turn-pointer n_nav +n_dt)
-(assert-true "still as the stick is let go" (n_near (get :way n_nav) n_way (const (n2d 0.001))))
+(assert-true "still as the stick is let go" (n_near (get :way n_nav) n_way 0.001d))
 (assert-true "upright, leant no more than it may" (> (second (get :up n_nav)) +double_1/2))
 
 ;its state, kept and set again

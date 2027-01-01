@@ -37,7 +37,7 @@
 		((= kind +nest_kind_rod) (doubles x y x))
 		((= kind +nest_kind_cone) (doubles (max x z) y (max x z)))
 		((= kind +nest_kind_ring) (doubles (+ x y) y (+ x y)))
-		((= kind +nest_kind_gear) (defq out (+ x (* (/ (* x +double_2) z) (const (n2d +nest_tooth_out))))) (doubles out y out))
+		((= kind +nest_kind_gear) (defq out (+ x (* (/ (* x +double_2) z) +nest_tooth_out))) (doubles out y out))
 		((= kind +nest_kind_strands) (doubles (+ x y z) (+ y z) (+ x y z)))
 		((= kind +nest_kind_band) (defq reach (vec-length (doubles y z))) (doubles (+ x reach) reach (+ x reach)))
 		((= kind +nest_kind_twist) (defq corner (* x (const (sqrt +double_2)))) (doubles corner y corner))
@@ -49,12 +49,12 @@
 	;a gear laid flat as boxes, half of each, how it is turned and its middle: one
 	;to a tooth, and its rim, or all of it in to the middle if inner is 0, one to
 	;two teeth, or one more if there is one over
-	(defq size (/ (* radius +double_2) (n2d teeth)) out (* size (const (n2d +nest_tooth_out))) in (* size (const (n2d +nest_tooth_in))) root (- radius in)
+	(defq size (/ (* radius +double_2) (n2d teeth)) out (* size +nest_tooth_out) in (* size +nest_tooth_in) root (- radius in)
 		rims (/ (inc teeth) 2) step (/ +double_2pi (n2d teeth)) rim (/ +double_pi (n2d rims)) boxes (list)
 		place (lambda (a mid long wide)
 			(push boxes (list (doubles long half wide) (quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) (neg a))
 				(doubles (* mid (cos a)) +double_0 (* mid (sin a)))))))
-	(times teeth (place (* (n2d (!)) step) (+ radius (/ (- out in) +double_2)) (/ (+ out in) +double_2) (* size (const (n2d +nest_tooth_wide)))))
+	(times teeth (place (* (n2d (!)) step) (+ radius (/ (- out in) +double_2)) (/ (+ out in) +double_2) (* size +nest_tooth_wide)))
 	(times rims (place (* (n2d (!)) rim +double_2) (/ (+ root inner) +double_2) (/ (- root inner) +double_2) (* root (/ (sin rim) (cos rim)))))
 	boxes)
 

@@ -25,7 +25,7 @@
 (defq +fleet_most 3
 	;where a craft comes from, how far ahead and how far to a side, and how
 	;far off it is gone
-	+come_far (n2d 470) +come_aside (n2d 110) +gone_far (n2d 620)
+	+come_far 470d +come_aside 110d +gone_far 620d
 	;how far over the land a craft keeps, what it climbs to clear ahead of
 	;it, and how near it may ever be, should that not be in time
 	+craft_floor +double_8 +craft_last +double_3)
@@ -37,29 +37,29 @@
 ;darter's ease, its waits between darts and its colours' rate; a blob's
 ;breath; a triangle's show; a jelly's tentacles, their sway, its rate and
 ;lag down the chain, and how they fade
-(defq +scout_cruise (n2d 55) +scout_dash (n2d 130) +scout_turn_most (n2d 1.1)
-	+scout_pull (n2d 30)
-	+orb_ease +double_3 +orb_wait_lo (n2d 1300000) +orb_wait_hi (n2d 2400000)
-	+orb_light_hues (n2d 1.3) +orb_shell_film (n2d 1.3) +orb_shell_spin (n2d 0.4)
-	+orb_shell_tumble +double_1/4 +orb_core_hues (n2d 1.3) +orb_core_scale (n2d 0.42)
-	+orb_lights_spin (n2d 2.2) +orb_shard_film (n2d 1.2) +orb_shard_spin (n2d 3.1)
-	+orb_shard_tumble (n2d 2.3) +orb_shard_scale +double_1/5 +orb_shard_out (n2d 1.35)
-	+orb_shard_x (n2d -0.675) +orb_shard_z (n2d 1.17) +orb_shard_z_neg (n2d -1.17)
-	+blob_spin +double_1/4 +blob_cruise (n2d 38) +blob_dash (n2d 90) +blob_turn_most (n2d 0.7)
-	+blob_pull (n2d 18) +blob_film (n2d 1.6) +blob_breathe (n2d 0.07) +blob_ball_scale (n2d 0.12)
-	+blob_ball_1_x (n2d 0.75) +blob_ball_1_y (n2d 0.15) +blob_ball_2_x (n2d -0.4)
-	+blob_ball_2_y +double_1/10 +blob_ball_2_z (n2d 0.65)
-	+tri_cruise (n2d 28) +tri_dash (n2d 170) +tri_turn_most (n2d 0.6) +tri_pull (n2d 14)
-	+tri_show (n2d 0.7)
-	+jelly_ease (n2d 0.6) +jelly_wait_lo (* (n2d 2.5) +double_second) +jelly_wait_hi (* +double_4 +double_second)
-	+jelly_spin +double_1/5 +jelly_bell_film (n2d 1.5) +jelly_core_hues (n2d 0.8)
-	+jelly_core_scale (n2d 0.3) +jelly_core_rise +double_1/4 +jelly_hem_drop (n2d -0.12)
-	+jelly_link_drop +double_-1/5 +jelly_sway (n2d 0.35) +jelly_sway_rate (n2d 1.7)
-	+jelly_sway_lag (n2d 0.7) +jelly_fade (n2d 0.15) +jelly_film +double_1
-	+jelly_link_scale (n2d 0.07) +jelly_hem_out +double_1/2 +jelly_hem_out_neg +double_-1/2
-	+jelly_hem_x +double_1/4 +jelly_hem_x_neg +double_-1/4 +jelly_hem_z (n2d 0.433)
-	+jelly_hem_z_neg (n2d -0.433)
-	+top_ease +double_6 +top_wait_lo (* (n2d 0.5) +double_second) +top_wait_hi +double_second +top_film (n2d 0.8)
+(defq +scout_cruise 55d +scout_dash 130d +scout_turn_most 1.1d
+	+scout_pull 30d
+	+orb_ease +double_3 +orb_wait_lo 1300000d +orb_wait_hi 2400000d
+	+orb_light_hues 1.3d +orb_shell_film 1.3d +orb_shell_spin 0.4d
+	+orb_shell_tumble +double_1/4 +orb_core_hues 1.3d +orb_core_scale 0.42d
+	+orb_lights_spin 2.2d +orb_shard_film 1.2d +orb_shard_spin 3.1d
+	+orb_shard_tumble 2.3d +orb_shard_scale +double_1/5 +orb_shard_out 1.35d
+	+orb_shard_x -0.675d +orb_shard_z 1.17d +orb_shard_z_neg -1.17d
+	+blob_spin +double_1/4 +blob_cruise 38d +blob_dash 90d +blob_turn_most 0.7d
+	+blob_pull 18d +blob_film 1.6d +blob_breathe 0.07d +blob_ball_scale 0.12d
+	+blob_ball_1_x 0.75d +blob_ball_1_y 0.15d +blob_ball_2_x -0.4d
+	+blob_ball_2_y +double_1/10 +blob_ball_2_z 0.65d
+	+tri_cruise 28d +tri_dash 170d +tri_turn_most 0.6d +tri_pull 14d
+	+tri_show 0.7d
+	+jelly_ease 0.6d +jelly_wait_lo (* 2.5d +double_second) +jelly_wait_hi (* +double_4 +double_second)
+	+jelly_spin +double_1/5 +jelly_bell_film 1.5d +jelly_core_hues 0.8d
+	+jelly_core_scale 0.3d +jelly_core_rise +double_1/4 +jelly_hem_drop -0.12d
+	+jelly_link_drop +double_-1/5 +jelly_sway 0.35d +jelly_sway_rate 1.7d
+	+jelly_sway_lag 0.7d +jelly_fade 0.15d +jelly_film +double_1
+	+jelly_link_scale 0.07d +jelly_hem_out +double_1/2 +jelly_hem_out_neg +double_-1/2
+	+jelly_hem_x +double_1/4 +jelly_hem_x_neg +double_-1/4 +jelly_hem_z 0.433d
+	+jelly_hem_z_neg -0.433d
+	+top_ease +double_6 +top_wait_lo (* 0.5d +double_second) +top_wait_hi +double_second +top_film 0.8d
 	+top_panels +double_3 +top_spin +double_7 +top_tilt +double_1/5)
 
 ;and how they fly: the chance of skimming the land, the most and the
@@ -86,47 +86,47 @@
 ;a light's reach and its pool's size; the least power of a beam seen,
 ;its top and its width; a cow's ground, size, when it shrinks and how
 ;fast, and its spin and tumble; and the cone and reach a craft is seen in
-(defq +skim_most (n2d 0.75) +skim_low (n2d 1.1) +skim_fall (n2d 80)
-	+come_nearer (n2d 30) +come_further (n2d 40) +come_aside_most (n2d 1.4) +up_least (n2d -12)
-	+up_most (n2d 45) +ahead_least (* +double_9 +double_second) +ahead_most (* (n2d 15) +double_second)
-	+come_over_least +double_5 +come_over_most (n2d 40) +gone_snatch_least (* +double_2 +double_second)
+(defq +skim_most 0.75d +skim_low 1.1d +skim_fall 80d
+	+come_nearer 30d +come_further 40d +come_aside_most 1.4d +up_least -12d
+	+up_most 45d +ahead_least (* +double_9 +double_second) +ahead_most (* 15d +double_second)
+	+come_over_least +double_5 +come_over_most 40d +gone_snatch_least (* +double_2 +double_second)
 	+gone_snatch_most (* +double_5 +double_second) +gone_least (* +double_3 +double_second) +gone_most (* +double_9 +double_second)
-	+along_three_quarters (n2d 0.75) +out_ahead (n2d -300) +out_aside (n2d 420) +out_up (n2d 150)
-	+pass_ahead (n2d -80) +pass_aside (n2d 14) +pass_up +double_3 +stop_ahead (n2d 230)
-	+stop_aside +double_10 +stop_up (n2d 14) +weave_ahead (n2d 85) +weave_ahead_swing (n2d 25)
-	+weave_ahead_rate (n2d 0.4) +weave_aside (n2d 45) +weave_aside_rate (n2d 0.6) +skim_up (n2d 14)
-	+skim_bob +double_4 +bob_rate (n2d 0.9) +up_bob +double_7 +stop_secs (n2d 3.5) +stop_low (n2d 24)
-	+stop_higher (n2d 60) +shore (n2d -2.5) +spot_ahead (n2d 90) +spot_near (n2d 76)
-	+spot_far (n2d 106) +spot_nearest (n2d 72) +spot_furthest (n2d 120) +spot_aside_near (n2d 13)
-	+spot_aside_near_neg (n2d -13) +spot_aside_far (n2d 15) +spot_aside_far_neg (n2d -15)
-	+spot_aside_wide (n2d 24) +spot_aside_wide_neg (n2d -24) +stop_over (n2d 14)
-	+stop_high_most (n2d 46) +sight_near (n2d 0.3) +sight_mid (n2d 0.7) +sight_far (n2d 0.85)
-	+sight_end (n2d 0.95) +hover_ease (n2d 2.2) +wet_beam_least +double_second
-	+wet_beam_most (n2d 1300000) +beam_least (n2d 2400000) +beam_most (n2d 3200000)
-	+wet_pace_speed (n2d 15) +wet_pace_least (* +double_6 +double_second) +wet_pace_most (* +double_10 +double_second)
-	+away_speed (n2d 45) +d_least (n2d 0.001) +pace_along (n2d 0.9)
-	+zoom_ease (n2d 1.8) +speed_ease (n2d 0.8) +reach_least (n2d 30) +reach_secs (n2d 1.8)
-	+climb_least (n2d -15) +climb_most (n2d 30) +climb_pull (n2d 0.9) +climb_ease (n2d 1.5)
+	+along_three_quarters 0.75d +out_ahead -300d +out_aside 420d +out_up 150d
+	+pass_ahead -80d +pass_aside 14d +pass_up +double_3 +stop_ahead 230d
+	+stop_aside +double_10 +stop_up 14d +weave_ahead 85d +weave_ahead_swing 25d
+	+weave_ahead_rate 0.4d +weave_aside 45d +weave_aside_rate 0.6d +skim_up 14d
+	+skim_bob +double_4 +bob_rate 0.9d +up_bob +double_7 +stop_secs 3.5d +stop_low 24d
+	+stop_higher 60d +shore -2.5d +spot_ahead 90d +spot_near 76d
+	+spot_far 106d +spot_nearest 72d +spot_furthest 120d +spot_aside_near 13d
+	+spot_aside_near_neg -13d +spot_aside_far 15d +spot_aside_far_neg -15d
+	+spot_aside_wide 24d +spot_aside_wide_neg -24d +stop_over 14d
+	+stop_high_most 46d +sight_near 0.3d +sight_mid 0.7d +sight_far 0.85d
+	+sight_end 0.95d +hover_ease 2.2d +wet_beam_least +double_second
+	+wet_beam_most 1300000d +beam_least 2400000d +beam_most 3200000d
+	+wet_pace_speed 15d +wet_pace_least (* +double_6 +double_second) +wet_pace_most (* +double_10 +double_second)
+	+away_speed 45d +d_least 0.001d +pace_along 0.9d
+	+zoom_ease 1.8d +speed_ease 0.8d +reach_least 30d +reach_secs 1.8d
+	+climb_least -15d +climb_most 30d +climb_pull 0.9d +climb_ease 1.5d
 	;a craft's turn a Nav's, lib/nav: how stiff, level about the world's up
-	+craft_k (n2d 1.6) +craft_up (doubles +double_0 +double_1 +double_0)
+	+craft_k 1.6d +craft_up (doubles +double_0 +double_1 +double_0)
 	;the craft moved and kept apart, lib/physics: the world of them and of
 	;the flight, its cells so big, the flight's thing in it, how big it
 	;is, and a craft's, of its size, and how fast a craft is shoved off
 	;another
-	fleet_world :nil +fleet_cell (n2d 64) flight_thing :nil +flight_room +double_4 +craft_room (n2d 0.7)
-	+craft_shove (n2d 20)
+	fleet_world :nil +fleet_cell 64d flight_thing :nil +flight_room +double_4 +craft_room 0.7d
+	+craft_shove 20d
 	;where cows have just been lifted off the ground, to be heard
 	moos (list)
-	+show_rate (n2d 0.7) +near_enough (n2d 3600) +last_wait (n2d 1200000) +dart_ahead_least (n2d 50)
-	+dart_ahead_most (n2d 140) +dart_aside_least (n2d -60) +dart_aside_most (n2d 60)
-	+dart_low_least +double_9 +dart_low_most (n2d 20) +dart_pass_ahead (n2d -90)
-	+dart_pass_aside +double_10 +dart_pass_up +double_4 +dart_gone_ahead (n2d -60)
-	+dart_gone_up (n2d 900) +gone_up (n2d 400) +hue_mid (n2d 0.55) +hue_swing (n2d 0.45)
-	+third_turn (n2d 2.094) +two_thirds_turn (n2d 4.189) +sway_cross (n2d 0.7)
-	+sway_cross_rate (n2d 0.8) +breathe_rate (n2d 2.3) +beam_snap (n2d 14) +light_reach (n2d 0.85)
-	+pool_size (n2d 0.4) +beam_least_power (n2d 0.02) +beam_top (n2d 0.12) +beam_wide (n2d 0.33)
-	+cow_ground (n2d 1.2) +cow_size (n2d 1.6) +cow_shrink_at (n2d 0.8) +cow_shrink_rate +double_5
-	+cow_spin (n2d 1.3) +cow_tumble (n2d 0.6) +seen_cone (n2d 0.9) +seen_reach (n2d 1.4))
+	+show_rate 0.7d +near_enough 3600d +last_wait 1200000d +dart_ahead_least 50d
+	+dart_ahead_most 140d +dart_aside_least -60d +dart_aside_most 60d
+	+dart_low_least +double_9 +dart_low_most 20d +dart_pass_ahead -90d
+	+dart_pass_aside +double_10 +dart_pass_up +double_4 +dart_gone_ahead -60d
+	+dart_gone_up 900d +gone_up 400d +hue_mid 0.55d +hue_swing 0.45d
+	+third_turn 2.094d +two_thirds_turn 4.189d +sway_cross 0.7d
+	+sway_cross_rate 0.8d +breathe_rate 2.3d +beam_snap 14d +light_reach 0.85d
+	+pool_size 0.4d +beam_least_power 0.02d +beam_top 0.12d +beam_wide 0.33d
+	+cow_ground 1.2d +cow_size 1.6d +cow_shrink_at 0.8d +cow_shrink_rate +double_5
+	+cow_spin 1.3d +cow_tumble 0.6d +seen_cone 0.9d +seen_reach 1.4d)
 
 (defun fleet-time ()
 	; (fleet-time) -> num

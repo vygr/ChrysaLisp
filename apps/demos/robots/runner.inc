@@ -33,7 +33,7 @@
 ;there; how long one that fell lies; how long it may get no further, before it is
 ;helped, (:recover); and how often that is at one square of a course before it is put
 ;over it, on the next
-(defq +firm_rate +double_1 +firm_least (n2d 0.08)
+(defq +firm_rate +double_1 +firm_least 0.08d
 	;how quickly one that stood goes over to its trot, so it steps off and does not leap
 	+going_rate +double_2
 	;and in how much of a second it slows to a halt, which its net does
@@ -41,34 +41,34 @@
 	;where there is room for one at a time, on a beam, one waits for a mate ahead of
 	;it: how near that is, middle to middle, and how far to a side it is not in the
 	;way; and how far on it looks for a beam
-	+wait_far (n2d 2.2) +wait_side +double_1 +wait_on (n2d 3)
-	+off_deep (n2d 0.3) +off_near +double_1/3 +fallen_most (n2d 1.2) +stuck_most (n2d 7) +tries_most 3
+	+wait_far 2.2d +wait_side +double_1 +wait_on 3d
+	+off_deep 0.3d +off_near +double_1/3 +fallen_most 1.2d +stuck_most 7d +tries_most 3
 	;where one stood well: how far apart those places are, how many are kept, how
 	;long it had been getting on there, seconds, and how far from where it is in
 	;trouble one is to be that it is put back at
-	+spot_apart +double_1 +spots_most 12 +spot_sure (n2d 0.5) +back_least (n2d 1.5)
+	+spot_apart +double_1 +spots_most 12 +spot_sure 0.5d +back_least 1.5d
 	;from how far over where one lies, and how far down from there, there is to be a
 	;floor for it to stand on, and how level that is, 1 flat
-	+rise_from (n2d 0.1) +rise_down (n2d 2.5) +rise_level (n2d 0.75)
+	+rise_from 0.1d +rise_down 2.5d +rise_level 0.75d
 	;those of a squad are put so many abreast: how far to a side each is of the next, and
 	;how far apart along the course those one behind another are, each a little behind
 	;the one beside it, so that all are clear of each other
-	+squad_side (n2d 1.25) +squad_abreast 3 +squad_apart (n2d 1.7)
+	+squad_side 1.25d +squad_abreast 3 +squad_apart 1.7d
 	;how far from its middle one is to be pointed at
-	+robot_big (n2d 0.7)
+	+robot_big 0.7d
 	;and how near its middle a shot is to come to hit it
-	+robot_struck (n2d 0.35)
+	+robot_struck 0.35d
 	;how long one that has taken all it can burns before it blows up, and how
 	;long there is none of it then, before it is back at the start
-	+wreck_long (n2d 1.8) +gone_long (n2d 2.2)
+	+wreck_long 1.8d +gone_long 2.2d
 	;where one is put back, off the middle, the first of them that is clear of its
 	;mates, or that which is furthest from them; and how far off they are then
-	+put_sides ''(0.0 -1.1 1.1) +put_clear (n2d 1.3)
+	+put_sides ''(0.0 -1.1 1.1) +put_clear 1.3d
 	;and those of one that is to go over a bridge, not under it
 	+put_overs ''(2.4 -2.4)
 	;how far its head turns and how quickly, radians, how much it nods and how
 	;often, and how far it hangs; and how fast its beacon goes round
-	+look_rate (n2d 5) +nod_most (n2d 0.05) +nod_rate (n2d 11.3) +nod_down (n2d 0.55) +beacon_rate (n2d 3.6))
+	+look_rate 5d +nod_most 0.05d +nod_rate 11.3d +nod_down 0.55d +beacon_rate 3.6d)
 
 (defun tally-new ()
 	; (tally-new) -> (num ...)
@@ -113,7 +113,7 @@
 		(raise :kind :world :mind)
 		(mind-put mind far lane)
 		(. world :clear)
-		(def this :robot (robot-make world kind (nums-add at (const (doubles +double_0 (n2d +put_up) +double_0)))
+		(def this :robot (robot-make world kind (nums-add at (const (doubles +double_0 +put_up +double_0)))
 				(quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) round))
 			:far far :best far :down +double_0 :stuck +double_0 :firm +double_1 :off :nil :going +double_0 :pace +double_1)
 		(robot-mate world)
@@ -135,7 +135,7 @@
 		;which way it looks over the ground, round from north, the way of its course if
 		;it looks up or down
 		(defq on (third (quat-axes (. (get :world this) :turn 0))))
-		(if (> (abs (second on)) (const (n2d 0.9))) (setq on (. this :ahead)))
+		(if (> (abs (second on)) 0.9d) (setq on (. this :ahead)))
 		(atan2 (first on) (third on)))
 
 	(defmethod :note ()
@@ -221,7 +221,7 @@
 		;to be mended once it has blown up. One down on the ground is put back on the
 		;course, the next step the end of its wreck
 		(when (and (not (. this :gone?)) (> (. this :hurt) +double_0))
-			(def this :armour (get :full this) :wreck (if (get :off this) (const (n2d 0.0001)) +double_0))
+			(def this :armour (get :full this) :wreck (if (get :off this) 0.0001d +double_0))
 			:t))
 
 	(defmethod :packs (spots)

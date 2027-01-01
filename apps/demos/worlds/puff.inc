@@ -53,9 +53,9 @@
 
 (defq ;how much of the ball's own way a piece has, back from it, and how high
 	;from the floor and how far out from the ball's middle it starts
-	+puff_back (n2d -0.25) +puff_low (n2d 0.03) +puff_round (n2d 0.14)
+	+puff_back -0.25d +puff_low 0.03d +puff_round 0.14d
 	;how much of its speed a piece has that is thrown up by next to nothing
-	+puff_least (n2d 0.3)
+	+puff_least 0.3d
 	*puff_files* (list +particle_vertex "apps/demos/worlds/puff.shader")
 	*chip_files* (list +particle_vertex "apps/demos/worlds/chip.shader"))
 
@@ -78,7 +78,7 @@
 	(times many
 		(defq a (* +double_2pi (rnd-unit)) c (cos a) s (sin a) off (* out (sqrt (rnd-unit))))
 		(push pieces (particle-piece (doubles (+ (first at) (* +puff_round c)) low (+ (third at) (* +puff_round s)))
-			(doubles (+ (* off c) (* +puff_back (first vel))) (* up (+ +double_1/4 (* (const (n2d 0.75)) (rnd-unit)))) (+ (* off s) (* +puff_back (third vel))))
+			(doubles (+ (* off c) (* +puff_back (first vel))) (* up (+ +double_1/4 (* 0.75d (rnd-unit)))) (+ (* off s) (* +puff_back (third vel))))
 			(rnd-way) +double_0 (* big (+ +double_1/2 (rnd-unit))) seconds)))
 	(. (elem-get puffs kind) :add 0 seconds pieces))
 

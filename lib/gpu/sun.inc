@@ -39,9 +39,9 @@
 (defq +sun_depth_file "lib/gpu/shaders/sun_depth.shader"
 	;how near straight up or down the light is, its across and up squared,
 	;for the map to be laid along the world's x
-	+sun_overhead (n2d 0.0001)
+	+sun_overhead 0.0001d
 	;how far a map laid on the floor is turned from the world's x, 27 degrees
-	+sun_floor_cos (cos (n2d 0.4712)) +sun_floor_sin (sin (n2d 0.4712)))
+	+sun_floor_cos (cos 0.4712d) +sun_floor_sin (sin 0.4712d))
 
 (defun sun-lens (centre way size deep texels)
 	; (sun-lens centre way size deep texels) -> mat4
@@ -110,8 +110,8 @@
 	;millionth of itself, less a millionth from 1, so a box nearer the sun
 	;is in it, and still not one all further than its far face
 	(defq out (cat lens))
-	(times 4 (elem-set out (+ 8 (!)) (* (const (/ +double_1 (n2d 1000000))) (elem-get lens (+ 8 (!))))))
-	(elem-set out 11 (+ (elem-get out 11) (const (- +double_1 (/ +double_1 (n2d 1000000))))))
+	(times 4 (elem-set out (+ 8 (!)) (* (const (/ +double_1 1000000d)) (elem-get lens (+ 8 (!))))))
+	(elem-set out 11 (+ (elem-get out 11) (const (- +double_1 (/ +double_1 1000000d)))))
 	out)
 
 (defun sun-picture (texels)

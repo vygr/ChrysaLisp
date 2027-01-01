@@ -42,7 +42,7 @@
 	+mpt_preamp ''(0x60 0x60 0x60 0x70 0x80 0x88 0x90 0x98 0xA0 0xA4 0xA8 0xB0 0xB4 0xB8 0xBC 0xC0))
 
 ;the 128ths of an octave, and the rate of C-5 an IT's tuning is from
-(defq +it_octave (n2d 1536) +it_c5 (n2d 8363))
+(defq +it_octave 1536d +it_c5 8363d)
 
 (defun it-envelope (data at)
 	; (it-envelope data at) -> envelope
@@ -124,7 +124,7 @@
 			c5spd (code data 4 (+ at 60)) ss (code data 4 (+ at 64)) se (code data 4 (+ at 68))
 			from (code data 4 (+ at 72)) wide (bits? flags +it_smp_wide))
 		;its speed at C-5 a note and a 128th of one off 8363, as libxmp has it
-		(defq c (if (> c5spd 0) (n2i (* +it_octave (/ (log (/ (n2d c5spd) +it_c5)) (const (log (n2d 2)))))) 0))
+		(defq c (if (> c5spd 0) (n2i (* +it_octave (/ (log (/ (n2d c5spd) +it_c5)) (const (log 2d))))) 0))
 		(scatter sample :name (mod-text data (+ at 20) 26) :volume (min 64 (code data 1 (+ at 19)))
 			:gvl (min 64 (code data 1 (+ at 17))) :pan (if (bits? dfp +it_pan_flag) (* 4 (logand dfp (const (dec +it_pan_flag)))) -1)
 			:xpo (/ c 128) :fin (% c 128) :vib_rate (code data 1 (+ at 76)) :vib_depth (<< (code data 1 (+ at 77)) 1)

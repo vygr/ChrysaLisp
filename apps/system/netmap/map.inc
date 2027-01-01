@@ -20,8 +20,8 @@
 	;the bedspring. How hard nodes push apart, how stiff a link is and how
 	;long it would be, how much a busy link is more, the pull to the
 	;middle, what is lost each step, and the step
-	+k_push (n2d 0.02) +k_spring +double_4 +rest +double_1/2 +k_heat +double_1
-	+k_middle (n2d 0.3) +damp (n2d 0.85) +dt +double_1/20
+	+k_push 0.02d +k_spring +double_4 +rest +double_1/2 +k_heat +double_1
+	+k_middle 0.3d +damp 0.85d +dt +double_1/20
 	;the bytes a link carries between polls that is no more than idle
 	+quiet 4096
 	;how much of the way a link's flow goes, each poll, to what it carried
@@ -29,7 +29,7 @@
 	+ease +double_1/5
 	;how far out the furthest node is drawn. The window is 2 from the
 	;middle to an edge, where the middle of it all is
-	+fit (n2d 1.65)
+	+fit 1.65d
 	;the hues there are round the colors, a sector of them each sixth, and
 	;how far apart two machines have to be to be told apart. There is
 	;room for 9
@@ -39,8 +39,8 @@
 
 ;a hue's sector, and how far its colour ramps; the steps of (rnd); how
 ;the top rate decays; the least a spring is; and how near is near enough
-(defq +hue_sector (n2d +hue_step) +hue_ramp (n2d 0.75) +nudge_steps (n2d +nudge_range) +rate_decay (n2d 0.97)
-	+spring_least (n2d 0.0001) +spring_reach (n2d 0.01))
+(defq +hue_sector (n2d +hue_step) +hue_ramp 0.75d +nudge_steps (n2d +nudge_range) +rate_decay 0.97d
+	+spring_least 0.0001d +spring_reach 0.01d)
 
 (defun machine-hue (system)
 	; (machine-hue system) -> hue

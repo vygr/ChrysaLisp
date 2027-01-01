@@ -25,11 +25,11 @@
 	;the road the start's bar reaches, of its width; the dashes along a
 	;tunnel, how long and how far apart, samples, and how wide, of the
 	;road; a kerb's dash, how long, metres, and how wide, of the road
-	+plan_pad (n2d 40)
+	+plan_pad 40d
 	+plan_edge 0xc0202020 +plan_road 0xe0d8d8d8 +plan_gravel 0xf0d8b878 +plan_start 0xffe03030
 	+plan_bridge 0xffd03030 +plan_tunnel 0xf0383838 +plan_kerb_red 0xffe03030 +plan_kerb_white 0xfff4f4f4
-	+plan_road_least 1.2 +plan_over 40 +plan_start_wide (n2d 0.9)
-	+plan_dash 6 +plan_dash_apart 12 +plan_dash_wide 0.45 +plan_kerb_dash (n2d 20) +plan_kerb_wide 0.4)
+	+plan_road_least 1.2 +plan_over 40 +plan_start_wide 0.9d
+	+plan_dash 6 +plan_dash_apart 12 +plan_dash_wide 0.45 +plan_kerb_dash 20d +plan_kerb_wide 0.4)
 
 (defun plan-edge (c i off lo_x lo_z)
 	; (plan-edge c i off lo_x lo_z) -> (x y)

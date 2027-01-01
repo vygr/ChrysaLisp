@@ -36,7 +36,7 @@
 (env-push)
 
 ;a shard's corner, the parts' numbers are in their shaders
-(defq +shard_corner (n2d 0.6) +shard_corner_neg (n2d -0.6))
+(defq +shard_corner 0.6d +shard_corner_neg -0.6d)
 
 (defun part-shader (name)
 	; (part-shader name) -> path
@@ -90,14 +90,14 @@
 ;parts: how the scout spins, how much film their parts have, how many
 ;panels, how their rings spin, their sizes and where they and their lamps
 ;are
-(defq +scout_spin (n2d 0.6) +scout_film +double_1/2 +scout_panels +double_4 +scout_ring_film (n2d 0.9)
-	+scout_ring_panels +double_6 +scout_ring_spin (n2d 1.5) +scout_ring_scale (n2d 1.25)
-	+scout_lamp_scale (n2d 0.09) +scout_lamp_drop (n2d -0.12) +scout_lamp_out (n2d 0.6)
-	+scout_lamp_out_neg (n2d -0.6)
-	+tri_film +double_1 +tri_panels +double_7 +tri_ring_film (n2d 0.6)
-	+tri_ring_spin (n2d -2.5) +tri_ring_scale (n2d 0.32) +tri_ring_height +double_1/2
-	+tri_ring_drop (n2d -0.06) +tri_lamp_scale (n2d 0.08) +tri_lamp_rise (n2d 0.02)
-	+tri_nose (n2d 0.8) +tri_wing_x (n2d 0.7) +tri_wing_x_neg (n2d -0.7) +tri_wing_z (n2d -0.4))
+(defq +scout_spin 0.6d +scout_film +double_1/2 +scout_panels +double_4 +scout_ring_film 0.9d
+	+scout_ring_panels +double_6 +scout_ring_spin 1.5d +scout_ring_scale 1.25d
+	+scout_lamp_scale 0.09d +scout_lamp_drop -0.12d +scout_lamp_out 0.6d
+	+scout_lamp_out_neg -0.6d
+	+tri_film +double_1 +tri_panels +double_7 +tri_ring_film 0.6d
+	+tri_ring_spin -2.5d +tri_ring_scale 0.32d +tri_ring_height +double_1/2
+	+tri_ring_drop -0.06d +tri_lamp_scale 0.08d +tri_lamp_rise 0.02d
+	+tri_nose 0.8d +tri_wing_x 0.7d +tri_wing_x_neg -0.7d +tri_wing_z -0.4d)
 
 (defun rgb (r g b)
 	; (rgb r g b) -> doubles

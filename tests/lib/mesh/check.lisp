@@ -34,8 +34,8 @@
 ;places the one within a tenth of a millimetre, a hair over 0 or under
 (defun mc-at (x) (mesh-place (doubles +double_1 x +double_3) 0 3))
 (assert-list-eq "a place a hundredth of a millimetre off is the one, a millimetre off is another" (list (mc-at +double_0) :t) (list
-	(mc-at (/ +double_-1 (const (n2d 100000))))
-	(nql (mc-at +double_0) (mc-at (/ +double_1 (const (n2d 1000)))))))
+	(mc-at (/ +double_-1 100000d))
+	(nql (mc-at +double_0) (mc-at (/ +double_1 1000d)))))
 
 ;a square of four round its middle, and with one of them out: two edges
 ;have an end inside its border and nothing over them

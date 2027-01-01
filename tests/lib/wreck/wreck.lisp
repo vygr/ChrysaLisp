@@ -8,13 +8,13 @@
 (import "lib/wreck/tree.inc")
 (import "lib/wreck/wreck.inc")
 
-(defq +wt_same (n2d 0.0001) +wt_bay +double_4 +wt_high +double_3 +wt_thick (n2d 0.3) +wt_dt (/ +double_1 (n2d 60))
+(defq +wt_same 0.0001d +wt_bay +double_4 +wt_high +double_3 +wt_thick 0.3d +wt_dt (/ +double_1 60d)
 	wt_ni 3 wt_nj 2 wt_floors 6 wt_perim 10 wt_n 6 wt_id +double_7
 	wt_x (* (n2d wt_ni) +wt_bay) wt_z (* (n2d wt_nj) +wt_bay) wt_y (* (n2d wt_floors) +wt_high)
 	wt_mass (list +double_0 +double_0 wt_x wt_z +double_0 wt_y +double_1 wt_id)
 	;how far off the ground goes and where it is cut, where a shot comes from, how far it goes
 	;and how high it is to miss
-	+wt_out (n2d 60) +wt_split (n2d 45) +wt_off (n2d 30) +wt_far (n2d 100) +wt_over (n2d 40))
+	+wt_out 60d +wt_split 45d +wt_off 30d +wt_far 100d +wt_over 40d)
 
 ;the key of the shape of a leaf of its walls, that of a floor's the box
 (defq wt_brick "box")
@@ -85,7 +85,7 @@
 (defclass Wt-wreck (&optional render) (Wreck render 10000000)
 	(def this :kind_plain +double_1)
 	;its leaves, 3 m long, a missile flies past, its sections, 4, it meets
-	(defmethod :aim_small () (const (n2d 3.5)))
+	(defmethod :aim_small () 3.5d)
 	;flat ground under it and round it made as it is made live, (:made),
 	;in two halves, the one it stands on and what is past it, its top at 0
 	(defmethod :made (ms)
@@ -159,7 +159,7 @@
 (bits +type_wt +type_size
 	(bit post))
 (def wt_posted :fixed_types (const (bit-mask +type_ground +type_whole +type_wt_post)))
-(. (get :world wt_posted) :fix :post :ground (const (doubles +double_6 +double_3 (n2d -15))) (list :box +double_1/2 +double_3 +double_1/2) :type +type_wt_post)
+(. (get :world wt_posted) :fix :post :ground (const (doubles +double_6 +double_3 -15d)) (list :box +double_1/2 +double_3 +double_1/2) :type +type_wt_post)
 (defq wt_post_hit (. wt_posted :aim wt_from wt_on +wt_far) wt_through (. wt_posted :aim wt_from wt_on +wt_far :nil +type_wt_post))
 (assert-list-eq "a shot meets a post of the app's own in its way, and through what is of its type, the wall behind, as a missile's too" '(:t :t :t) (list
 	(and wt_post_hit (< (first wt_post_hit) (- +wt_off +double_10)) (not (second wt_post_hit)) :t)
@@ -279,9 +279,9 @@
 (assert-list-eq "thrown down as built, falling faster, in space, flying on" '(:t :t) (list
 	(< wt_down_g +double_-2)
 	(> wt_space_g +double_-1/2)))
-(defq wt_hole (doubles +double_6 (const (n2d 40)) +double_6)
+(defq wt_hole (doubles +double_6 40d +double_6)
 	wt_pulled (first (wt-thrown (const (doubles +double_0 +double_0 +double_0))
-		(lambda (p v) (nums-scale (vec-norm (nums-sub wt_hole p)) (const (n2d 20))))))
+		(lambda (p v) (nums-scale (vec-norm (nums-sub wt_hole p)) 20d))))
 	wt_pmover (. (get :world wt_pulled) :mover)
 	wt_pulls (map (# (nums-dot (elem-get (get :accels wt_pmover) %0) (nums-sub wt_hole (. wt_pmover :place %0))))
 		(get :moving wt_pulled)))
@@ -306,14 +306,14 @@
 	;no ground made
 	(defmethod :made (ms) this))
 (defq wt_space (Wt-space))
-(. wt_space :floor :nil (const (n2d 1000)))
+(. wt_space :floor :nil 1000d)
 (. wt_space :make-tree (list wt_mass) wt_tree)
 
 (. wt_space :blast wt_low +double_10)
 (wt-run wt_space 300)
 (defq wt_smover (. (get :world wt_space) :mover))
 (assert-true "and what is thrown falls further than it would be lost with one"
-	(some (# (< (second (. wt_smover :place %0)) (const (n2d -80)))) (get :moving wt_space)))
+	(some (# (< (second (. wt_smover :place %0)) -80d)) (get :moving wt_space)))
 
 ;the joined rule, as in space, (:anchors) (wreck-joined-cells): a cell
 ;held only by being joined to the anchors through cells standing, by two
@@ -363,10 +363,10 @@
 	; (wt-cut wreck) -> (count ...)
 	;the tower in space cut round its storey 2, how many of each storey's
 	;cells stand after
-	(. wreck :floor :nil (const (n2d 1000)))
+	(. wreck :floor :nil 1000d)
 	(. wreck :make-tree (list wt_mass) wt_tree)
 	(each (lambda ((x z))
-			(. wreck :blast (doubles (n2d x) (const (n2d 7.5)) (n2d z)) +double_3)
+			(. wreck :blast (doubles (n2d x) 7.5d (n2d z)) +double_3)
 			(wt-run wreck 1))
 		'((0 0) (4 0) (8 0) (12 0) (12 4) (12 8) (8 8) (4 8) (0 8) (0 4)))
 	(wt-run wreck 90)
@@ -384,12 +384,12 @@
 ;its axis turning for 1 g, still there it is pulled out at 1 g, and
 ;moving along the ring with its turn, it is pulled more out still, and
 ;moving out across the turn, back along it
-(defq wt_ring (wreck-spin-pull (const (n2d 0.1107)) (const (doubles +double_0 (n2d 825) +double_0)) (const (doubles +double_0 +double_0 +double_1)))
+(defq wt_ring (wreck-spin-pull 0.1107d (const (doubles +double_0 825d +double_0)) (const (doubles +double_0 +double_0 +double_1)))
 	wt_still (wt_ring (const (doubles +double_0 +double_0 +double_0)) (const (doubles +double_0 +double_0 +double_0)))
 	wt_along (wt_ring (const (doubles +double_0 +double_0 +double_0)) (const (doubles +double_10 +double_0 +double_0)))
 	wt_out (wt_ring (const (doubles +double_0 +double_0 +double_0)) (const (doubles +double_0 +double_-10 +double_0))))
 (assert-list-eq "a ring's pull, still, is out at about 1 g, and none along nor across, moving along, pulled across it, moving out, pulled along" '(:t :t :t :t) (list
-	(< (const (n2d -10.2)) (second wt_still) (const (n2d -9.9)))
+	(< -10.2d (second wt_still) -9.9d)
 	(and (= (first wt_still) +double_0) (= (third wt_still) +double_0) :t)
 	(/= (second wt_along) (second wt_still))
 	(/= (first wt_out) +double_0)))
@@ -446,7 +446,7 @@
 (assert-list-eq "one of another kind is let be, and one over a gap" '(2 2) (list
 	(length (wreck-join (cat (slice wt_boxes 0 2) (list (progn (defq wt_b (cat (third wt_boxes))) (elem-set wt_b +inst_kind +double_2) wt_b))) '(0)))
 	(length (wreck-join (list (first wt_boxes) (third wt_boxes)) '(0)))))
-(defq wt_spun (quat-axis-angle (doubles +double_0 +double_0 +double_1) (const (n2d 0.7))))
+(defq wt_spun (quat-axis-angle (doubles +double_0 +double_0 +double_1) 0.7d))
 (assert-list-eq "those turned along their own way" (list +double_3)
 	(map (# (elem-get %0 +inst_sx)) (wreck-join (map! (# (wreck-inst (quat-vec3-rot wt_spun (slice %0 0 3)) wt_spun (slice %0 +inst_sx (+ +inst_sz 1)) +double_1 wt_id
 		(slice %0 0 3) +double_0 +double_0 +double_0 +double_0)) (list wt_boxes) 0 3) '(0))))
@@ -477,7 +477,7 @@
 ;what comes loose of one taken by another, in whose world it stands, turned
 ;and going: where it was there, going as it went and as that goes, drawn
 ;apart, by the same leaves, and room for no more than are loose of both
-(defq wt_giver (Wt-wreck) wt_taker (Wt-wreck) wt_frame (list (const (doubles (n2d 100) (n2d 200) (n2d 300))) (quat-axis-angle (doubles +double_0 +double_1 +double_0) +double_1))
+(defq wt_giver (Wt-wreck) wt_taker (Wt-wreck) wt_frame (list (const (doubles 100d 200d 300d)) (quat-axis-angle (doubles +double_0 +double_1 +double_0) +double_1))
 	wt_vel (doubles +double_1 +double_2 +double_3) wt_round (doubles +double_0 +double_1/2 +double_0)
 	wt_gm (. (get :world wt_giver) :mover) wt_tm (. (get :world wt_taker) :mover)
 	wt_stood (lambda (w) (reduce (# (if (and %1 (elem-get %1 +rec_mass)) (inc %0) %0)) (get :recs w) 0))
@@ -511,17 +511,17 @@
 (. wt_taker :batches)
 (assert-true "and they are drawn with it" (and (empty? (get :batches wt_taker)) (nempty? (. (get :batches_from wt_taker) :find :one))))
 (. wt_giver :stand_out)
-(assert-list-eq "it stands there no more" '(0 0) (list (wt_walls wt_giver) (length (. (get :world wt_taker) :near (wt_out (doubles +double_0 +double_6 +double_4)) (const (n2d 40)) (bit-mask +type_wt_post)))))
+(assert-list-eq "it stands there no more" '(0 0) (list (wt_walls wt_giver) (length (. (get :world wt_taker) :near (wt_out (doubles +double_0 +double_6 +double_4)) 40d (bit-mask +type_wt_post)))))
 
 ;one within a world of an app's own, whose metre is so many units, and what is
 ;of no building put loose in it, whole, till it is broken
-(defq +wt_unit (n2d 40) +wt_soft (n2d 150) +wt_hard (n2d 900) wt_world (Physics (doubles +double_0 +double_0 +double_0) (const (n2d 16))) wt_shared (Wreck :nil 0 :nil :nil wt_world) wt_metres (Wreck :nil 0)
+(defq +wt_unit 40d +wt_soft 150d +wt_hard 900d wt_world (Physics (doubles +double_0 +double_0 +double_0) 16d) wt_shared (Wreck :nil 0 :nil :nil wt_world) wt_metres (Wreck :nil 0)
 	wt_of (# (elem-get (get :tuned %0) (- %1 +mk_tuned_first))))
-(.-> wt_shared (:scale +wt_unit +double_1/8 +wt_soft +wt_hard) (:floor :things (const (n2d 256))))
+(.-> wt_shared (:scale +wt_unit +double_1/8 +wt_soft +wt_hard) (:floor :things 256d))
 (assert-true "a speed is so many units, a share of a second is not" (and (= (wt_of wt_shared +mk_settle_speed) (* (wt_of wt_metres +mk_settle_speed) +wt_unit))
 	(= (wt_of wt_shared +mk_rest_for) (wt_of wt_metres +mk_rest_for)) (= (wt_of wt_shared +mk_prop_cos) (wt_of wt_metres +mk_prop_cos))))
 (assert-list-eq "and how hard a land breaks what is as it was said" (doubles +wt_hard +wt_soft) (slice (get :tuned wt_shared) 1 3))
-(defq wt_kind (. wt_shared :mass wt_tree) wt_turn (quat-axis-angle (doubles +double_0 +double_1 +double_0) (const (n2d 0.7))) wt_place (doubles (const (n2d 500)) (const (n2d 300)) (const (n2d 200)))
+(defq wt_kind (. wt_shared :mass wt_tree) wt_turn (quat-axis-angle (doubles +double_0 +double_1 +double_0) 0.7d) wt_place (doubles 500d 300d 200d)
 	wt_loose (. wt_shared :loose wt_kind (cat wt_place) wt_turn 7) wt_other (. wt_shared :loose wt_kind (doubles +double_0 +double_0 +double_0) (quat-unity) 8))
 (assert-list-eq "two of one kind are two things, asleep, and none of its kind is drawn as if it stood" (list :t :done) (list
 	(if (every (# (. wt_world :asleep? %0)) (list wt_loose wt_other)) :t)
@@ -537,7 +537,7 @@
 ;is to reach nowhere, a whole storey past the middle ring, patches of one
 ;nearer, no more than asked
 (setq wt_floor_leaf :slab)
-(defq wt_torn (Wt-wreck) wt_tear_at (doubles +double_6 (const (n2d 7.5)) +double_0) wt_tear (lambda (mid far few) (. wt_torn :tear wt_tear_at +double_0 mid far few)))
+(defq wt_torn (Wt-wreck) wt_tear_at (doubles +double_6 7.5d +double_0) wt_tear (lambda (mid far few) (. wt_torn :tear wt_tear_at +double_0 mid far few)))
 (defun wt-rung (wreck rung)
 	; (wt-rung wreck rung) -> (thing ...)
 	;what is loose of a rung, or a group of them
@@ -546,7 +546,7 @@
 (assert-list-eq "torn: nowhere none, far off a storey, nearer two patches, as many as asked" '((0 0 0) (1 1 0) (2 1 2))
 	(map (lambda ((mid far few)) (cat (list (wt_tear (n2d mid) (n2d far) few)) (map (# (length (wt-rung wt_torn (list %0)))) (list +rung_storey +rung_patch))))
 		'((0 0 4) (0 10 4) (10 10 2))))
-(defq +wt_fits (n2d 0.7))
+(defq +wt_fits 0.7d)
 ;a patch, wall and floor, met by boxes that fit it, all of them in the one it
 ;had, and no more than seven tenths of that
 (assert-list-eq "a patch loose is of boxes that fit it" '() (filter (lambda (thing)
@@ -566,10 +566,10 @@
 
 ;let go of as an eye sees it, (:looked) (:clear_far): by how far off it is
 ;for its size, and so many more if there are too many
-(defq wt_swept (Wt-wreck) wt_eye (doubles +double_0 +double_0 +double_0) wt_sees (lambda (p) :t) +wt_never (n2d 1000000))
+(defq wt_swept (Wt-wreck) wt_eye (doubles +double_0 +double_0 +double_0) wt_sees (lambda (p) :t) +wt_never 1000000d)
 (. wt_swept :make-tree (list wt_mass) wt_tree)
 (. wt_swept :blast wt_low +double_7)
-(. wt_swept :tear (doubles +double_6 (const (n2d 13)) +double_0) +double_0 +double_0 +double_10 4)
+(. wt_swept :tear (doubles +double_6 13d +double_0) +double_0 +double_0 +double_10 4)
 (defq wt_loose (# (length (get :moving wt_swept))) wt_had (wt_loose))
 (defun wt-far-of ()
 	; (wt-far-of) -> ((far thing) ...)
@@ -664,4 +664,4 @@
 (bind '(wt_here wt_there) (map (lambda (base) (first (elem-get (wt-tree (list base)) 3))) (list +double_0 wt_y)))
 (assert-true "a tree moved is the one made there" (progn
 	(defq a (wt-numbers (wreck-tree-moved wt_here (doubles +double_0 wt_y +double_0) +double_0)) b (wt-numbers wt_there))
-	(and (= (length a) (length b)) (< (reduce (const max) (nums-abs (nums-sub a b))) (const (n2d 0.001))))))
+	(and (= (length a) (length b)) (< (reduce (const max) (nums-abs (nums-sub a b))) 0.001d))))

@@ -20,7 +20,7 @@
 		(shader-vp-frame ey_program ey_native (list
 				(list 'resolution (list ey_w ey_h))
 				(list 'look_left left) (list 'look_right right)
-				(list 'iris_color (map (const n2d) '(0.0 1.0 0.0)))
+				(list 'iris_color '(0.0d 1.0d 0.0d))
 				(list 'iris_size 0.49) (list 'pupil_size 0.4)))
 		pixmap 0 0 ey_w ey_h ey_h :t)
 	(pixmap-write pixmap stream 32)

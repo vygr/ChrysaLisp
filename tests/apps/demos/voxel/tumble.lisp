@@ -2,7 +2,7 @@
 (report-header "Voxel's things that fall: what comes to rest on a world of leaves, and what is sent of it")
 (import "apps/demos/voxel/tumble.inc")
 
-(defq +vt_dt (recip (n2d 60)) +vt_drop 40
+(defq +vt_dt (recip 60d) +vt_drop 40
 	;a ball, a block, one cut, one of two run together, a hollow one and a baluster
 	*vt_shapes* (list
 		(list (nest-shape (nest-part +nest_kind_ball +vox_mat_brass '(3 0 0))) :ball)
@@ -31,9 +31,9 @@
 	(. tumble :make_room +vt_drop)
 	(times +vt_drop
 		(defq which (% (!) (length *vt_shapes*))
-			place (reduce (# (nums-add %0 (nums-scale %1 (vt-some 16)))) (list forward right up) (nums-add eye (nums-scale forward (const (n2d 44))))))
+			place (reduce (# (nums-add %0 (nums-scale %1 (vt-some 16)))) (list forward right up) (nums-add eye (nums-scale forward 44d))))
 		(when (. tumble :open? place)
-			(defq thing (. tumble :put which place (quat-unit (doubles (vt-some 1) (vt-some 1) (vt-some 1) +double_1)) (nums-scale forward (const (n2d 50)))))
+			(defq thing (. tumble :put which place (quat-unit (doubles (vt-some 1) (vt-some 1) (vt-some 1) +double_1)) (nums-scale forward 50d)))
 			(times 3 (elem-set (elem-get thing +tumbled_spin) (!) (vt-some 3))))))
 (defun vt-at (x y z)
 	; (vt-at num num num) -> doubles
@@ -66,9 +66,9 @@
 (times 240 (. vt_things :step +vt_dt))
 (times 480 (. vt_things :step +vt_dt))
 ;what is not a ball, that may roll off it, nor has slid off an edge of it
-(defq vt_boxes (filter (# (and (= (elem-get %0 +tumbled_round) +double_0) (every (lambda (k) (< +double_0 (elem-get (elem-get %0 +tumbled_at) k) (const (n2d 128)))) '(0 2)))) (get :things vt_things))
+(defq vt_boxes (filter (# (and (= (elem-get %0 +tumbled_round) +double_0) (every (lambda (k) (< +double_0 (elem-get (elem-get %0 +tumbled_at) k) 128d)) '(0 2)))) (get :things vt_things))
 	vt_high (map (# (second (elem-get %0 +tumbled_at))) vt_boxes))
-(assert-true "all that does not roll comes to rest on it, none through it nor in the air" (every (# (< (const (n2d 24)) %0 (const (n2d 64)))) vt_high))
+(assert-true "all that does not roll comes to rest on it, none through it nor in the air" (every (# (< 24d %0 64d)) vt_high))
 (defq vt_gen (second (second (. vt_things :reads))) vt_buf (first (second (. vt_things :reads))))
 (. vt_things :send vt_eye)
 (assert-true "they are sent anew each time, by turns" (and (= (second (second (. vt_things :reads))) (inc vt_gen)) (nql vt_buf (first (second (. vt_things :reads))))))
@@ -91,7 +91,7 @@
 
 ;past the edge of it there is nothing to land on
 (vt-world vt_things :t vt_floor)
-(. vt_things :fire 0 (vt-at 300 100 64) (nums-scale vt_down (const (n2d 300))))
+(. vt_things :fire 0 (vt-at 300 100 64) (nums-scale vt_down 300d))
 (times 60 (. vt_things :step +vt_dt))
 (assert-eq "one that falls past it is let go of, once it is far under" 0 (. vt_things :count))
 (assert-eq "and none is thrown from in what is there" 0 (progn (. vt_things :fire 0 (vt-at 64 20 64) vt_right) (. vt_things :count)))
@@ -100,7 +100,7 @@
 (. vt_things :fire 0 (vt-at 64 200 64) vt_right)
 (times (* 2 +tumble_quiet) (. vt_things :step +double_0))
 (assert-list-eq "held in the air, it is on its way still, and goes on when let" '(:t :t) (list (notany (# (. vt_things :resting? %0)) (get :things vt_things))
-	(progn (times 10 (. vt_things :step +vt_dt)) (< (second (elem-get (first (get :things vt_things)) +tumbled_at)) (const (n2d 200))))))
+	(progn (times 10 (. vt_things :step +vt_dt)) (< (second (elem-get (first (get :things vt_things)) +tumbled_at)) 200d))))
 
 ;a ball let fall on a cone rolls off it, and does not lie on the box round that
 (defq vt_cones (Tumble (list (list (nest-shape (nest-part +nest_kind_ball +vox_mat_chrome '(8))) :ball)
@@ -111,7 +111,7 @@
 (defq vt_stood (< (vec-dist (elem-get vt_cone +tumbled_at) (vt-at 64 58 64)) +double_2))
 (defq vt_rolled (map (lambda ((x z)) (. vt_cones :put 0 (vt-at (+ 64 x) 104 (+ 64 z)))) '((14 0) (-10 9) (20 -20) (0 -30))))
 (times 600 (. vt_cones :step +vt_dt))
-(assert-list-eq "a cone stands where it is put, and the balls let fall on it that are not on the floor" '(:t ()) (list vt_stood (filter (# (> (second (elem-get %0 +tumbled_at)) (const (n2d 41)))) vt_rolled)))
+(assert-list-eq "a cone stands where it is put, and the balls let fall on it that are not on the floor" '(:t ()) (list vt_stood (filter (# (> (second (elem-get %0 +tumbled_at)) 41d)) vt_rolled)))
 (defq vt-met (lambda () (length (. (. (get :physics vt_cones) :collide) :bodies (first vt_cone)))))
 (assert-list-eq "held, it is met by nothing, and let go of by all it was" '(0 :t) (list (progn (. vt_cones :hold vt_cone :t) (vt-met)) (progn (. vt_cones :hold vt_cone :nil) (> (vt-met) 12))))
 
@@ -133,7 +133,7 @@
 
 ;a world that goes round, a ball of stone in the middle of it: a thing by its one side is seen
 ;by an eye at the other, and one on its way is seen to go on, not to come round
-(defq vt_wide (vt-at 256 256 256) vt_side (doubles (const (n2d 124)) +double_0 +double_0) scenery (. vt_things :scenery vt_wide))
+(defq vt_wide (vt-at 256 256 256) vt_side (doubles 124d +double_0 +double_0) scenery (. vt_things :scenery vt_wide))
 (. scenery :put (. scenery :shape (first vt_dome)) (doubles +double_0 +double_0 +double_0))
 (. vt_things :world scenery :t)
 (defun vt-thrown (up)

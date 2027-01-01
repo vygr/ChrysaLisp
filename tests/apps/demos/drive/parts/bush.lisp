@@ -9,4 +9,4 @@
 (assert-true "it has no trunk, so it reaches under the middle, to the land" (< (first bu_y) +double_0))
 (defq bu_longs (map (const pk-long) (list bu_x bu_y bu_z)))
 (assert-true "round, no way of it half as long again as another"
-	(< (reduce (const max) bu_longs) (* (reduce (const min) bu_longs) (const (n2d 1.5)))))
+	(< (reduce (const max) bu_longs) (* (reduce (const min) bu_longs) 1.5d)))

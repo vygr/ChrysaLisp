@@ -30,7 +30,7 @@
 
 ;how long it is, metres, its bells' ends and all, and how far out ahead
 ;its docking collar is
-(defq +corvette_long (n2d 254) +dock_long +double_6)
+(defq +corvette_long 254d +dock_long +double_6)
 
 ;module
 (env-push)

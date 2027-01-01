@@ -42,7 +42,7 @@
 	(ui-label *status* (:text "..." :font :font_body)))
 
 ;how far the light swings across
-(defq +light_swing (n2d 0.15))
+(defq +light_swing 0.15d)
 
 (defun frame-values ()
 	;the inputs of the shader for the frame, where the camera and the light are

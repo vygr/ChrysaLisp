@@ -26,7 +26,7 @@
 (env-push)
 
 ;how far the view turns before a turn back counts, and a second
-(defq +frame_log_turn (n2d 0.01))
+(defq +frame_log_turn 0.01d)
 
 (defclass FrameLog (file parts) :nil
 	; (FrameLog file parts) -> log

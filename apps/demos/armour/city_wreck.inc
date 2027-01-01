@@ -47,8 +47,8 @@
 (enums +tree_part 0
 	(enum key at inst))
 (defq +key_trees 0x1000000
-	+stump_high (n2d 0.6) +fell_push +double_2 +fell_turn (n2d 0.9) +crown_body (n2d 0.5) +tree_land (n2d 40)
-	+crown_hold (n2d 0.38) +tree_throw (n2d 0.4) +tree_up +double_3
+	+stump_high 0.6d +fell_push +double_2 +fell_turn 0.9d +crown_body 0.5d +tree_land 40d
+	+crown_hold 0.38d +tree_throw 0.4d +tree_up +double_3
 	;how far from the walker a leaf at rest is let go of, in view, till the
 	;app says, (:sweep), where it is a few pixels, out of view half as far,
 	;so what is thrown aside is not missed as the walker turns, a section
@@ -58,18 +58,18 @@
 	;sides it is still in it, as big as a leaf; how many of those at rest
 	;are looked at a time; for how long the ways it faced are kept, and how
 	;often one is
-	+tidy_far (n2d 160) +tidy_section +double_2 +tidy_wider (n2d 1.5) +tidy_edge +double_4
-	+tidy_most 4 +tidy_look 64 +seen_for +double_3 +seen_every (n2d 0.75)
+	+tidy_far 160d +tidy_section +double_2 +tidy_wider 1.5d +tidy_edge +double_4
+	+tidy_most 4 +tidy_look 64 +seen_for +double_3 +seen_every 0.75d
 	;how big a thing is at least for a fire to burn on it, (:kindle)
 	+kindle_least +double_1/2
 	;the ground round a building made live, how far, how far each of its
 	;tiles reaches over its neighbours, how far up it is, as much as what
 	;rests on it sinks in, and how deep it is, (:made)
-	+ground_half (n2d 120) +ground_soon (n2d 25) +ground_seam (n2d 0.05) +ground_up (n2d 0.01)
-	+ground_deep +double_5 +sunk_up (n2d 0.3)
+	+ground_half 120d +ground_soon 25d +ground_seam 0.05d +ground_up 0.01d
+	+ground_deep +double_5 +sunk_up 0.3d
 	;the share of the way to where the buildings round are drawn in full
 	;the morph of a mass's leaves begins and ends, (city-morph)
-	+morph_from (n2d 0.6) +morph_to (n2d 0.95))
+	+morph_from 0.6d +morph_to 0.95d)
 
 ;module
 (env-push)

@@ -23,7 +23,7 @@
 
 ;how long a thing untouched is held, and how far round a surface must face
 ;to come in again, the cosine
-(defq +touch_hold 300000 +touch_turn (n2d 0.7))
+(defq +touch_hold 300000 +touch_turn 0.7d)
 
 (defun touch-one (key way)
 	; (touch-one key way)

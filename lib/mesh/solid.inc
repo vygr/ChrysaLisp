@@ -32,7 +32,7 @@
 ;lib/mesh/lisp.vp: every solid there is is put together by it
 
 ;the sides of a box no place is past
-(defq +solid_far (n2d 1000000000))
+(defq +solid_far 1000000000d)
 
 (defun solid-make (&optional bare)
 	; (solid-make [bare]) -> solid

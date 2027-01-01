@@ -9,10 +9,10 @@
 
 ;the range of (rnd-next), and the least a number from it is taken as for a
 ;log, so none is of 0
-(defq +rnd_range (n2d 8388608) +rnd_least (/ +double_1 (n2d 8388608)))
+(defq +rnd_range 8388608d +rnd_least (/ +double_1 8388608d))
 
 ;the steps of (rnd-unit), and the range of a hash, (rnd-hash-unit)
-(defq +rnd_unit_steps 1000000 +rnd_unit_range (n2d 1000000) +rnd_hash_range (n2d 16777216))
+(defq +rnd_unit_steps 1000000 +rnd_unit_range 1000000d +rnd_hash_range 16777216d)
 
 (defun rnd-unit ()
 	; (rnd-unit) -> double

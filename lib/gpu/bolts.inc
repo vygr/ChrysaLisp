@@ -55,9 +55,9 @@
 	;bolt's width as it is drawn, so as big as the bolt at any distance,
 	;and how much of what is behind it it hides at the bolt's edge, fading
 	;out
-	+glow_more +double_1 +glow_most (n2d 0.6)
+	+glow_more +double_1 +glow_most 0.6d
 	;where along a missile its body begins and ends, and how wide its tail is
-	+missile_body (n2d -0.3) +missile_tail (n2d -0.85) +missile_end (n2d 0.55))
+	+missile_body -0.3d +missile_tail -0.85d +missile_end 0.55d)
 
 (defun streak-side (to way)
 	; (streak-side to way) -> doubles
@@ -153,7 +153,7 @@
 		seen (nums-sub way (nums-scale to (nums-dot way to))) along (vec-length seen)
 		inner (* wide +double_1/2) half (+ inner (* wide +glow_more)))
 	(defq seg (* long +double_1/2 along) len (+ seg half)
-		axis (if (> along (const (n2d 0.001))) (nums-scale seen (/ +double_1 along))
+		axis (if (> along 0.001d) (nums-scale seen (/ +double_1 along))
 			(vec-norm (vec-cross-3d to (const (doubles +double_1 +double_0 +double_0)))))
 		side (vec-norm (vec-cross-3d to axis)) up (vec-cross-3d axis side))
 	(list mesh
@@ -196,7 +196,7 @@
 	;given, by the root of how much further, so one sent a long way is not
 	;lobbed too high nor long
 	(defq way (nums-sub to from) how_far (vec-length way)
-		took (max (const (n2d 0.01)) (/ how_far speed (if far (sqrt (max +double_1 (/ how_far far))) +double_1))))
+		took (max 0.01d (/ how_far speed (if far (sqrt (max +double_1 (/ how_far far))) +double_1))))
 	(if pull (setq way (nums-sub way (nums-scale pull (* +double_1/2 took took)))))
 	(list (nums-scale way (/ +double_1 took)) took))
 

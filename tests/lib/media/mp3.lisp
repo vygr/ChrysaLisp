@@ -3,14 +3,14 @@
 (import "lib/consts/numbers.inc")
 
 (import "lib/media/mp3.inc")
-(defq +m3_100 (n2d 100))
+(defq +m3_100 100d)
 
 ;the pcm's peak; a click, how long and its pitch; the tones, A 440, E
 ;660 and A's third 1320, and one of 2000; how loud the left and right
 ;tones are, the click and the hum
-(defq +pcm_peak (n2d 32767) +click_long (n2d 0.002) +click_hz (n2d 3000) +tone_a (n2d 440)
-	+tone_e (n2d 660) +tone_a3 (n2d 1320) +tone_b (n2d 2000) +left_loud (n2d 0.3) +right_loud (n2d 0.28)
-	+click_loud (n2d 0.8) +hum_loud (n2d 0.03))
+(defq +pcm_peak 32767d +click_long 0.002d +click_hz 3000d +tone_a 440d
+	+tone_e 660d +tone_a3 1320d +tone_b 2000d +left_loud 0.3d +right_loud 0.28d
+	+click_loud 0.8d +hum_loud 0.03d)
 
 ;tone_mp3.mp3 is half a second of 440 a second on the left and 660 on the
 ;right, 0.25 high, at 44100, coded by LAME at 128 kbit/s, stereo.
@@ -20,7 +20,7 @@
 ;blocks. tone22_mp3.mp3 is the tone of the first at 22050, MPEG-2, 48
 ;kbit/s. The samples come 2257 late, LAME's first frame of its tag, 1152
 ;of nothing, and its delay of 1105; of MPEG-2 1105 late, 576 and 529
-(defq m3_late 2257 m3_rate 44100 m3_two_pi (* +double_2 (const (n2d 3.14159265))))
+(defq m3_late 2257 m3_rate 44100 m3_two_pi (* +double_2 3.14159265d))
 
 (defun m3-decode (file)
 	; (m3-decode file) -> (frames bad left right)

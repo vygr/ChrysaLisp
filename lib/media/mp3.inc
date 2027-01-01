@@ -79,9 +79,9 @@
 ;cosines, and of the synthesis's; of the long and short windows; the
 ;scale of the D window; intensity stereo's twelfths of a half turn; and
 ;the scale of the pcm out
-(defq +mp3_imdct_long_n (n2d 72) +mp3_imdct_short_n (n2d 24) +mp3_synth_n (n2d 64)
-	+mp3_window_long_n (n2d 36) +mp3_window_short_n (n2d 12) +mp3_d_scale (n2d 65536)
-	+mp3_intensity_n (n2d 12) +mp3_pcm_scale (n2d 32768))
+(defq +mp3_imdct_long_n 72d +mp3_imdct_short_n 24d +mp3_synth_n 64d
+	+mp3_window_long_n 36d +mp3_window_short_n 12d +mp3_d_scale 65536d
+	+mp3_intensity_n 12d +mp3_pcm_scale 32768d)
 
 (defun mp3-pi ()
 	; (mp3-pi) -> double

@@ -4,7 +4,7 @@
 (import "lib/math/random.inc")
 
 ;four it is against, of a seed, with bolts and no missiles
-(defq tn_net (chooser-net *threat_models* (nums-scale (rnd-normals 11 (length (chooser-params *threat_models*))) (const (n2d 0.3))))
+(defq tn_net (chooser-net *threat_models* (nums-scale (rnd-normals 11 (length (chooser-params *threat_models*))) 0.3d))
 	tn_senses (map (# (apply (const doubles) %0)) (partition (rnd-picks 7 (* 4 +rival_size)) +rival_size)))
 (each (# (elem-set %0 +rival_my_bolts +double_1) (elem-set %0 +rival_my_missiles +double_0) (elem-set %0 +rival_bolts_on (if (= (!) 2) +double_1 +double_0))) tn_senses)
 

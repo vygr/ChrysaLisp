@@ -11,6 +11,6 @@
 
 ;half a turn about y, w x y z 0 0 1 0: x and z the other way, then moved.
 ;Of no turn of its own, x y z w 0 0 0 1, an instance then has that turn
-(defq pl_inst (map (const n2f) '(1 2 3 9 0 0 0 1)) pl_out (apply (const floats) pl_inst))
+(defq pl_inst '(1f 2f 3f 9f 0f 0f 0f 1f) pl_out (apply (const floats) pl_inst))
 (quat-place pl_out +placed_size (doubles +double_10 +double_0 +double_0) (doubles +double_0 +double_0 +double_1 +double_0))
-(assert-true "placed, its own left, and turned" (eql pl_out (apply (const floats) (map (const n2f) '(9 2 -3 9 0 1 0 0)))))
+(assert-true "placed, its own left, and turned" (eql pl_out (floats 9f 2f -3f 9f 0f 1f 0f 0f)))

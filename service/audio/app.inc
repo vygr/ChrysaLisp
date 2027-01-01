@@ -121,7 +121,7 @@
 ;and what its value is scaled by
 (defq sfx_blank (setf-> (str-alloc +audio_voice_size) (+audio_rpc_type +audio_type_voice))
 	sfx_count 0 sfx_first :nil
-	+sfx_whole (n2d 65536)
+	+sfx_whole 65536d
 	sfx_fields (scatter (Fmap 11) :offset (list +audio_voice_offset +double_second)
 		:duration (list +audio_voice_duration +double_second) :delay (list +audio_voice_delay +double_second)
 		:volume (list +audio_voice_volume +sfx_whole) :pan (list +audio_voice_pan +sfx_whole)

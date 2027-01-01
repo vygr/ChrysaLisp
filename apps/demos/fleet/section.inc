@@ -65,7 +65,7 @@
 	;how much of it round is one solid of its hull, two bays, 9 cm off its
 	;curve
 	+section_solid (* +section_bay_x +double_2)
-	+section_lost (n2d 600) +section_small +double_3
+	+section_lost 600d +section_small +double_3
 	+section_gravity (doubles +double_0 (neg (* +ring_turn +ring_turn +section_out)) +double_0))
 
 (defun section-block (&optional rooms seed)
@@ -73,7 +73,7 @@
 	;a section's block of hull, furnished with compartments of the kinds
 	;rooms by a seed, or bare, its skin the same either way
 	(block-make +section_ni +section_nj +ring_half_wide +ring_half_deep +section_long
-		(const (n2d 0.6)) (map! (# (+ +ring_half_deep (* (n2d (- (!) 1)) +section_deck))) '() 0 3) (const (* +collar_long (/ +section_out +ring_radius))) +collar_more
+		0.6d (map! (# (+ +ring_half_deep (* (n2d (- (!) 1)) +section_deck))) '() 0 3) (const (* +collar_long (/ +section_out +ring_radius))) +collar_more
 		+kind_windows '(3 1 1) '(2 1 2) (if rooms (fit-rooms rooms seed)) (if rooms (const fit-strip)) (if rooms (const fit-deck))))
 
 ;the bays of a section's inner face under its spoke, numbered as its

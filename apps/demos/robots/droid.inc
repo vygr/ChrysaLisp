@@ -32,7 +32,7 @@
 (defq +droid_shapes `',(cat (list +droid_body +droid_head +droid_beacon) (apply (const cat) (map! (lambda () (list +droid_upper +droid_lower +droid_barrel +droid_rod +droid_foot)) '() 0 +legs_most)))
 	;where the light in a head is, by its neck, and in a beacon, by its foot; and
 	;how far down that looks, of how far ahead
-	+head_shine (doubles +double_0 +double_0 +double_1/5) +beacon_shine (doubles +double_0 (n2d 0.036) (n2d 0.024)) +beacon_down (doubles +double_0 (n2d -0.45) +double_0))
+	+head_shine (doubles +double_0 +double_0 +double_1/5) +beacon_shine (doubles +double_0 0.036d 0.024d) +beacon_down (doubles +double_0 -0.45d +double_0))
 
 (defun foot-drop (kind)
 	; (foot-drop kind) -> doubles

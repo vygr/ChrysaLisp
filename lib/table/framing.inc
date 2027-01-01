@@ -8,7 +8,7 @@
 (import "./names.inc")
 
 ;how much of the frame it is to fill, and how high a king in a corner is
-(defq +fit_part (n2d 0.94) +fit_high 68 +fit_goes 8
+(defq +fit_part 0.94d +fit_high 68 +fit_goes 8
 	;how many ways round it is looked at in a quarter turn, its four corners being the rest of a turn
 	+fit_turns 16)
 

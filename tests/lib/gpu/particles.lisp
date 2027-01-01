@@ -61,7 +61,7 @@
 		(partition out tp_out_floats)))
 
 ;how near two places are to be the same
-(defq +tp_near (n2d 0.001))
+(defq +tp_near 0.001d)
 
 (defun tp-near? (a b)
 	(every (# (< (abs (- %0 %1)) +tp_near)) a b))
@@ -116,7 +116,7 @@
 	(eql (slice (first tp_trail) 6 9) (doubles +double_1 +double_0 +double_0))))
 ;in two steps, the one way, the same places as in one: so far apart at
 ;any frame rate
-(defq tp_two (list) tp_mid (doubles (const (n2d 1.5)) +double_0 +double_0)
+(defq tp_two (list) tp_mid (doubles 1.5d +double_0 +double_0)
 	tp_gone (particle-trail tp_two tp_from tp_mid +double_0 +double_9 +double_1/20 +double_1 20 +double_1/2))
 (assert-true "half a step over" (= tp_gone +double_1/2))
 (particle-trail tp_two tp_mid tp_to tp_gone +double_10 +double_1/20 +double_1 20 +double_1/2)
@@ -130,8 +130,8 @@
 (assert-true "none if no time has gone, a game held, how far as it was"
 	(and (= (particle-trail tp_held tp_from tp_to +double_1/4 +double_10 +double_0 +double_1 20 +double_1/2) +double_1/4) (empty? tp_held)))
 (defq tp_slow (list))
-(particle-trail tp_slow tp_from tp_to +double_0 +double_10 +double_1/10 +double_1 20 +double_1/2 :nil :nil (const (n2d 50)))
+(particle-trail tp_slow tp_from tp_to +double_0 +double_10 +double_1/10 +double_1 20 +double_1/2 :nil :nil 50d)
 (assert-true "none if it went no further than least a second" (empty? tp_slow))
 (defq tp_spread (list))
 (particle-trail tp_spread tp_from tp_to +double_0 +double_10 +double_1/10 +double_1 20 +double_1/2 +double_1 +double_1)
-(assert-true "sizes about the size if spread" (every (# (<= +double_1/4 (elem-get %0 10) (const (n2d 0.75)))) tp_spread))
+(assert-true "sizes about the size if spread" (every (# (<= +double_1/4 (elem-get %0 10) 0.75d)) tp_spread))

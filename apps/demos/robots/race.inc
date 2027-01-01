@@ -17,7 +17,7 @@
 
 ;how long they stand at the grid, how long after the first the rest are waited
 ;for, and how long who won is on show, seconds
-(defq +ready_long +double_3 +late_most (n2d 60) +over_long +double_8)
+(defq +ready_long +double_3 +late_most 60d +over_long +double_8)
 ;module
 
 (defclass Race (squad laps) :nil

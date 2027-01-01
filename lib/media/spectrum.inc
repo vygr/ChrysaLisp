@@ -9,14 +9,14 @@
 (ffi "lib/media/media_spectrum" media-spectrum)
 
 ;the floor of a band, decibels below full
-(defq +spectrum_floor (n2d 60))
+(defq +spectrum_floor 60d)
 
 (defun spectrum-make (n rate bands &optional low)
 	; (spectrum-make n rate bands [low]) -> spectrum
 	;what the FFT of n frames needs, made once: the twiddles, the bit
 	;reversal and a Hann window, and the bins of each of so many bands from
 	;low Hz, 40 if not said, to half the rate
-	(defq bits 0 two_pi (const (str-to-double "6.283185307179586"))
+	(defq bits 0 two_pi 6.283185307179586d
 		hz (/ (n2d rate) (n2d n)) lo (n2d (ifn low 40)) hi (/ (n2d rate) +double_2)
 		ratio (/ (log (/ hi lo)) (n2d bands)) edges (list))
 	(while (< (<< 1 bits) n) (setq bits (inc bits)))

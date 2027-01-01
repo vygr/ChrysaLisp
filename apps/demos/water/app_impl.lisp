@@ -114,16 +114,16 @@
 	;and how near the finest mesh of one is drawn, and the next, for size 1,
 	;each brought to the next one's shape from +morph_from to +morph_to of
 	;the way, stone_vertex.shader, the coarsest never
-	+stone_hidden (n2d 0.8) +stone_fine (n2d 20) +stone_coarse (n2d 45) stones_drawn 0
-	+morph_from (n2d 0.6) +morph_to (n2d 0.95)
+	+stone_hidden 0.8d +stone_fine 20d +stone_coarse 45d stones_drawn 0
+	+morph_from 0.6d +morph_to 0.95d
 	stone_morphs (list (doubles (* +morph_from +stone_fine) (* +morph_to +stone_fine))
 		(doubles (* +morph_from +stone_coarse) (* +morph_to +stone_coarse))
-		(doubles (const (n2d 1000000000)) (const (n2d 1000000001))))
+		(doubles 1000000000d 1000000001d))
 	;the world: how far round it goes, how big a chunk is, how many go
 	;round, the levels of chunks there are, and how big a cell of the
 	;lattice is and how far apart its levels are, field.shader
-	+world (n2d 18496) +chunk (n2d +chunk_side) +chunks_round 1088 +chunk_low -6 +chunk_high 2
-	+cell (n2d 68) +level (n2d 36) +surface (n2d 30) +under_surface (n2d 5)
+	+world 18496d +chunk (n2d +chunk_side) +chunks_round 1088 +chunk_low -6 +chunk_high 2
+	+cell 68d +level 36d +surface 30d +under_surface 5d
 	;the chunks known, by their place, each a +chunk_known; and the places of
 	;those out, by their mesh's number
 	chunks (Fmap 101) outs (Fmap 31)
@@ -143,12 +143,12 @@
 	;two side by side are worked out at the very same places of their face
 	;and meet with no gap
 	detail 0 sub_frames 1 ladder :nil
-	+view_of (doubles (n2d 90) (n2d 80) (n2d 70) (n2d 60) (n2d 50)) +cubes_of ''(26 26 22 17 13)
-	view (const (n2d 90)) murk +double_1/20 +murk_gone (n2d 4.6)
+	+view_of (doubles 90d 80d 70d 60d 50d) +cubes_of ''(26 26 22 17 13)
+	view 90d murk +double_1/20 +murk_gone 4.6d
 	;the diver: where the eye is, the way it looks and its up, the pointer,
 	;how fast it turns at most and how fast it swims
 	eye :nil forward :nil up :nil stick :nil
-	+turn_most (n2d 0.3) +swim +double_2
+	+turn_most 0.3d +swim +double_2
 	;the auto pilot, a Nav, lib/nav: the stiffness of its turn over the
 	;reef and in the caves, a spring, and how much it is damped, more than
 	;just never past it, as water damps a turn
@@ -159,62 +159,62 @@
 	;fixed too, a ball about its root so many times its bulk, of its own
 	;type, +type_weed, in no mask: swum through, not heard, not kept clear
 	;of, but seen
-	stone_world :nil +stone_cell (n2d 16) stone_of (Fmap 101) +weed_bound +double_2
-	pilot :nil +auto_settle (n2d 1.2) +cave_settle (n2d 2.5) +pilot_zeta (n2d 1.2)
+	stone_world :nil +stone_cell 16d stone_of (Fmap 101) +weed_bound +double_2
+	pilot :nil +auto_settle 1.2d +cave_settle 2.5d +pilot_zeta 1.2d
 	;how far from straight up or down, across, the auto pilot's up is still
 	;all its own, and over how much more it comes to be the world's
-	+upright_from (n2d 0.2) +upright_over (n2d 0.3)
+	+upright_from 0.2d +upright_over 0.3d
 	;its speed now, eased up to a sprint while the right button is held and
 	;down again after, how fast either way, a second, and the buttons; its
 	;body of the mover, how fast its going turns to where it faces, a share a
 	;second, and how fast it is shoved off the rock
-	speed +double_2 +sprint +double_6 +sprint_up +double_1 +sprint_down (n2d 0.7)
-	sub :nil +sub_align (n2d 8) +sub_shove (n2d 30)
-	sprinting :nil +lamp (n2d 2.4)
+	speed +double_2 +sprint +double_6 +sprint_up +double_1 +sprint_down 0.7d
+	sub :nil +sub_align 8d +sub_shove 30d
+	sprinting :nil +lamp 2.4d
 	;the scooter's whine as the right button is held,
 	;media/sounds/engines/prop.wav, the voice it is held by, whether it is
 	;held, how loud, and its envelope; and how loud it is now, 0 to 1, as the
 	;fish hear it, how fast up, a second, and how fast it dies, a share a
 	;second
-	prop_voice :nil prop_on :nil +prop_loud (n2d 0.565)
-	prop_shape (list +double_1/5 +double_0 +double_1 (const (n2d 1.3)))
-	prop_gain +double_0 +prop_up +double_4 +prop_down (n2d 1.5)
+	prop_voice :nil prop_on :nil +prop_loud 0.565d
+	prop_shape (list +double_1/5 +double_0 +double_1 1.3d)
+	prop_gain +double_0 +prop_up +double_4 +prop_down 1.5d
 	;a bump into the rock: its thud, media/sounds/impacts/thud.wav, played by the
 	;audio service, which mixes it, so two bumps are heard together, how loud it
 	;is played at the most, its peak 14000 of the 26124 of the recording,
 	;how hard a bump is softest, its speed into what it hit, and loudest;
 	;what it touches, the rock and each stone by its number, a Touches of
 	;lib/physics, which says what comes in, the rock with the way it faces
-	+thud_level (n2d 0.54) +thud_least (n2d 0.2) +thud_most +double_4
+	+thud_level 0.54d +thud_least 0.2d +thud_most +double_4
 	touches (Touches) sub_met (list)
 	;how loud the softest bump is, of the loudest, and the least step of time
-	+thud_soft (n2d 0.3) +dt_least (n2d 0.001)
+	+thud_soft 0.3d +dt_least 0.001d
 	;the sub's sonar: its ping and its echo, media/sounds/sonar/, when the
 	;last went out and how many echoes it had, how often, the first how soon;
 	;how loud the ping is; how far it hears a stone, how many units further a
 	;stone's echo is a second later for, how loud the nearest is, and how near
 	;a stone's side is at least
 	ping_at 0 echoes 0
-	+ping_every (* 4 +second) +ping_first (* 2 +second) +ping_loud (n2d 0.16)
-	+ping_reach (n2d 80) +ping_unit (n2d 73.5) +echo_most (n2d 0.37)
+	+ping_every (* 4 +second) +ping_first (* 2 +second) +ping_loud 0.16d
+	+ping_reach 80d +ping_unit 73.5d +echo_most 0.37d
 	+ping_near +double_1/2
 	;the stones it hears, those in view, (. stone_world :view): how many
 	;of the loudest are heard, and the reach of one heard half as loud as
 	;the biggest
 	+ping_stones 6 +ping_size +double_2
 	;how clear of a stone the eye keeps
-	+stone_clear (n2d 0.5)
+	+stone_clear 0.5d
 	;how clear of a stone the auto pilot aims
-	+aim_clear (n2d 3)
+	+aim_clear 3d
 	;how much of the water's light reaches the eye, eased, the least, and
 	;how often it is looked at again
-	open +double_1 +open_least (n2d 0.04) +open_ease +double_2 open_at 0
+	open +double_1 +open_least 0.04d +open_ease +double_2 open_at 0
 	;the pointer: how far its edge turns the way wanted, its dead middle, how
 	;fast at most it turns the diver, a second, and the share of the way to
 	;what it asks the turn goes, a second
-	+stick_reach (n2d 0.3) +dead (n2d 0.08) +stick_turn (n2d 0.25) +point_rate +double_2
+	+stick_reach 0.3d +dead 0.08d +stick_turn 0.25d +point_rate +double_2
 	;how near the rock it may come, and how hard it is pushed off
-	+clear (n2d 1.3) +push (n2d 3)
+	+clear 1.3d +push 3d
 	;the auto pilot: the way ahead, legs of it, each a +leg, the rough curve of a tunnel till a child sends the line down
 	;its middle, route.inc, and those asked for by their numbers; the junction
 	;it is going to, and the one it came from, and how far ahead of the eye
@@ -222,15 +222,15 @@
 	;how many junctions it looks at for it at most; where it was a while
 	;ago, and when, so it
 	;gives up a way it makes no headway along, and how much headway that is
-	legs (list) leg_outs (Fmap 11) going :nil came :nil escape (list) trail (list) +search_most 600 +lead (n2d 5)
-	+sight_step (n2d 1.5)
+	legs (list) leg_outs (Fmap 11) going :nil came :nil escape (list) trail (list) +search_most 600 +lead 5d
+	+sight_step 1.5d
 	;how many places on along a leg it looks for the nearest, and how many
 	;on from that it aims
 	+look_on 12 +aim_on 5
 	;where it was a while ago and when, how long it may make no headway on
 	;its line before it asks for a new one from where it is, and how much
 	;headway that is
-	was :nil was_at 0 +stuck_long (* 8 +second) +headway (n2d 2)
+	was :nil was_at 0 +stuck_long (* 8 +second) +headway 2d
 	;the native functions of the field, field.shader
 	field_water :nil field_junction :nil field_link :nil field_bend :nil field_warp :nil field_lit :nil field_bed :nil
 	;how far under the seabed the caves are counted from
@@ -251,17 +251,17 @@
 ;junction, across, along and the diagonals, k 3 to 6, and up, 7,
 ;field.shader; how far round a chunk's middle it reaches; how far past
 ;the view a chunk is let go of
-(defq +ways ''((3 1 0 0) (4 0 0 1) (5 1 0 1) (6 1 0 -1)) +chunk_reach (n2d 15) +let_go (n2d 34)
-	+half_chunk (n2d 8.5)
+(defq +ways ''((3 1 0 0) (4 0 0 1) (5 1 0 1) (6 1 0 -1)) +chunk_reach 15d +let_go 34d
+	+half_chunk 8.5d
 	;how far from the rock a chunk's middle is, either way, for it to have
 	;no surface: the field changes by no more than about 2 a unit moved,
 	;and a chunk reaches 14.7 from its middle; and how many frames apart
 	;the chunks wanted are looked for
-	+no_surface (n2d 32) +want_every 6
+	+no_surface 32d +want_every 6
 	;the auto pilot's choice of way: how much chance there is in it, a
 	;thousandth of a random number, and how hard a shaft down from the reef
 	;and a way up from the caves pull
-	+choose_chance (n2d 0.0008) +dive_pull +double_4 +seek_pull (n2d 0.7)
+	+choose_chance 0.0008d +dive_pull +double_4 +seek_pull 0.7d
 	;how long it cruises over the reef after a cave before the next, and
 	;since when
 	+cave_rest (* 120 +second) cave_left 0
@@ -269,10 +269,10 @@
 	;its junction is, of how many ways it takes the clearest, and how far it
 	;looks along each; the cell it is near, how many cells round it, and how
 	;many tries there before anywhere
-	+launch_turns (n2d 3600) +launch_home 136 +launch_round 2 +launch_tries 100
+	+launch_turns 3600d +launch_home 136 +launch_round 2 +launch_tries 100
 	;a stone's own number of where it is, a hash of the shaders' own
-	+seed_x (/ (n2d 129898) (n2d 10000)) +seed_y (/ (n2d 78233) (n2d 1000)) +seed_z (/ (n2d 37719) (n2d 1000))
-	+seed_k (/ (n2d 437585453) (n2d 10000)) +launch_clear (n2d 8) +launch_ways 16 +launch_look (n2d 40)
+	+seed_x (/ 129898d 10000d) +seed_y (/ 78233d 1000d) +seed_z (/ 37719d 1000d)
+	+seed_k (/ 437585453d 10000d) +launch_clear 8d +launch_ways 16 +launch_look 40d
 	;its outings over the open water, of a hundred, along a formation and
 	;over the seabed, the rest on to the next junction; how far over the
 	;seabed it skims; how far round a junction it looks for a formation, in
@@ -280,15 +280,15 @@
 	;goes along one, how clear it keeps of it, how far a step along it, how
 	;many steps and how few will do, and how far ahead a formation must be; how far ahead of the eye it takes over, at most, and
 	;how near a junction too near to go to
-	+circle_chance 35 +skim_chance 30 +skim_over +double_2 +pinnacle_reach 6 +pinnacle_step (n2d 8)
-	+ring_under +double_2 +edge_clear (n2d 6) +edge_step (n2d 5) +edge_steps 14 +edge_least 5
-	+ahead_least (n2d 0.2) +ahead_most (n2d 20) +ahead_near (n2d 15)
+	+circle_chance 35 +skim_chance 30 +skim_over +double_2 +pinnacle_reach 6 +pinnacle_step 8d
+	+ring_under +double_2 +edge_clear 6d +edge_step 5d +edge_steps 14 +edge_least 5
+	+ahead_least 0.2d +ahead_most 20d +ahead_near 15d
 	;how far into the open water a junction must be for it to go to it
 	+junction_clear +double_1
 	;the auto pilot on its line: how fast it turns on a leg of the caves or
 	;a shaft, the way it is aiming, how slow it may go for a sharp turn, how
 	;slow on a leg of the caves not yet lined, and further than anywhere
-	+cave_turn (n2d 1.1) aim_way :nil +least_speed (n2d 0.4) +unlined_speed (n2d 0.4) +far_clear (n2d 100)
+	+cave_turn 1.1d aim_way :nil +least_speed 0.4d +unlined_speed 0.4d +far_clear 100d
 	;how far over the rock the auto pilot keeps over the reef
 	+over_rock +double_4)
 
@@ -1278,7 +1278,7 @@
 	;thousandths, and whether the swim is held, kept to say where a run
 	;was left, each run starting swimming at a place of its own
 	(scatter *config* :mode mode :zoom zoom :spot (hold-spot) :music music_on :detail detail :gpu_rung (. (. ladder :gpu) :rung)
-		:swimming swimming :place (map (# (n2i (* %0 (const (n2d 1000))))) (cat eye forward up)))
+		:swimming swimming :place (map (# (n2i (* %0 1000d))) (cat eye forward up)))
 	(config-keep +config_file *config*))
 
 (defun making ()

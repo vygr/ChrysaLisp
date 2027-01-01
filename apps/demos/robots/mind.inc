@@ -28,14 +28,14 @@
 	(enum keeps told obs pieces plan grounds model net work since kind mate solids state))
 
 ;how long an act is, seconds; and the widths of its network
-(defq +robot_dt (const (/ +double_1 (n2d 30))) +robot_wide ''(256 192 128))
+(defq +robot_dt (const (/ +double_1 30d)) +robot_wide ''(256 192 128))
 
 ;module
 (env-push)
 
 ;how near the time for it a
 ;thought is had
-(defq +robot_early (n2d 0.001)
+(defq +robot_early 0.001d
 	;which of a +robot each +leg_joint is
 	+robot_moves `',(list +robot_ankles +robot_hips +robot_knees))
 
@@ -136,7 +136,7 @@
 	;has the piece so far along its course a bridge it is too tall to go under, as
 	;./robot_sense.shader has it
 	(when (defq pieces (elem-get mind +mind_pieces))
-		(< (elem-get pieces (+ (* +tell_size (n2i (/ far +piece_long))) +tell_head)) (+ (elem-get (elem-get mind +mind_plan) +plan_tall) (const (n2f +head_room))))))
+		(< (elem-get pieces (+ (* +tell_size (n2i (/ far +piece_long))) +tell_head)) (+ (elem-get (elem-get mind +mind_plan) +plan_tall) +head_room))))
 
 (defun mind-put (mind far &optional lane)
 	; (mind-put mind far [lane]) -> mind

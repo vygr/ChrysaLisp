@@ -174,7 +174,7 @@
 ;an edge between two vertices, each with their own scalar value
 
 ;how near the isolevel is near enough
-(defq +surface_epsilon (n2d 0.0001))
+(defq +surface_epsilon 0.0001d)
 
 (defun vertex-interp (isolevel p1 p2 valp1 valp2)
 	; (vertex-interp isolevel p1 p2 valp1 valp2) -> p
@@ -277,8 +277,8 @@
 		(raise :center :scale)
 		(vec-dist-to-line (vec-mul (vec-sub
 					(Vec3-d (n2d x) (n2d y) (n2d z)) center +doubles_tmp3) scale +doubles_tmp3)
-			(const (Vec3-d (n2d -0.5) (n2d 0.0) (n2d 0.0)))
-			(const (Vec3-d (n2d 0.5) (n2d 0.0) (n2d 0.0))))))
+			(const (Vec3-d -0.5d 0.0d 0.0d))
+			(const (Vec3-d 0.5d 0.0d 0.0d)))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Fields of shapes. A shape is a field in the cube -1 to 1, a near distance

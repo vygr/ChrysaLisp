@@ -14,7 +14,7 @@
 (defq ;how far out it stands off, metres, more than it is long, how fast it
 	;gains speed and loses it, and the fastest it goes; how near there is
 	;there; and how fast its engines come up to a full burn, a second
-	+moor_far (n2d 320) +moor_push +double_2 +moor_fast (n2d 18) +moor_there (n2d 0.02) +moor_burn (n2d 0.7)
+	+moor_far 320d +moor_push +double_2 +moor_fast 18d +moor_there 0.02d +moor_burn 0.7d
 	;the way it backs out, aft, in its own frame
 	+moor_aft (doubles +double_0 +double_0 +double_1))
 

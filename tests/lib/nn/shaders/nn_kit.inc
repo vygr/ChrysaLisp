@@ -7,9 +7,9 @@
 (import "lib/consts/numbers.inc")
 
 ;how near a float a kernel gave is to be to what it should be
-(defq +nk_near (n2d 0.0001)
+(defq +nk_near 0.0001d
 	;and what a buffer to be written holds before, no answer of a test
-	+nk_unset (n2f -999))
+	+nk_unset -999f)
 
 (defun nk-floats (vals)
 	; (nk-floats (num ...)) -> floats

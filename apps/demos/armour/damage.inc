@@ -16,9 +16,9 @@
 ;the picture again as it is marked, in seconds; a blast's burn, how far
 ;out, its crater, its share of that, and its grit; a piece's grit, how far
 ;out at least, a share of its size, and how much
-(defq +damage_side 1024 +damage_per (/ (n2d 1024) (* +city_half +double_2)) +damage_every +double_1/4
-	+burn_reach (n2d 6) +burn_most (n2d 200) +dent_share (n2d 0.4) +dent_most (n2d 255) +blast_grit (n2d 70)
-	+grit_least (n2d 1.25) +grit_share (n2d 0.6) +grit_most (n2d 90))
+(defq +damage_side 1024 +damage_per (/ 1024d (* +city_half +double_2)) +damage_every +double_1/4
+	+burn_reach 6d +burn_most 200d +dent_share 0.4d +dent_most 255d +blast_grit 70d
+	+grit_least 1.25d +grit_share 0.6d +grit_most 90d)
 
 (defun damage-add (old shift v)
 	; (damage-add old shift v) -> num

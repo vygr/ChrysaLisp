@@ -1,5 +1,5 @@
 (report-header "Lisp: the traps of docs/ai_digest/lisp_traps.md are as it says")
-(defq +tr_1_5 (n2d 1.5))
+(defq +tr_1_5 1.5d)
 
 ;each of these is in the doc as a thing that catches people out. If one
 ;fails the system has changed, and the doc is to be changed with it

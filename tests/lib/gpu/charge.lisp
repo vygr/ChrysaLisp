@@ -3,17 +3,17 @@
 (import "lib/gpu/charge.inc")
 
 ;a shot a quarter of it, one a second, back after two at a half a second
-(defq +ch_after (n2d 1.5) +ch_pixel (n2d 0.001) +ch_near (n2d 0.0001) ch_gun (Charge +double_1/4 +double_1 +double_2 +double_1/2))
+(defq +ch_after 1.5d +ch_pixel 0.001d +ch_near 0.0001d ch_gun (Charge +double_1/4 +double_1 +double_2 +double_1/2))
 (assert-list-eq "full, ready" (list +double_1 :t) (list
 	(get :level ch_gun)
 	(if (. ch_gun :ready? +double_0) :t)))
 (. ch_gun :spend +double_0)
-(assert-eq "a shot of it gone" (const (n2d 0.75)) (get :level ch_gun))
+(assert-eq "a shot of it gone" 0.75d (get :level ch_gun))
 (assert-list-eq "not so soon after, then enough for three, not for four" '(:t :t :t) (list
 	(not (. ch_gun :ready? +double_1/2))
 	(if (. ch_gun :ready? +ch_after +double_3) :t)
 	(not (. ch_gun :ready? +ch_after +double_4))))
-(assert-list-eq "none back at once, back once still, and no more than full" (list (const (n2d 0.75)) (const (n2d 0.875)) +double_1) (list
+(assert-list-eq "none back at once, back once still, and no more than full" (list 0.75d 0.875d +double_1) (list
 	(get :level (. ch_gun :step +double_1 +double_1/4))
 	(get :level (. ch_gun :step +double_3 +double_1/4))
 	(get :level (. ch_gun :step +double_4 +double_10))))
@@ -42,7 +42,7 @@
 		(const (doubles +double_1 +double_0 +double_0)) (const (doubles +double_0 +double_1 +double_0)) (const (doubles +double_0 +double_0 +double_-1))
 		+ch_pixel +double_1 +double_1/2 +double_2)))
 (defq ch_counts (lambda (counts)
-	(map (# (defq m (second (first (second %0)))) (list (n2i (+ (* (abs (third m)) (const (n2d 500))) +double_1/2)) (elem-get m 7)))
+	(map (# (defq m (second (first (second %0)))) (list (n2i (+ (* (abs (third m)) 500d) +double_1/2)) (elem-get m 7)))
 		(ch_count counts)))
 	ch_long (first (first (ch_counts '((5 5))))))
 (assert-list-eq "all of it left, all its bar, a quarter left, and none, all one, each under the last" (list :t (list (/ ch_long 4) (- ch_long (/ ch_long 4)) ch_long) :t) (list
@@ -63,17 +63,17 @@
 	ch_edge (ch_places (const (doubles +double_1 +double_1/2 +double_-1))))
 (assert-list-eq "four arms, round the middle, not over it, each as far ahead at the edge" '(4 :t :t) (list
 	(length ch_mid)
-	(if (every (# (> (+ (abs (first %0)) (abs (second %0))) (const (n2d 0.02)))) ch_mid) :t)
+	(if (every (# (> (+ (abs (first %0)) (abs (second %0))) 0.02d)) ch_mid) :t)
 	(if (every (# (= (third %0) +double_-2)) (cat ch_mid ch_edge)) :t)))
 (assert-true "where the way goes" (< (abs (- (* (+ (first (first ch_edge)) (first (second ch_edge))) +double_1/2) +double_2)) +ch_near))
 
 ;a shot fired on the move: at its own speed from the gun that fired it, and
 ;through what it was aimed at
-(defq chg_speed (const (n2d 100)) chg_from (doubles (const (n2d 5.5)) (const (n2d 3.5)) +double_0) chg_to (doubles +double_2 +double_0 (const (n2d -90))))
+(defq chg_speed 100d chg_from (doubles 5.5d 3.5d +double_0) chg_to (doubles +double_2 +double_0 -90d))
 (assert-list-eq "as fast as it is from its gun, and through what it is aimed at, that still or on the move: the guns whose shot is not" '() (filter (lambda (own)
 		(defq shot (shot-vel chg_from chg_to own chg_speed) way (nums-sub chg_to chg_from))
 		(nand (< (abs (- (vec-length (nums-sub shot own)) chg_speed)) +ch_near) (< (vec-dist (vec-norm shot) (vec-norm way)) +ch_near)))
-	(list (const (doubles +double_0 +double_0 +double_0)) (const (doubles (n2d 60) (n2d -20) (n2d -80))))))
+	(list (const (doubles +double_0 +double_0 +double_0)) (const (doubles 60d -20d -80d)))))
 
 ;given twice full: kept, not trimmed, till fired back, then as any other
 (defq ch_over (Charge +double_1/2 +double_0 +double_0 +double_1))
@@ -88,7 +88,7 @@
 			(charge-bars (list level) 1 +bar_files :nil (const (doubles +double_0 +double_0 +double_0))
 				(const (doubles +double_1 +double_0 +double_0)) (const (doubles +double_0 +double_1 +double_0)) (const (doubles +double_0 +double_0 +double_-1))
 				+ch_pixel +double_1 +double_1/2 +double_2 (list scale))) sum (reduce (const +) all))
-	(map (# (n2i (+ (/ (* %0 (const (n2d 1000))) sum) +double_1/2))) all)))
+	(map (# (n2i (+ (/ (* %0 1000d) sum) +double_1/2))) all)))
 (assert-list-eq "of one, red, amber, green, of two, red and amber half as long, half of that fired, half dark" '((250 250 500) (125 125 750) (125 125 250 500)) (list
 	(ch_parts +double_1 +double_1)
 	(ch_parts +double_2 +double_2)

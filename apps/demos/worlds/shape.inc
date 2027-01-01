@@ -26,23 +26,23 @@
 (defq ;how high a wall is and a post, half how thick a post is, and how much
 	;is taken off the top's edges
 	;a globe's flakes, how many to a cell, and the corners of one, two triangles
-	+shape_flakes 16 +shape_spill (n2d 0.45) *shape_square* (map (# (map (const n2d) %0)) '((-1 -1) (1 -1) (1 1) (-1 -1) (1 1) (-1 1)))
-	+shape_wall +double_1/2 +shape_post (n2d 0.53) +shape_post_half (n2d 0.085) +shape_bevel (n2d 0.022)
+	+shape_flakes 16 +shape_spill 0.45d *shape_square* (map (# (map (const n2d) %0)) '((-1 -1) (1 -1) (1 1) (-1 -1) (1 1) (-1 1)))
+	+shape_wall +double_1/2 +shape_post 0.53d +shape_post_half 0.085d +shape_bevel 0.022d
 	;the frame, how high, how wide, and the ground it stands on, how far down
 	;and how far it goes
-	+shape_frame (n2d 0.62) +shape_frame_wide (n2d 0.42) +shape_down (n2d -1.1) +shape_ground (n2d 30)
+	+shape_frame 0.62d +shape_frame_wide 0.42d +shape_down -1.1d +shape_ground 30d
 	;how far down a hole and a gap go
-	+shape_deep (n2d -2.4)
+	+shape_deep -2.4d
 	;how wide the dark by a wall's foot is, and how dark, and by a post's
-	+shape_edge (n2d 0.2) +shape_dim (n2d 0.42) +shape_dim_post (n2d 0.6)
+	+shape_edge 0.2d +shape_dim 0.42d +shape_dim_post 0.6d
 	;how long a flipper's bat is, and how thick at its foot and its tip
-	+bat_long (n2d 0.52) +bat_foot (n2d 0.09) +bat_tip (n2d 0.055)
+	+bat_long 0.52d +bat_foot 0.09d +bat_tip 0.055d
 	;a crusher's jaw, half how wide, how thick and how high, and half how
 	;wide each of the two that push it is
-	+jaw_half (n2d 0.24) +jaw_thick (n2d 0.13) +jaw_high (n2d 0.4) +ram_half (n2d 0.045)
+	+jaw_half 0.24d +jaw_thick 0.13d +jaw_high 0.4d +ram_half 0.045d
 	;how far off the middle of its cell, each way, a laser's posts are, and
 	;half how wide
-	+ray_corner (n2d 0.38) +ray_post (n2d 0.05)
+	+ray_corner 0.38d +ray_post 0.05d
 	;how many sides the hole has, and its rim, turned, from its inside to
 	;its out, each how far from the edge of the hole and how high
 	+shape_round 48 +shape_rim ''((0 -0.07) (0 0.018) (0.016 0.034) (0.05 0.034) (0.075 0))
@@ -54,21 +54,21 @@
 	;of its end that is, and how much higher it goes for each cell it is long;
 	;how far apart its planks are, half how long and how wide one is, and how
 	;thick; and the boards down its sides, from where to where
-	+shape_bridge (n2d 0.6) +shape_ramp (n2d 0.44) +shape_arch (n2d 0.09) +shape_plank +double_1/8 +shape_plank_long (n2d 0.24) +shape_plank_wide (n2d 0.092) +shape_plank_thick (n2d 0.035)
-	+shape_board (n2d 0.24) +shape_board_out (n2d 0.27) +shape_board_up (n2d 0.09) +shape_board_high (n2d 0.15)
+	+shape_bridge 0.6d +shape_ramp 0.44d +shape_arch 0.09d +shape_plank +double_1/8 +shape_plank_long 0.24d +shape_plank_wide 0.092d +shape_plank_thick 0.035d
+	+shape_board 0.24d +shape_board_out 0.27d +shape_board_up 0.09d +shape_board_high 0.15d
 	;a roof over a passage: the fewest and the most cells it is long, one to
 	;so many cells across a level is, how high it is at the walls and at its
 	;ridge, and how far out it goes
-	+shape_roof_least 2 +shape_roof_most 4 +shape_roof_cells 5 +shape_eave (n2d 0.505) +shape_ridge (n2d 0.76) +shape_eave_out (n2d 0.55)
+	+shape_roof_least 2 +shape_roof_most 4 +shape_roof_cells 5 +shape_eave 0.505d +shape_ridge 0.76d +shape_eave_out 0.55d
 	;a chute's arrows: half how wide, how far on the point is, how thick an
 	;arm is, and how far over the floor
-	+chute_arrow (n2d 0.24) +chute_point (n2d 0.14) +chute_arm (n2d 0.055) +chute_up (n2d 0.004)
+	+chute_arrow 0.24d +chute_point 0.14d +chute_arm 0.055d +chute_up 0.004d
 	;a slope's floor is twisted where it comes up, so it is of so many pieces
 	;each way, and an arm of an arrow on it of so many, all of them so near
 	;the true height that no arrow is under the floor
 	+slope_pieces 8 +slope_arm_pieces 4
 	;how far in from its edge a cell is asked how high its floor is
-	+shape_within (n2d 0.0001)
+	+shape_within 0.0001d
 	;the grain across and along, and that of the floor of a cell with
 	;something on it, across but for a look that leaves such a one plain
 	+shape_across +double_0 +shape_along +double_1 +shape_used +double_1/4)
@@ -299,7 +299,7 @@
 	;corner, and how high it goes; how far round, and how big, all 0 to 1.
 	;None lies over a pit, nor the hole
 	(enum-bind +board board w h start hole)
-	(defq on (board-on board) part (# (/ (n2d (random 1000)) (const (n2d 1000)))))
+	(defq on (board-on board) part (# (/ (n2d (random 1000)) 1000d)))
 	(shape-out (lambda ()
 		(each! (lambda ()
 				(defq cell (!) item (elem-get on cell) cx (n2d (% cell w)) cz (n2d (/ cell w)))
@@ -316,7 +316,7 @@
 	(defq long (n2d (- to from)) l (n2d line))
 	(each (lambda ((u v))
 			(defq side (* u +shape_spill) at (if (< v +double_0) (neg +shape_spill) (+ long +shape_spill)) by (+ l side) on (+ (n2d from) at))
-			(push out (if across on by) (const (n2d 0.004)) (if across by on) +double_0 +double_1 +double_0 side at long))
+			(push out (if across on by) 0.004d (if across by on) +double_0 +double_1 +double_0 side at long))
 		*shape_square*))
 
 (defun shape-spill (board world)
@@ -464,7 +464,7 @@
 	; (bridge-ride along long) -> double
 	;how high what rolls on it is over the floor: on the higher of what is
 	;just ahead of it and just behind
-	(reduce (# (max %0 (bridge-rise (+ along %1) long))) (const (doubles (n2d -0.1) +double_0 (n2d 0.1))) +double_0))
+	(reduce (# (max %0 (bridge-rise (+ along %1) long))) (const (doubles -0.1d +double_0 0.1d)) +double_0))
 
 (defun shape-chute (put back on lx lz)
 	; (shape-chute put back on lx lz)
@@ -488,7 +488,7 @@
 			(when (>= from top)
 				(face (neg +chute_arrow) +double_0 from (+ from +chute_point) +chute_arm +chute_up +skin_gold)
 				(face +double_0 +chute_arrow (+ from +chute_point) from +chute_arm +chute_up +skin_gold)))
-		(const (doubles (n2d -0.45) (n2d -0.117) (n2d 0.216)))))
+		(const (doubles -0.45d -0.117d 0.216d))))
 
 (defun shape-slopes (board world)
 	; (shape-slopes board world) -> floats
@@ -531,7 +531,7 @@
 							(each (lambda (from)
 									(arm (neg +chute_arrow) from +double_0 (+ from +chute_point))
 									(arm +double_0 (+ from +chute_point) +chute_arrow from))
-								(const (doubles (n2d -0.32) (n2d 0.05)))))
+								(const (doubles -0.32d 0.05d))))
 						(shape-chute put (slope-runs w on cell world (way-back way)) (slope-runs w on cell world way) lx lz))))
 			(elem-get board +board_items)))))
 
@@ -564,7 +564,7 @@
 					(times (* 8 (n2i long))
 						(defq s (* (n2d (!)) +shape_plank) gap (* (- +shape_plank +shape_plank_wide) +double_1/2)
 							;a tone of its own, and which way its grain runs
-							tone (+ (/ (n2d (% (* (+ (!) cell) 37) 53)) (const (n2d 54))) (if east none +double_1)))
+							tone (+ (/ (n2d (% (* (+ (!) cell) 37) 53)) 54d) (if east none +double_1)))
 						(piece (+ s gap) (- (+ s +shape_plank) gap) (neg +shape_plank_long) +shape_plank_long none +shape_plank_thick (n2d +skin_wall) tone :t)
 						(piece s (+ s +shape_plank) +shape_board +shape_board_out +shape_board_up +shape_board_high (n2d +skin_steel) (n2d count) :nil)
 						(piece s (+ s +shape_plank) (neg +shape_board_out) (neg +shape_board) +shape_board_up +shape_board_high (n2d +skin_steel) (n2d count) :nil))
@@ -572,7 +572,7 @@
 					(each (lambda (s)
 							(each (lambda (v)
 									(bind '(x & z &ignore) (at s v none))
-									(defq p (const (n2d 0.03)))
+									(defq p 0.03d)
 									(shape-box (- x p) (- z p) (+ x p) (+ z p) none +double_1/5 (n2d +skin_gold) none))
 								(list +shape_board_out (neg +shape_board_out))))
 						(list none long))))
@@ -583,25 +583,25 @@
 	;a weak wall along x, by the middle of its foot: three boards with the
 	;light let through between them
 	(shape-out (lambda ()
-		(defq long (- +double_1/2 +shape_post_half) t (* +wall_half (const (n2d 0.7))) step (/ (* +double_2 long) +double_3) gap (const (n2d 0.018)))
+		(defq long (- +double_1/2 +shape_post_half) t (* +wall_half 0.7d) step (/ (* +double_2 long) +double_3) gap 0.018d)
 		(times 3
 			(defq x (+ (neg long) (* (n2d (!)) step)))
-			(shape-box (+ x gap) (neg t) (- (+ x step) gap) t +double_0 (* +shape_wall (const (n2d 0.86))) (n2d +skin_wall) +shape_along)))))
+			(shape-box (+ x gap) (neg t) (- (+ x step) gap) t +double_0 (* +shape_wall 0.86d) (n2d +skin_wall) +shape_along)))))
 
 (defun shape-gate ()
 	; (shape-gate) -> floats
 	;a gate along x, by the middle of its foot, a little thicker than a wall,
 	;its ends in its posts as a wall's are
 	(shape-out (lambda ()
-		(defq long +double_1/2 t (* +wall_half (const (n2d 1.25))))
-		(shape-box (neg long) (neg t) long t +double_0 (* +shape_wall (const (n2d 0.96))) (n2d +skin_steel) +shape_across))))
+		(defq long +double_1/2 t (* +wall_half 1.25d))
+		(shape-box (neg long) (neg t) long t +double_0 (* +shape_wall 0.96d) (n2d +skin_steel) +shape_across))))
 
 (defun shape-bat ()
 	; (shape-bat) -> floats
 	;a flipper's bat along x, the middle of what it turns on at 0 0, round at
 	;both ends and thinner at its far one, the edge of its top taken off
 	(shape-out (lambda ()
-		(defq k (const (sqrt +double_1/2)) skin (n2d +skin_floor) one +double_1 y (const (n2d 0.16)) top (const (n2d 0.22)) in (const (n2d 0.035))
+		(defq k (const (sqrt +double_1/2)) skin (n2d +skin_floor) one +double_1 y 0.16d top 0.22d in 0.035d
 			half (/ +shape_round 2)
 			;a point round its edge, half of them round the one end, so far in
 			point (lambda (i off)
@@ -624,20 +624,20 @@
 	; (shape-jaw) -> floats
 	;a crusher's jaw, its face along x at z 0 and the rest of it behind
 	(shape-out (lambda ()
-		(shape-box (neg +jaw_half) +double_0 +jaw_half +jaw_thick (const (n2d 0.02)) +jaw_high (n2d +skin_steel) +shape_across))))
+		(shape-box (neg +jaw_half) +double_0 +jaw_half +jaw_thick 0.02d +jaw_high (n2d +skin_steel) +shape_across))))
 
 (defun shape-ram ()
 	; (shape-ram) -> floats
 	;what pushes a jaw, 1 long from z 0, to be made as long as it is out
 	(shape-out (lambda ()
-		(each (# (shape-box (- %0 +ram_half) +double_0 (+ %0 +ram_half) +double_1 +double_1/10 (const (n2d 0.24)) (n2d +skin_steel) +shape_across))
-			(const (doubles (n2d -0.11) (n2d 0.11)))))))
+		(each (# (shape-box (- %0 +ram_half) +double_0 (+ %0 +ram_half) +double_1 +double_1/10 0.24d (n2d +skin_steel) +shape_across))
+			(const (doubles -0.11d 0.11d))))))
 
 (defun shape-plate ()
 	; (shape-plate) -> floats
 	;the plate a crusher shuts over, from the one wall to the other along z
 	(shape-out (lambda ()
-		(shape-box (neg +jaw_half) (neg (const (n2d 0.44))) +jaw_half (const (n2d 0.44)) +double_0 (const (n2d 0.014)) (n2d +skin_steel) +shape_across))))
+		(shape-box (neg +jaw_half) (neg 0.44d) +jaw_half 0.44d +double_0 0.014d (n2d +skin_steel) +shape_across))))
 
 (defun shape-ray ()
 	; (shape-ray) -> floats
@@ -651,7 +651,7 @@
 	(shape-out (lambda ()
 		(each (lambda ((x z))
 				(defq cx (* x +ray_corner) cz (* z +ray_corner))
-				(shape-box (- cx +ray_post) (- cz +ray_post) (+ cx +ray_post) (+ cz +ray_post) +double_0 (const (n2d 0.3)) (n2d +skin_steel) +shape_across))
+				(shape-box (- cx +ray_post) (- cz +ray_post) (+ cx +ray_post) (+ cz +ray_post) +double_0 0.3d (n2d +skin_steel) +shape_across))
 			(list (list +double_-1 +double_-1) (list +double_1 +double_-1) (list +double_-1 +double_1) (list +double_1 +double_1))))))
 
 (defun shape-puck ()
@@ -660,7 +660,7 @@
 	;what a thing of a level stands on or is; its edge is lit as a rounder one
 	;than it is, so it is not (shape-turned)'s
 	(shape-out (lambda ()
-		(defq r (const (n2d 0.93)) y (const (n2d 0.75)) k (const (sqrt +double_1/2)) skin (n2d +skin_floor) one +double_1)
+		(defq r 0.93d y 0.75d k (const (sqrt +double_1/2)) skin (n2d +skin_floor) one +double_1)
 		(each! (lambda ()
 				(defq a (/ (* +double_2pi (n2d (!))) (n2d +shape_round)) b (/ (* +double_2pi (n2d (inc (!)))) (n2d +shape_round))
 					ca (cos a) sa (sin a) cb (cos b) sb (sin b) cm (cos (* (+ a b) +double_1/2)) sm (sin (* (+ a b) +double_1/2)))

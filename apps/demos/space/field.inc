@@ -46,7 +46,7 @@
 (env-push)
 
 ;how many kinds of rock, how many rocks, and how big the box of them
-(defq +rock_kinds 8 +rock_count 450 +field (n2d 1000) +field_round (doubles (n2d 1000) (n2d 1000) (n2d 1000))
+(defq +rock_kinds 8 +rock_count 450 +field 1000d +field_round (doubles 1000d 1000d 1000d)
 	;the rocks, each (at vel bulk kind spin patch shove), make-rocks, and the
 	;clusters, each the numbers of its rocks, its big one first
 	rocks (list) clusters (list) cluster_info (list)
@@ -63,10 +63,10 @@
 	;frame, so it waits while the app is held. It starts an hour on, as what
 	;was last done at 0 is long ago
 	+field_start (* 3600 +second) field_now +field_start
-	+buoys 32 +buoys_at_swarms 20 +buoy_round (n2d 100) +buoy_close (n2d 24) +buoy_ease (n2d 1.5)
+	+buoys 32 +buoys_at_swarms 20 +buoy_round 100d +buoy_close 24d +buoy_ease 1.5d
 	;how fast a rock's shove out of another is eased in, of what is left of
 	;it a second, so most of it in the frames before the pair meets again
-	+shove_rate (n2d 10)
+	+shove_rate 10d
 	;a buoy at a swarm moved to another when its own has gone: under what
 	;hazard it is calm, and for how many looks running; one brought to a
 	;cluster in sight with none, how far past where buoys are drawn it
@@ -75,18 +75,18 @@
 	;the least rocks a cluster must have for a buoy to go to it: one of
 	;fewer, a big rock left alone, would read calm the moment it came
 	+interest_least 3
-	+bring_beyond (n2d 10) +bring_speed (n2d 45)
+	+bring_beyond 10d +bring_speed 45d
 	;a buoy goes nuclear in a heap too crowded to draw: how big its cluster
 	;must be, the sizes of its rocks added, so small rocks count for little
 	;and many gather to be shattered, for how many looks running, and how
 	;far round it every rock is broken
-	+nuke_hazard (n2d 490) +nuke_count_bias +double_1/2 +nuke_looks 3 +nuke_core (n2d 130)
-	+buoy_green (doubles (n2d 0.2) (n2d 1.0) (n2d 0.35)) +buoy_yellow (doubles (n2d 1.0) (n2d 0.82) (n2d 0.15))
-	+buoy_red (doubles (n2d 1.0) (n2d 0.15) (n2d 0.1)) +buoy_blue (doubles (n2d 0.25) (n2d 0.6) (n2d 1.0))
+	+nuke_hazard 490d +nuke_count_bias +double_1/2 +nuke_looks 3 +nuke_core 130d
+	+buoy_green (doubles 0.2d 1.0d 0.35d) +buoy_yellow (doubles 1.0d 0.82d 0.15d)
+	+buoy_red (doubles 1.0d 0.15d 0.1d) +buoy_blue (doubles 0.25d 0.6d 1.0d)
 	;how far out each kind of rock reaches from its middle, as it turns, of
 	;its size, near 1 till its mesh has come; and its shape, its bound baked
 	;of its mesh, lib/physics/bake.inc, a box or a ball, :nil till it has come
-	kind_reach (fill (doubles) +rock_kinds (const (n2d 0.9))) kind_shapes (map! (lambda () :nil) '() 0 +rock_kinds)
+	kind_reach (fill (doubles) +rock_kinds 0.9d) kind_shapes (map! (lambda () :nil) '() 0 +rock_kinds)
 	;how fast at most they drift at first, a second; how many clusters of
 	;them; in how many parts, a part a frame, they are moved by each other;
 	;cells each way of the box of their world, lib/physics, for its regions
@@ -95,31 +95,31 @@
 	;it is, as much the more, it changing slowly; and how much of its speed
 	;a hit keeps, little, rock on rock is a crunch, and how much of the
 	;sideways part of it is ground down
-	+drift_most +double_3 +clusters 45 +meet_parts 12 +fine_side 16 +pull (n2d 0.025)
+	+drift_most +double_3 +clusters 45 +meet_parts 12 +fine_side 16 +pull 0.025d
 	;the speed a rock is slowed to by the dust of space, faster than any
 	;drift or orbit, and how fast, a share a second of what is over it
-	+rock_cruise (n2d 12) +rock_drag (n2d 0.33)
+	+rock_cruise 12d +rock_drag 0.33d
 	;how big a rock a buoy pulls as, its gravity, whatever its size
-	+buoy_pull (n2d 35)
+	+buoy_pull 35d
 	;how far out a cluster's rocks go from its middle for its mass, as a
 	;rock's reach is of its size, a buoy keeping station past it; and how
 	;near two clusters' middles come, of their reaches, to be one
-	+station_reach (n2d 0.9) +merge_near (n2d 80)
+	+station_reach 0.9d +merge_near 80d
 	;the most buoys that may share a cluster, met as clusters merge, never
 	;sent to one with a buoy
 	+gather_most 3
 	;the chance a cluster left empty is sent out again, each look, the more
 	;of them empty the sooner one is
-	+reseed_chance (n2d 0.04)
+	+reseed_chance 0.04d
 	;a rock of a cluster further than +member_far from its middle no more of
 	;it, a loose rock nearer than +member_near to one's middle of it, so a
 	;cluster is the heap round its middle; how many rocks looked at, by
 	;chance, each look
-	+member_far (n2d 260) +member_near (n2d 160) +tend_sample 40
+	+member_far 260d +member_near 160d +tend_sample 40
 	;how fast a buoy on station comes to its big rock's velocity again, a
 	;share a second, so a knock carries it off a while
-	+buoy_settle (n2d 0.8)
-	+pull_least (n2d 25) +pull_every 3 +pull_reach (n2d 250) +pull_soft (n2d 400) +bounce (n2d 0.15) +grind (n2d 0.4)
+	+buoy_settle 0.8d
+	+pull_least 25d +pull_every 3 +pull_reach 250d +pull_soft 400d +bounce 0.15d +grind 0.4d
 	;a blast: how far it reaches, how hard it throws, a rock of size 1 at
 	;its middle thrown so fast, one of size b a b'th of it, the fastest a
 	;missile's throws any rock, how fast its
@@ -129,20 +129,20 @@
 	;goes round at most, so a big rock the slower; how well two rocks' faces
 	;grip as they grind past; and how much of a rock's spin a nuke's blast
 	;leaves it
-	+blast_reach (n2d 140) +blast_strength (n2d 120) +blast_kick_most +double_10 +nuke_kick_most (n2d 40)
-	+blast_front (n2d 280) +blast_spin (n2d 0.15)
-	+strike_spin (n2d 40) +spin_most +double_4 +rim_most (n2d 40) +grip (n2d 0.15) +blast_calm +double_1/5
+	+blast_reach 140d +blast_strength 120d +blast_kick_most +double_10 +nuke_kick_most 40d
+	+blast_front 280d +blast_spin 0.15d
+	+strike_spin 40d +spin_most +double_4 +rim_most 40d +grip 0.15d +blast_calm +double_1/5
 	;the ship keeps clear of rocks: how far ahead it looks, each way, and
 	;how many seconds ahead
-	+look_far (n2d 380) +look_time +double_10
+	+look_far 380d +look_time +double_10
 	;threading: how far a heading tried is from the way wanted, at most, a
 	;tangent, and how far past a rock's reach is clear
-	+thread_cone (n2d 0.9) +thread_safe (n2d 1.5)
+	+thread_cone 0.9d +thread_safe 1.5d
 	;how much better a new heading must score than the last, still clear,
 	;to be taken for it, of a way's turn and of a tour guide's gap
-	+thread_keep (n2d 0.06) +thread_keep_gap +double_4
+	+thread_keep 0.06d +thread_keep_gap +double_4
 	;the widest a gap is that is a gap, past it all are as dull
-	+gap_most (n2d 80)
+	+gap_most 80d
 	;the headings tried, as far across and up from the way wanted: it, and
 	;five rings of eight round it
 	thread_offsets (cat (list (list +double_0 +double_0))
@@ -163,16 +163,16 @@
 	;cluster keeps its middle; how hard the pieces drift apart, a second,
 	;and how far out from where it broke they start, of their reach, half
 	;in each other, the shove of their meeting easing them apart
-	rock_hits :nil rock_start :nil rock_pool :nil rock_pool_of :nil rock_place :nil +start_big 0 +start_small 1 +start_loner 2 +hit_bulk (n2d 12) +piece_least +double_8 +split_kick +double_2 +split_off (n2d 0.3)
+	rock_hits :nil rock_start :nil rock_pool :nil rock_pool_of :nil rock_place :nil +start_big 0 +start_small 1 +start_loner 2 +hit_bulk 12d +piece_least +double_8 +split_kick +double_2 +split_off 0.3d
 	+third (/ +double_1 +double_3)
 	;when each rock's pieces stop parting, and for how long after a break
 	;they part, shoved apart but so little of the way each time
-	rock_parting :nil +part_long (* 3 +second) +part_ease (n2d 0.08)
+	rock_parting :nil +part_long (* 3 +second) +part_ease 0.08d
 	;how far off a rock starts to go into the sky behind it and is gone into
 	;it, and is drawn: all of it inside half the box, as past that a rock is
 	;drawn on the other side of the eye, where it is next as the field goes
 	;on, and would come from nowhere
-	+fade_near (* +field (n2d 0.30)) +fade_far (* +field (n2d 0.47)) +rock_far (* +field (n2d 0.48)))
+	+fade_near (* +field 0.30d) +fade_far (* +field 0.47d) +rock_far (* +field 0.48d))
 
 ;the numbers of the functions below: a second, microseconds; a rock's patch of the surface, the least and the spread
 ;past it; the most a rock tumbles; the gap round a cluster's big rock its
@@ -184,14 +184,14 @@
 ;station at and its spread, and its least drift; how near past a rock's
 ;reach a buoy pushes it off; the hazard of a crowd, how many is the most
 ;of it, and the hazard of a rock close
-(defq +micro (n2d 1000000) +patch_least (n2d 0.06) +patch_spread (n2d 0.12)
-	+tumble_most (n2d 0.35) +orbit_gap (n2d 15) +orbit_spread (n2d 90) +orbit_hold_least (n2d 0.75)
-	+orbit_hold_spread (n2d 0.35) +orbit_wander (n2d 0.8) +big_least (n2d 35) +big_spread (n2d 25)
-	+small_least +double_4 +small_spread (n2d 16) +loner_least +double_5 +loner_spread (n2d 55)
-	+loner_drift_least (n2d 0.15) +loner_drift_spread (n2d 0.85) +blast_turn_most (n2d 12)
-	+behind_bulks (n2d 1.5) +thrill_weight +double_8 +station_gap (n2d 45) +station_spread (n2d 40)
-	+buoy_drift_least (n2d 0.4) +buoy_near +double_4 +crowd_hazard (n2d 0.65) +crowd_full +double_5
-	+close_hazard (n2d 100))
+(defq +micro 1000000d +patch_least 0.06d +patch_spread 0.12d
+	+tumble_most 0.35d +orbit_gap 15d +orbit_spread 90d +orbit_hold_least 0.75d
+	+orbit_hold_spread 0.35d +orbit_wander 0.8d +big_least 35d +big_spread 25d
+	+small_least +double_4 +small_spread 16d +loner_least +double_5 +loner_spread 55d
+	+loner_drift_least 0.15d +loner_drift_spread 0.85d +blast_turn_most 12d
+	+behind_bulks 1.5d +thrill_weight +double_8 +station_gap 45d +station_spread 40d
+	+buoy_drift_least 0.4d +buoy_near +double_4 +crowd_hazard 0.65d +crowd_full +double_5
+	+close_hazard 100d)
 
 
 (defun rock-tumble ()
@@ -663,7 +663,7 @@
 	(defq least +look_far next +look_far)
 	(each (lambda ((rx ry rz dx dy dz reach))
 			(defq wx (- dx vx) wy (- dy vy) wz (- dz vz)
-				ww (+ (* wx wx) (* wy wy) (* wz wz) (const (/ +double_1 (n2d 1000000))))
+				ww (+ (* wx wx) (* wy wy) (* wz wz) (const (/ +double_1 1000000d)))
 				t (max +double_0 (min +look_time (/ (neg (+ (* rx wx) (* ry wy) (* rz wz))) ww)))
 				cx (+ rx (* wx t)) cy (+ ry (* wy t)) cz (+ rz (* wz t))
 				clear (- (sqrt (+ (* cx cx) (* cy cy) (* cz cz))) reach))

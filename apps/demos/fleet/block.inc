@@ -208,7 +208,7 @@
 				((and under (or (= col 0) (= col (dec nj))))
 					(bind '(p1 p2) (block-chamfer block j (/= col 0)))
 					(defq y (* (+ (first p1) (first p2)) +double_1/2) z (* (+ (second p1) (second p2)) +double_1/2)
-						in (* thick (const (n2d 0.35))) r (* thick (const (n2d 0.15))))
+						in (* thick 0.35d) r (* thick 0.15d))
 					(setq y (+ y (if (= j 0) in (neg in))) z (+ z (if (= col 0) in (neg in))))
 					(block-node :floor (block-leaf :rod (doubles a (- y r) (- z r)) (doubles a1 (+ y r) (+ z r)) +kind_hull id wide deep)))
 				(:t ;a deck short of the side walls

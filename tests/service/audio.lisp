@@ -7,13 +7,13 @@
 ;machine's, so two at once would have each other's messages
 
 ;which side a sound is on and how loud, 50 off, 30 of it to the right
-(defq +as_half (n2d 50) as_right (doubles +double_1 +double_0 +double_0) as_off (doubles (const (n2d 30)) +double_0 (const (n2d 40))))
+(defq +as_half 50d as_right (doubles +double_1 +double_0 +double_0) as_off (doubles 30d +double_0 40d))
 (assert-list-eq "a sound's side and how far off it is" (list (/ +double_3 +double_5) +as_half) (sfx-side as_off as_right))
 (assert-list-eq "half as loud so far off" (list +double_1/2 (/ +double_3 +double_5)) (sfx-heard as_off as_right +as_half))
 (assert-eq "one nearer than 1 is brought to the middle" +double_1/2 (first (sfx-side (doubles +double_1/2 +double_0 +double_0) as_right)))
 
 ;one that is all of it as near as 30 and gone 40 further off
-(defq +as_near (n2d 30) +as_fade (n2d 40))
+(defq +as_near 30d +as_fade 40d)
 (assert-list-eq "faded by how far off it is" (list +double_1/2 (/ +double_3 +double_5)) (sfx-fade as_off as_right +as_near +as_fade))
 (assert-list-eq "all of it as near as that, none past the end" (list +double_1 +double_0)
 	(list (first (sfx-fade as_off as_right +as_half +as_fade)) (first (sfx-fade as_off as_right +double_1 +as_fade))))
@@ -57,7 +57,7 @@
 ;the service, which answers nothing, and its sound then a number of ours
 (import "lib/media/loop.inc")
 (defq ax_loop (Loop "media/sounds/engines/thrust.wav") ax_sound (get :sound ax_loop))
-(assert-true "half as long as its recording, 6 seconds" (< (const (n2d 2.99)) (get :half ax_loop) (const (n2d 3.01))))
+(assert-true "half as long as its recording, 6 seconds" (< 2.99d (get :half ax_loop) 3.01d))
 (set ax_loop :sound 7)
 
 ;a service of the name stood in for here by this task, that plays nothing
@@ -79,7 +79,7 @@
 (assert-list-eq "a sound by its number alone"
 	(list +audio_op_play ax_voice 7 ax_no ax_no ax_no ax_no ax_no ax_no ax_no ax_no ax_no ax_no) (ax-asked))
 (defq ax_next (sfx-play 7 :offset +double_1/2 :duration +double_2 :delay +double_1/4 :adsr (list 1 +double_1/2 +double_1/4 +double_2)
-	:volume (const (n2d 1.5)) :pan +double_-1 :pitch +double_1/2))
+	:volume 1.5d :pan +double_-1 :pitch +double_1/2))
 (assert-true "each has a voice of its own, known at once" (< 0 ax_voice ax_next))
 (assert-list-eq "all of it said, in microseconds and 65536 to 1"
 	(list +audio_op_play ax_next 7 500000 2000000 250000 1000000 500000 16384 2000000 98304 -65536 32768) (ax-asked))
@@ -110,7 +110,7 @@
 (defq ax_first (list (ax-asked) (ax-asked) (ax-asked)))
 (assert-list-eq "three voices held" (list +audio_op_hold 7 +audio_op_hold 7 +audio_op_hold 7)
 	(reduce (lambda (out asked) (push out (first asked) (third asked))) ax_first (list)))
-(assert-list-eq "one half the loop on, one late" (list 0 3000000 0 0 0 59005)
+(assert-list-eq "one half the loop on, one late" (list 0 3000000 0 0 0 59000)
 	(cat (map (# (elem-get %0 3)) ax_first) (map (# (elem-get %0 5)) ax_first)))
 (assert-list-eq "the two as loud together, the echo half" (list 46340 46340 32768) (map (# (elem-get %0 10)) ax_first))
 (. ax_loop :feed +double_1 +double_2 +double_0 +double_1)

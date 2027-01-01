@@ -28,28 +28,28 @@
 	+pipes_back -150 *pipes* '((-95 141 :nil) (-109 107 :t) (-95 72 :nil) (-109 38 :t))
 	+trough_mid ''(44 11 :t) +trough_long 76 +trough_fall 0.04
 	;where they turn: the middle of each, and does it open to the left
-	+shaft_wide (n2d 11) +shaft_high (n2d 26)
+	+shaft_wide 11d +shaft_high 26d
 	*shafts* '((-186 117 :nil) (-18 83 :t) (-186 48 :nil))
 	;the posts that hold them up, x, and how far to each side
 	*posts* '(-199 -5) +post_out 14 +post_high 80
 	;the wheel: its middle, how far out its cups are, how many, how fast it goes
 	;round, and how far its two sides are out
-	+wheel_x 100 +wheel_y 97 +wheel_big 88 +wheel_cups 10 +wheel_speed (n2d 0.5) +wheel_side 10
+	+wheel_x 100 +wheel_y 97 +wheel_big 88 +wheel_cups 10 +wheel_speed 0.5d +wheel_side 10
 	;how near the bottom a cup takes a ball, how near to it that is, how far past
 	;the top it is thrown, to where, how long that takes, and how soon one
 	;settles in its cup
-	+cup_near (n2d 0.2) +cup_reach (n2d 13) +cup_throw (n2d 0.35) *throw_to* '(-30 153) +throw_time (n2d 0.7) +cup_settle +double_5
+	+cup_near 0.2d +cup_reach 13d +cup_throw 0.35d *throw_to* '(-30 153) +throw_time 0.7d +cup_settle +double_5
 	+marbles 16
 	;how far under the floor one that fell off it is brought back from
-	+works_under (n2d -100)
+	+works_under -100d
 	;the curl: its middle, x and deep, how far out it begins and ends, how far
 	;round it goes, and from where, and how far apart its tiles are
-	+curl_x 96 +curl_z 78 +curl_out (n2d 100) +curl_in (n2d 30) +curl_round (n2d 13.5) +curl_from (n2d 3.3) +curl_apart (n2d 8.5)
+	+curl_x 96 +curl_z 78 +curl_out 100d +curl_in 30d +curl_round 13.5d +curl_from 3.3d +curl_apart 8.5d
 	*tile_half* '(1.8 8.5 5)
 	;how far before the first the ball that starts it waits, and how fast it goes
-	+start_back (n2d 26) +start_speed (n2d 70)
+	+start_back 26d +start_speed 70d
 	;the wall of blocks: where, half a block, how many in its first row
-	+wall_x -115 +wall_z 60 +block 7 +wall_row 6 +block_apart (n2d 14.4)
+	+wall_x -115 +wall_z 60 +block 7 +wall_row 6 +block_apart 14.4d
 	*works_shapes* (list
 		(list (nest-shape (nest-part +nest_kind_ball +vox_mat_gold (list +marble_big))) :ball)
 		(list (nest-shape (nest-part +nest_kind_ball +vox_mat_chrome '(5))) :ball)
@@ -160,7 +160,7 @@
 			place (lambda (a) (defq out (+ +curl_out (* (- +curl_in +curl_out) (/ a +curl_round))) b (+ a +curl_from))
 				(nums-add (works-at +curl_x (second *tile_half*) +curl_z) (doubles (* out (cos b)) +double_0 (* out (sin b))))))
 		(while (< round +curl_round)
-			(defq at (place round) way (vec-norm (nums-sub (place (+ round (const (n2d 0.01)))) at)))
+			(defq at (place round) way (vec-norm (nums-sub (place (+ round 0.01d)) at)))
 			(if (empty? things)
 				(def this :start (. tumble :put +works_steel (nums-sub (nums-sub at (nums-scale way +start_back)) (doubles +double_0 (- (n2d (second *tile_half*)) +double_5) +double_0)) :nil :nil :t) :start_way way))
 			(push things (. tumble :put (+ +works_tile_first (% (/ (length things) 6) (- +works_tile_last +works_tile_first -1))) at (works-facing way) :nil :t))
@@ -203,7 +203,7 @@
 							(elem-set carried (!) :nil)
 							(. tumble :hold ball :nil)
 							(defq way (nums-sub (works-at (first *throw_to*) (second *throw_to*) +pipes_back) (elem-get ball +tumbled_at)))
-							(stand-put (. tumble :vel ball) (nums-add (nums-scale way (const (/ +double_1 +throw_time))) (nums-scale *tumble_falls* (const (/ +throw_time (n2d -2))))))))
+							(stand-put (. tumble :vel ball) (nums-add (nums-scale way (const (/ +double_1 +throw_time))) (nums-scale *tumble_falls* (const (/ +throw_time -2d)))))))
 					((< a +cup_near)
 						(when (defq ball (some (# (and (/= (elem-get %0 +tumbled_quiet) +tumble_held) (< (vec-dist (elem-get %0 +tumbled_at) at) +cup_reach) %0)) (get :balls this)))
 							(. tumble :hold ball :t)

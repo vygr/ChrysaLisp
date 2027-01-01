@@ -22,7 +22,7 @@
 (defq
 	;how long a set is up before it is started, how long down before it goes back, as built,
 	;how long one takes to, and how much later the last goes than the first
-	+set_wait +double_4 +set_down (n2d 15) +set_rise (n2d 0.9) +set_after +double_2 +set_moved +double_2)
+	+set_wait +double_4 +set_down 15d +set_rise 0.9d +set_after +double_2 +set_moved +double_2)
 
 (defun stand-put (to from)
 	; (stand-put to from)

@@ -9,7 +9,7 @@
 (import "lib/gpu/vp.inc")
 
 ;the most of a channel, the width of the texture, and how often it repeats
-(defq +channel_most (n2d 255) +tex_width (n2d 16) +tex_repeat (n2d 1.5))
+(defq +channel_most 255d +tex_width 16d +tex_repeat 1.5d)
 
 (defq tx_lf "\n")
 

@@ -45,20 +45,20 @@
 	+bar_reversed_files ''("lib/gpu/shaders/part_reversed_vertex.shader" "lib/gpu/shaders/flat_lit.shader")
 	;how long a bar is of the view's width, so thick and so far in from its
 	;edges, pixels, and its colours
-	+bar_long (n2d 0.3) +bar_thick (n2d 7) +bar_in (n2d 18)
-	+bar_red (doubles +double_1 (n2d 0.1) (n2d 0.05)) +bar_amber (doubles +double_1 (n2d 0.6) (n2d 0.05))
-	+bar_green (doubles (n2d 0.15) +double_1 (n2d 0.25)) +bar_held (doubles (n2d 0.2) (n2d 0.9) +double_1) +bar_spent (doubles (n2d 0.07) (n2d 0.07) (n2d 0.09))
+	+bar_long 0.3d +bar_thick 7d +bar_in 18d
+	+bar_red (doubles +double_1 0.1d 0.05d) +bar_amber (doubles +double_1 0.6d 0.05d)
+	+bar_green (doubles 0.15d +double_1 0.25d) +bar_held (doubles 0.2d 0.9d +double_1) +bar_spent (doubles 0.07d 0.07d 0.09d)
 	;what of a bar each colour is, from and to, of a gun's, and of what is
 	;gathered
 	+bar_levels `'((,+double_0 ,+double_1/4 ,+bar_red) (,+double_1/4 ,+double_1/2 ,+bar_amber) (,+double_1/2 ,+double_1 ,+bar_green) (,+double_0 ,+double_1 ,+bar_spent))
 	+bar_gathered `'((,+double_0 ,+double_1 ,+bar_held) (,+double_0 ,+double_1 ,+bar_spent))
 	;how thick a count's bar is, and how far under the last, pixels
-	+count_thick +double_5 +count_down (n2d 13)
+	+count_thick +double_5 +count_down 13d
 	;a sight's arms, how far from its middle they begin, how long and how
 	;thick, pixels, and its colour
-	+sight_gap +double_10 +sight_arm (n2d 14) +sight_thick +double_2 +sight_colour (doubles (n2d 0.35) +double_1 (n2d 0.55))
+	+sight_gap +double_10 +sight_arm 14d +sight_thick +double_2 +sight_colour (doubles 0.35d +double_1 0.55d)
 	;a gun not fired yet last was so long ago
-	+charge_never (n2d -1000)
+	+charge_never -1000d
 	;the share a second of the way there a bar's scale goes
 	+charge_ease +double_8)
 
@@ -89,7 +89,7 @@
 		(and (< (get :level this) +double_1) (> (- seconds (get :fired this)) (get :pause this))
 			(def this :level (min +double_1 (+ (get :level this) (* (get :back this) dt)))))
 		(defq scale (get :scale this) to (max +double_1 (get :level this)))
-		(def this :scale (if (< (abs (- to scale)) (const (n2d 0.01))) to (+ scale (* (- to scale) (min +double_1 (* dt +charge_ease))))))
+		(def this :scale (if (< (abs (- to scale)) 0.01d) to (+ scale (* (- to scale) (min +double_1 (* dt +charge_ease))))))
 		this)
 	)
 

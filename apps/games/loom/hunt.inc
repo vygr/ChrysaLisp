@@ -34,13 +34,13 @@
 ;how near a line a place is on it
 (defq +hunt_step 24 +hunt_room 56 +hunt_blocks (logior +lineflag_blocks +lineflag_blocks_monsters) +hunt_probe +double_1 +hunt_on +double_1/2
 	;how fast one goes, its path's places how far apart, how near is there
-	+hunt_cruise (n2d 90) +hunt_spacing (n2d 32) +hunt_near (n2d 32)
+	+hunt_cruise 90d +hunt_spacing 32d +hunt_near 32d
 	;how often its route is asked again, how near it shoots from, and how
 	;near it comes, no nearer, face to face, not in the player's face
-	+hunt_route_every +double_1 +hunt_reach (n2d 1536) +hunt_close (n2d 64)
+	+hunt_route_every +double_1 +hunt_reach 1536d +hunt_close 64d
 	;how long it aims, how long it rests after a shot at least and more at
 	;random, the chance a shot hits at no distance, and what one takes off
-	+hunt_aim_for (n2d 0.4) +hunt_rest_least (n2d 1.2) +hunt_rest_more (n2d 1.6) +hunt_hit (n2d 0.7)
+	+hunt_aim_for 0.4d +hunt_rest_least 1.2d +hunt_rest_more 1.6d +hunt_hit 0.7d
 	;what each that moves does, by its sprite, as the game had it: (kind
 	;least most pellets sound missile melee_least melee_most melee_sound),
 	;kind :hit, a shot that hits at once, pellets of least to most each;
@@ -75,10 +75,10 @@
 		"CYBR" 4000 "SPID" 3000 "SSWV" 50 "KEEN" 100 "BAR1" 20 "BBRN" 250)
 	;how near one that bites or claws must be, middle to middle, and how
 	;near one of only that comes
-	+hunt_melee (n2d 60) +hunt_bite_close (n2d 44)
+	+hunt_melee 60d +hunt_bite_close 44d
 	;how far in front of a teleport's line the place a route goes to it is,
 	;twice, and what the jump costs a route
-	+hunt_past (n2d 16) +hunt_jump (n2d 64)
+	+hunt_past 16d +hunt_jump 64d
 	;how many lines that block sound a noise passes
 	+hunt_sound_most 1)
 

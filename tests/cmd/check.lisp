@@ -397,21 +397,18 @@
 (assert-list-eq "kind: not of a name that may be another thing, of what is not seen, nor of what is quoted" '()
 	(cc-check "kind" "(defq a (fixeds) b (fixeds))" "(defun f (a) (push a 7))" "(defun g () (setq b x) (push b 7))"
 		"(defun h () (push c 1.0) (fill (nums) 3 x) (cap 4 (fixeds)) '(fixeds 1))"))
-(assert-list-eq "conv: of a number written there, anywhere, bare; in a const once, the library's where it has it, written so for n2i and n2q, a +name if 3 times; not a +name's value, quoted, nor of a variable"
-	'("(1) conv: (n2d 60) is made each time it runs: (const (n2d 60)) where it is used once, a +name where it is used often"
-		"(2) conv: (n2d 60) is made each time it runs: (const (n2d 60)) where it is used once, a +name where it is used often"
-		"(2) conv: (const (n2d 3)) is the library's +double_3, lib/consts/numbers.inc"
-		"(3) conv: (n2f -0.5) is the library's +float_-1/2, lib/consts/numbers.inc"
+(assert-list-eq "conv: of a number written there, anywhere, in a const or not, is that number; not quoted, nor of a variable"
+	'("(1) conv: (n2d 60) is 60d, write it so"
+		"(2) conv: (n2d 60) is 60d, write it so"
+		"(2) conv: (const (n2d 3)) is 3d, write it so"
+		"(2) conv: (n2d 1) is 1d, write it so"
+		"(3) conv: (n2f -0.5) is -0.5f, write it so"
 		"(4) conv: (n2q 2) is 2.0, write it so"
 		"(5) conv: (n2i 7) is 7, write it so"
-		"(5) conv: (const (n2d 0.25)) is the library's +double_1/4, lib/consts/numbers.inc"
-		"(7) conv: (n2d 2) is the library's +double_2, lib/consts/numbers.inc"
-		"(8) conv: (const (n2d 33)) 3 times: a +name in a defq, of the file, the app or the library as far as it is used")
-	(cc-check "conv" "(defq a (n2d 60))" "(defun f (x) (+ x (n2d 60) (const (n2d 3)) (const (/ (n2d 1) (n2d 3))) (n2d x)))"
+		"(5) conv: (const (n2d 0.25)) is 0.25d, write it so")
+	(cc-check "conv" "(defq a (n2d 60))" "(defun f (x) (+ x (n2d 60) (const (n2d 3)) (const (/ (n2d 1) y)) (n2d x)))"
 		"(each (lambda (v) (* v (n2f -0.5))) l)" "(map (# (* %0 (n2q 2))) l)"
-		"(defun h (x) (* x (const (n2d 0.25)) (n2i 7)))" "(defun g () '((n2d 5)))"
-		"(defq +b (n2d 60) +c (list (n2d 61)) c (n2d 2))" "(defun k () (* (const (n2d 34)) (const (n2d 33))))"
-		"(defun m () (+ (const (n2d 33)) (const (n2d 33))))"))
+		"(defun h (x) (* x (const (n2d 0.25)) (n2i 7)))" "(defun g () '((n2d 5)))"))
 (assert-list-eq "bracket: more opened than closed, and more closed than opened; not one in a str or a comment"
 	'("(1) bracket: 1 not closed by the end of the file")
 	(cc-check "bracket" "(defq a (list 1 2)" "{a ) str} ;a ) comment"))
@@ -427,7 +424,7 @@
 	(cc-check "style" "(cond ((a) b)) ;check off, tried on purpose" "(cond ((a) b))" "(cond ((a) b))"))
 (assert-list-eq "all the checks are run when none are named"
 	'("(1) progn: a (progn) round the else of an (if)" "(2) zero: 0.000001 is too small for a fixed, it is 0"
-		"(2) conv: (n2d 0.000001) is made each time it runs: (const (n2d 0.000001)) where it is used once, a +name where it is used often")
+		"(2) conv: (n2d 0.000001) is 0.000001d, write it so")
 	(progn (save (cat "(if a b (progn c))" cc_lf "(n2d 0.000001)" cc_lf) cc_file)
 		(defq cc_said (list))
 		(pipe-run (cat "check " cc_file) (# (push cc_said %0)))

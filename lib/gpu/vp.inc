@@ -39,10 +39,10 @@
 	+sv_1 +double_1
 	;a byte of a pixel as a number of 0 to 1 is it over this, the nearest
 	;single to that, as a GPU has it, and the Lisp back end
-	+sv_255 (n2d 255)
+	+sv_255 255d
 	;a picture read filtered: the place's pixel is half a pixel on from
 	;its corner, and how far it is between two is of 256, (sv-texture-mip)
-	+sv_half (n2d 0.5) +sv_256 (n2d 256)
+	+sv_half 0.5d +sv_256 256d
 	;this much work, a pixel is 1, and a native function gives the other
 	;tasks of its node a turn
 	+sv_work 16384
@@ -1760,7 +1760,7 @@
 	(LI s_vw :r8) (E 'vp-cvt-rd :r8 :d12)
 	(LI s_vh :r8) (E 'vp-cvt-rd :r8 :d13)
 	(K 1 :d14) (K 0.5 :d15)
-	(E 'vp-load-rcd :r12 (list 'fn-const (logior (str-to-double "0.000001"))) :d11)
+	(E 'vp-load-rcd :r12 (list 'fn-const (logior 0.000001d)) :d11)
 	(each (lambda (k sx sy iw z)
 			(L (T k 3) :d6)
 			(E 'vp-ble-dd :d11 :d6 (Q 'sr_tri))
@@ -2199,10 +2199,10 @@
 	;modes 1 and 2, a 32 bit argb pixel, alpha full on. In mode 3 the
 	;alpha is the one main gave. A byte is the nearest to 255 of it, as a
 	;GPU writes one, the double of the single times 255 is exact
-	(vp-load-rcd :r12 (fn-const (n2d 0)) :d1)
-	(vp-load-rcd :r12 (fn-const (n2d 1)) :d2)
-	(vp-load-rcd :r12 (fn-const (n2d 255)) :d3)
-	(vp-load-rcd :r12 (fn-const (n2d 0.5)) :d4)
+	(vp-load-rcd :r12 (fn-const 0d) :d1)
+	(vp-load-rcd :r12 (fn-const 1d) :d2)
+	(vp-load-rcd :r12 (fn-const 255d) :d3)
+	(vp-load-rcd :r12 (fn-const 0.5d) :d4)
 	(vp-cpy-cr 0xff :r4)
 	(vp-bne-cr 3 :r3 'sh_rgb)
 	(vp-load-rcf :r13 } (str (+ ret 24)) { :f0)

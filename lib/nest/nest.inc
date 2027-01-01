@@ -69,7 +69,7 @@
 	;the rows of a nest of those things, in that order, and with so many of each box of others
 	;in the first of its two, (nest-cut), their boxes yet to be fitted. Of none it is one row
 	;that is never met
-	(defq rows (floats) at 0 cuts 0 todo (list (length ids)) far (const (n2f 1000000)) close (const (n2f -1000000)))
+	(defq rows (floats) at 0 cuts 0 todo (list (length ids)) far 1000000f close -1000000f)
 	(while (defq n (pop todo))
 		(defq row (/ (length rows) +nest_size) leaf 0 skip (+ row (max 1 (dec (* 2 n)))))
 		(cond

@@ -30,4 +30,4 @@
 (assert-true "smoothed only where a ray took more steps than any does, it is not smoothed"
 	(= (sf-off sf_plain (sf-frame 'arg_aa 1 'arg_aa_adaptive 1 'arg_aa_limit 1000.0)) +double_0))
 (assert-true "and where it is, whatever it took, it is as it is smoothed all over"
-	(< (sf-off (sf-frame 'arg_aa 1) (sf-frame 'arg_aa 1 'arg_aa_adaptive 1 'arg_aa_limit -1.0)) (const (n2d 0.0001))))
+	(< (sf-off (sf-frame 'arg_aa 1) (sf-frame 'arg_aa 1 'arg_aa_adaptive 1 'arg_aa_limit -1.0)) 0.0001d))

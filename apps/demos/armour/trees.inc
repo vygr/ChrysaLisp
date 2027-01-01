@@ -39,11 +39,11 @@
 ;their trees, flats' yards', how far in from its edge, how near two
 ;trees may be and a tree a building; how far round a tree its box
 ;reaches and how high
-(defq +kind_bark (n2d +skin_bark) +kind_leaves (n2d +skin_leaves) +tree_hue (n2d 0.4)
-	+tree_kerb (n2d 1.2) +lamp_apart (n2d 30)
-	+tree_kept (doubles (n2d 0.35) (n2d 0.45) (n2d 0.7) (n2d 0.25) +double_0)
+(defq +kind_bark (n2d +skin_bark) +kind_leaves (n2d +skin_leaves) +tree_hue 0.4d
+	+tree_kerb 1.2d +lamp_apart 30d
+	+tree_kept (doubles 0.35d 0.45d 0.7d 0.25d +double_0)
 	+park_clumps ''(3 4 5 9) +yard_clumps ''(1 3 3 5)
-	+park_in (n2d 10) +tree_gap (n2d 4.5) +tree_clear +double_3 +tree_round +double_8 +tree_high (n2d 20))
+	+park_in 10d +tree_gap 4.5d +tree_clear +double_3 +tree_round +double_8 +tree_high 20d)
 
 ;a lamp's post's kind and its head's, lit and broken, ./kinds.inc's;
 ;how far in from the kerb its post, how high its head and how far out
@@ -51,8 +51,8 @@
 ;its head's size along the road's way, up and across; the lamps' picture's
 ;side, of 4 sides of each block one way and 4 lamps the other
 (defq +kind_post (n2d +skin_post) +kind_head (n2d +skin_head) +kind_head_dark (n2d +skin_head_dark)
-	+post_in (n2d 0.3) +lamp_high +double_8 +lamp_out +double_1 +post_wide (n2d 0.22) +arm_wide (n2d 0.12)
-	+head_long (n2d 0.7) +head_high (n2d 0.2) +head_across (n2d 0.4) +lamp_texels (* +blocks 4))
+	+post_in 0.3d +lamp_high +double_8 +lamp_out +double_1 +post_wide 0.22d +arm_wide 0.12d
+	+head_long 0.7d +head_high 0.2d +head_across 0.4d +lamp_texels (* +blocks 4))
 
 ;the kinds of tree there are; of a hundred in a park, and along a pavement,
 ;up to how many are each; how tall each is of the height drawn for it, how
@@ -61,10 +61,10 @@
 (enums +treekind 0
 	(enum round tall conifer small))
 (defq +park_kinds ''(48 62 88 100) +street_kinds ''(62 84 84 100)
-	+tree_talls (doubles +double_1 (n2d 1.35) (n2d 1.25) (n2d 0.62)) +tree_wides (doubles (n2d 0.29) (n2d 0.14) (n2d 0.2) (n2d 0.36))
-	+tree_stems (doubles (n2d 0.72) (n2d 0.7) (n2d 0.75) (n2d 0.6)) +tree_copper (n2d 0.07)
+	+tree_talls (doubles +double_1 1.35d 1.25d 0.62d) +tree_wides (doubles 0.29d 0.14d 0.2d 0.36d)
+	+tree_stems (doubles 0.72d 0.7d 0.75d 0.6d) +tree_copper 0.07d
 	;shares of a crown's width or a clump's that its shape is by
-	+tree_most (n2d 0.95) +tree_part (n2d 0.8))
+	+tree_most 0.95d +tree_part 0.8d)
 
 (defun tree-leafy? (kind)
 	; (tree-leafy? kind) -> :t | :nil
@@ -83,7 +83,7 @@
 	(defq g (city-height plan x z) y (+ g +kerb) head_y (+ g +lamp_high) top (+ head_y +double_1/4)
 		reach (+ +post_in +lamp_out +double_1/4)
 		q (quat-axis-angle (doubles dz +double_0 (neg dx)) +double_hpi)
-		arm_at (nums-sub (doubles x (- top (const (n2d 0.06))) z) (quat-vec3-rot q (doubles (* +arm_wide +double_1/2) +double_0 (* +arm_wide +double_1/2))))
+		arm_at (nums-sub (doubles x (- top 0.06d) z) (quat-vec3-rot q (doubles (* +arm_wide +double_1/2) +double_0 (* +arm_wide +double_1/2))))
 		dims (if (= dx +double_0) (doubles +head_across +head_high +head_long) (doubles +head_long +head_high +head_across))
 		head_at (nums-sub (doubles (+ x (* dx (+ +post_in +lamp_out))) (- head_y (* +head_high +double_1/2)) (+ z (* dz (+ +post_in +lamp_out))))
 			(doubles (* (first dims) +double_1/2) +double_0 (* (third dims) +double_1/2)))
@@ -130,34 +130,34 @@
 	; (tree-round out bough clump top tall wide hue)
 	;a full crown: a big clump, five or so about it lower down, each its
 	;own way out, how low and how big, and a bough up to two of them
-	(clump +double_0 (- top (* wide +tree_part)) +double_0 (* wide (const (n2d 1.6))) +tree_most hue)
+	(clump +double_0 (- top (* wide +tree_part)) +double_0 (* wide 1.6d) +tree_most hue)
 	(defq n (+ 4 (tree-pick (roll) 2)) turned (* +double_2pi (some-of)))
 	(times n
 		(defq a (+ turned (/ (* +double_2pi (+ (n2d (!)) (* +double_1/2 (some-of)))) (n2d n)))
-			out_by (* wide (+ (const (n2d 0.55)) (* +double_1/5 (some-of))))
-			cx (* out_by (sin a)) cz (* out_by (cos a)) cy (- top (* wide (+ +tree_most (* (const (n2d 0.55)) (some-of))))))
-		(clump cx cy cz (* wide (+ +tree_most (* (const (n2d 0.4)) (some-of)))) +tree_part hue)
-		(if (< (!) 2) (bough (* tall (+ (const (n2d 0.3)) (* +double_1/10 (n2d (!))))) cx cy cz))))
+			out_by (* wide (+ 0.55d (* +double_1/5 (some-of))))
+			cx (* out_by (sin a)) cz (* out_by (cos a)) cy (- top (* wide (+ +tree_most (* 0.55d (some-of))))))
+		(clump cx cy cz (* wide (+ +tree_most (* 0.4d (some-of)))) +tree_part hue)
+		(if (< (!) 2) (bough (* tall (+ 0.3d (* +double_1/10 (n2d (!))))) cx cy cz))))
 
 (defun tree-tall (out bough clump top tall wide hue)
 	; (tree-tall out bough clump top tall wide hue)
 	;a narrow one, as a poplar: three clumps one over another, each longer
 	;than it is wide, a little off the trunk
-	(defq long (* tall (const (n2d 0.44))))
+	(defq long (* tall 0.44d))
 	(each (lambda (up size)
-			(clump (* wide (const (n2d 0.12)) (- (some-of) +double_1/2)) (- top (* long up)) (* wide (const (n2d 0.12)) (- (some-of) +double_1/2))
+			(clump (* wide 0.12d (- (some-of) +double_1/2)) (- top (* long up)) (* wide 0.12d (- (some-of) +double_1/2))
 				(* wide size) (/ long (* wide size)) hue))
-		(const `'(,+double_1/2 ,(n2d 1.05) ,(n2d 1.5))) (const `'(,(n2d 0.8) ,+double_1 ,(n2d 0.9)))))
+		(const `'(,+double_1/2 1.05d 1.5d)) (const `'(0.8d ,+double_1 0.9d))))
 
 (defun tree-tiers (out bough clump top tall wide hue)
 	; (tree-tiers out bough clump top tall wide hue)
 	;a conifer: four skirts of boughs, the widest lowest, each up into the
 	;one over it
-	(defq from (* tall (const (n2d 0.14))) step (/ (- tall from) (const (n2d 4.6))))
+	(defq from (* tall 0.14d) step (/ (- tall from) 4.6d))
 	(times 4
 		(clump +double_0 (+ from (* step (n2d (!)) ) (* step +tree_part)) +double_0
-			(* wide (- (const (n2d 1.7)) (* (const (n2d 0.36)) (n2d (!)))) (+ (const (n2d 0.92)) (* (const (n2d 0.16)) (some-of))))
-			(* step (const (n2d 1.6))) hue "tier")))
+			(* wide (- 1.7d (* 0.36d (n2d (!)))) (+ 0.92d (* 0.16d (some-of))))
+			(* step 1.6d) hue "tier")))
 
 ;what makes each kind's crown, +treekind
 (defq *tree_makers* (list tree-round tree-tall tree-tiers tree-round))
@@ -174,11 +174,11 @@
 	(defq y (+ (city-height plan x z) +kerb) roll (lambda () (setq h (rnd-hash-next h))) some-of (lambda () (rnd-hash-unit (roll)))
 		kind (some (# (if (< %0 0) (!) :nil)) (map (# (- (tree-pick h 100) %0)) (if (> big +double_0) +park_kinds +street_kinds)))
 		tall (* (+ +double_6 (* +double_5 big) (* +double_3 (some-of))) (elem-get +tree_talls kind))
-		wide (* tall (+ (elem-get +tree_wides kind) (* (const (n2d 0.08)) (some-of))))
+		wide (* tall (+ (elem-get +tree_wides kind) (* 0.08d (some-of))))
 		;some a copper beech or a plum
 		shade (some-of) copper (and (/= kind +treekind_conifer) (< (some-of) +tree_copper))
-		hue (* +tree_hue (cond ((= kind +treekind_conifer) (* shade +double_1/10)) (copper +double_1) ((+ +double_1/5 (* shade (const (n2d 0.6)))))))
-		id (some-of) bole (+ +double_1/5 (* tall (const (n2d 0.026)))) out (list)
+		hue (* +tree_hue (cond ((= kind +treekind_conifer) (* shade +double_1/10)) (copper +double_1) ((+ +double_1/5 (* shade 0.6d)))))
+		id (some-of) bole (+ +double_1/5 (* tall 0.026d)) out (list)
 		put (lambda (key at q dims kind)
 			(push out (list key (wreck-inst at q dims kind id at +double_0 +double_0 +double_0 +double_0))))
 		clump (lambda (cx cy cz size high hue &optional key)
@@ -188,7 +188,7 @@
 		boughs (list) bough (lambda (up cx cy cz)
 			(defq way (doubles cx (- cy up) cz) long (vec-length way) r (* bole +double_1/2)
 				axis (vec-cross-3d (const (doubles +double_0 +double_1 +double_0)) way) q (quat-axis-angle (vec-norm axis) (acos (/ (second way) long)))
-				dims (doubles r (* long (const (n2d 0.9))) r))
+				dims (doubles r (* long 0.9d) r))
 			(push boughs (list "trunk" (nums-sub (doubles x (+ y up) z) (quat-vec3-rot q (doubles (* r +double_1/2) +double_0 (* r +double_1/2)))) q dims +kind_bark)))
 		stem (* tall (elem-get +tree_stems kind)))
 	(put "trunk" (doubles (- x (* bole +double_1/2)) (- y +tree_sink) (- z (* bole +double_1/2))) (quat-unity)
@@ -205,7 +205,7 @@
 	(defq len (- a1 a0) k (max 1 (n2i (floor (+ (/ len +lamp_apart) +double_1/2))))
 		s (/ len (n2d k)))
 	(times (* k 2)
-		(defq a (+ a0 (* s (+ (n2d (/ (!) 2)) (if (= (% (!) 2) 0) +double_1/4 (const (n2d 0.75))))))
+		(defq a (+ a0 (* s (+ (n2d (/ (!) 2)) (if (= (% (!) 2) 0) +double_1/4 0.75d))))
 			h (rnd-hash seed (n2i (* a +double_10)) (n2i (* c +double_10))))
 		(if (< (rnd-hash-unit h) kept)
 			(push out (if (= along 0) (list a c h +double_0) (list c a h +double_0))))))
@@ -240,7 +240,7 @@
 			(setq h (rnd-hash-next h))
 			(defq cx (+ lx0 (* (- lx1 lx0) (rnd-hash-unit h))) h (rnd-hash-next h)
 				cz (+ lz0 (* (- lz1 lz0) (rnd-hash-unit h))) h (rnd-hash-next h)
-				many (+ clump_least (tree-pick h clump_more)) reach (+ +double_4 (* (const (n2d 0.9)) (n2d many))) tries 0)
+				many (+ clump_least (tree-pick h clump_more)) reach (+ +double_4 (* 0.9d (n2d many))) tries 0)
 			(while (and (> many 0) (< tries 60))
 				(++ tries)
 				(setq h (rnd-hash-next h))

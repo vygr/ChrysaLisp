@@ -206,7 +206,7 @@
 			(defq in batch_obs)
 			(each (lambda ((& ins outs &ignore) (w b means squares a d))
 					(adam-go rlg (list (list 'ins ins) (list 'outs outs) (list 'batch batch) (list 'share each_share)) (+ (* ins outs) outs)
-						(list d in w b means squares) rate (const (n2d -30000)) (const (n2d 30000)))
+						(list d in w b means squares) rate -30000d 30000d)
 					(setq in a)) descr layers)
 			(bind '(w b means squares) spreads)
 			(adam-go rlg (list (list 'ins 0) (list 'outs acts) (list 'batch batch) (list 'share each_share)) acts

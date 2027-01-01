@@ -33,7 +33,7 @@
 
 (defq ;how long it lasts, seconds, how long it is, cells, how far apart its places are, and how far
 	;is a jump
-	+trail_life (n2d 6) +trail_long +double_4 +trail_apart +double_1/20 +trail_gap +double_1/2
+	+trail_life 6d +trail_long +double_4 +trail_apart +double_1/20 +trail_gap +double_1/2
 	;how many of the last are smoothed, no further than the ball is big
 	+trail_bent 4)
 
@@ -80,7 +80,7 @@
 	;it, square to that and to the way it goes, as it is fixed to the ball
 	(defq way (nums-sub (doubles (first to) (second to) (third to)) (doubles (first from) (second from) (third from))) long (vec-length way))
 	(cond
-		((< long (const (n2d 0.0001))) frame)
+		((< long 0.0001d) frame)
 		(:t (defq side (doubles (neg (third way)) +double_0 (first way)) level (vec-length side)
 				side (if (< level (* long +double_1/5)) (first frame) (nums-scale side (recip level))))
 			(list side (vec-norm (vec-cross-3d side way))))))

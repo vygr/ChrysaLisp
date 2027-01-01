@@ -34,11 +34,11 @@
 	(list (slice tfs_stalk 0 2) (map (const fleet-lifts) (list (fleet-of "red dawn") tfs_stalk)) (slice (fleet-kinds tfs_stalk) (neg (inc +lift_cars)) -1) (length (fleet-places tfs_frame tfs_stalk))))
 ;a car clear of the stalk, and all of it inside the bay
 (assert-list-eq "each kind of car goes in the bay, and by the stalk" '((:t :t) (:t :t)) (map (lambda (kind)
-		(defq far +double_0 near (const (n2d 1000)))
+		(defq far +double_0 near 1000d)
 		(each (lambda ((x y z))
 				(setq y (+ y +lift_out) far (max far (sqrt (+ (* y y) (* z z))))
 					;how far out from the nearer of the two faces of the stalk by its track
-					near (min near (- (+ (* y (const (sqrt (n2d 0.75)))) (* (abs z) +double_1/2)) (const (* (n2d 20) (sqrt (n2d 0.75))))))))
+					near (min near (- (+ (* y (const (sqrt 0.75d))) (* (abs z) +double_1/2)) (const (* 20d (sqrt 0.75d)))))))
 			(partition (vessel-corners ((elem-get (elem-get *designs* kind) +design_sections) kind)) 3))
 		(list (< far +bay_in) (> near +double_2)))
 	(list +ship_lift +ship_freight)))
@@ -58,5 +58,5 @@
 	"the hub as deep as the station's own" (< (abs (- (second tfs_hi) +hub_half)) +double_2)
 	"and out to the spokes" (> (first tfs_hi) (first (station-spoke-from)))
 	"each wedge in the spindle" (< (first tfs_lo) (third (second (elem-get (elem-get *designs* +ship_core_low) +design_box))))
-	"a wedge an eighth of the way round from the last" (= 0 (n2i (* (const (n2d 100)) (- (nums-dot (first (quat-axes (second (wedge-place tfs_frame 0)))) (first (quat-axes (second (wedge-place tfs_frame 1)))))
+	"a wedge an eighth of the way round from the last" (= 0 (n2i (* 100d (- (nums-dot (first (quat-axes (second (wedge-place tfs_frame 0)))) (first (quat-axes (second (wedge-place tfs_frame 1)))))
 		(cos (/ +double_pi +double_4))))))))

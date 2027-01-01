@@ -23,7 +23,7 @@
 
 ;a slider moved is the angle it is of alone: the others are not brought to
 ;the steps of theirs
-(defq tu_fine (const (n2d 0.1234567)))
+(defq tu_fine 0.1234567d)
 (. tu_turn :set_turn tu_fine +double_0 tu_fine)
 (set (second tu_sliders) :value 500)
 (. tu_turn :action (setf-> (str-alloc +ev_msg_action_size) (+ev_msg_type +ev_type_action)

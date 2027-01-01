@@ -21,7 +21,7 @@
 (env-push)
 
 ;the least twice the area of a triangle seen from over the plane
-(defq +reduce_tiny (/ +double_1 (n2d 1000000)))
+(defq +reduce_tiny (/ +double_1 1000000d))
 
 (defun mesh-reduce (verts tris locked tol plan held)
 	; (mesh-reduce verts tris locked tol plan held) -> tris

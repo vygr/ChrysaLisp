@@ -23,8 +23,8 @@
 ;how much the pitch wobbles and how fast, and how fast the two heads fade
 ;from one to the other, a second; how many seconds late an echo is, and the
 ;least it is kept at, not heard, so it stays in step with the heads
-(defq +loop_wobble (n2d 0.012) +loop_wobble_rate (n2d 4.4) +loop_heads_rate (n2d 1.4)
-	+loop_echo_late (n2d 0.059) +loop_echo_least (n2d 0.0001))
+(defq +loop_wobble 0.012d +loop_wobble_rate 4.4d +loop_heads_rate 1.4d
+	+loop_echo_late 0.059d +loop_echo_least 0.0001d)
 
 (defclass Loop (file) :nil
 	; (Loop file) -> loop

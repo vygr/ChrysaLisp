@@ -13,7 +13,7 @@
 		(def this :late (dec (get :late this)))
 		(map (# (if (/= (get :late this) 0) (bodies-on (get :kept this) %0))) (get :bodies this))))
 
-(defq bd_squad (lambda () (. (Squad (course-plan "oak" 1) (slice +squad_first 0 3)) :tell +told_walk)) bd_dt (const (/ +double_1 (n2d 60)))
+(defq bd_squad (lambda () (. (Squad (course-plan "oak" 1) (slice +squad_first 0 3)) :tell +told_walk)) bd_dt (const (/ +double_1 60d))
 	bd_here (bd_squad) bd_there (bd_squad) bd_child (Direct) bd_all (# (map (# (list (. (get :world %0) :state) (elem-get (get :mind %0) +mind_keeps) (get :far %0) (get :falls %0))) (get :runners %0)))
 	bd_steps (lambda (n) (times n (. bd_here :step bd_dt) (. bd_there :step bd_dt))))
 (def bd_there :bodies (Bodies bd_child))

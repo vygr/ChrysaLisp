@@ -22,8 +22,8 @@
 (defq
 	;how often the cars are said, s; ms in a second, decimetres in a metre,
 	;a turn in 1000ths, km/h in m/s; the least speed a gap is of
-	+cast_every +double_1/4 +cast_milli (n2d 1000) +cast_dm +double_10
-	+cast_turn (/ (n2d 1000) +double_2pi) +cast_kmh (n2d 3.6) +cast_least_v (n2d 5))
+	+cast_every +double_1/4 +cast_milli 1000d +cast_dm +double_10
+	+cast_turn (/ 1000d +double_2pi) +cast_kmh 3.6d +cast_least_v 5d)
 
 (defun cast-recorder (out)
 	; (cast-recorder out) -> recorder

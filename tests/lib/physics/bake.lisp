@@ -3,7 +3,7 @@
 (import "lib/physics/bake.inc")
 (import "lib/consts/numbers.inc")
 
-(defq +tb_close (n2d 0.0001))
+(defq +tb_close 0.0001d)
 
 ;a vec3, the corners and the middles of the faces of a box of half sizes,
 ;and points on a ball, each made of numbers given
@@ -51,24 +51,24 @@
 	(if (every (lambda (v h) (tb-near? v h +tb_close)) (rest (third tb)) (list +double_3 +double_1 +double_1/2)) :t)))
 
 ;the same box turned in the mesh: a box turned as it is, as small
-(defq tb_turn (quat-mul (quat-axis-angle (tb-at 0 0 1) +double_1/2) (quat-axis-angle (tb-at 1 0 0) (const (n2d 0.35))))
+(defq tb_turn (quat-mul (quat-axis-angle (tb-at 0 0 1) +double_1/2) (quat-axis-angle (tb-at 1 0 0) 0.35d))
 	tb_verts (tb-verts (tb-box +double_3 +double_1 +double_1/2) (tb-at -4 0 2) tb_turn) tb (bound-bake tb_verts))
 (assert-list-eq "as small as it is, every vertex in it" '(:t :t) (list
-	(if (tb-near? (tb-volume tb) (const (n2d 12)) (const (n2d 0.01))) :t)
+	(if (tb-near? (tb-volume tb) 12d 0.01d) :t)
 	(if (tb-inside? tb_verts tb) :t)))
 
 ;a ball: a ball, as big as it is
 (defq tb_verts (tb-verts (tb-ball 300) (tb-at 5 5 5)) tb (bound-bake tb_verts))
 (assert-list-eq "points on a ball, a ball, of its radius, every vertex in it" (list :sphere :t :t) (list
 	(first (third tb))
-	(if (tb-near? (second (third tb)) +double_1 (const (n2d 0.02))) :t)
+	(if (tb-near? (second (third tb)) +double_1 0.02d) :t)
 	(if (tb-inside? tb_verts tb) :t)))
 
 ;a slab, flat and turned: a thin box, turned
-(defq tb_verts (tb-verts (tb-box +double_2 +double_1/20 (const (n2d 1.5))) :nil (quat-axis-angle (tb-at 0 1 1) (const (n2d 0.7))))
+(defq tb_verts (tb-verts (tb-box +double_2 +double_1/20 1.5d) :nil (quat-axis-angle (tb-at 0 1 1) 0.7d))
 	tb (bound-bake tb_verts))
 (assert-list-eq "as thin as it is, every vertex in it" '(:t :t) (list
-	(if (tb-near? (tb-volume tb) (const (n2d 1.2)) (const (n2d 0.01))) :t)
+	(if (tb-near? (tb-volume tb) 1.2d 0.01d) :t)
 	(if (tb-inside? tb_verts tb) :t)))
 
 ;vertices of more numbers than three, as a mesh's of four: the same
@@ -90,10 +90,10 @@
 
 ;a shape as bytes, sent with its mesh from the child that made both, and
 ;the shape again: a turned box, a ball, and how far the mesh reaches
-(defq tb_shape (bound-bake tb_verts) tb_back (bake-of (bake-str tb_shape (const (n2d 2.5)))))
+(defq tb_shape (bound-bake tb_verts) tb_back (bake-of (bake-str tb_shape 2.5d)))
 (assert-list-eq "a turned box the same there and back, and how far its mesh reaches" '(:t :t) (list
 	(eql (str (first tb_back)) (str tb_shape))
-	(= (second tb_back) (const (n2d 2.5)))))
+	(= (second tb_back) 2.5d)))
 (defq tb_ball (list (tb-at 1 2 3) :nil (list :sphere +double_4)))
 (assert-true "a ball the same, not turned" (eql (str (first (bake-of (bake-str tb_ball)))) (str tb_ball)))
 
@@ -104,7 +104,7 @@
 (assert-list-eq "baked as the mesh is, the mesh as it was, how far it reaches from its middle, a corner" '(:t :t :t) (list
 	(eql (str (first tb_made)) (str (bound-bake tb_mesh)))
 	(eql tb_mesh tb_was)
-	(if (tb-near? (second tb_made) (sqrt (const (n2d 10.25))) +tb_close) :t)))
+	(if (tb-near? (second tb_made) (sqrt 10.25d) +tb_close) :t)))
 (defq tb_made (bake-of (bake-mesh tb_mesh 3 :t)))
 (assert-list-eq "centred, the shape's middle 0, and the mesh about it" '(:t :t) (list
 	(eql (str (first (first tb_made))) (str (tb-at 0 0 0)))

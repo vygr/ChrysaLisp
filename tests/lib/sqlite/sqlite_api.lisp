@@ -28,7 +28,7 @@
 (defq db (sql-open "tests/db/data/kinds.db"))
 (assert-list-eq "REAL whole numbers as doubles" (list +double_0 +double_3)
 	(map (const third) (sql-select db "t" :where (# (find (first %0) '(3 6))))))
-(assert-list-eq "row of every kind" (list 1 0 (const (n2d 1.5)) "hello" (push (bytes) (hex-decode "00ff10")) :nil)
+(assert-list-eq "row of every kind" (list 1 0 1.5d "hello" (push (bytes) (hex-decode "00ff10")) :nil)
 	(sql-rowid db "t" 1))
 
 (report-header "SQLite API: a new file")
@@ -46,10 +46,10 @@
 (sql-insert db "a" (list 10 :nil "x" (bytes) :nil "1e3"))
 (assert-eq "rowid after the last" 11 (sql-insert db "a" (list :nil 2 "y" :nil 2.5 "abc")))
 (assert-list-eq "affinities applied" (list
-		(list 1 12 "12" "12" (const (n2d 12)) 12)
-		(list 2 (const (n2d 1.5)) "none" :nil +double_3 :nil)
+		(list 1 12 "12" "12" 12d 12)
+		(list 2 1.5d "none" :nil +double_3 :nil)
 		(list 10 :nil "x" (bytes) :nil 1000)
-		(list 11 2 "y" :nil (const (n2d 2.5)) "abc"))
+		(list 11 2 "y" :nil 2.5d "abc"))
 	(sql-select db "a"))
 (assert-error "NOT NULL" (sql-insert db "a" (list :nil 1 :nil :nil :nil :nil)) "SQLite NOT NULL constraint failed: a.t")
 (assert-error "UNIQUE" (sql-insert db "a" (list :nil 1 "z" :nil :nil 1000)) "SQLite UNIQUE constraint failed: a")
@@ -70,8 +70,8 @@
 
 (defq db (sql-open tmp))
 (assert-list-eq "rows read back" (list
-		(list 1 24 "12" "12" (const (n2d 12)) 12)
-		(list 5 2 "y" :nil (const (n2d 2.5)) "abc")
+		(list 1 24 "12" "12" 12d 12)
+		(list 5 2 "y" :nil 2.5d "abc")
 		(list 10 :nil "x" (bytes) :nil 1000)
 		(list 12 0 "w" :nil :nil :nil))
 	(sql-select db "a"))

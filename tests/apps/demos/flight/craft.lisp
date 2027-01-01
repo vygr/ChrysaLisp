@@ -27,7 +27,7 @@
 	(every (# (> (nums-dot (slice %0 0 3) (slice %0 4 7)) +double_0)) (partition cr_shard +cr_corner)))
 (assert-true "every edge as long as any other"
 	(every (lambda ((a b c))
-			(every (# (< (abs (- (vec-dist %0 %1) (vec-dist (first cr_ends) (second cr_ends)))) (const (n2d 0.0001))))
+			(every (# (< (abs (- (vec-dist %0 %1) (vec-dist (first cr_ends) (second cr_ends)))) 0.0001d))
 				(list a b c) (list b c a)))
 		(partition cr_ends 3)))
 
@@ -46,7 +46,7 @@
 	(map cr-parts (list cr_scout cr_tri)))
 (assert-list-eq "what is not so of them" '() (untrue
 	"the scout's parts on the node it is given" (eql cr_node cr_scout)
-	"its lamps under it, round its middle" (and (every (# (< (elem-get %0 7) +double_0)) (cr-lamps cr_scout)) (every (# (< (abs %0) (const (n2d 0.0001)))) (cr-middle (cr-lamps cr_scout))))
+	"its lamps under it, round its middle" (and (every (# (< (elem-get %0 7) +double_0)) (cr-lamps cr_scout)) (every (# (< (abs %0) 0.0001d)) (cr-middle (cr-lamps cr_scout))))
 	"a lamp of the triangle ahead at its nose, on its middle" (and (= (first cr_nose) 0.0) (> (second cr_nose) 0.0))
 	"one at each wing behind, as far out as the other" (and (< (abs (+ (first cr_left) (first cr_right))) 0.001) (> (first cr_left) 0.0)
 		(= (second cr_left) (second cr_right)) (< (second cr_left) 0.0))))

@@ -5,7 +5,7 @@
 (import "lib/consts/numbers.inc")
 
 ;near, every element, and the ways and turns the tests use
-(defq +q_eps (/ +double_1 (n2d 1000000000))
+(defq +q_eps (/ +double_1 1000000000d)
 	q_near (lambda (a b) (< (reduce max (map (lambda (x y) (abs (- x y))) a b) +double_0) +q_eps))
 	q_x (doubles +double_1 +double_0 +double_0) q_y (doubles +double_0 +double_1 +double_0)
 	q_z (doubles +double_0 +double_0 +double_1)
@@ -74,8 +74,8 @@
 ;instances turned and moved in place, each its place and its turn, the
 ;rest of it left: one at a time by the turn of a place and the product of
 ;two turns
-(defun q-rand () (- (/ (n2d (random 200001)) (const (n2d 100000))) +double_1))
-(defq q_insts (floats) q_stride 11 q_turn (vec-norm (doubles (q-rand) (q-rand) (q-rand) (q-rand))) q_by (doubles +double_5 +double_-3 (const (n2d 40))))
+(defun q-rand () (- (/ (n2d (random 200001)) 100000d) +double_1))
+(defq q_insts (floats) q_stride 11 q_turn (vec-norm (doubles (q-rand) (q-rand) (q-rand) (q-rand))) q_by (doubles +double_5 +double_-3 40d))
 (times 7 (defq q_own (vec-norm (doubles (q-rand) (q-rand) (q-rand) (q-rand))))
 	(setq q_insts (cat q_insts (nums-convert (cat (doubles (* (q-rand) +double_9) (* (q-rand) +double_9) (* (q-rand) +double_9) (q-rand))
 		(slice q_own 1 4) (slice q_own 0 1) (doubles (q-rand) (q-rand) (q-rand))) (floats)))))
@@ -84,7 +84,7 @@
 (each! (lambda ()
 		(defq i (* (!) q_stride) was (nums-convert (slice q_was i (+ i q_stride)) (doubles)) now (nums-convert (slice q_insts i (+ i q_stride)) (doubles))
 			turned (quat-mul q_turn (cat (slice was 7 8) (slice was 4 7))))
-	(unless (every (# (< (abs (- %0 %1)) (const (n2d 0.00001)))) now
+	(unless (every (# (< (abs (- %0 %1)) 0.00001d)) now
 			(cat (nums-add (quat-vec3-rot q_turn (slice was 0 3)) q_by) (slice was 3 4) (slice turned 1 4) (slice turned 0 1) (slice was 8 11)))
 		(push q_bad (!))))
 	'() 0 7)

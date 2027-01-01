@@ -39,36 +39,36 @@
 
 (defq ;the least grade it is met in, that it is faster in, and how long the ball is in
 	;the other world before one that may comes after it, seconds
-	+foe_least 3 +foe_able 4 +foe_follow (n2d 7)
+	+foe_least 3 +foe_able 4 +foe_follow 7d
 	;how many in a hundred of them may, for a player of each grade
 	*foe_supers* '(0 0 0 25 50)
 	;how big it is, as the ball is, and how big what meets the walls and the
 	;ball is, a little less, or the two would fill a passage from wall to wall
 	;and could not go by each other, and how heavy
-	+foe_radius +ball_radius +foe_body (n2d 0.2) +foe_mass (n2d 1.25)
+	+foe_radius +ball_radius +foe_body 0.2d +foe_mass 1.25d
 	;how many cells from the start its home is, as near as there is one to
 	;that, and at the least, and how far it looks for a way to the ball
 	+foe_far 10 +foe_far_least 6 +foe_reach 100
 	;the share of a tilt it has to take, and how hard it can go against it, of
 	;the pull of all of one, as it goes about and as it goes at the ball
-	+foe_tilts (n2d 0.45) +foe_drive (n2d 0.7) +foe_charge (n2d 1.7)
+	+foe_tilts 0.45d +foe_drive 0.7d +foe_charge 1.7d
 	;how hard it holds to the speed it wants, and how much of the ball's most
 	;speed that is, going home, after the ball in a level of the least grade
 	;and one of the next, and drawing back
-	+foe_holds (n2d 6) +foe_home (n2d 0.45) +foe_fast (n2d 0.5) +foe_faster (n2d 0.62) +foe_draws (n2d 0.2)
+	+foe_holds 6d +foe_home 0.45d +foe_fast 0.5d +foe_faster 0.62d +foe_draws 0.2d
 	;how many cells off it keeps from where the ball is in the other world, how
 	;near it is to go at the ball, cells, and how long it is drawn back,
 	;goes at it, and lets it be, seconds
-	+foe_keeps 2 +foe_near (n2d 1.45) +foe_winds (n2d 0.55) +foe_goes (n2d 0.8) +foe_rests (n2d 2.6)
+	+foe_keeps 2 +foe_near 1.45d +foe_winds 0.55d +foe_goes 0.8d +foe_rests 2.6d
 	;how long it has no way to the ball for before it sinks into the floor,
 	;seconds, how long it takes to be under it, and up, and how many cells
 	;off the ball it comes up, by its ways, at the least and the most
-	+foe_strands +double_5 +foe_sinks (n2d 0.9) +foe_up_least 5 +foe_up_most 7
+	+foe_strands +double_5 +foe_sinks 0.9d +foe_up_least 5 +foe_up_most 7
 	;how far off the middle of its passage it goes on along it, and how hard
 	;it goes back to that
-	+foe_off (n2d 0.16) +foe_back +double_5
+	+foe_off 0.16d +foe_back +double_5
 	;how far off the middle of its cell a gap has it, and what else ends it
-	+foe_falls (n2d 0.36) +foe_ends (n2d 0.2)
+	+foe_falls 0.36d +foe_ends 0.2d
 	;how fast its eyes light up and turn, of the way there a second, and how
 	;lit they are in each +mood
 	+foe_eyes +double_6 *foe_lit* (list +double_1/5 +double_1/2 +double_1 +double_1 +double_1/4))
@@ -194,7 +194,7 @@
 	(defmethod :touches? (try)
 		; (. foe :touches? try) -> :t | :nil
 		;is it up against the ball
-		(and (get :meets this) (< (roll-far (get :place this) (. try :place)) (const (+ +ball_radius +foe_body (n2d 0.05))))))
+		(and (get :meets this) (< (roll-far (get :place this) (. try :place)) (const (+ +ball_radius +foe_body 0.05d)))))
 
 	(defmethod :shoved ()
 		; (. foe :shoved)
@@ -312,7 +312,7 @@
 		;may go for it, of the pull
 		(raise :world :place :mood)
 		(defq here (= world (. try :world)) since (+ (get :since this) dt) top (. try :top) at (. try :place)
-			dx (- (first at) (first place)) dz (- (third at) (third place)) far (max (const (n2d 0.01)) (sqrt (+ (* dx dx) (* dz dz)))))
+			dx (- (first at) (first place)) dz (- (third at) (third place)) far (max 0.01d (sqrt (+ (* dx dx) (* dz dz)))))
 		(set this :since since)
 		(cond
 			((not here) (if (/= mood +mood_lurk) (. this :feels +mood_lurk)))

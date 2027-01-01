@@ -41,7 +41,7 @@
 ;the pixels of the canvas are in shared memory if the host has it, and
 ;the faces can then be drawn on them by a child on each node, a strip each
 ;the turn of the auto spin a tick about each way
-(defq +spin_x (n2d 0.01) +spin_y (n2d 0.02) +spin_z (n2d 0.03))
+(defq +spin_x 0.01d +spin_y 0.02d +spin_z 0.03d)
 
 (defun make-canvas (size)
 	(ifn (canvas-shared size size canvas_scale) (Canvas size size canvas_scale)))

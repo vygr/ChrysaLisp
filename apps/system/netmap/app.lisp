@@ -32,13 +32,13 @@
 
 ;what is added to a length that is divided by, so that none is nothing.
 ;The number as it is written is a fixed, and one smaller than this is 0
-(defq +tiny (n2d 0.0001))
+(defq +tiny 0.0001d)
 (defq +size 640 +min_size 320 +scale 1 +frame_rate (/ +second 20) +poll_rate (/ +second 4)
 	+retry_timeout (* 5 +second)
 	+focal_dist +double_2 +near +focal_dist +far (+ +near +double_4)
 	+top (* +focal_dist +double_1/2) +bottom (* +focal_dist +double_-1/2)
 	+left (* +focal_dist +double_-1/2) +right (* +focal_dist +double_1/2)
-	+ball_size (n2d 0.11) +bar_size (n2d 0.011))
+	+ball_size 0.11d +bar_size 0.011d)
 
 (ui-window *window* ()
 	(ui-title-bar _ "Network Map" (+sym_close) +event_close)
@@ -56,9 +56,9 @@
 ;the most tasks a node is shown loaded
 ;by; a node's green and blue, cool and white; the turn it starts at, and
 ;the turn of the auto spin a tick about each way
-(defq +load_tasks 40 +load_most (n2d +load_tasks) +cool_green (n2d 0.35) +white_green (n2d 0.8)
-	+cool_blue (n2d 0.6) +white_blue (n2d 0.9) +start_rotx (n2d 0.4) +spin_x (n2d 0.003)
-	+spin_y (n2d 0.01) +spin_z (n2d 0.002))
+(defq +load_tasks 40 +load_most (n2d +load_tasks) +cool_green 0.35d +white_green 0.8d
+	+cool_blue 0.6d +white_blue 0.9d +start_rotx 0.4d +spin_x 0.003d
+	+spin_y 0.01d +spin_z 0.002d)
 
 (defun tooltips (mbox)
 	(def *window* :tip_mbox mbox)

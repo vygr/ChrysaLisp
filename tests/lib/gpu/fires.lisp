@@ -7,9 +7,9 @@
 	(fire-heat +double_0 +double_1 +double_10 +double_2)
 	(fire-heat +double_1 +double_0 +double_10 +double_4)
 	(< +double_0 (fire-heat +double_1 +double_0 +double_10 +double_9) +double_1)
-	(fire-heat +double_1 +double_0 +double_10 (const (n2d 11)))))
+	(fire-heat +double_1 +double_0 +double_10 11d)))
 
-(defq +tf_far (n2d 100) tf_fires (Fires 1 3) tf_at (doubles +double_0 +double_10 +double_0) tf_dt +double_1/20 tf_now +double_0 tf_thing tf_at tf_rests :nil
+(defq +tf_far 100d tf_fires (Fires 1 3) tf_at (doubles +double_0 +double_10 +double_0) tf_dt +double_1/20 tf_now +double_0 tf_thing tf_at tf_rests :nil
 	tf_embers 0 tf_step (lambda (n)
 		(times n
 			(setq tf_now (+ tf_now tf_dt))
@@ -38,7 +38,7 @@
 (assert-list-eq "one draw of them, an instance each, and a light, none from as far as it is seen" (list 6 :t +double_0) (list
 	(length (second (first (first (. tf_fires :draws tf_now :nil tf_at +fire_files)))))
 	(> (third (first (. tf_fires :lights tf_now tf_at +double_1 +tf_far))) +double_0)
-	(abs (third (first (. tf_fires :lights tf_now (const (doubles (n2d 500) +double_0 +double_0)) +double_1 +tf_far))))))
+	(abs (third (first (. tf_fires :lights tf_now (const (doubles 500d +double_0 +double_0)) +double_1 +tf_far))))))
 (assert-eq "burning, no embers" 0 (length (. tf_fires :embers)))
 ;a spark thrown, its embers behind it, a fire where it lands
 (. tf_fires :add tf_at +double_2 +double_10 tf_now :nil (doubles +double_5 +double_2 +double_0))
@@ -60,7 +60,7 @@
 	(. tf_fires :count)))
 (times 5 (. tf_fires :add tf_at +double_2 +double_10 tf_now :ground))
 (assert-eq "no more than asked" 3 (. tf_fires :count))
-(. tf_fires :douse (const (doubles +double_0 +double_10 (n2d 20))) +double_5)
+(. tf_fires :douse (const (doubles +double_0 +double_10 20d)) +double_5)
 (assert-eq "none near, none stamped out" 3 (. tf_fires :count))
 (. tf_fires :douse tf_at +double_5 (lambda (key) :t))
 (assert-eq "none spared is stamped out" 3 (. tf_fires :count))

@@ -41,11 +41,11 @@
 ;proud of an engine its band is, and its chamfer's share of its half
 ;width; how far down a bell its plasma starts and how wide and long that
 ;is; how many pieces a bell is of, and an engine's bays across
-(defq +hull_thick (n2d 0.4) +hull_collar +double_2 +hull_in +double_1/10
+(defq +hull_thick 0.4d +hull_collar +double_2 +hull_in +double_1/10
 	;how far into a hull a band round it goes
 	+band_sunk +double_1/2
-	+band_proud +double_1/4 +band_cut (n2d 0.4)
-	+plasma_back (n2d 0.15) +plasma_wide (n2d 8) +plasma_long (n2d 3.5) +bell_pieces 12 +engine_nj 5)
+	+band_proud +double_1/4 +band_cut 0.4d
+	+plasma_back 0.15d +plasma_wide 8d +plasma_long 3.5d +bell_pieces 12 +engine_nj 5)
 
 (defun metres (v)
 	; (metres v) -> (double ...)

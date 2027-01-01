@@ -438,12 +438,10 @@ each rule and worked examples of the right and wrong way. In short:
 	Use `(# ...)` with `%0`, `%1`, and never write `(lambda (%0) ...)`.
 
 *	**Compile-Time Constants:**
-	Wrap arithmetic or lookups on constants in `(const ...)`. A number made
-	from one written there, `(n2d 60)`, is never made as it runs, anywhere,
-	the top of a file or a test too: `(const (n2d 60))` where it is used
-	once, a `+name` where it is used often, of the library, the app or the
-	file as far as it is used, the library's where `lib/consts/numbers.inc`
-	has it, the one instance; `(n2i 7)` is `7` (2026-12-10). `const` puts the
+	Wrap arithmetic or lookups on constants in `(const ...)`. A number is
+	written as the kind it is, `60d` `0.05d` `1e9` a double, `60f` a float,
+	with no `(const)` and no `(n2d 60)`: each is the one instance (2027-01-01).
+	A `+name` is for what one means, where it is used often. `const` puts the
 	value itself into the code, so a list made there is then run as a form:
 	`(const '(:a 1 :b ("x")))` calls `("x")`, `not_a_function`. A constant
 	list is written quoted, `'(:a 1 :b ("x"))`, no `const` (2026-12-07).
@@ -918,9 +916,9 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	kind.
 
 *	**A real written `1.0` is a fixed,** and a vector takes an element's
-	bits as they are: `(doubles 1.0 2.5)` is `(0x10000 0x28000)`, two tiny
-	doubles near 0, not 1 and 2.5. A doubles is made of doubles, `(n2d 1)`
-	or `+double_1`; a test of a native given `1.0` tests nothing.
+	bits as they are: `(doubles 1.0 2.5)` is two tiny doubles near 0, not 1
+	and 2.5. A doubles is made of doubles, `(doubles 1d 2.5d)`; a test of a
+	native given `1.0` tests nothing.
 
 ## Subsystems & Architecture Reference
 

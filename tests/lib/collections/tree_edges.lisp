@@ -51,7 +51,7 @@
 (assert-error "one cut short" (tree-load (string-stream "((:Fmap 1)\n\t:k")) "missing ) wrong_types")
 
 ;an array of numbers is a tree value, of any kind, and each number comes back to the bit, a double and a float too
-(defq +te_third (n2d (/ 1.0 3.0)) +te_tenth (n2f 0.1))
+(defq +te_third (/ 1d 3d) +te_tenth 0.1f)
 (assert-list-eq "arrays not back, or of another kind" '()
 	(te-not-back (list (nums 1 -2 3) (fixeds 1.5 -2.25) (path 1.0 2.0) (doubles +te_third (neg +te_third))
 		(floats +te_tenth) (bytes 0 127 255) (shorts -1 2) (ints -1 2147483647) (doubles))))

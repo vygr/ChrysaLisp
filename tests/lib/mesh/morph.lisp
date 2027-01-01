@@ -7,7 +7,7 @@
 
 ;a square of two triangles, 0 to 2 across x and y at z 0, facing up; and
 ;how many thousandths an answer is given to
-(defq +tm_k (n2d 1000) +tm_tiny (/ +double_1 (n2d 1000000))
+(defq +tm_k 1000d +tm_tiny (/ +double_1 1000000d)
 	square (apply (const floats) (map (const n2f) (map (const n2d) '(
 		0 0 0 1 0 0 1  2 0 0 1 0 0 1  2 2 0 1 0 0 1
 		0 0 0 1 0 0 1  2 2 0 1 0 0 1  0 2 0 1 0 0 1)))))

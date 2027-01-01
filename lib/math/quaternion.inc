@@ -26,7 +26,7 @@
 
 ;nearer 1 than this two turns are as one, and the way between them is
 ;straight; less than this a way has no length
-(defq +quat_close (n2d 0.9995) +quat_tiny (/ +double_1 (n2d 1000000)))
+(defq +quat_close 0.9995d +quat_tiny (/ +double_1 1000000d))
 
 (defun quat-unity ()
 	; (quat-unity) -> doubles

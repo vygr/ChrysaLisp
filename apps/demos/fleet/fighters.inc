@@ -61,28 +61,28 @@
 ;the share of that, and how fast it comes to it, a share a second; its
 ;turn's spring and the most it turns, radians a second, and the share of
 ;that for each wing it has lost
-(defq +fighter_cruise (n2d 110) +fighter_run (n2d 140) +fighter_limp (n2d 0.6) +fighter_grip +double_3 +fighter_k (n2d 2.5) +fighter_turn (n2d 1.3)
-	+fighter_lame (n2d 0.8) +fighter_lean +double_2 +fighter_lean_most (n2d 1.2) +fighter_wide +double_6
+(defq +fighter_cruise 110d +fighter_run 140d +fighter_limp 0.6d +fighter_grip +double_3 +fighter_k 2.5d +fighter_turn 1.3d
+	+fighter_lame 0.8d +fighter_lean +double_2 +fighter_lean_most 1.2d +fighter_wide +double_6
 	;how long it flies straight as it comes out of its bay; how near its
 	;target it breaks away, or after how long, and then how far off, and
 	;for how long at most; how near that is there
-	+launch_time (n2d 2.5) +launch_speed (n2d 45) +break_near (n2d 90) +attack_least +double_8 +attack_most (n2d 16) +break_far (n2d 380)
-	+break_least +double_2 +break_most +double_5 +break_there (n2d 60)
+	+launch_time 2.5d +launch_speed 45d +break_near 90d +attack_least +double_8 +attack_most 16d +break_far 380d
+	+break_least +double_2 +break_most +double_5 +break_there 60d
 	;its squadron: how far off it sees them, how near is too near, and how
 	;much it goes by their way, their middle and the push apart
-	+mates_far (n2d 180) +mates_near (n2d 35) +mates_same +double_1/4 +mates_middle +double_1/10 +mates_apart +double_1
+	+mates_far 180d +mates_near 35d +mates_same +double_1/4 +mates_middle +double_1/10 +mates_apart +double_1
 	;what stands: asked of every so many frames, so far ahead, seconds,
 	;within how far of there, metres, and gone round for so long; and how
 	;near it itself may be; and how far from the middle the battle goes
-	+look_every 4 +look_ahead (n2d 1.6) +look_wide (n2d 75) +look_time +double_1/2 +look_body +double_10 +battle_far (n2d 2500)
+	+look_every 4 +look_ahead 1.6d +look_wide 75d +look_time +double_1/2 +look_body +double_10 +battle_far 2500d
 	;its guns: how far off it fires, how near its sights, the cosine, how
 	;long between shots, so many at a time, and between those; how fast
 	;the bolts go and how far they may go wide, of 1
-	+shot_far (n2d 700) +shot_near (n2d 0.97) +shot_apart (n2d 0.16) +shot_burst 6 +shot_rest (n2d 1.3) +shot_fast (n2d 600) +shot_wide (n2d 0.012)
+	+shot_far 700d +shot_near 0.97d +shot_apart 0.16d +shot_burst 6 +shot_rest 1.3d +shot_fast 600d +shot_wide 0.012d
 	;how many hits one takes, and how many of its body, before it blows up;
 	;how fast what is thrown out of it goes; and how long till another
 	;comes in its place
-	+hits_most 5 +body_most 2 +thrown (n2d 7) +again_least +double_6 +again_most (n2d 14)
+	+hits_most 5 +body_most 2 +thrown 7d +again_least +double_6 +again_most 14d
 	+flies_none (doubles +double_0 +double_0 +double_0) +inst_long 20)
 
 ;the parts of each kind as it flies, minus z ahead; its guns, the tip of
@@ -91,7 +91,7 @@
 (defq *flown_parts* (map (lambda (parts) (map (lambda ((key at turn size)) (cat (list key) (frame-on *vessel_own* (list at turn)) (list size))) parts)) *craft_parts*)
 	*flown_guns* (map (lambda (parts)
 		(filter (const identity) (map (lambda ((key at turn size))
-			(if (eql key :craft_wing) (list (!) (nums-add at (quat-vec3-rot turn (nums-mul size (const (doubles +double_0 +double_1/2 (n2d 0.95))))))))) parts))) *flown_parts*)
+			(if (eql key :craft_wing) (list (!) (nums-add at (quat-vec3-rot turn (nums-mul size (const (doubles +double_0 +double_1/2 0.95d)))))))) parts))) *flown_parts*)
 	+craft_keys ''(:craft_body :craft_wing :craft_engine :craft_pod))
 
 (defun part-far ((& at turn size) p)
@@ -102,7 +102,7 @@
 (defun away-from (way)
 	; (away-from way) -> way
 	;somewhere off to the side of a way, and on
-	(vec-norm (nums-add (nums-scale way +double_1/2) (vec-norm (nums-add (nums-scale (rnd-way) (const (n2d 1.01))) (nums-scale way +double_-1))))))
+	(vec-norm (nums-add (nums-scale way +double_1/2) (vec-norm (nums-add (nums-scale (rnd-way) 1.01d) (nums-scale way +double_-1))))))
 
 (defclass Fighter (wing at way up speed world seconds) :nil
 	; (Fighter wing at way up speed world seconds) -> fighter
@@ -276,9 +276,9 @@
 (defclass Fighters () :nil
 	; (Fighters) -> fighters
 	;all of them, none yet, and you among them
-	(defq world (Physics (const (doubles +double_0 +double_0 +double_0)) (const (n2d 100)) 1 :t))
+	(defq world (Physics (const (doubles +double_0 +double_0 +double_0)) 100d 1 :t))
 	(def this :world world :all (list) :tick 0 :due (list)
-		:player (. world :add :player (cat +flies_none) (list :sphere +fighter_wide) :type +flies_player :mask +collide_all :mass (const (n2d 1000))))
+		:player (. world :add :player (cat +flies_none) (list :sphere +fighter_wide) :type +flies_player :mask +collide_all :mass 1000d))
 	(. (. world :mover) :set (get :player this) :kinematic :t)
 
 	(defmethod :launch (wing at way up speed seconds)
@@ -322,7 +322,7 @@
 							(second (reduce (lambda (best other)
 									(defq far (vec-dist at (. other :at)))
 									(if (< far (first best)) (list far other) best))
-								theirs (const `'(,(n2d 1000000) :nil)))))
+								theirs (const `'(1000000d :nil)))))
 						((or (empty? ours) (and (< on_you 3) (< (rnd-unit) +double_1/2))) (++ on_you) :player)
 						((elem-get ours (min (dec (length ours)) (n2i (* (rnd-unit) (n2d (length ours)))))))))))
 			all))

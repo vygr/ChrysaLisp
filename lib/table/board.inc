@@ -15,7 +15,7 @@
 	;the most things there may be of what moves: the men are some three each
 	+board_things 256
 	;how far up off the board a man is, as felt under him would have him, so that light goes out of a clear one's foot
-	+board_felt (n2d 0.12)
+	+board_felt 0.12d
 	;a mark on a square, a flat round of enamel: how big one is that says a man may go there, and one
 	;that is about a man, and half how high
 	+mark_small (* 0.16 (n2q +table_square)) +mark_big (* 0.46 (n2q +table_square)) +mark_high 0.2
@@ -27,16 +27,16 @@
 	+along_x (quat-axis-angle (doubles +double_0 +double_0 +double_1) +double_hpi)
 	;the clock leans well back, its face to the board, so both chairs see it and so does one over the board; and a
 	;dial's own up is out of it, with 12 along its x
-	+clock_lean (quat-axis-angle (doubles +double_0 +double_0 +double_1) (n2d -0.95))
+	+clock_lean (quat-axis-angle (doubles +double_0 +double_0 +double_1) -0.95d)
 	+clock_dial (quat-mul +clock_lean +along_x)
 	;what a dial shows, seconds to a turn of each hand, the hour's, the minute's and the red one
-	+clock_hour (n2d 43200) +clock_minute (n2d 3600) +clock_second (n2d 60))
+	+clock_hour 43200d +clock_minute 3600d +clock_second 60d)
 
 (defun table-square (file rank &optional up)
 	; (table-square num num [num]) -> doubles
 	;the middle of a square, a1 0 0, so far up. White sits at the low z, with a on the left of
 	;one that looks to z, that is the high x
-	(doubles (* (- (const (n2d 3.5)) (n2d file)) (const (n2d +table_square))) (n2d (ifn up 0)) (* (- (n2d rank) (const (n2d 3.5))) (const (n2d +table_square)))))
+	(doubles (* (- 3.5d (n2d file)) (const (n2d +table_square))) (n2d (ifn up 0)) (* (- (n2d rank) 3.5d) (const (n2d +table_square)))))
 
 (defun table-aside (black slot)
 	; (table-aside :t|:nil num) -> doubles
@@ -75,7 +75,7 @@
 	(defq face (. kit :shape (nest-turned +part_lamp_brass 32 (list '(:bead 3 1.5) '(:step 29) (list :stuff +part_clock_face) '(:dome 1))))
 		marks (map (lambda (from)
 				(. kit :shape (apply (const nest-shape) (map! (lambda ()
-					(defq hour (+ from (!)) big (= (% hour 3) 0) turn (* (n2d hour) (const (/ +double_pi (n2d 6)))) out (if big 23.5 25.0))
+					(defq hour (+ from (!)) big (= (% hour 3) 0) turn (* (n2d hour) (const (/ +double_pi 6d))) out (if big 23.5 25.0))
 					(nest-part +nest_kind_box +part_clock_hand (if big '(3.5 0.6 1.0) '(1.8 0.6 0.5))
 						(list (* (n2q (cos turn)) out) 3.7 (* (n2q (sin turn)) out)) :nil :nil (quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) (neg turn))))
 					(list) 0 6)))) '(0 6)))

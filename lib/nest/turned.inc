@@ -30,7 +30,7 @@
 (defq
 	;how many pieces a stroke that is a curve is cut in, and half a bead is, each two bands, and how far
 	;round a bead is gone at either end of it, where it is no more level than a band can be: the rest is flat
-	+turned_cuts 3 +turned_bead_cuts 2 +turned_bead_from (n2d 1.25))
+	+turned_cuts 3 +turned_bead_cuts 2 +turned_bead_from 1.25d)
 
 (defun turned-band (low high square slope curve stuff)
 	; (turned-band low high square slope curve stuff) -> doubles

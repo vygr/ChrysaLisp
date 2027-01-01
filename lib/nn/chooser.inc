@@ -39,13 +39,13 @@
 
 ;what of the overview each row adds to it, so that a dozen are not past what the judge
 ;can tell apart
-(defq +chooser_view (n2d 0.2)
+(defq +chooser_view 0.2d
 	;how much what is not certain is kept
-	+chooser_entropy (n2d 0.01)
+	+chooser_entropy 0.01d
 	;after how many choices it takes a step
 	+chooser_batch 64
 	;what one that may not be chosen is worth, no chance at all
-	+chooser_never (n2d -100000))
+	+chooser_never -100000d)
 
 (defun chooser-none (outs)
 	; (chooser-none outs) -> (doubles ...)

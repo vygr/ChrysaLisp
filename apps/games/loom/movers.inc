@@ -95,8 +95,8 @@
 ;far under the ceiling round it a door opens, how far a use reaches, the
 ;least room under a door the player fits in, how near its floor a crusher
 ;comes, the light of full and of dark
-(defq +movers_tics (n2d 35) +movers_door_speed (n2d 70) +movers_door_wait (n2d 4.3) +movers_lift_wait +double_3
-	+movers_shut_wait (n2d 30) +movers_door_gap 4 +movers_reach (n2d 64) +movers_room 56 +movers_crush_gap 8
+(defq +movers_tics 35d +movers_door_speed 70d +movers_door_wait 4.3d +movers_lift_wait +double_3
+	+movers_shut_wait 30d +movers_door_gap 4 +movers_reach 64d +movers_room 56 +movers_crush_gap 8
 	+movers_light_full 255 +movers_light_dark 35
 	;the doors of a key and its switches, by their specials, and its colour
 	+movers_keys (pmap 26 :blue 27 :yellow 28 :red 32 :blue 33 :red 34 :yellow

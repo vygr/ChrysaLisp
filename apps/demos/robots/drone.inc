@@ -44,38 +44,38 @@
 ;how fast it may go and come in, metres a second, how hard it may be pushed,
 ;metres a second a second, and how much of how far it has to go it goes in one;
 ;how near another may be, how near a robot, and how hard it keeps from them
-(defq +fly_fast (n2d 4) +fly_enter (n2d 11) +fly_push (n2d 9) +fly_ease (n2d 1.3) +fly_apart (n2d 1.8) +fly_shy (n2d 2.2) +fly_away (n2d 14)
+(defq +fly_fast 4d +fly_enter 11d +fly_push 9d +fly_ease 1.3d +fly_apart 1.8d +fly_shy 2.2d +fly_away 14d
 	;how much of its speed it leans to hold, against the air, a second
-	+fly_drag (n2d 0.7)
+	+fly_drag 0.7d
 	;how loud its fans are by the eye, and half as loud how far off; how much
 	;the pitch of one is from that of the next, so they are not one sound
-	+buzz_loud (n2d 0.26) +buzz_half (n2d 4) +buzz_apart (n2d 0.035)
+	+buzz_loud 0.26d +buzz_half 4d +buzz_apart 0.035d
 	;how far off it comes in from, how high over the course, and how near where
 	;it is to go it has come
-	+enter_far (n2d 38) +enter_high (n2d 12) +enter_near (n2d 2)
+	+enter_far 38d +enter_high 12d +enter_near 2d
 	;where it goes to: so far ahead of the squad or behind, to its side, and up,
 	;the least and the most; and how far from the squad it goes round it, and
 	;how fast
-	+to_ahead ''(-3.0 9.0) +to_side ''(2.5 6.0) +to_high ''(1.6 3.6) +circle_far (n2d 5.5) +circle_rate (n2d 0.55)
+	+to_ahead ''(-3.0 9.0) +to_side ''(2.5 6.0) +to_high ''(1.6 3.6) +circle_far 5.5d +circle_rate 0.55d
 	;how long it flies one way, seconds, how long one that is
 	;shot down has at most, and how long it burns, once it lies still
-	+fly_long ''(3.0 7.0) +down_long +double_5 +down_burns (n2d 2.4)
+	+fly_long ''(3.0 7.0) +down_long +double_5 +down_burns 2.4d
 	;how fast its fans go round and its beacon, how it bobs and how often, and
 	;how fast it turns to what it looks at
-	+fan_rate (n2d 37) +blink_rate (n2d 5) +bob_high (n2d 0.05) +bob_rate (n2d 2.1) +look_ease (n2d 3)
+	+fan_rate 37d +blink_rate 5d +bob_high 0.05d +bob_rate 2.1d +look_ease 3d
 	;how many shots of a light
 	;gun it takes to bring it down; and how long one falls before it can be said
 	;to lie there, of what is left of its time
-	+drone_armour +double_6 +drone_falls (n2d 4.3)
+	+drone_armour +double_6 +drone_falls 4.3d
 	;how far from its middle one is to be pointed at; what it falls as: half its sizes, its weight and how hard it is hit
-	+drone_big (n2d 0.4) +drone_half (doubles (n2d 0.34) (n2d 0.07) (n2d 0.28)) +drone_weight (n2d 5) +drone_spin (n2d 7)
+	+drone_big 0.4d +drone_half (doubles 0.34d 0.07d 0.28d) +drone_weight 5d +drone_spin 7d
 	;a lamp post's arm, from its top, and how it is turned
-	+arm_at (doubles (n2d 0.6) (n2d -0.07) +double_0) +arm_half (doubles (n2d 0.7) (n2d 0.12) (n2d 0.2))
+	+arm_at (doubles 0.6d -0.07d +double_0) +arm_half (doubles 0.7d 0.12d 0.2d)
 	;how near what stands may be, how hard it keeps from that, how far ahead of
 	;itself it looks for it, seconds, how wide the way it takes is to be, and how
 	;many places it thinks of to find one that is clear, with a clear way to it
-	+fly_clear (n2d 1.1) +fly_off (n2d 26) +fly_ahead (n2d 0.45) +fly_wide (n2d 0.5) +fly_tries 5
-	+drone_up (doubles +double_0 +double_1 +double_0) +drone_still (doubles +double_0 +double_0 +double_0) +pull_down (n2d 9.81))
+	+fly_clear 1.1d +fly_off 26d +fly_ahead 0.45d +fly_wide 0.5d +fly_tries 5
+	+drone_up (doubles +double_0 +double_1 +double_0) +drone_still (doubles +double_0 +double_0 +double_0) +pull_down 9.81d)
 
 (defun lamps-boxes (lamps)
 	; (lamps-boxes ((lamp post) ...)) -> ((at half turn) ...)
@@ -112,7 +112,7 @@
 	; (fans-run left) -> double
 	;how fast the fans of one that falls still go, so long before another comes
 	;for it: they stop well before that
-	(max +double_0 (- (/ left +down_long) (const (n2d 0.7)))))
+	(max +double_0 (- (/ left +down_long) 0.7d)))
 
 (defun lean-turn (push look)
 	; (lean-turn push look) -> quat
@@ -280,10 +280,10 @@
 					left (. this :chance +fly_long) to (. this :somewhere far at))))
 		(when (= flight +flight_circle)
 			(defq a (+ (* clock +circle_rate) (/ (* +double_2pi (n2d which)) (n2d (length fliers)))))
-			(setq to (nums-add middle (doubles (* +circle_far (sin a)) (const (n2d 2.2)) (* +circle_far (cos a))))))
+			(setq to (nums-add middle (doubles (* +circle_far (sin a)) 2.2d (* +circle_far (cos a))))))
 		(defq fast (if (= flight +flight_enter) +fly_enter +fly_fast) wants (limit-to (nums-scale (nums-sub to at) +fly_ease) fast)
 			off (lambda (out other near)
-				(defq way (nums-sub at other) long (max (const (n2d 0.01)) (vec-length way)))
+				(defq way (nums-sub at other) long (max 0.01d (vec-length way)))
 				(if (< long near) (nums-add out (nums-scale way (/ (* +fly_away (- +double_1 (/ long near))) long))) out))
 			asks (nums-scale (nums-sub wants vel) +double_3))
 		(each (lambda (other) (and other (/= (!) which) (setq asks (off asks (first other) +fly_apart)))) fliers)
@@ -337,7 +337,7 @@
 				;its eye nods to what it looks at, or hangs
 				(defq own (quat-vec3-rot (quat-conj turn) look))
 				(put +drone_eye (doubles-of +drone_eye_at) (quat-axis-angle (const (doubles +double_1 +double_0 +double_0))
-					(if (= flight +flight_fall) (const (n2d 0.7)) (max (const (n2d -0.6)) (min (const (n2d 1.2)) (atan2 (neg (second own)) (max +double_1/10 (third own))))))))
+					(if (= flight +flight_fall) 0.7d (max -0.6d (min 1.2d (atan2 (neg (second own)) (max +double_1/10 (third own))))))))
 				(each (lambda (fan) (put +drone_fan (doubles-of fan) (quat-axis-angle +drone_up (if (even? (!)) fans (neg fans))))) +drone_fans)
 				(bind '(house gun) (battery-turns (get :battery gunner)))
 				(bind '(stands gun_hangs) (fitted-base +drone_arm))

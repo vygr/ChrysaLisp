@@ -22,7 +22,7 @@
 (env-push)
 
 ;how far out a rock's lumps are if not said
-(defq +rock_mid (n2d 0.55))
+(defq +rock_mid 0.55d)
 
 (defun rock-form (seed squash cuts bites &optional mid chips)
 	; (rock-form seed squash cuts bites [mid chips]) -> (vals bufs)

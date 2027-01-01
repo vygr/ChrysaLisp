@@ -6,8 +6,8 @@
 
 ;a network that sees 3 numbers and does 2
 (defq rg_model (nn-model '((:input 3) (:dense 16 :tanh) (:dense 3 :none) (:loss :mse)) :floats) rg_twin (nn-model '((:input 3) (:dense 16 :tanh) (:dense 3 :none) (:loss :mse)))
-	rg_params (nums-scale (rnd-normals 5 (nn-params rg_twin)) (const (n2d 0.3))) rg_actors 64 rg_run 4 rg_many (* rg_actors rg_run)
-	rg_obs (rnd-normals 9 (* (+ rg_many rg_actors) 3)) rg_near (const (n2d 0.0002)))
+	rg_params (nums-scale (rnd-normals 5 (nn-params rg_twin)) 0.3d) rg_actors 64 rg_run 4 rg_many (* rg_actors rg_run)
+	rg_obs (rnd-normals 9 (* (+ rg_many rg_actors) 3)) rg_near 0.0002d)
 
 (defun rg-kept (buf n) (nums-convert (gpu-read buf 0 (fill (cap n (floats)) n +float_0)) (doubles)))
 (defun rg-far (a b) (reduce (const max) (nums-abs (nums-sub a b)) +double_0))
@@ -23,10 +23,10 @@
 			rg_sd (exp +rl_spread) rg_zs (reduce (const cat) (map (lambda (row out) (nums-scale (nums-sub (slice row 0 2) (doubles (tanh (first out)) (tanh (second out)))) (recip rg_sd))) rg_rows rg_outs) (doubles))
 			rg_mean (/ (nums-sum rg_zs) (n2d (length rg_zs))) rg_wide (/ (nums-dot rg_zs rg_zs) (n2d (length rg_zs))))
 		(assert-true "its value is the network's" (every (lambda (row out) (< (abs (- (elem-get row 3) (third out))) rg_near)) rg_rows rg_outs))
-		(assert-true "its acts are about their means, as far as their spread" (and (< (abs rg_mean) (const (n2d 0.15))) (< (const (n2d 0.75)) rg_wide (const (n2d 1.25)))))
+		(assert-true "its acts are about their means, as far as their spread" (and (< (abs rg_mean) 0.15d) (< 0.75d rg_wide 1.25d)))
 		(assert-true "the log of the chance of each" (every (lambda (row)
 			(defq i (!) z (slice rg_zs (* i 2) (* (inc i) 2)))
-			(< (abs (- (third row) (neg (+ (* +double_1/2 (nums-dot z z)) (* +double_2 (+ +rl_spread +rl_half_log_2pi)))))) (const (n2d 0.001)))) rg_rows))
+			(< (abs (- (third row) (neg (+ (* +double_1/2 (nums-dot z z)) (* +double_2 (+ +rl_spread +rl_half_log_2pi)))))) 0.001d)) rg_rows))
 		;the same acts, told to the CPU's, with some runs that end and some cut
 		;short, learnt from the once, all of them a batch, a step of Adam
 		(defq rg_earned (map (# (list (if (< (first %0) +double_0) +double_1 +double_-1) (cond ((= (% (!) 29) 0) +double_1) ((= (% (!) 31) 0) +double_2) (+double_0)))) rg_rows)
@@ -62,7 +62,7 @@
 		(assert-list-eq "its gradient is the CPU's, and its spreads'" '(:t :t) (list
 			(< (rg-far rg_slope rg_gpu) rg_near)
 			(< (rg-far (nums-scale rg_ds (recip (n2d rg_many))) (nums-scale (rg-kept (elem-get (elem-get rg_rl +rlg_spreads) +rl_layer_means) 2) +double_10)) rg_near)))
-		(assert-true "it moved, each number no further than its rate" (< +double_0 (rg-far (nums-convert rg_new (doubles)) rg_was) (const (* +rl_rate (n2d 1.1)))))
+		(assert-true "it moved, each number no further than its rate" (< +double_0 (rg-far (nums-convert rg_new (doubles)) rg_was) (const (* +rl_rate 1.1d))))
 		(rl-gpu-free rg_rl)
 
 		;they learn: an act earns more the nearer it is to half of what is seen
@@ -76,7 +76,7 @@
 				(defq x (- (n2d (elem-get did (* (!) rg_row))) (* +double_1/2 (max +double_-1 (min +double_1 (n2d (elem-get seen (* (!) 3))))))) )
 				(push paid (n2f (neg (* x x))) +float_1))
 			(gpu-write (rl-gpu-buf rg_rl +rl_buf_earned) 0 paid)
-			(setq rg_best (third (rl-gpu-learn rg_rl (+ turn 7) (const (n2d 0.003)))))
+			(setq rg_best (third (rl-gpu-learn rg_rl (+ turn 7) 0.003d)))
 			(unless rg_first (setq rg_first rg_best)))
 		(assert-true (cat "they learn what is wanted, off by at first " (str rg_first) " and then " (str rg_best)) (> rg_best (/ rg_first +double_4)))
 		(rl-gpu-free rg_rl)))

@@ -27,7 +27,7 @@
 (assert-true "it comes to the ball, draws back and shoves it, and it is moved"
 	(and (find 'wind ws_said) (find 'shove ws_said) (< (first (. ws_try :place)) (- ws_was +double_1/4))))
 (assert-true "the two are never in one place"
-	(> (roll-far (. ws_try :place) (. (get :foe ws_try) :place)) (const (* (+ +ball_radius +foe_radius) (n2d 0.8)))))
+	(> (roll-far (. ws_try :place) (. (get :foe ws_try) :place)) (const (* (+ +ball_radius +foe_radius) 0.8d))))
 
 ;the try holds it: were it to hold the try, neither would ever be let go of
 (assert-true "it does not hold the try that holds it" (notany (# (eql (second %0) ws_try)) (tolist (get :foe ws_try))))
@@ -59,7 +59,7 @@
 (defq ws_wide (ws-board 12 2 0 23 (list (board-item +trick_gap 9 +side_both) (board-item +trick_gap 21 +side_both)) 0))
 (setq ws_try (ws-foe ws_wide +side_dark 22) ws_said (ws-run ws_try +double_4))
 (assert-list-eq "cut off, it is as near as it can get, and waits there" '(10 ()) (list (. (get :foe ws_try) :cell) ws_said))
-(setq ws_said (ws-run ws_try (const (n2d 1.4))))
+(setq ws_said (ws-run ws_try 1.4d))
 (assert-list-eq "it sinks, in sight, where it was" '((sink) 10 :t)
 	(list ws_said (. (get :foe ws_try) :cell) (< +double_0 (get :up (get :foe ws_try)) +double_1)))
 (setq ws_said (ws-run ws_try +double_1))

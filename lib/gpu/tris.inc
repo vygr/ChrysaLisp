@@ -112,7 +112,7 @@
 	(uint y drawn))
 
 ;a pass's jitter, of a pixel, as an int of 16.16
-(defq +strip_jitter_one (n2d 65536))
+(defq +strip_jitter_one 65536d)
 
 ;a child asks for a mesh, where to send it, and its number
 (structure +strip_ask 0

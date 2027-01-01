@@ -6,7 +6,7 @@
 
 ;the most of a grey, the least top a row is scaled by, and how many right
 ;are a percent, a check's as many as if it was of a test's
-(defq +grey_most (n2d 255) +top_least (n2d 0.0001) +percent (n2d (/ +mnist_test 100)))
+(defq +grey_most 255d +top_least 0.0001d +percent (n2d (/ +mnist_test 100)))
 
 ;how far a chart's words are from its edges, and the room for those by the
 ;loss's two scales, the widest of them and as much again before the lines

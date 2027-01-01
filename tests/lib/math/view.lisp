@@ -6,7 +6,7 @@
 ;1 wide either way and 1/2 high at a distance of 1
 (defq tv_eye (doubles +double_1 +double_2 +double_3) tv_forward (doubles +double_0 +double_0 +double_-1)
 	tv_right (doubles +double_1 +double_0 +double_0) tv_up (doubles +double_0 +double_1 +double_0)
-	tv_near +double_1/2 tv_far (const (n2d 100))
+	tv_near +double_1/2 tv_far 100d
 	tv_sides (view-sides tv_forward tv_right tv_up +double_1 +double_1/2))
 (defun tv-at (x y z) (doubles (n2d x) (n2d y) (n2d z)))
 (defun tv-same? (a b) (every (const =) a b))
@@ -30,17 +30,17 @@
 (assert-list-eq "one behind, not, one out past the right side, not, but big enough, any of it, by its way from the eye" '(:t :t :t :t) (list
 	(not (view-ball? tv_sides tv_eye (tv-at 1 2 13) +double_1))
 	(not (view-ball? tv_sides tv_eye (tv-at 41 2 -7) +double_1))
-	(if (view-ball? tv_sides tv_eye (tv-at 41 2 -7) (const (n2d 40))) :t)
+	(if (view-ball? tv_sides tv_eye (tv-at 41 2 -7) 40d) :t)
 	(if (view-way? tv_sides (tv-at 0 0 -10) +double_1) :t)))
 
 ;boxes at random, against the eight corners of each worked out by hand:
 ;seen unless all of them are out past the one side
-(defun tv-rand (most) (- (/ (n2d (random 200001)) (/ (const (n2d 100000)) most)) most))
+(defun tv-rand (most) (- (/ (n2d (random 200001)) (/ 100000d most)) most))
 (defun tv-corners (lo hi)
 	(map (lambda ((x y z)) (doubles (elem-get (list (first lo) (first hi)) x) (elem-get (list (second lo) (second hi)) y)
 			(elem-get (list (third lo) (third hi)) z)))
 		'((0 0 0) (1 0 0) (0 1 0) (1 1 0) (0 0 1) (1 0 1) (0 1 1) (1 1 1))))
-(defq tv_wrong 0 tv_seen 0 tv_wide (const (n2d 60)))
+(defq tv_wrong 0 tv_seen 0 tv_wide 60d)
 (times 500
 	(defq lo (doubles (tv-rand tv_wide) (tv-rand tv_wide) (tv-rand tv_wide))
 		hi (nums-add lo (doubles (+ (tv-rand +double_8) +double_9) (+ (tv-rand +double_8) +double_9) (+ (tv-rand +double_8) +double_9)))
@@ -60,20 +60,20 @@
 (defq tv_way (view-ray tv_right tv_up tv_forward +double_1 +double_1/2 +double_1/2 +double_-1)
 	tv_seen_at (mat4x4-vec4-mul (view-matrix (view-lens +double_1 +double_1/2 tv_near tv_far) (view-look tv_right tv_up tv_forward) tv_eye)
 		(cat (nums-add-scaled tv_eye tv_way +double_10) (doubles +double_1))))
-(assert-true "what is along it is seen at that place" (< (+ (abs (- (/ (first tv_seen_at) (last tv_seen_at)) +double_1/2)) (abs (- (/ (second tv_seen_at) (last tv_seen_at)) +double_-1))) (const (n2d 0.0001))))
+(assert-true "what is along it is seen at that place" (< (+ (abs (- (/ (first tv_seen_at) (last tv_seen_at)) +double_1/2)) (abs (- (/ (second tv_seen_at) (last tv_seen_at)) +double_-1))) 0.0001d))
 
 ;one that runs steadily is in the middle of the view that follows it, and one
 ;that stands is come to
-(defq tv_run (doubles +double_3 +double_0 +double_4) tv_dt (const (/ +double_1 (n2d 60))) tv_look (doubles +double_0 +double_0 +double_0) tv_pace (cat tv_look) tv_at (cat tv_look))
+(defq tv_run (doubles +double_3 +double_0 +double_4) tv_dt (const (/ +double_1 60d)) tv_look (doubles +double_0 +double_0 +double_0) tv_pace (cat tv_look) tv_at (cat tv_look))
 (times 240
 	(setq tv_at (nums-add tv_at (nums-scale tv_run tv_dt)))
 	(bind '(look pace) (view-follow tv_look tv_pace tv_at tv_run tv_dt +double_4))
 	(setq tv_look look tv_pace pace))
-(assert-true "it runs in the middle" (< (vec-dist tv_look tv_at) (const (n2d 0.02))))
+(assert-true "it runs in the middle" (< (vec-dist tv_look tv_at) 0.02d))
 (times 240
 	(bind '(look pace) (view-follow tv_look tv_pace tv_at (doubles +double_0 +double_0 +double_0) tv_dt +double_4))
 	(setq tv_look look tv_pace pace))
-(assert-true "and is stopped at" (< (vec-dist tv_look tv_at) (const (n2d 0.02))))
+(assert-true "and is stopped at" (< (vec-dist tv_look tv_at) 0.02d))
 
 ;what an eye looks at to have all of a thing in the middle of its view: the near edge
 ;of its foot as far under that as the far edge of its top is over it

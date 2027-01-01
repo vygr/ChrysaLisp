@@ -25,27 +25,27 @@
 	;and how much of one is open, but for its spokes; and how far back and out from
 	;them what holds their axles is
 	+great_teeth 48 +mid_teeth 28 +wheel_half 6 +wheel_open 0.78
-	*great_at* '(-72 106 -96) *stands_out* '(-34 40) +mid_from (n2d 0.5) +escape_teeth 15 +escape_big 40 +escape_out 26
+	*great_at* '(-72 106 -96) *stands_out* '(-34 40) +mid_from 0.5d +escape_teeth 15 +escape_big 40 +escape_out 26
 	;the pendulum: how high over the middle wheel it hangs and how far out, clear of
 	;the axle and what holds it, how long it is, how big
 	;its bob, how far to a side it goes, how long a tick takes, how hard it is, and how
 	;big what ticks sounds, and tocks
-	+swing_up 74 +swing_long 186 +bob_big 20 +swing_most (n2d 0.17) +tick_time (n2d 0.16) +tick_hard (n2d 90) +tick_big (n2d 5) +tock_big (n2d 9) +swing_out 58 +anchor_lean (n2d 0.6)
+	+swing_up 74 +swing_long 186 +bob_big 20 +swing_most 0.17d +tick_time 0.16d +tick_hard 90d +tick_big 5d +tock_big 9d +swing_out 58 +anchor_lean 0.6d
 	;those that lie flat: teeth, half how thick, where the big one is, which way the other is
 	;from it, and how fast it goes round
-	+flat_teeth 52 +flat_small_teeth 30 +flat_half 6 *flat_at* '(50 8 46) +flat_from (n2d 3.4) +flat_speed (n2d 0.22)
+	+flat_teeth 52 +flat_small_teeth 30 +flat_half 6 *flat_at* '(50 8 46) +flat_from 3.4d +flat_speed 0.22d
 	;the figures on it, how many and how far out, half how high one is, and how
 	;much of how far it is out of its place is made good a second
-	+figures 10 +figure_out (n2d 74) +figure_high 13 +figure_keep +double_4
+	+figures 10 +figure_out 74d +figure_high 13 +figure_keep +double_4
 	;the dial's middle, how high, and how deep its hands are, one before the other
 	+dial_up 184 +hands_back -184 +hands_apart -5
 	;the glass: how far out it is, half how thick, where a pane is cut across and
 	;up as it breaks, from its one edge to its other, the middle of the first of
 	;each side's two lights, and of the two rows of them
-	+panes_out 176 *panes_across* (map (const n2d) '(-79.9 -31 22 79.9)) *panes_cut* (map (const n2d) '(-83.9 -47 -4 36 83.9)) +light_mid 88 *lights_up* '(84 268)
+	+panes_out 176 *panes_across* '(-79.9d -31d 22d 79.9d) *panes_cut* '(-83.9d -47d -4d 36d 83.9d) +light_mid 88 *lights_up* '(84 268)
 	+clock_deep (quat-axis-angle (doubles +double_1 +double_0 +double_0) (/ +double_pi +double_2))
 	;and how many seconds its hands may be out before they are put right
-	+half_day (n2d (* 12 3600)) +an_hour (n2d 3600) +a_minute (n2d 60) +clock_out +double_2)
+	+half_day (n2d (* 12 3600)) +an_hour 3600d +a_minute 60d +clock_out +double_2)
 
 (defun clock-wheel (teeth half open stuff spokes &rest more)
 	; (clock-wheel num num num mat mat part ...) -> shape

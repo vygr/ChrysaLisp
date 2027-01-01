@@ -97,11 +97,11 @@
 ;an IT period; the IT filter's cutoff, its base, scale and octave, and its
 ;resonance's steps; a MED tick, libxmp's 250 and 1000; the least bpm of a
 ;time factor; and the exp2 table's scale and steps
-(defq +tracker_tune_steps (n2d 96) +tracker_ft2_c0 (n2d 27392) +tracker_octave (n2d 1536)
-	+tracker_amiga_c0 (n2d 876544) +tracker_it_period (n2d 153600) +tracker_filter_base (n2d 110)
-	+tracker_cutoff_scale (n2d 128) +tracker_cutoff_octave (n2d 6144) +tracker_res_steps (n2d 320)
-	+tracker_med_tick (n2d 250) +tracker_med_ms (n2d 1000) +tracker_min_bpm (n2d 20)
-	+tracker_exp2_scale (n2d 65536) +tracker_exp2_steps (n2d 768))
+(defq +tracker_tune_steps 96d +tracker_ft2_c0 27392d +tracker_octave 1536d
+	+tracker_amiga_c0 876544d +tracker_it_period 153600d +tracker_filter_base 110d
+	+tracker_cutoff_scale 128d +tracker_cutoff_octave 6144d +tracker_res_steps 320d
+	+tracker_med_tick 250d +tracker_med_ms 1000d +tracker_min_bpm 20d
+	+tracker_exp2_scale 65536d +tracker_exp2_steps 768d)
 
 (defun ft2-step (player period)
 	; (ft2-step player period) -> step
@@ -1305,7 +1305,7 @@
 	;the pitch of a period, in 12800ths of a semitone over C-0
 	(if (eql (. player :find :pitch) :linear)
 		(- 3072000 (/ (* 25 period) 2))
-		(n2i (* +tracker_it_period (/ (log (/ +tracker_amiga_c0 (n2d period))) (const (log (n2d 2))))))))
+		(n2i (* +tracker_it_period (/ (log (/ +tracker_amiga_c0 (n2d period))) (const (log 2d)))))))
 
 (defun it-step (player pitch)
 	; (it-step player pitch) -> step
@@ -1479,7 +1479,7 @@
 					fc (min (/ fs +double_2)
 						(* +tracker_filter_base (pow +double_2
 							(+ (/ (* (n2d cutoff) +tracker_cutoff_scale) +tracker_cutoff_octave) +double_1/4))))
-					r (/ fs (* (const (/ (n2d 314159265358979) (n2d 50000000000000))) fc))
+					r (/ fs (* (const (/ 314159265358979d 50000000000000d)) fc))
 					d (- (* (pow +double_10 (/ (n2d (* -3 (>> res 1))) +tracker_res_steps))
 						(+ r +double_1)) +double_1)
 					e (* r r) g (/ +double_1 (+ +double_1 d e))

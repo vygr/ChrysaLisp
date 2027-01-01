@@ -4,13 +4,13 @@
 ;were in a world, every number the same
 (import "lib/wreck/wreck.inc")
 
-(defq +mt_n 120 +mt_dt (/ +double_1 (n2d 60)) +mt_steps 80 +mt_high +double_1/2 +mt_wide (n2d 0.2)
-	+mt_lost (n2d -20) +mt_far (n2d 30) +mt_section +double_2 +mt_air (* (second +gravity) +roll_air +mt_dt) +mt_keep (n2d 0.9) +mt_keep_turn (n2d 0.95))
+(defq +mt_n 120 +mt_dt (/ +double_1 60d) +mt_steps 80 +mt_high +double_1/2 +mt_wide 0.2d
+	+mt_lost -20d +mt_far 30d +mt_section +double_2 +mt_air (* (second +gravity) +roll_air +mt_dt) +mt_keep 0.9d +mt_keep_turn 0.95d)
 
 (defun mt-any (most)
 	; (mt-any most) -> double
 	;any from less most to most
-	(* most (/ (n2d (- (random 20001) 10000)) (const (n2d 10000)))))
+	(* most (/ (n2d (- (random 20001) 10000)) 10000d)))
 
 (defun mt-vec (most) (doubles (mt-any most) (mt-any most) (mt-any most)))
 
@@ -22,8 +22,8 @@
 (defun mt-thing (rung)
 	; (mt-thing rung) -> (place velocity spin rec)
 	;one of a rung, near the ground, slow or not, its turn any
-	(defq x (mt-any (const (n2d 50))) z (mt-any (const (n2d 50))) slow (elem-get (list +double_1/10 +double_1/2 +double_3 (const (n2d 12))) (random 4)))
-	(list (doubles x (+ (mt-height x z) (abs (mt-any (if (= (random 3) 0) (const (n2d 15)) +double_1)))) z)
+	(defq x (mt-any 50d) z (mt-any 50d) slow (elem-get (list +double_1/10 +double_1/2 +double_3 12d) (random 4)))
+	(list (doubles x (+ (mt-height x z) (abs (mt-any (if (= (random 3) 0) 15d +double_1)))) z)
 		(mt-vec slow) (cat (mt-vec +double_2) (quat-axis-angle (vec-norm (nums-add (mt-vec +double_1) (const (doubles +double_0 +double_2 +double_0)))) (mt-any +double_3)))
 		(list rung '() :nil -1 +double_0 (nums-add (nums-abs (mt-vec +double_2)) (const (doubles +double_1/10 +double_1/10 +double_1/10))) +double_0
 			:moving :nil :nil :nil (mt-any +double_1) :nil (mt-vec +double_3))))
@@ -110,7 +110,7 @@
 (defq mt_rungs (list +rung_wall +rung_floor +rung_leaf +rung_leaf +rung_leaf +rung_mass +rung_storey +rung_patch +rung_size))
 (defq mt_things (map! (# (mt-thing (elem-get mt_rungs (random (length mt_rungs))))) '() 0 +mt_n)
 	mt_sets (map (lambda (_)
-		(defq all (map (lambda ((p v s rec)) (defq rec (cat rec)) (elem-set rec +rec_track (doubles +double_0 +double_0 +double_0 +double_0 +double_1 +double_0 (const (n2d 1000000000)) +double_0))
+		(defq all (map (lambda ((p v s rec)) (defq rec (cat rec)) (elem-set rec +rec_track (doubles +double_0 +double_0 +double_0 +double_0 +double_1 +double_0 1000000000d +double_0))
 			(each (# (elem-set (elem-get rec +rec_track) %0 (elem-get v %0))) '(0 1 2)) (list (cat p) (cat v) (cat s) rec)) mt_things))
 		(map (lambda (i) (map (# (elem-get %0 i)) all)) '(0 1 2 3))) '(0 1))
 	mt_told (list 0 0 0 0 0) mt_wrong 0 mt_crashes 0 mt_all (map! (const !) '() 0 +mt_n)
@@ -129,7 +129,7 @@
 				(defq p (elem-get places i) v (elem-get vels i))
 				(each (# (elem-set v %0 (* (+ (elem-get v %0) (elem-get kick %0)) +mt_keep)) (elem-set p %0 (+ (elem-get p %0) (* (elem-get v %0) +mt_dt)))) '(0 1 2))
 				(if held (each (# (elem-set v %0 +double_0) (elem-set (elem-get spins i) %0 +double_0)) '(0 1 2)))
-				(if shut (elem-set p 1 (const (n2d -30)))))
+				(if shut (elem-set p 1 -30d)))
 			mt_sets)))
 (assert-list-eq "each step as the Lisp has it, every list and every number, some of each told of: going, rested, broke, looked at, lost, crashed, the ground's height asked for few, as each goes a way" '(0 :t :t) (list
 	mt_wrong

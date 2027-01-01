@@ -36,8 +36,8 @@
 ;its height its own, of the seed: never steeper than its grade, no crest
 ;or dip sharper than +dr_crest, and the road over a crossing clear of the
 ;road under by +cross_clear, or +stack_clear over a tunnel
-(defq +dr_crest (n2d 500) +dr_cm (n2d 0.01) +dr_grade_room (n2d 1.01)
-	+dr_off_x (n2d 37) +dr_off_z (n2d 23) +dr_roof (n2d 8.5) +dr_ahead (n2d 100))
+(defq +dr_crest 500d +dr_cm 0.01d +dr_grade_room 1.01d
+	+dr_off_x 37d +dr_off_z 23d +dr_roof 8.5d +dr_ahead 100d)
 (defun dr-bends (c)
 	; (dr-bends c) -> (steep sharp)
 	;the most its road goes up in a metre, and the most that changes by
@@ -82,7 +82,7 @@
 ;drawn culled, and no bigger than a car; and no more of them than it may
 ;have, a frame draws a field of them
 (import "apps/demos/drive/car.inc")
-(defq +dr_vert 7 +dr_long (n2d 3))
+(defq +dr_vert 7 +dr_long 3d)
 (defun dr-mesh-good (verts)
 	; (dr-mesh-good verts) -> :t | :nil
 	(every (lambda (tri)

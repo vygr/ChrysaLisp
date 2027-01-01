@@ -23,7 +23,7 @@
 (. +mdct :insert :pi pi)
 
 ;where its series is ended, a term this much less than the sum
-(defq +mdct_series_end (n2d 100000000000000000))
+(defq +mdct_series_end 100000000000000000d)
 
 (defun mdct-pi ()
 	; (mdct-pi) -> double

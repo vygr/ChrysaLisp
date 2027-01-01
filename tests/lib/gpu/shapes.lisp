@@ -2,7 +2,7 @@
 
 (import "lib/gpu/shapes.inc")
 
-(defq +sp_near (n2d 0.0001))
+(defq +sp_near 0.0001d)
 
 (defun sp-near? (a b)
 	(< (abs (- a b)) +sp_near))

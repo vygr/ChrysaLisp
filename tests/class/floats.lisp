@@ -2,7 +2,7 @@
 (report-header "Floats (32 bit Floating Point)")
 
 (import "lib/consts/numbers.inc")
-(defq +tf_m2_5f (n2f -2.5) +tf_1_5f (n2f 1.5))
+(defq +tf_m2_5f -2.5f +tf_1_5f 1.5f)
 
 ;a float holds the 32 bits of an IEEE single, the upper half of its value
 ;clear, so the same float is always the same value
@@ -10,26 +10,26 @@
 
 (test-cases
 	;from each kind of number, the nearest float
-	(n2d +tf_1_5f) (const (n2d 1.5))
+	(n2d +tf_1_5f) 1.5d
 	;and back to each
-	(n2i (const (n2f 4.75))) 4
+	(n2i 4.75f) 4
 	(n2q +tf_m2_5f) -2.5
 	(n2f tf_a) tf_a)
 
 (test-cases
 	;arithmetic in 32 bits
-	(- tf_a tf_b) (const (n2f 1.25))
-	(* tf_a tf_c) (const (n2f 4.5))
-	(/ tf_c +float_4) (const (n2f 0.75))
-	(% (const (n2f 7.5)) +float_2) +tf_1_5f
-	(+ tf_a tf_b tf_c) (const (n2f 4.75))
-	(abs tf_m) (const (n2f 2.5))
-	(neg tf_a) (const (n2f -1.5))
+	(- tf_a tf_b) 1.25f
+	(* tf_a tf_c) 4.5f
+	(/ tf_c +float_4) 0.75f
+	(% 7.5f +float_2) +tf_1_5f
+	(+ tf_a tf_b tf_c) 4.75f
+	(abs tf_m) 2.5f
+	(neg tf_a) -1.5f
 	(floor tf_m) +float_-3
 	(ceil tf_m) +float_-2
 	(frac tf_m) +float_1/2
 	(recip +float_4) +float_1/4
-	(sqrt (const (n2f 16))) +float_4
+	(sqrt 16f) +float_4
 	(sign tf_m) +float_-1)
 
 ;compares, chained as the others are
@@ -38,7 +38,7 @@
 (assert-true "float = negative" (= tf_m +tf_m2_5f))
 ;as IEEE has them, as a double's: -0.0 is = 0.0, not eql, and a NaN is
 ;only /= anything
-(defq tf_z +float_0 tf_mz (neg tf_z) tf_nan (n2f (- (exp (const (n2d 1000))) (exp (const (n2d 1000))))))
+(defq tf_z +float_0 tf_mz (neg tf_z) tf_nan (n2f (- (exp 1000d) (exp 1000d))))
 (assert-true "float -0.0 = 0.0" (and (= tf_mz tf_z) (not (/= tf_mz tf_z)) (nql tf_mz tf_z)))
 (assert-list-eq "float NaN = itself, /= itself, eql itself" '(:nil :t :t) (list (= tf_nan tf_nan) (/= tf_nan tf_nan) (eql tf_nan tf_nan)))
 ;no compare with it is true, so the first given is kept
@@ -51,33 +51,33 @@
 
 ;rounded to 32 bits: a third is not a double's third, but the float nearest it
 (assert-true "a float third, its 24 bits" (< (abs (- (n2d (/ +float_1 +float_3)) (/ +double_1 +double_3)))
-	(str-to-double "1e-7")))
+	1e-7))
 ;the maths in 32 bits, by the f_ functions of sys/math: sin and cos the
 ;nearest single, where they come to 1 too, exp and log within a bit of it
-(assert-true "float sin" (< (abs (- (n2d (sin +float_1)) (sin +double_1))) (str-to-double "1e-7")))
+(assert-true "float sin" (< (abs (- (n2d (sin +float_1)) (sin +double_1))) 1e-7))
 (assert-eq "float cos of 0 is 1" +float_1 (cos +float_0))
-(assert-eq "float sin of 3pi/2 is -1" +float_-1 (sin (n2f (str-to-double "4.71238898"))))
-(assert-true "float cos 2" (< (abs (- (n2d (cos +float_2)) (str-to-double "-0.4161468365471424"))) (str-to-double "3e-8")))
-(assert-true "float exp 3" (< (abs (- (n2d (exp +float_3)) (str-to-double "20.085536923187668"))) (str-to-double "4e-6")))
+(assert-eq "float sin of 3pi/2 is -1" +float_-1 (sin (n2f 4.71238898d)))
+(assert-true "float cos 2" (< (abs (- (n2d (cos +float_2)) -0.4161468365471424d)) 3e-8))
+(assert-true "float exp 3" (< (abs (- (n2d (exp +float_3)) 20.085536923187668d)) 4e-6))
 (assert-eq "float log of one" +float_0 (log +float_1))
-(assert-true "float log 10" (< (abs (- (n2d (log +float_10)) (str-to-double "2.302585092994046"))) (str-to-double "5e-7")))
-(assert-true "float log of a subnormal" (< (abs (- (n2d (log (n2f (str-to-double "1e-40")))) (str-to-double "-92.10340910966488"))) (str-to-double "2e-5")))
-(assert-true "float log of 0, minus infinity" (< (log +float_0) (n2f (str-to-double "-3e38"))))
+(assert-true "float log 10" (< (abs (- (n2d (log +float_10)) 2.302585092994046d)) 5e-7))
+(assert-true "float log of a subnormal" (< (abs (- (n2d (log (n2f 1e-40))) -92.10340910966488d)) 2e-5))
+(assert-true "float log of 0, minus infinity" (< (log +float_0) (n2f -3e38)))
 ;tanh, by f_tanh in 32 bits, within two of its last bits of the nearest single
-(defq tf_near (lambda (a b) (< (abs (- (n2d a) b)) (* (abs b) (str-to-double "2.5e-7")))))
+(defq tf_near (lambda (a b) (< (abs (- (n2d a) b)) (* (abs b) 2.5e-7))))
 (assert-eq "float tanh of 0" +float_0 (tanh +float_0))
-(assert-true "float tanh 0.25" (tf_near (tanh +float_1/4) (str-to-double "0.24491866240370913")))
-(assert-true "float tanh -2" (tf_near (tanh +float_-2) (str-to-double "-0.9640275800758169")))
-(assert-eq "float tanh 20" +float_1 (tanh (const (n2f 20.0))))
+(assert-true "float tanh 0.25" (tf_near (tanh +float_1/4) 0.24491866240370913d))
+(assert-true "float tanh -2" (tf_near (tanh +float_-2) -0.9640275800758169d))
+(assert-eq "float tanh 20" +float_1 (tanh 20.0f))
 ;the inverse turns by f_atan and those of it, in 32 bits, near the
 ;nearest single
 (assert-eq "float atan of 0" +float_0 (atan +float_0))
-(assert-true "float atan 0.5" (tf_near (atan +float_1/2) (str-to-double "0.46364760900080615")))
-(assert-true "float atan -3" (tf_near (atan +float_-3) (str-to-double "-1.2490457723982544")))
-(assert-true "float atan2 1 -1" (tf_near (atan2 +float_1 +float_-1) (str-to-double "2.356194490192345")))
-(assert-true "float atan2 -0.5 2" (tf_near (atan2 +float_-1/2 +float_2) (str-to-double "-0.24497866312686414")))
-(assert-true "float asin 0.5" (tf_near (asin +float_1/2) (str-to-double "0.5235987755982988")))
-(assert-true "float acos -0.75" (tf_near (acos (const (n2f -0.75))) (str-to-double "2.4188584057763776")))
+(assert-true "float atan 0.5" (tf_near (atan +float_1/2) 0.46364760900080615d))
+(assert-true "float atan -3" (tf_near (atan +float_-3) -1.2490457723982544d))
+(assert-true "float atan2 1 -1" (tf_near (atan2 +float_1 +float_-1) 2.356194490192345d))
+(assert-true "float atan2 -0.5 2" (tf_near (atan2 +float_-1/2 +float_2) -0.24497866312686414d))
+(assert-true "float asin 0.5" (tf_near (asin +float_1/2) 0.5235987755982988d))
+(assert-true "float acos -0.75" (tf_near (acos -0.75f) 2.4188584057763776d))
 
 (assert-error "float divide by zero" (/ tf_a +float_0) {(/ num num ...) wrong_types})
 (assert-error "float mod by zero" (% tf_a +float_0) {(% num num ...) wrong_types})

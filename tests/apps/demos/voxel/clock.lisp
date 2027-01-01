@@ -9,10 +9,10 @@
 	(elem-get (get key vk_clock) +tumbled_angle))
 (defun vk-near? (a b)
 	; (vk-near? angle angle) -> :t | :nil
-	(< (abs (- a b)) (const (n2d 0.001))))
+	(< (abs (- a b)) 0.001d))
 
 ;at ten past ten, in minutes
-(defq +vk_now (n2d 610) +vk_hour (n2d 60) +vk_half_day (n2d 720) vk_tumble (sk-tumble (cat *works_shapes* *castle_shapes* *clock_shapes*)) vk_clock (Clock vk_tumble (* +vk_now +a_minute)))
+(defq +vk_now 610d +vk_hour 60d +vk_half_day 720d vk_tumble (sk-tumble (cat *works_shapes* *castle_shapes* *clock_shapes*)) vk_clock (Clock vk_tumble (* +vk_now +a_minute)))
 (def vk_clock :down_for +double_4)
 (assert-true "the hands are where ten past ten has them" (and (vk-near? (vk-turned :hour) (* +double_2pi (/ +vk_now +vk_half_day)))
 	(vk-near? (* +double_2pi (- (/ +vk_now +vk_hour) +double_10)) (- (vk-turned :minute) (* +double_2pi +double_10)))))

@@ -69,28 +69,28 @@
 	;(land-seen): a vertex of it is five samples of the land's height, and
 	;most of the grid is behind the eye or off to a side. The other is the
 	;one mesh: its vertices are few, and a draw has its own cost
-	+cells 192 +cell (n2d 6.5) +cells_cpu 96 +cell_cpu (n2d 13) +tiles 8
+	+cells 192 +cell 6.5d +cells_cpu 96 +cell_cpu 13d +tiles 8
 	;how low the land goes and how far up from there it may reach, of
 	;land.shader's hill_floor and hill_height, what a tile is as high as
-	+land_low (n2d -20) +land_tall (n2d 96)
+	+land_low -20d +land_tall 96d
 	;the flight, a figure of eight: how far it reaches across and along,
 	;how fast, how high, how it looks down, and how hard it leans into a
 	;turn, as a plane does for a pull of so much
-	+reach_x (n2d 640) +reach_z (n2d 320) +speed (n2d 24) +altitude (n2d 85) +pull +double_9
-	+pitch_eight (n2d 0.18)
+	+reach_x 640d +reach_z 320d +speed 24d +altitude 85d +pull +double_9
+	+pitch_eight 0.18d
 	;the flight along the valleys, as a jet low down: how fast at most it
 	;turns, a second, and how slowly the pointer's turn comes to what it
 	;wants, how far over the land it keeps, how it looks down, how fast it
 	;may climb and come down, a second, and how slowly it comes to that
 	+turn_most +double_1/4 +turn_ease +double_1/2
-	+clearance (n2d 24) +pitch_valley +double_1/10 +climb (n2d 16) +sink +double_8 +rise_ease (n2d 0.8)
+	+clearance 24d +pitch_valley +double_1/10 +climb 16d +sink +double_8 +rise_ease 0.8d
 	;flown by the pointer: the middle of the picture it does nothing in, how
 	;fast at most it turns and climbs or dives for the pointer at an edge,
 	;how near the land it may go whatever the pointer says, and how high
-	+dead (n2d 0.12) +stick_turn +double_1/2 +stick_climb (n2d 24) +floor (n2d 14) +ceiling (n2d 260)
+	+dead 0.12d +stick_turn +double_1/2 +stick_climb 24d +floor 14d +ceiling 260d
 	;how high the frame is at a distance of 1, its width of its shape, and
 	;how near and far it sees
-	+spread_y +double_1/2 +near +double_1 +far (n2d 700)
+	+spread_y +double_1/2 +near +double_1 +far 700d
 	+land_vertex (cat *app_root* "land_vertex.shader") +land_lit (cat *app_root* "land_lit.shader")
 	sky_files (list "lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/day_sky.shader")
 	moon_files (list "lib/gpu/shaders/moon_vertex.shader" "lib/gpu/shaders/moon_lit.shader")
@@ -106,11 +106,11 @@
 	;the moon: the way to it, opposite the sun, (day-on), how far, in
 	;front of the sky and behind the land near by, how big, how it leans and
 	;how fast it turns, a second
-	moon_way (doubles (const (n2d -0.646)) (const (n2d 0.188)) (const (n2d 0.74))) +moon_far (n2d 680) +moon_size (n2d 52)
-	+moon_lean (n2d 0.12) +moon_turn (n2d 0.02) moon_map :nil
+	moon_way (doubles -0.646d 0.188d 0.74d) +moon_far 680d +moon_size 52d
+	+moon_lean 0.12d +moon_turn 0.02d moon_map :nil
 	;the sun, and the haze at the horizon and the blue above
-	sun (doubles (const (n2d 0.55)) (const (n2d 0.42)) (const (n2d -0.72))) haze (doubles (const (n2d 0.74)) (const (n2d 0.80)) (const (n2d 0.86)))
-	above (doubles (const (n2d 0.28)) (const (n2d 0.46)) (const (n2d 0.78)))
+	sun (doubles 0.55d 0.42d -0.72d) haze (doubles 0.74d 0.80d 0.86d)
+	above (doubles 0.28d 0.46d 0.78d)
 	;the day: where the sun is, the light that lights the land, the sun's by
 	;day and the moon's by night, its colour, and how it shines off water;
 	;and where in the day it is, (Day)
@@ -131,7 +131,7 @@
 	flying :t path :eight place (doubles +double_0 +double_0) way (doubles +double_0 +double_1)
 	;how far out a flight may start, and how high over the water the land
 	;must be there
-	+launch_reach (n2d 4000) +launch_over +double_2 +launch_steps (n2d 10000) +launch_turns (n2d 3600)
+	+launch_reach 4000d +launch_over +double_2 +launch_steps 10000d +launch_turns 3600d
 	height +altitude rising +double_0 turning +double_0 middle (doubles +double_0 +double_0)
 	;where the pointer is over the picture, -1 to 1 across and up, or :nil
 	;when it is not
@@ -140,14 +140,14 @@
 	;how long yet the flight is coming onto the eight, and how long it takes
 	lean +double_0 pitch +double_0
 	;how fast the lean and the pitch move, and how stiff their spring is
-	lean_v +double_0 pitch_v +double_0 +spring_k (n2d 3.5)
+	lean_v +double_0 pitch_v +double_0 +spring_k 3.5d
 	;the eight and the valleys a path a Nav follows, lib/nav: how many places
 	;a turn of the eight is; the valleys' route, a grid of so many rows and so
 	;many across laid over the land ahead, so far apart, how much more a
 	;way costs for each so much higher its end is than the lowest, and how
 	;stiff its turn is, how far ahead it aims, seconds and at least
-	path_nav :nil +eight_steps 96 +route_n 9 +route_step (n2d 60) +route_rise (n2d 10) +valley_k (n2d 0.8)
-	+valley_lead (n2d 2.5) +valley_lead_least (n2d 40) +valley_up (doubles +double_0 +double_1 +double_0)
+	path_nav :nil +eight_steps 96 +route_n 9 +route_step 60d +route_rise 10d +valley_k 0.8d
+	+valley_lead 2.5d +valley_lead_least 40d +valley_up (doubles +double_0 +double_1 +double_0)
 	;the lean the way of flying wanted last, what turn it was in
 	lean_want +double_0
 	;how much less detail it draws, 0 all of it to 4 least, for a GPU too
@@ -167,7 +167,7 @@
 	;the moos of a cow, media/sounds/animals/moo1.wav to moo4.wav, their handles of the
 	;audio service, :nil with none; how far a sound pans either way; and how
 	;near a moo is heard all of it, fading further off
-	+moo_near (n2d 60)
+	+moo_near 60d
 	;the flight, the size, the music, the time of day and the detail, as
 	;they were when last closed, (config-save)
 	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "flight.tre"))
@@ -188,11 +188,11 @@
 ;quickly the height eases; how far ahead the land is looked at, along the
 ;valleys and by the mouse; how far over it the flight is kept and how
 ;hard it climbs to it; and the sky's brightness by day
-(defq +tube_flare (n2d 1.2)
-	+height_ease (n2d 0.6) +valley_look_near (n2d 60)
-	+valley_look_mid (n2d 120) +valley_look_far (n2d 240) +mouse_look_near (n2d 40)
-	+mouse_look_mid (n2d 90) +mouse_look_far (n2d 180) +floor_margin (n2d 12) +floor_climb (n2d 0.9)
-	+sky_bright (n2d 1.5))
+(defq +tube_flare 1.2d
+	+height_ease 0.6d +valley_look_near 60d
+	+valley_look_mid 120d +valley_look_far 240d +mouse_look_near 40d
+	+mouse_look_mid 90d +mouse_look_far 180d +floor_margin 12d +floor_climb 0.9d
+	+sky_bright 1.5d)
 
 ;its recordings, of media/sounds/, by what each is called, one of several
 ;picked at random
@@ -475,7 +475,7 @@
 ;for the Test user the app quits after a minute. The log, the way it
 ;turned, when the last line was, and whether to quit
 (defq +frame_log :nil frame_log (if +frame_log (FrameLog "tests/scratch/flight/frames.log" '()))
-	sway_way +double_0 +sway_least (n2d 0.01) log_at 0 log_quit :nil)
+	sway_way +double_0 +sway_least 0.01d log_at 0 log_quit :nil)
 
 (defun flight-log (now)
 	; (flight-log now) -> :t | :nil

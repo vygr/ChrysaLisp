@@ -3,7 +3,7 @@
 
 (import "lib/nest/boxes.inc")
 
-(defq +tb_far (n2d 1000) +tb_one (doubles +double_1 +double_1 +double_1) tb_nest (Nest))
+(defq +tb_far 1000d +tb_one (doubles +double_1 +double_1 +double_1) tb_nest (Nest))
 
 (defun tb-at (x)
 	; (tb-at num) -> doubles
@@ -32,7 +32,7 @@
 (. tb_nest :move 1 (tb-at 200) (nums-add (tb-at 200) +tb_one))
 (assert-list-eq "one moved is where it went, and not where it was" '((1) ()) (list
 	(tb-line (tb-at 100) (tb-at 1))
-	(tb-line (doubles (const (n2d 10.5)) +double_-9 +double_1/2) (doubles +double_0 +double_1 +double_0))))
+	(tb-line (doubles 10.5d +double_-9 +double_1/2) (doubles +double_0 +double_1 +double_0))))
 
 ;one let go of is not met, and its number is the next one's
 (. tb_nest :drop 2)
@@ -55,7 +55,7 @@
 	(nest-length (. tb_nest :rows))))
 
 ;a box as singles is no smaller than it was
-(defq tb_box (const (doubles (n2d 0.1) (n2d -0.1) (n2d 1000000.7) (n2d 0.3) (n2d -0.05) (n2d 1000001.1))) tb_single (nums-convert (nest-singles tb_box) (doubles)))
+(defq tb_box (const (doubles 0.1d -0.1d 1000000.7d 0.3d -0.05d 1000001.1d)) tb_single (nums-convert (nest-singles tb_box) (doubles)))
 (assert-true "a box as singles holds what it was" (and (some! (const <=) (list tb_single tb_box) :t 0 3) (some! (const >=) (list tb_single tb_box) :t 3 6)))
 
 ;the last of them let go of, there is none for any line

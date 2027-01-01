@@ -33,8 +33,8 @@
 ;much more than its hull each way, how far in they go, and how much
 ;further down than a chamfer; and the red band, how far down and how
 ;proud of the flange
-(defq +spoke_ni 4 +spoke_nj 7 +spoke_deck (n2d 7) +spoke_thick (n2d 0.4)
-	+flange_in +double_1/2 +flange_over +double_1/2 +band_down (n2d 1.2) +band_out (n2d 0.4)
+(defq +spoke_ni 4 +spoke_nj 7 +spoke_deck 7d +spoke_thick 0.4d
+	+flange_in +double_1/2 +flange_over +double_1/2 +band_down 1.2d +band_out 0.4d
 	;what is in each section, inner first
 	+spoke_rooms ''((:stores :waiting) (:waiting :desks) (:desks :lounge :waiting)))
 

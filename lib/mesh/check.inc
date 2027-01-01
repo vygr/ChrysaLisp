@@ -19,21 +19,21 @@
 
 ;how many places to a metre a place is known by, so within a tenth of a
 ;millimetre is the same
-(defq +mesh_near (n2d 10000)
+(defq +mesh_near 10000d
 	;the least twice the area of a triangle that turns either way, a
 	;square millimetre, so one flat as a line, its turn only the rounding
 	;of places thousands of metres out, is not counted
-	+mesh_flat (/ +double_2 (n2d 1000000))
+	+mesh_flat (/ +double_2 1000000d)
 	;how far against its normal a triangle must face to be turned the wrong
 	;way, the cos of the angle past a right angle, so one at right angles,
 	;a skirt hung down with the land's normal, is neither
-	+mesh_lean (/ +double_1 (n2d 10))
+	+mesh_lean (/ +double_1 10d)
 	;how steep a triangle is a wall, upright, a skirt or the wall of a cut,
 	;not a slope of the land
-	+mesh_wall (n2d 50)
+	+mesh_wall 50d
 	;how near two planes are the one, metres, and how many ways to 1 a
 	;normal is told apart by
-	+mesh_fight (/ +double_1 (n2d 50)) +mesh_ways (n2d 50)
+	+mesh_fight (/ +double_1 50d) +mesh_ways 50d
 	;the cell and those round it, of a place's grid
 	+mesh_round ''((-1 -1 -1) (-1 -1 0) (-1 -1 1) (-1 0 -1) (-1 0 0) (-1 0 1) (-1 1 -1) (-1 1 0) (-1 1 1)
 		(0 -1 -1) (0 -1 0) (0 -1 1) (0 0 -1) (0 0 0) (0 0 1) (0 1 -1) (0 1 0) (0 1 1)
@@ -228,7 +228,7 @@
 		(unless (mesh-flat? verts (!) stride)
 			(defq b (* (!) 3 stride) n (vec-norm (mesh-turn verts (!) stride))
 				tri (map! (# (slice verts (defq o (+ b (* (!) stride))) (+ o 3))) '() 0 3)
-				mid (nums-scale (nums-add (nums-add (first tri) (second tri)) (third tri)) (const (/ +double_1 (n2d 3))))
+				mid (nums-scale (nums-add (nums-add (first tri) (second tri)) (third tri)) (const (/ +double_1 3d)))
 				far (nums-dot n mid) sort_of (elem-get verts (+ b kind))
 				key (str (map (# (n2i (floor (+ (* %0 +mesh_ways) +double_1/2)))) n)) same (. faces :find key))
 			(each (lambda ((far1 sort1 tri1 mid1))

@@ -8,7 +8,7 @@
 
 (ffi "lib/media/media_dct4" ff-dct4)
 (ffi "lib/media/media_spectrum" ff-spectrum)
-(defq ff_near (const (recip (n2d 1000000))))
+(defq ff_near (const (recip 1000000d)))
 
 (defun ff-same? (a b)
 	; (ff-same? doubles doubles) -> :t | :nil
@@ -33,7 +33,7 @@
 
 (assert-list-eq "a DCT-IV of 4, and of 32, is its sum" '(:t :t) (map (# (ff-same? (ff-sum (ff-wave %0)) (ff-native (ff-wave %0)))) '(4 32)))
 (assert-true "of 1024, done again it is what it was by half of 1024"
-	(ff-same? (nums-scale (ff-wave 1024) (const (n2d 512))) (ff-native (ff-native (ff-wave 1024)))))
+	(ff-same? (nums-scale (ff-wave 1024) 512d) (ff-native (ff-native (ff-wave 1024)))))
 
 ;the spectrum of 8 frames, each the left and the right, no window: of one
 ;frame alone every frequency has the same power

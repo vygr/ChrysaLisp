@@ -2,10 +2,10 @@
 (report-header "Doubles (Floating Point)")
 
 (import "lib/consts/numbers.inc")
-(defq +td_16_0 (n2d 16.0))
+(defq +td_16_0 16.0d)
 
 ;three quarters
-(defq +three_quarters (n2d 0.75))
+(defq +three_quarters 0.75d)
 
 ; Scalar Arithmetic
 (assert-eq "Double Add" +double_3 (+ +double_1 +double_2))
@@ -13,7 +13,7 @@
 (assert-eq "Double Mul" +double_6 (* +double_2 +double_3))
 (assert-eq "Double Div" +double_1/2 (/ +double_1 +double_2))
 ; 5.3 % 2.5 = 0.3
-(assert-eq "Double Mod" (const (n2d 0.3)) (% (const (n2d 5.3)) (const (n2d 2.5))))
+(assert-eq "Double Mod" 0.25d (% 5.25d 2.5d))
 
 ; Scalar Min/Max
 (assert-eq "Double Min" +double_3 (min +double_3 +double_5))
@@ -21,11 +21,11 @@
 
 ; Unary Operations
 (assert-eq "Double Recip" +double_2 (recip +double_1/2))
-(assert-eq "Double Abs"   (const (n2d 3.5)) (abs (const (n2d -3.5))))
+(assert-eq "Double Abs"   3.5d (abs -3.5d))
 (assert-eq "Double Neg"   +double_-4 (neg +double_4))
-(assert-eq "Double Floor" +double_3 (floor (const (n2d 3.7))))
-(assert-eq "Double Ceil"  +double_4 (ceil (const (n2d 3.7))))
-(assert-eq "Double Frac"  (const (n2d 0.75)) (frac (const (n2d 3.75))))
+(assert-eq "Double Floor" +double_3 (floor 3.7d))
+(assert-eq "Double Ceil"  +double_4 (ceil 3.7d))
+(assert-eq "Double Frac"  0.75d (frac 3.75d))
 (assert-eq "Double Sign"  +double_1 (sign +double_5))
 (assert-eq "Double Sqrt"  +double_3 (sqrt +double_9))
 (assert-eq "Double Pow"   +double_8 (pow +double_2 +double_3))
@@ -35,24 +35,24 @@
 (assert-error "Double Pow of another type" (pow +double_2 3) {(pow num power) wrong_types})
 
 ; Exp and Log, each within a bit or so of the nearest double
-(defq e_near (lambda (a b) (<= (abs (- a b)) (* (abs b) (str-to-double "4e-16")))))
+(defq e_near (lambda (a b) (<= (abs (- a b)) (* (abs b) 4e-16))))
 (assert-eq "Double Exp 0" +double_1 (exp +double_0))
-(assert-true "Double Exp 1" (e_near (exp +double_1) (str-to-double "2.718281828459045")))
-(assert-true "Double Exp -10" (e_near (exp +double_-10) (str-to-double "4.5399929762484854e-05")))
-(assert-true "Double Exp 700" (e_near (log (exp (const (n2d 700.0)))) (const (n2d 700.0))))
-(assert-true "Double Exp above range" (> (exp (const (n2d 710.0))) (str-to-double "1e308")))
-(assert-eq "Double Exp below range" +double_0 (exp (const (n2d -750.0))))
+(assert-true "Double Exp 1" (e_near (exp +double_1) 2.718281828459045d))
+(assert-true "Double Exp -10" (e_near (exp +double_-10) 4.5399929762484854e-05))
+(assert-true "Double Exp 700" (e_near (log (exp 700.0d)) 700.0d))
+(assert-true "Double Exp above range" (> (exp 710.0d) 1e308))
+(assert-eq "Double Exp below range" +double_0 (exp -750.0d))
 (assert-eq "Double Log 1" +double_0 (log +double_1))
-(assert-true "Double Log 10" (e_near (log +double_10) (str-to-double "2.302585092994046")))
-(assert-true "Double Log 1e-300" (e_near (log (str-to-double "1e-300")) (str-to-double "-690.7755278982137")))
-(assert-true "Double Log subnormal" (e_near (log (str-to-double "5e-324")) (str-to-double "-744.4400719213812")))
-(assert-true "Double Log 0" (< (log +double_0) (str-to-double "-1e308")))
+(assert-true "Double Log 10" (e_near (log +double_10) 2.302585092994046d))
+(assert-true "Double Log 1e-300" (e_near (log 1e-300) -690.7755278982137d))
+(assert-true "Double Log subnormal" (e_near (log 5e-324) -744.4400719213812d))
+(assert-true "Double Log 0" (< (log +double_0) -1e308))
 (assert-error "Double Exp of another type" (exp 3) {(exp double) wrong_types})
 
 ;the compares are the CPU's, as IEEE has them: -0.0 is = 0.0, though eql
 ;is of the bits and tells them apart, and a NaN is not =, <, <=, > nor >=
 ;anything, itself too, only /=
-(defq dc_inf (exp (const (n2d 1000))) dc_nan (- dc_inf dc_inf) dc_z +double_0 dc_mz (neg dc_z) dc_one +double_1)
+(defq dc_inf (exp 1000d) dc_nan (- dc_inf dc_inf) dc_z +double_0 dc_mz (neg dc_z) dc_one +double_1)
 (assert-true "Double -0.0 = 0.0, and is not eql" (and (= dc_mz dc_z) (not (/= dc_mz dc_z)) (nql dc_mz dc_z)
 	(<= dc_mz dc_z) (>= dc_mz dc_z) (not (< dc_mz dc_z)) (not (> dc_mz dc_z))))
 (assert-list-eq "Double NaN = itself, /= itself, eql itself" '(:nil :t :t) (list (= dc_nan dc_nan) (/= dc_nan dc_nan) (eql dc_nan dc_nan)))
@@ -69,32 +69,32 @@
 ;tanh, within two of its last bits of the true one, d_tanh: of each way it
 ;is worked out, the series below 0.55 and by exp above, 1 from 22 on, and
 ;odd
-(defq t_near (lambda (a b) (<= (abs (- a b)) (* (abs b) (str-to-double "5e-16")))))
+(defq t_near (lambda (a b) (<= (abs (- a b)) (* (abs b) 5e-16))))
 (assert-eq "Double Tanh 0" +double_0 (tanh +double_0))
-(assert-true "Double Tanh small" (t_near (tanh (str-to-double "1e-8")) (str-to-double "1e-8")))
-(assert-true "Double Tanh 0.25" (t_near (tanh (str-to-double "0.25")) (str-to-double "0.24491866240370913")))
-(assert-true "Double Tanh 3" (t_near (tanh +double_3) (str-to-double "0.9950547536867305")))
-(assert-eq "Double Tanh 30" +double_1 (tanh (const (n2d 30.0))))
-(assert-true "Double Tanh -0.75" (t_near (tanh (str-to-double "-0.75")) (str-to-double "-0.6351489523872873")))
+(assert-true "Double Tanh small" (t_near (tanh 1e-8) 1e-8))
+(assert-true "Double Tanh 0.25" (t_near (tanh 0.25d) 0.24491866240370913d))
+(assert-true "Double Tanh 3" (t_near (tanh +double_3) 0.9950547536867305d))
+(assert-eq "Double Tanh 30" +double_1 (tanh 30.0d))
+(assert-true "Double Tanh -0.75" (t_near (tanh -0.75d) -0.6351489523872873d))
 ;the inverse turns, within two of the last bits of the true ones: atan,
 ;and of it atan2 in each quarter and on the axes, asin and acos; past 1
 ;not a number, and of a fixed an error
 (assert-eq "Double Atan 0" +double_0 (atan +double_0))
 (assert-eq "Double Atan 1" (/ +double_pi +double_4) (atan +double_1))
-(assert-true "Double Atan 0.5" (t_near (atan (str-to-double "0.5")) (str-to-double "0.46364760900080615")))
-(assert-true "Double Atan -3" (t_near (atan +double_-3) (str-to-double "-1.2490457723982544")))
+(assert-true "Double Atan 0.5" (t_near (atan 0.5d) 0.46364760900080615d))
+(assert-true "Double Atan -3" (t_near (atan +double_-3) -1.2490457723982544d))
 (assert-eq "Double Atan2 1 0" (/ +double_pi +double_2) (atan2 +double_1 +double_0))
 (assert-eq "Double Atan2 -1 0" (neg (/ +double_pi +double_2)) (atan2 +double_-1 +double_0))
 (assert-eq "Double Atan2 0 -1" +double_pi (atan2 +double_0 +double_-1))
 (assert-eq "Double Atan2 0 0" +double_0 (atan2 +double_0 +double_0))
-(assert-true "Double Atan2 1 -1" (t_near (atan2 +double_1 +double_-1) (str-to-double "2.356194490192345")))
-(assert-true "Double Atan2 -1 -1" (t_near (atan2 +double_-1 +double_-1) (str-to-double "-2.356194490192345")))
-(assert-true "Double Atan2 -0.5 2" (t_near (atan2 (str-to-double "-0.5") +double_2) (str-to-double "-0.24497866312686414")))
+(assert-true "Double Atan2 1 -1" (t_near (atan2 +double_1 +double_-1) 2.356194490192345d))
+(assert-true "Double Atan2 -1 -1" (t_near (atan2 +double_-1 +double_-1) -2.356194490192345d))
+(assert-true "Double Atan2 -0.5 2" (t_near (atan2 -0.5d +double_2) -0.24497866312686414d))
 (assert-eq "Double Asin 1" (/ +double_pi +double_2) (asin +double_1))
-(assert-true "Double Asin 0.5" (t_near (asin (str-to-double "0.5")) (str-to-double "0.5235987755982988")))
+(assert-true "Double Asin 0.5" (t_near (asin 0.5d) 0.5235987755982988d))
 (assert-eq "Double Acos 1" +double_0 (acos +double_1))
 (assert-eq "Double Acos -1" +double_pi (acos +double_-1))
-(assert-true "Double Acos -0.75" (t_near (acos (str-to-double "-0.75")) (str-to-double "2.4188584057763776")))
+(assert-true "Double Acos -0.75" (t_near (acos -0.75d) 2.4188584057763776d))
 (assert-true "Double Asin 2, not a number" (defq t_nan (asin +double_2) t_nan (/= t_nan t_nan)))
 (assert-error "Double Atan of another type" (atan 3) {(atan double) wrong_types})
 (assert-error "Double Atan2 of two types" (atan2 +double_1 +float_1) {(atan2 y x) wrong_types})
@@ -122,14 +122,14 @@
 (assert-eq "Double Sin PI/2" 1.0 (n2q (sin (/ +double_pi +double_2))))
 
 ; Quantization is round(v / tol) * tol
-(assert-eq "Double Quant 2" +double_3 (quant (const (n2d 2.9)) +double_1/2))
+(assert-eq "Double Quant 2" +double_3 (quant 2.9d +double_1/2))
 
 (report-header "Doubles Vectors")
 
-(defq rv_fp (doubles (const (n2d 1.5)) (const (n2d -2.5)) (const (n2d 3.75))))
+(defq rv_fp (doubles 1.5d -2.5d 3.75d))
 (assert-eq "Doubles Floor" (doubles +double_1 +double_-3 +double_3) (fixeds-floor rv_fp))
 (assert-eq "Doubles Ceil"  (doubles +double_2 +double_-2 +double_4) (fixeds-ceil rv_fp))
-(assert-eq "Doubles Frac"  (doubles +double_1/2 +double_1/2 (const (n2d 0.75))) (fixeds-frac rv_fp))
+(assert-eq "Doubles Frac"  (doubles +double_1/2 +double_1/2 0.75d) (fixeds-frac rv_fp))
 
-(defq rv_q (doubles (const (n2d 1.2)) (const (n2d 0.8)) (const (n2d 2.1)) (const (n2d -0.6))))
+(defq rv_q (doubles 1.2d 0.8d 2.1d -0.6d))
 (assert-eq "Doubles Quant" (doubles +double_1 +double_1 +double_2 +double_-1/2) (doubles-quant rv_q +double_1/2))

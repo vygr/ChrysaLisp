@@ -17,7 +17,7 @@
 	"each with as many of a class as the other"
 		(bt-all (lambda (teams) (every (lambda (class) (apply (const =) (map (lambda (team) (length (filter (# (= (elem-get +crew_class (first %0)) class)) team))) teams))) (list +class_light +class_medium +class_heavy))))
 	"neither much the heavier, a sixth at most"
-		(bt-all (lambda (teams) (bind '(a b) (map (lambda (team) (reduce (# (+ %0 (crew-weight (first %1)))) team +double_0)) teams)) (< (abs (- a b)) (* (max a b) (const (n2d 0.17))))))))
+		(bt-all (lambda (teams) (bind '(a b) (map (lambda (team) (reduce (# (+ %0 (crew-weight (first %1)))) team +double_0)) teams)) (< (abs (- a b)) (* (max a b) 0.17d))))))
 (assert-true "either side may be the first to pick, and names have sides of their own"
 	(and (some (# (find +crew_worker (bt-kinds (first (first %0))))) bt_drafts) (some (# (find +crew_worker (bt-kinds (second (first %0))))) bt_drafts)))
 ;of those in a squad and no others, an odd many of them, and one alone
@@ -32,7 +32,7 @@
 ;nearer to where it is to go for that
 (defq bt_help (first (get :runners (Battle (Arena "first light" 0) (list (list (list +crew_crab :nil)) (list (list +crew_crab :nil)))))) bt_line (. bt_help :place)
 	bt_flat (# (doubles (first %0) +double_0 (third %0))) bt_gap (# (vec-dist (bt_flat (. bt_help :place)) (bt_flat %0))))
-(def bt_help :to (nums-add bt_line (nums-scale (. bt_help :ahead) (const (n2d 20)))))
+(def bt_help :to (nums-add bt_line (nums-scale (. bt_help :ahead) 20d)))
 (. bt_help :note)
 (defq bt_spot (first (last (get :spots bt_help))))
 (assert-true "its place is kept as it stands well" (< (bt_gap bt_spot) +double_1/10))
@@ -40,7 +40,7 @@
 	'((1 :t) (2 :t) (3 :t) 1) (list
 		(list (. bt_help :recover :t 7) (< (bt_gap bt_line) +double_1/10))
 		(progn (def bt_help :spots (list (list (nums-add bt_line (nums-scale (. bt_help :ahead) +double_-2)) +double_0 (get :far bt_help))))
-			(list (. bt_help :recover :t 7) (> (bt_gap bt_line) (const (n2d 1.9)))))
+			(list (. bt_help :recover :t 7) (> (bt_gap bt_line) 1.9d)))
 		(progn (def bt_help :spots (list (list bt_line +double_0 (get :far bt_help))))
 			(defq bt_was (. bt_help :place))
 			(list (. bt_help :recover :t 7) (< (bt_gap bt_was) +double_1/10)))
@@ -54,11 +54,11 @@
 ;a side of twelve on its start line, none of them on top of another, all on the base
 (defq bt_arena (Arena "first light" (dec +grades)) bt-twelve (# (map! (const (# (list +crew_crab :nil))) '() 0 +crew_size)) bt_lines (map (# (first (. %0 :line))) (get :runners (Battle bt_arena (list (bt-twelve) (bt-twelve))))))
 (assert-list-eq "each of twelve a side with room on its start line, and on its base's square" '(:t :t)
-	(list (every (lambda (a) (defq which (!)) (every (# (or (= (!) which) (> (vec-dist a %0) (const (n2d 1.8))))) bt_lines)) bt_lines)
+	(list (every (lambda (a) (defq which (!)) (every (# (or (= (!) which) (> (vec-dist a %0) 1.8d))) bt_lines)) bt_lines)
 		(every (lambda (at) (if (some (# (every (const =) (. bt_arena :square at) (slice (. bt_arena :at %0) +piece_east (inc +piece_north)))) (get :bases bt_arena)) :t)) bt_lines)))
 
 ;two a side on a ground, told to go
-(defq bt_arena (Arena "first light" 0) bt_base (first (get :bases bt_arena)) bt_dt (const (/ +double_1 (n2d 30)))
+(defq bt_arena (Arena "first light" 0) bt_base (first (get :bases bt_arena)) bt_dt (const (/ +double_1 30d))
 	bt_battle (Battle bt_arena (list (list (list +crew_crab :nil) (list +crew_half :nil)) (list (list +crew_buggy :nil) (list +crew_roller :nil))) 2)
 	bt_them (get :runners bt_battle) bt-on (lambda (n) (times n (. bt_battle :step bt_dt)))
 	bt-spot (lambda (which) (. (elem-get bt_them which) :place)) bt-core (lambda (side at) (elem-set (elem-get (get :cores bt_battle) side) +core_at at))
@@ -79,7 +79,7 @@
 (assert-list-eq "one that comes to the other side's core has it, says so, and is to bring it home" (list (list (list +news_taken +side_theirs)) "has it!" (map (const n2i) (. bt_battle :pad +side_ours)))
 	(list (bt-news) (. bt_battle :doing 0) (map (const n2i) (. bt_battle :orders 0))))
 (assert-list-eq "it has half its health back for that, and the core is over it" '(:t :t)
-	(list (< (abs (- (. (first bt_them) :hurt) +double_1/4)) (const (n2d 0.01))) (< (vec-dist (elem-get (. bt_battle :spots) +side_theirs) (bt-spot 0)) +double_1)))
+	(list (< (abs (- (. (first bt_them) :hurt) +double_1/4)) 0.01d) (< (vec-dist (elem-get (. bt_battle :spots) +side_theirs) (bt-spot 0)) +double_1)))
 ;hit by more than it can take, out on the ground where no other is near
 (. (first bt_them) :way (. bt_arena :path (list bt_base (+ bt_base (get :across bt_arena)))) (* +piece_long +double_2))
 (. (first bt_them) :put (* +piece_long +double_2) +double_0 (list))
@@ -87,13 +87,13 @@
 (defq bt_tougher (> (get :full (first bt_them)) (elem-get +crew_armour +crew_crab)))
 ;away for two seconds, not six
 (def (first bt_them) :away +double_2)
-(. (first bt_them) :hit (bt-spot 0) (doubles +double_0 +double_0 +double_0) (const (n2d 1000)))
+(. (first bt_them) :hit (bt-spot 0) (doubles +double_0 +double_0 +double_0) 1000d)
 (bt-on 1)
 (assert-list-eq "one that is done for, though it can take more than in a race, drops it just where it was" (list (list (list +news_dropped +side_theirs)) :t :nil :t)
 	(list (bt-news) bt_tougher (third (elem-get (get :cores bt_battle) +side_theirs)) (< (vec-dist (elem-get (. bt_battle :spots) +side_theirs) (bt-spot 0)) +double_1)))
 (defq bt_lies (str (elem-get (. bt_battle :spots) +side_theirs)))
 (assert-true "over the line is in a base's own square, and no further out than its line" (every (# (and (. bt_battle :over? %0 (. bt_battle :pad %0)) (not (. bt_battle :over? %0 (. bt_battle :pad (- 1 %0))))
-	(not (. bt_battle :over? %0 (nums-add (. bt_battle :pad %0) (doubles +double_0 +double_0 (if (= %0 0) (const (n2d 3.3)) (const (n2d -3.3))))))))) '(0 1)))
+	(not (. bt_battle :over? %0 (nums-add (. bt_battle :pad %0) (doubles +double_0 +double_0 (if (= %0 0) 3.3d -3.3d))))))) '(0 1)))
 (def bt_battle :stage +bout_on)
 (assert-eq "and there it stays" bt_lies (progn (. bt_battle :cores_on) (str (elem-get (. bt_battle :spots) +side_theirs))))
 (bt-core +side_theirs (bt-spot 2))
@@ -105,7 +105,7 @@
 (elem-set (get :cores bt_battle) +side_theirs (list bt_mid :nil :nil))
 (assert-true "one that defends goes round it where it lies" (every (lambda (round)
 	(def bt_guard :round round)
-	(< (vec-dist bt_mid (. bt_battle :orders 2)) (const (n2d 26)))) (map! (const !) '() 0 6)))
+	(< (vec-dist bt_mid (. bt_battle :orders 2)) 26d)) (map! (const !) '() 0 6)))
 (def bt_guard :there :t)
 (defq bt_goes (. bt_battle :orders 2))
 (def bt_guard :there :nil :beat (inc (get :beat bt_guard)))
@@ -154,7 +154,7 @@
 			wide (* +piece_long (n2d (dec (get :across arena)))))
 		(. drones :many many +double_0)
 		(defq spots (. drones :spots))
-		(list (length spots) (length (filter (# (< (abs (- (third %0) (* deep (+ (n2d (!)) +double_1/2)))) (const (n2d 4.01)))) spots))
+		(list (length spots) (length (filter (# (< (abs (- (third %0) (* deep (+ (n2d (!)) +double_1/2)))) 4.01d)) spots))
 			(length (filter (# (< (first %0) wide)) spots))))
 	'(0 7) '(4 8)))
 

@@ -21,8 +21,8 @@
 (assert-true "the squares of each 64th come to 1" (some! (lambda ()
 		(defq at (!) sum +double_0)
 		(each! (# (defq w (* (n2d (elem-get *sbr_window* (+ at (* 64 (!))))) st_scale)) (setq sum (+ sum (* w w)))) '() 0 10)
-		(< (abs (- sum +double_1)) (const (recip (n2d 50000))))) '() :t 0 64))
+		(< (abs (- sum +double_1)) (const (recip 50000d)))) '() :t 0 64))
 
 (assert-true "512 of noise, each two numbers, its power 1, to a hundredth" (and (= 1024 (length *sbr_noise*))
 	(< (abs (- (reduce (lambda (sum v) (defq x (* (n2d v) st_scale)) (+ sum (* x x)))
-		*sbr_noise* +double_0) (const (n2d 512)))) +double_5)))
+		*sbr_noise* +double_0) 512d)) +double_5)))

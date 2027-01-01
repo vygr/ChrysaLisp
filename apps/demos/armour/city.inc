@@ -49,8 +49,8 @@
 ;blocks and how many tiles a side; a lane's width, an avenue every so many
 ;lines, the kerb's height and the pavement's width, and how far from a
 ;junction its approach is marked
-(defq +blocks 10 +block (n2d 128) +city_half (n2d 640) +tile_blocks 5 +tiles 2
-	+lane (n2d 3.5) +avenue_every 4 +kerb (n2d 0.15) +pavement +double_4 +approach (n2d 12))
+(defq +blocks 10 +block 128d +city_half 640d +tile_blocks 5 +tiles 2
+	+lane 3.5d +avenue_every 4 +kerb 0.15d +pavement +double_4 +approach 12d)
 
 ;the rim of the city, outside the middle of the road round it, which has two
 ;lanes: its kerb, and where its pavement ends and the badlands begin
@@ -67,21 +67,21 @@
 ;the badlands: out to so far, their grid along a side and out, how far
 ;out its rows bunch to the city, how high their hills and how deep their
 ;craters
-(defq +bad_far (n2d 7000) +bad_along 64 +bad_out 24 +bad_bunch (n2d 1.8) +bad_hills (n2d 22)
-	+bad_crater_deep (n2d 5))
+(defq +bad_far 7000d +bad_along 64 +bad_out 24 +bad_bunch 1.8d +bad_hills 22d
+	+bad_crater_deep 5d)
 
 ;the ground's waves: how high at most, how far in from the edge they
 ;are eased from level, how far apart the cuts of a block's faces are at
 ;most, the step either way its slope is found by, and more than the
 ;steepest it is: its waves', 0.041, and how steep it is eased, 0.015
-(defq +wave_high +double_3 +wave_in (n2d 320) +cut_most (n2d 32) +slope_step +double_1
-	+wave_steep (n2d 0.06) +three_tenths (n2d 0.3))
+(defq +wave_high +double_3 +wave_in 320d +cut_most 32d +slope_step +double_1
+	+wave_steep 0.06d +three_tenths 0.3d)
 
 ;the kinds of place, and the share of names each is, all those before
 ;it with it
 (enums +place 0
 	(enum city urban town village))
-(defq +place_shares (doubles (n2d 0.35) (n2d 0.6) (n2d 0.85)))
+(defq +place_shares (doubles 0.35d 0.6d 0.85d))
 
 ;the records of the city, each a list, its fields by name: a box of a
 ;building, a mass, (city-masses), from x0 z0 to x1 z1 and from y0 up to
@@ -131,14 +131,14 @@
 	;avenue's lanes and the chance a street has four; its offices' floors
 	;at least and more, and their share of brick; its flats' the same
 	(case place
-		(+place_city (const (doubles (n2d 0.25) (n2d 0.5) (n2d 0.75) (n2d 0.9) (n2d 0.08) (n2d 0.08) (n2d 0.3) (n2d 0)
-			(n2d 1) (n2d 6) (n2d 0.55) (n2d 4) (n2d 8) (n2d 0.5) (n2d 3) (n2d 7) (n2d 0.35))))
-		(+place_urban (const (doubles (n2d 0) (n2d 0.2) (n2d 1) (n2d 2) (n2d 0) (n2d 0.1) (n2d 0.35) (n2d 0.1)
-			(n2d 2) (n2d 4) (n2d 0.3) (n2d 3) (n2d 3) (n2d 0.85) (n2d 3) (n2d 3) (n2d 0.8))))
-		(+place_town (const (doubles (n2d 0) (n2d 0.3) (n2d 0.6) (n2d 2) (n2d 0) (n2d 0.12) (n2d 0.35) (n2d 0.4)
-			(n2d 2.5) (n2d 4) (n2d 0.2) (n2d 2) (n2d 3) (n2d 0.85) (n2d 2) (n2d 3) (n2d 0.7))))
-		(:t (const (doubles (n2d 0) (n2d 0.1) (n2d 0.3) (n2d 2) (n2d 0) (n2d 1) (n2d 0.3) (n2d 0.75)
-			(n2d 2.5) (n2d 2) (n2d 0) (n2d 2) (n2d 1) (n2d 1) (n2d 2) (n2d 1) (n2d 0.9))))))
+		(+place_city (const (doubles 0.25d 0.5d 0.75d 0.9d 0.08d 0.08d 0.3d 0d
+			1d 6d 0.55d 4d 8d 0.5d 3d 7d 0.35d)))
+		(+place_urban (const (doubles 0d 0.2d 1d 2d 0d 0.1d 0.35d 0.1d
+			2d 4d 0.3d 3d 3d 0.85d 3d 3d 0.8d)))
+		(+place_town (const (doubles 0d 0.3d 0.6d 2d 0d 0.12d 0.35d 0.4d
+			2.5d 4d 0.2d 2d 3d 0.85d 2d 3d 0.7d)))
+		(:t (const (doubles 0d 0.1d 0.3d 2d 0d 1d 0.3d 0.75d
+			2.5d 2d 0d 2d 1d 1d 2d 1d 0.9d)))))
 
 (defun city-middle (seed spread)
 	; (city-middle seed spread) -> (x z)
@@ -178,7 +178,7 @@
 			(defq bi (% (!) +blocks) bj (/ (!) +blocks)
 				;how far out from the place's middle, wavering by the seed
 				h (rnd-hash seed bi bj) r (rnd-hash-unit h)
-				out (max +double_0 (+ (city-out seed spread bi bj) (* (- r +double_1/2) (const (n2d 0.18)))))
+				out (max +double_0 (+ (city-out seed spread bi bj) (* (- r +double_1/2) 0.18d)))
 				district (cond
 					((or (= bi 0) (= bj 0) (= bi (dec +blocks)) (= bj (dec +blocks))) +district_ruins)
 					((< out core) +district_core)
@@ -205,13 +205,13 @@
 	(cond
 		((<= in +double_0) +double_0)
 		(:t (bind '(p0 p1 p2 p3) (elem-get plan +plan_waves))
-			(defq k0 (const (/ +double_2pi (n2d 900))) k1 (const (/ +double_2pi (n2d 1100)))
-				k2 (const (/ +double_2pi (n2d 520))) k3 (const (/ +double_2pi (n2d 330))))
+			(defq k0 (const (/ +double_2pi 900d)) k1 (const (/ +double_2pi 1100d))
+				k2 (const (/ +double_2pi 520d)) k3 (const (/ +double_2pi 330d)))
 			(defq in (min in +double_1))
 			(* +wave_high in in (- +double_3 (* +double_2 in))
-				(+ (* (const (n2d 0.55)) (sin (+ (* x k0) p0)) (cos (+ (* z k1) p1)))
-					(* +three_tenths (sin (+ (* (+ (* x (const (n2d 0.8))) (* z (const (n2d 0.6)))) k2) p2)))
-					(* (const (n2d 0.15)) (cos (+ (* (- (* x (const (n2d 0.6))) (* z (const (n2d 0.8)))) k3) p3))))))))
+				(+ (* 0.55d (sin (+ (* x k0) p0)) (cos (+ (* z k1) p1)))
+					(* +three_tenths (sin (+ (* (+ (* x 0.8d) (* z 0.6d)) k2) p2)))
+					(* 0.15d (cos (+ (* (- (* x 0.6d) (* z 0.8d)) k3) p3))))))))
 
 (defun city-ground (plan x z off)
 	; (city-ground plan x z off) -> (place normal)
@@ -241,7 +241,7 @@
 	;reach, so they meet those either side corner to corner
 	(defq hi (+ lo +block) k1 (+ lo (city-half-road w)) k2 (- hi (city-half-road e)))
 	(list lo k1 (+ k1 +pavement) (+ k1 +approach)
-		(+ lo (const (n2d 32))) (+ lo (const (n2d 64))) (+ lo (const (n2d 96)))
+		(+ lo 32d) (+ lo 64d) (+ lo 96d)
 		(- k2 +approach) (- k2 +pavement) k2 hi))
 
 (defun city-quad (s ps ns ms out)
@@ -353,15 +353,15 @@
 	;the badlands' height at x z, so far out of the city, 0 at its edge:
 	;low hills of the seed's, eased in from the edge, and its craters
 	(bind '(a b c d e f) (rnd-picks seed 6))
-	(defq ease (min +double_1 (* out (const (n2d 12))))
-		hills (* +bad_hills ease (+ (* (sin (+ (* x (const (n2d 0.0011))) (* a +double_2pi))) (cos (+ (* z (const (n2d 0.0013))) (* b +double_2pi))))
-			(* +double_1/2 (sin (+ (* (+ x z) (const (n2d 0.0031))) (* c +double_2pi))))
-			(* +double_1/4 (cos (+ (* (- x z) (const (n2d 0.0057))) (* d +double_2pi)))))))
+	(defq ease (min +double_1 (* out 12d))
+		hills (* +bad_hills ease (+ (* (sin (+ (* x 0.0011d) (* a +double_2pi))) (cos (+ (* z 0.0013d) (* b +double_2pi))))
+			(* +double_1/2 (sin (+ (* (+ x z) 0.0031d) (* c +double_2pi))))
+			(* +double_1/4 (cos (+ (* (- x z) 0.0057d) (* d +double_2pi)))))))
 	;the craters, each a bowl with a lip, of hashes of their cell
-	(defq cell (const (n2d 600)) ci (n2i (floor (/ x cell))) cj (n2i (floor (/ z cell)))
+	(defq cell 600d ci (n2i (floor (/ x cell))) cj (n2i (floor (/ z cell)))
 		h (rnd-hash seed ci cj) cx (* (+ (n2d ci) (rnd-hash-unit h)) cell)
 		h (rnd-hash-next h) cz (* (+ (n2d cj) (rnd-hash-unit h)) cell)
-		h (rnd-hash-next h) cr (+ (const (n2d 20)) (* (const (n2d 60)) (rnd-hash-unit h)))
+		h (rnd-hash-next h) cr (+ 20d (* 60d (rnd-hash-unit h)))
 		dx (- x cx) dz (- z cz) r (/ (sqrt (+ (* dx dx) (* dz dz))) cr))
 	(+ hills (* ease +bad_crater_deep (cond
 		((< r +double_1) (- (* r r) +double_1))

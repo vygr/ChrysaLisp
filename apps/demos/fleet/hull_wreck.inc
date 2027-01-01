@@ -30,21 +30,21 @@
 ;the kind of a turret come off, how far off a thing is let go of, and how long a piece a
 ;missile flies past; and the energy cells, that no blast makes dust of, and
 ;how near one is flown through
-(defq +hull_keys `',(hull-keys) +hull_kind +double_1 +hull_lost (n2d 600) +spoke_lost (n2d 1000) +hull_small +double_3 +turret_ids 1000 +turret_out +double_2 +turret_part +double_4 +cell_keys ''(:cell) +pod_keys ''(:craft_pod) +spare_keys ''(:cell :craft_pod) +cell_near +double_8 +scoop_ease +double_4 +scoop_least (n2d 0.05)
+(defq +hull_keys `',(hull-keys) +hull_kind +double_1 +hull_lost 600d +spoke_lost 1000d +hull_small +double_3 +turret_ids 1000 +turret_out +double_2 +turret_part +double_4 +cell_keys ''(:cell) +pod_keys ''(:craft_pod) +spare_keys ''(:cell :craft_pod) +cell_near +double_8 +scoop_ease +double_4 +scoop_least 0.05d
 	;what comes off a fighter, its number
-	+craft_id (n2d 900)
+	+craft_id 900d
 	;one pulled, a spoke, whose frame is at the axis, loses what goes
 	;+spoke_lost out from there, further than the ring is;
 	;how far off what it takes of others is lost, never: it is let go of
 	;by how far from the eye it is; and the most things of a hull
-	+taken_lost (n2d 1000000000) +hull_things 0x1000000
+	+taken_lost 1000000000d +hull_things 0x1000000
 	;how much of how fast it met a piece a craft is thrown off it, and 1
-	+hull_bounce (n2d 1.3)
+	+hull_bounce 1.3d
 	;of what two sections touch by, how many are asked after, and one in
 	;how many of those holds them yet
 	+links_most 64 +links_hold 8
 	;the pull at the foot of a spoke, as built
-	+hull_gravity (doubles +double_0 (n2d -9.8) +double_0))
+	+hull_gravity (doubles +double_0 -9.8d +double_0))
 
 (defun hull-meshes ()
 	; (hull-meshes) -> (floats ...)
@@ -58,7 +58,7 @@
 	;which wall or bay of that: what stands there stands on it. (on_part) as it
 	;goes, the other tasks given a turn by default
 	(setd on_part (const task-slice))
-	(defq best (map (lambda (&ignore) (list :nil :nil)) ats) least (map (const (lambda (&ignore) (n2d 1000000))) ats))
+	(defq best (map (lambda (&ignore) (list :nil :nil)) ats) least (map (const (lambda (&ignore) 1000000d)) ats))
 	(each (lambda (mass)
 			(enum-bind +wreck_mass mass secs lohi)
 			(defq d (!))
@@ -265,7 +265,7 @@
 		(defq mover (. (get :world this) :mover) dims (elem-get (elem-get (get :recs this) thing) +rec_dims) heavy (. mover :mass thing)
 			arm (nums-sub at (. mover :place thing)) round (slice (elem-get (get :spins mover) thing) +whirl_rate_first +whirl_turn_first) across (vec-cross-3d arm out)
 			;how far out its mass is, squared, as the box it is
-			gyre (* (nums-dot dims dims) (const (/ +double_1 (n2d 18))))
+			gyre (* (nums-dot dims dims) (const (/ +double_1 18d)))
 			closing (nums-dot out (nums-sub (nums-add (. mover :vel thing) (vec-cross-3d round arm)) vel)))
 		(when (and (> closing +double_0) (> heavy +double_0))
 			(defq knock (/ (* closing +hull_bounce) (+ (/ +double_1 mass) (/ (+ +double_1 (/ (nums-dot across across) gyre)) heavy))))

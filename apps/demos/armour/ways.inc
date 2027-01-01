@@ -33,9 +33,9 @@
 ;far apart, a block's junctions among them; how far from a wall a mech
 ;keeps; what is more than so high over the ground, a tower on its feet,
 ;is no wall
-(defq +ground_side 41 +ground_per 4 +ground_apart (n2d 32) +wall_keep (n2d 4.5) +wall_under (n2d 10)
+(defq +ground_side 41 +ground_per 4 +ground_apart 32d +wall_keep 4.5d +wall_under 10d
 	;how far before a kerb what comes to it is lifted, and how far it takes
-	+kerb_before (n2d 1.7) +kerb_rise (n2d 0.8)
+	+kerb_before 1.7d +kerb_rise 0.8d
 	;what going over the rubble of a building costs, of the way round it
 	+rubble_cost +double_2
 	;the places of the ground's graph about one
@@ -58,7 +58,7 @@
 	(bind '(bx0 bz0 bx1 bz1 &ignore) m)
 	(defq near +double_0 far +double_1 slab (lambda (o d lo hi)
 		(cond
-			((< (abs d) (const (n2d 0.001))) (if (or (< o lo) (> o hi)) (setq far +double_-1)))
+			((< (abs d) 0.001d) (if (or (< o lo) (> o hi)) (setq far +double_-1)))
 			(:t (defq a (/ (- lo o) d) b (/ (- hi o) d))
 				(setq near (max near (min a b)) far (min far (max a b)))))))
 	(slab x0 (- x1 x0) (- bx0 +wall_keep) (+ bx1 +wall_keep))
@@ -173,7 +173,7 @@
 						(when (and (< -1 i +ground_side) (< -1 j +ground_side))
 							(defq k (+ i (* j +ground_side)) at (graph-place places k) ax (first at) az (third at) dx (- ax x) dz (- az z))
 							(when (. me :clear? ax az ax az)
-								(defq dd (+ (* dx dx) (* dz dz) (if (. me :clear? x z ax az) +double_0 (const (* (n2d 128) (n2d 128))))))
+								(defq dd (+ (* dx dx) (* dz dz) (if (. me :clear? x z ax az) +double_0 (const (* 128d 128d)))))
 								(if (or (not least) (< dd least)) (setq least dd best k)))))
 					+pilot_round)
 				best)

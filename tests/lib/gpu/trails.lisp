@@ -14,5 +14,5 @@
 	(<= 86 (first (tr_many +double_4 10)) 90)
 	(first (tr_many +double_1/4 10))
 	(<= -1 (- (first (tr_many +double_4 10)) (first (tr_many +double_4 20))) 1)
-	(< (third (first (second (tr_many +double_4 10)))) (const (n2d 36)))))
+	(< (third (first (second (tr_many +double_4 10)))) 36d)))
 (assert-eq "and none once they are cleared" 0 (. (. (progn (. tr_new :lay (tr_at +double_9) tr_way +double_1 (list (tr_at +double_0) +double_0) +double_1/10 +double_1/10) tr_new) :clear) :count))

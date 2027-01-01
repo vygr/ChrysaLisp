@@ -110,8 +110,8 @@
 ;scale; the DRC's scale; spectral extension's steps of attenuation; the
 ;steps of a blend; the scale of the pcm out; and each side's share of a
 ;mix to stereo
-(defq +ac3_levels_15 (n2d 15) +ac3_q15_scale (n2d 32768) +ac3_drc_scale (n2d 512)
-	+ac3_spx_atten_step (n2d -15) +ac3_blend_steps (n2d 32) +ac3_pcm_scale (n2d -16777216)
+(defq +ac3_levels_15 15d +ac3_q15_scale 32768d +ac3_drc_scale 512d
+	+ac3_spx_atten_step -15d +ac3_blend_steps 32d +ac3_pcm_scale -16777216d
 	+ac3_side_mix (sqrt +double_1/2))
 
 (defun ac3-grouped (codes per levels)
@@ -149,8 +149,8 @@
 			(map (# (/ (n2d %0) +ac3_q15_scale)) (. +ac3 :find :gaq_remap))
 			(map (# (/ (n2d %0) +ac3_q15_scale)) (apply (const cat) (. +ac3 :find :gaq_remap_a)))
 			(map (# (/ (n2d %0) +ac3_q15_scale)) (apply (const cat) (. +ac3 :find :gaq_remap_b)))
-			(list (n2d 0.5) (n2d 0.25) (n2d 1.2247449) (n2d 1.4142136) (n2d 0.3660254) (n2d 0.5)
-				(/ (n2d 0.5) (n2d 0x80000000)))) (cap 55 (doubles)))
+			(list 0.5d 0.25d 1.2247449d 1.4142136d 0.3660254d 0.5d
+				(/ 0.5d (n2d 0x80000000)))) (cap 55 (doubles)))
 	+ac3_aht_itab (nums 0 2 3 4 5 7 8 9 3 4 5 6 7 8 9 10 11 12 14 16 0 0 24 72 168 360 1128 2664))
 ; (ac3-native-mask band_psd start end fast_gain lfe params threshold bin_band mask) -> mask
 ; (ac3-native-bap psd mask start end snr floor tab bap band_start bin_band) -> bap
@@ -461,7 +461,7 @@
 	(defq start (elem-get (. d :find :start) c) end (elem-get (. d :find :end) c)
 		dither (or (= c 0) (= 1 (elem-get (. d :find :dither) c))) noise (. d :find :noise))
 	;the dither, of -0.707 to 0.707, made for all the bins at once
-	(if dither (. d :insert :seed (noise-fill noise start end (. d :find :seed) (const (/ (n2d 0.707) (n2d 0x80000000))))))
+	(if dither (. d :insert :seed (noise-fill noise start end (. d :find :seed) (const (/ 0.707d (n2d 0x80000000))))))
 	(ac3-read-mantissas in (elem-get (. d :find :bap) c) (elem-get (. d :find :exps) c) start end
 		(fill (doubles) 256 +double_0) groups noise (if dither 1 0) +ac3_levels))
 
@@ -517,7 +517,7 @@
 						sizes wraps))
 				;the blend of the signal copied and the noise of -1 to 1, the noise
 				;for the bins of the extension made at once
-				(. d :insert :seed (noise-fill noise src (. d :find :spx_end) (. d :find :seed) (const (/ (n2d 1) (n2d 0x80000000)))))
+				(. d :insert :seed (noise-fill noise src (. d :find :spx_end) (. d :find :seed) (const (/ 1d (n2d 0x80000000)))))
 				(defq at src)
 				(each (lambda (size (n k) r)
 						(defq q (* n r))

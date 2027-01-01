@@ -35,34 +35,34 @@
 ;on to; the share of looks it is; how long a battery scans before it
 ;looks, tracks once locked, and scans after, each least and most,
 ;seconds; and how fast its scan goes round
-(defq +lift_least (n2d -0.09) +lift_most (n2d 1.4) +lock_far (n2d 1500) +lock_share (n2d 0.35)
-	+scan_least +double_3 +scan_most (n2d 8) +track_least +double_4 +track_most (n2d 9)
-	+rest_least (n2d 6) +rest_most (n2d 12) +scan_rate (n2d 0.35))
+(defq +lift_least -0.09d +lift_most 1.4d +lock_far 1500d +lock_share 0.35d
+	+scan_least +double_3 +scan_most 8d +track_least +double_4 +track_most 9d
+	+rest_least 6d +rest_most 12d +scan_rate 0.35d)
 
 ;when a battery tracking fires, for now to be seen: its guns turned and
 ;lifted no further than so far off its aim, radians, and so long after it
 ;last fired, least and most, seconds
-(defq +fire_near (n2d 0.06) +fire_least (n2d 1.5) +fire_most +double_4)
+(defq +fire_near 0.06d +fire_least 1.5d +fire_most +double_4)
 
 ;how far from a battery its line of fire is kept clear of its host, past
 ;the most of any host
-(defq +fire_far (n2d 400))
+(defq +fire_far 400d)
 
 ;where a battery's shots go, Armour's foes': to be seen, not felt, most
 ;close by in front of what it tracks, on the line out from it the way it
 ;looks, so far and so much more, most near the least, and so far about
 ;that line at most; the share aimed at it, so far about it at most
-(defq +aim_true (n2d 0.05) +aim_spread (n2d 1.5) +aim_first (n2d 20) +aim_more (n2d 40) +aim_wander (n2d 10))
+(defq +aim_true 0.05d +aim_spread 1.5d +aim_first 20d +aim_more 40d +aim_wander 10d)
 
 ;how far clear of its host a gun keeps, metres; and how near ahead of its
 ;axle a thing is taken as
-(defq +clear_margin (n2d 0.3) +clear_near (n2d 0.2))
+(defq +clear_margin 0.3d +clear_near 0.2d)
 
 (defun battery-row (at up type)
 	; (battery-row at up type) -> row
 	;a row of a host's table, (battery-mount), of a place, metres, the way
 	;it stands out, a unit, and a type
-	(cat (map (# (n2i (* %0 +double_10))) at) (map (# (n2i (* %0 (const (n2d 1000))))) up) (list type)))
+	(cat (map (# (n2i (* %0 +double_10))) at) (map (# (n2i (* %0 1000d))) up) (list type)))
 
 (defun battery-tub (s at up type)
 	; (battery-tub s at up type)
@@ -141,7 +141,7 @@
 	(unless tracking
 		(enum-bind +gun_type (elem-get +gun_types (battery-type b)) wide)
 		(setq aim (list (* wide (sin (+ (* seconds +scan_rate) phase)))
-			(+ (const (n2d 0.35)) (* +double_1/4 (sin (+ (* seconds (const (n2d 0.21))) (* phase (const (n2d 1.7))))))))))
+			(+ 0.35d (* +double_1/4 (sin (+ (* seconds 0.21d) (* phase 1.7d))))))))
 	(battery-turn b (first aim) (second aim) dt)
 	(when (or tracking firing)
 		;tracking and on its aim, now and then it fires

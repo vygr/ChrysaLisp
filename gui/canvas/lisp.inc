@@ -22,9 +22,9 @@
 (defq *canvas_loaders* (list))
 
 ;the scale of a 16.16, and the most of a radial's focus out to its edge
-(defq +canvas_q16 (n2d 65536) +canvas_radial_most (n2d 0.99)
+(defq +canvas_q16 65536d +canvas_radial_most 0.99d
 	;a Gaussian's box of a deviation, SVG's: 3 * sqrt(2 pi) / 4
-	+canvas_blur_box (n2f 1.8799712))
+	+canvas_blur_box 1.8799712f)
 
 (defun canvas-loader (ext info load &optional save)
 	; (canvas-loader ext info load [save])
@@ -243,7 +243,7 @@
 	(defq c0 (+ (* m0 g0) (* m1 g3)) c1 (+ (* m0 g1) (* m1 g4)) c2 (+ (* m0 g2) (* m1 g5) m2)
 		c3 (+ (* m3 g0) (* m4 g3)) c4 (+ (* m3 g1) (* m4 g4)) c5 (+ (* m3 g2) (* m4 g5) m5)
 		det (- (* c0 c4) (* c1 c3)))
-	(unless (< (abs det) (const (/ (n2d 1) (n2d 10000000000))))
+	(unless (< (abs det) (const (/ 1d 10000000000d)))
 		(defq i0 (/ c4 det) i1 (/ (neg c1) det) i2 (/ (- (* c1 c5) (* c4 c2)) det)
 			i3 (/ (neg c3) det) i4 (/ c0 det) i5 (/ (- (* c3 c2) (* c0 c5)) det)
 			h +double_1/2 k (const (n2d (<< 1 32))))
@@ -373,7 +373,7 @@
 			uy (if (and fy (/= r zero)) (/ (- (n2d fy) cy) r) zero)
 			f (sqrt (+ (* ux ux) (* uy uy))) g (list r zero cx zero r cy))
 		(cond
-			((< f (const (/ (n2d 1) (n2d 100000)))) (setq f zero))
+			((< f (const (/ 1d 100000d))) (setq f zero))
 			(:t (if (> f most) (setq ux (/ (* ux most) f) uy (/ (* uy most) f) f most))
 				(defq a (- one (* f f)) ra (sqrt a) c (/ ux f) s (/ uy f))
 				(setq g (list (* r c a) (neg (* r s ra)) (+ cx (* r ux))

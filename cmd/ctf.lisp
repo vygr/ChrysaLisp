@@ -35,10 +35,10 @@
 	; divisor for target optical gap from total height
 	+opt_target_gap_divisor 12.0
 	+opt_threshold_divisor 80.0
-	+double_8192 (n2d 8192))
+	+double_8192 8192d)
 
 ;the scale of a CFF 16.16
-(defq +cff_fixed (n2d 65536))
+(defq +cff_fixed 65536d)
 
 ;the file of an OpenType or TrueType font, big endian, by the names its
 ;standard gives. The head of it, and a line for each table
@@ -120,7 +120,7 @@
 	(bit words xy round scaled reserved more scaled_xy matrix instructions
 		metrics overlap offset_scaled offset_unscaled))
 ;the scale of its 2.14 numbers
-(defq +sfnt_2dot14 (n2d 16384))
+(defq +sfnt_2dot14 16384d)
 
 ;a part of a glyph as it is read here, end where the next would be
 (enums +ttf_part 0

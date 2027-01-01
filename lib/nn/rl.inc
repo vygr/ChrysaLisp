@@ -37,13 +37,13 @@
 	;and the entropy weigh against the acts'; passes over what was told,
 	;acts a batch, and Adam's rate; a spread's log at the start, its least
 	;and most
-	+rl_gamma (str-to-double "0.996") +rl_lambda (str-to-double "0.95") +rl_clip (str-to-double "0.2")
-	+rl_value +double_1/2 +rl_entropy (str-to-double "0.01")
-	+rl_passes 4 +rl_batch 64 +rl_rate (str-to-double "0.0003")
+	+rl_gamma 0.996d +rl_lambda 0.95d +rl_clip 0.2d
+	+rl_value +double_1/2 +rl_entropy 0.01d
+	+rl_passes 4 +rl_batch 64 +rl_rate 0.0003d
 	+rl_spread +double_-1/2 +rl_spread_least +double_-3 +rl_spread_most +double_0
 	;half the log of 2 pi, of a bell's chance, and the least chance a log is
 	;taken of
-	+rl_half_log_2pi (* +double_1/2 (log +double_2pi)) +rl_least (str-to-double "1e-12"))
+	+rl_half_log_2pi (* +double_1/2 (log +double_2pi)) +rl_least 1e-12)
 
 ;an agent: its model, params, net and scratch, (nn-net) (nn-scratch); its
 ;gradients, (nn-zeros); its heads; the logs of its spreads; its Adam's

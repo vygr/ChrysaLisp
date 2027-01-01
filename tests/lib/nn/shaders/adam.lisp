@@ -31,5 +31,5 @@
 ;of no inputs only biases, their error a row a sample, and none past the
 ;least and the most it may be
 (defq ad_b (nk-floats '(0 0)) ad_two (fill (floats) 2 +float_0))
-(ad-step 1 (list ad_dz ad_x ad_w ad_b ad_two (cat ad_two)) 0 2 (list 'least +double_-1/16) (list 'most (const (n2d 0.03125))))
+(ad-step 1 (list ad_dz ad_x ad_w ad_b ad_two (cat ad_two)) 0 2 (list 'least +double_-1/16) (list 'most 0.03125d))
 (assert-list-eq "a row of numbers, held to the least and the most" (nk-floats '(-0.0625 0.03125)) ad_b)

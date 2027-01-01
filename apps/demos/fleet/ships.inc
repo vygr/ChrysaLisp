@@ -78,10 +78,10 @@
 		(* (vec-dist lo hi) +double_1/2) plate mouths white turns pull (ifn held '()) moves))
 
 (defq *designs* (list
-	(ship-design (const corvette-sections) (list (const (n2d 24)) (const (n2d 34)) +double_4) (const corvette-mouths))
-	(ship-design (const destroyer-sections) (list (const (n2d 42)) (const (n2d 60)) +double_5) (const destroyer-mouths))
-	(ship-design (const carrier-sections) (list (const (n2d 56)) (const (n2d 70)) +double_7) (const carrier-mouths))
-	(ship-design (const capital-sections) (list (const (n2d 125)) (const (n2d 130)) (const (n2d 13))) (const capital-mouths))
+	(ship-design (const corvette-sections) (list 24d 34d +double_4) (const corvette-mouths))
+	(ship-design (const destroyer-sections) (list 42d 60d +double_5) (const destroyer-mouths))
+	(ship-design (const carrier-sections) (list 56d 70d +double_7) (const carrier-mouths))
+	(ship-design (const capital-sections) (list 125d 130d 13d) (const capital-mouths))
 	(ship-design (const dock-sections) :nil (const (lambda () '())) :nil :nil :nil (dock-held))
 	(ship-design (const clamp-sections) :nil (const (lambda () '())) :nil :nil :nil (dock-held))
 	(ship-design (const berth-sections) :nil (const (lambda () '())) :nil :nil :nil (berth-held))
@@ -122,7 +122,7 @@
 	;much more it may be, how far up or down the station's axis its middle,
 	;metres; how much of its share of the way round it may be out of the
 	;middle of that, and how far its nose off along that way, radians
-	+berth_off_least (n2d 60) +berth_off_more (n2d 160) +berth_off_up (n2d 380) +berth_off_round (n2d 0.16) +berth_off_nose (n2d 0.45))
+	+berth_off_least 60d +berth_off_more 160d +berth_off_up 380d +berth_off_round 0.16d +berth_off_nose 0.45d)
 
 (defun fleet-stand (ship n of picks &optional lead)
 	; (fleet-stand ship n of picks [lead]) -> (ship x y z angle)
@@ -136,7 +136,7 @@
 		up (if (and lead (= n 0)) +double_1/2 up)
 		r (if (and lead (= n 0)) +double_0 (+ (ifn lead (const (+ +ring_radius +ring_half_deep))) reach +berth_off_least (* far +berth_off_more)))
 		b (+ a (if (< way +double_1/2) +double_hpi (neg +double_hpi)) (* (- (* nose +double_2) +double_1) +berth_off_nose))
-		degrees (n2i (* b (const (/ (n2d 180) +double_pi)))) b (/ (* (n2d degrees) +double_pi) (const (n2d 180))))
+		degrees (n2i (* b (const (/ 180d +double_pi)))) b (/ (* (n2d degrees) +double_pi) 180d))
 	(cat (list ship) (map (const n2i) (nums-sub (doubles (* r (cos a)) (* r (sin a)) (* (- (* up +double_2) +double_1) +berth_off_up))
 		(quat-vec3-rot (quat-frame (doubles (cos b) (sin b) +double_0) +station_z) mid))) (list degrees)))
 
@@ -175,7 +175,7 @@
 	(bind '(x y z) frame)
 	(cat (slice (corvette-berths frame) 0 (first fleet))
 		(map (lambda ((kind px py pz angle))
-				(defq a (* (n2d angle) (const (/ +double_pi (n2d 180)))))
+				(defq a (* (n2d angle) (const (/ +double_pi 180d))))
 				(list (reduce (const nums-add) (map (const nums-scale) frame (map (const n2d) (list px py pz))))
 					(quat-frame (nums-add (nums-scale x (cos a)) (nums-scale y (sin a))) z)))
 			(second fleet))

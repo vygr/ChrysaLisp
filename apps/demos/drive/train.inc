@@ -30,11 +30,11 @@
 (defq
 	;the seats of a race, the grid; how fast a car breathes; a step of the
 	;race, seconds; what a touch costs, seconds
-	+trial_cars 8 +trial_rate (n2d 0.3) +trial_dt (/ +double_1 (n2d 30)) +trial_touch +double_1/2
+	+trial_cars 8 +trial_rate 0.3d +trial_dt (/ +double_1 30d) +trial_touch +double_1/2
 	;the circuits made, kept by seed, the most kept; the slowest a car may
 	;average, m/s, past which its race is called off, its time the time it
 	;would take at that
-	+trial_kept 4 +trial_slowest (n2d 15)
+	+trial_kept 4 +trial_slowest 15d
 	;a car stood still, slower than +trial_still m/s for +trial_still_time
 	;seconds once the race is +trial_still_after old, is out of it, its
 	;time as if called off there, so no race waits on one that has stopped;
@@ -55,9 +55,9 @@
 	;the line at the end of each lap, first +learn_lap times the lap's
 	;number, last none, so a place held counts all race and the later laps
 	;most; and its place at the finish, first all of +learn_win, last none
-	+learn_lap +double_1/2 +learn_hold +race_hold +learn_metres (n2d 100) +learn_place (str-to-double "0.5")
-	+learn_touch (str-to-double "0.0") +learn_tick (str-to-double "0.005")
-	+learn_limits (str-to-double "0.05") +learn_off +double_1 +learn_win +double_1
+	+learn_lap +double_1/2 +learn_hold +race_hold +learn_metres 100d +learn_place 0.5d
+	+learn_touch 0.0d +learn_tick 0.005d
+	+learn_limits 0.05d +learn_off +double_1 +learn_win +double_1
 	;how much of a learner's try at its wheel and foot is kept from one act
 	;to the next, so a try lasts a second or so, a brake tried a brake; and
 	;its rate of learning at first, faster than the library's, measured:
@@ -66,7 +66,7 @@
 	;measured: kept as it was, a driver that had learnt to brake drifted back
 	;to flat out by 120 laps; halving by 60 it bettered the speed plan, and
 	;its ten lap races halve it by 300, as a lap of one learnt as much
-	+learn_keep (str-to-double "0.9") +learn_rate (str-to-double "0.001") +learn_decay (n2d 300))
+	+learn_keep 0.9d +learn_rate 0.001d +learn_decay 300d)
 
 (defun learn-rate (laps)
 	; (learn-rate laps) -> rate

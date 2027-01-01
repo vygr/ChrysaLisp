@@ -10,4 +10,4 @@
 
 (defq +size 1024)
 
-(time-it "sand baked" (sheet-bake "apps/demos/worlds/data/sand.cpm" +size +size "apps/demos/worlds/sand_bake.shader" (list (list 'many (const (n2d 18))))))
+(time-it "sand baked" (sheet-bake "apps/demos/worlds/data/sand.cpm" +size +size "apps/demos/worlds/sand_bake.shader" (list (list 'many 18d))))

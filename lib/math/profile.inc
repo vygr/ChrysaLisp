@@ -23,7 +23,7 @@
 
 ;the least height a profile is scaled by, and the least pivot of the
 ;elimination its bumps are found by
-(defq +profile_height_least (n2d 0.001) +profile_pivot_least (/ +double_1 (n2d 1000000)))
+(defq +profile_height_least 0.001d +profile_pivot_least (/ +double_1 1000000d))
 
 (defun profile-box (hs w)
 	; (profile-box hs w) -> doubles

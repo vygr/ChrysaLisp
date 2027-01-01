@@ -22,7 +22,7 @@
 
 ;the least twice the area, square metres, of a section or a triangle of
 ;one that is not flat
-(defq +sweep_flat (/ +double_1 (n2d 1000000)))
+(defq +sweep_flat (/ +double_1 1000000d))
 
 (defun sweep-area (pts)
 	; (sweep-area pts) -> double

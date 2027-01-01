@@ -22,9 +22,9 @@
 	;the furthest a sample is from the one step on, or from less than it
 	(reduce! (# (max %0 (abs (if sum? (+ %1 (elem-get samples (+ (!) step))) (- %1 (elem-get samples (+ (!) step)))))))
 		(list samples) +double_0 from (- (length samples) step)))
-(defq sq_near (const (str-to-double "0.001")))
+(defq sq_near 0.001d)
 (assert-list-eq "a turn on it is the same, half a turn on the other way up, as loud as it was, and one frame goes on from the other" '(:t :t :t :t)
-	(list (< (sq-off sq_b 0 64 :nil) sq_near) (< (sq-off sq_b 0 32 :t) sq_near) (< (abs (- (sq-most sq_b 0) +double_1)) (const (str-to-double "0.01")))
+	(list (< (sq-off sq_b 0 64 :nil) sq_near) (< (sq-off sq_b 0 32 :t) sq_near) (< (abs (- (sq-most sq_b 0) +double_1)) 0.01d)
 		(< (sq-off (cat (slice sq_a -128 -1) sq_b) 0 64 :nil) sq_near)))
 
 ;a pair, each its own, as each would be alone

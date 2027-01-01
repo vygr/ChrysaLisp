@@ -37,11 +37,11 @@
 	+grass_form ''(12 8 0.15 0.5 0.5 0.035 0.15 0.4 0.6)
 	;how tall a clump is, kelp at least and more, grass at least and more,
 	;and how much it leans to the floor it grows on
-	+kelp_least (n2d 2.5) +kelp_more (n2d 3.5) +grass_least (n2d 0.5) +grass_more (n2d 0.6)
-	+weed_tilt (n2d 0.3)
+	+kelp_least 2.5d +kelp_more 3.5d +grass_least 0.5d +grass_more 0.6d
+	+weed_tilt 0.3d
 	;a blade's width at its foot, how much more in its belly, how much less
 	;at its tip; the slope of its bow, h to the 1.5, and the least h of it
-	+blade_foot (n2d 0.3) +blade_belly (n2d 2.4) +blade_point (n2d 0.7) +bow_slope (n2d 1.5) +bow_least (n2d 0.01))
+	+blade_foot 0.3d +blade_belly 2.4d +blade_point 0.7d +bow_slope 1.5d +bow_least 0.01d)
 
 (defun corner (p n)
 	; (corner p n) -> doubles

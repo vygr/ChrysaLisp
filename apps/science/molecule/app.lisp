@@ -36,7 +36,7 @@
 	;the atoms in view by depth, near to far, a bucket for each 1024th of it,
 	;kept from frame to frame
 	depth_buckets (map! (const list) '() 0 1024)
-	+bucket_scale (/ (n2d 1023) (- +far +near))
+	+bucket_scale (/ 1023d (- +far +near))
 	sdf_files (sort (files-all (cat *app_root* "data") '(".sdf")))
 	*mol_index* 0 *auto_mode* :nil *dirty* :t
 	;the toolbar as it was when it was last closed, (config-save)
@@ -81,12 +81,12 @@
 ;each element's radius and color, and those of one not known; and the turn
 ;of the auto spin a tick about each way
 (defq +elements (pmap
-		"C" (list (n2d 70) +atom_color_grey) "H" (list (n2d 25) +atom_color_white)
-		"O" (list (n2d 60) +atom_color_red) "N" (list (n2d 65) +atom_color_green)
-		"F" (list (n2d 50) +atom_color_cyan) "S" (list (n2d 88) +atom_color_yellow)
-		"Si" (list (n2d 111) +atom_color_yellow) "P" (list (n2d 98) +atom_color_magenta)
-		:other (list (n2d 100) +atom_color_yellow))
-	+spin_x (n2d 0.01) +spin_y (n2d 0.02) +spin_z (n2d 0.03))
+		"C" (list 70d +atom_color_grey) "H" (list 25d +atom_color_white)
+		"O" (list 60d +atom_color_red) "N" (list 65d +atom_color_green)
+		"F" (list 50d +atom_color_cyan) "S" (list 88d +atom_color_yellow)
+		"Si" (list 111d +atom_color_yellow) "P" (list 98d +atom_color_magenta)
+		:other (list 100d +atom_color_yellow))
+	+spin_x 0.01d +spin_y 0.02d +spin_z 0.03d)
 
 (defun tooltips ()
 	(def *window* :tip_mbox (elem-get select +select_tip))

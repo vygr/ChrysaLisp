@@ -28,7 +28,7 @@
 
 ;how near a line a corner is taken to be on it, and how near two corners
 ;of a cell are the one corner, in the units of the plane
-(defq +bsp_on (n2d 0.01))
+(defq +bsp_on 0.01d)
 
 (defun bsp-leaf-kid (leaf)
 	; (bsp-leaf-kid leaf) -> kid

@@ -29,9 +29,9 @@
 (defq ra_rows (ra-run 5 0) ra_drawn (reduce (# (cat %0 (ra-noise %1))) ra_rows (doubles)) ra_n (n2d (length ra_drawn)))
 (assert-true "the log of the chance of each, of how far it is from the means"
 	(every (# (< (abs (- (n2d (elem-get %0 (+ ra_acts +rl_more_logp)))
-			(- +double_1 (* +double_2 ra_half_log_2pi) (* +double_1/2 (nums-dot (ra-noise %0) (ra-noise %0)))))) (const (n2d 0.001)))) ra_rows))
+			(- +double_1 (* +double_2 ra_half_log_2pi) (* +double_1/2 (nums-dot (ra-noise %0) (ra-noise %0)))))) 0.001d)) ra_rows))
 (assert-list-eq "drawn about their means, and as far as their spreads" '(:t :t) (list
 	(< (abs (/ (nums-sum ra_drawn) ra_n)) +double_1/5)
-	(< (const (n2d 0.75)) (/ (nums-dot ra_drawn ra_drawn) ra_n) (const (n2d 1.25)))))
+	(< 0.75d (/ (nums-dot ra_drawn ra_drawn) ra_n) 1.25d)))
 (assert-list-eq "of the same seed the same" ra_rows (ra-run 5 0))
 (assert-true "of another, others" (notany (# (eql (first %0) (first %1))) ra_rows (ra-run 6 0)))

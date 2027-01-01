@@ -32,10 +32,10 @@
 (defq mi_top (Rostrum 640 480) mi_fig (Figure "one") mi_map (Fmap 11) mi_nums (nums 1 -2 0x7fffffffffffffff))
 (. mi_map :insert :a 1)
 (. mi_map :insert "b" (list 2))
-(def mi_fig :mi_none :nil :mi_yes :t :mi_int -5 :mi_fixed -1.25 :mi_double (const (n2d 1.1)) :mi_float (const (n2f 1.1))
+(def mi_fig :mi_none :nil :mi_yes :t :mi_int -5 :mi_fixed -1.25 :mi_double 1.1d :mi_float 1.1f
 	:mi_str "a \q str" :mi_empty "" :mi_sym 'plain :mi_key :key :mi_fnc mi-named
-	:mi_map mi_map :mi_nums mi_nums :mi_same mi_nums :mi_path (path 1.5) :mi_doubles (doubles (const (n2d 1.1)))
-	:mi_floats (floats (const (n2f 1.1))) :mi_list (list 1 (list "in" :nil) mi_nums))
+	:mi_map mi_map :mi_nums mi_nums :mi_same mi_nums :mi_path (path 1.5) :mi_doubles (doubles 1.1d)
+	:mi_floats (floats 1.1f) :mi_list (list 1 (list "in" :nil) mi_nums))
 (def mi_fig :fig_x 0.0 :fig_y 9.0)
 (. mi_top :add_node mi_fig)
 (defq mi_back (first (. (mi-again mi_top) :children)))

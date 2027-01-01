@@ -197,18 +197,12 @@ Usage: check [options] [path] ...
             written as one, "\n", with the escape the reader
             has for it, \r \f \v \n \t \q \b \\, the
             char itself, or \x and its code.
-    conv    (n2d 60), (n2f) the same, of a number written
-            there, anywhere, in a function or at the top: made
-            each time it runs. (const (n2d 60)) where it is used
-            once, made as the file is read; a +name in a defq
-            where it is used often, of the file, the app or the
-            library as far as it is used, the one instance,
-            prebound where it is used, and says what it is; the
-            same number in (const) 3 times in a file wants one;
-            the library's, lib/consts/numbers.inc, where it has
-            the number, +double_3, +double_1/4. (n2i 60) and
-            (n2q 60) are 60 and 60.0, written so. A +name's own
-            value in a defq is not looked into.
+    conv    (n2d 60), (n2f) (n2q) (n2i) the same, and
+            (str-to-double) of a text, of a number written
+            there: 60d, 60f, 60.0, 60 and 0.1d are those
+            numbers, each the one instance with no (const).
+            And (n2d 0.05) is not 0.05, but the nearest
+            fixed to it made a double.
     kind    (fixeds 1 2), a number of another kind than the
             vector's: it is taken by its bits, as it is, so
             that is 0.00002 and not 1.0. Of (nums), (fixeds),

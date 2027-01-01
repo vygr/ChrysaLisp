@@ -2,7 +2,7 @@
 
 (import "lib/gpu/star.inc")
 
-(defq st_size 48 st_middle (const (n2d 24)) +st_near (n2d 0.0001) +st_down (n2d 20))
+(defq st_size 48 st_middle 24d +st_near 0.0001d +st_down 20d)
 
 (defun st-lit (argb)
 	;the most of its colours
@@ -30,7 +30,7 @@
 	(list (slice st_shape 0 2) (map! (# (n2q (/ (n2d (n2i (+ (* (n2d %0) +double_8) +double_1/2))) +double_8))) (list st_shape) 4 6))
 	(if (every (lambda ((x y))
 	(defq dx (/ (- (n2d x) +double_10) +double_4) dy (/ (- (n2d y) +st_down) +double_2))
-	(< (abs (- (+ (* dx dx) (* dy dy)) +double_1)) (const (n2d 0.001)))) (partition st_shape 2)) :t)))
+	(< (abs (- (+ (* dx dx) (* dy dy)) +double_1)) 0.001d)) (partition st_shape 2)) :t)))
 
 (defq st_a (list +double_0 +double_1) st_b (list +double_4 +double_1))
 (assert-list-eq "a mix is the one, the other and between, a colour's channels are no more than all of it, a spike's way is a pixel long, and the four are a cross, a spike is the longer the brighter its star, and by its own part" (list (list st_a st_b (list +double_1 +double_1)) :t :t :t) (list

@@ -71,16 +71,16 @@
 	;the shark and the ray, how seldom one comes, one frame in so many, how
 	;near the shark the others flee, how far over the floor a ray keeps and
 	;how hard it makes for it
-	+shark_seldom 1200 +shark_near (n2d 9) +ray_over +double_2 +ray_dive (n2d 0.6)
+	+shark_seldom 1200 +shark_near 9d +ray_over +double_2 +ray_dive 0.6d
 	;a ray's mesh: steps along and across it, how broad it is at most, how
 	;far back its broadest, how high its back, its tail, a thin blade, and
 	;how far its wings flap, of its length
-	+ray_along 8 +ray_across 8 +ray_span (n2d 0.62) +ray_chord (n2d 0.8) +ray_e (n2d 0.01) +ray_broadest (n2d 0.8) +ray_back (n2d 0.06)
-	+ray_tail ''((-0.3 0 -0.01) (-0.95 0 0) (-0.3 0 0.01)) +ray_flap (n2d 0.14)
+	+ray_along 8 +ray_across 8 +ray_span 0.62d +ray_chord 0.8d +ray_e 0.01d +ray_broadest 0.8d +ray_back 0.06d
+	+ray_tail ''((-0.3 0 -0.01) (-0.95 0 0) (-0.3 0 0.01)) +ray_flap 0.14d
 	;the mesh: rings along the body, sides round each, how long the body is
 	;to the root of the tail, where it is deepest, how much it narrows to
 	;the tail, how much its normals lean to the nose
-	+rings 10 +sides 8 +body_long (n2d 0.86) +deepest (n2d 2.89) +taper (n2d 0.55) +nose_lean (n2d 0.4)
+	+rings 10 +sides 8 +body_long 0.86d +deepest 2.89d +taper 0.55d +nose_lean 0.4d
 	;the fins, triangles of corners x, y of how deep, z of how wide: the
 	;tail, forked, and a shark's; the fin on the back, and a shark's, its
 	;foot just inside the back as the body narrows; a shark's fins out each
@@ -99,55 +99,55 @@
 	;the fish is, a shark's; a ray's, how far back and out on it, how big,
 	;and how far its middle is over its back, of how big, and how far over
 	;its back the dome's foot is
-	+eye_rows 4 +eye_round 6 +eye_x (n2d 0.36) +eye_up (n2d 0.25) +eye_in (n2d 0.33) +eye_size (n2d 0.12)
-	+shark_eye (n2d 0.087) +ray_eye_s (n2d 0.28) +ray_eye_t (n2d 0.14) +ray_eye (n2d 0.022) +ray_eye_up (n2d 0.33)
-	+ray_eye_clear (n2d 0.003)
+	+eye_rows 4 +eye_round 6 +eye_x 0.36d +eye_up 0.25d +eye_in 0.33d +eye_size 0.12d
+	+shark_eye 0.087d +ray_eye_s 0.28d +ray_eye_t 0.14d +ray_eye 0.022d +ray_eye_up 0.33d
+	+ray_eye_clear 0.003d
 	;how fast a tail beats, of how fast it swims a length, and how far it
 	;swings, of its length, a shark's
-	+beat (n2d 4.5) +swing (n2d 0.1) +shark_swing (n2d 0.07)
-	+fish_ahead (doubles +double_1 +double_0 +double_0) +spot_spread (n2d 12) +spot_clear (n2d 6) +goal_clear (n2d 5) +level_by (n2d 0.7)
+	+beat 4.5d +swing 0.1d +shark_swing 0.07d
+	+fish_ahead (doubles +double_1 +double_0 +double_0) +spot_spread 12d +spot_clear 6d +goal_clear 5d +level_by 0.7d
 	;how far a fish looks for others, of its length, how near is too near,
 	;and how much each pull counts: apart, the same way, to the middle, to
 	;where the school goes, from the rock, from the diver
-	+sees (n2d 6) +too_near (n2d 1.6) +apart +double_2 +same (n2d 0.6) +middle (n2d 0.4) +goal (n2d 0.5)
-	+from_rock (n2d 4) +from_diver (n2d 6)
+	+sees 6d +too_near 1.6d +apart +double_2 +same 0.6d +middle 0.4d +goal 0.5d
+	+from_rock 4d +from_diver 6d
 	;the ball a fish's body is, of its length, which a sense of its kind's
 	;finds, (fish-type), its own bit, never a stone's
-	+body_part (n2d 0.15)
+	+body_part 0.15d
 	;the box a shark's or a ray's body is, solid to the diver, of its length,
 	;(fish-box): a shark's half as deep and as wide as it is, nose to tail
 	;tip, half its length; a ray's middle along and up it, and half its
 	;length and depth, its body and wings without its tail's thin blade,
 	;as wide as its span
-	+shark_deep (n2d 0.1) +shark_wide (n2d 0.09) +ray_mid (n2d 0.1) +ray_mid_up (n2d 0.03)
-	+ray_half (n2d 0.4) +ray_deep (n2d 0.06)
+	+shark_deep 0.1d +shark_wide 0.09d +ray_mid 0.1d +ray_mid_up 0.03d
+	+ray_half 0.4d +ray_deep 0.06d
 	;how near the rock it turns, how near the surface and the diver, how
 	;fast it turns, a second, how far a school wanders to next and how long
 	;it takes, and where it comes and goes, of how far the frame sees
-	+rock_near (n2d 3.5) +surface_near (n2d 4) +diver_near (n2d 5) +turn_rate (n2d 2.5)
+	+rock_near 3.5d +surface_near 4d +diver_near 5d +turn_rate 2.5d
 	;how far off a stone it turns, of its length, how hard, how far out of
 	;one its body is kept, of its length, how fast it is shoved out of one,
 	;a share a second, how far round its middle a
 	;school's fish are looked for stones, of their length, and how often,
 	;microseconds
-	+stone_sees +double_2 +from_stone (n2d 4) +stone_body +double_1/2 +stone_rate (n2d 8) +school_spread (n2d 6) +stones_look 400000
+	+stone_sees +double_2 +from_stone 4d +stone_body +double_1/2 +stone_rate 8d +school_spread 6d +stones_look 400000
 	;how much further off they flee the diver's scooter at its loudest
-	+noise_shy (n2d 1.5)
+	+noise_shy 1.5d
 	;a shark's curiosity: how far off it notices the diver, how much further
 	;at the scooter's loudest, how near it comes, how hard it is drawn and
 	;how hard it circles there
-	+shark_curious (n2d 35) +noise_curious +double_2 +shark_keep (n2d 9) +curious_pull (n2d 3)
-	+curious_round (n2d 1.5)
+	+shark_curious 35d +noise_curious +double_2 +shark_keep 9d +curious_pull 3d
+	+curious_round 1.5d
 	;how long a school scared stays apart, microseconds, neither joining
 	;another nor kept whole, and how many fish a group of it is at least to
 	;be a school of its own, or a third of the least of its kind's schools
 	+scared_long (* 3 +second) +split_least 3
-	+wander_most (n2d 25) +wander_long (* 6 +second) +comes (n2d 0.85) +goes (n2d 0.95)
+	+wander_most 25d +wander_long (* 6 +second) +comes 0.85d +goes 0.95d
 	;how far ahead of the diver schools wander to, and where the first come,
 	;of how far the frame sees, at least and more
-	+ahead_goal (n2d 30) +first_least (n2d 0.2) +first_more (n2d 0.4)
+	+ahead_goal 30d +first_least 0.2d +first_more 0.4d
 	;how steep a fish swims at most, of its way
-	+steep_most (n2d 0.45))
+	+steep_most 0.45d)
 
 (defun fish-axes (way)
 	; (fish-axes way) -> (up side)

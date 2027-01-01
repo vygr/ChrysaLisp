@@ -66,9 +66,9 @@
 	;half its width; how far either side of it its path's bend is taken,
 	;at least and seconds of its speed
 	+commit_time +double_1/2 +commit_least +double_4
-	+path_least (n2d 25) +path_most (n2d 180) +path_time +double_2
-	+aim_inside +double_1/2 +car_half (n2d 1.05)
-	+bend_least +double_8 +bend_time (n2d 0.25)
+	+path_least 25d +path_most 180d +path_time +double_2
+	+aim_inside +double_1/2 +car_half 1.05d
+	+bend_least +double_8 +bend_time 0.25d
 	;how fast a car's lane goes to the one wanted, a second, and how
 	;eased; how wide a car is to another, how long; how far it takes up
 	;its line and lane from the grid; the gap it never comes
@@ -77,15 +77,15 @@
 	;a car steered by its wheel, (race-wheel): how far its front wheels turn
 	;on full lock, radians, and the tightest it then turns, 1 over the
 	;radius, theirs over its wheelbase, 3.6 m
-	+wheel_lock (n2d 0.6) +wheel_k (n2d 0.19)
+	+wheel_lock 0.6d +wheel_k 0.19d
 	;and the speed at which its lock is half, less the faster, (race-lock)
-	+lock_fade (n2d 25)
+	+lock_fade 25d
 	;a car steered by its wheel: how much of its speed it loses a second
 	;on the grey past the kerb, how much of its way into its barrier it is
 	;turned from, and how far into the grey the barrier is, its side then
 	;inside a tunnel's walls, 1 m past the kerb, chunk.inc's +tube_side, and
 	;a bridge's parapet; the kerb slows it not at all, (car-advance)
-	+barrier_drag +double_1 +barrier_turn (n2d 3) +grey_wide (n2d 0.8)
+	+barrier_drag +double_1 +barrier_turn 3d +grey_wide 0.8d
 	;how many touches running squarely into another's back counts, steered
 	;by its wheel, (touch-blame)
 	+touch_rear 3
@@ -95,55 +95,55 @@
 	;how hard a car steered by its wheel turns, m/s² across, before its
 	;tyres scrub its speed, (car-advance), and so the fastest it takes a
 	;bend without, (race-top)
-	+grip_comfort (n2d 30)
+	+grip_comfort 30d
 	;how much of the air's and the road's drag a car steered by its wheel
 	;feels coasting, its foot off both, (car-speed)
-	+coast_share (n2d 0.1)
+	+coast_share 0.1d
 	;the fastest a foot moves, of its -1 to 1 a second, so none stamps
 	;from the brake to the throttle in no time; and how hard a car rolling
 	;off both pedals slows, m/s each second, its drag past it
-	+foot_most +double_4 +car_roll (n2d 0.2)
+	+foot_most +double_4 +car_roll 0.2d
 	;its gearbox, every car's, changed for it in no time, as F1's, its
 	;gears' tops *gear_tops*: the revs, of the limit, its power is most at,
 	;and how little of it at the least; how hard its engine brakes it at
 	;the limit, m/s each second, less as the square of its revs, off the
 	;throttle; and the most revs a change down under full braking leaves
 	;it at
-	+rev_peak (n2d 0.88) +power_least (n2d 0.05) +engine_brake (n2d 6) +rev_down (n2d 0.95)
+	+rev_peak 0.88d +power_least 0.05d +engine_brake 6d +rev_down 0.95d
 	;as a semi-automatic box changes: the revs, of the limit, it changes up
 	;at with the throttle a touch down, the limit with it all the way; of
 	;those, the revs of the gear below it changes down at, so it never
 	;hunts; and rolling, off both, the revs of the gear below it changes
 	;down at
-	+gear_light (n2d 0.55) +gear_back (n2d 0.9) +gear_coast (n2d 0.75)
-	+car_wide (n2d 1.9) +car_long (n2d 5.4) +line_merge (n2d 300)
-	+gap_floor (n2d 0.3) +gap_pull +double_1 +gap_time (n2d 0.05) +gap_breath (n2d 0.6)
+	+gear_light 0.55d +gear_back 0.9d +gear_coast 0.75d
+	+car_wide 1.9d +car_long 5.4d +line_merge 300d
+	+gap_floor 0.3d +gap_pull +double_1 +gap_time 0.05d +gap_breath 0.6d
 	;how far ahead a car in another's way can matter to it, (car-in-way):
 	;one further leaves its follower more than 151 m of gap, past which
 	;(car-follow) gives +car_top whatever its speed, as the root of 2
 	;+car_brake by it is past +car_top, its gap at most 11.3 m and 0.05 s of
 	;+car_top more, and no step of it comes near it, so further is as none
-	+way_far (n2d 250)
+	+way_far 250d
 	;how far its wheels are, and the most they turn in a step, under
 	;half a spoke's, so they are seen to turn on
-	+race_wheel_r (n2d 0.36) +spin_step (n2d 0.28)
+	+race_wheel_r 0.36d +spin_step 0.28d
 	;the grid: how far behind the start line its front slot is, and how
 	;far apart its slots are, F1's 8 m, more than a car and the least gap
 	;it keeps, so when its two columns close into one line no car is on
 	;another
-	+grid_front (n2d 6.5) +grid_gap (n2d 8)
+	+grid_front 6.5d +grid_gap 8d
 	;how far a car may be into the side of another before it is pushed
 	;off, how much of how far past that it is pushed off a second, and
 	;the fastest it is pushed off, m/s, so cars drive apart, not jump
-	+touch_give (n2d 0.2) +touch_spring (n2d 5) +touch_push (n2d 1.2)
+	+touch_give 0.2d +touch_spring 5d +touch_push 1.2d
 	;how much of the gap left to the room it keeps beside another a car
 	;may close a second, so its closing slows to nothing as it comes up
 	;beside it, not stopped in a step; and how fast its way across the
 	;road, its slope, may turn a second, so it is seen to steer
-	+touch_close (n2d 4) +slope_turn (n2d 0.9)
+	+touch_close 4d +slope_turn 0.9d
 	;the deepest a car may be into the side of another, past which it is
 	;held out at once, whatever its way
-	+touch_deepest (n2d 1.5)
+	+touch_deepest 1.5d
 	;how much of its speed a car loses a second on the kerb, past the road's
 	;edge, circuit.inc's +kerb_wide of it either side; and run off it, held
 	;to the kerb's outside as in a gravel trap, at once no faster than a
@@ -151,25 +151,25 @@
 	;way turned so far back to the road, so it rejoins: run off, a car is
 	;held back, and the bend it ran wide on costs it far more than its
 	;brakes would have, so the wall is never a brake to use
-	+kerb_slow (n2d 1) +off_crawl (n2d 12) +off_hold (n2d 3) +off_back (n2d 0.1)
+	+kerb_slow 1d +off_crawl 12d +off_hold 3d +off_back 0.1d
 	;how much of the pull across a car asks past its grip its tyres scrub
 	;off its speed, sliding, and the most, m/s each second, far less than
 	;its brakes; how far past its grip it slides, and how much of its grip
 	;it has sliding, till it is back inside it
-	+grip_scrub +double_1 +scrub_most (n2d 8) +grip_past (n2d 1.03) +grip_sliding (n2d 0.8)
+	+grip_scrub +double_1 +scrub_most 8d +grip_past 1.03d +grip_sliding 0.8d
 	;the most a car's way turns from the road's, radians, and the least step
 	;round its way is taken as, metres, so a car still divides by none
-	+slope_most (n2d 1.2) +step_least (n2d 0.01)
+	+slope_most 1.2d +step_least 0.01d
 	;how near a car's width it is still touching, so one held against
 	;another is one touch, not one a step
-	+touch_near (n2d 0.05)
+	+touch_near 0.05d
 	;the room a car leaves beside another it steers towards, so it comes
 	;up beside it and does not touch
-	+side_room (n2d 0.3)
+	+side_room 0.3d
 	;how far behind another a car may be and still be alongside it, F1's
 	;rule: its front axle at least by the other's mirrors, 1.8 m ahead of
 	;its middle and 0.3 m ahead of the other's
-	+alongside_by (n2d 1.5))
+	+alongside_by 1.5d)
 
 (defun race-make (circuit)
 	; (race-make circuit) -> race
@@ -576,7 +576,7 @@
 
 ;a car's gears, eight, as an F1 car's: the top speed in each, m/s, its
 ;engine at its limit, a long first and the rest close
-(defq *gear_tops* (map (const n2d) '(27.8 36.1 44.4 52.8 61.1 69.4 79.2 95)))
+(defq *gear_tops* '(27.8d 36.1d 44.4d 52.8d 61.1d 69.4d 79.2d 95d))
 
 (defun gear-pull (g v)
 	; (gear-pull g v) -> m/s each second
@@ -693,12 +693,12 @@
 	;are taken as all of their range, and how many it sees ahead and
 	;behind; how sharp a bend is all of its range, 1 over the least radius
 	;of a bend, and how far the road turns all of it, radians
-	+sight_ahead ''(10 20 40 80 160 320 480) +sight_reach (n2d 100) +sight_speed (n2d 30) +sight_cars 2
-	+sight_k (n2d 15) +sight_turn +double_pi
+	+sight_ahead ''(10 20 40 80 160 320 480) +sight_reach 100d +sight_speed 30d +sight_cars 2
+	+sight_k 15d +sight_turn +double_pi
 	;how many numbers a car sees, (car-sight)
 	+sight_size 38
 	;the least sharpness a bend is taken as, so a straight has none to divide
-	+sight_k_least (str-to-double "0.00001"))
+	+sight_k_least 0.00001d)
 
 (defun sight-clip (v)
 	; (sight-clip v) -> double

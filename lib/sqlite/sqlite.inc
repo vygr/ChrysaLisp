@@ -49,7 +49,7 @@
 		(char 0x20) (char 0xa1) (char 0x63) (char 0xd7))
 	+sqlite_sector 512
 	+sqlite_rowid_names ''("ROWID" "OID" "_ROWID_")
-	+sqlite_least (n2d -9223372036854775808) +sqlite_most (n2d 9223372036854775807))
+	+sqlite_least -9223372036854775808d +sqlite_most 9223372036854775807d)
 
 ;a row of the schema: what it is of, "table" "index" "trigger" "view", its
 ;name, its table's, its tree's first page, 0 if it has none, -1 if it is

@@ -20,7 +20,7 @@
 
 ;what a missile's motor burns like, and how fast one spins as it flies, radians
 ;a second
-(defq +motor_colour (doubles +double_1 (n2d 0.55) (n2d 0.15)) +motor_spin +double_9)
+(defq +motor_colour (doubles +double_1 0.55d 0.15d) +motor_spin +double_9)
 
 ;module
 (env-push)
@@ -28,8 +28,8 @@
 ;how long a disc lasts, seconds; how far apart they are and how big, of how long
 ;the missile is; the most of one a frame; the fewest pixels one is across; what
 ;pulls them; how much they hide, and their colour
-(defq +trail_life (n2d 0.35) +trail_apart (n2d 0.1125) +trail_size (n2d 0.09375) +trail_most 24 +trail_pixels +double_2
-	+trail_pull (doubles +double_0 +double_0 +double_0) +trail_hide +double_1 +trail_colour (doubles (n2d 0.55) (n2d 0.75) +double_1))
+(defq +trail_life 0.35d +trail_apart 0.1125d +trail_size 0.09375d +trail_most 24 +trail_pixels +double_2
+	+trail_pull (doubles +double_0 +double_0 +double_0) +trail_hide +double_1 +trail_colour (doubles 0.55d 0.75d +double_1))
 ;module
 
 (defclass Trails (mesh) :nil

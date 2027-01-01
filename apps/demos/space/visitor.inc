@@ -43,36 +43,36 @@
 ;after, how fast it bolts, and how near the place it keeps it is when it
 ;has come, or how long it comes at most, should a rock be there
 (defq +visit_first_least (* 25 +second) +visit_first_more (* 15 +second) +visit_least (* 150 +second) +visit_more (* 150 +second)
-	+visit_from (n2d 520) +visit_gone (n2d 470) +pace_ahead (n2d 60) +pace_out (n2d 0.9) +pace_in (n2d 1.3) +pace_up (n2d 4)
-	+pace_least 2500000 +pace_more (* 2 +second) +come_speed (n2d 90) +leave_speed (n2d 240)
-	+visit_ease (n2d 1.2) +probe_reach (n2d 600) +beam_least (n2d 20) +beam_ray +double_1 +block_least (n2d 10) +probe_wide (n2d 0.55) +probe_high (n2d 0.42) +probe_middle (n2d 0.7) +probe_long (* 6 +second)
-	+visit_beam_wide (n2d 0.42) +beam_bright +double_1 +beam_facing (n2d 0.97) +beam_held (n2d 0.8)
-	+leave_aside (n2d 0.8) +track_ease (n2d 8) +startle_long (* 2 +second)
-	+alarm_long 2500000 +bolt_speed (n2d 380) +near_enough (n2d 6) +come_long (* 8 +second)
+	+visit_from 520d +visit_gone 470d +pace_ahead 60d +pace_out 0.9d +pace_in 1.3d +pace_up 4d
+	+pace_least 2500000 +pace_more (* 2 +second) +come_speed 90d +leave_speed 240d
+	+visit_ease 1.2d +probe_reach 600d +beam_least 20d +beam_ray +double_1 +block_least 10d +probe_wide 0.55d +probe_high 0.42d +probe_middle 0.7d +probe_long (* 6 +second)
+	+visit_beam_wide 0.42d +beam_bright +double_1 +beam_facing 0.97d +beam_held 0.8d
+	+leave_aside 0.8d +track_ease 8d +startle_long (* 2 +second)
+	+alarm_long 2500000 +bolt_speed 380d +near_enough 6d +come_long (* 8 +second)
 	;the parts it is made of, of Flight's: the saucer, the ring, the lamp
 	;ball and the triangle; the craft themselves are craft.inc's
 	visitor_parts (list +craft_saucer +craft_ring +craft_ball +craft_delta)
 	;each part's shape, its bound baked of its mesh as it comes, :nil till
 	;then, lib/physics/bake.inc
 	visitor_shapes (list :nil :nil :nil :nil)
-	+tube_flare (n2d 1.15) +triangle_size (n2d 11)
+	+tube_flare 1.15d +triangle_size 11d
 	;where it comes from, of how far off, ahead and aside, and how much of
 	;its speed it moves it at least to turn it
-	+come_from (n2d 0.7) +turn_least +double_1/10
+	+come_from 0.7d +turn_least +double_1/10
 	;how near straight up or down its beam goes before it is turned about
 	;another way across
-	+beam_steep (n2d 0.9)
+	+beam_steep 0.9d
 	;how much its up is tipped toward the eye
-	+tip_to_eye (n2d 0.45)
+	+tip_to_eye 0.45d
 	;how far out it reaches, of its size, kept out of the rocks, how heavy
 	;it is, and how fast it is shoved off one
-	+visitor_reach (n2d 0.6) +visitor_mass (n2d 50) +visitor_shove (n2d 20)
+	+visitor_reach 0.6d +visitor_mass 50d +visitor_shove 20d
 	;how far out its mass is, of its size, so how hard a hit off its middle
 	;sets it wobbling, and how fast a wobble dies away, a share a second
-	+visitor_gyre (n2d 0.4) +wobble_calm (n2d 1.5)
+	+visitor_gyre 0.4d +wobble_calm 1.5d
 	;how fast its up turns to what it wants, a second, and how far down its
 	;beam starts, of its size
-	+up_ease +double_2 +belly (n2d 0.15)
+	+up_ease +double_2 +belly 0.15d
 	;the visitor now: the craft, :nil away; what it is doing, when it comes
 	;next, where it is and its way, how long it does what it does, the rock
 	;it looks at, how bright its beam, till when it flashes red, the side it

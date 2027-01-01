@@ -27,8 +27,8 @@
 	(map (const second) to_block)))
 (defq to_rod (nest-solids (nest-shape (nest-part +nest_kind_rod 1 '(10 5))) 1))
 (assert-true "a rod is boxes in its round, that all but fill it" (every (lambda (deg)
-	(defq a (* (n2d deg) (/ +double_pi (const (n2d 180)))) way (doubles (cos a) +double_0 (sin a)))
-	(and (to-in? to_rod (nums-scale way +double_8)) (not (to-in? to_rod (nums-scale way (const (n2d 10.1))))))) '(0 10 30 45 60 80 90 135 200 311)))
+	(defq a (* (n2d deg) (/ +double_pi 180d)) way (doubles (cos a) +double_0 (sin a)))
+	(and (to-in? to_rod (nums-scale way +double_8)) (not (to-in? to_rod (nums-scale way 10.1d))))) '(0 10 30 45 60 80 90 135 200 311)))
 
 (defq to_wall (nest-solids (nest-solid (list (nest-shape (nest-part +nest_kind_box 1 '(20 10 2)))) (list (nest-shape (nest-part +nest_kind_box 1 '(4 5 3))))) 1))
 (assert-list-eq "a wall with a hole through it is four boxes, one to each side of that, and has all the room of it but the hole, a place in the hole is in none, one by it is" (list 4 (- (* 40 20 4) (* 8 10 4)) '(:nil :t)) (list
@@ -47,7 +47,7 @@
 	; (to-sides solids foot top half out near) -> num
 	;how many places so far out from its side are so near any
 	(length (filter (const identity) (map (lambda (i)
-		(defq a (n2d i) k (/ (n2d (+ 2 (% (* i 7) 17))) (const (n2d 20))) r (+ foot (* k (- top foot)) out))
+		(defq a (n2d i) k (/ (n2d (+ 2 (% (* i 7) 17))) 20d) r (+ foot (* k (- top foot)) out))
 		(to-in? solids (doubles (* r (cos a)) (* half (- (* k +double_2) +double_1)) (* r (sin a))) near)) to_all))))
 (each (lambda ((foot top half))
 		(defq solids (nest-solids (nest-shape (nest-part +nest_kind_cone 1 (list foot half top))) 4) name (str foot " to " top) foot (n2d foot) top (n2d top) half (n2d half))

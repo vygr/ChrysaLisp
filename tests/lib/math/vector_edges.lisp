@@ -1,7 +1,7 @@
 ;assures class/fixed
 (report-header "Vector, Fixed & Double Edges: signs, rounding, in place results")
 (import "lib/consts/numbers.inc")
-(defq +ve_1_5 (n2d 1.5) +ve_m5_9 (n2d -5.9) +ve_m1_5 (n2d -1.5) +ve_1000 (n2d 1000))
+(defq +ve_1_5 1.5d +ve_m5_9 -5.9d +ve_m1_5 -1.5d +ve_1000 1000d)
 
 ; --- nums ---
 (test-cases
@@ -102,7 +102,7 @@
 	ve_once (lambda (v) (++ ve_calls) v))
 (assert-true "norm of an expression" (eql (str (vec-norm (ve_once ve_v))) (str (vec-scale ve_v (recip +double_5)))))
 (assert-true "norm into an out" (eql (vec-norm (ve_once ve_v) (cat ve_v)) (vec-norm ve_v)))
-(assert-eq "length squared" (const (n2d 25)) (vec-length-squared (ve_once ve_v)))
+(assert-eq "length squared" 25d (vec-length-squared (ve_once ve_v)))
 (assert-true "reflect" (eql (str (vec-reflect (ve_once ve_v) (ve_once ve_up))) (str (doubles +double_3 +double_-4 +double_0))))
 (assert-eq "each the once" 5 ve_calls)
 
@@ -141,15 +141,15 @@
 (assert-true "unit" (eql (vec-unit ve_v ve_up) (vec-norm ve_v)))
 (assert-true "unit of none, the other" (eql (vec-unit (doubles +double_0 +double_0 +double_0) ve_up) ve_up))
 (assert-true "a copy of it" (nql (weak-ref (vec-unit (doubles +double_0 +double_0 +double_0) ve_up)) (weak-ref ve_up)))
-(assert-true "lerp a quarter" (eql (vec-lerp ve_x ve_y +double_1/4) (doubles (const (n2d 0.75)) +double_1/4 +double_0)))
+(assert-true "lerp a quarter" (eql (vec-lerp ve_x ve_y +double_1/4) (doubles 0.75d +double_1/4 +double_0)))
 (assert-true "lerp into its own first" (eql (vec-lerp (defq ve_in (cat ve_x)) ve_y +double_1/4 ve_in) (vec-lerp ve_x ve_y +double_1/4)))
 
 ;a ball points are in: the middle of their box, out to the furthest
 (defq ve_ball (vec-bounds-ball (doubles +double_0 +double_0 +double_0 +double_4 +double_0 +double_0
 	+double_2 +double_3 +double_0)))
 (assert-list-eq "its middle the box's, out to the furthest" '(:t :t) (list
-	(if (every (const =) (first ve_ball) (doubles +double_2 (const (n2d 1.5)) +double_0)) :t)
-	(= (second ve_ball) (const (n2d 2.5)))))
+	(if (every (const =) (first ve_ball) (doubles +double_2 1.5d +double_0)) :t)
+	(= (second ve_ball) 2.5d)))
 
 ;the natives of points a stride apart, lib/math/lisp.vp: of three points,
 ;two numbers more each, their mean and moments, extents, furthest and ball
@@ -165,10 +165,10 @@
 	+double_0 +double_0 +double_1) (fill (doubles) 6 +double_0)))
 (assert-true "the least and most each way" (every (const =) ve_e
 	(doubles +double_0 +double_0 +double_0 +double_4 +double_3 +double_0)))
-(assert-true "the furthest from a place, squared" (= (vec-far ve_pts 5 (doubles +double_0 +double_0 +double_0)) (const (n2d 16))))
+(assert-true "the furthest from a place, squared" (= (vec-far ve_pts 5 (doubles +double_0 +double_0 +double_0)) 16d))
 (assert-true "Ritter's ball holds them all"
 	(every (lambda (i) (<= (vec-length (vec-sub (slice ve_pts (* i 5) (+ (* i 5) 3)) (first (vec-bounds-sphere ve_pts 5))))
-			(+ (second (vec-bounds-sphere ve_pts 5)) (const (/ +double_1 (n2d 1000000))))))
+			(+ (second (vec-bounds-sphere ve_pts 5)) (const (/ +double_1 1000000d)))))
 		'(0 1 2)))
 ;each refuses what is not whole points, a stride under 3, an out too short
 (assert-error "a stride under three" (vec-moments ve_pts 2 (fill (doubles) 12 +double_0)) {wrong_types})

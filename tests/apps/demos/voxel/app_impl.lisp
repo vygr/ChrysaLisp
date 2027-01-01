@@ -6,7 +6,7 @@
 
 (defun vx-near? (a b)
 	; (vx-near? a b) -> :t | :nil
-	(every (# (< (abs (- %0 %1)) (const (n2d 0.001)))) a b))
+	(every (# (< (abs (- %0 %1)) 0.001d)) a b))
 
 (defun vx-world (&rest leaves)
 	; (vx-world ((x y z) (x y z)) ...)
@@ -28,7 +28,7 @@
 (eye-go (doubles +double_0 +double_0 +double_5))
 (assert-true "one that finds itself in one can get out of it" (vx-near? eye (scene-at 0 20 5)))
 (setq eye (scene-at 0 20 100))
-(assert-list-eq "how far a way is open, no more than is asked" '(90.0 50.0 192.0) (map (# (n2q (open-to (scene-at 0 0 %0) %1))) '(-1 -1 1) (list +ahead (const (n2d 50)) +ahead)))
+(assert-list-eq "how far a way is open, no more than is asked" '(90.0 50.0 192.0) (map (# (n2q (open-to (scene-at 0 0 %0) %1))) '(-1 -1 1) (list +ahead 50d +ahead)))
 
 (assert-list-eq "steps, none past the ends" '(0 1 5 5) (map (lambda ((at by)) (step-by *speeds* at by)) '((0 -1) (0 1) (5 1) (4 1))))
 (assert-list-eq "a row to each scene, and to each stuff a leaf may be of"
@@ -81,7 +81,7 @@
 	(nums-sub eye vx_from))
 (assert-true "it goes on by itself" (< (third (vx-flown +fly_auto :nil (list))) +double_-10))
 (assert-list-eq "by hand it stays till it is told, W is on, the way it faces, S back, D to the right and A to the left" '((0 0 0) (0 0 -1) (0 0 1) (1 0 0) (-1 0 0))
-	(map (lambda (keys) (map (# (cond ((> %0 +double_10) 1) ((< %0 +double_-10) -1) ((< (abs %0) (const (n2d 0.001))) 0) (:t :part))) (vx-flown +fly_hand :nil keys)))
+	(map (lambda (keys) (map (# (cond ((> %0 +double_10) 1) ((< %0 +double_-10) -1) ((< (abs %0) 0.001d) 0) (:t :part))) (vx-flown +fly_hand :nil keys)))
 		(list (list) (list +sc_w) (list +sc_s) (list +sc_d) (list +sc_a))))
 ;held, a frame is no time at all: it neither goes nor turns, whatever is asked
 (vx-flown +fly_hand :nil (list +sc_w))
@@ -106,17 +106,17 @@
 (defq vx_across (doubles +double_1 +double_0 +double_0) vx_back (doubles +double_0 +double_0 +double_1))
 (assert-list-eq "what one leant over does not do" '() (untrue
 	"leant to a side come partly level in a second" (every (lambda (by) (< +double_1/2 (abs (first (vx-leant vx_back by :nil (list) 1))) (abs (sin by)))) (list +double_1 +double_-1))
-	"all of it in twenty, whichever side, and from upside down" (every (lambda (by) (bind '(lean over) (vx-leant vx_back by :nil (list) 20)) (and (< (abs lean) +double_1/20) (> over (const (n2d 0.99)))))
+	"all of it in twenty, whichever side, and from upside down" (every (lambda (by) (bind '(lean over) (vx-leant vx_back by :nil (list) 20)) (and (< (abs lean) +double_1/20) (> over 0.99d)))
 		(list +double_1 +double_-1 +double_3 +double_-3 +double_pi))
 	"go over, rolled by its key" (< (second (vx-leant vx_back +double_0 :nil (list +sc_left) 1)) +double_1/2)
 	"stay as it is, looking straight up" (vx-near? (vx-leant vx_across (/ +double_pi +double_2) :nil (list) 5) (list +double_0 +double_0))
-	"keep from leaning, turned to a side while it looks up or down" (every (lambda ((by way)) (bind '(lean &ignore) (vx-leant vx_across (n2d by) (list (n2d way) +double_0) (list) 3)) (< (abs lean) (const (n2d 0.03))))
+	"keep from leaning, turned to a side while it looks up or down" (every (lambda ((by way)) (bind '(lean &ignore) (vx-leant vx_across (n2d by) (list (n2d way) +double_0) (list) 3)) (< (abs lean) 0.03d))
 		'((0.8 1) (0.8 -1) (-0.8 1) (-0.8 -1)))))
 
 ;far out of the scene by itself it turns for home and goes there
 (setq eye (scene-at 0 40 800) turn (quat-axis-angle (doubles +double_0 +double_1 +double_0) +double_pi) fly +fly_auto spin (scene-at 0 0 0) vel (scene-at 0 0 0))
 (times 200 (fly-on +double_1/10))
-(assert-true "left to itself far out it comes back" (< (out-by eye) (const (n2d 400))))
+(assert-true "left to itself far out it comes back" (< (out-by eye) 400d))
 
 (assert-true "each cut of stone lies on a side that it has, not in the air"
 	(every (lambda ((block & &rest sides)) (bind '(high &ignore) (scene-lie (cat (list block 0) sides))) (< high (n2d (apply (const max) block))))
@@ -131,13 +131,13 @@
 (setq scene_want +vox_scene_pillars)
 (scene-enter)
 (setq eye (scene-at 512 60 0))
-(assert-true "a floor that goes round has a top" (and (= (second world_round) +double_0) (= (first (eye-home (scene-at 600 60 0))) (const (n2d -424))) (> (out-by (scene-at 5000 5000 0)) +double_0) (= (out-by (scene-at 5000 60 -9000)) +double_0)))
+(assert-true "a floor that goes round has a top" (and (= (second world_round) +double_0) (= (first (eye-home (scene-at 600 60 0))) -424d) (> (out-by (scene-at 5000 5000 0)) +double_0) (= (out-by (scene-at 5000 60 -9000)) +double_0)))
 ;and one that does every way: over its side it is in by the other, and there is no way out of it
 (setq scene_want +vox_scene_shapes)
 (scene-enter)
-(setq eye (nums-scale world_round (const (n2d 0.4375))) fly +fly_hand stick :nil held (list) vel (scene-at 0 0 0) spin (scene-at 0 0 0))
+(setq eye (nums-scale world_round 0.4375d) fly +fly_hand stick :nil held (list) vel (scene-at 0 0 0) spin (scene-at 0 0 0))
 (assert-true "past the side of a scene that goes round it is in by the other, and as far off as is liked not out of it" (and
-	(vx-near? (nums-scale world_round (const (n2d -0.4375))) (eye-home (nums-add eye (nums-scale world_round +double_1/8))))
+	(vx-near? (nums-scale world_round -0.4375d) (eye-home (nums-add eye (nums-scale world_round +double_1/8))))
 	(= (out-by (scene-at 5000 -5000 9000)) +double_0)))
 (setq eye (apply (const scene-at) (elem-get (elem-get *scenes* scene) +scene_place)))
 (defq vx_count (. tumble :count) turn (quat-frame (scene-at 0 1 0) (scene-at 0 0 1)))

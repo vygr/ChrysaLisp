@@ -44,7 +44,7 @@
 	;how high the frame is at a distance of 1, at each step of the wheel,
 	;the first of them, and how quickly it comes to one; and how far is seen,
 	;all of it air by then
-	*lenses* (map (const n2d) '(1.0 0.84 0.7 0.6 0.5 0.42 0.35 0.29 0.24 0.2 0.17 0.14 0.12 0.1 0.084 0.07 0.06)) +lens_first 4 +lens_ease +double_8
+	*lenses* '(1.0d 0.84d 0.7d 0.6d 0.5d 0.42d 0.35d 0.29d 0.24d 0.2d 0.17d 0.14d 0.12d 0.1d 0.084d 0.07d 0.06d) +lens_first 4 +lens_ease +double_8
 	;how many mirrors are seen each in the one before it, at first
 	+mirrors_first 2
 	+far (n2d +vox_far) +far_round (n2d +vox_far_round)
@@ -54,37 +54,37 @@
 	;picture's middle does neither, how long it takes to come to a turn, how
 	;fast it comes level again by hand, slower than by itself, and how upright
 	;it is, the up of its top, at the least for a turn not to lean it at all
-	*speeds* (map (const n2d) '(12 24 48 96 192 384)) +speed_first 3 +speed_change +double_1 +speed_ease (n2d 0.6)
+	*speeds* '(12d 24d 48d 96d 192d 384d) +speed_first 3 +speed_change +double_1 +speed_ease 0.6d
 	;the keys that fly it, and so take it over
 	*fly_keys* (list +sc_w +sc_s +sc_a +sc_d +sc_q +sc_e +sc_left +sc_right)
-	+turn_most (n2d 1.2) +roll_most (n2d 1.8) +stick_dead (n2d 0.08) +turn_ease (n2d 0.15) +level_hand (n2d 0.35) +level_over +double_1/2
+	+turn_most 1.2d +roll_most 1.8d +stick_dead 0.08d +turn_ease 0.15d +level_hand 0.35d +level_over +double_1/2
 	;finding its own way: how far it looks ahead, how far to a side that is, and
 	;how fast it turns
-	+ahead (n2d 192) +turn_auto (n2d 0.7) +side_look (n2d 0.7) +auto_ease (n2d 0.6) +level_most (n2d 0.7)
-	+wander (n2d 0.12)
+	+ahead 192d +turn_auto 0.7d +side_look 0.7d +auto_ease 0.6d +level_most 0.7d
+	+wander 0.12d
 	;how near a thing it may come, and how far out of all there is it may go,
 	;and does before it turns back by itself
-	+clear +double_5 +out_most (n2d 1000) +out_auto (n2d 120)
+	+clear +double_5 +out_most 1000d +out_auto 120d
 	;the craft's own lamp: its light at night, how much of that it has by
 	;day, when all of it would be too much, how far to the right of the eye it
 	;hangs, as one at the eye has every shadow of its own hidden behind what
 	;casts it, how near a wall it does, and how soon it is put out to where there is room, a second
-	*lamp_light* (map (const n2d) '(1.25 1.15 1.0)) +lamp_day (n2d 0.3) +lamp_right +double_10 +lamp_clear +double_1 +lamp_ease (n2d 40)
+	*lamp_light* '(1.25d 1.15d 1.0d) +lamp_day 0.3d +lamp_right +double_10 +lamp_clear +double_1 +lamp_ease 40d
 	;how soon it turns to go back
 	+home_turn +double_3
 	;how far ahead a ball is thrown from, how fast, and how much of that is up
-	+fire_ahead +double_10 +fire_fast (n2d 360) +fire_up (n2d 20)
+	+fire_ahead +double_10 +fire_fast 360d +fire_up 20d
 	;how far a ray goes in space; the planet there, a place of a name, its middle from the world's in its radii, its
 	;pole, how fast it turns and its weather goes by, times a day; the sun's
 	;light, and what little there is from all about
-	+far_out (n2d 6000) +planet_name "Voxel" *planet_at* (apply (const doubles) (map (const n2d) '(0.95 0.12 1.45)))
-	*planet_pole* (apply (const doubles) (map (const n2d) '(0.3 0.92 -0.25))) +planet_turns +double_1/10 +planet_weather +double_4
-	*space_light* (apply (const doubles) (map (const n2d) '(1.15 1.1 1.0))) *space_level* (apply (const doubles) (map (const n2d) '(0.16 0.2 0.28))) *space_above* (apply (const doubles) (map (const n2d) '(0.1 0.12 0.17))))
+	+far_out 6000d +planet_name "Voxel" *planet_at* (doubles 0.95d 0.12d 1.45d)
+	*planet_pole* (doubles 0.3d 0.92d -0.25d) +planet_turns +double_1/10 +planet_weather +double_4
+	*space_light* (doubles 1.15d 1.1d 1.0d) *space_level* (doubles 0.16d 0.2d 0.28d) *space_above* (doubles 0.1d 0.12d 0.17d))
 
 (defq
 	;the day, (day-on)
-	sun (doubles (const (n2d 0.55)) (const (n2d 0.42)) (const (n2d -0.72))) sun_at sun moon_way sun
-	haze (doubles (const (n2d 0.74)) (const (n2d 0.80)) (const (n2d 0.86))) above haze
+	sun (doubles 0.55d 0.42d -0.72d) sun_at sun moon_way sun
+	haze (doubles 0.74d 0.80d 0.86d) above haze
 	daylight (doubles +double_1 +double_1 +double_1) shine daylight night +double_0 day :nil
 	;where the eye is, how it is turned, how it spins and how fast it goes
 	;its own ways, lib/nav/helm.inc, and the pointer over the picture
@@ -109,7 +109,7 @@
 	;it is to keep up with the display: less of it smoothed under the one, more over the other
 	+rate_least 50 +rate_most 58
 	;how long the ripples of water take to be as they were, in seconds
-	+water_turn (n2d 24)
+	+water_turn 24d
 	music :nil music_on :t
 	;does it all go on, or is it held still
 	running :t

@@ -52,4 +52,4 @@
 		(list ar_look (vec-scale ar_look +double_-1))))
 (bind '(ar_rows ar_solids) (. ar_one :rows (first (. ar_one :route (ar-mid ar_one 0) ar_look (graph-place (get :nodes ar_one) 7)))))
 (assert-true "a way has rows for the kernels, and what stands in it" (and (nempty? ar_rows) (nempty? ar_solids)))
-(assert-list-eq "a place is over a square" '(2 3) (. ar_one :square (const (doubles (n2d 17) +double_0 (n2d 23)))))
+(assert-list-eq "a place is over a square" '(2 3) (. ar_one :square (const (doubles 17d +double_0 23d))))

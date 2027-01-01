@@ -10,10 +10,10 @@
 (import "lib/gpu/spirv.inc")
 (import "lib/gpu/vp.inc")
 (import "lib/crypto/sums.inc")
-(defq +sh_0_75 (n2d 0.75) +sh_16777216 (n2d 16777216) +sh_0_3 (n2d 0.3))
+(defq +sh_0_75 0.75d +sh_16777216 16777216d +sh_0_3 0.3d)
 
 ;where the k of a test is split
-(defq +k_split (n2d 1.5))
+(defq +k_split 1.5d)
 
 (defq sh_lf "\n")
 
@@ -573,7 +573,7 @@
 (assert-list-eq "values packed" '(0x3f400000 0 0 0 0x3f800000 0xc0200000 0x4b800000 9 0x3e99999a 0x42800000 0x3e4ccccd)
 	(map! (# (get-uint blk (* (!) 4))) '() 0 11))
 (defq vals (shader-unpack prog blk))
-(assert-list-eq "unpacked names, unpacked ints, unpacked float, unpacked vector" (list '(a b c d e f g) '(9 7) +sh_0_75 (doubles +double_1 (const (n2d -2.5)) +sh_16777216)) (list
+(assert-list-eq "unpacked names, unpacked ints, unpacked float, unpacked vector" (list '(a b c d e f g) '(9 7) +sh_0_75 (doubles +double_1 -2.5d +sh_16777216)) (list
 	(map (const first) vals)
 	(list (second (third vals)) (second (last vals)))
 	(second (first vals))
@@ -869,7 +869,7 @@
 		"	(+ q (vec4 (:y wave) (bend k) (:w q) far)))")
 	pts3 (list (list (doubles +double_1 +double_2 +double_3 +double_1) +double_1/2)
 		(list (doubles +double_-1/2 +double_1/4 +double_4 +double_1) +double_2)
-		(list (doubles +sh_0_3 (const (n2d -1.25)) +double_-2 +double_1) (const (n2d 1.25))))
+		(list (doubles +sh_0_3 -1.25d +double_-2 +double_1) 1.25d))
 	vvals3 (list (list 'a model))
 	vnative3 (shader-vp-vertex vert3)
 	out3 (shader-vp-place vnative3 (shader-vp-frame vert3 vnative3 vvals3)
@@ -906,7 +906,7 @@
 	tpix (sh-src "(definput :float gain 1.0)" "(defvarying :vec3 col)" "(defvarying :float glow)"
 		"(defun main :vec4 (:vec2 frag) (vec4 (* col glow gain) (/ (:y frag) 20.0)))")
 	pipe (shader-vp-pipeline tvert tpix)
-	tm (apply (const doubles) (map (const n2d) '(1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.7 1.2)))
+	tm (doubles 1d 0d 0d 0d 0d 1d 0d 0d 0d 0d 1d 0d 0d 0d 0.7d 1.2d)
 	;two that cross in depth, one that faces away, and one behind the eye
 	tverts (apply (const floats) (map (const n2f) '(
 				-0.93 -0.81 -0.5 1   1 0 0   1
@@ -1027,7 +1027,7 @@
 	(first drawn) (slice (tri-pixels pixmap) 0 1600))
 ;the near plane. A triangle with one vertex behind it, or two, is cut,
 ;and what is in front is drawn, whichever of its vertices comes first
-(defq tnear (cat tverts (apply (const floats) (map (const n2f) '(0.3 0.2 -3.0 1   0 1 0   1)))))
+(defq tnear (cat tverts (floats 0.3f 0.2f -3.0f 1f   0f 1f 0f   1f)))
 (assert-list-eq "the near plane, one vertex behind, one in front, and cut ones among whole ones: the same whichever vertex comes first, the pixels as they were"
 	'((:t 3909020676) (:t 2309378785) (:t 284662683))
 	(map (lambda (tris)
@@ -1142,7 +1142,7 @@
 	fn_a (mat4x4-rotx +double_1/2)
 	fn_b (mat4x4-frustum +double_-1 +double_1 +double_1 +double_-1 +double_2 +double_6)
 	fn_p (doubles +double_1/10 +double_1/5 +double_-3 +double_1)
-	fn_n (doubles +double_0 (const (n2d 0.6)) (const (n2d 0.8))))
+	fn_n (doubles +double_0 0.6d 0.8d))
 (assert-list-eq "what a function gives and takes, all its functions" (list '(place :vec4 ((m :mat4) (p :vec4))) 9) (list
 	(shader-func fn_prog 'place)
 	(length (shader-funcs fn_prog))))
@@ -1159,11 +1159,11 @@
 		(list 'place (list fn_b fn_p) (mat4x4-vec4-mul fn_b fn_p))
 		(list 'turn (list fn_a fn_n) (mat4x4-vec3-mul fn_a fn_n))
 		(list 'same (list fn_b) fn_b)
-		(list 'wave (list (const (n2d 0.7)) +double_3) (fn-wave (const (n2d 0.7)) +double_3))
+		(list 'wave (list 0.7d +double_3) (fn-wave 0.7d +double_3))
 		(list 'mix3 (list fn_n (doubles +double_1 +double_2 +double_3) +double_1/4)
 			(nums-add (nums-scale fn_n +sh_0_75) (nums-scale (doubles +double_1 +double_2 +double_3) +double_1/4)))
 		(list 'bend (list +sh_0_3) (fn-wave +sh_0_3 +double_2))
-		(list 'count (list 5 (const (n2d 0.9))) 15) (list 'count (list 5 +double_1/10) 5)
+		(list 'count (list 5 0.9d) 15) (list 'count (list 5 +double_1/10) 5)
 		(list 'none (list) +double_1)) (list)))
 (defq fn_mul (shader-vp-func fn_prog 'mul) fn_place (shader-vp-func fn_prog 'place)
 	fn_turn (shader-vp-func fn_prog 'turn))
@@ -1173,14 +1173,14 @@
 (defun fn-single (r)
 	;the double that is the nearest 32 bit float to r
 	(sh-float-to-double (sh-double-to-float r)))
-(assert-list-eq "a float is 32 bits, 2^24 and 1 is 2^24, a third is the nearest 32 bit float to it, a tenth, a constant, is the nearest 32 bit float to it, an arg is made the nearest 32 bit float to it" (list +sh_16777216 (fn-single (/ +double_1 +double_3)) (fn-single (str-to-double "0.1")) (fn-single (str-to-double "0.1"))) (list
+(assert-list-eq "a float is 32 bits, 2^24 and 1 is 2^24, a third is the nearest 32 bit float to it, a tenth, a constant, is the nearest 32 bit float to it, an arg is made the nearest 32 bit float to it" (list +sh_16777216 (fn-single (/ +double_1 +double_3)) (fn-single 0.1d) (fn-single 0.1d)) (list
 	((shader-vp-func fn_single 'add) +sh_16777216 +double_1)
 	((shader-vp-func fn_single 'over) +double_3)
 	((shader-vp-func fn_single 'tenth))
-	((shader-vp-func fn_single 'add) (str-to-double "0.1") +double_0)))
+	((shader-vp-func fn_single 'add) 0.1d +double_0)))
 ;what comes back is new each time, and the args are as they were
 (defq fn_before (cat fn_b) fn_one (fn_mul fn_a fn_b) fn_two (fn_mul fn_a fn_b))
-(elem-set fn_one 0 (const (n2d 99)))
+(elem-set fn_one 0 99d)
 (assert-true "new each time" (nql (str fn_one) (str fn_two)))
 (assert-true "an int comes back as a num" (num? ((shader-vp-func fn_prog 'count) 1 +double_0)))
 ;only what it calls has room in its frame, that is on the stack
@@ -1198,7 +1198,7 @@
 		"(defun chain :mat4 (:mat4 a b c) (* a b c))"
 		"(defun keeps :mat4 (:mat4 a b) (defq m (* a b)) (setq m (* m a)) m)")
 	fn_v (doubles +double_1 +double_2 +double_3 +double_4) fn_w (doubles +double_1/2 +double_-1 +double_2 +double_1/4)
-	fn_n3 (doubles +double_0 (const (n2d 0.6)) (const (n2d 0.8))))
+	fn_n3 (doubles +double_0 0.6d 0.8d))
 (defq fn_s (sin +double_2))
 (assert-list-eq "args where they are, native code: those that give other, or change an arg" '() (reduce (lambda (out (name args want))
 	(defq before (map (const str) args) got (apply (shader-vp-func fn_more name) args))

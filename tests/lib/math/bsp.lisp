@@ -6,7 +6,7 @@
 ;a box 0 0 to 8 8 cut by x = 4, the line going up, its front its right,
 ;x over 4, leaf 0; its back, x under 4, cut by y = 4 going left, whose
 ;front, its right, is y over 4, leaf 1, and back y under 4, leaf 2
-(defq +tb_half (n2d 32) +tb_quarter (n2d 16))
+(defq +tb_half 32d +tb_quarter 16d)
 
 (defq tb_lines (doubles +double_4 +double_0 +double_0 +double_1
 		+double_4 +double_4 +double_-1 +double_0)
@@ -54,6 +54,6 @@
 ;x over 1, leaf 2; its back cut by y = 100 going along x, its front under
 ;it, leaf 0, its back over it, leaf 1. From 0 0 leaf 1, a hundred off,
 ;comes before leaf 2, one off, the point being on the back of x = 1
-(defq tb_far (list (doubles +double_1 +double_0 +double_0 +double_1 +double_0 (const (n2d 100)) +double_1 +double_0)
+(defq tb_far (list (doubles +double_1 +double_0 +double_0 +double_1 +double_0 100d +double_1 +double_0)
 	(nums (bsp-leaf-kid 2) 1 (bsp-leaf-kid 0) (bsp-leaf-kid 1)) 0))
 (assert-list-eq "the order a point sees them, not by how far" '(0 1 2) (bsp-order tb_far +double_0 +double_0))

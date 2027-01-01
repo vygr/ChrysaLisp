@@ -85,7 +85,7 @@
 ;width and depth; how thick a blast door is; how many bays long a compartment is, and
 ;how long a bay is to have its fittings twice over; and a fitting
 ;that will not go in its bay by this much is left out
-(defq +fit_cm (n2d 0.01) +fit_wall (n2d 0.15) +fit_door (n2d 1.4) +fit_door_high (n2d 2.2) +fit_strip (n2d 0.3) +fit_strip_deep (n2d 0.08) +fit_blast (n2d 0.4) +fit_bays 2 +fit_tile (n2d 5.5) +fit_near (n2d 0.9))
+(defq +fit_cm 0.01d +fit_wall 0.15d +fit_door 1.4d +fit_door_high 2.2d +fit_strip 0.3d +fit_strip_deep 0.08d +fit_blast 0.4d +fit_bays 2 +fit_tile 5.5d +fit_near 0.9d)
 
 ;each kind of compartment's bays, by its name, each what stands in it, (name x z
 ;quarters): where between the walls of the bay, -1 to 1 along and out
@@ -159,14 +159,14 @@
 (defun bell-size (throat mouth thick long)
 	; (bell-size throat mouth thick long) -> doubles
 	;how big a twelfth of a bell is, along, out and round
-	(defq a (const (/ +double_pi (n2d 12))))
+	(defq a (const (/ +double_pi 12d)))
 	(doubles long (* (- (+ mouth thick) throat) (cos a)) (* +double_2 (+ mouth thick) (sin a))))
 
 (defun bell-faces (throat mouth thick long)
 	; (bell-faces throat mouth thick long) -> faces
 	;a twelfth of an engine's bell: dark inside, the bulkhead livery out,
 	;and two stripes round it
-	(defq a (const (/ +double_pi (n2d 12))) low (* throat (cos a)) half (* (+ mouth thick) (sin a))
+	(defq a (const (/ +double_pi 12d)) low (* throat (cos a)) half (* (+ mouth thick) (sin a))
 		wide (lambda (t) (+ throat (* t (- mouth throat))))
 		part (lambda (t0 t1 in out kinds)
 			(shape-hexa kinds (map! (lambda ()
@@ -174,8 +174,8 @@
 					(doubles (* t long) (- (* r (cos a)) low) (+ half (* (if (< (!) 4) (neg r) r) (sin a)))))
 				'() 0 8))))
 	(cat (list (part +double_0 +double_1 +double_0 thick `(,+kind_hull ,+kind_red ,+kind_dock ,+kind_red ,+kind_red ,+kind_red)))
-		(map (# (part %0 (+ %0 (const (n2d 0.04))) thick (+ thick +double_1/10) `(,+kind_white ,+kind_white ,+kind_white ,+kind_white ,+kind_white ,+kind_white)))
-			(list +double_1/2 (const (n2d 0.64))))))
+		(map (# (part %0 (+ %0 0.04d) thick (+ thick +double_1/10) `(,+kind_white ,+kind_white ,+kind_white ,+kind_white ,+kind_white ,+kind_white)))
+			(list +double_1/2 0.64d))))
 
 (defun plasma-faces (sides)
 	; (plasma-faces sides) -> faces
@@ -183,7 +183,7 @@
 	(defq ring (lambda (x r) (map! (lambda ()
 			(defq a (* +double_2pi (/ (n2d (!)) (n2d sides))))
 			(doubles x (+ +double_1/2 (* r (cos a))) (+ +double_1/2 (* r (sin a))))) '() 0 sides))
-		foot (ring +double_0 +double_1/2) tip (ring +double_1 (const (n2d 0.03))))
+		foot (ring +double_0 +double_1/2) tip (ring +double_1 0.03d))
 	(map! (lambda ()
 			(defq i (!) j (% (inc i) sides))
 			(list +kind_plasma (elem-get foot i) (elem-get foot j) (elem-get tip j) (elem-get tip i)))
@@ -209,13 +209,13 @@
 
 ;an engine's bell: its radius at its throat and its mouth, how thick and
 ;how long, and the shapes that are no boxes, each its name and its mesh
-(defq +bell_throat (n2d 4.2) +bell_mouth (n2d 5.8) +bell_thick (n2d 0.4) +bell_long (n2d 9))
+(defq +bell_throat 4.2d +bell_mouth 5.8d +bell_thick 0.4d +bell_long 9d)
 (defq *bell_size* (bell-size +bell_throat +bell_mouth +bell_thick +bell_long))
 (defq *shapes* (list
 		(list :bell (shape-solid-faces *bell_size* (bell-faces +bell_throat +bell_mouth +bell_thick +bell_long)))
 		(list :plasma (shape-faces (const (doubles +double_1 +double_1 +double_1)) (plasma-faces 12)))
 		(list :gusset (shape-faces (const (doubles +double_1 +double_1 +double_1)) (gusset-faces)))
-		(list :brace (shape-solid-faces (const (doubles +double_1 +double_1 +double_1)) (brace-faces (const (n2d 0.08)))))))
+		(list :brace (shape-solid-faces (const (doubles +double_1 +double_1 +double_1)) (brace-faces 0.08d)))))
 
 (defun fit-keys ()
 	; (fit-keys) -> (key ...)

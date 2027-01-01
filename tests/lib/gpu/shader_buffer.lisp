@@ -74,7 +74,7 @@
 ;in it each square's is, some nowhere, then how each row is dimmed
 (defq +sb_across 6 +sb_square 16 sb_size (* +sb_across +sb_square) sb_count (* +sb_across +sb_across) +sb_pool 50
 	sb_grid (buf (* sb_count +int_size)) sb_pool (buf (* +sb_pool +int_size)) sb_dims (buf (* +sb_across +int_size))
-	sb_quad (apply (const floats) (map (const n2f) '(-1.0 -1.0 1.0 -1.0 1.0 1.0 -1.0 -1.0 1.0 1.0 -1.0 1.0)))
+	sb_quad (floats -1.0f -1.0f 1.0f -1.0f 1.0f 1.0f -1.0f -1.0f 1.0f 1.0f -1.0f 1.0f)
 	sb_pic (canvas-shared 2 2 1))
 
 (defun sb-at (i)

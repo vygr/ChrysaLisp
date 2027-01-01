@@ -23,8 +23,8 @@
 
 ;how long the day, dusk, night and dawn are, seconds, and all of them;
 ;and the steps of a slider of the day
-(defq +day_long (n2d 300) +dusk_long (n2d 60) +night_long (n2d 240) +dawn_long (n2d 60)
-	+day_total (n2d 660) +day_steps (n2d 1000))
+(defq +day_long 300d +dusk_long 60d +night_long 240d +dawn_long 60d
+	+day_total 660d +day_steps 1000d)
 
 ;module
 (env-push)
@@ -32,10 +32,10 @@
 ;the sun's height at the day's ends and how high its arc, how far it falls
 ;at dusk and rises at dawn, where round it starts, how much of the dusk's
 ;glow is its own, and the least height of the moon by day
-(defq +sun_low (n2d 0.12) +sun_arc (n2d 0.38) +sun_dusk (n2d 0.37) +sun_az_start (n2d 0.9)
-	+dusk_glow (n2d 0.85) +moon_least (n2d 0.24)
+(defq +sun_low 0.12d +sun_arc 0.38d +sun_dusk 0.37d +sun_az_start 0.9d
+	+dusk_glow 0.85d +moon_least 0.24d
 	;how far into dusk the sun is down, and the least the light is, as it has a way
-	+sun_down (/ +sun_low +sun_dusk) +light_least (n2d 0.001)
+	+sun_down (/ +sun_low +sun_dusk) +light_least 0.001d
 	;the colours of the day, each by day, by night, and at dusk and dawn:
 	;the haze, the sky above, the light on the land, and how it shines
 	+haze_day ''(0.74 0.80 0.86) +haze_night ''(0.05 0.07 0.13) +haze_dusk ''(0.95 0.60 0.38)

@@ -42,20 +42,20 @@
 	;adds; how fast it burns away, a metre big, and however big, and how
 	;much faster with nothing to eat; and how
 	;fast it closes once it is done, metres a second
-	+hole_first +double_3 +hole_most (n2d 14) +hole_least +double_1 +hole_fed (n2d 0.002)
-	+hole_burn (n2d 0.0125) +hole_fade (n2d 0.005) +hole_starved (n2d 16) +hole_close +double_8
+	+hole_first +double_3 +hole_most 14d +hole_least +double_1 +hole_fed 0.002d
+	+hole_burn 0.0125d +hole_fade 0.005d +hole_starved 16d +hole_close +double_8
 	;with nothing it was fired at: how hard a section pulls it, a metre of
 	;its size, how near is no nearer; how slow is at rest, and how little
 	;pull, metres a second squared, is none
-	+hole_pull (n2d 9000) +hole_soft (n2d 60) +hole_slow (n2d 4) +hole_even +double_3
+	+hole_pull 9000d +hole_soft 60d +hole_slow 4d +hole_even +double_3
 	;how fast it may go, and through a section, slowing to that from so far
 	;off, a metre a second more a metre; how long between bites, or as long as it takes to
 	;fly as far as one reaches, and how far that is past its edge
-	+hole_fast (n2d 260) +hole_through (n2d 32) +hole_ease (n2d 50) +hole_bite (n2d 1.2) +hole_smash (n2d 15)
+	+hole_fast 260d +hole_through 32d +hole_ease 50d +hole_bite 1.2d +hole_smash 15d
 	;a bite that brought fewer than so many has it reach so much further
 	;the next, and the most of that; and with that much it is starved, and
 	;goes for another section, so it is never still in what it has eaten
-	+hole_meal 70 +hole_hunger +double_3 +hole_hungry (n2d 25)
+	+hole_meal 70 +hole_hunger +double_3 +hole_hungry 25d
 	;how many times it goes through; how hard it is swung round to the
 	;place it is to go by next, metres a second squared, and the share a
 	;second of how fast it goes wide of that it loses as it comes in, so it
@@ -64,17 +64,17 @@
 	;the section that is, of its half size; and what share is left of one
 	;as it goes for another, and how much of one there must be for it to be
 	;gone for
-	+hole_passes 12 +hole_swing (n2d 14) +hole_true (n2d 1.2) +hole_truer +double_4 +hole_past (n2d 45)
-	+hole_stray (n2d 0.55) +hole_left +double_1/2 +hole_whole +double_1/2
+	+hole_passes 12 +hole_swing 14d +hole_true 1.2d +hole_truer +double_4 +hole_past 45d
+	+hole_stray 0.55d +hole_left +double_1/2 +hole_whole +double_1/2
 	;how far off the next may be, a small ship's length, and how near is no
 	;nearer as it picks one
-	+hole_next (n2d 250) +hole_near (n2d 15)
+	+hole_next 250d +hole_near 15d
 	;how near the line it is fired along the box of a section is, to be on
 	;it, and how far past the first it meets a bigger of that ship may be;
 	;and what share of one is left for it to be there at all
-	+hole_lock (n2d 15) +hole_deep (n2d 100) +hole_scrap (n2d 0.1)
+	+hole_lock 15d +hole_deep 100d +hole_scrap 0.1d
 	;how far off a shot is turned, of its size, and how hard
-	+hole_bends (n2d 40) +hole_turns (n2d 9000))
+	+hole_bends 40d +hole_turns 9000d)
 
 (defun hole-pull (box frame ship sect &optional home)
 	; (hole-pull box frame ship sect [home]) -> pull
@@ -113,7 +113,7 @@
 	(each (lambda (p v l h)
 			(setq l (- l +hole_lock) h (+ h +hole_lock))
 			(cond
-				((>= (abs v) (const (n2d 0.001)))
+				((>= (abs v) 0.001d)
 					(defq t0 (/ (- l p) v) t1 (/ (- h p) v))
 					(setq in (max in (min t0 t1)) out (min out (max t0 t1))))
 				((not (< l p h)) (setq out +double_-1))))

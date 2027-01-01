@@ -68,13 +68,13 @@
 	;squad's colour across it, and at its tip a gun, its lens ahead
 	(defq slab (lambda (kind z0 z1 fat)
 			;the wing's front and back edges and its half thickness so far out
-			(defq edge (lambda (z) (list (+ (const (n2d 1.4)) (* z (const (n2d 0.45)))) (- (const (n2d 6.4)) (* z +double_1/10)) (- (const (n2d 0.3)) (* z (const (n2d 0.03))))))
+			(defq edge (lambda (z) (list (+ 1.4d (* z 0.45d)) (- 6.4d (* z +double_1/10)) (- 0.3d (* z 0.03d))))
 				z0 (n2d z0) z1 (n2d z1) fat (n2d fat))
 			(shape-hexa (all-of kind) (map! (lambda ()
 					(defq z (if (< (!) 4) z0 z1))
 					(bind '(x0 x1 half) (edge z))
 					(setq half (+ half fat))
-					(doubles (if (= (logand (!) 1) 0) x0 x1) ((if (= (logand (!) 2) 0) - +) (const (n2d 0.3)) half) z))
+					(doubles (if (= (logand (!) 1) 0) x0 x1) ((if (= (logand (!) 2) 0) - +) 0.3d half) z))
 				'() 0 8))))
 	(list (slab +kind_hull 0 5 0) (slab +face_squad 3 4 0.03)
 		(wedge (all-of +kind_white) 1.6 6 '(0.05 0.55 5 5.6) '(0.05 0.55 5 5.6))
@@ -104,7 +104,7 @@
 	;the parts of a kind of craft, +part_of
 	(map (lambda ((key x y z roll yaw scale))
 			(bind '(size root &ignore) (pfind +craft_shapes key))
-			(defq scale (n2d scale) degree (const (/ +double_pi (n2d 180))) metres (lambda (v) (apply (const doubles) (map (const n2d) v)))
+			(defq scale (n2d scale) degree (const (/ +double_pi 180d)) metres (lambda (v) (apply (const doubles) (map (const n2d) v)))
 				turn (quat-mul (quat-axis-angle +station_y (* (n2d yaw) degree)) (quat-axis-angle +station_x (* (n2d roll) degree))))
 			(list key (nums-sub (metres (list x y z)) (quat-vec3-rot turn (nums-scale (metres root) scale))) turn (nums-scale (metres size) scale)))
 		(elem-get +craft_parts kind)))

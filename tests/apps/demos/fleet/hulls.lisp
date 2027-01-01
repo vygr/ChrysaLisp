@@ -3,10 +3,10 @@
 (import "apps/demos/fleet/hulls.inc")
 (import "apps/demos/fleet/section.inc")
 
-(defq +tfh_700 (n2d 700) tfh_at (lambda (x y z) (doubles (n2d x) (n2d y) (n2d z))) tfh_skins (vessel-skins (corvette-sections 0))
+(defq +tfh_700 700d tfh_at (lambda (x y z) (doubles (n2d x) (n2d y) (n2d z))) tfh_skins (vessel-skins (corvette-sections 0))
 	tfh_ship (lambda (x) (list tfh_skins (list (tfh_at x 0 0) (quat-unity)) :nil :nil)) *tfh_boxes* (map (const section-box) (corvette-sections 0))
 	;two ships, no station, and no stalk
-	tfh_hulls (Station-hulls '() (section-solids (section-look)) (list (tfh_ship 0) (tfh_ship 700)) +double_0 (const (n2d 1000)))
+	tfh_hulls (Station-hulls '() (section-solids (section-look)) (list (tfh_ship 0) (tfh_ship 700)) +double_0 1000d)
 	;the middle of a section of one, in the station's frame
 	tfh_mid (lambda (n k)
 		(bind '(lo hi) (elem-get *tfh_boxes* k))

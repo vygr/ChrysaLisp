@@ -21,7 +21,7 @@
 (env-push)
 
 ;places nearer than one over this, metres, are one, (wreck-join)
-(defq +join_near (n2d 1024))
+(defq +join_near 1024d)
 
 (defun wreck-inst (at turn size kind id start u0 v0 ci cj)
 	; (wreck-inst at turn size kind id start u0 v0 ci cj) -> doubles

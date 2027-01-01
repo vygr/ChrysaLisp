@@ -18,7 +18,7 @@
 	*solids_round* (map (# (map (const n2d) %0)) '((0.9239 0.3827) (0.7071 0.7071) (0.3827 0.9239)))
 	;a cone as blades that lean as its side does, how many there are round it, how deep
 	;and how wide to each side one is, of its wide end, and how thick its ends are of that
-	+solids_blades 12 +solids_blade (n2d 0.16) +solids_end (n2d 0.4))
+	+solids_blades 12 +solids_blade 0.16d +solids_end 0.4d)
 
 (defun solids-kernel ()
 	; (solids-kernel) -> (program native)

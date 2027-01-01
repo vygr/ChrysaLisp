@@ -399,6 +399,10 @@
 					(<= (length (split form ".")) 2) (not (find "-" (rest form))))
 				(sh-err "not a number" form))
 			(if (find "." form) form (cat form ".0")))
+		;a double or a float, one shared with Lisp, is its own digits
+		((double? form)
+			(if (find "e" (defq text (most (str form)))) (sh-err "a number too big or too small to be written with its digits alone" form))
+			text)
 		;the whole apart from the rest, a fixed of a big number times 10000 is
 		;past what it can hold
 		(:t (defq whole (n2i (abs form)) n (+ (* whole 10000) (n2i (+ (* (- (abs form) (n2q whole)) 10000.0) 0.5))))
@@ -415,7 +419,7 @@
 			(unless (and (sym? field) (starts-with "+" field)) (sh-err "a number shared with Lisp has a name that begins with +" form))
 			(if (sh-find field) (sh-err "name is already in use" form))
 			(bind (first (defq had (sh-shares))) (second had))
-			(unless (or (num?? (defq val (eval expr))) (fixed?? val)) (sh-err "a number shared with Lisp is whole, or has a point" form))
+			(unless (or (num?? (defq val (eval expr))) (fixed? val)) (sh-err "a number shared with Lisp is whole, or has a point" form))
 			(push syms (if (fixed? val) (list field :float :enum (sh-decimal val)) (list field :int :enum val))))
 		(partition (slice form 1 -1) 2)))
 

@@ -49,8 +49,8 @@
 ;filled, not cut, if not said, of the mesh's size; and how much further
 ;off a box's corner is where planes so far off its faces meet, so what is
 ;near a corner is looked for as far
-(defq +hull_weld (n2d 1024) +hull_alike (- +double_1 (/ +double_1 (n2d 1000000))) +hull_lap (n2d 0.0001) +hull_tiny (/ +double_1 (n2d 1000000000000))
-	+hull_halves 4 +hull_fill (n2d 0.005) +hull_none (doubles +double_0 +double_0 +double_0) +hull_buckets 1021
+(defq +hull_weld 1024d +hull_alike (- +double_1 (/ +double_1 1000000d)) +hull_lap 0.0001d +hull_tiny (/ +double_1 1000000000000d)
+	+hull_halves 4 +hull_fill 0.005d +hull_none (doubles +double_0 +double_0 +double_0) +hull_buckets 1021
 	+hull_corner (sqrt +double_3)
 	+hull_axes `'(,(list +double_1 +double_0 +double_0) ,(list +double_0 +double_1 +double_0) ,(list +double_0 +double_0 +double_1)))
 

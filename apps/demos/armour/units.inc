@@ -44,28 +44,28 @@
 ;how high a mech lifts its feet, and how near one ahead a unit waits; how
 ;far round a mech's body turns from its legs; how fast a mech's beacon
 ;turns, a second, how far down its beam looks, and where its lamp is on it
-(defq +unit_lift (n2d 1.1) +unit_room (n2d 17) +unit_twist +double_2
+(defq +unit_lift 1.1d +unit_room 17d +unit_twist +double_2
 	;how big each +design and the walker are to each other,
 	;and how heavy, and what they are; how far one of a squad sees the rest
-	*unit_wide* (map (const n2d) '(2.2 3.5 4.2 4.5)) *unit_heavy* (list +double_1 +double_3 +double_5 +double_8)
-	+walker_wide (n2d 4.2) +unit_mates (n2d 70) +unit_shove +double_8 +unit_eye +double_7
-	+unit_spin (n2d 7.5) +unit_beam (doubles +double_0 (n2d -0.25) +double_-1) +unit_lamp (doubles +double_0 (n2d 0.3) +double_0)
+	*unit_wide* '(2.2d 3.5d 4.2d 4.5d) *unit_heavy* (list +double_1 +double_3 +double_5 +double_8)
+	+walker_wide 4.2d +unit_mates 70d +unit_shove +double_8 +unit_eye +double_7
+	+unit_spin 7.5d +unit_beam (doubles +double_0 -0.25d +double_-1) +unit_lamp (doubles +double_0 0.3d +double_0)
 	;how many bolts of the walker's each takes: 30 for each missile of its
 	;that does the same, so a full charge of the guns, 33 of them, is one
 	;missile, a few going wide; one a small mech, three a middling, six a
 	;big; and a tank by its paint, +tank_paints, a black one five, a white
 	;one three
-	*unit_tough* (map (const n2d) '(30 90 180)) *tank_tough* (map (const n2d) '(150 90))
+	*unit_tough* '(30d 90d 180d) *tank_tough* '(150d 90d)
 	;how high a unit's middle is, about, and how near it a shot may be to
 	;hit it, and to a piece of one; how far aside each stands from the
 	;last; how much bigger its bones' boxes are than they are
-	+unit_middle +double_5 +unit_reach (n2d 8.5) +unit_bit +double_6 +unit_aside (n2d 0.02) +unit_margin (n2d 0.25)
+	+unit_middle +double_5 +unit_reach 8.5d +unit_bit +double_6 +unit_aside 0.02d +unit_margin 0.25d
 	;one blown up: how fast its pieces fly out, and up at least and how
 	;much more, how fast they tumble, what pulls them down, how much of it
 	;one keeps as it bounces and how slow it rests, how high its middle is
 	;over what it lies on, and how long it is there
-	+bit_out (n2d 11) +bit_up +double_6 +bit_more (n2d 12) +bit_turn +double_5 +bit_fall (doubles +double_0 (n2d -20) +double_0)
-	+bit_keeps (n2d 0.35) +bit_slow +double_2 +bit_high (n2d 0.75) +bit_life (n2d 45)
+	+bit_out 11d +bit_up +double_6 +bit_more 12d +bit_turn +double_5 +bit_fall (doubles +double_0 -20d +double_0)
+	+bit_keeps 0.35d +bit_slow +double_2 +bit_high 0.75d +bit_life 45d
 	;the paints, first and second, one pair a machine by its seed, or by
 	;its squad, till there are teams: a mech red, green, yellow,
 	;cyan, blue or magenta, a tank black or white
@@ -106,7 +106,7 @@
 	;stood at x z facing yaw, 0 minus z, a turn to the right more, a thing
 	;of the machines' world; of a squad, a number, if one
 	(bind '(a b &ignore) (rnd-picks seed 3))
-	(defq paints (if (eql kind :tank) +tank_paints +mech_paints) coat (% (n2i (* a (const (n2d 997)))) (length paints))
+	(defq paints (if (eql kind :tank) +tank_paints +mech_paints) coat (% (n2i (* a 997d)) (length paints))
 		paint (map (const n2f) (elem-get paints coat)) tough (if (eql kind :tank) (elem-get *tank_tough* coat) (elem-get *unit_tough* design)))
 	(def this :kind kind :made made :x x :z z :yaw yaw :aim yaw :pitch +double_0 :speed +double_0 :gone +double_0 :round +double_0
 		:rig (Rig (elem-get made +made_bones))
@@ -242,7 +242,7 @@
 	;their world, on the flat, over twice as wide as the city, as what is
 	;more than half of it off is met the other way round, and the walker
 	;in it, as heavy as can be
-	(defq world (Physics (const (doubles (n2d 3072) +double_0 (n2d 3072))) (const (n2d 24)) 1 :t))
+	(defq world (Physics (const (doubles 3072d +double_0 3072d)) 24d 1 :t))
 	(def this :world world :walker (. world :add :walker (doubles +double_0 +double_0 +double_0)
 		(list (doubles +double_0 +double_0 +double_0) :nil (list :sphere +walker_wide)) :type +unit_type_walker :mask +collide_all :mass +double_0))
 
@@ -318,7 +318,7 @@
 		(reduce (lambda (out unit)
 				(defq wide (elem-get *unit_wide* (get :design unit)) far (max +double_0 (- (vec-dist at (doubles (get :x unit)
 					(max (get :y unit) (min (+ (get :y unit) (* +double_2 wide)) (second at))) (get :z unit))) wide)))
-				(if (< far reach) (push out (list (- +double_1 (* (const (n2d 0.67)) (/ far reach))) unit)))
+				(if (< far reach) (push out (list (- +double_1 (* 0.67d (/ far reach))) unit)))
 				out)
 			(get :all this) (list)))
 
@@ -382,7 +382,7 @@
 					(when (< (second at) low)
 						(elem-set at 1 low)
 						(bind '(vx vy vz) vel)
-						(setq vel (nums-scale (doubles vx (abs vy) vz) +bit_keeps) rate (* rate (const (n2d 0.6))))
+						(setq vel (nums-scale (doubles vx (abs vy) vz) +bit_keeps) rate (* rate 0.6d))
 						(if (< (second vel) +bit_slow) (setq rate +double_0)))
 					(elem-set bit +piece_at at) (elem-set bit +piece_turn turn) (elem-set bit +piece_vel vel) (elem-set bit +piece_rate rate))
 				(cond

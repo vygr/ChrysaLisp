@@ -28,7 +28,7 @@
 ;pace it does so at, steps a second; how far the hips dip, and how far
 ;over the lower foot they may be raised by the other, a share of how high
 ;they are; and the shortest step on the way, a share of the stride
-(defq +gait_least (n2d 0.3) +gait_dip (n2d 0.04) +gait_reach (n2d 0.06) +gait_both (n2d 0.15) +gait_near (n2d 0.12) +gait_turned (n2d 0.2) +gait_shuffle (n2d 0.9))
+(defq +gait_least 0.3d +gait_dip 0.04d +gait_reach 0.06d +gait_both 0.15d +gait_near 0.12d +gait_turned 0.2d +gait_shuffle 0.9d)
 
 (defclass Gait (apart stride lift high) :nil
 	; (Gait apart stride lift high) -> gait

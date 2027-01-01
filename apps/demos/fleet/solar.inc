@@ -18,7 +18,7 @@
 ;array is, its panels and frame, of it how thick a panel, and how wide an
 ;edge beam; the boom, how wide and how far down it goes; and the mast's
 ;bays along
-(defq +arrays 4 +array_ni 10 +array_nj 10 +array_deep +double_2 +panel_thick (n2d 0.4) +beam_wide +double_1
+(defq +arrays 4 +array_ni 10 +array_nj 10 +array_deep +double_2 +panel_thick 0.4d +beam_wide +double_1
 	+boom_wide +double_4 +boom_down +double_4 +mast_ni 8)
 
 (defun array-storeys (block x0 id)
@@ -61,10 +61,10 @@
 	;a wing's mast, then its arrays, inner first
 	(defq from (- +spindle_radius +double_2) half (* +mast_wide +double_1/2) mast (- +solar_from from) long (/ (- +solar_to +solar_from) (n2d +arrays)))
 	(cat (list (vessel-section
-			(block-make +mast_ni 3 half half mast (const (n2d 0.4)) '() +double_1/2 +double_0 +kind_hull '(2 1 1) '(2 1 1)
+			(block-make +mast_ni 3 half half mast 0.4d '() +double_1/2 +double_0 +kind_hull '(2 1 1) '(2 1 1)
 				(fit-rooms '(:stores) seed) (const fit-strip) (const fit-deck))
 			(doubles from +double_0 +double_0) :nil
-			(vessel-ring (- mast (const (n2d 1.5))) mast (+ half +double_1) (+ half +double_1) (* half (const (n2d 0.6))) (const (n2d 1.5)) +kind_red)))
+			(vessel-ring (- mast 1.5d) mast (+ half +double_1) (+ half +double_1) (* half 0.6d) 1.5d +kind_red)))
 		(map! (# (solar-array (+ +solar_from (* long (n2d (!)))) long)) '() 0 +arrays)))
 
 (defun solar-held ()

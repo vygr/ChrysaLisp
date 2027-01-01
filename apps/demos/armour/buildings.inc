@@ -44,15 +44,15 @@
 	+kind_trim (n2d +skin_trim) +kind_metal (n2d +skin_metal) +kind_rail (n2d +skin_rail) +kind_sign (n2d +skin_sign) +kind_canvas (n2d +skin_canvas)
 	;a sign's and an awning's colour, 0 to 1, in its kind's fraction so, below
 	;the half building_lit.shader tells kinds apart by
-	+hue_in_kind (n2d 0.4)
+	+hue_in_kind 0.4d
 	+storeys ''((40 30) (38 36) (35 40) (29 32) (70 60) (32 40))
-	+tallest (n2d 240) +sunk (n2d 0.3) +seven_twentieths (n2d 0.35) +two_fifths (n2d 0.4)
+	+tallest 240d +sunk 0.3d +seven_twentieths 0.35d +two_fifths 0.4d
 	;a roof's slab, how deep, and its edges how far in from the walls
-	+roof_slab (n2d 0.3) +slab_in (n2d 0.05)
+	+roof_slab 0.3d +slab_in 0.05d
 	;a live building's details cut: a way along no axis if less than this,
 	;a line cut at only so far in from an end, and a piece square if its
 	;corners are this near
-	+cut_tiny (n2d 0.0001) +cut_near (n2d 0.01) +cut_square (n2d 0.001))
+	+cut_tiny 0.0001d +cut_near 0.01d +cut_square 0.001d)
 
 ;the plane a detail's face is marked in, (trim-quad)
 (enums +plane 0
@@ -87,12 +87,12 @@
 	;how deep an opening is in brick and in the rest, and a ruin's; a
 	;frame's depth, and how far a door's leaf is in front of the back; a
 	;tower's transom
-	+reveal_brick (n2d 0.25) +reveal (n2d 0.2) +reveal_ruin (n2d 0.3)
-	+frame_d (n2d 0.08) +leaf (n2d 0.03) +transom (n2d 0.15)
-	+transom_out (n2d 0.25) +roller_wide (n2d 5) +roller_high (n2d 4.5) +hundredth (n2d 0.01)
+	+reveal_brick 0.25d +reveal 0.2d +reveal_ruin 0.3d
+	+frame_d 0.08d +leaf 0.03d +transom 0.15d
+	+transom_out 0.25d +roller_wide 5d +roller_high 4.5d +hundredth 0.01d
 	;a window's kinds, plain, a sash's bar across, a mullion up, and how
 	;far over a window its marks go
-	+pane_plain (n2d +skin_pane) +pane_sash (n2d +skin_sash) +pane_mullion (n2d +skin_mullion) +pane_most (n2d +pane_across))
+	+pane_plain (n2d +skin_pane) +pane_sash (n2d +skin_sash) +pane_mullion (n2d +skin_mullion) +pane_most +pane_across)
 
 (defun box-sides (x0 z0 x1 z1)
 	; (box-sides x0 z0 x1 z1) -> ((ax az bx bz nx nz) ...)
@@ -120,7 +120,7 @@
 		lz0 (+ z0 (city-half-road (elem-get lanes_z bj)) +pavement) lz1 (- (+ z0 +block) (city-half-road (elem-get lanes_z (inc bj))) +pavement)
 		h (rnd-hash seed (+ bi 977) (+ bj 1013)) todo (list (list lx0 lz0 lx1 lz1)) out (list))
 	(unless (or (and (= ground +kind_grass) (/= district +district_flats))
-			(and (= district +district_core) (< (rnd-hash-unit h) (const (n2d 0.06)))))
+			(and (= district +district_core) (< (rnd-hash-unit h) 0.06d)))
 		(while (defq p (pop todo))
 			(bind '(a0 c0 a1 c1) p)
 			(defq wide (- a1 a0) deep (- c1 c0) long (max wide deep)
@@ -168,13 +168,13 @@
 				tint (rnd-hash-unit id))
 			(case district
 				(+district_core ;the core: a podium to the pavement, a tower set back on it
-					(defq kind (if (< r0 (const (n2d 0.6))) +kind_glass +kind_office)
+					(defq kind (if (< r0 0.6d) +kind_glass +kind_office)
 						y0 (base-of plan x0 z0 x1 z1) podium (+ 2 (n2i (* r1 +double_3)))
 						inset (+ +double_4 (* r2 +double_5))
-						floors (+ 12 (n2i (* (+ +three_tenths (* in in)) r3 (const (n2d 40))))))
+						floors (+ 12 (n2i (* (+ +three_tenths (* in in)) r3 40d))))
 					(push out (mass x0 z0 x1 z1 y0 podium +kind_office tint))
 					(defq tx0 (+ x0 inset) tz0 (+ z0 inset) tx1 (- x1 inset) tz1 (- z1 inset))
-					(and (> (- tx1 tx0) (const (n2d 12))) (> (- tz1 tz0) (const (n2d 12)))
+					(and (> (- tx1 tx0) 12d) (> (- tz1 tz0) 12d)
 						(push out (mass tx0 tz0 tx1 tz1 (elem-get (last out) +box_y1) floors kind tint))))
 				(+district_offices ;offices and shops: to the pavement, now and then a storey or
 					;two set back on top
@@ -296,24 +296,24 @@
 ;width and depth, a balcony's depth, slab and railing, a shed's eaves and
 ;its roof's pitch; a ruin's column, half its side, and how far it stands
 ;out of its wall and past a corner, so no face of it is in a wall's
-(defq +band (n2d 0.15) +band_out (n2d 0.12) +cornice_high (n2d 0.7) +cornice_out (n2d 0.4)
-	+plinth_high (n2d 1.2) +plinth_out (n2d 0.15) +parapet (n2d 0.3) +fin (n2d 0.15) +fin_out (n2d 0.5)
-	+balcony_out (n2d 1.3) +balcony_slab (n2d 0.15) +railing (n2d 1.0) +skin_thick (n2d 0.05) +eaves (n2d 0.5) +pitch (n2d 0.18)
-	+post (n2d 0.4) +lift_high (n2d 3.5) +plant_room (n2d 10) +mast_least (n2d 12) +mast_more (n2d 24)
-	+parapet_tower (n2d 1.5) +parapet_wall (n2d 0.9) +parapet_flats (n2d 0.6) +brick_cornice (n2d 0.9)
-	+stub (n2d 0.35) +stub_proud (n2d 0.05)
+(defq +band 0.15d +band_out 0.12d +cornice_high 0.7d +cornice_out 0.4d
+	+plinth_high 1.2d +plinth_out 0.15d +parapet 0.3d +fin 0.15d +fin_out 0.5d
+	+balcony_out 1.3d +balcony_slab 0.15d +railing 1.0d +skin_thick 0.05d +eaves 0.5d +pitch 0.18d
+	+post 0.4d +lift_high 3.5d +plant_room 10d +mast_least 12d +mast_more 24d
+	+parapet_tower 1.5d +parapet_wall 0.9d +parapet_flats 0.6d +brick_cornice 0.9d
+	+stub 0.35d +stub_proud 0.05d
 	;what an id is scaled by to be hashed, for a building's own rolls
-	+hash_scale (n2d 1000000)
+	+hash_scale 1000000d
 	;a shop front: its fascia, how high, how far under the floor's band
 	;and how far out; an awning's top, how far down the fascia and how far
 	;into it, its foot, of a storey, how far out and thick, and half the
 	;width of its stripes, building_lit.shader; the step of a door; a sill
 	;and a lintel, how far out and thick; a gutter and a downpipe, and how
 	;far in from a corner the pipe is
-	+fascia_high (n2d 0.55) +fascia_gap (n2d 0.02) +fascia_out (n2d 0.1) +awning_hang (n2d 0.1) +awning_in (n2d 0.08)
-	+awning_out (n2d 1.4) +awning_foot (n2d 0.68) +awning_thick (n2d 0.06) +stripe_half (n2d 0.3) +step_high (n2d 0.18) +step_out (n2d 0.45)
-	+sill_out (n2d 0.16) +sill_thick (n2d 0.1) +lintel_out (n2d 0.06) +lintel_thick (n2d 0.22)
-	+gutter (n2d 0.16) +pipe (n2d 0.12) +pipe_in (n2d 0.5))
+	+fascia_high 0.55d +fascia_gap 0.02d +fascia_out 0.1d +awning_hang 0.1d +awning_in 0.08d
+	+awning_out 1.4d +awning_foot 0.68d +awning_thick 0.06d +stripe_half 0.3d +step_high 0.18d +step_out 0.45d
+	+sill_out 0.16d +sill_thick 0.1d +lintel_out 0.06d +lintel_thick 0.22d
+	+gutter 0.16d +pipe 0.12d +pipe_in 0.5d)
 
 (defun trim-ring (s x0 z0 x1 z1 ya yb out kind id)
 	; (trim-ring s x0 z0 x1 z1 ya yb out kind id)
@@ -445,7 +445,7 @@
 				(each! (lambda ()
 						;each sign's colour its own, of its hash, in its kind, so it is
 						;marked as of its building, let go with it, wreck.inc
-						(defq f0 (* (n2d (!)) part) f1 (+ f0 part) sign (+ id (* (n2d (!)) (const (n2d 0.618))))
+						(defq f0 (* (n2d (!)) part) f1 (+ f0 part) sign (+ id (* (n2d (!)) 0.618d))
 							hue (* (- sign (floor sign)) +hue_in_kind))
 						(if *live_cut*
 							(push *live_cut* (sign-part face fi (!) f0 f1 fascia_foot fascia_top (+ +kind_sign hue)))
@@ -474,14 +474,14 @@
 			(case k
 				(+facade_brick (each! (lambda ()
 							(defq j (inc (/ (!) bays)) f0 (* (n2d (% (!) bays)) part) yb (+ y0 (* (n2d j) storey)))
-							(on-face s face (+ f0 (* part (const (n2d 0.27)))) (+ f0 (* part (const (n2d 0.73))))
+							(on-face s face (+ f0 (* part 0.27d)) (+ f0 (* part 0.73d))
 								(- (+ yb (* storey +three_tenths)) +sill_thick) (+ yb (* storey +three_tenths)) +double_0 +sill_out +kind_trim id :t)
-							(on-face s face (+ f0 (* part (const (n2d 0.28)))) (+ f0 (* part (const (n2d 0.72))))
-								(+ yb (* storey (const (n2d 0.85)))) (+ yb (* storey (const (n2d 0.85))) +lintel_thick) +double_0 +lintel_out +kind_trim id :t))
+							(on-face s face (+ f0 (* part 0.28d)) (+ f0 (* part 0.72d))
+								(+ yb (* storey 0.85d)) (+ yb (* storey 0.85d) +lintel_thick) +double_0 +lintel_out +kind_trim id :t))
 						'() 0 (* bays (dec floors))))
 				(+facade_flats (each! (lambda ()
 							(defq j (/ (!) bays) f0 (* (n2d (% (!) bays)) part) yb (+ y0 (* (n2d j) storey) (* storey +seven_twentieths)))
-							(on-face s face (+ f0 (* part (const (n2d 0.08)))) (+ f0 (* part (const (n2d 0.47))))
+							(on-face s face (+ f0 (* part 0.08d)) (+ f0 (* part 0.47d))
 								(- yb +sill_thick) yb +double_0 +sill_out +kind_trim id :t))
 						'() 0 (* bays floors))))
 			;a downpipe near the start of each face, down to the ground, and a
@@ -688,7 +688,7 @@
 	;the part in a cell of a shed's roller door, in the middle of a long
 	;face so wide, the shed from y0 to y1, none if it does not come there
 	(defq dw (min +roller_wide (* wide +two_fifths)) a0 (* (- wide dw) +double_1/2)
-		s0 (max cs0 a0) s1 (min cs1 (+ a0 dw)) b1 (min cy1 (+ y0 (min +roller_high (* (- y1 y0) (const (n2d 0.75)))))))
+		s0 (max cs0 a0) s1 (min cs1 (+ a0 dw)) b1 (min cy1 (+ y0 (min +roller_high (* (- y1 y0) 0.75d)))))
 	(if (and (< (+ s0 +cut_near) s1) (< (+ cy0 +cut_near) b1)) (list (list s0 s1 cy0 b1 :shutter :nil)) '()))
 
 (defun city-buildings (plan tile gone)

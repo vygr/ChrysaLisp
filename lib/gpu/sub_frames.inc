@@ -34,7 +34,7 @@
 ;the pixel's middle each is, of a pixel, and the ring's turn; the names
 ;of their passes and of what each drew, as a picture; and the pair the
 ;mean is drawn with
-(defq +sub_frames_most 4 +sub_frames_rungs 3 +sub_frames_reach (n2d 0.35) +sub_frames_tilt (n2d 0.4636)
+(defq +sub_frames_most 4 +sub_frames_rungs 3 +sub_frames_reach 0.35d +sub_frames_tilt 0.4636d
 	+sub_frames_names ''("f0" "f1" "f2" "f3") +sub_frames_pictures ''("p f0" "p f1" "p f2" "p f3")
 	+sub_frames_files ''("lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/frames_mean.shader"))
 

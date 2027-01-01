@@ -36,7 +36,7 @@
 		(:fireball "DSFIRSHT") (:claw "DSCLAW") (:bite "DSSGTATK") (:skull "DSSKLATK") (:skel_fire "DSSKEATK")
 		(:man_fire "DSMANATK") (:raise "DSSLOP") (:brain_spit "DSBOSPIT") (:brain_death "DSBOSDTH"))
 	+sounds_head 8 +sounds_fade_ends 32 +sounds_silence 128 +sounds_folder "cache/loom/" +sounds_kept (* 16 1024 1024) +sounds_made "_whole"
-	+sounds_near (n2d 200) +sounds_fade (n2d 1000))
+	+sounds_near 200d +sounds_fade 1000d)
 
 (defun sounds-wav (data)
 	; (sounds-wav data) -> :nil | str

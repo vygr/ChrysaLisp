@@ -83,26 +83,26 @@
 	;near and what is far are much of a size, a board seen from its corner,
 	;with a little perspective; and how near it sees, of how far off what is
 	;looked at is, and how far
-	+spread_y +double_1/5 +near +double_1/10 +far (n2d 1600)
+	+spread_y +double_1/5 +near +double_1/10 +far 1600d
 	;the light's map: its texels, how wide the ground it is of for how far off
 	;the eye is, and the least, how deep it is for how wide, and how far out of
 	;its face a place is looked up, in its texels
-	+sun_texels 4096 +sun_wide (n2d 1.3) +sun_least (n2d 12) +sun_deep (n2d 1.5) +sun_push (n2d 1.5)
+	+sun_texels 4096 +sun_wide 1.3d +sun_least 12d +sun_deep 1.5d +sun_push 1.5d
 	;how much the light is lifted, over the day's own, that is never far up: a
 	;board is seen better by a high one, and the light's map is laid on the
 	;floor, where a low one draws it out, (sun-lens-floor)
-	+sun_lift (doubles +double_0 (n2d 0.6) +double_0)
+	+sun_lift (doubles +double_0 0.6d +double_0)
 	;the ground, half how wide and how thick
-	+ground_half (n2d 900) +ground_thick +double_1/2
+	+ground_half 900d +ground_thick +double_1/2
 	;the squares of it by the course, that its lamps light, are a hair over it
-	+ground_under (n2d 0.02)
+	+ground_under 0.02d
 	;how much night it is as the lamps come on, and how much more as they are
 	;all on; and a robot's own light, where in its head, and its colour
-	+lamps_from (n2d 0.3) +lamps_over (n2d 0.4)
+	+lamps_from 0.3d +lamps_over 0.4d
 	;the lights of a robot: the one in its head, its colour and how far off it
 	;is half as bright, on by night; and its beacon, that is on by day a little
-	+head_tone (doubles (n2d 1.5) (n2d 2.3) (n2d 2.6)) +head_reach +double_5
-	+beacon_tone (doubles +double_1 +double_1/2 (n2d 0.08)) +beacon_reach (n2d 1.8) +beacon_bright (n2d 1.4) +beacon_day +double_1/5
+	+head_tone (doubles 1.5d 2.3d 2.6d) +head_reach +double_5
+	+beacon_tone (doubles +double_1 +double_1/2 0.08d) +beacon_reach 1.8d +beacon_bright 1.4d +beacon_day +double_1/5
 	;the shaders' names for those of a squad, two each
 	+ray_names `',(ray-names)
 	;the eye: how far off what it looks at it may be, how much of that a turn
@@ -110,45 +110,45 @@
 	;drag over all of the view turns it, how high what it looks at is, and how
 	;fast the keys move it, of how far off it is, a second; and how little it
 	;moves in a frame and be still
-	+eye_least +double_2 +eye_most (n2d 600) +eye_step (n2d 1.12) +eye_low (n2d 0.12) +eye_high (n2d 1.5) +eye_rest (n2d 0.001)
-	+eye_drag +double_3 +eye_up +double_1/2 +eye_speed (n2d 0.35)
+	+eye_least +double_2 +eye_most 600d +eye_step 1.12d +eye_low 0.12d +eye_high 1.5d +eye_rest 0.001d
+	+eye_drag +double_3 +eye_up +double_1/2 +eye_speed 0.35d
 	;how far the pointer may go, of the view, and it be a click; and how near a
 	;robot that is to be, of how far off it is
-	+click_least (n2d 0.012) +click_slack (n2d 0.006)
+	+click_least 0.012d +click_slack 0.006d
 	;how hard one hits a drone by a click, newton seconds, along the way it looks
-	+click_push (n2d 25)
+	+click_push 25d
 	;how many showers of sparks one that is mended gives off
 	+mend_sparks 4
 	;how loud each noise is by the eye, and half as loud how far
 	;off; which of them each +weapon makes, and how much its pitch is not always
 	;the same
-	+noise_loud (doubles (n2d 0.16) (n2d 0.13) (n2d 0.24) (n2d 0.2) (n2d 0.12) (n2d 0.4) (n2d 0.25)) +noise_half +double_6 +noise_vary (n2d 0.12)
+	+noise_loud (doubles 0.16d 0.13d 0.24d 0.2d 0.12d 0.4d 0.25d) +noise_half +double_6 +noise_vary 0.12d
 	+weapon_noise (nums +noise_laser +noise_laser +noise_launch +noise_low +noise_low +noise_launch +noise_zap)
 	;how big a drone is to a blast of lib/gpu/blasts.inc's, whose own is of a
 	;thing five metres long; how big
 	;the fire on one is and how long it lasts; and how big a missile's burst is
-	+blast_scale (n2d 0.17) +burn_big (n2d 0.55) +burn_long +double_6 +missile_big (n2d 0.45)
+	+blast_scale 0.17d +burn_big 0.55d +burn_long +double_6 +missile_big 0.45d
 	;how hurt one of the squad is, 0 to 1, as it smokes and as it burns, where on
 	;it, how big the puffs are and how big the fire
-	+hurt_smokes (n2d 0.4) +hurt_burns (n2d 0.7) +hurt_at (doubles +double_0 (n2d 0.15) +double_0) +hurt_puff (n2d 0.2) +hurt_burn (n2d 0.4)
+	+hurt_smokes 0.4d +hurt_burns 0.7d +hurt_at (doubles +double_0 0.15d +double_0) +hurt_puff 0.2d +hurt_burn 0.4d
 	;how far in front of the eye the gauge is, of how far off what is looked at is,
 	;just past where it sees from
-	+bar_at (n2d 0.12)
+	+bar_at 0.12d
 	;how far off a bolt's light, a motor's, a fire's or a blast's is half as bright
-	+light_far (n2d 0.9)
+	+light_far 0.9d
 	;a core, a rod of light that turns: how wide and how long, how fast it turns,
 	;radians a second, and how bright a light it is
-	+core_wide (n2d 0.3) +core_long (n2d 0.55) +core_turns +double_2 +core_shines +double_4
+	+core_wide 0.3d +core_long 0.55d +core_turns +double_2 +core_shines +double_4
 	;a charge pack: how fast it turns, how far it goes up and down, metres, and how
 	;fast that; and its light, how bright and its colour, and it on the map
-	+pack_turns (n2d 1.4) +pack_rides (n2d 0.06) +pack_rate +double_2 +pack_shines +double_1 +pack_tone (doubles (n2d 0.15) +double_1 (n2d 0.3)) +pack_argb 0xff40ff60
+	+pack_turns 1.4d +pack_rides 0.06d +pack_rate +double_2 +pack_shines +double_1 +pack_tone (doubles 0.15d +double_1 0.3d) +pack_argb 0xff40ff60
 	;how far down a fire looks for what to burn on
 	+burn_under +double_1/4
 	;how fast the tour goes along the course, metres a second, and how much of
 	;the way to where it is the eye has come in a second, and to a robot
 	+tour_speed +double_3 +tour_ease +double_2 +follow_ease +double_4
 	;how hard a shove is, newton seconds a kilogram, and how much of that is up
-	+shove (n2d 0.87) +shove_up +double_1/5
+	+shove 0.87d +shove_up +double_1/5
 	;how often round the course a race is, and how often the board of it is looked
 	;at, us
 	+race_laps 3 +board_rate 250000 +board_wide 6
@@ -160,7 +160,7 @@
 	+rate_least 28 +rate_most 50
 	;the most nodes the squad's bodies are worked out on, (Bodies), and the least of a
 	;second that is asked for at once
-	+keepers_most 8 +ahead_least (const (/ +double_1 (n2d 120)))
+	+keepers_most 8 +ahead_least (const (/ +double_1 120d))
 	+box_files `'(,(cat *app_root* "robot_vertex.shader") ,(cat *app_root* "robot_lit.shader"))
 	+droid_files `'(,(cat *app_root* "droid_vertex.shader") ,(cat *app_root* "droid_lit.shader"))
 	+droid_cast_files `'(,(cat *app_root* "droid_sun.shader") "lib/gpu/shaders/sun_depth.shader")
@@ -193,7 +193,7 @@
 	;up over it, from a corner of the squares at first, how far off it is, and
 	;how far along the course the tour is and which way it goes; and how fast it
 	;goes with a robot
-	eye_by +eye_robot eye_look (doubles +double_0 +eye_up +double_0) eye_round (const (n2d -2.36)) eye_over (const (n2d 0.62)) eye_off +double_10 tour_at +double_0 tour_way +double_1 eye_pace (doubles +double_0 +double_0 +double_0)
+	eye_by +eye_robot eye_look (doubles +double_0 +eye_up +double_0) eye_round -2.36d eye_over 0.62d eye_off +double_10 tour_at +double_0 tour_way +double_1 eye_pace (doubles +double_0 +double_0 +double_0)
 	;the robots on the course, which of them the eye goes with, and which side
 	;it was shoved from last
 	;and which of the crew are in the user's squad
@@ -217,7 +217,7 @@
 	;their fight, what is blown up in it, and its noises
 	fight :nil blasts (Blasts +blast_scale +mesh_blast) trails (Trails +mesh_trail)
 	;the buzz of their fans, and the voice of each
-	+buzz_shape ''(0.15 0.0 1.0 0.3) +buzz_least (n2d 0.002) buzz_voices (list)
+	+buzz_shape ''(0.15 0.0 1.0 0.3) +buzz_least 0.002d buzz_voices (list)
 	;the keys held, and where the pointer was, as it drags
 	held (list) dragged :nil
 	;where the button went down, till the pointer has gone from there: a click,
@@ -796,7 +796,7 @@
 	(setq owed (min +double_1/10 (+ owed dt)))
 	(game-settle)
 	(when (> owed +ahead_least)
-		(defq cuts (n2i (+ (/ owed +robot_dt) (const (n2d 0.99)))) cut (/ owed (n2d cuts)))
+		(defq cuts (n2i (+ (/ owed +robot_dt) 0.99d)) cut (/ owed (n2d cuts)))
 		(times cuts (. squad :ask cut) (game-settle)))
 	(if (get :bodies squad) (. squad :ask (max +ahead_least (min +robot_dt (+ dt owed))))))
 
@@ -836,7 +836,7 @@
 	; (status-text rate) -> str
 	;what is on show, what the farm has yet to make, and how it is drawn
 	(cat (if battle (. battle :text) (cat (str (length course)) " pieces, ")) (if race (race-text) "")
-		(if squad (cat "the " (first (elem-get +crew_frames (get :kind (followed)))) ", " (str (n2i (* (- +double_1 (. (followed) :hurt)) (const (n2d 100))))) "% whole, " (str (get :falls (followed))) " falls, " (str (get :helped (followed))) " helped, ") "")
+		(if squad (cat "the " (first (elem-get +crew_frames (get :kind (followed)))) ", " (str (n2i (* (- +double_1 (. (followed) :hurt)) 100d))) "% whole, " (str (get :falls (followed))) " falls, " (str (get :helped (followed))) " helped, ") "")
 		(if (> (defq out (. jobs :out)) 0) (cat (str out) " being made, ") "")
 		(str rate) " frames a second, " (. render :how) (sub-frames-status render sub_frames)
 		(app-music-status)))

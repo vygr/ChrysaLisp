@@ -5,10 +5,10 @@
 (defun tfm-at (x y z)
 	(doubles (n2d x) (n2d y) (n2d z)))
 (defun tfm-near (a b)
-	(< (vec-dist a b) (const (/ +double_1 (n2d 1000000)))))
+	(< (vec-dist a b) (const (/ +double_1 1000000d))))
 
-(defq tfm_a (list (tfm-at 3 -2 7) (quat-axis-angle (vec-norm (tfm-at 1 2 -1)) (const (n2d 0.7))))
-	tfm_b (list (tfm-at -1 4 2) (quat-axis-angle (vec-norm (tfm-at 0 1 3)) (const (n2d -1.9)))) tfm_p (tfm-at 5 6 -8))
+(defq tfm_a (list (tfm-at 3 -2 7) (quat-axis-angle (vec-norm (tfm-at 1 2 -1)) 0.7d))
+	tfm_b (list (tfm-at -1 4 2) (quat-axis-angle (vec-norm (tfm-at 0 1 3)) -1.9d)) tfm_p (tfm-at 5 6 -8))
 
 (assert-true "a frame's own middle is where it is" (tfm-near (frame-out (tfm-at 0 0 0) tfm_a) (first tfm_a)))
 (assert-true "a place out of it and in is as it was" (tfm-near (frame-in (frame-out tfm_p tfm_a) tfm_a) tfm_p))

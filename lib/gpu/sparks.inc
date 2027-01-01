@@ -27,9 +27,9 @@
 ;how long they last; a streak's length and width, its colour, and the
 ;shards' metal; how fast they fly at least and how much more, how fast a
 ;shard spins, how big at least and how much more
-(defq +sparks_life (n2d 1.8) +spark_long +double_3 +spark_wide (n2d 0.18) +spark_colour (doubles +double_1 (n2d 0.62) (n2d 0.2))
-	+shard_tone (doubles (n2d 0.85) (n2d 0.86) (n2d 0.88))
-	+spark_least (n2d 12) +spark_more (n2d 45) +shard_spin (n2d 14) +shard_least (n2d 0.4) +shard_more (n2d 1.1))
+(defq +sparks_life 1.8d +spark_long +double_3 +spark_wide 0.18d +spark_colour (doubles +double_1 0.62d 0.2d)
+	+shard_tone (doubles 0.85d 0.86d 0.88d)
+	+spark_least 12d +spark_more 45d +shard_spin 14d +shard_least 0.4d +shard_more 1.1d)
 
 (defun sparks-throw (sparks at seconds shards streaks &optional scale away small)
 	; (sparks-throw sparks at seconds shards streaks [scale away small]) -> sparks

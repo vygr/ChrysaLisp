@@ -28,10 +28,10 @@
 	;as many things as a ray meets at the most, and turns as it has in glass, ./lit.shader
 	+lit_meets 10 +lit_turns 6
 	;how wide the sun is, for each so far off what is in its way is, till an app says, :sun_wide of its Lit
-	+lit_sun_wide (n2d 0.02)
+	+lit_sun_wide 0.02d
 	;and of the eye's own lamp, how far it reaches, how big it is, and its edge and the full of it, till one says
 	;:beam_far, :beam_big or :beam_cone: a lantern's, that is a point
-	+lit_beam_far (n2d 480) +lit_beam_cone (doubles (n2d 0.88) (n2d 0.975))
+	+lit_beam_far 480d +lit_beam_cone (doubles 0.88d 0.975d)
 	;how many pictures there are of space, lib/gpu/planet.inc and the stars
 	+lit_space 4
 	;the panels of a hull, the veins of polished stone, bricks and slabs, the grain of a road and that of
@@ -39,7 +39,7 @@
 	*lit_sheets* '("lib/gpu/data/hull_bump.cpm" "lib/nest/data/marble.cpm" "lib/nest/data/walls.cpm" "lib/nest/data/road.cpm" "lib/nest/data/wood.cpm")
 	;how unlike two pixels are that have an edge between them, the pass whose edges are
 	;smoothed and its picture, and how far round a pixel the first ray more goes, by turns
-	+edge_least (n2d 0.06) +edge_pass "whole" +edge_picture "p whole" *lit_turns* (map (const n2d) '(0.15 0.65))
+	+edge_least 0.06d +edge_pass "whole" +edge_picture "p whole" *lit_turns* '(0.15d 0.65d)
 	;the pictures of one held still, by turns, each the one before and a ray more to every pixel. Its first
 	;frame has them all, as many rays as a frame that is smoothed all over
 	+still_passes ''("still0" "still1" "still2" "still3") +still_pictures ''("p still0" "p still1" "p still2" "p still3"))

@@ -10,7 +10,7 @@
 (import "./star.inc")
 
 ;how wide the galaxy's band is, and how many stars off it and in it
-(defq +band_wide (n2d 0.3) +off_band (n2d 0.45) +in_band (n2d 0.55))
+(defq +band_wide 0.3d +off_band 0.45d +in_band 0.55d)
 
 ;the stars, a map of all of the sky as the nebula's but of the size they
 ;are seen at, 11 pixels a degree, black but for them: so they are sharp,

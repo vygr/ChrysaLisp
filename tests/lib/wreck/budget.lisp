@@ -17,7 +17,7 @@
 	(defmethod :stood (&optional ds)
 		(reduce (# (+ %0 (elem-get (get :stand this) %1))) (ifn ds (map (const !) (get :stand this))) 0)))
 
-(defq +tbu_near (n2d 100) +tbu_far (n2d 400) tbu_a (Tbu-wreck 5 '(30 40)) tbu_b (Tbu-wreck 12 '(100 200 300)) tbu_seen (list)
+(defq +tbu_near 100d +tbu_far 400d tbu_a (Tbu-wreck 5 '(30 40)) tbu_b (Tbu-wreck 12 '(100 200 300)) tbu_seen (list)
 	tbu (Budget 20 1000 4))
 (assert-list-eq "room for as much as it holds, and no more" '(:t :t) (list
 	(if (. tbu :room? 1000) :t)

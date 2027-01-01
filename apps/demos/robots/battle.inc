@@ -51,9 +51,9 @@
 ;the places of a side on its start line: how far along its base's square the first
 ;row is, how far apart they are to a side, how far back the next one is, and how many
 ;a row is, of a side of no more than so many and of a larger one
-(defq +line_first (n2d 5.9) +line_side (n2d 1.9) +line_back (n2d 2.1) +line_abreast 3 +line_few 6 +line_wide 4
+(defq +line_first 5.9d +line_side 1.9d +line_back 2.1d +line_abreast 3 +line_few 6 +line_wide 4
 	;where the line itself is, on from the middle of that square
-	+line_at (n2d 2.95)
+	+line_at 2.95d
 	;how far to a side of the middle of its share of the ground a drone starts, the
 	;least and the most, and of a robot it goes to; and how long it stays there
 	;first, seconds
@@ -63,28 +63,28 @@
 	;how near a core one is to come to take it, as it may lie to a side of the way;
 	;how much of what it can take the one that takes it has back; and how high it
 	;rides over that one
-	+core_near (n2d 2.5) +core_mends +double_1/2 +core_rides (n2d 0.75) +core_up (n2d 0.35)
+	+core_near 2.5d +core_mends +double_1/2 +core_rides 0.75d +core_up 0.35d
 	;how much more a way along a lane may cost one than another, so they spread
-	+likes_most (n2d 0.7)
+	+likes_most 0.7d
 	;how near what it goes to one is there, or the end of its way
-	+there_near (n2d 1.2)
+	+there_near 1.2d
 	;how often it is in trouble at one square before it goes another way, and before
 	;it is given up there: it burns, and is back on its start line
 	+foiled_most 2 +given_up 4
 	;one in how many of a side attack, and one in how many defend, and at least so many
 	+duty_of 3 +duty_least 2
 	;how hurt one goes for a charge pack, 0 to 1
-	+charge_hurt (n2d 0.55)
+	+charge_hurt 0.55d
 	;round what nodes those who defend go, from their base's, one toward the other
 	;side's a row on; how far from their pad one of the others is theirs to go at, and
 	;how near one need be come to
-	+rounds ''((0 1) (1 1) (1 0) (0 0) (-1 0) (-1 1)) +round_far (n2d 22) +round_near +double_6
+	+rounds ''((0 1) (1 1) (1 0) (0 0) (-1 0) (-1 1)) +round_far 22d +round_near +double_6
 	;how long one is where it was to go before it stands, seconds
 	+there_long +double_1/2
 	;how many times what it can take in a race one can in a battle, where the most of
 	;the guns there are may be on it; and how long it is gone once it has blown up,
 	;seconds, so that a side that has won a fight has a while of the good of it
-	+tough (n2d 4.5) +away_long +double_6
+	+tough 4.5d +away_long +double_6
 	;how much is kept of what has come of a match, if none asks for it, (. battle :news)
 	+news_most 32)
 
@@ -503,7 +503,7 @@
 		;the drones to the one side of it and the other by turns
 		(raise :arena)
 		(defq over_it (lambda (nodes part) (* +double_2 +piece_long (n2d (dec nodes)) part))
-			at (doubles (over_it (get :across arena) (if (even? which) +double_1/4 (const (n2d 0.75)))) +double_0
+			at (doubles (over_it (get :across arena) (if (even? which) +double_1/4 0.75d)) +double_0
 				(over_it (get :along arena) (/ (+ (n2d which) +double_1/2) (n2d (max 1 (get :wanted this)))))))
 		;as high as the nearest node is
 		(bind '(east north) (map (# (/ (inc %0) 2)) (. arena :square at)))

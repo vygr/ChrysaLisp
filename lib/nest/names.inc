@@ -91,7 +91,7 @@
 	;a tooth of a gear, in its radius over how many it has, twice: how far out
 	;of that radius it goes, how far in, half how wide it is there, and how
 	;much less for each further out
-	+nest_tooth_out 0.9 +nest_tooth_in 1.1 +nest_tooth_wide 0.74 +nest_tooth_lean 0.36)
+	+nest_tooth_out 0.9d +nest_tooth_in 1.1d +nest_tooth_wide 0.74d +nest_tooth_lean 0.36)
 
 ;a box, half its size each way; a ball, its radius; an ellipsoid, its three; a
 ;rod and a cone stood on y, their radius, half how high and the cone's radius

@@ -22,15 +22,15 @@
 (defq ;how often the squad are said, seconds; the thousandths of one, the
 	;decimetres of a metre, km/h of a metre a second; and the least speed a gap
 	;is by, metres a second
-	+cast_every +double_1/4 +cast_milli (n2d 1000) +cast_dm +double_10 +cast_kmh (n2d 3.6) +cast_least +double_1
+	+cast_every +double_1/4 +cast_milli 1000d +cast_dm +double_10 +cast_kmh 3.6d +cast_least +double_1
 	;what a robot has that a car has not, and what is graphed of one: its head to
 	;the left or right of its way, how whole it is, and how far off the middle
 	+cast_terms ''(:own ("whole" "falls" "downs" "shots" "landed" "wrecks" "helped") :traces ("head x" "whole y" "across") :marks "down" :kmh 10 :off 20)
-	+cast_head (n2d 0.7)
+	+cast_head 0.7d
 	;the squares of the course from above, how far in from its edge each is, of
 	;half its size, how far out from them the picture goes, metres; the colour of each +kind,
 	;and how much of it is there at the ground, and more of it each level up
-	+square_in (n2d 0.94) +square_out +double_2 +map_low (n2d 0.55) +map_more (n2d 0.13)
+	+square_in 0.94d +square_out +double_2 +map_low 0.55d +map_more 0.13d
 	+map_tones ''(0xe0c040 0x9aa4b4 0xc89858 0x9aa4b4 0x78b0d0 0x78b088 0xb0a088 0xb06860 0xc0a870 0xd06048 0xc890c0 0x70a0a0 0x8888c8 0xe0c040 0x606870))
 
 (defun course-map (course)
@@ -126,7 +126,7 @@
 					(n2i (* (/ (get :look runner) +cast_head) +cast_milli)) (n2i (* (- (* whole +double_2) +double_1) +cast_milli))
 					(if (or (> (get :down runner) +double_0) (> (get :wreck runner) +double_0)) 1 0) (n2i (gone runner)) (n2i (* far +cast_dm))
 					;in the order of :own of +cast_terms
-					(cat (list (cat (str (n2i (* whole (const (n2d 100))))) "%") (get :falls runner))
+					(cat (list (cat (str (n2i (* whole 100d))) "%") (get :falls runner))
 						(map (# (elem-get tally %0)) (list +tally_downs +tally_shots +tally_landed +tally_wrecks)) (list (get :helped runner)))))
 			runners places))
 )

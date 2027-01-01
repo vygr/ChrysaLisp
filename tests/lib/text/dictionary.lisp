@@ -40,4 +40,4 @@
 ; --- Picked by a number from 0 to 1, along the words in order ---
 (assert-eq "picked at 0" "cat" (. loaded :pick +double_0))
 (assert-eq "picked at a half" "horse" (. loaded :pick +double_1/2))
-(assert-eq "picked near 1" "mule" (. loaded :pick (const (n2d 0.999))))
+(assert-eq "picked near 1" "mule" (. loaded :pick 0.999d))

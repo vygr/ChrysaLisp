@@ -13,19 +13,19 @@
 	rl_adam (adam-make rl_x))
 (times 2000
 	(defq rl_g (nums-sub rl_x rl_c (cat rl_x)))
-	(adam-step rl_x (nums-scale rl_g +double_2 rl_g) rl_adam (str-to-double "0.05")))
-(assert-true "Adam to the foot of a bowl" (every (# (rl-test-close? %0 %1 (str-to-double "0.01"))) rl_x rl_c))
+	(adam-step rl_x (nums-scale rl_g +double_2 rl_g) rl_adam 0.05d))
+(assert-true "Adam to the foot of a bowl" (every (# (rl-test-close? %0 %1 0.01d)) rl_x rl_c))
 (assert-true "Adam's state of its params' kind" (floats? (first (adam-make (floats +float_1)))))
 
 ;a network of two heads, a bell of two and a choice of three, and its
 ;value; its params of a seed, so the same everywhere
 (defq rl_heads '((:gauss 2) (:choice 3))
 	rl_model (nn-model '((:input 4) (:dense 8 :tanh) (:dense 6 :none) (:loss :mse)))
-	rl_obs (doubles +double_1/2 +double_-1/4 (const (n2d 0.75)) +double_1/10))
+	rl_obs (doubles +double_1/2 +double_-1/4 0.75d +double_1/10))
 (defun rl-test-agent (seed)
 	; (rl-test-agent seed) -> agent
 	(defq params (rnd-normals seed (nn-params rl_model)))
-	(rl-agent rl_model (nums-scale params (str-to-double "0.3") params) rl_heads (inc seed)))
+	(rl-agent rl_model (nums-scale params 0.3d params) rl_heads (inc seed)))
 (assert-error "outputs not the heads' and a value" (rl-agent rl_model (nn-init rl_model) '((:gauss 2)) 1)
 	{Outputs not the heads' and a value !})
 
@@ -41,7 +41,7 @@
 
 ;the slope of one act's loss, by each output and each spread, as a
 ;difference of the loss either side says it, inside the clip and out
-(defq rl_h (str-to-double "1e-6") rl_return (str-to-double "0.3") rl_close (str-to-double "1e-5")
+(defq rl_h 1e-6 rl_return 0.3d rl_close 1e-5
 	rl_out (cat (nn-forward rl_model (elem-get rl_agent +rl_net) rl_obs (elem-get rl_agent +rl_scratch))))
 (assert-list-eq "each output's slope and each spread's as the loss says, inside the clip and out" '((:t :t) (:t :t) (:t :t) (:t :t)) (map (lambda ((was advantage))
 		(bind '(& e spreads_e) (rl-sample-error rl_agent rl_out rl_action (+ rl_logp was) advantage rl_return))
@@ -62,7 +62,7 @@
 					(elem-set spreads i at)
 					(rl-test-close? slope (/ (- up down) (* +double_2 rl_h)) rl_close))
 				spreads_e) :t)))
-(list (list +double_1/20 (const (n2d 0.7))) (list +double_-1/20 (const (n2d -0.7))) (list +double_1/2 (const (n2d 0.7))) (list +double_-1/2 (const (n2d -0.7))))))
+(list (list +double_1/20 0.7d) (list +double_-1/20 -0.7d) (list +double_1/2 0.7d) (list +double_-1/2 -0.7d))))
 
 ;the advantages and returns, GAE: two acts earning 1 each, then a run cut
 ;short, its value on 2. Worked by hand from the discount g and the GAE's l,
@@ -81,7 +81,7 @@
 
 ;learnt: the choice of three that earns, and each bell's number that
 ;earns most, as near as it can, each act a run of its own
-(defq rl_learner (rl-test-agent 23) rl_want (doubles +double_1/2 (str-to-double "-0.3")))
+(defq rl_learner (rl-test-agent 23) rl_want (doubles +double_1/2 -0.3d))
 (times 120
 	(times 128
 		(defq rl_did (rl-act rl_learner rl_obs))
@@ -93,13 +93,13 @@
 (bind '(rl_means rl_pick) (rl-best rl_learner rl_obs))
 (assert-list-eq "learnt the choice that earns, learnt the numbers that earn" '(2 :t) (list
 	rl_pick
-	(if (every (# (rl-test-close? %0 %1 (str-to-double "0.1"))) rl_means rl_want) :t)))
+	(if (every (# (rl-test-close? %0 %1 0.1d)) rl_means rl_want) :t)))
 (assert-eq "told of none, learns nothing" 0 (second (rl-learn rl_learner)))
 
 ;an agent of choices alone, no spreads: of three the last is what earns,
 ;and it learns to take it
 (defq rl_pick_model (nn-model '((:input 1) (:dense 4 :tanh) (:dense 4 :none) (:loss :mse)) :doubles)
-	rl_picker (rl-agent rl_pick_model (nn-init rl_pick_model) '((:choice 3)) 5 :nil :nil (str-to-double "0.02"))
+	rl_picker (rl-agent rl_pick_model (nn-init rl_pick_model) '((:choice 3)) 5 :nil :nil 0.02d)
 	rl_pick_saw (doubles +double_1))
 (times 12
 	(times 40

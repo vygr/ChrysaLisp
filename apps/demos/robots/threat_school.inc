@@ -15,12 +15,12 @@
 ;what a unit of harm to another earns, and one taken; the end of a robot, of one that
 ;has our core, and of a drone; one's own end; and a core brought home, by all of a side, little, for it is no doing of
 ;most of them
-(defq +pay_harm (n2d 0.02) +pay_hurt (n2d -0.01) +pay_ends +double_1/2 +pay_stops (n2d 1.5) +pay_drone (n2d 0.05) +pay_end (n2d -0.25) +pay_goal (n2d 0.2)
+(defq +pay_harm 0.02d +pay_hurt -0.01d +pay_ends +double_1/2 +pay_stops 1.5d +pay_drone 0.05d +pay_end -0.25d +pay_goal 0.2d
 	;for how many more looks, 0.4 of a second each, it keeps to a choice
 	+looks_held 2
 	;how much what is earned a choice later is worth now, and how far on what was earned is
 	;laid to a choice
-	+pay_later (n2d 0.93) +pay_trace (n2d 0.9))
+	+pay_later 0.93d +pay_trace 0.9d)
 ;module
 
 (defun threat-other (other)

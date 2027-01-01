@@ -12,7 +12,7 @@
 ;ceiling at its floor; a subsector of each, the tree a node between them,
 ;the line x = 256; a palette, its maps, a texture of one patch, a flat and
 ;a thing's picture
-(defq tl_file (cat "tests/scratch/loom_" (str (pii-pid)) ".wad") +tl_middle (n2d 128) +tl_far (n2d 1000))
+(defq tl_file (cat "tests/scratch/loom_" (str (pii-pid)) ".wad") +tl_middle 128d +tl_far 1000d)
 
 (defun tl-name (name)
 	; (tl-name name) -> str
@@ -131,9 +131,9 @@
 	tl_plain (elem-get tl_moved_lines tl_door) tl_blue_door 26)
 (elem-set tl_moved_lines tl_door tl_blue_door)
 (assert-list-eq "a door of a key, another's held, is heard locked" '(:nil :locked)
-	(list (movers-use tl_movers tl_moved (const (n2d 230)) +tl_middle +double_1 +double_0 :nil '(:red)) (first (first (movers-heard tl_movers)))))
+	(list (movers-use tl_movers tl_moved 230d +tl_middle +double_1 +double_0 :nil '(:red)) (first (first (movers-heard tl_movers)))))
 (elem-set tl_moved_lines tl_door tl_plain)
-(movers-use tl_movers tl_moved (const (n2d 230)) +tl_middle +double_1 +double_0)
+(movers-use tl_movers tl_moved 230d +tl_middle +double_1 +double_0)
 (times 40 (movers-step tl_movers tl_moved +double_1/10 :nil))
 (assert-list-eq "used, facing it, open and heard going up" '(124 :door_open)
 	(list (elem-get (second tl_sectors) +sectordef_ceiling) (first (first (movers-heard tl_movers)))))
@@ -143,7 +143,7 @@
 ;the height of an eye, meets it, by its number; gone, it meets nothing
 (defq tl_walk (walk-make tl_moved (. tl_baked :find :leaf_sectors) (. tl_baked :find :moving)
 		(. tl_baked :find :things) +tl_middle +tl_middle)
-	tl_from (const (doubles (n2d 24) (n2d 41) (n2d -64))) tl_way (const (doubles +double_1 +double_0 +double_0)))
+	tl_from (const (doubles 24d 41d -64d)) tl_way (const (doubles +double_1 +double_0 +double_0)))
 (defq tl_shot (# (walk-shot tl_walk tl_from tl_way +tl_far)) tl_met (tl_shot))
 (walk-gone tl_walk 0)
 (assert-list-eq "a shot meets the barrel, 16 short of its middle; once it is gone, the room's wall" '(0 24 :nil)

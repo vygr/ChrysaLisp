@@ -54,7 +54,7 @@
 	+bake_atlas_least 512 +bake_atlas_most 4096 +bake_atlas_fill 7
 	;the flat of the sky, a side with no texture, and the box of the
 	;map, more than it ever reaches
-	+bake_sky_flat "F_SKY1" +bake_no_texture "-" +bake_far (n2d 32768)
+	+bake_sky_flat "F_SKY1" +bake_no_texture "-" +bake_far 32768d
 	;the thing a player starts at, and a light's most
 	+bake_start_thing 1 +bake_light_most 255
 	;what a vertex carries for its kind, kinds.inc, a surface or the sky
@@ -63,14 +63,14 @@
 	;squares of the grid they are found by, the offsets round a place
 	;looked in, how near an edge a corner is on it, how near a whole number
 	;one is, and a square's x and y made one number
-	+bake_weld_snap (n2d 1.5) +bake_weld_cell (n2d 64) +bake_weld_round (doubles (n2d -64) +double_0 (n2d 64))
-	+bake_weld_near (n2d 1.5) +bake_weld_whole (n2d 0.001) +bake_weld_half 1048576 +bake_weld_span 4194304
+	+bake_weld_snap 1.5d +bake_weld_cell 64d +bake_weld_round (doubles -64d +double_0 64d)
+	+bake_weld_near 1.5d +bake_weld_whole 0.001d +bake_weld_half 1048576 +bake_weld_span 4194304
 	;how far round a thing that stands about may be, things.inc, one
 	;further a thing that moves
 	+bake_stands 16
 	;how much less than its cells a sector's triangles may cover, a part
 	;of them and twice an area, (bake-sector-flats)
-	+bake_flat_short (n2d 0.02) +bake_flat_least (n2d 256)
+	+bake_flat_short 0.02d +bake_flat_least 256d
 	;the flats and walls that are each of so many pictures in turn, the
 	;first and the last of them, a flat's of F_START to F_END and a wall's
 	;of TEXTURE1 and TEXTURE2, as the game has them
@@ -84,7 +84,7 @@
 		(:wall "DBRAIN1" "DBRAIN4"))
 	;the special of a line whose texture slides along it, to the left as
 	;seen, and how fast, the map's units a second
-	+bake_slides 48 +bake_slide (n2d 35)
+	+bake_slides 48 +bake_slide 35d
 	;how a sector's light goes, kinds.inc, by its special
 	+bake_effects (pmap 1 +effect_flicker 2 +effect_quick 3 +effect_slow 4 +effect_quick
 		8 +effect_glow 12 +effect_slow 13 +effect_quick 17 +effect_flicker))

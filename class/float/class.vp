@@ -536,9 +536,9 @@
 			(vp-cvt-dr :d0 :r0)
 			(vp-cvt-rd :r0 :d1)
 			(vp-sub-dd :d1 :d0)
-			(assign '((:r1 (fn-const (n2d 0)))) '(:d1))
+			(assign '((:r1 (fn-const 0d))) '(:d1))
 			(vpif '(:d0 < :d1))
-				(assign '((:r1 (fn-const (n2d 1)))) '(:d1))
+				(assign '((:r1 (fn-const 1d))) '(:d1))
 				(vp-add-dd :d1 :d0)
 			(endif)))
 
@@ -558,7 +558,7 @@
 			(vp-cvt-rd :r0 :d0)
 			(vpif '(:d0 > :d1))
 				(vp-lea-pr 'fn_consts :r1)
-				(assign '((:r1 (fn-const (n2d 1)))) '(:d1))
+				(assign '((:r1 (fn-const 1d))) '(:d1))
 				(vp-sub-dd :d1 :d0)
 			(endif)))
 
@@ -578,7 +578,7 @@
 			(vp-cvt-rd :r0 :d0)
 			(vpif '(:d0 < :d1))
 				(vp-lea-pr 'fn_consts :r1)
-				(assign '((:r1 (fn-const (n2d 1)))) '(:d1))
+				(assign '((:r1 (fn-const 1d))) '(:d1))
 				(vp-add-dd :d1 :d0)
 			(endif)))
 
@@ -595,7 +595,7 @@
 	(mathop :recip
 		'(progn
 			(vp-lea-pr 'fn_consts :r1)
-			(assign '((:r1 (fn-const (n2d 1)))) '(:d0))
+			(assign '((:r1 (fn-const 1d))) '(:d0))
 			(vp-div-dd :d1 :d0)))
 
 (def-func-end)
@@ -611,11 +611,11 @@
 	(mathop :sign
 		'(progn
 			(vp-lea-pr 'fn_consts :r1)
-			(assign '((:r1 (fn-const (n2d 0)))) '(:d0))
+			(assign '((:r1 (fn-const 0d))) '(:d0))
 			(vpif '(:d1 > :d0))
-				(assign '((:r1 (fn-const (n2d 1)))) '(:d0))
+				(assign '((:r1 (fn-const 1d))) '(:d0))
 			(elseif '(:d1 < :d0))
-				(assign '((:r1 (fn-const (n2d -1)))) '(:d0))
+				(assign '((:r1 (fn-const -1d))) '(:d0))
 			(endif)))
 
 (def-func-end)

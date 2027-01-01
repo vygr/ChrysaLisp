@@ -43,8 +43,8 @@
 ;the least a link is seen, of 255, a weak one not lost on the dark back; a
 ;weight's brightness, the least top of a map, the most of a grey, and the
 ;least span a map is scaled by
-(defq +nn_view_faintest 80 +nn_view_bright (n2d 200) +nn_view_top_least (n2d 0.001) +nn_view_grey_most (n2d 255)
-	+nn_view_span_least (n2d 0.0001))
+(defq +nn_view_faintest 80 +nn_view_bright 200d +nn_view_top_least 0.001d +nn_view_grey_most 255d
+	+nn_view_span_least 0.0001d)
 
 ;of :columns: the strongest weights drawn into each unit; how many
 ;strengths they are drawn in, each its brightness of 255; the colour of a

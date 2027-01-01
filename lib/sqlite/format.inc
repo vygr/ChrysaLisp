@@ -43,7 +43,7 @@
 (ffi (path-to-absolute "./sqlite_leaf") sqlite-leaf)
 ; (sqlite-leaf out data page_size usable page) -> :nil | out
 
-(defq +sqlite_whole (n2d 9200000000000000000) +sqlite_hair (/ (n2d 1) (n2d 1000000000000000)))
+(defq +sqlite_whole 9200000000000000000d +sqlite_hair (/ 1d 1000000000000000d))
 
 (defq +sqlite_magic (cat "SQLite format 3" (char 0)))
 

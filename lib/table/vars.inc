@@ -32,7 +32,7 @@
 	(enum white black over))
 
 ;how far round and how far up the eye is from a chair, till it is dragged to another
-(defq +chair_round (n2d 0.45) +chair_up (n2d 0.62))
+(defq +chair_round 0.45d +chair_up 0.62d)
 
 (defq +sizes ''((640 480) (1024 768) (1280 960)) +small ''(640 480) +pace 2
 	;held still, a ray more to every pixel each frame, on the picture so far, till it has so many
@@ -47,8 +47,8 @@
 	;how long a man takes to go to his square, and how high he goes on the way, one who leaps over others; the same of
 	;one who goes to or from behind the board, over them all; and, of more than there are in a move, how long each
 	;takes and how long after the one before he goes
-	+glide_time 450000 +glide_high (const (n2d 5)) +glide_leap (const (n2d 36))
-	+glide_over_time 800000 +glide_over (const (n2d 85)) +glide_move 2 +glide_all_time 1100000 +glide_next 30000
+	+glide_time 450000 +glide_high 5d +glide_leap 36d
+	+glide_over_time 800000 +glide_over 85d +glide_move 2 +glide_all_time 1100000 +glide_next 30000
 	;how long the picture is drawn as one that moves after what last moved in it
 	+stir_time 150000
 	;how long a view from straight over takes to see as an eye does, as it is turned by hand
@@ -56,26 +56,26 @@
 	;how far up the eye is straight over it. And how long it takes to come round to a view, how much of that is
 	;its going out, and its coming in, how far round is as near either way, and how much of the lens is left, its
 	;eye as much further off, as it comes to where its lines are side by side
-	+over_up (const (n2d 1.57)) +swing_time 2000000 +swing_out (const (n2d 0.3)) +swing_half (const (n2d 2.5)) +lens (const (n2d 0.42)) +lens_left (const (n2d 0.25)) +flat_off (const (n2d 600))
+	+over_up 1.57d +swing_time 2000000 +swing_out 0.3d +swing_half 2.5d +lens 0.42d +lens_left 0.25d +flat_off 600d
 	;how far a drag of all of the picture turns the board, how low and high the eye may go, and how near and far,
 	;of as far as has all of it in the frame; and how far the pointer goes, of half the picture, before it is a
 	;man that is dragged
-	+drag_least (const (n2d 0.03))
-	+drag_turn (const (n2d 3)) +eye_low (const (n2d 0.12)) +eye_high (const (n2d 1.5)) +eye_near (const (n2d 0.35)) +eye_far (const (n2d 1.6))
+	+drag_least 0.03d
+	+drag_turn 3d +eye_low 0.12d +eye_high 1.5d +eye_near 0.35d +eye_far 1.6d
 	;the light of the sky, the sun's by day and by night the moon's: how wide it is, for how soft its shadows are,
 	;how much higher it is than the day's own, that is low for a land, how bright each is, and where in the day the
 	;first game begins, in (day-state)'s seconds; how many times slower than those it goes, a day and a night in some
 	;66 minutes; and how often a picture that is held still has a ray more of it, us, so no shadow is seen to jump
-	+light_wide (n2d 0.05) +sky_lift (n2d 3) +sun_gain (n2d 1.35) *moon_light* '(0.24 0.3 0.44) +day_first (n2d 40) +day_slow (n2d 6) +day_every 250000
+	+light_wide 0.05d +sky_lift 3d +sun_gain 1.35d *moon_light* (doubles 0.24d 0.3d 0.44d) +day_first 40d +day_slow 6d +day_every 250000
 	;the lamp on the table: how dark it is as it comes on, its light, near white, how far it reaches, how big it
 	;is, for how soft its shadows are, and where its light, that is straight down and out, ends and is full
-	+lamp_dark (n2d 0.1) *lamp_light* '(1.95 1.87 1.72) +lamp_far (n2d 1400) +lamp_big (n2d 16) +lamp_cone (doubles (n2d 0.06) (n2d 0.25))
+	+lamp_dark 0.1d *lamp_light* (doubles 1.95d 1.87d 1.72d) +lamp_far 1400d +lamp_big 16d +lamp_cone (doubles 0.06d 0.25d)
 	;what there is of the room, which is all a metal has to mirror: low and high by night, how much more as the
 	;lamp is on, and by day, over how much of the sky comes in, warm so that gold is not green by it
-	*night_low* '(0.06 0.07 0.1) *night_high* '(0.08 0.1 0.16) *lamp_room* '(0.3 0.28 0.24) *day_room* '(0.18 0.13 0.04) +haze_in (n2d 0.65)
+	*night_low* (doubles 0.06d 0.07d 0.1d) *night_high* (doubles 0.08d 0.1d 0.16d) *lamp_room* (doubles 0.3d 0.28d 0.24d) *day_room* (doubles 0.18d 0.13d 0.04d) +haze_in 0.65d
 	;how far is seen, many times as far as the eye ever is, as on its way to see its lines side by side that is
 	;further than a world in the air is seen; and the dark of the room about the table
-	+far (n2d 8000) +backdrop (apply (const doubles) (map (const n2d) '(0.05 0.048 0.055 1))))
+	+far 8000d +backdrop (doubles 0.05d 0.048d 0.055d 1d))
 
 (defq game :nil select :nil timer_at 0 id :t render :nil given 0 frame_took 0 due 0 since (pii-time) frame_last (pii-time) frames 0
 	want +small size +small shown :nil zoom 1 held (list) began (pii-time)

@@ -26,7 +26,7 @@
 (defq +scene_vertex_bytes (* 7 4))
 
 ;how big a vertex's dot is drawn
-(defq +scene_dot (n2d 0.02))
+(defq +scene_dot 0.02d)
 
 (defun circle (r)
 	; (circle r) -> path

@@ -45,7 +45,7 @@
 	(defq wrong 0 n (/ (length boxes) +nest_box_size) far +double_3)
 	(times 12
 		(defq from (tn-spot 60) way (tn-spot 30) hits (list) close (list)
-			low (tn-spot 50) high (nums-add low (const (doubles (n2d 9) (n2d 9) (n2d 9)))))
+			low (tn-spot 50) high (nums-add low (const (doubles 9d 9d 9d))))
 		(times n
 			(bind '(lo hi) (tn-box boxes (!)))
 			(if (defq along (ray-box from way lo hi far)) (push hits (str (list along (!)))))
@@ -65,7 +65,7 @@
 		'(1 3 150)))
 
 (assert-list-eq "one of nothing meets nothing" '()
-	(nest-ray (nest-fit (nest-rows '() '()) (floats)) (doubles +double_0 +double_0 +double_0) (doubles +double_1 +double_0 +double_0) (const (n2d 1000))))
+	(nest-ray (nest-fit (nest-rows '() '()) (floats)) (doubles +double_0 +double_0 +double_0) (doubles +double_1 +double_0 +double_0) 1000d))
 
 ;the boxes round things, against their shapes' boxes turned a corner at a time
 (import "lib/nest/shape.inc")
@@ -73,7 +73,7 @@
 (defq tn_a (nest-shape (nest-part +nest_kind_box 1 '(3 1 2) '(1 0 4))) tn_b (nest-shape (nest-part +nest_kind_ball 1 '(2 0 0)))
 	tn_shapes (cat tn_a tn_b) tn_things (doubles) tn_all (list))
 (times 40
-	(defq which (% (!) 2) at (tn-spot 50) turn (quat-unit (doubles (n2d (tn-at 3)) (n2d (tn-at 3)) (n2d (tn-at 3)) (+ (n2d (tn-at 3)) (const (n2d 0.01)))))
+	(defq which (% (!) 2) at (tn-spot 50) turn (quat-unit (doubles (n2d (tn-at 3)) (n2d (tn-at 3)) (n2d (tn-at 3)) (+ (n2d (tn-at 3)) 0.01d)))
 		big (n2d (inc (tn-pick 3))))
 	(push tn_all (list which at turn big))
 	(setq tn_things (cat tn_things (nest-thing at turn (if (= which 0) 0 (length tn_a)) big (!)))))
@@ -89,12 +89,12 @@
 					(setq lo (if lo (nums-min lo p) p) hi (if hi (nums-max hi p) p)))
 				(map (# (doubles (if (= (logand %0 1) 0) +double_-1 +double_1) (if (= (logand %0 2) 0) +double_-1 +double_1) (if (= (logand %0 4) 0) +double_-1 +double_1))) '(0 1 2 3 4 5 6 7)))
 			(bind '(low high) (tn-box tn_got id))
-			(if (some (# (> (abs %0) (const (n2d 0.001)))) (cat (nums-sub (nums-sub lo low) (const (doubles +double_1/2 +double_1/2 +double_1/2))) (nums-sub (nums-sub high hi) (const (doubles +double_1/2 +double_1/2 +double_1/2)))))
+			(if (some (# (> (abs %0) 0.001d)) (cat (nums-sub (nums-sub lo low) (const (doubles +double_1/2 +double_1/2 +double_1/2))) (nums-sub (nums-sub high hi) (const (doubles +double_1/2 +double_1/2 +double_1/2)))))
 				(inc wrong) wrong))
 		tn_all 0))
 
 ;what is not a nest is an error, never a fault
-(defq tn_far (const (n2d 100)) tn_o (doubles +double_0 +double_0 +double_0) tn_x (doubles +double_1 +double_0 +double_0) tn_bad (nest-rows '(0 1) '(1)))
+(defq tn_far 100d tn_o (doubles +double_0 +double_0 +double_0) tn_x (doubles +double_1 +double_0 +double_0) tn_bad (nest-rows '(0 1) '(1)))
 (elem-set tn_bad +nest_skip +float_0)
 (assert-error "a row that goes on to itself" (nest-met tn_bad 0 tn_o tn_x tn_far) "wrong_types")
 (assert-error "or in a look near" (nest-touch tn_bad 0 tn_o tn_x) "wrong_types")

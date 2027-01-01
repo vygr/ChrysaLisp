@@ -9,4 +9,4 @@
 (assert-true "its trunk, 0.1 up, ends in the crown"
 	(< (pi_field (doubles +double_0 +double_1/10 +double_0)) +double_0))
 (assert-true "taller than it is wide, by a third or more"
-	(> (* (pk-long pi_y) (const (n2d 0.75))) (max (pk-long pi_x) (pk-long pi_z))))
+	(> (* (pk-long pi_y) 0.75d) (max (pk-long pi_x) (pk-long pi_z))))

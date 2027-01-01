@@ -9,7 +9,7 @@
 	th_drones (Swarm th_arena 5) th_threats (Threats th_battle th_drones) th_fight (. (Fight th_battle th_drones :nil :nil (list th_threats :nil)) :many 2 +double_0)
 	th_them (get :runners th_battle) th_foes (get :foes th_fight) th_pads (map (# (. th_battle :pad %0)) (list +side_ours +side_theirs)) th_against '(2 3 4 5)
 	th-put (lambda (which at) (. (get :world (elem-get th_them which)) :move 0 at))
-	th-is (lambda (senses num what) (elem-get (elem-get senses num) what)) th-near? (lambda (a b) (< (abs (- a b)) (const (n2d 0.001)))))
+	th-is (lambda (senses num what) (elem-get (elem-get senses num) what)) th-near? (lambda (a b) (< (abs (- a b)) 0.001d)))
 (defun th-senses (which)
 	; (th-senses which) -> ((rival ...) ...)
 	(def th_threats :seen (. th_threats :see th_foes))

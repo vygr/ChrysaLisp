@@ -27,9 +27,9 @@
 ;it; the side of a
 ;square of a plane faces are filed under to meet, and how many squares
 ;there may be either way of 0
-(defq +parts_vert 12 +parts_quad 72 +parts_near (n2d 0.002) +parts_axis (n2d 0.99) +slab_pieces 2
-	+parts_far (n2d 1000000000) +parts_mm (n2d 1000) +skin_most (n2d 4)
-	+meet_cell +double_2 +meet_half 8192 +meet_span 16384 +top_near (n2d 0.05))
+(defq +parts_vert 12 +parts_quad 72 +parts_near 0.002d +parts_axis 0.99d +slab_pieces 2
+	+parts_far 1000000000d +parts_mm 1000d +skin_most 4d
+	+meet_cell +double_2 +meet_half 8192 +meet_span 16384 +top_near 0.05d)
 
 ;the library of leaves, each leaf a shape of it and an instance
 (import "./leaves.inc")
@@ -70,7 +70,7 @@
 	;field of any vertex is off kept, *leaf_proof* (count most)
 	(defq w (leaf-expand key inst) most (second *leaf_proof*))
 	(if (/= (length w) (length v))
-		(setq most (const (n2d 1000000)))
+		(setq most 1000000d)
 		(each (# (setq most (max most (abs (- %0 %1))))) v w))
 	(setq *leaf_proof* (list (inc (first *leaf_proof*)) most)))
 
@@ -108,7 +108,7 @@
 	;where each field of a box leaf's vertices is in (x0 y0 z0 x1 y1 z1 kind
 	;id 0 1 -1 2), as (splice) gathers them: found of one made of numbers
 	;all different, so it is as (trim-box) has it, whatever that does
-	(defq from (const (doubles (n2d 11) (n2d 12) (n2d 13) (n2d 14) (n2d 15) (n2d 16) (n2d 17) (n2d 18) +double_0 +double_1 +double_-1 +double_2))
+	(defq from (const (doubles 11d 12d 13d 14d 15d 16d 17d 18d +double_0 +double_1 +double_-1 +double_2))
 		v (second (apply (const parts-box-made) (cat '(:slab) (map! (const identity) (list from) 0 8)))) out (nums))
 	(each (lambda (x)
 			(defq i (some (# (if (= %0 x) (!))) from))

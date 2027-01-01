@@ -135,18 +135,12 @@
             written as one, \q\\n\q, with the escape the reader
             has for it, \\r \\f \\v \\n \\t \\q \\b \\\\, the
             char itself, or \\x and its code.
-    conv    (n2d 60), (n2f) the same, of a number written
-            there, anywhere, in a function or at the top: made
-            each time it runs. (const (n2d 60)) where it is used
-            once, made as the file is read; a +name in a defq
-            where it is used often, of the file, the app or the
-            library as far as it is used, the one instance,
-            prebound where it is used, and says what it is; the
-            same number in (const) 3 times in a file wants one;
-            the library's, lib/consts/numbers.inc, where it has
-            the number, +double_3, +double_1/4. (n2i 60) and
-            (n2q 60) are 60 and 60.0, written so. A +name's own
-            value in a defq is not looked into.
+    conv    (n2d 60), (n2f) (n2q) (n2i) the same, and
+            (str-to-double) of a text, of a number written
+            there: 60d, 60f, 60.0, 60 and 0.1d are those
+            numbers, each the one instance with no (const).
+            And (n2d 0.05) is not 0.05, but the nearest
+            fixed to it made a double.
     kind    (fixeds 1 2), a number of another kind than the
             vector's: it is taken by its bits, as it is, so
             that is 0.00002 and not 1.0. Of (nums), (fixeds),
@@ -635,32 +629,17 @@
 
 (defun conv-of (forms)
 	; (conv-of forms) -> :nil | (head text)
-	;(n2d 60) and its kind, (n2i) (n2q) (n2f), of a number written there
+	;(n2d 60) and its kind, (n2i) (n2q) (n2f), of a number written there, and (str-to-double "0.1") (str-to-float)
+	;as those of a double and a float
 	(and (= (length forms) 2) (eql (first (first forms)) :symbol)
-		(find (defq head (third (first forms))) '("n2d" "n2i" "n2q" "n2f"))
-		(find (first (second forms)) '(:number :symbol))
-		(nempty? (defq text (third (second forms))))
+		(defq at (find (defq head (third (first forms))) '("n2d" "n2i" "n2q" "n2f" "str-to-double" "str-to-float")))
+		(find (first (second forms)) (if (< at 4) '(:number :symbol) '(:string1)))
+		(defq head (elem-get '("n2d" "n2i" "n2q" "n2f" "n2d" "n2f") at) text (trim (third (second forms)) "\q"))
+		(nempty? text)
 		(nempty? (defq digits (if (find (first text) "+-") (rest text) text)))
 		(find (first digits) "0123456789")
 		(= (bskip +char_class_decimal digits 0) (length digits))
 		(list head text)))
-
-(defun conv-lib (head text)
-	; (conv-lib head text) -> :nil | str
-	;the name lib/consts/numbers.inc has of the number (n2d text) or (n2f
-	;text) makes, if it has one: a whole number -10 to 10, written so or
-	;with only 0s after its point, or 1/N or -1/N written as its decimal
-	(when (find head '("n2d" "n2f"))
-		(defq kind (if (eql head "n2d") "+double_" "+float_")
-			sign (if (eql (first text) "-") "-" "") digits (if (find (first text) "+-") (rest text) text)
-			point (find "." digits) whole (if point (slice digits 0 point) digits)
-			after (if point (slice digits (inc point) -1) ""))
-		(if (eql whole "") (setq whole "0"))
-		(cond
-			((and (= (bskip "0" after 0) (length after)) (<= (str-to-num whole) 10))
-				(cat kind (if (eql (str-to-num whole) 0) "" sign) (str (str-to-num whole))))
-			((and (eql whole "0") (defq at (find after '("5" "25" "2" "125" "1" "0625" "05"))))
-				(cat kind sign "1/" (elem-get '("2" "4" "5" "8" "10" "16" "20") at))))))
 
 (defun each-form (top fnc)
 	; (each-form top fnc)
@@ -787,55 +766,33 @@
 				(flush)))))
 
 (defun check-conv (file top)
-	;(n2d 60) or (n2f 60), of a number written there, is made each time it
-	;runs, wherever it is, in a function or at the top: (const (n2d 60))
-	;is made once as the file is read, for a number used once, and one
-	;used often is a +name in a defq, of the file, the app or the library
-	;as far as it is used, prebound into each place, the one instance;
-	;lib/consts/numbers.inc has the common ones. (n2i 60) and (n2q 60)
-	;are the numbers they are, written so. A +name's own value in a defq
-	;is made once and is not gone into, nor what has a quote before it; a
-	;number in (const) 3 times or more in a file wants a +name. No
-	;function here calls itself
-	(defq todo (list (list top :nil)) consts (Fmap 31))
-	(while (defq item (pop todo))
-		(bind '(nodes in_defq) item)
-		(defq quoted :nil plus :nil)
+	;(n2d 60) and its kind, and (str-to-double "0.1"), of a number written there, in a (const) or not, and wherever
+	;it is but in what is quoted: it is written as what it is. No function here calls itself
+	(defq todo (list top))
+	(while (defq nodes (pop todo))
+		(defq quoted :nil)
 		(each (lambda (node)
 				(unless (find (elem-get node +tree_node_kind) '(:comment :blank))
-					(defq was quoted after_plus plus)
+					(defq was quoted)
 					(setq quoted (and (eql (elem-get node +tree_node_kind) :symbol)
-							(= (bskip +char_class_quote (elem-get node +tree_node_body) 0) (length (elem-get node +tree_node_body))))
-						plus (and in_defq (eql (elem-get node +tree_node_kind) :symbol) (starts-with "+" (elem-get node +tree_node_body))))
-					(when (and (not was) (not after_plus) (defq kids (tree-form? node)))
+							(= (bskip +char_class_quote (elem-get node +tree_node_body) 0) (length (elem-get node +tree_node_body)))))
+					(when (and (not was) (defq kids (tree-form? node)))
 						(defq forms (forms-of kids)
 							head (and (nempty? forms) (eql (first (first forms)) :symbol) (third (first forms)))
 							conv (if (eql head "const")
 								(and (= (length forms) 2) (defq inner (tree-form? (second forms))) (conv-of (forms-of inner)))
 								(conv-of forms)))
-						(cond
-							(conv
-								(bind '(kind text) conv)
-								(defq said (if (eql head "const") (cat "(const (" kind " " text "))") (cat "(" kind " " text ")")))
-								(cond
-									((eql kind "n2i")
-										(found file node "conv" said " is " (str (n2i (str-to-num text))) ", write it so"))
-									((eql kind "n2q")
-										(found file node "conv" said " is " (if (find "." text) text (cat text ".0")) ", write it so"))
-									((defq lib (conv-lib kind text))
-										(found file node "conv" said " is the library's " lib ", lib/consts/numbers.inc"))
-									((eql head "const")
-										(. consts :update said (# (if %0 (push %0 node) (list node)))))
-									((found file node "conv" said " is made each time it runs: (const " said
-										") where it is used once, a +name where it is used often"))))
-							((eql head "const"))
-							((push todo (list kids (eql head "defq"))))))))
-			nodes))
-	(. consts :each (lambda (said nodes)
-		(if (>= (length nodes) 3)
-			(found file (reduce (# (if (< (second %1) (second %0)) %1 %0)) nodes (first nodes))
-				"conv" said " " (str (length nodes))
-				" times: a +name in a defq, of the file, the app or the library as far as it is used")))))
+						;a test of those that read a text is given one
+						(and conv (starts-with "tests/" file) (found? (third (first forms)) "str-to") (setq conv :nil))
+						(ifn conv (push todo kids)
+							(bind '(kind text) conv)
+							(defq said (cat "(" kind " " text ")") said (if (eql head "const") (cat "(const " said ")") said) whole (not (find "." text)))
+							(found file node "conv" said " is " (case kind
+								("n2i" (str (n2i (str-to-num text))))
+								("n2q" (if whole (cat text ".0") text))
+								("n2f" (cat text "f"))
+								(:t (cat text "d"))) ", write it so")))))
+			nodes)))
 
 (defun check-glyph (file forms head)
 	;(ui-buttons (0xea19 ...)): a glyph of the symbol font by its number,

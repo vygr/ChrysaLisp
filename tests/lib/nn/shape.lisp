@@ -7,8 +7,8 @@
 ;all at their corners, and what it gives of an input
 (defq ns_model (nn-model '((:input 6) (:dense 8 :relu) (:dense 8 :relu) (:dense 3 :tanh) (:loss :mse)))
 	ns_params (nn-init ns_model)
-	ns_x (doubles +double_1/2 +double_-1/4 (const (n2d 0.75)) +double_1/10 (const (n2d -0.6)) (const (n2d 0.3)))
-	ns_close (str-to-double "1e-12"))
+	ns_x (doubles +double_1/2 +double_-1/4 0.75d +double_1/10 -0.6d 0.3d)
+	ns_close 1e-12)
 (each (lambda ((& & outs & & & b &ignore))
 		(each! (lambda () (elem-set ns_params (+ b (!)) (* +double_1/20 (n2d (inc (!)))))) '() 0 outs))
 	(nn-layers ns_model))

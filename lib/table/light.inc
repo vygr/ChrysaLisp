@@ -10,10 +10,6 @@
 (import "././gpu/app_view.inc")
 (import "./vars.inc")
 
-(defun table-three (nums)
-	; (table-three (num num num)) -> doubles
-	(apply (const doubles) (map (const n2d) nums)))
-
 (defun table-ended? ()
 	; (table-ended?) -> :t | :nil
 	(/= (. match :ended) +ended_not))
@@ -65,11 +61,11 @@
 	;the lamp while it is on
 	(defq strong (vec-length sun) sunny (> (vec-dot sun sun_at) +double_0)
 		room (lambda (by_day by_night)
-			(defq has (nums-add (nums-scale (nums-add (nums-scale by_day +haze_in) (table-three *day_room*)) (- +double_1 night)) (nums-scale (table-three by_night) night)))
-			(if lamp_on (nums-add has (table-three *lamp_room*)) has)))
+			(defq has (nums-add (nums-scale (nums-add (nums-scale by_day +haze_in) *day_room*) (- +double_1 night)) (nums-scale by_night night)))
+			(if lamp_on (nums-add has *lamp_room*) has)))
 	(list (list 'sun (vec-norm (nums-mul sun (const (doubles +double_1 +sky_lift +double_1)))))
-		(list 'light (if sunny (nums-scale shine (* strong +sun_gain)) (nums-scale (table-three *moon_light*) strong)))
+		(list 'light (if sunny (nums-scale shine (* strong +sun_gain)) (nums-scale *moon_light* strong)))
 		(list 'haze (room haze *night_low*)) (list 'above (room above *night_high*))
 		(list 'beam_at (const (doubles (n2d +table_lamp_x) (n2d (- +table_lamp_high 3)) +double_0))) (list 'beam_way (const (doubles +double_0 +double_-1 +double_0)))
-		(list 'beam (if lamp_on (table-three *lamp_light*) (const (doubles +double_0 +double_0 +double_0))))
+		(list 'beam (if lamp_on *lamp_light* (const (doubles +double_0 +double_0 +double_0))))
 		(list 'backdrop +backdrop) (list 'about +vox_sky_air) (list 'far +far) (list 'night +double_0) (list 'water_clock +double_0) (list 'look +vox_look_all)))

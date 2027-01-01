@@ -4,7 +4,7 @@
 ;the DCT-IV under it is in tests/lib/media/fft
 
 (ffi "lib/media/media_dct4" md-dct4)
-(defq md_near (const (recip (n2d 1000000))))
+(defq md_near (const (recip 1000000d)))
 
 (defun md-same? (a b)
 	; (md-same? doubles doubles) -> :t | :nil
@@ -27,7 +27,7 @@
 
 (bind '(md_tw md_rev) (mdct-tables 16))
 (assert-list-eq "pi, the tables of 16, 5 to each of its 8, and the bits of 0 to 7 the other way about" '(:t 40 (0 4 2 6 1 5 3 7))
-	(list (< (abs (- (mdct-pi) +double_pi)) (const (recip (n2d 1000000000000000)))) (length md_tw) md_rev))
+	(list (< (abs (- (mdct-pi) +double_pi)) (const (recip 1000000000000000d))) (length md_tw) md_rev))
 
 (defq md_lines (reduce! (# (push %0 (n2d (- (% (* (+ (!) 5) (+ (!) 11)) 41) 20)))) '() (doubles) 0 16))
 (assert-true "the samples of 16 lines, twice as many, by the sum"
@@ -39,4 +39,4 @@
 (assert-true "the sine's first is sin pi/4n" (< (abs (- (first (mdct-sine 2)) (sin (/ +double_pi +double_8)))) md_near))
 ;AC-3's window, alpha 5, by table 7.33 of ATSC A/52, to its 5 places
 (assert-list-eq "AC-3's window is the table of its standard" '(14 24 37 51 67 86 107 130)
-	(map! (# (n2i (+ (* %0 (const (n2d 100000))) +double_1/2))) (list (mdct-kbd 256 5)) 0 8))
+	(map! (# (n2i (+ (* %0 100000d) +double_1/2))) (list (mdct-kbd 256 5)) 0 8))

@@ -89,7 +89,7 @@
 (assert-list-eq "and counted from none again" '(0 :t) (list frames (< (- (pii-time) since) +second)))
 
 ;the clock of what is drawn
-(defun av-ms (seconds) (n2i (* seconds (const (n2d 1000)))))
+(defun av-ms (seconds) (n2i (* seconds 1000d)))
 (defq began (- (pii-time) (* 5 +second)) frame_last (- (pii-time) 50000))
 (bind '(av_dt av_now) (app-frame-clock :t))
 (assert-true "how long since the last frame, and the clock" (and (<= 50 (av-ms av_dt) 100) (<= 4990 (av-ms av_now) 6000)))

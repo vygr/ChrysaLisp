@@ -1313,8 +1313,8 @@
 ;module, a double as text: its numbers, prebound into it as it is made,
 ;go with it, so no task has their names
 (env-push)
-(defq +dts_zero (n2d 0) +dts_one (n2d 1) +dts_ten (n2d 10) +dts_half (n2d 0.5)
-	+dts_big (n2d 1000000000000) +dts_small (/ (n2d 1) (n2d 10000)))
+(defq +dts_zero 0d +dts_one 1d +dts_ten 10d +dts_half 0.5d
+	+dts_big 1000000000000d +dts_small (/ 1d 10000d))
 
 (defun double-to-str (r &optional precision)
 	; (double-to-str double [precision]) -> str

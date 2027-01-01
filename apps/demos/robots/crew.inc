@@ -146,21 +146,21 @@
 (env-push)
 
 (defq ;how far down a part that is not there is
-	+robot_gone (n2d -100)
+	+robot_gone -100d
 	;how a limp leg drags, and a limp foot
-	+hip_drag (n2d 0.3) +foot_drag (n2d 0.3)
+	+hip_drag 0.3d +foot_drag 0.3d
 	;how far a leg goes, and an ankle leans, radians
-	+hip_far (n2d 1.6) +knee_far (n2d 2.4) +ankle_far (n2d 1.3)
+	+hip_far 1.6d +knee_far 2.4d +ankle_far 1.3d
 	;and how far one twists that has a long foot, on two legs: a round one may go
 	;round and round and it is all the same
-	+ankle_twist (n2d 0.35)
+	+ankle_twist 0.35d
 	;how near straight a leg may be, and how far folded, of how long it is; and
 	;the weight a foot's press is as much to feel of
-	+leg_reach (n2d 0.989) +leg_fold (n2d 0.225) +press_weight (n2d 0.206)
+	+leg_reach 0.989d +leg_fold 0.225d +press_weight 0.206d
 	;how much of a robot is behind a limb of it, that gives way at its joints,
 	;as another meets it: what has the light push the heavy, and two alike each
 	;other, about as far as when both are in the one world
-	+limb_part (n2d 0.3))
+	+limb_part 0.3d)
 
 (defun crew-shapes (frame)
 	; (crew-shapes frame) -> (body upper lower foot)
@@ -194,7 +194,7 @@
 	; (crew-upright kind) -> double
 	;how upright it is, 1 all of it, or it has fallen: one on two legs that lies on
 	;its nose is not on its feet, and shuffles on so if it is let
-	(if (= (crew-legs kind) 2) (const (n2d 0.7)) (const (n2d 0.35))))
+	(if (= (crew-legs kind) 2) 0.7d 0.35d))
 
 (defun crew-weight (kind)
 	; (crew-weight kind) -> kilograms

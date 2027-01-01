@@ -5,25 +5,25 @@
 (import "apps/demos/fleet/hull_wreck.inc")
 (import "././untrue_kit.inc")
 
-(defq +tfo_90 (n2d 90) +tfo_still (doubles +double_0 +double_0 +double_0) *tfo_box* (list (doubles +double_-10 +double_-10 +double_-10) (doubles +double_10 +double_10 +double_10)))
+(defq +tfo_90 90d +tfo_still (doubles +double_0 +double_0 +double_0) *tfo_box* (list (doubles +double_-10 +double_-10 +double_-10) (doubles +double_10 +double_10 +double_10)))
 (defun tfo-at (x y z) (list (doubles (n2d x) (n2d y) (n2d z)) (quat-unity)))
 (defun tfo-vel (x y z) (doubles (n2d x) (n2d y) (n2d z)))
 (defun tfo-momentum (shoves keys masses)
 	(reduce (const nums-add) (map (# (nums-scale (first (. shoves :going %0)) %1)) keys masses)))
-(defq +tfo_near (n2d 0.0001) +tfo_heavy (n2d 100))
+(defq +tfo_near 0.0001d +tfo_heavy 100d)
 
 (defq tfo_shoves (Shoves))
-(. tfo_shoves :add 1 (tfo-at 0 0 0) (list (list *tfo_box*) :nil (list (list (doubles +double_10 +double_-10 +double_-10) (doubles (const (n2d 30)) +double_10 +double_10)))) +double_10)
+(. tfo_shoves :add 1 (tfo-at 0 0 0) (list (list *tfo_box*) :nil (list (list (doubles +double_10 +double_-10 +double_-10) (doubles 30d +double_10 +double_10)))) +double_10)
 (assert-list-eq "one of two sections, the box of both, and the end one gone, of what is left" '(((-10 -10 -10) (30 10 10)) ((-10 -10 -10) (10 10 10)))
 	(map (lambda (box) (map (# (map (const n2i) %0)) box)) (list (. tfo_shoves :box 1) (. (. tfo_shoves :left 1 (# (/= %0 2))) :box 1))))
 
 ;in the box of all of one, in the gap between its two sections: not met,
 ;till it is in one of them, the one turned a quarter and far from the start
-(defq tfo_shoves (Shoves) tfo_quarter (list (doubles (const (n2d 500)) +double_0 +double_0) (quat-axis-angle (doubles +double_0 +double_0 +double_1) +double_hpi)) tfo_gap (lambda (y)
+(defq tfo_shoves (Shoves) tfo_quarter (list (doubles 500d +double_0 +double_0) (quat-axis-angle (doubles +double_0 +double_0 +double_1) +double_hpi)) tfo_gap (lambda (y)
 	(. tfo_shoves :place 2 (tfo-at 500 y 0) (cat +tfo_still) (cat +tfo_still))
 	(length (. tfo_shoves :meet +double_1/20))))
 (.-> tfo_shoves
-	(:add 1 tfo_quarter (list (list *tfo_box*) (list (list (doubles +tfo_90 +double_-10 +double_-10) (doubles (const (n2d 110)) +double_10 +double_10)))) (* +double_10 +double_10))
+	(:add 1 tfo_quarter (list (list *tfo_box*) (list (list (doubles +tfo_90 +double_-10 +double_-10) (doubles 110d +double_10 +double_10)))) (* +double_10 +double_10))
 	(:add 2 (tfo-at 500 50 0) (list (list *tfo_box*)) +double_10))
 (assert-list-eq "in its box but in none of it, not met" '(0 1 1 0) (map tfo_gap '(50 85 15 130)))
 
@@ -113,7 +113,7 @@
 	; (tfo-flung y) -> (felt vel spin)
 	;a box thrown at it from the right, so high, as heavy as 1/8 of it
 	(defq thing (. (get :world tfo_loose) :add :part (first (tfo-at 14.9 y 0)) (list :box +double_5 +double_5 +double_5) :type +type_part :vel (tfo-vel -8 0 0)
-		:spin (cat (tfo-vel 0 0 0) (quat-unity)) :mass (const (n2d 2000))))
+		:spin (cat (tfo-vel 0 0 0) (quat-unity)) :mass 2000d))
 	(. tfo_shoves :place 1 (tfo-at 0 0 0) (cat +tfo_still) (cat +tfo_still))
 	(defq lent (. tfo_shoves :lend 1 tfo_mover (third tfo_held)))
 	(. (get :world tfo_loose) :meet)
@@ -147,18 +147,18 @@
 (defq tfv_box (list (doubles +double_-10 +double_-10 +double_-10) (doubles +double_10 +double_10 +double_10))
 	tfv_isle (Adrift 50 7 (list (doubles +double_0 +double_0 +double_0) (quat-unity)) tfv_box 900)
 	tfv_leaves (lambda (far) (. tfv_isle :leaves far (const (doubles +double_1 +double_0 +double_0)) +double_1)))
-(assert-list-eq "in the field it stays, and goes out the faster, and out of it, it goes" '(:nil :t :t) (list (tfv_leaves (const (n2d 100))) (> (first (get :vel tfv_isle)) +double_0) (if (tfv_leaves (const (n2d 601))) :t)))
+(assert-list-eq "in the field it stays, and goes out the faster, and out of it, it goes" '(:nil :t :t) (list (tfv_leaves 100d) (> (first (get :vel tfv_isle)) +double_0) (if (tfv_leaves 601d) :t)))
 
 ;the bomb draws one in, the bigger the slower, and it stops there
-(defq +tfv_200 (n2d 200) tfv_from (lambda (parts off secs)
+(defq +tfv_200 200d tfv_from (lambda (parts off secs)
 	; (tfv_from parts off secs) -> metres
 	;how far from the bomb one of so many parts is, so far off, after so long
 	(defq isle (Adrift 50 7 (list (doubles off +double_0 +double_0) (quat-unity)) tfv_box parts) at (const (doubles +double_0 +double_0 +double_0)))
-	(times (* secs 20) (. isle :drawn at (const (n2d 400)) +double_1/20) (. isle :step +double_1/20))
+	(times (* secs 20) (. isle :drawn at 400d +double_1/20) (. isle :step +double_1/20))
 	(vec-length (get :at isle))))
 (defq tfv_big (tfv_from 4500 +tfv_200 5))
 (assert-list-eq "what is not so of the bomb's draw" '() (untrue
-	"a big one is drawn in" (< tfv_big (const (n2d 160)))
-	"a smaller one faster" (< (tfv_from 300 +tfv_200 5) (- tfv_big (const (n2d 40))))
+	"a big one is drawn in" (< tfv_big 160d)
+	"a smaller one faster" (< (tfv_from 300 +tfv_200 5) (- tfv_big 40d))
 	"and it stays there" (< (tfv_from 4500 +tfv_200 40) +double_1)
-	"one too far off is not" (= (n2i (tfv_from 300 (const (n2d 500)) 5)) 500)))
+	"one too far off is not" (= (n2i (tfv_from 300 500d 5)) 500)))

@@ -8,7 +8,7 @@
 ;how near the land a craft may ever be, fleet.inc's +craft_last; the most
 ;craft about at once; a frame; where the flight is from its middle; and the
 ;frames' clock, a second on and still, so nothing here goes by the machine's
-(defq +ff_land (n2d 30) +ff_high (n2d 100) +ff_last +double_3 +ff_about 3 +ff_dt (n2d 0.02)
+(defq +ff_land 30d +ff_high 100d +ff_last +double_3 +ff_about 3 +ff_dt 0.02d
 	land_height (lambda (&ignore) +ff_land)
 	place (doubles +double_0 +double_0) way (doubles +double_0 +double_1) height +ff_high lean_want +double_0
 	frame_last (+ began +second))
@@ -47,12 +47,12 @@
 (fleet-fly +double_0)
 (assert-eq "three come, no more" +ff_about (length (ff-live)))
 (assert-true "out of the haze, far ahead, further than a craft is ever drawn to, each over the land"
-	(every (# (and (< (const (n2d 430)) (third (get :at %0)) (const (n2d 520))) (>= (second (get :at %0)) (+ +ff_land +ff_last)))) (ff-live)))
+	(every (# (and (< 430d (third (get :at %0)) 520d) (>= (second (get :at %0)) (+ +ff_land +ff_last)))) (ff-live)))
 
 ;and they come up to the flight, and stay about it
 (defq ff_low (ff-frames 700))
 (assert-list-eq "never nearer the land than they may be, and after 14 seconds each about the flight" '(:t :t)
-	(list (>= ff_low (- +ff_last (const (n2d 0.001)))) (every (# (< (ff-gap %0) (const (n2d 330)))) (ff-live))))
+	(list (>= ff_low (- +ff_last 0.001d)) (every (# (< (ff-gap %0) 330d)) (ff-live))))
 
 ;what is drawn of one, 100 ahead: a draw for each part of it, turned and
 ;sized, never a mirror, which would turn its faces inside out
@@ -81,7 +81,7 @@
 (def ff_scout :phase :beam :beam :t :wet :nil :stop (cat (get :at ff_scout)) :beamed ff_now
 	:until (+ ff_now (* 60 +second)) :beam_power +double_0)
 (assert-list-eq "no beam to see as it comes on, then a beam, all but full on in a second" '(0 1 :t)
-	(list (length (fleet-beams :nil ff_eye +double_0)) (progn (ff-frames 60) (length (fleet-beams :nil ff_eye +double_0))) (> (get :beam_power ff_scout) (const (n2d 0.99)))))
+	(list (length (fleet-beams :nil ff_eye +double_0)) (progn (ff-frames 60) (length (fleet-beams :nil ff_eye +double_0))) (> (get :beam_power ff_scout) 0.99d)))
 (bind '(ff_name ff_pool) (last (fleet-lights +double_0)))
 (bind '(ff_x ff_y ff_z) (get :at ff_scout))
 (assert-list-eq "its pool on the land is under it" (list 'beam ff_x ff_z) (list ff_name (first ff_pool) (second ff_pool)))

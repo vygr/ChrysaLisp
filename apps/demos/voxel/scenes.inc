@@ -26,7 +26,7 @@
 			(:x (const (doubles +double_1 +double_0 +double_0)))
 			(:y (const (doubles +double_0 +double_1 +double_0)))
 			(:t (const (doubles +double_0 +double_0 +double_1))))
-		(* (n2d deg) (const (/ +double_pi (n2d 180))))))
+		(* (n2d deg) (const (/ +double_pi 180d)))))
 
 (defun scene-block (scenery stuff half at &optional round turn)
 	; (scene-block scenery stuff (x y z) (x y z) [round turn])
@@ -146,7 +146,7 @@
 	;a number from 0 to 1 of a place, whole numbers, always the same: (lattice3) of
 	;lib/gpu/shaders/noise.shader
 	(defq mixed (# (% (* (inc (* 34 %0)) %0) 289)))
-	(/ (n2d (mixed (+ (mixed (+ (mixed (% x 289)) (% y 289))) (% z 289)))) (const (n2d 289))))
+	(/ (n2d (mixed (+ (mixed (+ (mixed (% x 289)) (% y 289))) (% z 289)))) 289d))
 
 ;the sea of shapes: how far apart they are and how far it goes round; how many tries
 ;there are at a lamp in each room of it, how many rooms may have one, how far from
@@ -154,9 +154,9 @@
 (enums +shape 0
 	(enum ball ring cube cut melt))
 (defq +shape_apart 256 +shapes_across 4 +shapes_round (* +shape_apart +shapes_across)
-	+shape_rooms 8 +shape_room (/ +shapes_round +shape_rooms) +shape_tries 8 +shape_seed 115 +shape_lamps (n2d 0.45) +shape_near (n2d 14) +shape_far (n2d 44)
+	+shape_rooms 8 +shape_room (/ +shapes_round +shape_rooms) +shape_tries 8 +shape_seed 115 +shape_lamps 0.45d +shape_near 14d +shape_far 44d
 	;the chance over which one is another, and a block hollow, not bored
-	+shape_other (n2d 0.66) +shape_hollow (n2d 0.83))
+	+shape_other 0.66d +shape_hollow 0.83d)
 
 (defun shape-off (kind at)
 	; (shape-off kind at) -> double
@@ -166,11 +166,11 @@
 			(+ (vec-length (nums-max q (const (doubles +double_0 +double_0 +double_0)))) (min (max (first q) (max (second q) (third q))) +double_0)))
 		round (# (- (vec-length (doubles (- (vec-length (doubles x +double_0 z)) (n2d %1)) (- y (n2d %0)) +double_0)) (n2d %2))))
 	(case kind
-		(+shape_ball (- far (const (n2d 68))))
+		(+shape_ball (- far 68d))
 		(+shape_ring (round 0 64 22))
 		(+shape_cube (crate 56))
-		(+shape_cut (max (crate 60) (- (const (n2d 76)) far)))
-		(:t (min (- (vec-dist at (const (scene-at 0 28 0))) (const (n2d 44))) (round -28 60 18)))))
+		(+shape_cut (max (crate 60) (- 76d far)))
+		(:t (min (- (vec-dist at (const (scene-at 0 28 0))) 44d) (round -28 60 18)))))
 
 (defun scene-shapes (scenery)
 	; (scene-shapes scenery)
@@ -230,9 +230,9 @@
 ;the water; and how many of its bays have a lamp
 (defq +wells_across 2 +well_apart (* 4 +vox_bay_big) +pillars_round (* +wells_across +well_apart) +bay_half (/ +vox_bay_big 2)
 	+pillar_high 132 +pillar_roof 240 +vault_big 54 +well_big 104 +dome_big 50 +dome_way 40 +dome_eye 13 +hall_deep 12 +water_down 8
-	+hall_lamps (n2d 0.6) +hall_lamp_up 150
+	+hall_lamps 0.6d +hall_lamp_up 150
 	;how far one slab of the roof goes into the next, that no light is seen between them
-	+slab_laps (n2d 0.1))
+	+slab_laps 0.1d)
 
 (defun scene-pillars (scenery)
 	; (scene-pillars scenery)
@@ -282,7 +282,7 @@
 							(put plain x 0 z)
 							(when (< (scene-chance (+ wx x half) 5 (+ wz z half)) +hall_lamps)
 								(put chain x (+ +hall_lamp_up 20) z)
-								(scene-lamp scenery (if (< (scene-chance (+ wx x half) 9 (+ wz z half)) (const (n2d 0.8))) +vox_mat_candle +vox_mat_moonlit) 5 (list (+ wx x) +hall_lamp_up (+ wz z)))))))
+								(scene-lamp scenery (if (< (scene-chance (+ wx x half) 9 (+ wz z half)) 0.8d) +vox_mat_candle +vox_mat_moonlit) 5 (list (+ wx x) +hall_lamp_up (+ wz z)))))))
 				spots)) spots)) wells)) wells))
 
 ;a city of towers: how far it goes round, half how wide the pavement of a plot is and how high;
@@ -290,16 +290,16 @@
 ;it goes up, and one with a mast; how many of the low ones are of brick, and of the others of
 ;concrete and round; how many plots are parks, and which has the tall tower that swells
 (defq +city_round (* +vox_plots +vox_plot_big) +city_pave (/ (- +vox_plot_big +vox_road_wide) 2) +city_kerb 1
-	+city_floors 5 +city_more (n2d 45) +city_steps 20 +city_mast 34 +city_low 16
-	+city_brick (n2d 0.75) +city_concrete (n2d 0.35) +city_rounds (n2d 0.62) +city_parks (n2d 0.12) *city_swell* '(4 5)
+	+city_floors 5 +city_more 45d +city_steps 20 +city_mast 34 +city_low 16
+	+city_brick 0.75d +city_concrete 0.35d +city_rounds 0.62d +city_parks 0.12d *city_swell* '(4 5)
 	;a bridge: how many floors both its towers have at least, how many there are of those
 	;there may be, and half how wide it is
-	+bridge_least 9 +bridge_share (n2d 0.65) +bridge_half 7
+	+bridge_least 9 +bridge_share 0.65d +bridge_half 7
 	;how far out a street lamp is from the middle of its plot, how high, and how big its ball; how
 	;high its post is, up into the ball, where its collar is, and its hat, down over it; and how far a car
 	;that is parked is from the middle of its road, and how many of the places for one have it
 	+city_lamp_out 52 +city_lamp_up 34 +city_lamp_big 3 +city_post (- +city_lamp_up 2) +city_collar (- +city_lamp_up 3) +city_hat (+ (n2q +city_lamp_up) 3.5)
-	+city_parked 19 +city_cars (n2d 0.55))
+	+city_parked 19 +city_cars 0.55d)
 
 ;what is said of a tower: which +vox_mat its front is, and each (half top) of it from the
 ;ground up, half how wide it is and how many floors are under its top. :nil for a park
@@ -419,7 +419,7 @@
 					;and a bridge over it to the next
 					(defq next (elem-get (elem-get towers (% (inc x) +vox_plots)) z))
 					(when (and next (not round) (not (city-round? (first next))) (>= (defq low (min floors (second (last (second next))))) +bridge_least) (< (chance 7) +bridge_share))
-						(defq floor (+ 2 (n2i (* (n2d low) (+ +double_1/5 (* (chance 9) (const (n2d 0.4))))))) one (+ mx (city-half tower floor)) two (- (+ mx +vox_plot_big) (city-half next floor))
+						(defq floor (+ 2 (n2i (* (n2d low) (+ +double_1/5 (* (chance 9) 0.4d))))) one (+ mx (city-half tower floor)) two (- (+ mx +vox_plot_big) (city-half next floor))
 							long (inc (/ (- two one) 2)))
 						(put (shape (nest-shape (part +nest_kind_box pale (list long 1.2 +bridge_half) '(0 0 0)) (part +nest_kind_box +vox_mat_window (list long 4.6 (dec +bridge_half)) '(0 5.8 0)) (part +nest_kind_box pale (list long 1 +bridge_half) '(0 11.4 0))))
 							(/ (+ one two) 2) (city-level floor) mz)))))
@@ -529,7 +529,7 @@
 	(bind '(block down &rest sides) cut)
 	(apply (const nest-shape) (cat (list (nest-part +nest_kind_box stuff block (list 0 down 0)))
 		(map (lambda ((round steep over under))
-			(defq turn (quat-mul (scene-turn :y round) (scene-turn :z steep)) lean (sin (* (n2d steep) (const (/ +double_pi (n2d 180))))) over (* (n2d over) lean) under (* (n2d under) lean))
+			(defq turn (quat-mul (scene-turn :y round) (scene-turn :z steep)) lean (sin (* (n2d steep) (const (/ +double_pi 180d)))) over (* (n2d over) lean) under (* (n2d under) lean))
 			(nest-part +nest_kind_box stuff (list +cut_none (/ (+ over under) +double_2) +cut_none)
 				(quat-vec3-rot turn (doubles +double_0 (/ (- over under) +double_2) +double_0)) +nest_join_both 0 turn))
 			sides))))
@@ -538,7 +538,7 @@
 	; (scene-lie ((x y z) down (round steep over under) ...)) -> (high turn)
 	;how high the middle of a stone is that lies on the first of its sides that faces down, and how it is turned to
 	(bind '(round steep & under) (third cut))
-	(list (* (n2d under) (sin (* (n2d steep) (const (/ +double_pi (n2d 180)))))) (quat-mul (scene-turn :z (neg steep)) (scene-turn :y (neg round)))))
+	(list (* (n2d under) (sin (* (n2d steep) (const (/ +double_pi 180d))))) (quat-mul (scene-turn :z (neg steep)) (scene-turn :y (neg round)))))
 
 (defun shape-of-stone (cut scenery)
 	; (shape-of-stone cut scenery) -> id
@@ -576,13 +576,13 @@
 (defq +cushion_flat 120 +cushion_round 36 +cushion_dome 165 +cushion_up 58 +cushion_mid 37 +cushion_out (+ +cushion_flat +cushion_mid)
 	;the stones strewn about: how far apart, how many each way of the middle, how far their
 	;places are from even, how big they are, and how far one sinks in velvet
-	+strewn_apart 36 +strewn_each 7 +strewn_uneven (n2d 10) +strewn_big 0.3 +strewn_sunk (n2d 1.5)
+	+strewn_apart 36 +strewn_each 7 +strewn_uneven 10d +strewn_big 0.3 +strewn_sunk 1.5d
 	;how far a cut stone is from its middle to its furthest corner, and a strewn one
-	+cut_wide (n2d 56) +strewn_wide (n2d 17)
+	+cut_wide 56d +strewn_wide 17d
 	;and how much of that a candle has
 	+candle_room 0.35
 	;the crown: how far round it is, how high its foot is, and how far out from that stones are strewn; and the table
-	+crown_big 60 +crown_foot 88 +crown_clear (n2d 82) +table_big 275)
+	+crown_big 60 +crown_foot 88 +crown_clear 82d +table_big 275)
 
 (defun cushion-top (x z)
 	; (cushion-top x z) -> :nil | (at up)
@@ -621,7 +621,7 @@
 
 ;a string of pearls: how big they are, and the way it lies, x and z, from its clasp on the table, up over the cushion's
 ;edge, behind the diamond there and down again
-(defq +pearl_big (n2d 4.5) +pearl_steps 24
+(defq +pearl_big 4.5d +pearl_steps 24
 	*pearls_way* '((0 214) (26 206) (40 184) (34 150) (33 116) (22 88) (0 78) (-22 86) (-33 114) (-36 150) (-41 184) (-26 207) (0 214)))
 
 (defun scene-crown (scenery)
@@ -631,7 +631,7 @@
 	(defq shape (lambda (&rest parts) (. scenery :shape (apply (const nest-shape) parts))) part (const nest-part) gold +vox_mat_gold
 		put (lambda (id round out high &rest props)
 			;one so far out, that way round, its own z turned to face out, then as it is turned
-			(defq a (* (n2d round) (const (/ +double_pi (n2d 180)))) turn (ifn (defq more (find :turn props)) (scene-turn :y round) (quat-mul (scene-turn :y round) (elem-get props (inc more)))))
+			(defq a (* (n2d round) (const (/ +double_pi 180d))) turn (ifn (defq more (find :turn props)) (scene-turn :y round) (quat-mul (scene-turn :y round) (elem-get props (inc more)))))
 			(apply (const .) (cat (list scenery :put id (doubles (* (n2d out) (sin a)) (+ (n2d high) (const (n2d +crown_foot))) (* (n2d out) (cos a)))) props (list :turn turn))))
 		stone (shape-of-stone *cut_round* scenery) steps (shape-of-stone *cut_steps* scenery) flat (scene-turn :x 90) pearl (shape (part +nest_kind_ball +vox_mat_pearl '(3))))
 	(put (shape (part +nest_kind_ring +vox_mat_ermine '(62 7))) 0 0 5)
@@ -651,8 +651,8 @@
 	;half a ring each, stood up
 	(defq arch (shape (part +nest_kind_ring gold '(59 3)) (part +nest_kind_box gold '(70 8 35) '(0 0 35) +nest_join_cut)))
 	(each (# (put arch %0 0 33 :turn flat)
-			(each (lambda (deg) (defq a (* (n2d deg) (const (/ +double_pi (n2d 180)))))
-				(put pearl (+ %0 90) (* (cos a) (const (n2d 63))) (+ (* (sin a) (const (n2d 63))) (const (n2d 33)))))
+			(each (lambda (deg) (defq a (* (n2d deg) (const (/ +double_pi 180d))))
+				(put pearl (+ %0 90) (* (cos a) 63d) (+ (* (sin a) 63d) 33d)))
 				'(38 50 62 74 106 118 130 142)))
 		'(0 90))
 	(put (shape (part +nest_kind_ball gold '(9))) 0 0 101)
@@ -701,7 +701,7 @@
 			(and (< +crown_clear away (const (n2d (- +table_big 15))))
 				(every (lambda ((& & gx gz & big)) (> (vec-length (doubles (- x (n2d gx)) (- z (n2d gz)))) (+ (* (n2d big) +cut_wide) +strewn_wide))) (cat great (map (lambda ((cx cz)) (list :nil :nil cx cz :nil +candle_room)) candles)))
 				(every (lambda ((px & pz)) (> (vec-length (doubles (- x px) (- z pz))) (+ +pearl_big +strewn_wide))) string)
-				(lay (n2i (* (scene-chance col row 4) (const (n2d 3.99)))) (+ +vox_mat_gem_first (n2i (* (scene-chance col row 5) (const (n2d 7.99))))) x z (n2i (* pick (const (n2d 360)))) +strewn_big)))
+				(lay (n2i (* (scene-chance col row 4) 3.99d)) (+ +vox_mat_gem_first (n2i (* (scene-chance col row 5) 7.99d))) x z (n2i (* pick 360d)) +strewn_big)))
 			'() (neg +strewn_each) (inc +strewn_each)))
 		'() (neg +strewn_each) (inc +strewn_each))
 	;candles about its edge, lit by night, each flame clear of its candle, whose shade is the wider the nearer it is

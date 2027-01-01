@@ -144,4 +144,4 @@
 (defun digits-input (pixels x)
 	; (digits-input str x) -> x
 	;the bytes of a picture as numbers 0 to 1 into x, of the model's kind
-	(nn-scale-bytes pixels (const (/ (n2d 1) (n2d 255))) x))
+	(nn-scale-bytes pixels (const (/ 1d 255d)) x))

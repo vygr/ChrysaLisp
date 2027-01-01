@@ -42,18 +42,18 @@
 (env-push)
 
 ;how often each looks again, seconds
-(defq +judge_every (n2d 0.4)
+(defq +judge_every 0.4d
 	;how far off one is no nearer than any, further than a bolt goes, how far from a core is by it, and from one
 	;of them is with it, metres
-	+near_far (n2d 70) +core_watch (n2d 22) +crowd_by (n2d 9)
+	+near_far 70d +core_watch 22d +crowd_by 9d
 	;of how many more, or how many, is all there is to say
 	+many_all +double_3
 	;what the one that can take most can in a battle, a bruiser
-	+armour_all (n2d 108)
+	+armour_all 108d
 	;and how fast is as fast as any, metres a second
 	+fast_all +double_8
 	;how high over the middle of one it is seen from, and seen by
-	+sight_up (doubles +double_0 (n2d 0.3) +double_0))
+	+sight_up (doubles +double_0 0.3d +double_0))
 ;module
 
 ;a weight, for bolts and for missiles, of each +rival it goes by: how big a threat it is

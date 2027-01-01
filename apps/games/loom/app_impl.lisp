@@ -90,18 +90,18 @@
 	+mesh_sprite 0 +mesh_level 1 +mesh_moving 1000000 +mesh_sky 2000000
 	;the sky's box round the eye, so far each way from it, inside the far
 	;plane at its corners, and the eye at its middle
-	+sky_box (n2d 9000) +sky_eye (doubles +double_0 +double_0 +double_0)
+	+sky_box 9000d +sky_eye (doubles +double_0 +double_0 +double_0)
 	;the frame's width at a distance of 1, the game's view of 90 degrees
 	;across, how near and far it sees
-	+spread_x +double_1 +near +double_4 +far (n2d 16384)
+	+spread_x +double_1 +near +double_4 +far 16384d
 	;how high the eye is over the floor, how fast it goes and turns, a
 	;second, how far a turn of the wheel takes it, and a turn of it to the
 	;side turns it, and how much a pixel the mouse is dragged turns it, how
 	;far up or down it may look
-	+eye_high (n2d 41) +speed (n2d 480) +climb (n2d 320) +turn (n2d 2.2)
-	+wheel_step (n2d 64) +wheel_turn (n2d 0.05) +drag_turn (n2d 0.005) +pitch_most (n2d 1.4)
+	+eye_high 41d +speed 480d +climb 320d +turn 2.2d
+	+wheel_step 64d +wheel_turn 0.05d +drag_turn 0.005d +pitch_most 1.4d
 	;the degrees of a half turn, and a sector's light made 0 to 1
-	+half_turn (n2d 180) +light_scale (/ +double_1 (n2d 255))
+	+half_turn 180d +light_scale (/ +double_1 255d)
 	;the floats of a vertex of a level, bake.inc, three a triangle
 	+vertex_floats (* 3 +bake_vert_size)
 	;how long the child that fetches is given, a fetch of 24MB
@@ -109,7 +109,7 @@
 	select :nil id :t render :nil frames 0 since (pii-time) given 0 moved (pii-time)
 	;the game's seconds, which a pause holds still, whether it is paused,
 	;whether a step of it is wanted, and a step, a tic of the game's
-	clock +double_0 paused :nil stepping :nil +tic (/ +double_1 (n2d 35))
+	clock +double_0 paused :nil stepping :nil +tic (/ +double_1 35d)
 	;the WADs there are and which, its levels and which, and what of it
 	;is baked: the mesh's number, a new one each level, the atlas and the
 	;palette's maps as pictures, and the atlas's size
@@ -124,33 +124,33 @@
 	;near it is taken, and how many frames a second its frames go round
 	;and it falls by
 	things (list) all_things (list) +rotation (/ +double_pi +double_4) +rotation_half (/ +double_pi +double_8)
-	+take_near (n2d 32) +take_high (n2d 64) +frame_rate (n2d 4) +fall_rate (n2d 8)
+	+take_near 32d +take_high 64d +frame_rate 4d +fall_rate 8d
 	;how far a shot goes, the tics since a gun fired that has not, and how
 	;far the mouse may go between its button's press and let go for a
 	;click, not a drag, and the press
-	+shot_far (n2d 4096) +shot_tics 1000000 +click_slop 4 pressed :nil firing :nil mouse_held 0
+	+shot_far 4096d +shot_tics 1000000 +click_slop 4 pressed :nil firing :nil mouse_held 0
 	;how far across the way the eye faces a thing may be and be aimed at,
 	;the width of one that moves, and up or down how much of how far, the
 	;game's 100 over its lens of 160
-	+aim_wide (n2d 20) +aim_slope (n2d 0.625)
+	+aim_wide 20d +aim_slope 0.625d
 	;the hunt of the level, hunt.inc; how far one that moves sees and hears
 	;the player, how often those asleep look, when they look next, where
 	;the middle of one is over its feet, its frames a second walking, the
 	;part of its aim the last frame of it shows; the player's weapons, its
 	;ammo and its health, weapons.inc, and whether it has died
-	hunt :nil +wake_sight (n2d 2048) +look_share 16 look_turn 0
+	hunt :nil +wake_sight 2048d +look_share 16 look_turn 0
 	;the level's sectors as a noise goes between them, (hunt-links), and
 	;the numbers of the things that wake only by seeing the player
 	noise_links (list) deaf (Fset 31)
-	+thing_middle (n2d 40) +walk_rate (n2d 6) +aim_last (n2d 0.2)
+	+thing_middle 40d +walk_rate 6d +aim_last 0.2d
 	;the frames of one that moves: so many walking, then those it aims by
 	+walk_frames 4 +aim_frame 4
-	weapons (weapons-make) died :nil +thousand (n2d 1000)
+	weapons (weapons-make) died :nil +thousand 1000d
 	;the powers the player has, each to when, of the game's seconds, the
 	;map's as long as the level; how much likelier one that moves hits a
 	;player half invisible; and the floors that hurt, by their sector's
 	;special, how much, every 32 of the game's tics, when next
-	powers (Fmap 7) +forever (n2d 1000000) +invis_aim +double_1/4
+	powers (Fmap 7) +forever 1000000d +invis_aim +double_1/4
 	;the level a line has ended this one for, :exit or :secret, gone to
 	;after the frame; when a crusher next hurts, and how much, 10 every
 	;4 of the game's tics as the game had it
@@ -164,14 +164,14 @@
 	;front a pain elemental spits one; how near an arch-vile raises the
 	;dead, how often it looks, when next; how fast a revenant's missile
 	;turns, of a second
-	charges (Fmap 7) +charge_speed (n2d 700) +charge_for (n2d 0.75) +charge_meet (n2d 40)
-	+souls_most 20 +lost_soul 3006 +spectre 58 +spit_ahead (n2d 48) +raise_near (n2d 64) +raise_every +double_1/2 raise_next +double_0
-	*souls_round* (list (* +double_pi +double_1/2) +double_pi (* +double_pi (const (n2d 1.5))))
+	charges (Fmap 7) +charge_speed 700d +charge_for 0.75d +charge_meet 40d
+	+souls_most 20 +lost_soul 3006 +spectre 58 +spit_ahead 48d +raise_near 64d +raise_every +double_1/2 raise_next +double_0
+	*souls_round* (list (* +double_pi +double_1/2) +double_pi (* +double_pi 1.5d))
 	;the boss brain's eye, where it is, the places it sends to and which
 	;next, when it sends next, how often, its cube's flight, and the kinds
 	;it sends, each its share of 256
-	brain_eye :nil brain_spots (list) brain_turn 0 brain_next +double_0 +brain_every (n2d 4.3) +cube_speed (n2d 350)
-	+brain_eye_type 89 +brain_spot_type 87 +brain_eye_up (n2d 32)
+	brain_eye :nil brain_spots (list) brain_turn 0 brain_next +double_0 +brain_every 4.3d +cube_speed 350d
+	+brain_eye_type 89 +brain_spot_type 87 +brain_eye_up 32d
 	+cube_flight ''(:cube ("BOSFA" "BOSFB" "BOSFC" "BOSFD")
 		("FIREA" "FIREB" "FIREC" "FIRED" "FIREE" "FIREF" "FIREG" "FIREH") 350 0 :teleport 0 0)
 	+brain_roll ''((50 3001) (90 3002) (120 58) (130 71) (160 3005) (162 64) (172 66) (192 68) (222 67) (246 69) (256 3003))
@@ -179,16 +179,16 @@
 	;looks, how little moved is stuck, how far off it must be to go on,
 	;how long and fast it wanders, how far ahead a way must be clear, and
 	;the ways it may take
-	stuck (Fmap 31) +stuck_every +double_1/2 +stuck_moved (n2d 8) +stuck_far (n2d 96)
-	+wander_for (n2d 0.6) +wander_speed (n2d 90) +wander_look (n2d 48)
+	stuck (Fmap 31) +stuck_every +double_1/2 +stuck_moved 8d +stuck_far 96d
+	+wander_for 0.6d +wander_speed 90d +wander_look 48d
 	*wander_ways* (map (lambda (i) (* (n2d i) (const (/ +double_pi +double_4)))) '(0 1 2 3 4 5 6 7))
 	;a message, till when, how long; what of the level is counted: the
 	;things of +count_items taken, its secret sectors, their special, and
 	;found, when it began; the tally shown at its end, a +tallied,
 	;how long at least and at most; what each pickup says
-	message :nil message_until +double_0 +message_for (n2d 4)
+	message :nil message_until +double_0 +message_for 4d
 	items_total 0 items_got 0 secrets_total 0 secrets_got 0 level_began +double_0 +secret_special 9
-	tally :nil +tally_least +double_1 +tally_most (n2d 12)
+	tally :nil +tally_least +double_1 +tally_most 12d
 	+count_items ''("BON1" "BON2" "SOUL" "MEGA" "PINV" "PSTR" "PINS" "SUIT" "PMAP" "PVIS")
 	+pickup_says (pmap "CLIP" "A CLIP" "AMMO" "A BOX OF BULLETS" "SHEL" "SOME SHELLS" "SBOX" "A BOX OF SHELLS"
 		"ROCK" "A ROCKET" "BROK" "A BOX OF ROCKETS" "CELL" "AN ENERGY CELL" "CELP" "AN ENERGY CELL PACK"
@@ -200,44 +200,44 @@
 		"BSKU" "A BLUE SKULL KEY" "YSKU" "A YELLOW SKULL KEY" "RSKU" "A RED SKULL KEY")
 	;the face looking to what hurt it, hurt hard, or grinning at a weapon
 	;got, till when, how long, and how hard is hard
-	face_kind :nil face_kind_until +double_0 +face_for +double_1 +face_ouch 20 +face_side (n2d 0.4)
+	face_kind :nil face_kind_until +double_0 +face_for +double_1 +face_ouch 20 +face_side 0.4d
 	;the gun bobbing as the player walks, how much now, most, and its time
 	;round; the weapon shown, the one before and when it changed, how long
 	;each lowers and raises, and how far down
-	bob +double_0 +bob_most (n2d 16) +bob_round (n2d 1.83) +bob_ease (n2d 8)
-	gun_now :nil gun_before :nil chose_at +double_-10 +gun_change +double_1/4 +gun_drop (n2d 128)
+	bob +double_0 +bob_most 16d +bob_round 1.83d +bob_ease 8d
+	gun_now :nil gun_before :nil chose_at +double_-10 +gun_change +double_1/4 +gun_drop 128d
 	;switches pressed that go back, each a +pressed, and after how long, and
 	;the parts of a side looked at for a switch, in turn
 	pressed_switches (list) +switch_back +double_1
 	*switch_parts* (list +sidedef_upper +sidedef_middle +sidedef_lower)
-	+tracer_turn (n2d 2.5) +unraised ''("SKUL" "PAIN" "CYBR" "SPID" "VILE" "KEEN" "BBRN") +crush_hurt 10 +crush_every (/ +double_4 (n2d 35))
+	+tracer_turn 2.5d +unraised ''("SKUL" "PAIN" "CYBR" "SPID" "VILE" "KEEN" "BBRN") +crush_hurt 10 +crush_every (/ +double_4 35d)
 	;the sectors the player has been in, the automap's, whether it shows,
 	;its canvas, and how many of its pixels a unit of the map is, how wide
 	;its lines, its back and the colours of its lines: of one side, a step,
 	;a ceiling's height, one only the computer map shows, and the player
-	visited (Fset 101) mapping :nil *automap* :nil +map_scale (n2d 0.4) +map_line (n2d 0.8)
+	visited (Fset 101) mapping :nil *automap* :nil +map_scale 0.4d +map_line 0.8d
 	+map_back 0xff000000 +map_walls 0xffff3030 +map_steps 0xffc08040 +map_ceilings 0xffffe040 +map_known 0xff909090
 	+map_player 0xffffffff
-	+floor_hurts (pmap 5 10 7 5 16 20 4 20 11 20) +floor_ends 11 +floor_every (/ (n2d 32) (n2d 35)) floor_next +double_0
+	+floor_hurts (pmap 5 10 7 5 16 20 4 20 11 20) +floor_ends 11 +floor_every (/ 32d 35d) floor_next +double_0
 	;how long ago a thing fell that fell before the game was gone on with
-	+long_ago (n2d 1000)
+	+long_ago 1000d
 	;how near a teleport's line one that moves is taken
-	+teleport_touch (n2d 24)
+	+teleport_touch 24d
 	;the gun: when it last fired, the seconds of (seconds-now), and which
 	;fired, how each is seen as it fires is weapons.inc's; and what a shot has
 	;left, a puff or blood, each (spot keys when), and their frames a second
 	;what flies, each an +in_flight, how far in
 	;front of the eye it starts, how long it flies at most, and how much a
 	;burst hurts the player for each unit nearer than its reach
-	flights (list) +flight_start (n2d 24) +flight_most (n2d 10) +burst_hurt +double_1/2
+	flights (list) +flight_start 24d +flight_most 10d +burst_hurt +double_1/2
 	;how far ahead of one that moves its missile starts, past its body
-	+missile_start (n2d 32)
-	shot_at :nil shot_gun :nil marks (list) +mark_rate (n2d 10)
+	+missile_start 32d
+	shot_at :nil shot_gun :nil marks (list) +mark_rate 10d
 	;the gun is drawn as the game drew it on a screen 320 by 200, its
 	;pixels taller than wide, in front of the eye, nearer than any wall;
 	;the middle of that screen across and down, its height over the
 	;screen's top, and its full light
-	+gun_screen (n2d 160) +gun_middle (n2d 100) +gun_tall (n2d 1.2) +gun_near (/ (n2d 8) (n2d 160)) +gun_top 32
+	+gun_screen 160d +gun_middle 100d +gun_tall 1.2d +gun_near (/ 8d 160d) +gun_top 32
 	+gun_lit +double_1 +gun_right (doubles +double_1 +double_0 +double_0) +gun_eye (doubles +double_0 +double_0 +double_0)
 	;the status bar a little nearer than the gun, so in front of it, the
 	;bar and the weapons' box behind what is on them, as one at the same
@@ -245,8 +245,8 @@
 	;face looks and till when
 	;the game's view of 168 rows over its bar of 32, its middle 84 of 200:
 	;how far over and under its middle the frame reaches, of its half
-	+view_above (n2d 0.84) +view_below (n2d 1.16)
-	+hud_screen (n2d 150) +hud_bar (n2d 150.2) +hud_box (n2d 150.1) keys_had (list) face_look 0 face_until +double_0
+	+view_above 0.84d +view_below 1.16d
+	+hud_screen 150d +hud_bar 150.2d +hud_box 150.1d keys_had (list) face_look 0 face_until +double_0
 	;the keys, the cards and the skulls, by their sprites, in the order of
 	;the status bar's pictures of them
 	+hud_keys ''("BKEY" "YKEY" "RKEY" "BSKU" "YSKU" "RSKU") +key_colours ''(:blue :yellow :red)
@@ -257,7 +257,7 @@
 	;last fetch kept none
 	jobs :nil fetch_why :nil
 	;walking or flying, and the walk, walk.inc, of the level
-	mode :walk walk :nil +walk_speed (n2d 350) +step_most +double_1/20
+	mode :walk walk :nil +walk_speed 350d +step_most +double_1/20
 	;the keys held, where a drag of the mouse was last, and how far the
 	;wheel has the eye go yet, forward or back
 	held (list) drag :nil nudge +double_0

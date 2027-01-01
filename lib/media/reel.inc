@@ -27,7 +27,7 @@
 (env-push)
 
 ;the scale of a 16 bit sample
-(defq +reel_pcm_scale (n2d 32768))
+(defq +reel_pcm_scale 32768d)
 
 (defun reel-whole (s at byte_count)
 	; (reel-whole str at byte_count) -> num

@@ -3,9 +3,9 @@
 (import "lib/mesh/track.inc")
 (import "lib/consts/numbers.inc")
 
-(defq tk_unit (lambda (z y) (list (n2d z) (n2d y))) tk_near (lambda (a b) (every (# (< (abs (- %0 (n2d %1))) (const (n2d 0.0001)))) a b))
+(defq tk_unit (lambda (z y) (list (n2d z) (n2d y))) tk_near (lambda (a b) (every (# (< (abs (- %0 (n2d %1))) 0.0001d)) a b))
 	tk_two (track-path (list (tk_unit 1 0) (tk_unit -1 0)) +double_1/2))
-(assert-true "round two wheels, whichever is first: twice between them and once round" (< (abs (- (first tk_two) (+ +double_4 +double_pi))) (const (n2d 0.0001))))
+(assert-true "round two wheels, whichever is first: twice between them and once round" (< (abs (- (first tk_two) (+ +double_4 +double_pi))) 0.0001d))
 (assert-list-eq "along the top it goes toward more z, along the bottom back" '(:t :t)
 	(list (tk_near (track-at tk_two +double_1) '(0 0.5 1 0)) (tk_near (track-at tk_two (+ +double_3 +double_hpi)) '(0 -0.5 -1 0))))
 (assert-true "round the front one it goes down" (tk_near (track-at tk_two (+ +double_2 (/ +double_hpi +double_2))) '(1.5 0 0 -1)))

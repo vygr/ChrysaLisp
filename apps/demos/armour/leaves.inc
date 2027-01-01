@@ -34,7 +34,7 @@
 ;and its normal, no kind of its own; the least a size is divided by, the
 ;sides of a wall's piece, of an opening's
 (defq +leaf_face (* 6 +leaf_at_size) +leaf_place_end (inc +leaf_at_place_last) +leaf_normal_end (inc +leaf_at_normal_last)
-	+kind_none (n2d +skin_none) +leaf_tiny (/ +double_1 (n2d 1000000))
+	+kind_none (n2d +skin_none) +leaf_tiny (/ +double_1 1000000d)
 	+leaf_all ''(:front :back :left :right :top :bottom) +leaf_inner ''(:back :left :right :top :bottom))
 
 (defun leaf-code (mode axis)
@@ -84,10 +84,10 @@
 ;a tree's trunk: its sides, how wide its top is of its foot; a clump of
 ;its crown: how far in its lumps come of its middle, and the faces of a
 ;twenty sided shape, by its corners, (leaf-crown-faces)
-(defq +trunk_sides 7 +trunk_top (n2d 0.64) +crown_lump (n2d 0.3)
+(defq +trunk_sides 7 +trunk_top 0.64d +crown_lump 0.3d
 	;a tier's points round its rim, one out and one in, how far in, how much
 	;higher, and how far up its underside goes in the middle
-	+tier_rim 14 +tier_in (n2d 0.7) +tier_up (n2d 0.12) +tier_under (n2d 0.25)
+	+tier_rim 14 +tier_in 0.7d +tier_up 0.12d +tier_under 0.25d
 	+crown_faces ''((0 11 5) (0 5 1) (0 1 7) (0 7 10) (0 10 11) (1 5 9) (5 11 4) (11 10 2) (10 7 6) (7 1 8)
 		(3 9 4) (3 4 2) (3 2 6) (3 6 8) (3 8 9) (4 9 5) (2 4 11) (6 2 10) (8 6 7) (9 8 1)))
 
@@ -147,7 +147,7 @@
 		rim (map! (lambda ()
 				(defq a (/ (* (n2d (!)) +double_2pi) (n2d +tier_rim)) in (= (% (!) 2) 1) r (* +double_1/2 (if in +tier_in +double_1)))
 				(list (doubles (+ +double_1/2 (* r (sin a))) (if in +tier_up +double_0) (+ +double_1/2 (* r (cos a))))
-					(vec-norm (doubles (sin a) (const (n2d 0.6)) (cos a)))))
+					(vec-norm (doubles (sin a) 0.6d (cos a)))))
 			'() 0 (inc +tier_rim)))
 	(each (lambda ((a na) (b nb))
 			(leaf-tri s top a b (vec-norm (nums-add na nb)) na nb)
@@ -231,7 +231,7 @@
 				(while (and (< j (+ i 72)) (< j n)) (elem-set out (+ j f) (leaf-code +leaf_mode_start (ifn a +leaf_axis_x))) (setq j (+ j +leaf_at_size))))
 			(list +leaf_at_u +leaf_at_v))
 		(setq i (+ i 72)))
-	(defq key (cat "sheet " (str (map (# (n2i (floor (+ (* %0 (const (n2d 100000))) +double_1/2)))) out))))
+	(defq key (cat "sheet " (str (map (# (n2i (floor (+ (* %0 100000d) +double_1/2)))) out))))
 	(unless (. *leaf_shapes* :find key) (. *leaf_shapes* :insert key out))
 	key)
 

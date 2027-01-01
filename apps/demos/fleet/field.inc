@@ -8,7 +8,7 @@
 (import "lib/math/vector.inc")
 
 ;how far from what stands the field goes, metres
-(defq +field_far (n2d 600))
+(defq +field_far 600d)
 
 ;module
 (env-push)
@@ -32,7 +32,7 @@
 			(defq off (nums-sub p at) d (vec-length off))
 			(if (or (not far) (< d far)) (setq far d by off)))
 		ats)
-	(list far (if (> far (const (n2d 0.001))) (nums-scale by (/ +double_1 far)) (const (doubles +double_0 +double_0 +double_1)))))
+	(list far (if (> far 0.001d) (nums-scale by (/ +double_1 far)) (const (doubles +double_0 +double_0 +double_1)))))
 
 ;module
 (export-symbols '(near-drum field-nearest))

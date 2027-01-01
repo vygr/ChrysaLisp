@@ -13,7 +13,7 @@
 		(if draw (partition (nums-convert (second (first draw)) (doubles)) +particle_floats) '())) '(7 8)))
 (defun sk-speed (piece)
 	(vec-length (slice piece 3 6)))
-(defq +sk_eps (n2d 0.0001))
+(defq +sk_eps 0.0001d)
 
 (bind '(sk_shards sk_streaks) (sk-thrown 30 40))
 (assert-list-eq "so many of each, each of its own mesh" '(30 40) (list (length sk_shards) (length sk_streaks)))

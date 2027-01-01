@@ -247,7 +247,7 @@
 						(. *window* :event msg))
 					((app-on-view? msg +ev_type_wheel)
 						(when (/= (defq turns (getf msg +ev_msg_wheel_y)) 0)
-							(setq near_by (max +eye_near (min +eye_far (* near_by (if (> turns 0) (const (n2d 0.94)) (const (n2d 1.06)))))))
+							(setq near_by (max +eye_near (min +eye_far (* near_by (if (> turns 0) 0.94d 1.06d)))))
 							(table-stir)))
 					((app-on-view? msg +ev_type_mouse)
 						(defq buttons (getf msg +ev_msg_mouse_buttons) at (app-stick msg))

@@ -5,7 +5,7 @@
 (import "lib/consts/numbers.inc")
 
 ;a chunk with the surface through it, 8 cubes each way: its grid 13
-(defq wr_k (chunk-kernels) +wr_d (n2d 17) wr_cubes 8 wr_side 13 wr_step (/ +wr_d (n2d wr_cubes))
+(defq wr_k (chunk-kernels) +wr_d 17d wr_cubes 8 wr_side 13 wr_step (/ +wr_d (n2d wr_cubes))
 	wr_lo (# (- (* (n2d %0) +wr_d) (* +double_2 wr_step))) wr_hi (# (+ (* (n2d (inc %0)) +wr_d) (* +double_3 wr_step))))
 (enum-bind +kernels wr_k grid_prog grid_native light_prog light_native cells)
 (bind '(wr_table wr_x0 wr_z0 wr_nx wr_nz) (reef-table cells (wr_lo 4) (wr_hi 4) (wr_lo 11) (wr_hi 11)))
@@ -25,7 +25,7 @@
 (defun wr-light (nx nz)
 	(defq side 5 n (* side side side) light (fill (floats) (* 2 n) +float_0))
 	(shader-vp-run light_prog light_native (shader-vp-frame light_prog light_native (list
-			(list 'origin (doubles (* +double_4 +wr_d) (neg +wr_d) (* (const (n2d 11)) +wr_d)))
+			(list 'origin (doubles (* +double_4 +wr_d) (neg +wr_d) (* 11d +wr_d)))
 			(list 'step (/ +wr_d +double_4)) (list 'side side)
 			(list 'reef_x0 wr_x0) (list 'reef_z0 wr_z0) (list 'reef_nx nx) (list 'reef_nz nz)))
 		0 n (list wr_table light))

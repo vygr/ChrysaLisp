@@ -98,49 +98,49 @@
 ;the frame's sizes, the min and max buttons
 (defq +sizes ''((854 480) (1366 768) (1706 960)) +small ''(854 480)
 	;a share of the CPU's rungs, cpu_rungs
-	+rung_third (n2d 0.35))
+	+rung_third 0.35d)
 
 ;how many times what this task took over a frame till the next, so it
 ;has a quarter of its node at most, all it needs when the GPU draws the
 ;frames, the GUI's and the GPU's child's turns the ones it gives way for
 (defq +pace 4
 	;how high the frame is at a distance of 1, and how near and far it sees
-	+spread_y +double_1/2 +near +double_1 +far (n2d 9000)
+	+spread_y +double_1/2 +near +double_1 +far 9000d
 	;the walker: how high its eye, how fast it walks at most, forward and
 	;back, how fast it gets up to it and how fast it stops, how fast its
 	;legs turn, a second
-	+eye_high +double_10 +walk_most (n2d 8) +walk_back +double_3 +walk_up (n2d 2.5) +walk_down +double_5
-	+leg_turn (n2d 0.45)
+	+eye_high +double_10 +walk_most 8d +walk_back +double_3 +walk_up 2.5d +walk_down +double_5
+	+leg_turn 0.45d
 	;its body: how fast it turns at most, a second, and how fast for each of
 	;the angle to where it is to face, the share of the picture's half
 	;either side of its middle in which the pointer turns it not, how far it
 	;turns from its legs before they step round to follow, and how far it
 	;looks down and up
-	+body_turn (n2d 0.9) +body_follow +double_2 +stick_dead (n2d 0.3) +twist_most (n2d 2.09) +look_down (n2d -0.4) +look_up (n2d 0.6)
+	+body_turn 0.9d +body_follow +double_2 +stick_dead 0.3d +twist_most 2.09d +look_down -0.4d +look_up 0.6d
 	;a step: how far, how far the eye dips and sways as it goes, and how
 	;hard the view is jolted as a foot comes down
-	+stride (n2d 6.5) +dip (n2d 0.22) +sway (n2d 0.12) +jolt (n2d 0.012)
+	+stride 6.5d +dip 0.22d +sway 0.12d +jolt 0.012d
 	;a step's sounds, the left foot's and the right's, how far into each the
 	;foot comes down, how loud and how far to the side of the foot; how slow a step under way is finished at
 	;the least, and how long the jolt of a foot coming down lasts
-	+step_lead (n2d 0.44) +step_loud (n2d 0.8) +step_pan (n2d 0.157)
-	+step_least (n2d 1.5) +jolt_for (n2d 0.15)
+	+step_lead 0.44d +step_loud 0.8d +step_pan 0.157d
+	+step_least 1.5d +jolt_for 0.15d
 	;how near the edge it may go, and how near a junction the autopilot
 	;counts as there
-	+edge_keep (n2d 10) +auto_there (n2d 6)
+	+edge_keep 10d +auto_there 6d
 	;crashing through what stands: the ball of its body that meets it, how
 	;far ahead of its feet its middle and how high, how big; how fast it
 	;goes at most as it pushes through, and how often it breaks what it
 	;meets, in seconds
-	+crash_ahead (n2d 1.5) +crash_high (n2d 5) +crash_reach (n2d 3.5) +crash_speed (n2d 1.5) +crash_every (n2d 0.3)
+	+crash_ahead 1.5d +crash_high 5d +crash_reach 3.5d +crash_speed 1.5d +crash_every 0.3d
 	;a foot come down on rubble: how far to the side of the middle, and the
 	;ball round it that crushes what it meets, how high and how big
-	+foot_apart (n2d 2.5) +foot_high +double_1 +foot_crush (n2d 2.5)
+	+foot_apart 2.5d +foot_high +double_1 +foot_crush 2.5d
 	;the day: how many times slower it goes than lib/gpu/day.inc's, its 11
 	;minutes, so the light and the shade move slowly as a fight goes on, the
 	;day 50 minutes, all of it 1 hour 50; and the steps of its slider
 	+day_slow +double_10
-	+thousand (n2d 1000)
+	+thousand 1000d
 	;how often the place is kept if it has changed, in us
 	;how long the farm is kept with nothing to do before it is let go of,
 	;in us: less than its children's orphan time, child.lisp
@@ -161,8 +161,8 @@
 	;the moon, opposite the sun, lib/gpu/day.inc: how far, in front of the
 	;sky and behind all the city, how big, how it leans and how fast it
 	;turns, a second, its map, and the sky's brightness it is seen through
-	+moon_far (n2d 4000) +moon_size (n2d 306) +moon_lean (n2d 0.12) +moon_turn (n2d 0.02) moon_map :nil
-	+sky_bright (n2d 0.7)
+	+moon_far 4000d +moon_size 306d +moon_lean 0.12d +moon_turn 0.02d moon_map :nil
+	+sky_bright 0.7d
 	+ground_vertex (cat *app_root* "ground_vertex.shader") +ground_lit (cat *app_root* "ground_lit.shader")
 	+building_vertex (cat *app_root* "building_vertex.shader")
 	*built_files* (list +building_vertex (cat *app_root* "building_lit.shader"))
@@ -173,10 +173,10 @@
 	;light, the near and close ones' middles so far of their size ahead;
 	;none with the light this low, or by the nodes
 	sun_files (list (cat *app_root* "building_sun.shader") "lib/gpu/shaders/sun_depth.shader")
-	+sun_texels 4096 +sun_size (n2d 2000) +sun_deep (n2d 3000)
-	+near_texels 4096 +near_size (n2d 400) +near_deep (n2d 1200) +near_ahead (n2d 0.3)
-	+close_texels 4096 +close_size (n2d 120) +close_deep (n2d 600) +close_ahead (n2d 0.25)
-	+sun_low (n2d 0.08)
+	+sun_texels 4096 +sun_size 2000d +sun_deep 3000d
+	+near_texels 4096 +near_size 400d +near_deep 1200d +near_ahead 0.3d
+	+close_texels 4096 +close_size 120d +close_deep 600d +close_ahead 0.25d
+	+sun_low 0.08d
 	;how many of a map's pixels deep a face may be under its own, so it is
 	;not in its own shade
 	+bias_texels +double_1/4
@@ -185,10 +185,10 @@
 	;moves less than half a pixel of the near map: held still between, the
 	;maps' pixels do not turn under the shade, so no face shimmers in view;
 	;the shade moves on in small steps
-	+sun_turned (- +double_1 (/ +double_1 (n2d 8000000)))
+	+sun_turned (- +double_1 (/ +double_1 8000000d))
 	;the street lamps, lamps.shader: on from so much night, all on so much
 	;more on
-	+lamps_from (n2d 0.15) +lamps_rise +double_3
+	+lamps_from 0.15d +lamps_rise +double_3
 	;the views the maps were drawn with, (wide near close), and the light's
 	;way they were, held, +sun_turned; a picture for a map that is not drawn
 	sun_drawn :nil sun_way :nil sun_blank :nil sun_turn 0
@@ -213,28 +213,28 @@
 	;rather ahead than behind
 	units :nil unit_files (list (cat *app_root* "mech_vertex.shader") (cat *app_root* "mech_lit.shader"))
 	unit_sun_files (list (cat *app_root* "mech_sun.shader") "lib/gpu/shaders/sun_depth.shader")
-	+unit_meshes 30000000 +unit_crowd `'((:mech ,+design_scout 3) (:mech ,+design_walker 2) (:mech ,+design_brawler 1) (:tank ,+design_tank 14)) +unit_clear (n2d 200) +unit_nearest (n2d 125) +unit_by (n2d 200) +unit_behind (n2d 90)
+	+unit_meshes 30000000 +unit_crowd `'((:mech ,+design_scout 3) (:mech ,+design_walker 2) (:mech ,+design_brawler 1) (:tank ,+design_tank 14)) +unit_clear 200d +unit_nearest 125d +unit_by 200d +unit_behind 90d
 	;how bright a mech's beam is as it looks about, and held on the walker,
 	;and how far it reaches, by its design; and how much of all that, and
 	;of the walker's own light, there is by day, all of it by night, or
 	;they drown the sun and the shade
-	+beacon_day +double_1/10 +beacon_bright (n2d 2.5) +beacon_held (n2d 1.5) *beacon_reach* (map (const n2d) '(10 15 20))
+	+beacon_day +double_1/10 +beacon_bright 2.5d +beacon_held 1.5d *beacon_reach* '(10d 15d 20d)
 	;the walker's own light, which reaches furthest and is always one of
 	;those drawn, how bright, white, how fast it turns, and where it is
 	;from the eye
-	+own_reach (n2d 60) +own_bright (n2d 1.5) +own_colour (doubles +double_1 +double_1 +double_1) +own_spin (n2d 7.5) +own_lamp (doubles +double_0 +double_2 +double_0)
+	+own_reach 60d +own_bright 1.5d +own_colour (doubles +double_1 +double_1 +double_1) +own_spin 7.5d +own_lamp (doubles +double_0 +double_2 +double_0)
 	;a mech's beam as it looks about, amber, and with the walker seen the
 	;colour of its paint, (unit-hue)
-	+scan_colour (doubles +double_1 +double_1/2 (n2d 0.08))
+	+scan_colour (doubles +double_1 +double_1/2 0.08d)
 	;how near a brawler's foot it fells a tree; how near a machine is
 	;always posed, and how far off at all; how far off a foot coming down
 	;is half as loud, by its design, how loud, and how much of what is
 	;round it it crushes
-	+unit_fells +double_4 +unit_near (n2d 130) +unit_far (n2d 900) *unit_carry* (map (const n2d) '(22 45 90)) +unit_steps (n2d 0.2) +unit_crush (n2d 1.6)
+	+unit_fells +double_4 +unit_near 130d +unit_far 900d *unit_carry* '(22d 45d 90d) +unit_steps 0.2d +unit_crush 1.6d
 	;their pilots; how high on the walker they see it, and how near it what
 	;a look meets may be; how far off a bolt's hit, a missile's and the
 	;walker's own crashing give it away; the farm their ways are found by
-	pilots :nil way_jobs :nil +seen_high +double_7 +seen_near +double_7 +bolt_told (n2d 150) +missile_told (n2d 350) +crash_told (n2d 250)
+	pilots :nil way_jobs :nil +seen_high +double_7 +seen_near +double_7 +bolt_told 150d +missile_told 350d +crash_told 250d
 	;the sparks of one hit, lib/gpu/sparks.inc, what pulls them down and
 	;the least pixels one is across, and the meshes of them; how many
 	;shards and sparks a bolt throws, sparks alone, a missile, shards
@@ -244,18 +244,18 @@
 	;one blown up; and the showers of the machines' own metal, (tone
 	;particles), one a paint
 	unit_shards (list)
-	sparks :nil +sparks_files `'(,+particle_reversed_vertex "lib/gpu/shaders/spark_lit.shader") +mesh_shard 7 +mesh_streak 8 +spark_fall (doubles +double_0 (n2d -14) +double_0) +spark_pixels +double_2
-	+sparks_small +double_1/2 +sparks_bolt ''(0 12) +sparks_hit ''(16 0) +bit_shards 10 +sparks_burst ''(60 80) glass_most 10 +glass_tone (doubles (n2d 0.55) (n2d 0.66) (n2d 0.72)) +glass_area (n2d 0.6) +glass_scale +double_1/5 *unit_boom* (map (const n2d) '(0.6 0.9 1.4 1.2)) +missile_power (n2d 33) +clang_heard (n2d 110) +burst_heard (n2d 300)
+	sparks :nil +sparks_files `'(,+particle_reversed_vertex "lib/gpu/shaders/spark_lit.shader") +mesh_shard 7 +mesh_streak 8 +spark_fall (doubles +double_0 -14d +double_0) +spark_pixels +double_2
+	+sparks_small +double_1/2 +sparks_bolt ''(0 12) +sparks_hit ''(16 0) +bit_shards 10 +sparks_burst ''(60 80) glass_most 10 +glass_tone (doubles 0.55d 0.66d 0.72d) +glass_area 0.6d +glass_scale +double_1/5 *unit_boom* '(0.6d 0.9d 1.4d 1.2d) +missile_power 33d +clang_heard 110d +burst_heard 300d
 	;one hurt past this is on fire as well, how big, by its design, and
 	;how long that lasts if it does
-	+hurt_burns (n2d 0.65) *unit_flame* (map (const n2d) '(1.4 2.0 3.0 2.4)) +unit_burns (n2d 600)
+	+hurt_burns 0.65d *unit_flame* '(1.4d 2.0d 3.0d 2.4d) +unit_burns 600d
 	;one hurt past this smokes, puffs a second at most, so big; those blown
 	;up to come again, (at kind design squad), and how long after; how many
 	;have been
-	+hurt_smokes (n2d 0.4) +hurt_rate (n2d 9) +hurt_puff (n2d 1.1) units_again (list) +unit_again (n2d 20) units_down 0
+	+hurt_smokes 0.4d +hurt_rate 9d +hurt_puff 1.1d units_again (list) +unit_again 20d units_down 0
 	;a tank's tracks, how loud at most, how far off half as loud, and how
 	;often that is said
-	+track_loud (n2d 0.9) +track_heard (n2d 60) +track_every (n2d 0.08) +track_least (n2d 0.02)
+	+track_loud 0.9d +track_heard 60d +track_every 0.08d +track_least 0.02d
 	;the city's map for the glass, building_lit.shader's city_map, and the
 	;phases of its ground's waves; the farm making its meshes, :nil when it
 	;has been let go of, and when it last had work; when the small rubble
@@ -278,18 +278,18 @@
 	;the step sounds' handles; the step whose sound has played, and its foot
 	;coming down: when, from where in the pace and when it began; when the
 	;last came down
-	step_said 0 fall_at :nil fall_from +double_0 fall_start +double_0 fell_at (const (n2d -1000))
+	step_said 0 fall_at :nil fall_from +double_0 fall_start +double_0 fell_at -1000d
 	mode :auto modes '(:auto :semi :manual) auto_to :nil auto_from :nil
 	;the junctions the autopilot came by last, as many as it keeps; what a
 	;way is worth to it: less for each block its end is from the nearest
 	;machine, more for each building standing there, at most so many, less
 	;if it was there lately, and a little of chance
-	auto_been (list) +been_most 10 +way_machine (n2d 1.0) +way_building (n2d 0.15) +way_buildings 8 +way_been (n2d 1.5) +way_chance +double_1
+	auto_been (list) +been_most 10 +way_machine 1.0d +way_building 0.15d +way_buildings 8 +way_been 1.5d +way_chance +double_1
 	;whether it walks, or is held where it is, its clock stopped too; the
 	;keys held; the pointer over the picture; when it last broke what it
 	;crashed into, when the next grain of the rubble crashing may begin,
 	;(building-crash), and when it last met what stands
-	walking :t held (list) stick :nil crash_at +double_0 crash_heard +double_0 crash_met (const (n2d -1000))
+	walking :t held (list) stick :nil crash_at +double_0 crash_heard +double_0 crash_met -1000d
 	;the day: where in it it started, where it is, when a hand last had its
 	;slider, and what it is, (day-state)
 	day :nil
@@ -310,7 +310,7 @@
 	;bursts into, how near debris at rest out of view is let go of, a
 	;share of the furthest, and how many at most a frame; rung 0 all of them, the last
 	;the least, a slow machine's, to be tuned
-	cpu_rungs (list (list +double_1 10 +double_1 4) (list (const (n2d 0.65)) 6 (const (n2d 0.75)) 4)
+	cpu_rungs (list (list +double_1 10 +double_1 4) (list 0.65d 6 0.75d 4)
 		(list +rung_third 3 +double_1/2 8) (list +double_1/5 1 +rung_third 8))
 	music :nil music_on :t
 	*config* :nil +config_version 101 +config_file (cat (get :home *env*) "armour.tre")
@@ -321,7 +321,7 @@
 	;be heard
 	box_files (list (cat *app_root* "box_vertex.shader") (cat *app_root* "building_lit.shader"))
 	box_sun_files (list (cat *app_root* "box_sun.shader") "lib/gpu/shaders/sun_depth.shader")
-	wreck :nil wreck_ids 20000000 +aim_far (n2d 600)
+	wreck :nil wreck_ids 20000000 +aim_far 600d
 	;each block's masses and its buildings' numbers as a shot looks for
 	;them, (block-masses), and how far a shot looks on at a time, under a
 	;block's corner past its roads
@@ -365,65 +365,65 @@
 	dust :nil +mesh_dust 2
 	;the dust's colours, of concrete and plaster, and of a tree's leaves,
 	;each its own specks
-	leaf_dust :nil +dust_grey (doubles (n2d 0.78) (n2d 0.75) (n2d 0.7)) +dust_green (doubles (n2d 0.2) (n2d 0.32) (n2d 0.1))
-	+dust_life (n2d 2.2) +dust_specks (n2d 14) +dust_least 6 +dust_most 24 +dust_throw (n2d 3.5) +dust_size (n2d 0.45)
+	leaf_dust :nil +dust_grey (doubles 0.78d 0.75d 0.7d) +dust_green (doubles 0.2d 0.32d 0.1d)
+	+dust_life 2.2d +dust_specks 14d +dust_least 6 +dust_most 24 +dust_throw 3.5d +dust_size 0.45d
 	dust_specks +dust_specks dust_least +dust_least
 	;how many times over the dust in the air may fill the view, and does; a
 	;speck's share of it, so many of its size squared over how far off it
 	;is, squared; from how far off a puff is of fewer, and the nearest any
 	;is counted as
-	+dust_full (n2d 12) dust_cover +double_0 +dust_fill (n2d 2.44) +dust_near (n2d 50) +dust_edge (n2d 12) +dust_wider (n2d 1.5) +dust_close +double_6
+	+dust_full 12d dust_cover +double_0 +dust_fill 2.44d +dust_near 50d +dust_edge 12d +dust_wider 1.5d +dust_close +double_6
 	;a whole's specks, the most and how many a metre
-	+dust_whole 64 +dust_wholes (n2d 1.5)
-	+dust_fall (doubles +double_0 (n2d -0.6) +double_0) +dust_pixels +double_2
+	+dust_whole 64 +dust_wholes 1.5d
+	+dust_fall (doubles +double_0 -0.6d +double_0) +dust_pixels +double_2
 	;how much of what is behind a speck of dust it hides at its middle when
 	;new, and how far in from its edge it fades, puff_lit.shader
-	+dust_thick (n2d 0.6) +dust_soft (n2d 0.4)
+	+dust_thick 0.6d +dust_soft 0.4d
 	;a canopy's specks are clumps of leaves, not dust: thrown less hard,
 	;up only half as hard as out, and falling
-	+leaf_fall (doubles +double_0 (n2d -3) +double_0) +leaf_throw (n2d 1.75)
-	bolts (list) +mesh_bolt 4 +bolt_sides 4 +bolt_speed (n2d 400) +bolt_long +double_8 +bolt_wide (n2d 0.4) +bolt_pixels (n2d 2.5)
-	+bolt_spin (n2d 25) +bolt_colour (doubles (n2d 0.3) (n2d 0.6) +double_1) +bolt_bright (n2d 2.5)
-	gun 1 +gun_out (n2d 2.5) +gun_down +double_2
+	+leaf_fall (doubles +double_0 -3d +double_0) +leaf_throw 1.75d
+	bolts (list) +mesh_bolt 4 +bolt_sides 4 +bolt_speed 400d +bolt_long +double_8 +bolt_wide 0.4d +bolt_pixels 2.5d
+	+bolt_spin 25d +bolt_colour (doubles 0.3d 0.6d +double_1) +bolt_bright 2.5d
+	gun 1 +gun_out 2.5d +gun_down +double_2
 	firing :nil fire_asked :nil pressed 0
 	;the autopilot's gunner, full auto's; how high the buildings it brings
 	;down are aimed at, the tangent at most, how far round of ahead it looks
 	;for one, and how many ways it tries
-	gunner (Gunner) +raze_up (n2d 0.2) +raze_round (n2d 0.75) +raze_tries 6 +land_ahead (n2d 200) +ready_time 2000
+	gunner (Gunner) +raze_up 0.2d +raze_round 0.75d +raze_tries 6 +land_ahead 200d +ready_time 2000
 	;the charges of its bolts and its missiles, lib/gpu/charge.inc: a shot
 	;takes half what one does in Trench, a 33rd of the bolts' and nearly a
 	;sixth of the missiles', how soon the next may go, how long after the
 	;last it begins to come back and how fast; their gauges' mesh, and how
 	;far in front of the eye they are, all else further
-	bolt_charge (Charge (const (n2d 0.03)) (const (n2d 0.14)) +double_1/4 (const (n2d 0.35)))
-	missile_charge (Charge (const (n2d 0.17)) +double_1/4 +double_1/2 (const (n2d 0.08))) +mesh_bar 9 +bar_at (n2d 1.2)
-	+mesh_missile 5 +mesh_glow 10 +mesh_exhaust 11 +missile_speed (n2d 110) +missile_far (n2d 200) +missile_fall (doubles +double_0 (n2d -40) +double_0) +missile_long +double_4 +missile_wide +double_1 +missile_spin +double_9
-	+missile_colour (doubles +double_1 (n2d 0.55) (n2d 0.15)) +missile_bright +double_5 +missile_reach (n2d 18)
+	bolt_charge (Charge 0.03d 0.14d +double_1/4 0.35d)
+	missile_charge (Charge 0.17d +double_1/4 +double_1/2 0.08d) +mesh_bar 9 +bar_at 1.2d
+	+mesh_missile 5 +mesh_glow 10 +mesh_exhaust 11 +missile_speed 110d +missile_far 200d +missile_fall (doubles +double_0 -40d +double_0) +missile_long +double_4 +missile_wide +double_1 +missile_spin +double_9
+	+missile_colour (doubles +double_1 0.55d 0.15d) +missile_bright +double_5 +missile_reach 18d
 	;what the machines fire: their bolts red, their missiles green, how
 	;bright, and how loud theirs is heard how far off; their missiles'
 	;exhaust is as the walker's
 	;their bolts are longer and slower than the walker's, to be seen as
 	;they come, as wide as their barrels, guns.inc, and never thinner
 	;than so many pixels
-	+foe_speed (n2d 180) +foe_long (n2d 16) +foe_pixels +double_2
+	+foe_speed 180d +foe_long 16d +foe_pixels +double_2
 	;how far off their misses are seen to spark
-	+foe_seen (n2d 250)
-	+foe_colour (doubles +double_1 (n2d 0.14) (n2d 0.08)) +foe_missile (doubles (n2d 0.2) +double_1 (n2d 0.25)) +foe_heard (n2d 130) +foe_loud (n2d 0.6)
+	+foe_seen 250d
+	+foe_colour (doubles +double_1 0.14d 0.08d) +foe_missile (doubles 0.2d +double_1 0.25d) +foe_heard 130d +foe_loud 0.6d
 	;what their bolts sound like, one of these at random, never the
 	;walker's own: the two Trench's turrets have had, its zap and a lower laser
 	;the walker's armour, in bolts of its own, how long unhit it begins to
 	;mend and how fast; how wide it is hit; how a hit jolts the view, and
 	;how loud it is; how
 	;often it has fallen, and how near a machine it is not stood again
-	+armour_full (n2d 150) armour +armour_full +armour_rest +double_6 +armour_mend +double_4 +walker_out (n2d 1.7) +walker_over (n2d 1.2)
-	struck_at +double_-10 struck_by +double_0 +struck_jolt (n2d 0.006) +struck_for (n2d 0.25) +struck_loud +double_1/2 falls 0 +fall_clear (n2d 250)
+	+armour_full 150d armour +armour_full +armour_rest +double_6 +armour_mend +double_4 +walker_out 1.7d +walker_over 1.2d
+	struck_at +double_-10 struck_by +double_0 +struck_jolt 0.006d +struck_for 0.25d +struck_loud +double_1/2 falls 0 +fall_clear 250d
 	;does it fall with its armour gone, or only stand there with none till
 	;it mends
 	walker_mortal :nil
-	trail :nil flare :nil +trail_life (n2d 0.35) +trail_apart (n2d 0.45) +trail_size (n2d 0.375) +trail_specks 24 +trail_hide +double_1
-	+trail_colour (doubles (n2d 0.55) (n2d 0.75) +double_1)
-	+flare_life (n2d 0.7) +flare_specks 90 +flare_out +double_4 +flare_fast (n2d 22) +flare_size (n2d 2.2) +flare_hide (n2d 0.8) +smoke_big (n2d 16)
-	flashes (list) +flash_life (n2d 0.15) +flash_bright +double_4 +burst_life (n2d 0.8) +burst_bright (n2d 40)
+	trail :nil flare :nil +trail_life 0.35d +trail_apart 0.45d +trail_size 0.375d +trail_specks 24 +trail_hide +double_1
+	+trail_colour (doubles 0.55d 0.75d +double_1)
+	+flare_life 0.7d +flare_specks 90 +flare_out +double_4 +flare_fast 22d +flare_size 2.2d +flare_hide 0.8d +smoke_big 16d
+	flashes (list) +flash_life 0.15d +flash_bright +double_4 +burst_life 0.8d +burst_bright 40d
 	;the fires left burning, lib/gpu/fires.inc, at most 48: how many a
 	;missile lights on the rubble it throws, and how many sparks it throws
 	;out, how fast and how fast up at most, each a fire where it lands, and
@@ -432,12 +432,12 @@
 	;bright a fire is a metre of its size, how far off its light is none,
 	;and how near what is under one falling it burns on that; and how near
 	;the walker's foot or its crashing puts one out
-	+mesh_fire 6 fires (Fires 6 48) +fires_missile 2 +sparks_missile 3 +spark_fast (n2d 16) +spark_up (n2d 12) +fires_bolt 6 +fire_big (n2d 1.4) +fire_bigger (n2d 3)
-	+fire_small (n2d 0.9) +fire_smaller (n2d 1.8) +fire_long (n2d 25) +fire_longer (n2d 60) +fire_bright (n2d 0.9) +fire_far (n2d 160) +fire_on +double_2 +fire_stamped +double_6
+	+mesh_fire 6 fires (Fires 6 48) +fires_missile 2 +sparks_missile 3 +spark_fast 16d +spark_up 12d +fires_bolt 6 +fire_big 1.4d +fire_bigger 3d
+	+fire_small 0.9d +fire_smaller 1.8d +fire_long 25d +fire_longer 60d +fire_bright 0.9d +fire_far 160d +fire_on +double_2 +fire_stamped +double_6
 	;the smoke off them, puffs a second each, how long one lasts, the wind
 	;that takes it, and its colour
-	smoke :nil +smoke_rate (n2d 2.5) +smoke_life (n2d 6) +smoke_wind (doubles (n2d 0.35) (n2d -0.08) (n2d 0.2)) +smoke_grey (doubles (n2d 0.17) (n2d 0.16) (n2d 0.15))
-	embers :nil +ember_life (n2d 0.7) +ember_colour (doubles +double_1 (n2d 0.5) (n2d 0.14))
+	smoke :nil +smoke_rate 2.5d +smoke_life 6d +smoke_wind (doubles 0.35d -0.08d 0.2d) +smoke_grey (doubles 0.17d 0.16d 0.15d)
+	embers :nil +ember_life 0.7d +ember_colour (doubles +double_1 0.5d 0.14d)
 	;the buildings crashing, sections of the one collapse, (rubble-play),
 	;each from a place in it at random, one played through and the next
 	;begun as it dies away so long as what falls crashes onto what it
@@ -452,25 +452,25 @@
 	;and the crunch of the rubble a foot comes down on, one of :crush
 	;at random, as loud as +crush_loud and +crush_more for each thing
 	;crushed, to +crush_most, from the foot's side, +step_pan
-	+rubble_long (n2d 4.6) +rubble_loud (n2d 0.495)
-	+crash_short (n2d 0.25) +crash_long (n2d 0.75) +crash_longer +double_1/2 +crash_rise (n2d 0.015) +crash_die (n2d 0.35)
-	+thud_after (n2d 0.6) +thud_loud +double_1
-	+crash_loud +double_1 +crash_softer (n2d 0.2) +crash_many (n2d 30) +crash_louder (n2d 2.5) +crash_loudest (n2d 1.6)
+	+rubble_long 4.6d +rubble_loud 0.495d
+	+crash_short 0.25d +crash_long 0.75d +crash_longer +double_1/2 +crash_rise 0.015d +crash_die 0.35d
+	+thud_after 0.6d +thud_loud +double_1
+	+crash_loud +double_1 +crash_softer 0.2d +crash_many 30d +crash_louder 2.5d +crash_loudest 1.6d
 	;a blast's rubble heard, a grain of what it broke, as long as
 	;+broke_long and +broke_longer for each thing, to +broke_most, as loud
 	;as +broke_loud and +broke_louder each, to a whole, dying away over
 	;+blast_die of it, from the blast's side; it and what crashes the
 	;quieter the further off, half as loud at +blast_heard
-	+broke_long (n2d 0.5) +broke_longer (n2d 0.12) +broke_most (n2d 2.5) +broke_loud (n2d 0.35) +broke_louder (n2d 0.05)
-	+blast_die +double_1/2 +blast_heard (n2d 60)
+	+broke_long 0.5d +broke_longer 0.12d +broke_most 2.5d +broke_loud 0.35d +broke_louder 0.05d
+	+blast_die +double_1/2 +blast_heard 60d
 	;the same of a bolt's hit and a missile's, which carries, and how far
 	;to a side, of 1, either is panned at most, and the guns, each its own
 	;side
-	+bolt_heard (n2d 120) +missile_heard (n2d 250) +hit_pan (n2d 0.78) +gun_pan (n2d -0.235)
+	+bolt_heard 120d +missile_heard 250d +hit_pan 0.78d +gun_pan -0.235d
 	;how high above the ground a blast marks it, damage.inc, the nearer the
 	;more, and how high a part blasted to dust leaves its grit
-	+scorch_high (n2d 8) +grit_high +double_2
-	+crush_loud (n2d 0.35) +crush_more (n2d 0.05) +crush_most (n2d 0.75))
+	+scorch_high 8d +grit_high +double_2
+	+crush_loud 0.35d +crush_more 0.05d +crush_most 0.75d)
 
 ;its recordings, of media/sounds/, by what each is called, one of several
 ;picked at random
@@ -555,7 +555,7 @@
 		((>= (defq k (getf %0 +city_job_num)) +object_job) (block-near (/ (- k +object_job) +tree_block)))
 		((>= k +tree_job) +double_-1)
 		((> (length %0) +city_job_size) +double_0)
-		((= k +bad_job) (const (n2d 600)))
+		((= k +bad_job) 600d)
 		((>= k +build_job) (+ (tile-near (- k +build_job)) +double_1))
 		((tile-near k)))))))
 
@@ -1032,8 +1032,8 @@
 	(defq to_yaw +double_0 to_pitch +double_0)
 	(cond
 		((and (eql mode :auto) (not (. gunner :on?)))
-			(setq to_yaw (angle-near (- (+ legs (* (const (n2d 0.6)) (sin (* seconds (const (n2d 0.21)))))) body))
-				to_pitch (- (* (const (n2d -0.06)) (+ +double_1 (sin (* seconds (const (n2d 0.13)))))) pitch)))
+			(setq to_yaw (angle-near (- (+ legs (* 0.6d (sin (* seconds 0.21d)))) body))
+				to_pitch (- (* -0.06d (+ +double_1 (sin (* seconds 0.13d)))) pitch)))
 		((defq stick (if (eql mode :auto) (. gunner :stick) stick))
 			(defq spread_x (view-spread +spread_y (first size) (second size))
 				out (# (defq a (abs %0)) (if (> a +stick_dead) (* (if (< %0 +double_0) +double_-1 +double_1) (/ (- a +stick_dead) (const (- +double_1 +stick_dead)))) +double_0)))
@@ -1194,7 +1194,7 @@
 		(and hit (not mark) (shot-out to (second hit) (if missile +missile_reach) (+ seconds took)))
 		(cond
 			(missile (sfx-play (. sounds :pick :launch) :pan (* (n2d gun) +gun_pan)))
-			((sfx-play (. sounds :pick :beam) :pan (* (n2d gun) +gun_pan) :volume (const (n2d 0.6)))))))
+			((sfx-play (. sounds :pick :beam) :pan (* (n2d gun) +gun_pan) :volume 0.6d)))))
 
 (defun dust-seen? (at big spread)
 	; (dust-seen? at big spread) -> :t | :nil
@@ -1216,10 +1216,10 @@
 	; (dust-light sun daylight above) -> doubles
 	;the day's light on dust as a building has it, the sun's where it is up
 	;and the sky's, the same all over a frame, puff_lit.shader's light
-	(defq grey (nums-add (nums-scale (const (doubles (n2d 0.6) (n2d 0.6) (n2d 0.6))) (nums-dot above (const (doubles (n2d 0.3) (n2d 0.59) (n2d 0.11)))))
-		(nums-scale above (const (n2d 0.4)))))
-	(nums-add (nums-add (nums-scale daylight (* (const (n2d 1.2)) (max (second sun) +double_0))) (nums-scale grey (const (n2d 1.4))))
-		(const (doubles (n2d 0.06) (n2d 0.06) (n2d 0.06)))))
+	(defq grey (nums-add (nums-scale (const (doubles 0.6d 0.6d 0.6d)) (nums-dot above (const (doubles 0.3d 0.59d 0.11d))))
+		(nums-scale above 0.4d)))
+	(nums-add (nums-add (nums-scale daylight (* 1.2d (max (second sun) +double_0))) (nums-scale grey 1.4d))
+		(const (doubles 0.06d 0.06d 0.06d))))
 
 (defun dust-puffs (puffs seconds dt)
 	; (dust-puffs ((at size vel leafy box glass) ...) seconds dt)
@@ -1389,7 +1389,7 @@
 	(and (not (get :hidden unit)) (> (defq hurt (- (n2d (get :hurt unit)) +hurt_smokes)) +double_0) (< (rnd-unit) (* dt hurt +hurt_rate))
 		(. smoke :add 0 seconds (list (particle-piece (. unit :eye)
 			(doubles (rnd-between +double_-1 +double_1) (rnd-between +double_2 +double_4) (rnd-between +double_-1 +double_1))
-			(rnd-way) +double_0 (* +hurt_puff (rnd-between +double_1/2 (const (n2d 1.5)))) seconds)))))
+			(rnd-way) +double_0 (* +hurt_puff (rnd-between +double_1/2 1.5d)) seconds)))))
 
 (defun unit-stood (kind design squad pick &optional at near)
 	; (unit-stood kind design squad pick [at near]) -> (i j n)
@@ -1405,13 +1405,13 @@
 				dx (- (line-at i) wx) dz (- (line-at j) wz) off (sqrt (+ (* dx dx) (* dz dz))))
 			(when (or (nql kind :tank) (<= (min i j (- +blocks i) (- +blocks j)) 1))
 				(defq cost (if near
-					(+ (if (< off +unit_nearest) (const (n2d 5000)) (abs (- off +unit_by)))
+					(+ (if (< off +unit_nearest) 5000d (abs (- off +unit_by)))
 						(* +unit_behind (- +double_1 (/ (- (* dx (sin body)) (* dz (cos body))) (max off +double_1)))))
 					(max +double_0 (- far off))))
 				;is it in sight, asked only of one that would be the best
 				(and near (or (not best) (< cost (first best)))
 					(walker-seen? (doubles (line-at i) (+ (city-height plan (line-at i) (line-at j)) +double_6) (line-at j)) eye)
-					(setq cost (+ cost (const (n2d 2000)))))
+					(setq cost (+ cost 2000d)))
 				(if (or (not best) (< cost (first best))) (setq best (list cost i j)))))
 		(setq at (list (second best) (third best) 0)))
 	(bind '(i j n) at)
@@ -1437,7 +1437,7 @@
 	(fireball at at +double_1 seconds)
 	(sfx-play (. sounds :pick :burst))
 	(while (and (< (++ tries) 40) (or (not best) (< (first best) +fall_clear)))
-		(defq i (inc (random (dec +blocks))) j (inc (random (dec +blocks))) x (line-at i) z (line-at j) near (const (n2d 10000)))
+		(defq i (inc (random (dec +blocks))) j (inc (random (dec +blocks))) x (line-at i) z (line-at j) near 10000d)
 		(. units :each (# (setq near (min near (vec-length (doubles (- (get :x %0) x) (- (get :z %0) z)))))))
 		(if (or (not best) (> near (first best))) (setq best (list near i j))))
 	(place-start (rest best))
@@ -1697,7 +1697,7 @@
 	(if foe
 		;a machine's: the walker, if it reaches it, the nearer the more
 		(when (< (defq far (max +double_0 (- (vec-dist to (doubles wx (max (city-height plan wx wz) (min (second to) (+ (city-height plan wx wz) +eye_high))) wz)) +walker_out))) reach)
-			(walker-hurt (* (second foe) (- +double_1 (* (const (n2d 0.67)) (/ far reach)))) to seconds))
+			(walker-hurt (* (second foe) (- +double_1 (* 0.67d (/ far reach)))) to seconds))
 		;the machines it reaches, the nearer the more of it each takes
 		(each (lambda ((share unit)) (unit-hurt unit (* share +missile_power) seconds)
 				(shards-throw (tail-tone (. unit :tail)) (. unit :eye) seconds (first +sparks_hit) (second +sparks_hit) :nil +sparks_small))
@@ -2347,7 +2347,7 @@
 							(str (n2i (abs speed))) " m/s, " (. render :how) ", effects " (str (. (. ladder :cpu) :rung))
 							(if (< made (const (* 2 +tiles +tiles))) (cat ", " (str made) " of " (str (const (* 2 +tiles +tiles))) " made") "")
 							(sub-frames-status render (min sub_frames smooth_most))
-							", armour " (str (n2i (ceil (/ (* (max +double_0 armour) (const (n2d 100))) +armour_full)))) "%"
+							", armour " (str (n2i (ceil (/ (* (max +double_0 armour) 100d) +armour_full)))) "%"
 							(if (> units_down 0) (cat ", " (str units_down) " down") "")
 							(if (> falls 0) (cat ", fallen " (str falls)) "")
 							(app-music-status)))))))

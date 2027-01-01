@@ -26,14 +26,14 @@
 ;fast it gets slower or faster, metres a second squared, 1.2 g; and how
 ;far out from the stalk's middle a car's own is, metres: its body clear
 ;of the stalk's corner, and all of it inside the spindle's wall
-(defq +lift_tracks 3 +lift_cars 5 +lift_apart (n2d 30) +lift_stay (n2d 45) +lift_seen (n2d 37.5)
-	+lift_slow (n2d 11.77) +lift_round (* +lift_apart (n2d +lift_cars)) +lift_out (n2d 31.5)
+(defq +lift_tracks 3 +lift_cars 5 +lift_apart 30d +lift_stay 45d +lift_seen 37.5d
+	+lift_slow 11.77d +lift_round (* +lift_apart (n2d +lift_cars)) +lift_out 31.5d
 	;how far down from the station's middle a car's nose is when it is in;
 	;where the timetable is as a battle starts, two on the move in sight;
 	;and how fast one goes out as it is knocked loose, at the least and of
 	;how fast it was going, so one coming in goes by the station, and how
 	;fast it turns at most, radians a second
-	+lift_dock (n2d 200) +lift_from (n2d -20) +lift_thrown (n2d 6) +lift_thrown_of +double_1/4 +lift_spin (n2d 0.12))
+	+lift_dock 200d +lift_from -20d +lift_thrown 6d +lift_thrown_of +double_1/4 +lift_spin 0.12d)
 
 ;module
 (env-push)

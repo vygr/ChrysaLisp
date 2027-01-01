@@ -67,7 +67,7 @@
 
 ;how many small steps a second, and how many a step at most; how well a part
 ;grips; and a motor's numbers if not said
-(defq +small_steps (n2d 960) +small_most 64 +part_grip (n2d 0.9) +motor_stiff (n2d 400) +motor_damp (n2d 4) +earth_pull ''(0.0 -9.81 0.0))
+(defq +small_steps 960d +small_most 64 +part_grip 0.9d +motor_stiff 400d +motor_damp 4d +earth_pull ''(0d -9.81d 0d))
 
 (defun jointed-kernel ()
 	; (jointed-kernel) -> (program native)
@@ -129,7 +129,7 @@
 	; (Jointed [pull]) -> jointed
 	;nothing yet; pull how fast what is let go falls faster, a vec3, the
 	;earth's if not said
-	(def this :pull (ifn pull (apply (const doubles) (map (const n2d) +earth_pull))) :grip +part_grip
+	(def this :pull (ifn pull (apply (const doubles) +earth_pull)) :grip +part_grip
 		:places (list) :turns (list) :vels (list) :spins (list) :lights (doubles) :inerts (list) :stands_on (doubles) :shapes (list) :presses (doubles)
 		:joints (list) :solids (floats) :stands (list) :design :nil :near :nil :meets :nil)
 
@@ -178,7 +178,7 @@
 		;length 1, both in the world as the parts are now, and that its angle
 		;0; from low to high if said
 		(bind '(x y z) axis)
-		(joint-add this a b at axis (vec-norm (nums-cross axis (if (< (abs x) (const (n2d 0.7))) (doubles +double_1 +double_0 +double_0) (doubles +double_0 +double_1 +double_0))))
+		(joint-add this a b at axis (vec-norm (nums-cross axis (if (< (abs x) 0.7d) (doubles +double_1 +double_0 +double_0) (doubles +double_0 +double_1 +double_0))))
 			(ifn low (neg +double_pi)) (ifn high +double_pi) :nil))
 
 	(defmethod :ball (a b at axis across &optional lean twist)
@@ -357,7 +357,7 @@
 		(raise :pull :joints :solids)
 		(defq many (length (get :lights this)) design (. this :design))
 		(bind '(program native) (jointed-kernel))
-		(defq steps (max 1 (min +small_most (n2i (+ (* dt +small_steps) (const (n2d 0.99)))))))
+		(defq steps (max 1 (min +small_most (n2i (+ (* dt +small_steps) 0.99d)))))
 		(bind '(state middles) state_of)
 		(shader-vp-run program native (shader-vp-frame program native
 				(list (list 'parts many) (list 'joints (length joints)) (list 'steps steps)

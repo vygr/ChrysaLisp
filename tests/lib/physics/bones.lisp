@@ -4,7 +4,7 @@
 (import "lib/physics/bones.inc")
 (import "lib/physics/gait.inc")
 
-(defq +tr_near (/ +double_1 (n2d 1000000)) +tr_hundred (n2d 100) +tr_zero (doubles +double_0 +double_0 +double_0))
+(defq +tr_near (/ +double_1 1000000d) +tr_hundred 100d +tr_zero (doubles +double_0 +double_0 +double_0))
 
 (defun tr-at? (a b)
 	; (tr-at? a b) -> :t | :nil
@@ -59,8 +59,8 @@
 	(if (tr-at? tr_foot tr_to) :t)
 	(and (< (abs (- (vec-dist tr_from tr_knee) +double_3)) +tr_near) (< (abs (- (vec-dist tr_knee tr_foot) +double_3)) +tr_near) :t)
 	(< (third tr_knee) (/ (third tr_to) +double_2))))
-(bind '(& tr_foot) (limb-reach tr_from (doubles +double_0 (const (n2d -20)) +double_0) +double_3 +double_3 tr_way))
-(assert-true "too far, it goes as far as it can" (and (< (vec-dist tr_from tr_foot) +double_6) (> (vec-dist tr_from tr_foot) (const (n2d 5.9)))))
+(bind '(& tr_foot) (limb-reach tr_from (doubles +double_0 -20d +double_0) +double_3 +double_3 tr_way))
+(assert-true "too far, it goes as far as it can" (and (< (vec-dist tr_from tr_foot) +double_6) (> (vec-dist tr_from tr_foot) 5.9d)))
 ;a bone turned from one place to another goes there
 (defq tr_turn (limb-turn tr_from tr_knee tr_way))
 (assert-true "a limb's bone goes down to its joint" (tr-at? (nums-add tr_from (quat-vec3-rot tr_turn (doubles +double_0 +double_-3 +double_0))) tr_knee))
@@ -87,7 +87,7 @@
 ;does not move, each lands on the ground, the two in turn, and none is
 ;further from under the body than its legs reach
 (defq tr_gait (Gait +double_1 +double_4 +double_1 +double_6) tr_ground (lambda (x z) (* z +double_-1/20))
-	tr_dt (const (/ +double_1 (n2d 60))) tr_x +double_0 tr_z +double_0 tr_lands (list) tr_slid 0 tr_off 0 tr_wide +double_0 tr_low +tr_hundred tr_high +double_0)
+	tr_dt (const (/ +double_1 60d)) tr_x +double_0 tr_z +double_0 tr_lands (list) tr_slid 0 tr_off 0 tr_wide +double_0 tr_low +tr_hundred tr_high +double_0)
 (. tr_gait :stand tr_x tr_z +double_0 tr_ground)
 (times 600
 	(setq tr_z (- tr_z (* +double_8 tr_dt)))
@@ -109,7 +109,7 @@
 	tr_slid
 	tr_off))
 (assert-true (cat "a foot within its stride of the body, cm: " (str (n2i (* tr_wide +tr_hundred)))) (< tr_wide +double_3))
-(assert-true (cat "the hips ride as high over the ground, cm: " (str (n2i (* tr_low +tr_hundred))) " to " (str (n2i (* tr_high +tr_hundred)))) (and (> tr_low (const (n2d 5.4))) (< tr_high (const (n2d 6.4)))))
+(assert-true (cat "the hips ride as high over the ground, cm: " (str (n2i (* tr_low +tr_hundred))) " to " (str (n2i (* tr_high +tr_hundred)))) (and (> tr_low 5.4d) (< tr_high 6.4d)))
 
 ;turned where it stands it steps round, then stands still
 (setq tr_lands (list))

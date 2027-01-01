@@ -5,7 +5,7 @@
 (import "apps/demos/flight/app_impl.lisp")
 (import "././untrue_kit.inc")
 
-(defq +fa_near (n2d 0.0001) +fa_dt (/ +double_1 (n2d 60)))
+(defq +fa_near 0.0001d +fa_dt (/ +double_1 60d))
 (defun fa-near? (a b) (< (abs (- a b)) +fa_near))
 (defun fa-long (x z) (sqrt (+ (* x x) (* z z))))
 
@@ -35,29 +35,29 @@
 
 ;the eight, over land that is flat at 30, from a place and a way, turning
 ;to the left and then to the right
-(defq land_height (lambda (&ignore) (const (n2d 30))))
+(defq land_height (lambda (&ignore) 30d))
 (assert-list-eq "the eight, by which way it leans and what is not so of it" '() (filter (# (> (length %0) 1)) (map (lambda (lean)
-		(setq place (doubles (const (n2d 1000)) (const (n2d -500))) way (doubles (const (n2d 0.6)) (const (n2d 0.8))) lean_want lean)
+		(setq place (doubles 1000d -500d) way (doubles 0.6d 0.8d) lean_want lean)
 		(path-set :eight)
-		(defq here (nums-add middle (eight-point round_at)) on (nums-add middle (eight-point (+ round_at (const (n2d 0.001)))))
+		(defq here (nums-add middle (eight-point round_at)) on (nums-add middle (eight-point (+ round_at 0.001d)))
 			to (nums-sub on here) loop (eight-loop))
 		(cat (list (n2q lean)) (untrue
 			"taken up where the flight is" (< (vec-dist here place) +fa_near)
-			"along its way" (> (/ (nums-dot to way) (sqrt (nums-dot to to))) (const (n2d 0.999)))
+			"along its way" (> (/ (nums-dot to way) (sqrt (nums-dot to to))) 0.999d)
 			"round it back where it began" (< (vec-dist (first loop) (last loop)) +fa_near))))
 	(list +double_-1/5 +double_1/5))))
 
 ;by the pointer
-(setq place (doubles +double_0 +double_0) way (doubles +double_0 +double_1) height (const (n2d 100)) turning +double_0 rising +double_0 stick :nil)
+(setq place (doubles +double_0 +double_0) way (doubles +double_0 +double_1) height 100d turning +double_0 rising +double_0 stick :nil)
 (defq fa_went :nil)
 (times 60 (setq fa_went (mouse-pose +fa_dt)))
 (assert-true "with no pointer over the picture it goes straight on, level, a second of its speed"
-	(and (fa-near? height (const (n2d 100))) (fa-near? (first place) +double_0) (fa-near? (second place) +speed) (= (third fa_went) +double_0)))
+	(and (fa-near? height 100d) (fa-near? (first place) +double_0) (fa-near? (second place) +speed) (= (third fa_went) +double_0)))
 (setq stick (doubles +double_0 +double_-1))
 (defq fa_low height)
 (times 900 (mouse-pose +fa_dt) (setq fa_low (min fa_low height)))
 (assert-true "held down, it dives, but never nearer the land than its floor"
-	(and (< height (const (n2d 60))) (>= fa_low (+ (const (n2d 30)) +floor))))
+	(and (< height 60d) (>= fa_low (+ 30d +floor))))
 (setq stick (doubles +double_1 +double_0))
 (times 60 (setq fa_went (mouse-pose +fa_dt)))
 (assert-true "held to the right it turns to the right, away from x, and leans over, its way as long as it was"
@@ -68,7 +68,7 @@
 (defun fa-missed (eye forward right up)
 	; (fa-missed eye forward right up) -> (seen (tile ...))
 	;how many tiles are drawn, and those not that have a place in sight
-	(defq spread (const (n2d 0.667)) seen (land-seen eye forward right up spread (doubles +double_0 +double_0)) missed (list))
+	(defq spread 0.667d seen (land-seen eye forward right up spread (doubles +double_0 +double_0)) missed (list))
 	(each! (lambda ()
 			(defq tile (!) tx (n2d (% tile +tiles)) tz (n2d (/ tile +tiles)))
 			(and (not (find tile seen))
@@ -80,7 +80,7 @@
 				(push missed tile)))
 		'() 0 (* +tiles +tiles))
 	(list (length seen) missed))
-(defq fa_steps (list +double_0 +double_1/2 +double_1) fa_eye (doubles +double_10 (const (n2d 85)) (const (n2d -20)))
+(defq fa_steps (list +double_0 +double_1/2 +double_1) fa_eye (doubles +double_10 85d -20d)
 	fa_y (doubles +double_0 +double_1 +double_0) fa_x (doubles +double_1 +double_0 +double_0) fa_z (doubles +double_0 +double_0 +double_1))
 (assert-list-eq "looking which way tiles in sight are left out, or half or more are drawn" '() (filter (# (or (second %0) (third %0))) (map (lambda (name forward right up)
 		(bind '(n missed) (fa-missed fa_eye forward right up))

@@ -14,12 +14,12 @@
 ;one is to have to go under
 (defq +piece_metres 8.0 +legs_most 6 +act_most 1.5
 	+feel_across 3 +feel_along 7 +feel_places (* +feel_across +feel_along)
-	+put_up 0.05 +squad_most 24
-	+lanes_many 7 +lane_apart 0.8 +lane_over 2.0 +head_room 0.2
+	+put_up 0.05d +squad_most 24
+	+lanes_many 7 +lane_apart 0.8 +lane_over 2.0 +head_room 0.2f
 	;a charge pack: how much of what one can take it gives back; how hurt one is to be
 	;to take it, 0 to 1; how near it is to come, over the ground, metres; and of how many
 	;pieces, from the one it is on, it is told which have one now
-	+pack_mends 0.5 +pack_hurt 0.08 +pack_near 1.1 +packs_told 3)
+	+pack_mends 0.5 +pack_hurt 0.08d +pack_near 1.1 +packs_told 3)
 
 ;the parts of a robot, its body and then those of each leg, and the joints of
 ;each leg, as ./crew.inc makes them

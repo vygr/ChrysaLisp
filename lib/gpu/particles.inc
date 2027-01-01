@@ -45,7 +45,7 @@
 	+particle_puff_lit "lib/gpu/shaders/puff_lit.shader" +particle_floats 12
 	;a grain of rock's colour, and how much its own shade darkens it and
 	;how far in from its edge it fades, Space's and Trench's
-	+grain_colour (doubles (n2d 0.62) (n2d 0.56) (n2d 0.48)) +grain_vary (n2d 0.4) +grain_soft (n2d 0.3))
+	+grain_colour (doubles 0.62d 0.56d 0.48d) +grain_vary 0.4d +grain_soft 0.3d)
 
 (defun particle-piece (from vel axis spin size born)
 	; (particle-piece from vel axis spin size born) -> doubles
@@ -67,8 +67,8 @@
 	; (particle-triangle-mesh form [one]) -> floats
 	;a triangle a unit from its middle to each corner, both its faces, or
 	;one face if one, drawn with no cull, of a form
-	(defq a (list +double_0 +double_1 +double_0) b (list (const (n2d -0.87)) +double_-1/2 +double_0)
-		c (list (const (n2d 0.87)) +double_-1/2 +double_0) up (list +double_0 +double_0 +double_1)
+	(defq a (list +double_0 +double_1 +double_0) b (list -0.87d +double_-1/2 +double_0)
+		c (list 0.87d +double_-1/2 +double_0) up (list +double_0 +double_0 +double_1)
 		down (list +double_0 +double_0 +double_-1) corner (# (cat %0 (list +double_1) %1)))
 	(particle-mesh (apply (const doubles) (cat (corner a up) (corner b up) (corner c up)
 		(if one '() (cat (corner a down) (corner c down) (corner b down))))) form))
@@ -125,8 +125,8 @@
 	;light of a sun and a glow, Space's and Trench's: lit, each its own
 	;shade, held as they fade
 	(list (list 'colour +grain_colour) (list 'lit +double_1) (list 'vary +grain_vary) (list 'hold +double_1)
-		(list 'soft +grain_soft) (list 'light (nums-add (nums-add (nums-scale sun_light (const (n2d 1.1))) pillars_light)
-			(const (doubles (n2d 0.08) (n2d 0.08) (n2d 0.08)))))))
+		(list 'soft +grain_soft) (list 'light (nums-add (nums-add (nums-scale sun_light 1.1d) pillars_light)
+			(const (doubles 0.08d 0.08d 0.08d))))))
 
 (defun particle-streak-mesh ()
 	; (particle-streak-mesh) -> floats

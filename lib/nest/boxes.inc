@@ -18,7 +18,7 @@
 (env-push)
 
 ;the box of none; and how many moves of each till they are put in order again
-(defq +boxes_far (n2d 1000000000) +boxes_none_lo (doubles +boxes_far +boxes_far +boxes_far)
+(defq +boxes_far 1000000000d +boxes_none_lo (doubles +boxes_far +boxes_far +boxes_far)
 	+boxes_none_hi (nums-scale +boxes_none_lo +double_-1) +boxes_moves 64)
 
 (defclass Nest () :nil

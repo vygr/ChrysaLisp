@@ -44,7 +44,7 @@
 ;rest of so many open; how high its sill and its lintel are; and how high
 ;over its deck a fighter's middle is, on its stand, that so wide
 (defq +hangar_rooms ''(:stores :weapons :fuel :quarters) +hangar_decks ''(12 25 28.5) +hangar_floor 1 +hangar_over 2 +hangar_in 3 +mouth_bays 4
-	+mouth_sill (n2d 0.8) +mouth_lintel (n2d 1.5) +craft_up (n2d 2.8) +stand_half +double_1/2 +wall_thin (n2d 0.4))
+	+mouth_sill 0.8d +mouth_lintel 1.5d +craft_up 2.8d +stand_half +double_1/2 +wall_thin 0.4d)
 
 ;its batteries, as the corvette's are given: the main battery along the
 ;clear side of its back and down its keel, secondaries on its chamfers,

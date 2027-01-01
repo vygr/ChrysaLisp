@@ -52,7 +52,7 @@
 	(str (nums-convert (shorts 3 -2) (floats) :t)) (str (floats +float_3 +float_-2))
 	(str (nums-convert (nums 1 -1 70000) (shorts))) "(1 65535 4464)"
 	(str (nums-convert (fixeds 1.5 300.0) (bytes))) "(1 44)"
-	(str (nums-convert (floats (const (n2f 1.5)) +float_-2) (ints))) "(1 4294967294)")
+	(str (nums-convert (floats 1.5f +float_-2) (ints))) "(1 4294967294)")
 (assert-error "raw to raw is refused" (nums-convert (shorts 1) (bytes)) {(nums-convert src dst [signed]) wrong_types})
 (assert-error "and a list" (nums-convert (list 1 2) (nums)) {(nums-convert src dst [signed]) wrong_types})
 

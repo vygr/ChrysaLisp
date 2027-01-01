@@ -8,12 +8,12 @@
 (assert-list-eq "its crown is the one piece, and closed, none of it at the faces of the cube it is made in" '(1 :nil) (list pp_isles (pk-open? pp_field)))
 (assert-true "its trunk, -0.25 up, ends in the crown"
 	(< (pp_field (doubles +double_0 +double_-1/4 +double_0)) +double_0))
-(defun pp-near? (want got) (< (abs (- want got)) (const (n2d 0.0001))))
+(defun pp-near? (want got) (< (abs (- want got)) 0.0001d))
 (assert-true "at its middle, 0.2 up, it is as deep as it is wide, 0.24"
-	(pp-near? (const (n2d -0.24)) (pp_field (doubles +double_0 +double_1/5 +double_0))))
+	(pp-near? -0.24d (pp_field (doubles +double_0 +double_1/5 +double_0))))
 (assert-true "its top is 0.62 over that, its foot as far under, and its sides 0.24 out"
 	(every (# (pp-near? +double_0 (pp_field %0)))
-		(list (doubles +double_0 (const (n2d 0.82)) +double_0) (doubles +double_0 (const (n2d -0.42)) +double_0)
-			(doubles (const (n2d 0.24)) +double_1/5 +double_0) (doubles +double_0 +double_1/5 (const (n2d -0.24))))))
+		(list (doubles +double_0 0.82d +double_0) (doubles +double_0 -0.42d +double_0)
+			(doubles 0.24d +double_1/5 +double_0) (doubles +double_0 +double_1/5 -0.24d))))
 (assert-true "more than twice as tall as it is wide"
 	(> (pk-long pp_y) (* +double_2 (max (pk-long pp_x) (pk-long pp_z)))))

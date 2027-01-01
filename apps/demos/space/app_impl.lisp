@@ -80,7 +80,7 @@
 ;the benchmark: the field made in the view, the ship still, the frame log
 ;kept, and the app gone after +bench_secs, so a run of it is a run of
 ;all the field seen, the same each time, to time a change by
-(defq +bench :nil +bench_secs 60 +bench_near (n2d 60) +bench_far (n2d 400) +bench_spread (n2d 0.4)
+(defq +bench :nil +bench_secs 60 +bench_near 60d +bench_far 400d +bench_spread 0.4d
 	;how many times what this task took over a frame till the next, so it
 	;has a third of its node at most, the apps beside it the rest; all it
 	;needs when the GPU draws the frames, one drawn as the next is built,
@@ -90,23 +90,23 @@
 	;so one heavy frame, a nuke's, does not hold back the next ones
 	+pace_ease 10
 	;how high the frame is at a distance of 1, and how near and far it sees
-	+spread_y +double_1/2 +near +double_1 +far (n2d 2000)
+	+spread_y +double_1/2 +near +double_1 +far 2000d
 	;how fast the eye turns round of itself, a second, when the pointer is
 	;not over the picture; and with it, the middle of the picture it does
 	;nothing in, and the share of the way to what the pointer asks its turn
 	;goes, a second
-	+drift (n2d 0.04) +dead (n2d 0.04) +point_rate (n2d 1.4)
+	+drift 0.04d +dead 0.04d +point_rate 1.4d
 	;flying: how fast at most it turns, a second, and how far it leans into
 	;a turn; the auto pilot, how far off a swarm it visits, how long it
 	;keeps to one, and how hard it turns for it
-	+turn_most (n2d 0.45) +lean +double_1/2
+	+turn_most 0.45d +lean +double_1/2
 	;how stiff the spring of the auto pilot's turn, a second, damped just
 	;enough not to go past its heading
-	+auto_settle (n2d 1.0)
-	+visit_far (n2d 480) +visit_long (* 40 +second)
+	+auto_settle 1.0d
+	+visit_far 480d +visit_long (* 40 +second)
 	;how far past a cluster a run through it goes on before the next is
 	;chosen, and how much of a count the way to two as big may weigh
-	+run_past (n2d 60) +tie_most (n2d 0.9)
+	+run_past 60d +tie_most 0.9d
 	;and with none to visit, how long it wanders before it looks again
 	+visit_retry (* 4 +second)
 	;how long before a big rock visited may be again, and how often a
@@ -114,7 +114,7 @@
 	+revisit (* 90 +second) +refresh_every +second refreshed 0
 	;how hard it turns for the heading it has chosen, how many headings it
 	;tries a frame, and how far the pointer at an edge turns the way wanted
-	+head_turn (n2d 1.4) +choose_count 7 +stick_reach (n2d 0.6)
+	+head_turn 1.4d +choose_count 7 +stick_reach 0.6d
 	sky_files (list "lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/space_sky.shader")
 	rock_files (list (cat *app_root* "rock_vertex.shader") (cat *app_root* "rock_lit.shader"))
 	grain_files (list +particle_vertex +particle_puff_lit)
@@ -134,27 +134,27 @@
 	;how far off a rock is drawn at each level of detail but the last, of
 	;its size, and from where to where of that it is brought to the
 	;level coarser's shape, rock-level
-	+rock_lods (doubles (n2d 8) (n2d 24)) +morph_from (n2d 0.6) +morph_to (n2d 0.95)
+	+rock_lods (doubles 8d 24d) +morph_from 0.6d +morph_to 0.95d
 	;the marker buoys: their mesh, after the rocks', whether it has come,
 	;how big a buoy is, which is looked at next, how often each flashes at
 	;least and at most, a second, how long a flash is, seconds, how
 	;bright between, how bright its lamp lights the rocks, and how far a
 	;rock looks for one to be lit by
-	+mesh_buoy 18 +mesh_missile 19 missile_had :nil +missile_size +double_3 buoy_had :nil +buoy_size +double_7 buoy_next 0 +flash_least +double_1/4 +flash_most (n2d 1.1)
-	+flash_long +double_1/4 +flash_dim (n2d 0.12) +buoy_power +double_6 +buoy_light_far (n2d 170)
+	+mesh_buoy 18 +mesh_missile 19 missile_had :nil +missile_size +double_3 buoy_had :nil +buoy_size +double_7 buoy_next 0 +flash_least +double_1/4 +flash_most 1.1d
+	+flash_long +double_1/4 +flash_dim 0.12d +buoy_power +double_6 +buoy_light_far 170d
 	;how hard a hit is at least to throw grains, and how far off at most
-	+fx_least (n2d 1.5) +fx_far (n2d 450)
+	+fx_least 1.5d +fx_far 450d
 	;a missile's sounds, its launch and its blast, their handles of the
 	;audio service; how loud its launch is, and how far off its blast is
 	;heard
-	+launch_loud (n2d 0.6) +blast_heard (n2d 150)
+	+launch_loud 0.6d +blast_heard 150d
 	;the rocks a nuke shatters heard cracking, a few, each (due x y z),
 	;how many at least and more, and over how long, microseconds
 	cracks (list) +cracks_least 3 +cracks_more 2 +crack_spread 700000
 	;the grains hits throw out, lib/gpu/particles.inc, a hit's or a
 	;shattered rock's debris, all of them the one draw of specks; the mesh
 	;of a grain, grains in a spray, how big a hit's grain
-	sprays :nil +mesh_spray 3 +spray_grains 64 +grain_size (n2d 0.35)
+	sprays :nil +mesh_spray 3 +spray_grains 64 +grain_size 0.35d
 	;bombs, a click fires one: each (at way born), where it is, how fast
 	;which way, and when it was fired; how fast it goes out from the ship,
 	;how long its fuse, as long as it takes to go as far as a rock is seen,
@@ -163,32 +163,32 @@
 	;size at its least and most;
 	;the lights of both this frame, which light a rock before any buoy's,
 	;and their glows; and the mouse buttons as they were
-	bombs (list) +bomb_speed (n2d 160) +bomb_fuse (n2i (* +double_second (/ +rock_far +bomb_speed))) +bombs_most 5
+	bombs (list) +bomb_speed 160d +bomb_fuse (n2i (* +double_second (/ +rock_far +bomb_speed))) +bombs_most 5
 	;how near a buoy's body a missile goes off, and how hard it jostles the
 	;buoy along its way, whatever its mass, which keeps its station again
 	;in time
-	+bomb_buoy_reach (n2d 1.5) +buoy_knock (n2d 12)
+	+bomb_buoy_reach 1.5d +buoy_knock 12d
 	;how fast a knock tips a buoy's lamp over, a second, and how fast that
 	;dies away, a share a second: tipped about +buoy_tip / +buoy_tip_fade
-	+buoy_tip (n2d 6) +buoy_tip_fade (n2d 3) +buoy_tip_least (n2d 0.01)
+	+buoy_tip 6d +buoy_tip_fade 3d +buoy_tip_least 0.01d
 	;how slow its rocking must be before it turns back to the ship
-	+buoy_tip_calm (n2d 0.5)
-	+bomb_light (doubles (n2d 0.6) (n2d 0.5) (n2d 0.35))
+	+buoy_tip_calm 0.5d
+	+bomb_light (doubles 0.6d 0.5d 0.35d)
 	;a bomb's glow, as much bigger as it is further, and its trail: how many
 	;glows behind it, seconds of its way apart, each the fainter
-	+bomb_glow_far (n2d 0.02) +trail_glows 6 +trail_step (n2d 0.012) +trail_fade (n2d 0.62)
-	blasts (list) +blast_life 900000 +blast_light (doubles (n2d 2.6) (n2d 1.8) (n2d 1.0))
-	+blast_glow_least (n2d 15) +blast_glow_most (n2d 150) +blast_light_far (n2d 260)
+	+bomb_glow_far 0.02d +trail_glows 6 +trail_step 0.012d +trail_fade 0.62d
+	blasts (list) +blast_life 900000 +blast_light (doubles 2.6d 1.8d 1.0d)
+	+blast_glow_least 15d +blast_glow_most 150d +blast_light_far 260d
 	;a buoy gone nuclear: the klaxon it sounds as it is armed, and the boom
 	;as it goes, their handles of the audio service, how long it flashes
 	;white, armed, before, and how
 	;fast; its blast's reach, strength, how long its light lasts, its light
 	;at its brightest and its glow's size at its most; how big the pieces of
 	;the debris of a rock it breaks are at least, and for how far off
-	+nuke_fuse (* 3 +second) +dive_drag (n2d 6) +dive_least (n2d 0.25) +armed_beat 125000 +armed_flash (doubles (n2d 1.6) (n2d 1.6) (n2d 1.6))
-	+nuke_reach (n2d 360) +nuke_strength (n2d 1200) +nuke_life 2500000
-	+nuke_light (doubles (n2d 7) (n2d 5.5) (n2d 4)) +nuke_glow (n2d 500)
-	+debris_least +double_1/2 +debris_far (n2d 0.005) blast_lamps (list) blast_cells (Fmap 1) blast_glows (list) pressed 0
+	+nuke_fuse (* 3 +second) +dive_drag 6d +dive_least 0.25d +armed_beat 125000 +armed_flash (doubles 1.6d 1.6d 1.6d)
+	+nuke_reach 360d +nuke_strength 1200d +nuke_life 2500000
+	+nuke_light (doubles 7d 5.5d 4d) +nuke_glow 500d
+	+debris_least +double_1/2 +debris_far 0.005d blast_lamps (list) blast_cells (Fmap 1) blast_glows (list) pressed 0
 	;the ship's thrust and drag: whether the right button is held, whether
 	;the auto pilot burns, how hard thrust pushes, a second a second, and
 	;how much of its speed drag takes, a second, so it slows by itself, its
@@ -197,10 +197,10 @@
 	;the thrust's roar, media/sounds/engines/thrust.wav, the voice it is held
 	;by, whether it is held, how loud, how long the recording is, and its
 	;envelope, quickly up as the ship thrusts and dying away as it stops
-	thrust_voice :nil thrust_on :nil +thrust_loud (n2d 0.8) +thrust_long +double_6
-	thrust_shape (list (const (n2d 0.15)) +double_0 +double_1 (const (n2d 1.2)))
-	boosting :nil burning :nil +thrust_push (n2d 24) +drag (n2d 0.4)
-	+spray_life (n2d 2.5) +spray_most 128
+	thrust_voice :nil thrust_on :nil +thrust_loud 0.8d +thrust_long +double_6
+	thrust_shape (list 0.15d +double_0 +double_1 1.2d)
+	boosting :nil burning :nil +thrust_push 24d +drag 0.4d
+	+spray_life 2.5d +spray_most 128
 	;the auto pilot's speed, a second, its speed as a visitor is watched,
 	;the share of it it lets the ship slow to before it burns again, and the
 	;least speed the way through the rocks is looked for at; how near a rock
@@ -210,10 +210,10 @@
 	;faces, a share a second, and how fast it is shoved out of a rock; the
 	;ship's body and its speed now, the farm that makes the rocks and which
 	;levels of each kind have come; the field is field.inc
-	+cruise (n2d 34) +swarm_speed (n2d 14) +swarm_near (n2d 150) +watch_speed (n2d 3)
-	+burn_from (n2d 0.85) +thread_least (n2d 12)
-	+ship_reach (n2d 4) +bump_head_on +double_1/2 +bump_long (* 2 +second) +bump_back (n2d 1.5)
-	+ship_mass +double_1 +ship_align (n2d 8) +ship_shove (n2d 30)
+	+cruise 34d +swarm_speed 14d +swarm_near 150d +watch_speed 3d
+	+burn_from 0.85d +thread_least 12d
+	+ship_reach 4d +bump_head_on +double_1/2 +bump_long (* 2 +second) +bump_back 1.5d
+	+ship_mass +double_1 +ship_align 8d +ship_shove 30d
 	ship :nil ship_speed +cruise jobs :nil
 	kinds_had (map! (lambda () (map! (lambda () :nil) '() 0 +rock_levels)) '() 0 +rock_kinds)
 	;the Collide of the field's world, lib/physics, for what looks: what is
@@ -224,11 +224,11 @@
 	;and still be played, and how loud a far one is at most; the hits that
 	;are heard, how hard at least, how far off at most, how near for a near
 	;one, and at most how many a frame
-	+near_least (n2d 0.26) +far_least (n2d 0.075) +far_most +double_1/2
-	+hit_least (n2d 0.8) +hear_far (n2d 300) +hear_near (n2d 110) +hear_most 2
+	+near_least 0.26d +far_least 0.075d +far_most +double_1/2
+	+hit_least 0.8d +hear_far 300d +hear_near 110d +hear_most 2
 	;the reach of the rock whose crunch is half as loud as the biggest, and
 	;how big a blast's crack is heard
-	+crunch_size (n2d 12) +blast_size (n2d 100)
+	+crunch_size 12d +blast_size 100d
 	moon_map :nil
 	;where the eye is in the box of the field
 	eye :nil
@@ -252,12 +252,12 @@
 	;at once, and the furthest now. A big rock is drawn further, as it is
 	;more of the frame, rock-view, all the way from +bulk_full across
 	detail 4 bump_less 1 sub_frames 1 ladder :nil
-	+view_of (doubles (n2d 1) (n2d 0.9) (n2d 0.8) (n2d 0.7) (n2d 0.55))
-	+view_ease (n2d 1.5) draw_share (const (n2d 0.55)) rock_far +rock_far +bulk_full (n2d 40)
+	+view_of (doubles 1d 0.9d 0.8d 0.7d 0.55d)
+	+view_ease 1.5d draw_share 0.55d rock_far +rock_far +bulk_full 40d
 	;how far the world is asked for the rocks the frame may see, rock-draws:
 	;a rock is drawn to +rock_far and its size more, none so big as the
 	;rest of this
-	+rock_seen (* +rock_far (n2d 1.25))
+	+rock_seen (* +rock_far 1.25d)
 	;the music, the user's Jukebox favourites, apps/media/jukebox/music.inc,
 	;and whether the user wants it, kept whether or not there is any to play
 	music :nil music_on :t
@@ -272,7 +272,7 @@
 	;the ship's clunk on a rock, Water's bump, and the rocks it touches, a
 	;Touches of lib/physics; as loud as it was closing on it, from the
 	;softest to the hardest, the softest as loud as
-	ship_touches (Touches) ship_met (list) +clunk_least +double_2 +clunk_most (n2d 30) +clunk_soft (n2d 0.3)
+	ship_touches (Touches) ship_met (list) +clunk_least +double_2 +clunk_most 30d +clunk_soft 0.3d
 	;the big rocks visited, by number, and when, so the tour moves on
 	visited (Fmap 31)
 	;the ship's ping, a short sharp flash of white light now and then: where
@@ -280,14 +280,14 @@
 	;between, where it is on the ship, up and back from the eye, and how often
 	;and how long, microseconds; and each buoy's lamp this frame, where and as
 	;bright as it is
-	ping_at :nil ping :nil +ping_flash (doubles (n2d 2.5) (n2d 2.5) (n2d 2.7)) +dark (doubles +double_0 +double_0 +double_0)
-	+ping_top (n2d 2.5) +ping_back +double_4 +ping_round 1100000 +ping_long 50000
+	ping_at :nil ping :nil +ping_flash (doubles 2.5d 2.5d 2.7d) +dark (doubles +double_0 +double_0 +double_0)
+	+ping_top 2.5d +ping_back +double_4 +ping_round 1100000 +ping_long 50000
 	lamps (list) lamps_near (list) lamp_cells (Fmap 1) lamp_dark (list)
 	;each buoy's way up, from its lamp to its float, kept toward the ship's
 	;side: how far toward the ship it starts to turn, the dot of the two, and
 	;the least it may be, where it turns its fastest, and how fast that is, a
 	;share a second
-	buoy_axes (list) buoy_wobbles (list) +face_from (n2d 0.2) +face_least (n2d -0.1) +face_rate (n2d 1.2)
+	buoy_axes (list) buoy_wobbles (list) +face_from 0.2d +face_least -0.1d +face_rate 1.2d
 	;the heading chosen through the rocks, and the choice of the next one
 	;being made, a few headings a frame, field.inc
 	heading :nil thread :nil
@@ -315,16 +315,16 @@
 ;least throw of a shattered rock, how far ahead of the eye a missile is
 ;fired from, how bright a missile's glow is, and how much of a buoy's own
 ;lamp lights it
-(defq +visit_side (n2d 12)
-	+bob +double_1/20 +bob_long (* +double_9 +double_second) +spray_throw_least (n2d 1.5)
-	+grain_least +double_1/5 +grain_spread (n2d 0.8)
-	+beat_apart (n2d 0.37) +thrust_quiet (n2d 0.01) +out_of_sight (n2d 60) +shatter_throw (n2d 14)
-	+nozzle_back (n2d 0.8) +bomb_glow_least (n2d 1.5) +trail_shrink (n2d 0.85)
-	+blast_glow_bright (n2d 1.5) +tilt_flip (n2d -0.999) +buoy_turn_long (* +double_4 +double_second)
-	+buoy_body (n2d 0.72) +glow_least (n2d 0.6) +glow_grow (n2d 1.4) +meet_dt_most +double_1/20
+(defq +visit_side 12d
+	+bob +double_1/20 +bob_long (* +double_9 +double_second) +spray_throw_least 1.5d
+	+grain_least +double_1/5 +grain_spread 0.8d
+	+beat_apart 0.37d +thrust_quiet 0.01d +out_of_sight 60d +shatter_throw 14d
+	+nozzle_back 0.8d +bomb_glow_least 1.5d +trail_shrink 0.85d
+	+blast_glow_bright 1.5d +tilt_flip -0.999d +buoy_turn_long (* +double_4 +double_second)
+	+buoy_body 0.72d +glow_least 0.6d +glow_grow 1.4d +meet_dt_most +double_1/20
 	+behind_most +double_-10 +loud_speed +double_4 +blast_crunch +double_8
 	+shatter_throw_least +double_8 +missile_ahead +double_4 +bomb_bright +double_5
-	+buoy_self (n2d 1.5))
+	+buoy_self 1.5d)
 
 ;its recordings, of media/sounds/, by what each is called, one of several
 ;picked at random

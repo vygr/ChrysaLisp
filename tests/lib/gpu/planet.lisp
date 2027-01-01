@@ -28,21 +28,21 @@
 (bind '(tpl_vals tpl_storms tpl_facing) (planet-looks "jupiter" (planet-of "jupiter")))
 (assert-list-eq "each input of the bake once, its storms ways out from its middle, a radius each, none in another" '(:t :t :t) (list
 	(= (length tpl_vals) (length (unique (sort (map (# (str (first %0))) tpl_vals)))) 12)
-	(if (every (# (< (abs (- (vec-length (slice %0 0 3)) +double_1)) (const (n2d 0.0001)))) tpl_storms) :t)
+	(if (every (# (< (abs (- (vec-length (slice %0 0 3)) +double_1)) 0.0001d)) tpl_storms) :t)
 	(if (every (lambda ((a b))
 		(bind '(p q) (map (# (elem-get tpl_storms %0)) (list a b)))
 		(< (nums-dot (slice p 0 3) (slice q 0 3)) (cos (+ (last p) (last q)))))
 	'((0 1) (1 2) (2 0))) :t)))
 (assert-true "what is to be seen of a giant is its greatest storm" (progn
 	(bind '(x & z &ignore) (first tpl_storms))
-	(< (abs (- (* x (cos tpl_facing)) (* +double_-1 z (sin tpl_facing)))) (const (n2d 0.0001)))))
+	(< (abs (- (* x (cos tpl_facing)) (* +double_-1 z (sin tpl_facing)))) 0.0001d)))
 (assert-true "an Earth has nothing that is" (not (third (planet-looks "blue marble" (planet-row +planet_earth)))))
 
 ;the inputs of the shaders that draw it
 (defq tpl_maps (list :nil :nil :nil tpl_storms tpl_facing '(2048 1024)))
 (assert-list-eq "the planet's own, all there" '("air_blue" "air_red" "cloud_pixels" "planet_pixels" "storm0" "storm1" "storm2")
 	(sort (map (# (str (first %0))) (planet-look-vals (planet-of "jupiter") tpl_maps))))
-(assert-list-eq "its maps as big as they were made" (list (const (doubles (n2d 2048) (n2d 1024))) (const (doubles (n2d 2048) (n2d 1024))))
+(assert-list-eq "its maps as big as they were made" (list (const (doubles 2048d 1024d)) (const (doubles 2048d 1024d)))
 	(map second (filter (# (find (first %0) '(planet_pixels cloud_pixels))) (planet-look-vals (planet-of "jupiter") tpl_maps))))
 (assert-list-eq "rings of one with none, not thick, of one with rings, its own" '(:t :t) (list
 	(= +double_0 (last (second (first (planet-ring-vals (planet-of "mars"))))))

@@ -23,11 +23,11 @@
 	;three planes with two bites out of it, of numbers of its own
 	(bind '(a b c d e f g h) (rnd-picks (+ 77 n) 8))
 	(rock-corners 40 (doubles (* a +double_10) (* b +double_10) (* c +double_10))
-		(list +double_1 (+ (const (n2d 0.7)) (* +double_1/5 d)) (+ (const (n2d 0.6)) (* +double_1/5 e)))
+		(list +double_1 (+ 0.7d (* +double_1/5 d)) (+ 0.6d (* +double_1/5 e)))
 		(map (lambda (u) (bind '(x y z) (vec-norm (doubles (- u +double_1/2) (- f +double_1/2) (- (* u g) +double_1/2))))
-				(list x y z (const (n2d 0.55))))
+				(list x y z 0.55d))
 			(list a c e))
-		(list (list (- h +double_1/2) +double_1/2 +double_0 (const (n2d 0.3))) (list +double_0 (- b +double_1/2) +double_1/2 +double_1/4))))
+		(list (list (- h +double_1/2) +double_1/2 +double_0 0.3d) (list +double_0 (- b +double_1/2) +double_1/2 +double_1/4))))
 
 (defun chunk-made (seed k)
 	; (chunk-made seed k) -> str

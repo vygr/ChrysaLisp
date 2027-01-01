@@ -11,7 +11,7 @@
 (assert-list-eq "how many cuts, bites and chips, none if not said" '(2 1 0)
 	(map (# (ro-val %0 ro_vals)) '(rock_cuts_n rock_bites_n rock_chips_n)))
 (assert-true "its three axes a doubles" (eql (ro-val 'rock_squash ro_vals) (doubles +double_1 +double_1/2 +double_1/4)))
-(assert-list-eq "its lumps 0.55 out if not said, and as said" (list (const (n2d 0.55)) +double_1/3) (list
+(assert-list-eq "its lumps 0.55 out if not said, and as said" (list 0.55d +double_1/3) (list
 	(ro-val 'rock_mid ro_vals)
 	(ro-val 'rock_mid (first (rock-form ro_seed ro_squash '() '() +double_1/3)))))
 ;in the order of the buffers of rock.shader, a buffer of nothing is one 0

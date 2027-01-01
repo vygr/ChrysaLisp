@@ -31,36 +31,36 @@
 	(enum wood water gravel wet moon jelly))
 ;what a wall that is not of jelly gives back
 (defq +feel_off_wall +double_1/10
-	*feels* (list (list +double_4 +double_2 +double_0 +feel_off_wall) (list +double_4 (const (n2d 2.6)) +double_1 +feel_off_wall) (list +double_4 (const (n2d 2.6)) +double_0 +feel_off_wall) (list +double_4 (const (n2d 1.2)) +double_0 +feel_off_wall) (list (const (n2d 2.7)) (const (n2d 1.3)) +double_0 +feel_off_wall)
-		(list +double_4 +double_2 +double_0 (const (n2d 0.7))))
+	*feels* (list (list +double_4 +double_2 +double_0 +feel_off_wall) (list +double_4 2.6d +double_1 +feel_off_wall) (list +double_4 2.6d +double_0 +feel_off_wall) (list +double_4 1.2d +double_0 +feel_off_wall) (list 2.7d 1.3d +double_0 +feel_off_wall)
+		(list +double_4 +double_2 +double_0 0.7d))
 	;how big the ball is, half how thick a wall is and how high
-	+ball_radius (n2d 0.22) +roll_hole (n2d 0.34) +wall_half (n2d 0.06) +wall_up (n2d 0.25)
+	+ball_radius 0.22d +roll_hole 0.34d +wall_half 0.06d +wall_up 0.25d
 	;a crusher: how long it is from one time it shuts to the next, seconds,
 	;and of that how long it is open, shutting, shut and opening
-	+crush_every (n2d 3.6) +crush_open (n2d 2.2) +crush_shuts (n2d 0.07) +crush_shut (n2d 0.75)
+	+crush_every 3.6d +crush_open 2.2d +crush_shuts 0.07d +crush_shut 0.75d
 	;a laser: how long from one time it is lit to the next, and of that how
 	;long it is out
-	+laser_every (n2d 3.4) +laser_out (n2d 2.2)
+	+laser_every 3.4d +laser_out 2.2d
 	;a furnace: how long a ball is in one till it melts, and one near that
 	;is out of it till it is cold, seconds
-	+heat_up (n2d 4.5) +heat_down (n2d 4)
+	+heat_up 4.5d +heat_down 4d
 	;and how far a light one rolls in a long one, cells, whatever the floor
-	+heat_far (n2d 3.5)
+	+heat_far 3.5d
 	;a slope: how high its floor is by the wall it leans from, down to none
 	;by the one across from it; how far those are from the middle of it; and
 	;how hard it pulls, of what a tilt does: it is to be leant against all
 	;the way along, and with two keys held, one along it and one against it,
 	;0.707 of a tilt each, a ball goes straight and no more
-	+slope_high (n2d 0.3) +slope_wall (n2d 0.44) +slope_pull (n2d 0.7)
+	+slope_high 0.3d +slope_wall 0.44d +slope_pull 0.7d
 	;a chute: how high the top of it is, how far on that is; how hard it
 	;pulls back what climbs it, from either end, so a whole tilt does so
 	;slowly; and how hard it pulls what runs down it, as that begins to, and
 	;less the faster it goes, to 1 at the speed a whole tilt takes it to, that
 	;it so comes to with no tilt at all
-	+chute_high (n2d 0.34) +chute_rise (n2d 0.375) +chute_climb (n2d 0.75) +chute_run +double_2
+	+chute_high 0.34d +chute_rise 0.375d +chute_climb 0.75d +chute_run +double_2
 	;how far it rolls on from the foot of one at that speed, with no tilt, at
 	;least, cells: over the edge of what is past the next cell
-	+chute_on (n2d 1.3)
+	+chute_on 1.3d
 	;how many steps a second it goes in, and the longest, a second's part
 	+roll_rate 120 +roll_dt (/ +double_1 (n2d +roll_rate)))
 
@@ -94,84 +94,84 @@
 	;it and a chute pulls back what climbs, of its own tilt; how hard a wind
 	;takes it and glue holds it; its mass, for the black ball that shoves it;
 	;and how fast it gets hot, and cools
-	*weighs* (list (list (const (n2d 1.4)) (const (n2d 0.45)) (const (n2d 0.45)) (const (n2d 1.6)) (const (n2d 0.6)) (const (n2d 0.4)) (const (n2d 1.3)))
+	*weighs* (list (list 1.4d 0.45d 0.45d 1.6d 0.6d 0.4d 1.3d)
 		(list +double_1 +slope_pull +chute_climb +double_1 +double_1 +double_1 +double_1)
-		(list (const (n2d 0.65)) (const (n2d 0.9)) (const (n2d 1.15)) +double_1/4 (const (n2d 1.1)) +double_4 +double_1/2))
+		(list 0.65d 0.9d 1.15d +double_1/4 1.1d +double_4 +double_1/2))
 	;how far along its passage, each way from its middle, a crusher has a
 	;ball as it shuts, and holds one off that comes to it shut
-	+crush_reach (n2d 0.38) +crush_off (n2d 0.44)
+	+crush_reach 0.38d +crush_off 0.44d
 	;how far shut one is that a heavy ball has stopped
-	+crush_braced (n2d 0.3)
+	+crush_braced 0.3d
 	;how near a beam of a laser the middle of the ball is as it touches it
-	+laser_touch (n2d 0.2)
+	+laser_touch 0.2d
 	;the way of the board each +go is, across and down
 	*roll_ways* '((0 -1) (1 0) (0 1) (-1 0))
 	;how near the middle of a cell the ball is to go in a hole there; to have
 	;any other thing there, on it, or as near as it comes, a ball along a
 	;wall no nearer than 0.22; how far off to have it again, and how far off
 	;a wind blows
-	+roll_near (n2d 0.3) +roll_pass (n2d 0.25) +roll_on (n2d 0.05) +roll_off (n2d 0.45) +roll_blow (n2d 0.38)
+	+roll_near 0.3d +roll_pass 0.25d +roll_on 0.05d +roll_off 0.45d +roll_blow 0.38d
 	;a boost of speed, how many times the pull, how fast it must go to leap a
 	;gap, of the most it goes with none, how fast it is thrown over one, how
 	;far into a gap it has fallen,
 	;and how long it runs, in the time a cell takes at that most
-	+roll_boost (n2d 4) +roll_leap (n2d 1.1) +roll_hurl (n2d 1.6) +roll_edge (n2d 0.12) +roll_runs (n2d 8)
+	+roll_boost 4d +roll_leap 1.1d +roll_hurl 1.6d +roll_edge 0.12d +roll_runs 8d
 	;how fast it lands, of that most, and what is no speed to divide by
-	+roll_land (n2d 0.4) +roll_still (n2d 0.001)
+	+roll_land 0.4d +roll_still 0.001d
 	;how much it bounces off a wall
-	+roll_bounce (n2d 0.3)
+	+roll_bounce 0.3d
 	;a wind's push, of the pull, a kick along it, and against a tilt the
 	;other way near all of that, so it is got by at a crawl; and how long a
 	;switch is before the next
-	+roll_wind (n2d 2.4) +roll_against (n2d 0.9) +roll_switch (n2d 0.8)
+	+roll_wind 2.4d +roll_against 0.9d +roll_switch 0.8d
 	;how much of its speed what it is too heavy or too light for sends it
 	;back with
-	+roll_refused (n2d -0.6)
+	+roll_refused -0.6d
 	;how far from the middle of its cell glue goes, and the share of its
 	;speed a ball in it loses a second, over what it does anyway
-	+roll_glue (n2d 0.4) +roll_stuck (n2d 8)
+	+roll_glue 0.4d +roll_stuck 8d
 	;how far off the middle of its cell a magnet has hold of the ball, how
 	;hard it draws it there, a cell off, and how much of its speed that takes,
 	;a second; and how hard it draws one in a cell next to it, of the pull
-	+roll_hold (n2d 0.45) +roll_draw (n2d 80) +roll_damp (n2d 16) +roll_near_by (n2d 0.3)
+	+roll_hold 0.45d +roll_draw 80d +roll_damp 16d +roll_near_by 0.3d
 	;how fast it rolls out of a tunnel, or off a bridge, cells a second
-	+roll_out (n2d 0.8)
+	+roll_out 0.8d
 	;how near a weak wall a heavy ball goes through it, and how far off it
 	;stands again
-	+roll_touch (n2d 0.32) +roll_clear (n2d 0.6)
+	+roll_touch 0.32d +roll_clear 0.6d
 	;the water of a level, one swell across and one down: how hard a full
 	;tilt sends it, cells a second a second, how hard it comes back for each
 	;cell it has gone, and the share of its speed it loses a second. It is
 	;for show: it goes to and fro a time or two, in three seconds each
-	+roll_swell (n2d 4) +roll_ebb (n2d 5) +roll_calm (n2d 0.9)
+	+roll_swell 4d +roll_ebb 5d +roll_calm 0.9d
 	;the walls of a level of jelly, all of them one spring, for show too: how
 	;hard a full tilt pushes their tops, how hard they come back for each
 	;cell they have gone, the share of their speed they lose a second, and
 	;how much of its speed a ball that knocks on one gives them
-	+roll_push (n2d 13) +roll_back (n2d 150) +roll_settle (n2d 3.4) +roll_shove (n2d 0.45)
+	+roll_push 13d +roll_back 150d +roll_settle 3.4d +roll_shove 0.45d
 	;the snow of a globe: how hard the box's tilt pushes what flies, how
 	;hard it comes back and slows, how much of what lies is shaken up by how
 	;fast it goes, squared, how much of what flies comes down, each a
 	;second, and how fast it goes round, at rest and when all of it flies
 	+flurry_push +double_3 +flurry_back +double_2 +flurry_calm +double_2
-	+flurry_shake (n2d 0.8) +flurry_fall (n2d 0.24) +flurry_round +double_1/2 +flurry_whirl (n2d 2.2)
+	+flurry_shake 0.8d +flurry_fall 0.24d +flurry_round +double_1/2 +flurry_whirl 2.2d
 	;how much more it drags on a ball where it has heaped up, for each of
 	;(:deep): a bit, the ball does not drown
 	+roll_deep +double_1/2
 	;how high it heaps up at the ends of a run for each cell that is long,
 	;and the most: its top leans as much in a short one as in a long, so what
 	;is in a cell shut all round only leans, and is not dry by a full one
-	+roll_heap_cell (n2d 0.35) +roll_heap_most (n2d 1.3)
+	+roll_heap_cell 0.35d +roll_heap_most 1.3d
 	;how hard what heaps up is shared with the cells it is open to, and
 	;how many times over
 	+roll_share +double_3 +roll_shares 16
 	;how much of its most speed a knock takes from it, the least that is one:
 	;more than a tilt does in a step, or a wall it rolls along
-	+roll_knock (n2d 0.12)
+	+roll_knock 0.12d
 	;what a place is kept in, parts of a cell
-	+roll_kept (n2d 1000)
+	+roll_kept 1000d
 	;how long a gate takes to go down, seconds
-	+roll_sink (n2d 0.7))
+	+roll_sink 0.7d)
 
 (defun timed-at (cell seconds every)
 	; (timed-at cell seconds every) -> double
@@ -186,8 +186,8 @@
 	;then all at once, and slowly open
 	(defq at (- (timed-at cell seconds +crush_every) +crush_open))
 	(cond
-		((< at (const (n2d -0.45))) +double_0)
-		((< at +double_0) (* (const (n2d 0.12)) (- +double_1 (/ (abs (+ at (const (n2d 0.225)))) (const (n2d 0.225))))))
+		((< at -0.45d) +double_0)
+		((< at +double_0) (* 0.12d (- +double_1 (/ (abs (+ at 0.225d)) 0.225d))))
 		((< at +crush_shuts) (/ at +crush_shuts))
 		((< at (const (+ +crush_shuts +crush_shut))) +double_1)
 		((max +double_0 (- +double_1 (/ (- at (const (+ +crush_shuts +crush_shut))) (const (- +crush_every +crush_open +crush_shuts +crush_shut))))))))
@@ -198,8 +198,8 @@
 	(defq at (- (timed-at cell seconds +laser_every) +laser_out))
 	(cond
 		((>= at +double_0) +double_1)
-		((< at (const (n2d -0.45))) +double_0)
-		((* (const (n2d 0.15)) (+ +double_1 (sin (* at (const (n2d 60)))))))))
+		((< at -0.45d) +double_0)
+		((* 0.15d (+ +double_1 (sin (* at 60d)))))))
 
 (defun timed-left (trick cell seconds)
 	; (timed-left trick cell seconds) -> double
@@ -441,7 +441,7 @@
 		;the snow of a globe: how far what flies has gone east and south, how
 		;fast it goes, how much of it flies, 0 to 1, most of it as a try
 		;begins, and how far round it has gone
-		:flurry (doubles +double_0 +double_0 +double_0 +double_0 (const (n2d 0.9)) +double_0)
+		:flurry (doubles +double_0 +double_0 +double_0 +double_0 0.9d +double_0)
 		;how hot it is, 0 cold to 1 melted
 		:heat +double_0
 		;the hardest knock since it was last asked, (:knocked), and is it in

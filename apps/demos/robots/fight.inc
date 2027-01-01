@@ -23,7 +23,7 @@
 (env-push)
 
 ;how hard one brought down by no shot is hit, newton seconds
-(defq +drop_push (doubles +double_0 (n2d -8) +double_0))
+(defq +drop_push (doubles +double_0 -8d +double_0))
 ;module
 
 (defclass Fight (squad drones &optional packs colours judges) :nil

@@ -25,13 +25,13 @@
 ;how many phases a track has; a pod's wheels, each (z y), ahead minus,
 ;how big, and about how long a link is; where the pods are from the
 ;middle, across and along; and what the marks of what turns are about
-(defq +tank_phases 6 +tank_wheels ''((-1.25 0.62) (0.0 1.55) (1.25 0.62)) +tank_wheel 0.5 +tank_link 0.42
-	+tank_across 2.15 +tank_along 1.95 +tank_marks 4.1)
+(defq +tank_phases 6 +tank_wheels ''((-1.25 0.62) (0.0 1.55) (1.25 0.62)) +tank_wheel 0.5 +tank_link 0.42d
+	+tank_across 2.15 +tank_along 1.95 +tank_marks 4.1d)
 
 (defun tank-track ()
 	; (tank-track) -> way
 	;the way of a track round a pod's wheels, lib/mesh/track.inc's
-	(track-path (map (lambda ((z y)) (list (n2d z) (n2d y))) +tank_wheels) (n2d (+ +tank_wheel 0.06))))
+	(track-path (map (lambda ((z y)) (list (n2d z) (n2d y))) +tank_wheels) (+ (n2d +tank_wheel) 0.06d)))
 
 (defun tank-mark (s from fn)
 	; (tank-mark s from fn)
@@ -42,7 +42,7 @@
 	(defq verts (solid-verts s))
 	(each! (lambda ()
 			(defq i (+ from (* (!) +mech_vert_size)))
-			(elem-set verts (+ i +solid_vert_w) (+ (const (n2d +tank_marks)) (fn (elem-get verts (+ i +solid_vert_y)) (elem-get verts (+ i +solid_vert_z))))))
+			(elem-set verts (+ i +solid_vert_w) (+ +tank_marks (fn (elem-get verts (+ i +solid_vert_y)) (elem-get verts (+ i +solid_vert_z))))))
 		'() 0 (/ (- (length verts) from) +mech_vert_size)))
 
 (defun tank-pod (phase)
@@ -50,12 +50,12 @@
 	;a pod's frame, and its wheels and track at a phase, its joint on the
 	;ground under its middle
 	(defq s (solid-make) track (tank-track))
-	(defq all (first track) links (n2i (+ (/ all (n2d +tank_link)) +double_1/2)) long (/ all (n2d links)) on (* long (/ (n2d phase) (n2d +tank_phases)))
-		metal (lambda (&ignore) +mech_metal) wide (const (n2d 0.95)))
+	(defq all (first track) links (n2i (+ (/ all +tank_link) +double_1/2)) long (/ all (n2d links)) on (* long (/ (n2d phase) (n2d +tank_phases)))
+		metal (lambda (&ignore) +mech_metal) wide 0.95d)
 	(times links
 		(defq at (track-at track (+ on (* long (n2d (!))))))
 		(bind '(z y az ay) at)
-		(defq h (* long (const (n2d 0.48))) from (length (solid-verts s)))
+		(defq h (* long 0.48d) from (length (solid-verts s)))
 		(member-box s (doubles +double_0 (- y (* ay h)) (- z (* az h))) (doubles +double_0 (+ y (* ay h)) (+ z (* az h)))
 			wide +double_1/10 (doubles +double_0 az (neg ay)) +double_0 metal)
 		;each link's marks the same, by how far along it
@@ -65,10 +65,10 @@
 	;one tone, as marks would stay where they are
 	(defq from (length (solid-verts s)))
 	(each (lambda ((z y))
-			(defq turn (* (/ (n2d phase) (n2d +tank_phases)) (const (/ +double_2pi (n2d 8)))))
+			(defq turn (* (/ (n2d phase) (n2d +tank_phases)) (const (/ +double_2pi 8d))))
 			(mech-pipe s +mech_metal (- +tank_wheel 0.06) 12 (list -0.3 y z) (list 0.3 y z))
 			(times 8
-				(defq a (+ turn (* (n2d (!)) (const (/ +double_2pi (n2d 8))))) dz (n2q (sin a)) dy (n2q (cos a)))
+				(defq a (+ turn (* (n2d (!)) (const (/ +double_2pi 8d)))) dz (n2q (sin a)) dy (n2q (cos a)))
 				(mech-pipe s +mech_coat 0.07 6 (list -0.42 (+ y (* dy 0.28)) (+ z (* dz 0.28))) (list 0.42 (+ y (* dy 0.28)) (+ z (* dz 0.28))))))
 		+tank_wheels)
 	(tank-mark s from (lambda (&ignore) +double_0))
@@ -125,8 +125,8 @@
 	(defq all (first (tank-track)))
 	(list bones (list (list '(:hull) (mesh "hull" (const tank-hull))) (list '(:turret) (mesh "turret" (const tank-turret))) (list '(:gun) (mesh "gun" (const tank-gun)))
 			(list '(:pod_fl :pod_fr :pod_bl :pod_br) (map! (lambda () (defq phase (!)) (mesh (cat "pod " (str phase)) (# (tank-pod phase)))) '() 0 +tank_phases)))
-		(/ all (floor (+ (/ all (const (n2d +tank_link))) +double_1/2)))
-		(map (const n2d) '(9.0 4.0 0.8 1.3))))
+		(/ all (floor (+ (/ all +tank_link) +double_1/2)))
+		'(9.0d 4.0d 0.8d 1.3d)))
 
 (defun tank-gone (name gone round)
 	; (tank-gone name gone round) -> double
@@ -148,7 +148,7 @@
 	;a tank posed on the ground, its hull facing yaw and lying as that does,
 	;its turret aim, in the world, its guns up by pitch, each pod on what
 	;is under it
-	(defq l (const (n2d 1.95)) a (const (n2d 2.15)) s (sin yaw) c (cos yaw)
+	(defq l 1.95d a 2.15d s (sin yaw) c (cos yaw)
 		under (map (lambda (side along)
 				(defq px (+ x (* c side) (* s along)) pz (- (+ z (* s side)) (* c along)))
 				(doubles px (ground px pz) pz))

@@ -35,13 +35,13 @@
 	;GPU, 24 bits, the step from one pixel to the next is lost in the
 	;centre's own a little past 1/20000 of the start
 	+home_x +double_-1/2 +home_y +double_0 +home_z +double_1
-	+z_max +double_2 +z_min (/ +double_1 (n2d 20000))
+	+z_max +double_2 +z_min (/ +double_1 20000d)
 	;and how far the middle of the picture may go, round the whole set
-	+x_min (n2d -2.2) +x_max (n2d 0.8) +y_min (n2d -1.3) +y_max (n2d 1.3)
+	+x_min -2.2d +x_max 0.8d +y_min -1.3d +y_max 1.3d
 	;how fast it flies, octaves a second, and pans, halves of the picture
 	;a second, and the still part in the middle of it, and how soon a
 	;speed comes up to what it is to be, the less the softer
-	+fly_rate +double_1 +pan_rate (n2d 0.6) +still +double_1/10 +ease +double_4
+	+fly_rate +double_1 +pan_rate 0.6d +still +double_1/10 +ease +double_4
 	+min_top 256 +level_top 64
 	;the patience of the CPU's farm, a square is quick
 	+retry_timeout (* 5 +second)

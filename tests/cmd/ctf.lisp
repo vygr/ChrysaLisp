@@ -144,8 +144,8 @@
 	;a move that nothing is drawn from is not ink
 	(cf-box (cf-glyph 0 0 '(21) 10 5 '(5) 50 50 '(21) '(14))) '(0 10 -5 0)
 	(cf-box (cf-glyph 0 0 '(21) '(14))) '(0 0 0 0)
-	(map (# (n2i (* %0 (const (n2d 3000))))) (bezier-range (map (const n2d) '(0 1 -1 0)))) '(-866 866)
-	(map (# (n2i (+ (* %0 +double_3) +double_1/2))) (bezier-range (map (const n2d) '(0 2 1)))) '(0 4))
+	(map (# (n2i (* %0 3000d))) (bezier-range '(0d 1d -1d 0d))) '(-866 866)
+	(map (# (n2i (+ (* %0 +double_3) +double_1/2))) (bezier-range '(0d 2d 1d))) '(0 4))
 
 ; --- a glyph of a glyf table ---
 ;three points, 0 0, 100 0 off the curve and 100 100, a short y or x a byte,
@@ -203,7 +203,7 @@
 
 (defun cf-drawn (&rest glyphs)
 	;the width and then where it goes, of the first glyph of a font
-	(defq glyph (first (. (first (. (load-otf-ttf-buf (cf-font glyphs) "") :find :pages)) :find :glyphs)) em (const (n2d 64)))
+	(defq glyph (first (. (first (. (load-otf-ttf-buf (cf-font glyphs) "") :find :pages)) :find :glyphs)) em 64d)
 	(reduce (lambda (out (& &rest at)) (cat out (map (# (n2i (* %0 em))) at)))
 		(. glyph :find :commands) (list (n2i (* (. glyph :find :advance) em)))))
 
@@ -266,7 +266,7 @@
 	cf_made (list (cf-made 65 0.5 (list (list +font_element_move 0.0 0.0) (list +font_element_line 0.5 -0.25)) (list (list 66 +double_-1/8)))
 		(cf-made 66 1.0 (list (list +font_element_move 0.0 -1.0) (list +font_element_quad 0.25 0.0 1.0 0.5)))
 		(cf-made 70 0.25 (list (list +font_element_move 0.0 0.0) (list +font_element_curve 0.0 0.125 0.25 -0.5 0.125 0.75))))
-	cf_db (scatter (Lmap) :ascent (const (n2d 0.75)) :descent +double_1/4 :xkern +double_-1/2 :pages
+	cf_db (scatter (Lmap) :ascent 0.75d :descent +double_1/4 :xkern +double_-1/2 :pages
 		;the pages the wrong way about, they are put in order
 		(list (scatter (Lmap) :start 70 :end 70 :glyphs (slice cf_made 2 3))
 			(scatter (Lmap) :start 65 :end 66 :glyphs (slice cf_made 0 2)))))

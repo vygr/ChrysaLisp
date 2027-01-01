@@ -79,7 +79,7 @@
 (defq +pace 4
 	;how high the frame is at a distance of 1, its width of its shape, and
 	;how near and far it sees
-	+spread_y (n2d 0.42) +near +double_1 +far (n2d 9000)
+	+spread_y 0.42d +near +double_1 +far 9000d
 	land_files (list (cat *app_root* "land_vertex.shader") (cat *app_root* "land_lit.shader"))
 	road_files (list (cat *app_root* "road_vertex.shader") (cat *app_root* "road_lit.shader"))
 	tree_files (list (cat *app_root* "tree_vertex.shader") (cat *app_root* "tree_lit.shader"))
@@ -99,15 +99,15 @@
 	;further than this is behind, and behind the land near by, how big,
 	;how it leans and how fast it turns, a second, its map, and the sky's
 	;brightness it is seen through
-	+moon_far (n2d 4000) +moon_size (n2d 306) +moon_lean (n2d 0.12) +moon_turn (n2d 0.02) moon_map :nil
+	+moon_far 4000d +moon_size 306d +moon_lean 0.12d +moon_turn 0.02d moon_map :nil
 	;the height the land is eased to past the trees, the track's mean,
 	;(land-flat), and how far past where it starts it is flat, of that;
 	;and past it the sky's far hills round the horizon, how high they
 	;reach, of up, and their green, and the line of far trees before them,
 	;how high, and its green, lib/gpu/shaders/day_sky.shader
-	flat_y +double_0 +flat_past (n2d 1.5) +sky_hills (n2d 0.035) +hill_green (doubles (n2d 0.16) (n2d 0.24) (n2d 0.10))
-	+sky_trees (n2d 0.008) +tree_line_green (doubles (n2d 0.09) (n2d 0.17) (n2d 0.08))
-	+sky_bright (n2d 0.7)
+	flat_y +double_0 +flat_past 1.5d +sky_hills 0.035d +hill_green (doubles 0.16d 0.24d 0.10d)
+	+sky_trees 0.008d +tree_line_green (doubles 0.09d 0.17d 0.08d)
+	+sky_bright 0.7d
 	;the land's tree: the level of its roots, the four of them round the
 	;middle; how near a chunk is split, its nearest edge across the land,
 	;of its size; the level from which a chunk with children still to come
@@ -115,35 +115,35 @@
 	;to the level up, and is all of it, of how near that one is split: so
 	;its four are its own shape by when they are let go of for it
 	+root_level (dec +chunk_levels) +roots ''((-1 -1) (0 -1) (-1 0) (0 0)) +quads ''((0 0) (1 0) (0 1) (1 1))
-	+cover_level 1 +morph_from (n2d 0.6) +morph_to (n2d 0.95) +morph_never (n2d 1000000000)
+	+cover_level 1 +morph_from 0.6d +morph_to 0.95d +morph_never 1000000000d
 	;how far a job behind the eye counts, past any ahead; and how many
 	;bytes of meshes are kept at most, the furthest not drawn let go of
-	+behind (n2d 100000) +cache_most 160000000
+	+behind 100000d +cache_most 160000000
 	;how far ahead of any land the pieces of the road are
-	+road_first (n2d 1000000)
+	+road_first 1000000d
 	;the view, behind this car: how far behind it the eye is and how high,
 	;how far ahead of it it looks and how high, along the way it goes, and
 	;how fast the view eases to that way
-	+chase_back (n2d 6.5) +chase_over (n2d 2.1) +chase_ahead (n2d 20) +chase_look (n2d 0.9) +look_ease (n2d 10)
+	+chase_back 6.5d +chase_over 2.1d +chase_ahead 20d +chase_look 0.9d +look_ease 10d
 	;the pointer moved over the picture sets the wheel where it is across
 	;it: the middle straight, full lock so far either side of it, of the
 	;way to the picture's edge, all of it, at its edges; left alone, the
 	;wheel stays where it was; still a little either side of the middle,
 	;and gentle near it, of the cube of how far out, so a straight is held
-	+mouse_reach +double_1 +mouse_dead (n2d 0.05) +mouse_expo (n2d 0.7)
+	+mouse_reach +double_1 +mouse_dead 0.05d +mouse_expo 0.7d
 	;and only over the picture's bottom half, where up and down it is the
 	;foot: a flat band in its middle, +mouse_flat of the picture's height,
 	;coasting, above it the throttle to all of it at the picture's middle,
 	;below it the brake to all of it at its bottom, a flat bottomed U
-	+mouse_flat (n2d 0.125)
+	+mouse_flat 0.125d
 	;the hands, the wheel and the foot shown in the top left as the map is
 	;in the top right: the ring's width and how far the wheel turns at
 	;either end, radians, and the colours of the ring, its mark, the
 	;foot's bar, the throttle and the brake
-	+hands_ring 0.05 +hands_turn (n2d 2.36) +hands_rim 0xc0e8e8e8 +hands_mark 0xffff9020
+	+hands_ring 0.05 +hands_turn 2.36d +hands_rim 0xc0e8e8e8 +hands_mark 0xffff9020
 	+hands_bar 0x60ffffff +hands_gas 0xe040d040 +hands_stop 0xe0e04040
 	;this car's paint and second colour
-	+my_livery (floats (n2f 0.04) (n2f 0.04) (n2f 0.045) (n2f 0.9) (n2f 0.08) (n2f 0.06))
+	+my_livery (floats 0.04f 0.04f 0.045f 0.9f 0.08f 0.06f)
 	;the rungs of detail, lib/gpu/detail.inc, (Details), the least of it
 	;first, till a config saved says where it was.
 	;The CPU's, what building a frame takes: the coarsest level of land,
@@ -162,10 +162,10 @@
 	+gpu_rungs ''((1.0 1.0 1.0 1 4) (1.0 1.0 1.0 1 3) (1.0 1.0 1.0 1 2) (0.5 1.0 0.5 1 2) (0.5 0.0 0.5 1 2) (0.5 0.0 0.5 1 1)
 		(0.0 0.0 0.0 1 1) (0.0 0.0 0.0 0 1))
 	detail :nil grain_reach +double_1 sheen_on +double_1 dapple_reach +double_1 sun_on :t sub_frames 1
-	trees_to 2 split_at (const (n2d 1.7))
+	trees_to 2 split_at 1.7d
 	;how far below the eye the headlights are, how much of night it is when
 	;they come on, and how quickly they come on full
-	+lamp_under (n2d 0.9) +lamps_from (n2d 0.15) +lamps_rise (n2d 3)
+	+lamp_under 0.9d +lamps_from 0.15d +lamps_rise 3d
 	;the sun's map, lib/gpu/sun.inc: how high the sun is, of the way to it,
 	;under which it casts no shade; how many pixels across, how far across
 	;the land, how deep along the sun's way, and how far ahead of the eye
@@ -175,15 +175,15 @@
 	;last drawn
 	;how far out from a face the map is looked up, in its pixels, so a face
 	;slanted along the light is not in its own shade, (sun_push)
-	+sun_push (n2d 1.5)
+	+sun_push 1.5d
 	;its pixels across: 4096, the most a Raspberry Pi 4's GPU draws into
-	+sun_low (n2d 0.08) +sun_texels 4096 +sun_size (n2d 610) +sun_deep (n2d 1500) +sun_ahead (n2d 0.48)
-	+sun_moved (n2d 90) +sun_turned (n2d 0.99996) +sun_every (* 3 +second) +sun_looked (n2d 0.866)
+	+sun_low 0.08d +sun_texels 4096 +sun_size 610d +sun_deep 1500d +sun_ahead 0.48d
+	+sun_moved 90d +sun_turned 0.99996d +sun_every (* 3 +second) +sun_looked 0.866d
 	;the cars' sun map, near.shader, the cars alone, drawn each frame as they
 	;move by the GPU as a pass when it draws the sun's: how many pixels
 	;across, how far across and deep, and how far ahead of the eye of its
 	;size its middle is; and a picture of nothing for frames not drawn so
-	+near_texels 2048 +near_size (n2d 40) +near_deep (n2d 120) +near_ahead (n2d 0.45) near_blank :nil
+	+near_texels 2048 +near_size 40d +near_deep 120d +near_ahead 0.45d near_blank :nil
 	;the fine map, near.shader, a box of the near one as tight round the car
 	;seen, this one, as it can be, drawn as it is: its pixels
 	;across, how far across, the most the car is across seen from the sun,
@@ -191,7 +191,7 @@
 	;thrown by the lowest sun in it; its middle how far up from the car's
 	;foot, and it moves with the car, not a pixel at a time, so the car
 	;stays still in it and the steps of its shade's edge do not crawl
-	+fine_texels 2048 +fine_size (n2d 8) +fine_deep (n2d 40) +fine_up (n2d 0.5)
+	+fine_texels 2048 +fine_size 8d +fine_deep 40d +fine_up 0.5d
 	sun_map :nil sun_drawn_at (doubles +double_0 +double_0 +double_0)
 	sun_drawn_way (doubles +double_0 +double_0 +double_0) sun_drawn_time 0
 	sun_drawn_look (doubles +double_0 +double_0)
@@ -205,22 +205,22 @@
 	;how long the car's clutch is out as it changes up; its top speed, grip,
 	;braking and pulling away, and its line, are line.inc's. From a start in
 	;the middle of the road, its line is taken up over +line_merge, race.inc
-	+clutch_time (n2d 0.1)
+	+clutch_time 0.1d
 	;the engine's pitch, of its loop's own, under which it changes down,
 	;and at its idle; how fast the pitch follows the revs, and with the
 	;clutch out, quicker, a swift change
-	+pitch_down (n2d 0.9) +pitch_idle (n2d 0.62) +pitch_follow (n2d 14) +pitch_shift (n2d 40)
+	+pitch_down 0.9d +pitch_idle 0.62d +pitch_follow 14d +pitch_shift 40d
 	;braking for a bend it changes down to the gear of the slowest of the
 	;bend ahead, how far ahead it looks, in samples: the highest gear with
 	;the revs there no more than this much of where it changes up, room to
 	;pull out; a change down at a time, this long apart, once it has slowed
 	;to this much of the top of the gear below, so it never screams, its
 	;clutch out as briefly, and the engine on the overrun this much as loud
-	+bend_ahead 100 +bend_room (n2d 0.85) +down_gap (n2d 0.25) +down_room (n2d 0.95)
-	+down_clutch (n2d 0.06) +engine_overrun (n2d 0.75)
+	+bend_ahead 100 +bend_room 0.85d +down_gap 0.25d +down_room 0.95d
+	+down_clutch 0.06d +engine_overrun 0.75d
 	;how sharp the line bends, 1 over its radius, that no gear is changed
 	;in, the car held in its gear round the bend
-	+shift_k (n2d 0.005)
+	+shift_k 0.005d
 	;the other cars: how many on the grid in front, race.inc's grid, this
 	;car the last; how long a car is, the least and most of the gap each keeps to
 	;the one in front, more by a time's worth of speed, how much it breathes
@@ -237,22 +237,22 @@
 	;in a frame, under half a spoke's turn, so its ten spokes are seen to
 	;turn on and not jump about at speed as they would
 	+cars 7
-	+gap_least (n2d 0.5) +gap_most (n2d 3.5) +breath_slow (n2d 0.25) +breath_fast (n2d 0.7)
-	+eye_gap (n2d 1.5) +eye_rate (n2d 0.2)
-	+cars_reach (n2d 1500) +car_seen (n2d -3.5) +car_fine (n2d 40) +car_coarse (n2d 160)
+	+gap_least 0.5d +gap_most 3.5d +breath_slow 0.25d +breath_fast 0.7d
+	+eye_gap 1.5d +eye_rate 0.2d
+	+cars_reach 1500d +car_seen -3.5d +car_fine 40d +car_coarse 160d
 	;from where to where a car is brought to the level coarser's shape, of
 	;the way to where that takes its place, car_vertex.shader
 	car_morphs (list (doubles (* +morph_from +car_fine) (* +morph_to +car_fine))
 		(doubles (* +morph_from +car_coarse) (* +morph_to +car_coarse))
 		(doubles +morph_never (+ +morph_never +double_1)))
-	+wheelbase (n2d 3.6) +steer_show +double_3
+	+wheelbase 3.6d +steer_show +double_3
 	;the colours of the cars, each its paint and its second colour
 	+liveries ''(((0.72 0.02 0.02) (0.95 0.95 0.95)) ((0.02 0.07 0.40) (0.95 0.75 0.05))
 		((1.0 0.42 0.02) (0.03 0.35 0.85)) ((0.0 0.52 0.48) (0.04 0.04 0.05))
 		((0.74 0.75 0.78) (0.0 0.55 0.55)) ((0.95 0.78 0.02) (0.05 0.05 0.06))
 		((0.0 0.28 0.14) (0.85 0.85 0.85)))
 	;km/h in a m/s, for the line of status
-	+kmh (n2d 3.6)
+	+kmh 3.6d
 	;the sounds, media/sounds/engines/race_*.wav and media/sounds/crowds/:
 	;the engine going, how loud, how much quieter with the clutch out, how
 	;much louder in a tunnel and how loud its echo off the walls there; how
@@ -265,10 +265,10 @@
 	;cheer is, as long as the start's, and how many seconds the quick cheers
 	;take to rise to half as loud
 	+engine_file "media/sounds/engines/race_mid.wav"
-	+engine_loud (n2d 0.242) +engine_clutch (n2d 0.55) +engine_tunnel (n2d 1.6)
-	+echo_loud (n2d 0.45) +sfx_follow (n2d 6)
-	+spot_half (n2d 120) +spot_tunnel (n2d 0.6) +spot_every 100000
-	+cheer_loud (n2d 0.7) +cheer_aside (n2d 14) +cheer_up (n2d 2) +cheer_longest (n2d 80) +cheer_quick (n2d 0.7)
+	+engine_loud 0.242d +engine_clutch 0.55d +engine_tunnel 1.6d
+	+echo_loud 0.45d +sfx_follow 6d
+	+spot_half 120d +spot_tunnel 0.6d +spot_every 100000
+	+cheer_loud 0.7d +cheer_aside 14d +cheer_up 2d +cheer_longest 80d +cheer_quick 0.7d
 	;a second, of (pii-time)
 	;the map, the circuit's plan, ./plan.inc, on lib/nav/race_map.inc: the colour of
 	;the eye and of the cone of its look, how long and how wide; how many
@@ -290,7 +290,7 @@
 	;the day: how many times slower it goes than lib/gpu/day.inc's, so the
 	;light is much the same for a lap; where in it it is, (Day), and what
 	;it is, (day-state)
-	+day_slow (n2d 8)
+	+day_slow 8d
 	day :nil
 	sun_at (doubles +double_0 +double_1 +double_0) moon_way (doubles +double_0 +double_1 +double_0)
 	sun sun_at haze (doubles +double_1 +double_1 +double_1) above haze daylight haze shine haze night +double_0
@@ -323,9 +323,9 @@
 	;names and colours, the seed of its circuit, its last two frames and
 	;when the last came; the car followed, the name of the one that won it;
 	;this car's colours
-	+live_ms (n2d 1000)
+	+live_ms 1000d
 	;a race's way, 1000ths of a turn, in radians
-	+live_turn (/ +double_2pi (n2d 1000))
+	+live_turn (/ +double_2pi 1000d)
 	;the race kept: the file, the race read whole, what it said in order,
 	;where it is played to, (next t0), when it plays again, and when the
 	;file was last written, so a new one is read and played from its start
@@ -335,7 +335,7 @@
 	;the race played this far behind its newest frame, ms, eased toward it
 	;so far a second at most, ms, and the frames kept; frames stopped this
 	;long, microseconds, and the cars rest
-	+live_delay (n2d 500) +live_drift (n2d 2000) +live_kept 12 +live_stale 1500000
+	+live_delay 500d +live_drift 2000d +live_kept 12 +live_stale 1500000
 	live_follow :nil my_colours +my_livery
 	;the colour of this car and of each other, as the race says them, of
 	;livery.inc's +livery_argbs
@@ -353,7 +353,7 @@
 	;the step a driver is driven at, the step it learnt at, train.inc's
 	;+trial_dt: a frame as many of them as its time takes, so a slow frame
 	;drives no car further at a time than its driver knows
-	+driver_step (/ +double_1 (n2d 30))
+	+driver_step (/ +double_1 30d)
 	;the colours of the roster's drivers, each its own, the training's, in
 	;the roster's order
 	driver_argbs (list)
@@ -365,7 +365,7 @@
 	;the car's gears, race.inc's *gear_tops*, the engine's pitch at each's
 	;top, where it changes up, low in the low gears and higher in each, the
 	;top end held longer the faster it goes
-	*gear_pitches* (map (const n2d) '(1.55 1.6 1.63 1.66 1.68 1.7 1.72 1.75))
+	*gear_pitches* '(1.55d 1.6d 1.63d 1.66d 1.68d 1.7d 1.72d 1.75d)
 	;the car: its speed plan round the circuit, its line across the road
 	;and how sharp the line bends, at each sample, how far it has gone since the grid, the way the view looks, its speed,
 	;its gear, how long its clutch is still out, its engine's pitch now,
@@ -389,7 +389,7 @@
 	cheers (list) crowds (list) spots (list) spots_changed 0
 	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "drive.tre")
 	;centimetres to the metre, :eye and :look
-	+config_cm (n2d 100)
+	+config_cm 100d
 	;the circuit of a drive.tre with none, and of a name of none, a good one
 	+circuit_first "boring")
 

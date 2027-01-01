@@ -2,7 +2,7 @@
 
 (import "apps/demos/armour/city_solids.inc")
 
-(defq +tcs_600 (n2d 600) tcs_asked (list) tcs_at (lambda (x y z) (doubles (n2d x) (n2d y) (n2d z)))
+(defq +tcs_600 600d tcs_asked (list) tcs_at (lambda (x y z) (doubles (n2d x) (n2d y) (n2d z)))
 	;block b's middle, and a block of two buildings, 20 m square and 40 high,
 	;30 m either side of it
 	tcs_mid (lambda (b) (bind '(x z) (city-block-at (% b +blocks) (/ b +blocks))) (nums-add (doubles x +double_0 z) (tcs_at 64 0 64)))

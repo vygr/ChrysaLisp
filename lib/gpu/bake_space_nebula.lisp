@@ -50,16 +50,16 @@
 ;nebula's cloud, the scale of its noise, how thick, where its edge is and
 ;how uneven; where its colour is all teal, the scale of the noise of it
 ;and where in it; and the galaxy's colour
-(defq +channel_most (n2d 255) +vivid_bright (n2d 1.2) +amber_v (n2d 0.88) +teal_u (n2d 0.78)
-	+teal_v (n2d 0.22) +coarse_pixels (n2d 160) +toward_least (n2d 0.001) +toward_edge (n2d 0.02)
-	+out_box (n2d 0.55) +out_round (n2d 0.45) +out_wisp (n2d 0.9) +out_none (n2d 100)
-	+outside_from (n2d 0.8) +outside_to (n2d 1.1) +spread_from (n2d 1.05) +spread_to (n2d 1.9)
-	+spread_wisp (n2d 1.2) +far_least (n2d 0.55) +far_wisp (n2d 0.6) +glow_wisp (n2d 0.12)
-	+glow_toward (n2d 0.75) +band_wide (n2d 0.3) +core_bright (n2d 0.08) +core_wide (n2d 0.09)
-	+lanes_least (n2d 0.3) +lanes_deep (n2d 0.7) +band_uneven_least (n2d 0.6) +band_uneven (n2d 0.8)
-	+band_scale (n2d 1.9) +cloud_scale (n2d 1.3) +cloud_wisp (n2d 0.9) +cloud_from (n2d 0.42)
-	+cloud_to (n2d 0.92) +cloud_edge_wisp (n2d 0.35) +hue_to (n2d 0.75) +hue_scale (n2d 2.2)
-	+hue_off_y (n2d 11) +galaxy_red (n2d 0.95) +galaxy_green (n2d 0.88) +galaxy_blue (n2d 0.8))
+(defq +channel_most 255d +vivid_bright 1.2d +amber_v 0.88d +teal_u 0.78d
+	+teal_v 0.22d +coarse_pixels 160d +toward_least 0.001d +toward_edge 0.02d
+	+out_box 0.55d +out_round 0.45d +out_wisp 0.9d +out_none 100d
+	+outside_from 0.8d +outside_to 1.1d +spread_from 1.05d +spread_to 1.9d
+	+spread_wisp 1.2d +far_least 0.55d +far_wisp 0.6d +glow_wisp 0.12d
+	+glow_toward 0.75d +band_wide 0.3d +core_bright 0.08d +core_wide 0.09d
+	+lanes_least 0.3d +lanes_deep 0.7d +band_uneven_least 0.6d +band_uneven 0.8d
+	+band_scale 1.9d +cloud_scale 1.3d +cloud_wisp 0.9d +cloud_from 0.42d
+	+cloud_to 0.92d +cloud_edge_wisp 0.35d +hue_to 0.75d +hue_scale 2.2d
+	+hue_off_y 11d +galaxy_red 0.95d +galaxy_green 0.88d +galaxy_blue 0.8d)
 
 (defun ease (lo hi x)
 	; (ease lo hi x) -> double

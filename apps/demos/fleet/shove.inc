@@ -46,11 +46,11 @@
 (defq ;how much of how fast two close they part at, how fast two in each
 	;other part at least, metres a second, of how deep and the most, and
 	;how big a cell of the sweep is
-	+shove_bounce (n2d 0.35) +shove_part (n2d 0.2) +shove_part_most (n2d 0.6) +shove_cell (n2d 80) +shove_type 1
+	+shove_bounce 0.35d +shove_part 0.2d +shove_part_most 0.6d +shove_cell 80d +shove_type 1
 	;how long one cut off is let out of what it was in, seconds; how heavy
 	;a box is to what is loose, as lib/wreck has that, by its half sizes;
 	;and the least change to how one goes that is one, (:felt)
-	+shove_let +double_4 +shove_dense (n2d 16) +shove_least (/ +double_1 (n2d 1000000))
+	+shove_let +double_4 +shove_dense 16d +shove_least (/ +double_1 1000000d)
 	+shove_still (doubles +double_0 +double_0 +double_0))
 
 (defun shove-nearest (collide p id)
@@ -199,7 +199,7 @@
 		;turn as a box its size, the same about any way
 		(defq big (. this :find key) light (if mass (/ +double_1 mass) +double_0))
 		(elem-set big +big_light light)
-		(elem-set big +big_loose (/ (* light (const (n2d 4.5))) (elem-get big +big_round)))
+		(elem-set big +big_loose (/ (* light 4.5d) (elem-get big +big_round)))
 		this)
 
 	(defmethod :wall (key shape (at turn))
@@ -287,7 +287,7 @@
 		;heavy and how hard to turn, before that world's step; :nil one that
 		;nothing moves, or no such one
 		(when (and (defq big (. this :find key)) (> (elem-get big +big_light) +double_0) (> (elem-get big +big_heavy) +double_0))
-			(. mover :set thing :kinematic :nil :mass (elem-get big +big_heavy) :gyre (sqrt (/ (elem-get big +big_round) (const (n2d 4.5)))))
+			(. mover :set thing :kinematic :nil :mass (elem-get big +big_heavy) :gyre (sqrt (/ (elem-get big +big_round) 4.5d)))
 			(nums-add (elem-get big +big_at) +shove_still (. mover :place thing))
 			(nums-add (elem-get big +big_vel) +shove_still (. mover :vel thing))
 			(defq spin (elem-get (get :spins mover) thing))

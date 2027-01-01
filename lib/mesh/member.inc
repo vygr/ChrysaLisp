@@ -34,8 +34,8 @@
 	;square to it, across along across up
 	(defq way (vec-norm (nums-sub to from)))
 	;an up along the member's own way is no up: the world's x, or z, for it
-	(if (> (abs (nums-dot (vec-norm up) way)) (const (n2d 0.999)))
-		(setq up (if (< (abs (first way)) (const (n2d 0.9))) (const (doubles +double_1 +double_0 +double_0))
+	(if (> (abs (nums-dot (vec-norm up) way)) 0.999d)
+		(setq up (if (< (abs (first way)) 0.9d) (const (doubles +double_1 +double_0 +double_0))
 			(const (doubles +double_0 +double_0 +double_1)))))
 	(defq up (vec-norm (nums-sub up (nums-scale way (nums-dot up way))))
 		across (vec-cross-3d way up) under (nums-scale up +double_-1))

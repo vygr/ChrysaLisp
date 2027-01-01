@@ -535,7 +535,7 @@
 	; Load constants
 	(vp-lea-pr 'fn_consts trunc)
 	(load-fields trunc
-		(fn-consts (n2d 0.5) (n2d 1.0))
+		(fn-consts 0.5d 1.0d)
 		`(,half ,one))
 
 	(assign `((,src1 +array_length)) `(,src_end))

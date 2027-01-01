@@ -3,7 +3,7 @@
 ; of one leaf, that a set stands on, and it moved on
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(defq +sk_dt (recip (n2d 60)) +sk_floor (n2d 400) +sk_deep (n2d 20))
+(defq +sk_dt (recip 60d) +sk_floor 400d +sk_deep 20d)
 
 (defun sk-at (x y z)
 	; (sk-at num num num) -> doubles

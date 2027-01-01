@@ -176,20 +176,20 @@
 	;that have words want one
 	happen_bits (progn (defq bit -1) (map (# (if (nempty? (first %0)) (<< 1 (++ bit)) 0)) *happens*))
 	;how loud a ball about to melt hisses, and its pitch when it is cold
-	+hiss_loud (n2d 0.6) +hiss_pitch (n2d 1.3)
+	+hiss_loud 0.6d +hiss_pitch 1.3d
 	happen_hiss :nil happen_hot :nil
 	;the ball's roll and the wind's, voices held as they change, was each
 	;heard last, and how loud the wind is and its pitch
 	happen_roller :nil happen_wind :nil happen_rolling :nil happen_blowing :nil
 	;how far from the middle of its cell a puddle goes, squared
-	+pool_wide2 (n2d 0.15)
-	+wind_loud (n2d 0.35) +wind_pitch 3.4
+	+pool_wide2 0.15d
+	+wind_loud 0.35d +wind_pitch 3.4
 	;the shortest time from one knock to the next, us
 	+knock_every 70000 happen_knocked 0
 	;Jingle Bells, J. Pierpont, 1857: its notes, by how much higher each is
 	;than the lowest, which is next, and how long till it is from the top
 	;again, us
-	*carol* (map (# (n2d (elem-get '(1.0 1.1225 1.2599 1.3348 1.4983) %0))) '(
+	*carol* (map (# (elem-get '(1d 1.1225d 1.2599d 1.3348d 1.4983d) %0)) '(
 		2 2 2 2 2 2 2 4 0 1 2 3 3 3 3 3 2 2 2 2 1 1 2 1 4
 		2 2 2 2 2 2 2 4 0 1 2 3 3 3 3 3 2 2 2 4 4 3 1 0))
 	happen_note 0 +carol_over (* 9 +second)
@@ -220,7 +220,7 @@
 	;but for a note, that is as much higher as it is
 	(setd loud +double_1)
 	(when happen_sounds
-		(defq vary (ifn note (+ (const (n2d 0.95)) (/ (n2d (random 100)) (const (n2d 1000))))))
+		(defq vary (ifn note (+ 0.95d (/ (n2d (random 100)) 1000d))))
 		(each (lambda (row)
 				(defq sound (. happen_sounds :pick (first row)) pitch (* (n2d (elem-get row +heard_pitch)) vary) long (if (> (length row) +heard_long) (elem-get row +heard_long))
 					opts (list :volume (* loud (n2d (elem-get row +heard_loud))) :pitch pitch :pan side))
@@ -273,7 +273,7 @@
 	(when (happen-joint? floor at used)
 		(defq row (elem-get *floors* floor))
 		(. happen_sounds :play (elem-get row +rolled_joint) :volume (* (n2d (elem-get row +rolled_knock)) (min +double_1 (+ +double_1/4 speed)))
-			:pitch (+ (const (n2d 0.93)) (/ (n2d (random 140)) (const (n2d 1000)))) :pan pan)))
+			:pitch (+ 0.93d (/ (n2d (random 140)) 1000d)) :pan pan)))
 
 (defun happen-around (floor &optional much)
 	; (happen-around floor [much])
@@ -299,7 +299,7 @@
 		(bind '(sound most low high &ignore) (elem-get *floors* floor))
 		(defq roar (. happen_sounds :pick 'roar) loud (* (n2d most) (min +double_1 speed)))
 		(cond
-			((> loud (const (n2d 0.01)))
+			((> loud 0.01d)
 				(if at (happen-joint floor speed pan at used))
 				(setq happen_rolling :t happen_roller (sfx-hold happen_roller (. happen_sounds :pick sound) :volume loud :pitch (+ (n2d low) (* (n2d high) (min +double_2 speed))) :pan pan)))
 			(happen_rolling (sfx-release happen_roller 0.08) (setq happen_rolling :nil)))

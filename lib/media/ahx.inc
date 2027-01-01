@@ -204,8 +204,8 @@
 
 ;the replayer's pi, its pans' steps round a quarter turn and their most,
 ;and the Amiga's clock over a period, a float as the replayer has it
-(defq +ahx_pi (/ (n2d 314159265) (n2d 100000000)) +ahx_pan_steps (n2d 512) +ahx_pan_most (n2d 255)
-	+ahx_clock (n2f 232449720320))
+(defq +ahx_pi (/ 314159265d 100000000d) +ahx_pan_steps 512d +ahx_pan_most 255d
+	+ahx_clock 232449720320f)
 
 (defun ahx-s8 (v)
 	; (ahx-s8 v) -> num

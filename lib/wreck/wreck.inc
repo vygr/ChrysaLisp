@@ -113,10 +113,10 @@
 ;+aim_sections that of all its sections, (wreck-aim-nest)
 (defq ;a patch loose is of more boxes than one if those are no more than so
 	;much of it
-	+leg_waste (n2d 0.7)
+	+leg_waste 0.7d
 	;and as far out its mass is, squared, of the square of its size
-	+leg_gyre (/ +double_1 (n2d 18))
-	+aim_past 32 +aim_skip (n2d 0.01) +aim_masses 0x100000000 +aim_sections 0x80000000 +aim_small (n2d 2.5) +patch_side (n2d 8) +patch_big (n2d 24) +patch_least 12
+	+leg_gyre (/ +double_1 18d)
+	+aim_past 32 +aim_skip 0.01d +aim_masses 0x100000000 +aim_sections 0x80000000 +aim_small 2.5d +patch_side 8d +patch_big 24d +patch_least 12
 	;more masses than any wreck has, for (:take_loose)
 	+kin_most 4096
 	;how many steps till what drifts is looked at again, (wreck-strayed)
@@ -130,8 +130,8 @@
 	;what it breaks is seen thrown however much already moves, (wreck-room)
 	;and how big a whole is taken to be for how far off is too far, metres,
 	;as it is let go of only where it is not seen
-	+clear_look 48 +clear_most 8 +clear_whole +double_4 +clear_mass (n2d 60)
-	+moving_most 600 +thin_most 256 +thin_seen (n2d 100000) +thin_age (n2d 0.1)
+	+clear_look 48 +clear_most 8 +clear_whole +double_4 +clear_mass 60d
+	+moving_most 600 +thin_most 256 +thin_seen 100000d +thin_age 0.1d
 	+room_missile 160 +room_shot 40
 	;how many steps a big blast takes to go out as far as it reaches, (:wave)
 	+wave_steps 3
@@ -141,14 +141,14 @@
 	;that are rubble, not dust; the share of its speed it keeps as each is
 	;crushed, the share of a storey's height the pile of it is, and how
 	;many crashes it is heard as
-	+isle_rubble 120 +isle_slow (n2d 0.88) +isle_pile (n2d 0.12) +isle_heard 24
+	+isle_rubble 120 +isle_slow 0.88d +isle_pile 0.12d +isle_heard 24
 	;how many of a storey shot as it falls are thrown out, and the share of
 	;its speed what is over it keeps, (wreck-split)
 	;a blast bigger than a shot's, a missile's, makes dust of what it
 	;breaks, but one in so many of its parts thrown out of it, and of
 	;those it knocks loose further off, one in so many thrown whole
 	;its dust a puff for each so many metres
-	+pulverise 6 +pulverise_loose 4 +puff_cell +double_6 +isle_burst 90 +isle_held (n2d 0.7)
+	+pulverise 6 +pulverise_loose 4 +puff_cell +double_6 +isle_burst 90 +isle_held 0.7d
 	;what falls in a step within cells so big beside each other, offsets to
 	;them, falls as one, a clump, if it is so many, no more of them at
 	;once, (wreck-clumps); the
@@ -174,11 +174,11 @@
 	;wider bodies are looked for, as a body is +shrink of its part; and
 	;how fast what is off balance is set turning over the edge it tips on;
 	;how far its middle may be off what holds it and be held, tipped once
-	+stand_tip +double_1/2 +stand_edge (n2d 0.3) +stand_least 8 +stand_time 10000 +stand_rate (n2d 200000) +whole_time 6000 +stand_grow +double_2 +stand_up (n2d 0.25) +stand_down (n2d 0.5) +stand_in (n2d 0.05)
+	+stand_tip +double_1/2 +stand_edge 0.3d +stand_least 8 +stand_time 10000 +stand_rate 200000d +whole_time 6000 +stand_grow +double_2 +stand_up 0.25d +stand_down 0.5d +stand_in 0.05d
 	;how much of what a part standing as built joins to outside itself must
 	;still carry it, (wreck-carried?), and how near the roof of a mass under
 	;another's foot is for it to stand on it
-	+carry_share (n2d 0.3) +carry_near +double_1
+	+carry_share 0.3d +carry_near +double_1
 	;how many cells round a storey's walls a wall cell carried beside is
 	;held from one carried from under, and how far from what carries a
 	;floor, in bay squares, one may be that holds the next out,
@@ -188,40 +188,40 @@
 	;standing over it, no more than +load_most, and how far off the middle
 	;of the ring, as a share of half its width, the middle of what stands
 	;of it may be, (wreck-weak)
-	+load_storey (n2d 0.005) +load_most (n2d 0.6) +load_off +double_1/2
-	+stand_lower (n2d 0.02)
+	+load_storey 0.005d +load_most 0.6d +load_off +double_1/2
+	+stand_lower 0.02d
 	;never, as far as the app looks, (:look)
-	+look_never (n2d 1000000000)
+	+look_never 1000000000d
 	;how far across a square of the ground drawn as one far off is, (wreck-cell)
-	+far_cell (n2d 128) +wreck_meshes 100000000 +wreck_batch 1000 +rubble_most 4096
-	+gravity (doubles +double_0 (n2d -9.8) +double_0) +still_spin (doubles +double_0 +double_0 +double_0)
-	+blast_reach (n2d 7) +blast_break (n2d 0.5) +blast_on (n2d 0.3) +blast_shake (n2d 1.8) +blast_speed (n2d 18) +blast_lift (n2d 0.4)
-	+break_section (n2d 6) +break_piece (n2d 9)
+	+far_cell 128d +wreck_meshes 100000000 +wreck_batch 1000 +rubble_most 4096
+	+gravity (doubles +double_0 -9.8d +double_0) +still_spin (doubles +double_0 +double_0 +double_0)
+	+blast_reach 7d +blast_break 0.5d +blast_on 0.3d +blast_shake 1.8d +blast_speed 18d +blast_lift 0.4d
+	+break_section 6d +break_piece 9d
 	;what is drawn in to a place, (:draw_in): the share a second it loses
 	;of how fast it goes any way but in, so it falls in and does not go
 	;round and round, and how hard it is turned round it, of how hard in
-	+draw_slow +double_4 +draw_round (n2d 0.15)
+	+draw_slow +double_4 +draw_round 0.15d
 	;how long a thing drawn that goes no faster than so is held, before it
 	;is crushed, and how many a step
-	+draw_held (n2d 1.5) +draw_still +double_2 +draw_crush 4
+	+draw_held 1.5d +draw_still +double_2 +draw_crush 4
 	;and so many times its size near it, gone, not broken: a heap round it
 	+draw_near +double_4
 	;how sharp a jolt, of its velocity in a step, is a crash heard, (:crashed)
-	+crash_jolt (n2d 3)
+	+crash_jolt 3d
 	;the share a second a section or a leaf that touches something loses
 	;of its speed along and of its spin, so one tumbling along is slowed as
 	;one sliding is, (:step); it touches something if it gained less than
 	;this of what falling gives it
-	+roll_slow (n2d 5) +roll_turn (n2d 2) +roll_air (n2d 0.6)
+	+roll_slow 5d +roll_turn 2d +roll_air 0.6d
 	;how slow is at rest, and for how long before it sleeps; the share of
 	;its time that counts while it rocks, slower than +settle_speed, and
 	;while it is laid flat on the ground, (:step)
-	+rest_speed (n2d 0.5) +rest_for (n2d 0.6) +rest_rock (n2d 0.4) +rest_lean (n2d 0.25)
-	+shake_for (n2d 0.5) +shake_most (n2d 0.06)
+	+rest_speed 0.5d +rest_for 0.6d +rest_rock 0.4d +rest_lean 0.25d
+	+shake_for 0.5d +shake_most 0.06d
 	;how much less than the box square to the building one turned must be to
 	;be taken, (wreck-fit), and the corners of a leaf that fills its own
-	+fit_win (n2d 0.9) +leaf_corners (apply (const cat) (map (lambda (i) (doubles (n2d (logand i 1)) (n2d (logand (>> i 1) 1)) (n2d (>> i 2)))) '(0 1 2 3 4 5 6 7)))
-	+density +double_2 +shrink (n2d 0.97) +lost (n2d 60) +tumble_most +double_3
+	+fit_win 0.9d +leaf_corners (apply (const cat) (map (lambda (i) (doubles (n2d (logand i 1)) (n2d (logand (>> i 1) 1)) (n2d (>> i 2)))) '(0 1 2 3 4 5 6 7)))
+	+density +double_2 +shrink 0.97d +lost 60d +tumble_most +double_3
 	;how near the road's height the lowest corner of a thing slowed is, the
 	;kerb's and more, for it to be on the ground and topple flat, (wreck-move);
 	;how far it may lean and rest, in radians, 3 degrees, more than the
@@ -230,19 +230,19 @@
 	;thing is that is laid on its largest face, not its nearest; and how far
 	;it may lean and rest propped on rubble, 12 degrees, and how fast it is
 	;turned over there, that it lies flat by when it sleeps
-	+flat_near (n2d 0.3) +topple_from (n2d 0.052) +topple_rate +double_4 +topple_most +double_2
-	+topple_thick (n2d 1.25) +prop_from (n2d 0.21) +prop_rate (n2d 4) +prop_most (n2d 4)
+	+flat_near 0.3d +topple_from 0.052d +topple_rate +double_4 +topple_most +double_2
+	+topple_thick 1.25d +prop_from 0.21d +prop_rate 4d +prop_most 4d
 	;how near its ground a mass's foot is to stand on it, not on a mass
 	;under it, (:make-tree)
 	+plinth_near +double_5
 	+break_turn +double_1 +strike_turn +double_1/2
 	+settle_speed +double_2
-	+bounce (n2d 0.15) +grind (n2d 0.6) +gyre (n2d 0.3) +drag (n2d 0.05)
+	+bounce 0.15d +grind 0.6d +gyre 0.3d +drag 0.05d
 	;two that meet pushed apart up and down, (. physics :boxes), not as the least
 	;they are in each other says, if that way leans more than 45 degrees,
 	;they close more up and down than across, and they are in each other up
 	;and down less than so many times as far
-	+up_way (n2d 0.7) +up_bias +double_3 +up_most (n2d 0.2)
+	+up_way 0.7d +up_bias +double_3 +up_most 0.2d
 	;those of what is loose that a step goes by, (wreck-move), a doubles as
 	;+mk has them from +mk_tuned_first, and which of them are not lengths or
 	;speeds, (:scale)
@@ -315,7 +315,7 @@
 	(defq unit (get :unit this) out (nums-add v (nums-scale (doubles (rnd-between +double_-1 +double_1) (rnd-between +double_-1 +double_1) (rnd-between +double_-1 +double_1)) unit)))
 	(when blast
 		(defq d (nums-sub at blast) far (vec-length d)
-			k (* +blast_speed unit (max (const (n2d 0.15)) (- +double_1 (/ far (get :blast_reach this))))))
+			k (* +blast_speed unit (max 0.15d (- +double_1 (/ far (get :blast_reach this))))))
 		(if (> far +double_0) (setq out (nums-add out (nums-scale d (/ k far)))))
 		(elem-set out 1 (+ (second out) (* k +blast_lift))))
 	out)
@@ -685,7 +685,7 @@
 	;ground under it not asked for, as if asked a world away
 	(unless (defq track (elem-get rec +rec_track))
 		(elem-set rec +rec_track (setq track (cat (const (doubles +double_0 +double_0 +double_0 +double_0 +double_0
-			+double_0 (n2d 1000000000) +double_0))))))
+			+double_0 1000000000d +double_0))))))
 	track)
 
 (defun wreck-tipped (rec was)
@@ -1720,10 +1720,10 @@
 	;how far boxes, each (thing lo hi), dy below where they are kept, may
 	;fall before the first of them comes down on the ground, the top of a
 	;building whole, or a part still
-	(defq world (get :world this) recs (get :recs this) tops (get :whole_tops this) gap (const (n2d 1000)))
+	(defq world (get :world this) recs (get :recs this) tops (get :whole_tops this) gap 1000d)
 	(each (lambda ((& lo hi))
 			(defq foot (- (second lo) dy) up (+ foot +stand_up) cx (* (+ (first lo) (first hi)) +double_1/2) cz (* (+ (third lo) (third hi)) +double_1/2)
-				top (if (get :floor this) (. this :height cx cz) (const (n2d -1000000000))))
+				top (if (get :floor this) (. this :height cx cz) -1000000000d))
 			(when (< top foot)
 				(defq half (* (- up top) +double_1/2) at (doubles cx (- up half) cz)
 					hx (max +stand_in (- (* (- (first hi) (first lo)) +double_1/2) +stand_in)) hz (max +stand_in (- (* (- (third hi) (third lo)) +double_1/2) +stand_in)))
@@ -1898,7 +1898,7 @@
 					(if (< few all) (setq dust :t))
 					(wreck-tree-break this thing rec blast few)
 					(setq room (max 0 (- room (/ all 3)))))
-				((> due (const (n2d 0.999)))
+				((> due 0.999d)
 					(setq due (- due +double_1))
 					(. world :shape thing (first (elem-get (get :forms world) thing)))
 					(wreck-wake this thing rec (if blast (wreck-kick this fell p blast) fell) (nums-scale (rnd-way) (rnd-between +double_0 +break_turn))))
@@ -1943,7 +1943,7 @@
 							(elem-set clump +clump_isle :nil)
 							(setq far (+ dy (wreck-gap this lows dy))))
 						(setq vel (+ vel (* (neg (second (get :gravity this))) dt)) dy (+ dy (* vel dt)))
-						(and (>= dy far) (> (defq more (wreck-gap this lows far)) (const (n2d 0.3))) (setq far (+ far more)))
+						(and (>= dy far) (> (defq more (wreck-gap this lows far)) 0.3d) (setq far (+ far more)))
 						(elem-set clump +clump_dy (min dy far)) (elem-set clump +clump_vel vel) (elem-set clump +clump_gap far)
 						(cond
 							((and (not (get :floor this)) (> dy (get :lost_under this))) (wreck-clump-lost this clump))
@@ -2081,7 +2081,7 @@
 	(each (lambda (h)
 			(defq rec (elem-get recs h) c (wreck-parts-in rec) p (. mover :place h))
 			(setq due (+ due (* (n2d c) share)))
-			(defq give (min c (n2i (+ due (const (n2d 0.001))))))
+			(defq give (min c (n2i (+ due 0.001d))))
 			(elem-set p 1 (- (second p) dy))
 			(cond
 				((> give 0)
@@ -2151,7 +2151,7 @@
 				(bind '(lo hi) (wreck-isle-box this isle band))
 				(defq far (vec-length (nums-max (nums-max (nums-sub lo at) (nums-sub at hi)) (const (doubles +double_0 +double_0 +double_0))))
 					;of two it is in or as near, the one its middle is nearer
-					far (+ far (* (abs (- (second at) (* (+ (second lo) (second hi)) +double_1/2))) (const (n2d 0.01)))))
+					far (+ far (* (abs (- (second at) (* (+ (second lo) (second hi)) +double_1/2))) 0.01d)))
 				(when (< far near) (setq near far best (!))))
 			(elem-get isle +isle_bands))
 		(when best

@@ -26,9 +26,9 @@
 	;how many children, how often
 	;it is measured, in how many bouts and how long, how often one is kept to be played against, and how many of those
 	+minds_kids 12 +minds_measured 192 +minds_bouts 48 +minds_bout_secs 100 +minds_keeps 24 +minds_past 12
-	+minds_rate (n2d 0.0008) +minds_copy_rate (n2d 0.002) +minds_passes 4 +minds_copy_passes 6 +minds_patience (* 180 +second)
+	+minds_rate 0.0008d +minds_copy_rate 0.002d +minds_passes 4 +minds_copy_passes 6 +minds_patience (* 180 +second)
 	;what part of what one bout changed is put to it, as many as a dozen are at once
-	+minds_part (n2d 0.15)
+	+minds_part 0.15d
 	*minds_farm* :nil *minds_mboxes* :nil
 	;the jobs that are out, by their number, (what base), and the number of the next
 	*minds_out* (pmap) *minds_next* 0)
@@ -139,7 +139,7 @@
 					(when (> done copies)
 						(push past params)
 						(if (> (length past) +minds_past) (setq past (slice past 1 -1))))
-					(minds-tell "T " (/ (- (pii-time) began) +second) " s bouts " done " loss " (n2i (* (const (n2d 1000)) (/ losses (n2d +minds_keeps)))) " choices " choices " marks " (minds-sum lessons))
+					(minds-tell "T " (/ (- (pii-time) began) +second) " s bouts " done " loss " (n2i (* 1000d (/ losses (n2d +minds_keeps)))) " choices " choices " marks " (minds-sum lessons))
 					(setq lessons (list) losses +double_0 choices 0))
 				;those that measure go before any more lessons
 				(and (not judged) (or (= done (max copies +minds_kids)) (= (% done +minds_measured) 0))

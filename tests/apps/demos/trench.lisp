@@ -4,7 +4,7 @@
 (import "lib/mesh/sweep.inc")
 (import "./untrue_kit.inc")
 
-(defq tt_seed (rnd-name-seed "first light") tt_tiny (/ +double_1 (const (n2d 1000000))))
+(defq tt_seed (rnd-name-seed "first light") tt_tiny (/ +double_1 1000000d))
 
 ;the trench meets itself after a lap: the frame at the lap's end is the
 ;frame at its start
@@ -69,7 +69,7 @@
 	(< (length (first tt_levels)) (length (second tt_levels)) (length (third tt_levels))))
 (defq tt_most 0)
 (each (lambda (level)
-		(each! (lambda () (setq tt_most (max tt_most (ring-turret-count level (/ (n2d (!)) (const (n2d 100))))))) '() 0 100))
+		(each! (lambda () (setq tt_most (max tt_most (ring-turret-count level (/ (n2d (!)) 100d))))) '() 0 100))
 	'(0 1))
 (assert-list-eq "three to a chunk only hard" '(2 3) (list tt_most (ring-turret-count 2 +double_0)))
 
@@ -79,13 +79,13 @@
 ;a line from a place 19 down in the trench meets the floor 16 under it,
 ;a wall half the trench's width across, and up through the mouth, past the
 ;ring's axis, the floor of the trench on the far side
-(bind '(tt_ho tt_hw tt_hu tt_hx) (ring-frame (const (n2d 1000))))
-(defq tt_hp (nums-add tt_ho (nums-scale tt_hu (const (n2d -19)))) tt_near (const (n2d 0.0001)) +tt_far (n2d 100000))
+(bind '(tt_ho tt_hw tt_hu tt_hx) (ring-frame 1000d))
+(defq tt_hp (nums-add tt_ho (nums-scale tt_hu -19d)) tt_near 0.0001d +tt_far 100000d)
 (assert-list-eq "what a line does not meet" '() (untrue
-	"down, the floor" (< (abs (- (ring-hit tt_hp (nums-scale tt_hu +double_-1) +tt_far) (const (n2d 16)))) tt_near)
+	"down, the floor" (< (abs (- (ring-hit tt_hp (nums-scale tt_hu +double_-1) +tt_far) 16d)) tt_near)
 	"across, a wall" (< (abs (- (ring-hit tt_hp tt_hx +tt_far) (* +trench_wide +double_1/2))) tt_near)
-	"up, the far side's floor" (< (abs (- (ring-hit tt_hp tt_hu +tt_far) (+ (* +double_2 +ring_radius) (const (n2d 54))))) (const (n2d 0.001)))
-	"nothing, and goes as far as it is let" (= (const (n2d 50)) (ring-hit tt_hp tt_hu (const (n2d 50))))))
+	"up, the far side's floor" (< (abs (- (ring-hit tt_hp tt_hu +tt_far) (+ (* +double_2 +ring_radius) 54d))) 0.001d)
+	"nothing, and goes as far as it is let" (= 50d (ring-hit tt_hp tt_hu 50d))))
 
 ;the sun of the trench's frame, of length 1, up out of the trench
 (defq tt_sun (ring-sun tt_seed))

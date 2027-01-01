@@ -54,10 +54,10 @@
 (defun table-box-span (from way lo hi)
 	; (table-box-span from way lo hi) -> :nil | t
 	;how far on a line goes into a box
-	(defq in +double_0 out (const (n2d 100000)))
+	(defq in +double_0 out 100000d)
 	(each (lambda (f w l h)
 			(cond
-				((< (abs w) (const (/ +double_1 (n2d 100000)))) (unless (<= l f h) (setq out +double_-1)))
+				((< (abs w) (const (/ +double_1 100000d))) (unless (<= l f h) (setq out +double_-1)))
 				(:t (defq a (/ (- l f) w) b (/ (- h f) w))
 					(setq in (max in (min a b)) out (min out (max a b))))))
 		from way lo hi)
@@ -82,7 +82,7 @@
 	;to move is always himself, but where one is let go of, drop; of any other it is the board behind him, if the
 	;man that is picked may go there and may not to that of this one
 	(bind '(from way) (table-ray msg))
-	(defq half (get :man_half game) near (const (n2d 100000)) man_at :nil board_at :nil)
+	(defq half (get :man_half game) near 100000d man_at :nil board_at :nil)
 	(each! (lambda ()
 			(defq at (!) man (if (bits? at +off_board) 0 (. match :man at)))
 			(when (/= man 0)

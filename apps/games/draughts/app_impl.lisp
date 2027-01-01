@@ -16,7 +16,7 @@
 	; (Draughts) -> game
 	;its men are on the light squares, as clear ones on dark squares are not told from black
 	(def this :famous (cat *app_root* "data/famous.pdn") :folder "draughts" :ending ".pdn"
-		:man_highs '(7 16) :man_half (const (n2d 15)) :ended_texts +ended_texts :light_a1 :t)
+		:man_highs '(7 16) :man_half 15d :ended_texts +ended_texts :light_a1 :t)
 
 	(defmethod :men ()
 		; (. game :men) -> (men men)

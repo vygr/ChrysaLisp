@@ -42,10 +42,10 @@
 ;each kind is at least and how much more at most; how far in each is sunk,
 ;of its size, a slab the more the steeper the floor, as it lies level and
 ;the sand has settled round it; and how far a broken piece leans
-(defq +columns_share (n2d 0.15) +column_least (n2d 1.8) +column_bulk (n2d 2.5) +boulder_least (n2d 0.25)
-	+boulder_bulk (n2d 1.8) +slab_least (n2d 2.5) +slab_bulk (n2d 4.5) +piece_least (n2d 0.4) +piece_bulk (n2d 1.8)
-	+column_sink (n2d -0.8) +sink (n2d 0.1) +slab_sink (n2d 0.12) +slab_steep (n2d 0.8) +slab_lean (n2d 0.025) +slab_rise (n2d 0.1) +piece_sink (n2d 0.2)
-	+piece_lean (n2d 0.12))
+(defq +columns_share 0.15d +column_least 1.8d +column_bulk 2.5d +boulder_least 0.25d
+	+boulder_bulk 1.8d +slab_least 2.5d +slab_bulk 4.5d +piece_least 0.4d +piece_bulk 1.8d
+	+column_sink -0.8d +sink 0.1d +slab_sink 0.12d +slab_steep 0.8d +slab_lean 0.025d +slab_rise 0.1d +piece_sink 0.2d
+	+piece_lean 0.12d)
 
 ;the numbers of the shapes, but those of a place of a field, which are
 ;its shader's, sandstone.shader, columns.shader and lib/mesh/rock.shader:
@@ -58,11 +58,11 @@
 ;columns, how far apart, how high at most and least, and how
 ;askew their tops, which of those at the rim are kept, how much the tops
 ;rise to the high side and how much each is its own
-(defq +lumps_mid (n2d 0.6) +lumps_spread (n2d 50) +boulder_cut (n2d 0.38) +boulder_cut_spread (n2d 0.25) +pits 7 +pit_out (n2d 0.62)
-	+pit_least (n2d 0.05) +pit_spread (n2d 0.09)
-	+squash_least (n2d 0.75) +squash_spread +double_1/4 +squash_low (n2d 0.55) +squash_low_spread (n2d 0.3)
-	+column_apart (n2d 0.28) +column_high (n2d 0.95) +column_low (n2d -0.1) +column_askew (n2d 0.3)
-	+column_kept (n2d 0.35) +hex_across (n2d 0.866) +column_rise (n2d 0.8) +column_jitter (n2d 0.5))
+(defq +lumps_mid 0.6d +lumps_spread 50d +boulder_cut 0.38d +boulder_cut_spread 0.25d +pits 7 +pit_out 0.62d
+	+pit_least 0.05d +pit_spread 0.09d
+	+squash_least 0.75d +squash_spread +double_1/4 +squash_low 0.55d +squash_low_spread 0.3d
+	+column_apart 0.28d +column_high 0.95d +column_low -0.1d +column_askew 0.3d
+	+column_kept 0.35d +hex_across 0.866d +column_rise 0.8d +column_jitter 0.5d)
 
 (enums +stone_form 0
 	(enum wide wide_spread deep deep_spread high high_spread beds beds_spread bed_in square cut cut_spread steep))

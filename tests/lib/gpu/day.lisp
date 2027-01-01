@@ -14,20 +14,20 @@
 	(setq dy_most (max dy_most (vec-length (nums-sub way was))) dy_low (min dy_low (second way))) way) dy_ways (first dy_ways))
 (assert-list-eq "the light never races over the sky, from the sun to the moon it is out first, it never comes from under the land, it is all there by day and by night, and all but gone as the sun is down" '(:t :t :t) (list
 	(< dy_most +double_1/10)
-	(> dy_low (const (n2d -0.01)))
-	(and (every (# (< (abs (- (vec-length (third (dy-state %0))) +double_1)) (const (n2d 0.01)))) '(150 480)) (< (reduce (# (min %0 (vec-length %1))) dy_ways +double_1) +double_1/10) :t)))
+	(> dy_low -0.01d)
+	(and (every (# (< (abs (- (vec-length (third (dy-state %0))) +double_1)) 0.01d)) '(150 480)) (< (reduce (# (min %0 (vec-length %1))) dy_ways +double_1) +double_1/10) :t)))
 (assert-eq "a day before is the same" (str (dy-state 100)) (str (dy-state -560)))
 (assert-list-eq "the clock's time: 07:00, 13:00, 19:00, 21:00, 05:00, round again" '(420 780 1140 1260 300 420)
 	(map (# (day-clock (n2d %0))) '(0 150 300 360 600 660)))
 
 ;where a day is as an app goes on, and its slider: where it starts, and
 ;the app's seconds once round and 60 more
-(defq +dy_start (n2d 60) +dy_round (n2d 6060))
+(defq +dy_start 60d +dy_round 6060d)
 (defclass Dy-slider () :nil
 	(def this :value 0 :drawn 0)
 	(defmethod :dirty () (def this :drawn (inc (get :drawn this))) this))
 (defq dy_slider (Dy-slider) dy_day (Day dy_slider +dy_start +double_10))
-(assert-list-eq "it starts where it is told, ten times slower, 60 s on is 6 s, the slider is put there, 100 of 1000" (list +dy_start (const (n2d 66)) 100) (list
+(assert-list-eq "it starts where it is told, ten times slower, 60 s on is 6 s, the slider is put there, 100 of 1000" (list +dy_start 66d 100) (list
 	(. dy_day :at)
 	(. dy_day :tick +dy_start)
 	(get :value dy_slider)))
@@ -37,16 +37,16 @@
 ;a hand
 (def dy_slider :value 500)
 (. dy_day :drag)
-(assert-eq "it goes on from where a hand puts it" (const (n2d 330)) (. dy_day :tick +dy_round))
-(assert-eq "on, and round" +double_0 (. dy_day :tick (const (n2d 9360))))
+(assert-eq "it goes on from where a hand puts it" 330d (. dy_day :tick +dy_round))
+(assert-eq "on, and round" +double_0 (. dy_day :tick 9360d))
 (assert-eq "the slider left to the hand for a second" 500 (get :value dy_slider))
 (def dy_day :dragged 0)
 (. dy_day :tick +dy_round)
-(. dy_day :tick (const (n2d 6126)))
+(. dy_day :tick 6126d)
 (assert-eq "then with the day again" 510 (get :value dy_slider))
 ;a day of an app's own
-(assert-eq "a day of its own, 1 all of it" +double_1/4 (. (Day (Dy-slider) +double_0 (const (n2d 1800)) +double_1) :tick (const (n2d 2250))))
+(assert-eq "a day of its own, 1 all of it" +double_1/4 (. (Day (Dy-slider) +double_0 1800d +double_1) :tick 2250d))
 ;the day put in an app's own vars
-(defq dy_seconds (const (n2d 4321)) day dy_day sun_at :nil moon_way :nil sun :nil haze :nil above :nil daylight :nil shine :nil night :nil)
+(defq dy_seconds 4321d day dy_day sun_at :nil moon_way :nil sun :nil haze :nil above :nil daylight :nil shine :nil night :nil)
 (day-on dy_seconds)
 (assert-eq "an app's vars are the day's" (str (day-state (. day :at))) (str (list sun_at moon_way sun haze above daylight shine night)))

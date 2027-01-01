@@ -176,7 +176,7 @@
 
 ;boxes and lines of doubles, and numbers as doubles
 (assert-true "the nearest of a line, on it, before it, past it, and of none"
-	(every (lambda (p b at) (< (vec-dist (vec-nearest-on-line (apply (const vec3-of) p) (vec3-of 0 0 0) (apply (const vec3-of) b)) (apply (const vec3-of) at)) (const (n2d 0.0001))))
+	(every (lambda (p b at) (< (vec-dist (vec-nearest-on-line (apply (const vec3-of) p) (vec3-of 0 0 0) (apply (const vec3-of) b)) (apply (const vec3-of) at)) 0.0001d))
 		'((4 3 0) (-4 3 0) (14 3 0) (4 3 0)) '((10 0 0) (10 0 0) (10 0 0) (0 0 0)) '((4 0 0) (0 0 0) (10 0 0) (0 0 0))))
 (assert-list-eq "the box of places" (list (vec3-of 1 -5 3) (vec3-of 4 2 9)) (vec-box-of (list (vec3-of 1 2 3) (vec3-of 4 -5 9))))
 (assert-list-eq "the box round boxes" (list (vec3-of -1 0 0) (vec3-of 5 6 7))

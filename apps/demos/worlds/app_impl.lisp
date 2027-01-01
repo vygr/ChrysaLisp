@@ -64,79 +64,79 @@
 	;nodes draw it
 	+pace 4
 	;how near the ball a finger is on it, at the least, of the view
-	+touch_near (n2d 0.06)
+	+touch_near 0.06d
 	;how high the frame is at a distance of 1, half, how near and far it sees
-	+spread (n2d 0.4) +near +double_1/10 +far (n2d 80)
+	+spread 0.4d +near +double_1/10 +far 80d
 	;how many cells across the view shows by the ball, the least, the least
 	;as the play is held, for a close look, and by how much a turn of the
 	;wheel is, how much of the frame round a level is
 	;seen with all of it, and the share of the way there the eye goes a
 	;second; and how little it moves in a frame and be still
-	+seen_near (n2d 5.5) +seen_least (n2d 4) +seen_close (n2d 2) +seen_step (n2d 1.12) +seen_edge +double_1 +eye_ease (n2d 5) +eye_rest (n2d 0.001)
+	+seen_near 5.5d +seen_least 4d +seen_close 2d +seen_step 1.12d +seen_edge +double_1 +eye_ease 5d +eye_rest 0.001d
 	;how far the box leans for a full tilt, and how fast the tilt follows
 	;the keys, and what is seen of the bot's
-	+lean_far (n2d 0.17) +lean_ease (n2d 7)
+	+lean_far 0.17d +lean_ease 7d
 	;TO TWEAK: how long all of a level is seen before it is played, seconds
 	;of each of its two worlds, for a player of each experience, 0 first
-	*look_each* (map (const n2d) '(3.0 2.5 2.0 1.5 1.0))
+	*look_each* '(3.0d 2.5d 2.0d 1.5d 1.0d)
 	;how long it fades from the one world to the other, and the view takes to
 	;go back to the ball, and what has been seen of the first world by one
 	;who dropped into it
-	+look_fade (n2d 0.6) +look_home (n2d 1.5) +look_dropped (n2d 0.8)
+	+look_fade 0.6d +look_home 1.5d +look_dropped 0.8d
 	;how far the water of a tank is to have gone, cells, to be heard to turn
-	+slosh_least (n2d 0.2)
+	+slosh_least 0.2d
 	;how far off a crusher is heard to shut, and a laser to be lit, cells
-	+slam_far (n2d 4.5)
+	+slam_far 4.5d
 	;a ball crushed: how long it is cracking, when its pieces begin to go, and
 	;how long that takes
-	+crack_long (n2d 0.35) +crack_from (n2d 0.7) +crack_gone (n2d 0.8)
+	+crack_long 0.35d +crack_from 0.7d +crack_gone 0.8d
 	;and how long one is melting
-	+melt_long (n2d 1.3)
+	+melt_long 1.3d
 	;how long each other act is, seconds, how far down the next level is,
 	;and what of a jump the world changes in
-	+jump_long +double_1 +again_long (n2d 2.2) +drop_long (n2d 2.5) +drop_far +double_4 +ground_far (n2d 40) +cleared_long (n2d 7)
+	+jump_long +double_1 +again_long 2.2d +drop_long 2.5d +drop_far +double_4 +ground_far 40d +cleared_long 7d
 	;how long the ball is going down into a tunnel or coming up, how deep,
 	;how fast it goes along it, cells a second, and the least and the most
 	;time that takes
-	+tunnel_down (n2d 0.35) +tunnel_deep (n2d 0.6) +tunnel_fast +double_5 +tunnel_least (n2d 0.4) +tunnel_most (n2d 1.8)
+	+tunnel_down 0.35d +tunnel_deep 0.6d +tunnel_fast +double_5 +tunnel_least 0.4d +tunnel_most 1.8d
 	;how fast it goes over a bridge, and how long it is getting to its middle
-	+bridge_fast (n2d 2.6) +bridge_on (n2d 0.18)
+	+bridge_fast 2.6d +bridge_on 0.18d
 	;how fast a spring has it go over the walls, and how high, and how much
 	;of that for each cell it goes
 	;and how fast a flipper has it go
-	+flip_fast (n2d 8) +spring_fast (n2d 3.6) +spring_high +double_1/2 +spring_far (n2d 0.4)
-	+jump_turn (n2d 0.4) +jump_gone (n2d 0.45) +jump_back (n2d 0.55)
+	+flip_fast 8d +spring_fast 3.6d +spring_high +double_1/2 +spring_far 0.4d
+	+jump_turn 0.4d +jump_gone 0.45d +jump_back 0.55d
 	;a fall: how long the ball takes to settle to the middle of the hole, when
 	;it begins to go down, and how it gathers speed, and how high it bounces
 	;off the next floor; when the eye goes after it, back from the ball to
 	;see all of the next level, how long that takes, and the level fades
-	+fall_settle (n2d 0.26) +fall_from (n2d 0.08) +fall_pull (n2d 14) +fall_bounce (n2d 0.3)
+	+fall_settle 0.26d +fall_from 0.08d +fall_pull 14d +fall_bounce 0.3d
 	+fall_lands (+ +fall_from (sqrt (/ (* +double_2 +drop_far) +fall_pull)))
-	+fall_eye (n2d 0.4) +fall_eye_long (n2d 1.3) +fall_eye_ease (n2d 6) +fall_fade +double_1
+	+fall_eye 0.4d +fall_eye_long 1.3d +fall_eye_ease 6d +fall_fade +double_1
 	;how long what is said of a thing the first time is up, and how long
 	;before another may be said over it
-	+told_long (n2d 5) +told_least (n2d 1.6)
+	+told_long 5d +told_least 1.6d
 	;a stack cleared: when each burst of sparks goes up, the first out of
 	;the hole as the ball is gone down it, how many a burst is, how long
 	;one lasts and how big it is; how fast they go up and out, what pulls
 	;them down, and how long a burst lights the box, how much
 	;of the box's own light goes down for them; when a key goes on
 	;from it; and their colours, gold, silver and violet
-	*party_at* (map (const n2d) '(0.7 1.5 2.1 2.8 3.3 3.9 4.4)) +party_sparks 200 +party_life (n2d 1.9) +party_size (n2d 0.075) +party_dim (n2d 0.78)
-	+party_up (n2d 5.5) +party_out (n2d 2.4) +party_pull (doubles +double_0 (n2d -7) +double_0) +party_glow (n2d 0.45) +party_skip (n2d 1.5)
+	*party_at* '(0.7d 1.5d 2.1d 2.8d 3.3d 3.9d 4.4d) +party_sparks 200 +party_life 1.9d +party_size 0.075d +party_dim 0.78d
+	+party_up 5.5d +party_out 2.4d +party_pull (doubles +double_0 -7d +double_0) +party_glow 0.45d +party_skip 1.5d
 	*party_colours* (map (# (apply (const doubles) (map (const n2d) %0))) '((1.0 0.74 0.26) (0.88 0.94 1.0) (0.72 0.42 1.0)))
 	;how long the fade to the other world is, and to the next level
-	+fade_long (n2d 0.38)
+	+fade_long 0.38d
 	;the light: once round in so many seconds, how high it stands, the
 	;colour of it and of the light from all round, by day and by night
-	+light_round (n2d 300) +light_high (n2d 0.8) +light_out (n2d 0.6) +light_steps 1000
-	+day_light (doubles (n2d 1.15) (n2d 1.02) (n2d 0.82)) +day_sky (doubles (n2d 0.40) (n2d 0.39) (n2d 0.41))
-	+night_light (doubles (n2d 0.52) (n2d 0.68) (n2d 1.12)) +night_sky (doubles (n2d 0.17) (n2d 0.20) (n2d 0.34))
+	+light_round 300d +light_high 0.8d +light_out 0.6d +light_steps 1000
+	+day_light (doubles 1.15d 1.02d 0.82d) +day_sky (doubles 0.40d 0.39d 0.41d)
+	+night_light (doubles 0.52d 0.68d 1.12d) +night_sky (doubles 0.17d 0.20d 0.34d)
 	;the light's map
-	+sun_texels 2048 +sun_deep (n2d 60) +sun_push (n2d 1.5)
+	+sun_texels 2048 +sun_deep 60d +sun_push 1.5d
 	;how near the eye the bars stand, and the panel's places, of the view's
 	;height: how big one is, and how far up its foot
-	+bar_at (n2d 0.2) +slot_big (n2d 0.085) +slot_up (n2d 0.03)
+	+bar_at 0.2d +slot_big 0.085d +slot_up 0.03d
 	;how often the way through is asked for, at most, us
 	+ask_every 400000
 	;the patience to start with, us, with a child that makes a level, as an
@@ -144,9 +144,9 @@
 	+patience_level (* 240 +second) +patience_way (* 30 +second)
 	;how long a help is, seconds, and the most there may be, kept as
 	;thousandths
-	+help_long (n2d 5) +help_most (n2d 15) +help_kept (n2d 1000)
+	+help_long 5d +help_most 15d +help_kept 1000d
 	;how many of the corners it can the bot runs on into the wall of
-	+bot_rough (n2d 0.75)
+	+bot_rough 0.75d
 	+rate_least 28 +rate_most 55
 	;the Lisp of a frame that is slow, microseconds, for which the ball's
 	;pictures are drawn by turns, how many frames they are all drawn first,
@@ -241,7 +241,7 @@
 	was_wash (list +double_0 +double_0)
 	;what the ball is seen to weigh, on its way to what it does, so much of
 	;what is left a second
-	seen_weight +double_0 +weight_ease (n2d 6)
+	seen_weight +double_0 +weight_ease 6d
 	learnt 0 told :nil told_for +double_0 was_world +side_light was_fast :nil was_weight 0 was_aloft :nil was_glued :nil was_held :nil was_hot :nil landed :nil)
 
 (ui-window *window* (:resizable :nil)
@@ -1014,7 +1014,7 @@
 		((= act +act_flipper)
 			;fast at first, and slower as it goes
 			(defq k (min +double_1 (/ act_for tunnel_long)))
-			(setq at (vec-lerp tunnel_mouth jump_to (* k (- (const (n2d 1.5)) (* k +double_1/2))))))
+			(setq at (vec-lerp tunnel_mouth jump_to (* k (- 1.5d (* k +double_1/2))))))
 		((= act +act_drop)
 			(setq at (ball-fallen +drop_far)))
 		((and (= act +act_cleared) (= (. (try-of level) :cell) (elem-get (board-of level) +board_hole)))
@@ -1130,7 +1130,7 @@
 (defun help-left ()
 	; (help-left) -> :nil | num
 	;how many seconds of help there are, :nil if it is not a player's
-	(if (= mode +mode_manual) (n2i (+ help (const (n2d 0.99))))))
+	(if (= mode +mode_manual) (n2i (+ help 0.99d))))
 
 (defun over-help (*canvas* left)
 	; (over-help *canvas* left)
@@ -1243,7 +1243,7 @@
 		;a stack cleared, the lights go down, and each burst lights the box
 		low (party-low) sun_light (nums-scale (vec-lerp +day_light +night_light dark) low)
 		sky_light (nums-add (nums-scale (vec-lerp +day_sky +night_sky dark) low) (party-colour))
-		sun_size (+ (* eye_seen (const (n2d 1.7))) +double_3)
+		sun_size (+ (* eye_seen 1.7d) +double_3)
 		sun_lens (sun-lens-floor eye_at sun sun_size +sun_deep +sun_texels) casts (list)
 		dropping (= act +act_drop) gone (drop-gone)
 		;the room is that of the level most seen
@@ -1301,12 +1301,12 @@
 					(. sparks :draws clock (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'gravity +party_pull)
 							(list 'wrap (const (doubles +double_0 +double_0 +double_0))) (list 'pixel pixel) (list 'pixels +double_1) (list 'long +double_0))
 						(list (list 'colour colour) (list 'light colour) (list 'most +double_1) (list 'lit +double_0) (list 'vary +double_0) (list 'hold +double_1)
-							(list 'rounded +double_1/2) (list 'soft (const (n2d 0.4)))) '() *spark_files* :none))
+							(list 'rounded +double_1/2) (list 'soft 0.4d)) '() *spark_files* :none))
 				party *party_colours*)) '())
 			(glows level (- +double_1 gone) dark +double_0)
 			(if next_level (glows next_level gone under_dark +drop_far) '())
 			(puff-draws puffs clock (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'wrap (const (doubles +double_0 +double_0 +double_0)))
-				(list 'pixel pixel) (list 'pixels +double_1) (list 'long +double_0)) (nums-add sky_light (nums-scale sun_light (const (n2d 0.6))))
+				(list 'pixel pixel) (list 'pixels +double_1) (list 'long +double_0)) (nums-add sky_light (nums-scale sun_light 0.6d))
 				;a chip off a wall in the light that wall is in
 				(cat (look-chip (theme-now) (= (. try :world) +side_dark)) lit_all (look-lit level +double_0 dark)
 					(list (list 'sun_lens sun_lens) (list 'eye eye) (list 'right right) (list 'up up)))
@@ -1370,7 +1370,7 @@
 				(bind '(& & east south) (get :wash try))
 				;water is heard as it goes, and a little when it does not
 				(defq seen_floor (elem-get (theme-seen dark_to) +theme_floor))
-				(happen-around seen_floor (if (= seen_floor +floor_water) (min +double_1 (+ (const (n2d 0.12)) (abs east) (abs south)))))
+				(happen-around seen_floor (if (= seen_floor +floor_water) (min +double_1 (+ 0.12d (abs east) (abs south)))))
 				(happen-heat (if rolls (min +double_1 (. try :heat)) +double_0) (side-of))
 				(cond
 					((= act +act_tunnel) (happen-roll +floor_pipe +double_1/2 :nil (side-of)))

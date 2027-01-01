@@ -42,7 +42,7 @@
 	tm_seen (lambda (made kind (bone at))
 		;how far the nearest of a kind's corners is from there
 		(reduce (lambda (near v) (if (= (elem-get v +mech_vert_kind) kind) (min near (vec-dist at (slice v 0 3))) near))
-			(partition (nums-convert (tm_mesh_of made bone) (doubles)) +mech_vert_size) (const (n2d 100)))))
+			(partition (nums-convert (tm_mesh_of made bone) (doubles)) +mech_vert_size) 100d)))
 (defun tm-out (made places kind near)
 	; (tm-out made places kind near) -> (many off)
 	(list (length places) (length (filter (# (>= (tm_seen made (n2d kind) %0) near)) places))))
@@ -54,9 +54,9 @@
 ;two barrels of an arm together
 (assert-list-eq "from how many each machine's bolts leave, and its missiles, and is it the same round again" '((2 :t) (4 :t 6 :t) (12 :t 8 :t)) (map (lambda (design shots missiles)
 		(defq unit (. tm_units :add :mech 1 +double_0 +double_0 +double_0 design) round (lambda (what n)
-			(apply (const cat) (map! (lambda () (map (# (str (map (# (n2i (* %0 (const (n2d 1000))))) (first %0)))) (gun-shot unit what))) '() 0 n)))
+			(apply (const cat) (map! (lambda () (map (# (str (map (# (n2i (* %0 1000d))) (first %0)))) (gun-shot unit what))) '() 0 n)))
 			twice (lambda (what n) (defq all (round what n)) (list (length (unique (sort (cat all) (const cmp)))) (eql (str all) (str (round what n))))))
 		(. unit :step +double_1/10 +double_0 +double_0 +double_0 +double_0 (lambda (x z) +double_0))
-		(def unit :gun_mark (doubles +double_0 +double_5 (const (n2d -200))))
+		(def unit :gun_mark (doubles +double_0 +double_5 -200d))
 		(cat (twice :bolt shots) (if (> missiles 0) (twice :missile missiles) '())))
 	tm_designs '(2 2 12) '(0 6 8)))

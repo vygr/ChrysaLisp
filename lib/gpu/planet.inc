@@ -25,7 +25,7 @@
 
 (import "gui/lisp.inc")
 
-(defq +planet_hundred (n2d 100)
+(defq +planet_hundred 100d
 	planet_rgb (lambda (&rest rows) (map (# (apply (const doubles) (map (# (/ (n2d %0) +planet_hundred)) %0))) rows))
 	;of each kind how many in a hundred planets are it, its air lit by a
 	;high sun and a low one, and the sets of four colours it may be of,
@@ -70,7 +70,7 @@
 			(planet_rgb '(88 66 38) '(64 42 24) '(96 86 64) '(72 32 16)))))
 	;how many giants in a hundred are ringed, and how many deserts and moons
 	;are of rock; the colours the rings may be, light and dark
-	+planet_ringed_most (n2d 45) +planet_rocky_most (n2d 40)
+	+planet_ringed_most 45d +planet_rocky_most 40d
 	*planet_rings* (list (planet_rgb '(88 78 60) '(42 33 24)) (planet_rgb '(84 86 90) '(38 40 47)) (planet_rgb '(90 68 54) '(45 26 22))
 		(planet_rgb '(80 80 70) '(34 38 32)) (planet_rgb '(94 90 82) '(52 40 34)))
 	;the size of a map, pixels, if an app does not say, how many bytes of
@@ -79,7 +79,7 @@
 	+planet_bake "lib/gpu/shaders/planet_bake.shader" +moon_map "lib/gpu/data/moon.cpm"
 	*planet_sources* (list +planet_bake "lib/gpu/shaders/noise.shader" "lib/gpu/shaders/kind.shader" "lib/gpu/planet_kinds.inc" "lib/gpu/planet.inc" +moon_map)
 	;how far each of its three great storms goes from its middle, radians
-	*storm_radii* (list (const (n2d 0.32)) (const (n2d 0.26)) +double_1/5)
+	*storm_radii* (list 0.32d 0.26d +double_1/5)
 	;no rings, as the shader has them
 	*rings_none* (list (doubles +double_0 +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0)))
 
@@ -97,7 +97,7 @@
 	;a planet's rings, by three picks, as the shader has them: from and to,
 	;in its radii, where in the noise, and how thick, and their colours
 	(bind '(from to look) picks)
-	(cat (list (doubles (+ (const (n2d 1.22)) (* from +double_1/5)) (+ (const (n2d 1.95)) (* to (const (n2d 0.4)))) (* look +planet_hundred) (- +double_1 (* from (const (n2d 0.3))))))
+	(cat (list (doubles (+ 1.22d (* from +double_1/5)) (+ 1.95d (* to 0.4d)) (* look +planet_hundred) (- +double_1 (* from 0.3d))))
 		(elem-get *planet_rings* (n2i (* look (n2d (length *planet_rings*)))))))
 
 (defun planet-row (kind &optional picks)
@@ -171,16 +171,16 @@
 	(bind '(& & & & wx wy wz sea red &rest picks) (rnd-picks (rnd-name-seed name) 15))
 	(bind '(kind tints & & rings) planet)
 	(defq storms (list) facing :nil
-		vals (list (list 'world_at (nums-scale (doubles wx wy wz) (const (n2d 200))))
+		vals (list (list 'world_at (nums-scale (doubles wx wy wz) 200d))
 			(list 'sea_level (+ +double_1/2 (* sea +double_1/20))) (list 'desert_red red) (list 'planet_kind (n2d kind))
 			;one with rings the calmer
 			(list 'wild (if rings +double_1/5 +double_1))))
 	(each (# (push vals (list %0 %1))) '(tint0 tint1 tint2 tint3) tints)
 	(each (lambda (name radius)
-			(defq at (* (!) 2) lat (* (+ (const (n2d 0.17)) (* (const (n2d 0.35)) (elem-get picks at)))
+			(defq at (* (!) 2) lat (* (+ 0.17d (* 0.35d (elem-get picks at)))
 					(if (< (elem-get picks (inc at)) +double_1/2) +double_1 +double_-1))
-				lon (* +double_2pi (+ (second picks) (* (n2d (!)) (const (/ +double_1 (n2d 3))))
-					(* (const (n2d 0.15)) (elem-get picks (inc at))))))
+				lon (* +double_2pi (+ (second picks) (* (n2d (!)) (const (/ +double_1 3d)))
+					(* 0.15d (elem-get picks (inc at))))))
 			(defq way (doubles (* (cos lat) (sin lon)) (sin lat) (* +double_-1 (cos lat) (cos lon))))
 			(and (= (!) 0) (find kind (list +planet_giant +planet_ringed +planet_rocky)) (setq facing lon))
 			(push vals (list name way))

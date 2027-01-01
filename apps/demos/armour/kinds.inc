@@ -31,7 +31,7 @@
 	(enum bark leaves post head head_dark))
 ;the kind of a face of a leaf's shape that has none of its own, but its
 ;instance's; and how far over a window its marks go, all but to the next bay
-(defq +skin_none 0 +pane_across 0.999)
+(defq +skin_none 0 +pane_across 0.999d)
 
 ;what a face of a mech or a tank is of: its first paint and its second, bare
 ;metal, glass, what glows, a missile's nose, and a beacon's lamp

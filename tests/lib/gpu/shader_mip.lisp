@@ -8,7 +8,7 @@
 ;ramp from black to white, where the frame's pixels fall between the
 ;picture's middles, and the outer quarters going round to the other column
 (defq mp_size 96 mp_vfile "lib/gpu/shaders/frame_vertex.shader" mp_pfile "tests/gpu/test_mip.shader"
-	mp_quad (apply (const floats) (map (const n2f) '(-1.0 -1.0 1.0 -1.0 1.0 1.0 -1.0 -1.0 1.0 1.0 -1.0 1.0)))
+	mp_quad (floats -1.0f -1.0f 1.0f -1.0f 1.0f 1.0f -1.0f -1.0f 1.0f 1.0f -1.0f 1.0f)
 	mp_pic (canvas-shared 2 2 1))
 
 (defun mp-pixels (canvas)

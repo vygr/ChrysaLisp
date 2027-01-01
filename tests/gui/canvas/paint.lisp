@@ -7,8 +7,8 @@
 ;the linear gradient's way across and down, where it starts down, and
 ;its length squared; the radial's middle and radius; the sheared linear's
 ;way across and its length squared; and the steps of a gradient
-(defq +lin_dx (n2d 30) +lin_dy (n2d -30) +lin_y (n2d 50) +lin_len2 (n2d 1800) +rad_x (n2d 30)
-	+rad_y (n2d 34) +rad_r (n2d 13) +shear_dx (n2d 20) +shear_len2 (n2d 500) +steps (n2d 256))
+(defq +lin_dx 30d +lin_dy -30d +lin_y 50d +lin_len2 1800d +rad_x 30d
+	+rad_y 34d +rad_r 13d +shear_dx 20d +shear_len2 500d +steps 256d)
 
 (defun pt-pixels (canvas)
 	; (pt-pixels canvas) -> (data offset width)
@@ -106,7 +106,7 @@
 	(bind '(a b tx c d ty) m)
 	(defq det (- (* a d) (* b c)) px (- (+ (pt-d x) +double_1/2) tx) py (- (+ (pt-d y) +double_1/2) ty))
 	(list (/ (- (* d px) (* b py)) det) (/ (- (* a py) (* c px)) det)))
-(defq pt_none (map (const n2d) '(1 0 0 0 1 0)))
+(defq pt_none '(1d 0d 0d 0d 1d 0d))
 (each (lambda (spread name)
 		(defq c (Canvas 64 64))
 		(.-> c (:fill 0) (:set_linear 10.0 50.0 40.0 20.0 pt_bw spread) (:fbox 0 0 64 64))

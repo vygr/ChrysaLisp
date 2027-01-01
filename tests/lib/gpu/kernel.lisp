@@ -6,7 +6,7 @@
 (import "lib/gpu/kernel.inc")
 
 ;the step of a ramp
-(defq +ramp_step (n2d 1.5))
+(defq +ramp_step 1.5d)
 
 (defun kt-src (&rest lines)
 	(shader-compile (shader-read (string-stream (join lines "\n")))))
@@ -155,7 +155,7 @@
 			(gpu-read (first bufs) 0 got)
 			(each (const gpu-buffer-free) bufs)
 			(gpu-kernel-free kernel)
-			(every (# (< (abs (- (n2d %0) (n2d %1))) (+ (* (abs (n2d %1)) (str-to-double "2e-6")) (str-to-double "2e-6")))) got want))
+			(every (# (< (abs (- (n2d %0) (n2d %1))) (+ (* (abs (n2d %1)) 2e-6) 2e-6))) got want))
 		(:t (defq native (shader-vp-kernel prog))
 			(shader-vp-run prog native (shader-vp-frame prog native '()) 0 n (list got src))
 			(eql want got))))

@@ -17,7 +17,7 @@
 	;tyres can pull away, and its engine's power, watts a kilogram, the
 	;air's drag on it as the square of its speed, as much as the power
 	;pushes at its top
-	+car_top (n2d 95) +car_grip (n2d 26) +car_brake (n2d 30) +car_traction (n2d 15) +car_power (n2d 950)
+	+car_top 95d +car_grip 26d +car_brake 30d +car_traction 15d +car_power 950d
 	+car_drag (/ +car_power (* +car_top +car_top +car_top))
 	;its line, the one the road holds that bends the most evenly, so the
 	;whole of it is as smooth as can be, line.shader: how near the road's
@@ -25,7 +25,7 @@
 	;moved a pass; and its passes, how far apart the places each is evened
 	;of are, in samples, and how many times, the long bends settled first
 	;and then the short
-	+line_edge (n2d 1.8) +line_pull (n2d 0.9)
+	+line_edge 1.8d +line_pull 0.9d
 	+line_passes ''((64 30) (32 30) (16 30) (8 30) (4 30) (2 30) (1 30))
 	;how far either way the line is smoothed after, so no flicker of its
 	;bending from sample to sample sways the view
@@ -39,7 +39,7 @@
 	+bend_early 12
 	;the least sharpness a bend is taken as, so a straight has none to
 	;divide by
-	+k_least (n2d 0.00001))
+	+k_least 0.00001d)
 
 (defun car-pull (v)
 	; (car-pull v) -> double

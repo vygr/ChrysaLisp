@@ -3,7 +3,7 @@
 (import "lib/mesh/check.inc")
 (import "lib/consts/numbers.inc")
 
-(defq +mm_stride 7 +mm_near (/ +double_1 (n2d 10000)))
+(defq +mm_stride 7 +mm_near (/ +double_1 10000d))
 (defun mm-corners (mesh)
 	; (mm-corners mesh) -> doubles
 	;each corner of its triangles, its vertex, 1, and the normal of the face
@@ -43,21 +43,21 @@
 ;2 pi^2 R r^2 is 9.87 and 4/3 pi r^3 is 33.5, what is cut across is less
 (assert-list-eq "a cylinder of four sides holds 4, a ball and a ring hold something under what they are of, faced out" '(:t :t) (list
 	(< (abs (- (mm-volume (mm-corners mm_can)) +double_4)) +mm_near)
-	(and (< (const (n2d 30)) (mm-volume (mm-corners mm_ball)) (const (n2d 33.5)))
-		(< +double_8 (mm-volume (mm-corners mm_ring)) (const (n2d 9.87))) :t)))
+	(and (< 30d (mm-volume (mm-corners mm_ball)) 33.5d)
+		(< +double_8 (mm-volume (mm-corners mm_ring)) 9.87d) :t)))
 
 ;a field's surface, closed too, its vertices welded
 (defclass Mm-ball (size) (Iso-field size)
-	(defmethod :field (x y z) (- (iso-len3 x y z) (const (n2d 0.7)))))
+	(defmethod :field (x y z) (- (iso-len3 x y z) 0.7d)))
 (mm-closed "a ball of a field" (Mesh-iso (Mm-ball 6) +double_0))
 
 ;two triangles of a square, each its own corners: normals worked out, then
 ;the four places and the one normal kept, each triangle where it was
 (defq mm_square (Mesh))
-(def mm_square :verts (apply (const floats) (map (const n2f) '(0 0 0 1 1 0 0 1 1 1 0 1 0 0 0 1 1 1 0 1 0 1 0 1)))
+(def mm_square :verts (floats 0f 0f 0f 1f 1f 0f 0f 1f 1f 1f 0f 1f 0f 0f 0f 1f 1f 1f 0f 1f 0f 1f 0f 1f)
 	:tris (nums 0 1 2 0 3 4 5 0))
 (. mm_square :normals)
-(assert-list-eq "a normal for each face, and each face has its own" (list (map (const n2f) '(0 0 1 0 0 1)) '(0 1 2 0 3 4 5 1)) (list
+(assert-list-eq "a normal for each face, and each face has its own" (list '(0f 0f 1f 0f 0f 1f) '(0 1 2 0 3 4 5 1)) (list
 	(. mm_square :get_norms)
 	(. mm_square :get_tris)))
 (. mm_square :optimise)

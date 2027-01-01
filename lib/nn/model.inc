@@ -207,8 +207,8 @@
 	(* count (if (eql (nn-kind model) :floats) +int_size +long_size)))
 
 ;the 0, the 1, and the least chance a log is taken of, of a vector's kind
-(defq *nn_doubles_consts* (list +double_0 +double_1 (str-to-double "1e-300"))
-	*nn_floats_consts* (list +float_0 +float_1 (n2f (str-to-double "1e-37"))))
+(defq *nn_doubles_consts* (list +double_0 +double_1 1e-300)
+	*nn_floats_consts* (list +float_0 +float_1 1e-37f))
 (defmacro nn-consts (v)
 	`(if (floats? ,v) *nn_floats_consts* *nn_doubles_consts*))
 

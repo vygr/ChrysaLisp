@@ -90,8 +90,8 @@
 	;the degrees of its rim, half way out, that are in no box of a gear, 1 inner
 	(defq boxes (slice (nest-gear-boxes +double_8 +double_1 teeth +double_4) teeth -1) gaps 0)
 	(times 360
-		(defq a (* (n2d (!)) (const (/ +double_pi (n2d 180)))) at (doubles (* +double_5 (cos a)) +double_0 (* +double_5 (sin a))))
-		(if (notany (lambda ((half turn mid)) (every (# (<= (abs %0) (+ %1 (const (n2d 0.001))))) (quat-vec3-rot (quat-conj turn) (nums-sub at mid)) half)) boxes) (++ gaps)))
+		(defq a (* (n2d (!)) (const (/ +double_pi 180d))) at (doubles (* +double_5 (cos a)) +double_0 (* +double_5 (sin a))))
+		(if (notany (lambda ((half turn mid)) (every (# (<= (abs %0) (+ %1 0.001d))) (quat-vec3-rot (quat-conj turn) (nums-sub at mid)) half)) boxes) (++ gaps)))
 	gaps)
 (assert-list-eq "its rim has no gap, though there be a tooth over" '(0 0) (map (const ts-rim) '(16 15)))
 (defq ts_balls (list))
@@ -121,7 +121,7 @@
 (defun ts-some (n)
 	; (ts-some num) -> double
 	;up to so far either way, the same every run
-	(/ (n2d (- (% (>> (setq ts_seed (rnd-hash-next ts_seed)) 8) (* n 200)) (* n 100))) (const (n2d 100))))
+	(/ (n2d (- (% (>> (setq ts_seed (rnd-hash-next ts_seed)) 8) (* n 200)) (* n 100))) 100d))
 (times ts_n
 	(push ts_things (list (doubles (ts-some 20) (ts-some 20) (ts-some 20)) (quat-unit (doubles (ts-some 1) (ts-some 1) (ts-some 1) (ts-some 1))) (logand (!) 1) (+ +double_1 (abs (ts-some 1))))))
 (defq ts_boxes (nums-convert (apply (const cat) (map (lambda ((at turn shape big))
@@ -146,7 +146,7 @@
 (defun ts-true (from way)
 	; (ts-true from way) -> (along id)
 	;what it meets first, worked out, -1 -1 if nothing
-	(defq best (const (n2d 200)) out -1)
+	(defq best 200d out -1)
 	(each (lambda ((at turn shape big))
 			(defq back (quat-conj turn) p (nums-scale (quat-vec3-rot back (nums-sub from at)) (/ +double_1 big)) w (nums-scale (quat-vec3-rot back way) (/ +double_1 big)) along :nil)
 			(if (= shape 0)
@@ -190,7 +190,7 @@
 	(ts-is "one side of a sheet, on it, out of it and in it" '((0.0 2) (0.7351 2) (-0.7351 2)) (nest-shape (nest-part +nest_kind_ball 1 '(10)) (nest-part +nest_kind_sheet 2 '(8 0) '(0 0 0) +nest_join_both)) '(0 0 0) '(2 0 0) '(-2 0 0))
 	(ts-is "a sponge, its middle and a corner of it" '((1.0 1) (-1.0 1)) (nest-shape (nest-part +nest_kind_sponge 1 '(3 1))) '(0 0 0) '(2 2 2))
 	(ts-is "and let through again there" '((0.3333 1)) (nest-shape (nest-part +nest_kind_sponge 1 '(3 2))) '(2 2 2))))
-(assert-true "the box each is in" (every (# (< (vec-length (nums-sub (nest-part-half %0) (apply (const doubles) (map (const n2d) %1)))) (const (n2d 0.001))))
+(assert-true "the box each is in" (every (# (< (vec-length (nums-sub (nest-part-half %0) (apply (const doubles) (map (const n2d) %1)))) 0.001d))
 	(list (nest-part +nest_kind_strands 1 '(4 1 0.5 0.5)) (nest-part +nest_kind_band 1 '(4 0.3 0.4 0.5)) (nest-part +nest_kind_twist 1 '(1 3 0.5)) (nest-part +nest_kind_sponge 1 '(3 1)))
 	'((5.5 1.5 5.5) (4.5 0.5 4.5) (1.4142 3 1.4142) (3 3 3))))
 
@@ -207,7 +207,7 @@
 		still (list rows (nest-links rows) (nest-thing (doubles +double_0 +double_0 +double_0) (quat-unity) 0 +double_1 0)) none (list (floats) (floats) (doubles)))
 	(ts-run (ifn by ts_past) '() 1 (list shape (nest-sent (list still none)) out))
 	(n2d (first out)))
-(assert-true "a ball of glass is gone right through, and a bubble only through the wall of it" (every (# (< (abs (- (ts-through %0) (n2d %1))) (const (n2d 0.12))))
+(assert-true "a ball of glass is gone right through, and a bubble only through the wall of it" (every (# (< (abs (- (ts-through %0) (n2d %1))) 0.12d))
 	(list (nest-shape (nest-part +nest_kind_ball 1 '(4))) (nest-shape (nest-part +nest_kind_ball 1 '(4)) (nest-part +nest_kind_ball 0 '(0) '(0 0 0) +nest_join_shell 1))) '(8 1)))
 
 ;where a ray that is in it comes out of a shape, of each way there is to be told it
@@ -216,7 +216,7 @@
 (defun main :void (:int i)
 	(elem-set answers i (nest-leaves (vec3 -1.0 0.0 0.0) (vec3 1.0 0.0 0.0) (int (:w (nest-four (* +nest_in_still +nest_run_size)))))))
 })))
-(assert-list-eq "what is seen through is come out of at its own side, not that of the box it is in" '(:t :t :t :t :t) (map (# (if (< (abs (- (ts-through %0 ts_leaves) (n2d %1))) (const (n2d 0.02))) :t))
+(assert-list-eq "what is seen through is come out of at its own side, not that of the box it is in" '(:t :t :t :t :t) (map (# (if (< (abs (- (ts-through %0 ts_leaves) (n2d %1))) 0.02d) :t))
 	(list (nest-shape (nest-part +nest_kind_ball 1 '(4))) (nest-shape (nest-part +nest_kind_box 1 '(3 1 1) '(0 -1.5 0) :nil :nil :nil 1)) (nest-shape (nest-part +nest_kind_cone 1 '(3 2 1)))
 		(nest-shape (nest-part +nest_kind_ball 1 '(5) '(-3 0 0)) (nest-part +nest_kind_ball 1 '(5) '(3 0 0) +nest_join_both)) (nest-shape (nest-part +nest_kind_ring 1 '(1 1))))
 	'(5.0 4.866 3.0 3.0 1.0)))
@@ -251,17 +251,17 @@
 	ts_rows (nest-fit (apply (const nest-rows) (nest-cut ts_astride)) ts_astride) ts_along (list))
 (each (lambda (x)
 		(each (lambda (lean)
-				(push ts_along (cat (doubles (n2d x) +double_0 (const (n2d -30))) (vec-norm (doubles (n2d lean) +double_0 +double_1)))))
+				(push ts_along (cat (doubles (n2d x) +double_0 -30d) (vec-norm (doubles (n2d lean) +double_0 +double_1)))))
 			'(0.05 0.02 0.001 0.0001 -0.0001 -0.001 -0.02 -0.05)))
 	'(50.0 49.9999 49.99 -49.99 -49.9999 -50.0))
 (defq ts_got (cap (* (length ts_along) 6) (floats)))
 (times (* (length ts_along) 6) (push ts_got +float_0))
 (ts-run ts_met '() (length ts_along) (list ts_side
 	(nest-sent (list (list ts_rows (nest-links ts_rows) (apply (const cat) (map (# (nest-thing (doubles (n2d %0) +double_0 +double_0) (const (doubles +double_0 +double_0 +double_0 +double_1)) 0 +double_1 (!))) '(50 -50))))
-		(list (floats) (floats) (doubles)) (list (floats) (floats) (doubles))) (const (doubles (n2d 100) +double_0 (n2d 100))))
+		(list (floats) (floats) (doubles)) (list (floats) (floats) (doubles))) (const (doubles 100d +double_0 100d)))
 	(nums-convert (apply (const cat) ts_along) (floats)) ts_got))
 (assert-eq "a ray all but along the side of a world that goes round meets what is astride it" 0
-	(reduce (lambda (n (along &ignore)) (if (> (abs (- along (const (n2f 28)))) +float_1/10) (inc n) n)) (partition ts_got 6) 0))
+	(reduce (lambda (n (along &ignore)) (if (> (abs (- along 28f)) +float_1/10) (inc n) n)) (partition ts_got 6) 0))
 
 ;one that is met by its spans, against itself met by steps as far as it is off
 (defun ts-both (shape n)
@@ -271,9 +271,9 @@
 	(defq stepped (cat shape) lines (floats) turn (quat-unit (doubles (ts-some 1) (ts-some 1) (ts-some 1) (ts-some 1))) hits 0 unlike 0 leans 0)
 	(elem-set stepped +nest_shape_by (n2f +nest_by_steps))
 	(defq sent (nest-sent (list (list (floats) (floats) (doubles)) (list (floats) (floats) (doubles))
-		(progn (defq rows (nest-of (const (doubles (n2d -99) (n2d -99) (n2d -99) (n2d 99) (n2d 99) (n2d 99))))) (list rows (nest-links rows) (nest-thing (doubles +double_1 +double_2 +double_3) turn 0 +double_2 0))))))
+		(progn (defq rows (nest-of (const (doubles -99d -99d -99d 99d 99d 99d)))) (list rows (nest-links rows) (nest-thing (doubles +double_1 +double_2 +double_3) turn 0 +double_2 0))))))
 	(times n
-		(defq from (nums-scale (vec-norm (doubles (ts-some 1) (ts-some 1) (ts-some 1))) (const (n2d 40))))
+		(defq from (nums-scale (vec-norm (doubles (ts-some 1) (ts-some 1) (ts-some 1))) 40d))
 		(each (# (push lines (n2f %0))) (cat from (vec-norm (nums-sub (doubles (ts-some 6) (ts-some 6) (ts-some 6)) from)))))
 	(bind '(by_spans by_steps) (map (lambda (shape)
 		(defq got (cap (* n 6) (floats)))
@@ -282,7 +282,7 @@
 		(partition got 6)) (list shape stepped)))
 	(each (lambda ((along id any x y z) (along2 id2 any2 x2 y2 z2))
 			(when (>= along2 +float_0) (++ hits)
-				(if (< (+ (* x x2) (* y y2) (* z z2)) (const (n2f 0.98))) (++ leans)))
+				(if (< (+ (* x x2) (* y y2) (* z z2)) 0.98f) (++ leans)))
 			(if (or (/= id id2) (/= any any2) (> (abs (- along along2)) +float_1/10)) (++ unlike)))
 		by_spans by_steps)
 	(list hits unlike leans))
@@ -324,16 +324,16 @@
 	;where each is over the middle of the blocks: all the way up them, just in from the edge of the top one, and out past it
 	ts_ups (ts-floats '(0 2 4 5 6 7 8 9 10 12 16 20 25.2 26)) ts_covers (ts-floats '(0 0 0 0 0 0 0 0 0 0 0 0 0 0))
 	ts_two (nest-sent (list (list ts_rows (nest-links ts_rows)
-	(cat (nest-thing (doubles +double_0 +double_0 +double_0) ts_unturned 0 +double_1 0) (nest-thing (doubles +double_0 (const (n2d 16)) +double_0) ts_unturned 0 +double_1 1))) ts_none ts_none)))
+	(cat (nest-thing (doubles +double_0 +double_0 +double_0) ts_unturned 0 +double_1 0) (nest-thing (doubles +double_0 16d +double_0) ts_unturned 0 +double_1 1))) ts_none ts_none)))
 (ts-run ts_lets '() (length ts_ups) (list ts_block ts_two ts_ups ts_covers))
 (assert-list-eq "no light comes by where two blocks meet, some does just in from an edge, and all of it out past that" '(:t :t :t) (list
-	(not (some! (# (< %0 (const (n2f 0.99)))) (list ts_covers) :nil 0 -3))
-	(< +float_1/10 (elem-get ts_covers -3) (const (n2f 0.6)))
-	(< (last ts_covers) (const (n2f 0.001)))))
+	(not (some! (# (< %0 0.99f)) (list ts_covers) :nil 0 -3))
+	(< +float_1/10 (elem-get ts_covers -3) 0.6f)
+	(< (last ts_covers) 0.001f)))
 ;and of one with a hollow in it, or that is round, met by its spans
 (each (lambda ((name shape))
 		(ts-run ts_lets '() (length ts_ups) (list shape ts_two ts_ups ts_covers))
 		(assert-list-eq (cat "its edge is soft too, and it is all in the way further in, " name) '(:t :t)
-			(list (< +float_0 (elem-get ts_covers -3) (const (n2f 0.6))) (> (elem-get ts_covers -5) (const (n2f 0.99))))))
+			(list (< +float_0 (elem-get ts_covers -3) 0.6f) (> (elem-get ts_covers -5) 0.99f))))
 	(list (list "a solid with a hollow" (nest-solid (list ts_block) (list (nest-shape (nest-part +nest_kind_box 1 '(4 4 4))))))
 		(list "a rod" (nest-shape (nest-part +nest_kind_rod 1 '(8 8))))))

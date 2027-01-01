@@ -65,11 +65,11 @@
 	;a squad, each a (kind [weapons]): one of each of the crew, a dozen
 	+squad_first `'((,+crew_worker) (,+crew_stilts) (,+crew_hound) (,+crew_trike) (,+crew_crab) (,+crew_roller) (,+crew_buggy) (,+crew_half) (,+crew_bruiser) (,+crew_tracker) (,+crew_launcher) (,+crew_brawler))
 	;what each can take, 1 a light gun's shot, and how big it blows up, 1 a drone
-	+crew_armour (doubles (n2d 12) (n2d 9.6) (n2d 14.4) (n2d 24) (n2d 12) (n2d 21.6) (n2d 10.8) (n2d 19.2) (n2d 15.6) (n2d 18) (n2d 9.6) (n2d 24)) +crew_blast (doubles (n2d 1.2) (n2d 1.1) (n2d 1.3) (n2d 1.8) (n2d 1.2) (n2d 1.6) (n2d 1.2) (n2d 1.8) (n2d 1.4) (n2d 1.5) (n2d 1.1) (n2d 1.8))
+	+crew_armour (doubles 12d 9.6d 14.4d 24d 12d 21.6d 10.8d 19.2d 15.6d 18d 9.6d 24d) +crew_blast (doubles 1.2d 1.1d 1.3d 1.8d 1.2d 1.6d 1.2d 1.8d 1.4d 1.5d 1.1d 1.8d)
 	;the drones', and the colour of a shot of each side's
-	+drone_arm `'(,+weapon_sting ,+stand_under (0.0 -0.082 -0.03)) +shot_colours `',(list (doubles (n2d 0.25) (n2d 0.6) +double_1) (doubles +double_1 (n2d 0.16) (n2d 0.08)) (doubles +double_1 (n2d 0.75) (n2d 0.1)))
+	+drone_arm `'(,+weapon_sting ,+stand_under (0.0 -0.082 -0.03)) +shot_colours `',(list (doubles 0.25d 0.6d +double_1) (doubles +double_1 0.16d 0.08d) (doubles +double_1 0.75d 0.1d))
 	;and in a battle, bolts and missiles: blue's yellow, red's green, the drones' red
-	+bout_colours `',(list (doubles +double_1 (n2d 0.8) (n2d 0.08)) (doubles (n2d 0.12) +double_1 (n2d 0.2)) (doubles +double_1 (n2d 0.16) (n2d 0.08)))
+	+bout_colours `',(list (doubles +double_1 0.8d 0.08d) (doubles 0.12d +double_1 0.2d) (doubles +double_1 0.16d 0.08d))
 	;the fields of fire made so far, of the crew's and the drones', (clear fire) by its key
 	*arm_ways* (pmap))
 
@@ -99,10 +99,10 @@
 ;again of what to shoot at, seconds, how far off one it favours seems, of how far
 ;it is, and how much of its charge it is to have back, once spent, to fire again; how far clear of what it is on a gun is;
 ;how many numbers a corner of a mesh of ./looks.inc is
-(defq +aim_near (n2d 0.035) +think_every (n2d 0.4) +gun_favours (n2d 0.7) +gun_again (n2d 0.95) +arm_clear (n2d 0.012) +arm_near (n2d 0.03) +look_stride 12
+(defq +aim_near 0.035d +think_every 0.4d +gun_favours 0.7d +gun_again 0.95d +arm_clear 0.012d +arm_near 0.03d +look_stride 12
 	;how fast a missile turns to what it follows, a second; how bright a bolt is
 	;to what is round it, and a missile's motor
-	+missile_turns (n2d 4) +bolt_shines (n2d 1.3) +motor_shines (n2d 1.8) +arm_rest (n2d 0.12) +drone_key "drone"
+	+missile_turns 4d +bolt_shines 1.3d +motor_shines 1.8d +arm_rest 0.12d +drone_key "drone"
 	;how it is turned on what it is on, that all have ahead along z: about y, and
 	;one that hangs, about x
 	+mount_up (quat-axis-angle (doubles +double_0 +double_1 +double_0) +double_pi) +mount_down (quat-axis-angle (doubles +double_1 +double_0 +double_0) +double_pi)

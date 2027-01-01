@@ -36,9 +36,9 @@
 ;spread must be than the mesh's own to be taken, as that is the plainer;
 ;how small a moment is as none; and how many times round the turns of
 ;the spread's axes are made
-(defq +bake_thin (n2d 0.001) +bake_spread_win (n2d 0.97)
-	+bake_tiny (/ +double_1 (n2d 1000000000000)) +bake_sweeps 16
-	+bake_ball (* (n2d 4) (/ +double_pi (n2d 3))))
+(defq +bake_thin 0.001d +bake_spread_win 0.97d
+	+bake_tiny (/ +double_1 1000000000000d) +bake_sweeps 16
+	+bake_ball (* 4d (/ +double_pi 3d)))
 
 (defun bake-mul (a b)
 	; (bake-mul a b) -> mat3

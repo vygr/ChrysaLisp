@@ -32,7 +32,7 @@
 
 (defq ;how near the black ball is for it to have a hand, cells, how many steps of
 	;the ball each of its acts is for, how hard it brakes for how fast it goes
-	+nerve_near (n2d 1.9) +nerve_holds 30 +nerve_brakes +double_2
+	+nerve_near 1.9d +nerve_holds 30 +nerve_brakes +double_2
 	;how many numbers it sees, and gives, one for each tilt and what it
 	;expects to earn; and how much likelier the bot's own is as it starts
 	+nerve_size 43 +nerve_outs (inc +nerve_act_size) +nerve_heads `'((:choice ,+nerve_act_size)) +nerve_own +double_3
@@ -41,7 +41,7 @@
 	+drill_secs 25 +drill_steps 10 +drill_looks 5
 	;what is earned: a step on, each act, the ball lost, off its way, and it
 	;done
-	+earn_step (n2d 0.15) +earn_act (n2d -0.05) +earn_lost (n2d -6) +earn_off (n2d -0.15) +earn_done (n2d 0.4))
+	+earn_step 0.15d +earn_act -0.05d +earn_lost -6d +earn_off -0.15d +earn_done 0.4d)
 
 (defun nerve-model (widths)
 	; (nerve-model widths) -> model
@@ -52,7 +52,7 @@
 	;params as it begins, all but the same whatever it sees, the bot's own
 	;tilt the likeliest
 	(defq params (nn-init model) last_layer (last (nn-layers model)) from (elem-get last_layer +nn_layer_weights))
-	(each! (# (elem-set params (!) (* %0 (const (n2d 0.01))))) (list params) from (length params))
+	(each! (# (elem-set params (!) (* %0 0.01d))) (list params) from (length params))
 	(elem-set params (elem-get last_layer +nn_layer_biases) +nerve_own)
 	params)
 
@@ -86,9 +86,9 @@
 		to_side (if (= (+ (* sx (neg az)) (* sz ax)) +double_1) (way-right way) (way-left way))
 		ways (list way to_side (way-back way) (way-back to_side)))
 	(sees (- (first at) (first mid)) (- (third at) (third mid)) +double_2)
-	(sees (first vel) (third vel) (const (n2d 0.4)))
+	(sees (first vel) (third vel) 0.4d)
 	(sees (- (first by) (first at)) (- (third by) (third at)) +double_1)
-	(sees (first foe_vel) (third foe_vel) (const (n2d 0.4)))
+	(sees (first foe_vel) (third foe_vel) 0.4d)
 	(is (get :meets foe)) (is (. foe :touches? try))
 	(times +mood_size (is (= mood (!))))
 	(each (# (is (wall-stops? walls cell %0 world open))) ways)
@@ -224,7 +224,7 @@
 	;a drill played by the bot, with a nerve if there is one: :done, :lost, or
 	;:slow if it was neither in the time there is
 	(bind '(board way feel home grade super) drill)
-	(defq try (Roll board (elem-get *feels* feel)) rough (const (n2d 0.75)) bot (Bot board try way rough) n 0 how :nil least (length way) done (- least +drill_steps)
+	(defq try (Roll board (elem-get *feels* feel)) rough 0.75d bot (Bot board try way rough) n 0 how :nil least (length way) done (- least +drill_steps)
 		earn (# (if nerve (. nerve :earn %0))))
 	(set try :foe (Foe try (last board) home grade super))
 	(until (or how (> (++ n) (const (* +roll_rate +drill_secs))))

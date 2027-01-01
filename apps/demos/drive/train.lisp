@@ -85,7 +85,7 @@
 	+train_measure_seed 900001 +train_measure_laps 1 +train_go +double_1 +train_patience (* 15 +second)
 	;the jobs' times are ms, a second so many; the traffic of a measure
 	;raced on its first circuits alone, races of so many laps
-	+train_milli (n2d 1000) +train_traffic_circuits 4 +train_traffic_laps 10
+	+train_milli 1000d +train_traffic_circuits 4 +train_traffic_laps 10
 	+train_laps 10 +train_races 1
 	;each round's breeding: how many of the best go on as they are; the
 	;least weight a driver's measured gain gives it to be picked a parent,
@@ -111,7 +111,7 @@
 	;of the first circuit they are tested on, named by it
 	*train_published* (list) +train_bench_seed 700001 *train_keeps* 0
 	;milliseconds in a second
-	+train_milli (n2d 1000)
+	+train_milli 1000d
 	;the ids of the drivers whose races are out, by their place, and the step
 	*train_ids* :nil *train_step* 0
 	;the run's name, of which there is one at a time

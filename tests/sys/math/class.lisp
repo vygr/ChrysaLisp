@@ -1,7 +1,7 @@
 (report-header "Maths of fixeds, against the same of doubles, and the random numbers")
 
 ;what a fixed can tell of an answer is 1/65536, so two of those is near
-(defq +mc_near (/ 2.0 65536.0) mc_angles (map! (# (* (n2f (- (!) 200)) (const (n2f 0.137)))) '() 0 400))
+(defq +mc_near (/ 2.0 65536.0) mc_angles (map! (# (* (n2f (- (!) 200)) 0.137f)) '() 0 400))
 (defun mc-far (fn vals)
 	;those of vals of which fn of the fixed is not near fn of the double
 	(filter (# (> (abs (- (fn %0) (n2q (fn (n2d %0))))) +mc_near)) vals))

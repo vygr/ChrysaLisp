@@ -24,20 +24,20 @@
 (defq
 	;how often it looks about, how far off it takes on a machine, how long
 	;it stays with one it has lost sight of
-	+gunner_look +double_1/4 +gunner_far (n2d 220) +gunner_keep +double_2
+	+gunner_look +double_1/4 +gunner_far 220d +gunner_keep +double_2
 	;how quick the hand is, of what is left to go a second, and at most, the
 	;view 2 across, and how near the view's edge it goes
-	+hand_quick +double_6 +hand_most +double_3 +hand_edge (n2d 0.95)
+	+hand_quick +double_6 +hand_most +double_3 +hand_edge 0.95d
 	;how high on a machine it aims, of its eye's height, and how near a
 	;shot is near enough, of its width
-	+gunner_high (n2d 0.65) +gunner_near +double_1
+	+gunner_high 0.65d +gunner_near +double_1
 	;a gun spent rests till its charge is this; how long at least between
 	;missiles
-	+gunner_rest (n2d 0.55) +missile_every (n2d 0.7)
+	+gunner_rest 0.55d +missile_every 0.7d
 	;with no machine in sight so long, a building, once a gun has the
 	;charge for it: from how near to how far, how long at most at one, and
 	;how long after till the next
-	+idle_for (n2d 1.5) +building_near (n2d 40) +building_far (n2d 200) +building_for +double_6 +building_again +double_3)
+	+idle_for 1.5d +building_near 40d +building_far 200d +building_for +double_6 +building_again +double_3)
 
 (defclass Gunner () :nil
 	; (Gunner) -> gunner
@@ -65,7 +65,7 @@
 			(:t (defq near (reduce (lambda (out u)
 						(defq to (nums-sub (. u :eye) eye) far (vec-length to))
 						(and (> (get :life u) +double_0) (< far +gunner_far)
-							(push out (list (* far (- (const (n2d 1.5)) (* +double_1/2 (/ (nums-dot to way) (max +double_1 far))))) u)))
+							(push out (list (* far (- 1.5d (* +double_1/2 (/ (nums-dot to way) (max +double_1 far))))) u)))
 						out)
 					(get :all units) (list)))
 				(sort near (# (if (< (first %0) (first %1)) -1 1)))
@@ -105,7 +105,7 @@
 			(place
 				(when (or (<= (get :shots this) 0) (> (- seconds (get :place_at this)) +building_for))
 					(def this :place (setq place :nil) :busy (+ seconds (const (- +building_again +idle_for))))))
-			((and (not unit) (> (- seconds (get :busy this)) +idle_for) (or (and (not missiles_rest) (> (get :level missiles) +gunner_rest)) (> (get :level bolts) (const (n2d 0.95)))))
+			((and (not unit) (> (- seconds (get :busy this)) +idle_for) (or (and (not missiles_rest) (> (get :level missiles) +gunner_rest)) (> (get :level bolts) 0.95d)))
 				(if (setq place (building)) (def this :place place :place_at seconds :shots 3)
 					;none that way, and not asked again at once
 					(def this :busy (- seconds (const (- +idle_for +double_1)))))))

@@ -48,7 +48,7 @@
 ;how many names a leaf may have, its key's step past them, where an
 ;instance is in its key's buffer and its key's step past it; how far
 ;under its ground the trunk of what is planted starts
-(defq +parts_names 256 +parts_at 0x100000000 +tree_sink (n2d 0.3))
+(defq +parts_names 256 +parts_at 0x100000000 +tree_sink 0.3d)
 
 (defun wreck-box (lohi ps)
 	; (wreck-box lohi ps) -> :nil | (lo hi)

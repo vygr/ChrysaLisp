@@ -50,68 +50,68 @@
 ;the chunks round, how long each is and its samples, the ring round its
 ;middle and its radius; the trench's width and depth, the face each side
 ;of it and the slab under the floor
-(defq +ring_chunks 192 +chunk_long (n2d 128) +chunk_steps 64
-	+chunk_step (/ (n2d 128) (n2d 64))
-	+ring_round (* (n2d 192) (n2d 128))
-	+ring_radius (/ (* (n2d 192) (n2d 128)) +double_2pi)
-	+trench_wide (n2d 37.5) +trench_deep (n2d 35) +face_wide (n2d 250) +slab_deep (n2d 60)
+(defq +ring_chunks 192 +chunk_long 128d +chunk_steps 64
+	+chunk_step (/ 128d 64d)
+	+ring_round (* 192d 128d)
+	+ring_radius (/ (* 192d 128d) +double_2pi)
+	+trench_wide 37.5d +trench_deep 35d +face_wide 250d +slab_deep 60d
 	;the kinds of face, as the shaders know them, a target building's last
-	+kind_face +double_0 +kind_wall +double_1 +kind_floor +double_2 +kind_under +double_3 +kind_target +double_4 +kind_green (n2d 20)
+	+kind_face +double_0 +kind_wall +double_1 +kind_floor +double_2 +kind_under +double_3 +kind_target +double_4 +kind_green 20d
 	;how the section varies along: a stretch, how long its start eases from
 	;the last, how deep a gutter is and half its width, a rib's depth and
 	;how many samples apart, and the shares of stretches with a set back
 	;wall, a gutter and ribs
-	+stretch_long (n2d 96) +stretch_ease (n2d 8) +gutter_deep (n2d 1.2) +gutter_half (n2d 1.5)
-	+rib_deep (n2d 0.8) +rib_every 8 +setback_share (n2d 0.35) +gutter_share +double_1/2 +rib_share +double_1/2
+	+stretch_long 96d +stretch_ease 8d +gutter_deep 1.2d +gutter_half 1.5d
+	+rib_deep 0.8d +rib_every 8 +setback_share 0.35d +gutter_share +double_1/2 +rib_share +double_1/2
 	;the spokes: how many, every so many chunks, the chunk of each's foot of
 	;those; how high the knot its legs meet at, how far out on the face its
 	;legs stand and how far apart along, how thick a leg; the slot through
 	;its braces, how tall, its middle the seed's between two depths, and how
 	;far apart along its two braces are and how thick; the shaft's width,
 	;and the hub's radius and length
-	+spokes 16 +spoke_every 12 +spoke_foot 6 +knot_high (n2d 240) +leg_out (n2d 10) +leg_apart (n2d 18)
-	+leg_wide (n2d 6) +slot_tall (n2d 11) +slot_least (n2d 12) +slot_most (n2d 24) +brace_apart (n2d 14)
-	+brace_thick +double_3 +shaft_wide (n2d 34) +hub_radius (n2d 320) +hub_long (n2d 300)
+	+spokes 16 +spoke_every 12 +spoke_foot 6 +knot_high 240d +leg_out 10d +leg_apart 18d
+	+leg_wide 6d +slot_tall 11d +slot_least 12d +slot_most 24d +brace_apart 14d
+	+brace_thick +double_3 +shaft_wide 34d +hub_radius 320d +hub_long 300d
 	;how far in its legs lean to the knot, the beam across the lip's height
 	;over it, width and depth, how far braces stay off the lip and floor and
 	;reach past the walls, how far the shaft sinks into the knot and the hub
-	+knot_lean (n2d 0.3) +beam_over +double_-3 +beam_wide +double_8 +beam_deep +double_6
-	+brace_margin +double_2 +brace_reach +double_4 +shaft_sink (n2d 20)
+	+knot_lean 0.3d +beam_over +double_-3 +beam_wide +double_8 +beam_deep +double_6
+	+brace_margin +double_2 +brace_reach +double_4 +shaft_sink 20d
 	;the stretches' set backs, ledges and bevels, least and how much more
-	+setback_least +double_2 +setback_more +double_4 +ledge_least +double_10 +ledge_more (n2d 12)
-	+bevel_step (n2d 1.5) +bevel_steps +double_3
+	+setback_least +double_2 +setback_more +double_4 +ledge_least +double_10 +ledge_more 12d
+	+bevel_step 1.5d +bevel_steps +double_3
 	;the furniture of a chunk: the shares of chunks with a bridge and with a
 	;catwalk, none within so many chunks of a spoke's foot; a bridge's width
 	;along, how far over the lip, its least and most depth under; a
 	;catwalk's width, thickness, least and most depth, its rails' height and
 	;thickness; how far either way of the chunk's middle it may be
-	+bridge_share (n2d 0.22) +catwalk_share (n2d 0.2) +clear_of_spoke 2
-	+bridge_wide (n2d 10) +bridge_over +double_2 +bridge_least +double_6 +bridge_most (n2d 18)
-	+catwalk_wide +double_3 +catwalk_thick (n2d 0.8) +catwalk_least +double_10 +catwalk_most (n2d 28)
-	+rail_high (n2d 1.1) +rail_thick (n2d 0.08) +furniture_spread (n2d 40)
+	+bridge_share 0.22d +catwalk_share 0.2d +clear_of_spoke 2
+	+bridge_wide 10d +bridge_over +double_2 +bridge_least +double_6 +bridge_most 18d
+	+catwalk_wide +double_3 +catwalk_thick 0.8d +catwalk_least +double_10 +catwalk_most 28d
+	+rail_high 1.1d +rail_thick 0.08d +furniture_spread 40d
 	;a jut out from one wall, to go round: the share of chunks with one,
 	;how far along it is, the least and most of the trench's width it
 	;reaches across, the share of them from over the lip to the floor, a
 	;lesser one's least and most height and how deep its top may be at
 	;most, and how far into the wall it is set, past a set back's
-	+jut_share (n2d 0.14) +jut_long +double_8 +jut_least (n2d 0.4) +jut_most (n2d 0.65)
-	+jut_tall_share +double_1/2 +jut_high_least +double_8 +jut_high_most (n2d 16) +jut_top_most (n2d 20)
+	+jut_share 0.14d +jut_long +double_8 +jut_least 0.4d +jut_most 0.65d
+	+jut_tall_share +double_1/2 +jut_high_least +double_8 +jut_high_most 16d +jut_top_most 20d
 	+jut_in +double_8
 	;how far over the lip a tall jut, a chicane's and a pillar stand, higher
 	;than the craft flies, so they are gone round, not over
-	+stand_over (n2d 18)
+	+stand_over 18d
 	;a chicane, two juts from over the lip to the floor out of either wall,
 	;each just past the middle, to weave round: the share of chunks with one,
 	;how far apart along its juts are, least and more, how far across
 	;each reaches, least and most, and how far either way of the chunk's
 	;middle it may be; and how far apart along what stands of two chunks
 	;must be, (ring-furniture)
-	+chicane_share (n2d 0.07) +chicane_apart (n2d 140) +chicane_more (n2d 50) +stand_apart (n2d 220)
-	+chicane_least (n2d 0.5) +chicane_most (n2d 0.58) +chicane_spread +double_10
+	+chicane_share 0.07d +chicane_apart 140d +chicane_more 50d +stand_apart 220d
+	+chicane_least 0.5d +chicane_most 0.58d +chicane_spread +double_10
 	;a pillar from over the lip to the floor, to pass either side: the share
 	;of chunks with one, its width across, least and more, its thickness
 	;along, and how far either way of the middle it may stand
-	+pillar_share (n2d 0.09) +pillar_wide +double_4 +pillar_more +double_3 +pillar_long +double_5
+	+pillar_share 0.09d +pillar_wide +double_4 +pillar_more +double_3 +pillar_long +double_5
 	+pillar_off +double_8
 	;the buildings on the face either side: so many a chunk a side, how
 	;near the trench's lip and how far out, the share that are towers, a
@@ -120,27 +120,27 @@
 	;part green, the rest targets, marked red, the only ones that can be
 	;blown up, the hits one takes, so many and one more
 	;each so high, and how high what is left of one that is
-	+marked_share (n2d 0.2) +green_part +double_1/2 +green_paint 2 +target_hits_least 1 +target_hits_high (n2d 12) +stump_high +double_3 +buildings 5 +build_near (n2d 14) +build_far (- +face_wide (n2d 40)) +tower_share (n2d 0.08)
-	+block_least +double_8 +block_more (n2d 34) +block_low +double_5 +block_high (n2d 28)
-	+tower_least +double_6 +tower_more +double_8 +tower_low (n2d 40) +tower_high (n2d 60) +build_clear (n2d 70)
+	+marked_share 0.2d +green_part +double_1/2 +green_paint 2 +target_hits_least 1 +target_hits_high 12d +stump_high +double_3 +buildings 5 +build_near 14d +build_far (- +face_wide 40d) +tower_share 0.08d
+	+block_least +double_8 +block_more 34d +block_low +double_5 +block_high 28d
+	+tower_least +double_6 +tower_more +double_8 +tower_low 40d +tower_high 60d +build_clear 70d
 	;the wall turrets: of each level, easy, normal and hard, the shares of
 	;chunks with one or more, two or more, and three; the least and most
 	;depth they are mounted at, all up the wall but over a ledge, and how
 	;far under a ledge they keep
-	+turret_share_easy (n2d 0.3) +turrets_share_easy (n2d 0.08)
-	+turret_share (n2d 0.4) +turrets_share (n2d 0.15)
-	+turret_share_hard (n2d 0.8) +turrets_share_hard +double_1/2 +turret_cluster_hard +double_1/4
-	+turret_least +double_5 +turret_most (n2d 30) +turret_clear +double_3
+	+turret_share_easy 0.3d +turrets_share_easy 0.08d
+	+turret_share 0.4d +turrets_share 0.15d
+	+turret_share_hard 0.8d +turrets_share_hard +double_1/2 +turret_cluster_hard +double_1/4
+	+turret_least +double_5 +turret_most 30d +turret_clear +double_3
 	;the share of turrets that stand on the floor, not a wall, and how far
 	;out from the middle, least and most, clear of the gutter and the bevels
-	+turret_floor_share +double_1/4 +turret_floor_least +double_5 +turret_floor_most (n2d 12)
+	+turret_floor_share +double_1/4 +turret_floor_least +double_5 +turret_floor_most 12d
 	;a battery of guns in place of a chunk's turrets, (ring-turrets): a
 	;line of four across the floor, or a block of four on a wall, two along
 	;and two down, so far apart each way
 	+battery_apart +double_10
 	;the port: how far before the lap's end it is, its hatch's radius and
 	;its rim's, how high the rim stands, and the chunks round it kept clear
-	+port_before (n2d 250) +port_radius +double_5 +rim_radius +double_7 +rim_high (n2d 1.2) +port_clear 3)
+	+port_before 250d +port_radius +double_5 +rim_radius +double_7 +rim_high 1.2d +port_clear 3)
 
 (defun ring-sun (seed)
 	; (ring-sun seed) -> doubles
@@ -153,8 +153,8 @@
 	;and lighting what faces the craft, or behind and lighting it from the
 	;back
 	(bind '(u v w) (rnd-picks (logxor seed 0x5a5a5a5) 3))
-	(defq high (+ (const (n2d 0.436)) (* (const (n2d 0.524)) u))
-		round (* (- (* +double_2 v) +double_1) (const (n2d 1.047)))
+	(defq high (+ 0.436d (* 0.524d u))
+		round (* (- (* +double_2 v) +double_1) 1.047d)
 		side (if (< w +double_1/2) +double_1 +double_-1) flat (cos high))
 	(doubles (* side flat (cos round)) (sin high) (* flat (sin round))))
 
@@ -168,8 +168,8 @@
 ;each lip, the right wall's row half way between the left's, how many a
 ;row, how far in from the wall and down from the lip a lamp is; how fast a
 ;beam turns, a second, and how much its start moves a metre along
-(defq +beacon_apart (n2d 192) +beacon_count 128 +beacon_in (n2d 2.2) +beacon_deep (n2d 2.5)
-	+beacon_turn (n2d 7.5) +beacon_phase (n2d 0.37))
+(defq +beacon_apart 192d +beacon_count 128 +beacon_in 2.2d +beacon_deep 2.5d
+	+beacon_turn 7.5d +beacon_phase 0.37d)
 
 (defun ring-frame (along)
 	; (ring-frame along) -> (origin way up across)
@@ -227,7 +227,7 @@
 ;is so far from it is a quadratic of how far along it, and the walls are
 ;flat, the trench running straight round its middle; how near a meeting
 ;may be, so a line from a place on a face does not meet that face again
-(defq +hit_least (n2d 0.001))
+(defq +hit_least 0.001d)
 
 (defun ring-hit-round (p d far radius ok)
 	; (ring-hit-round p d far radius ok) -> num
@@ -266,7 +266,7 @@
 	;can a be seen from b, the line between them clear of the station at a
 	;quarter, half and three quarters of the way
 	(notany (lambda (t) (ring-solid? (nums-add a (nums-scale (nums-sub b a) t))))
-		(const (doubles +double_1/4 +double_1/2 (n2d 0.75)))))
+		(const (doubles +double_1/4 +double_1/2 0.75d))))
 
 (defun ring-spine (k)
 	; (ring-spine k) -> spine
@@ -553,12 +553,12 @@
 				;a battery: the share of chunks with one at each level, easy,
 				;normal and hard; four across the floor so far out each side
 				;of the gutter, or on a wall
-				((< (u 400) (elem-get (const (doubles (n2d 0.04) +double_1/10 +double_1/4)) level))
+				((< (u 400) (elem-get (const (doubles 0.04d +double_1/10 +double_1/4)) level))
 					(defq at (* (+ (n2d k) +double_1/2) +chunk_long))
 					(enum-bind +shape (ring-shape seed (n2i (/ at +chunk_step))) set_l ledge_l set_r ledge_r rib)
 					(cond
 						((< (u 401) +double_1/2)
-							(each (lambda (across) (push out (list at +double_0 (- +trench_deep rib) across))) (const (doubles (n2d -11) (n2d -5.5) (n2d 5.5) (n2d 11)))))
+							(each (lambda (across) (push out (list at +double_0 (- +trench_deep rib) across))) (const (doubles -11d -5.5d 5.5d 11d))))
 						(:t (defq side (if (< (u 402) +double_1/2) +double_1 +double_-1)
 								half (* +battery_apart +double_1/2)
 								least (+ +turret_least half) most (- +turret_most half)
@@ -666,14 +666,14 @@
 	; (ring-target-kind high left) -> double
 	;the kind of a target so high with so many hits left, as the shaders
 	;know it: +kind_target and the hits, its height in thousandths after
-	(+ +kind_target (n2d left) (* high (const (n2d 0.001)))))
+	(+ +kind_target (n2d left) (* high 0.001d)))
 
 (defun ring-green-kind (high left)
 	; (ring-green-kind high left) -> double
 	;the kind of a green building so high with so many hits left to call
 	;the orbital fire, as the shaders know it: +kind_green and the hits,
 	;its height in thousandths after
-	(+ +kind_green (n2d left) (* high (const (n2d 0.001)))))
+	(+ +kind_green (n2d left) (* high 0.001d)))
 
 (defun ring-buildings-mesh (seed k fallen &optional hits)
 	; (ring-buildings-mesh seed k fallen [hits]) -> floats

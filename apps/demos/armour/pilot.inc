@@ -46,46 +46,46 @@
 	;how near its beam, or its turret, must be to the way to the walker to
 	;see it, how long between two looks, and how long it is sure with no
 	;sight of it; how long a clue lasts
-	+pilot_cone +double_1/4 +pilot_turret +double_1 +pilot_look (n2d 0.3) +pilot_sure (n2d 1.5) +pilot_clue (n2d 30)
+	+pilot_cone +double_1/4 +pilot_turret +double_1 +pilot_look 0.3d +pilot_sure 1.5d +pilot_clue 30d
 	;one going round it: which ways it tries, and how much nearer or
 	;further off than its distance it may
 	+pilot_tries `'(,+double_1 ,+double_1 ,+double_1 ,+double_-1 ,+double_-1 ,+double_-1 ,+double_1/4 ,+double_-1/4)
-	+pilot_nearer (n2d 0.6) +pilot_further (n2d 1.5)
+	+pilot_nearer 0.6d +pilot_further 1.5d
 	;how long between two thoughts, how near a place it is there, and how
 	;far a goal moves before it is routed to again
-	+pilot_think +double_1/2 +pilot_there +double_6 +pilot_moved (n2d 24)
+	+pilot_think +double_1/2 +pilot_there +double_6 +pilot_moved 24d
 	;how far about where it is one with no clue goes, how much of the way
 	;to the walker besides, or away from it, so many mechs within so far of
 	;it being enough, and how fast; how far off a tank is heard by the
 	;mechs it tells; how many junctions in from the edge a tank's zone is
-	+pilot_about (n2d 160) +pilot_drawn (n2d 0.2) +pilot_many 9 +pilot_by (n2d 300) +pilot_stroll (n2d 0.7) +pilot_calls (n2d 400) +tank_zone 1
+	+pilot_about 160d +pilot_drawn 0.2d +pilot_many 9 +pilot_by 300d +pilot_stroll 0.7d +pilot_calls 400d +tank_zone 1
 	;how many of each kind, squads of scouts, are kept on their way to the
 	;walker, how often that is seen to, and how far ahead of it they are
 	;told, and how wide of that
-	*hunt_many* '(3 2 1 3) +hunt_every +double_1 +hunt_ahead (n2d 110) +hunt_about (n2d 10)
+	*hunt_many* '(3 2 1 3) +hunt_every +double_1 +hunt_ahead 110d +hunt_about 10d
 	;how far ahead along the road's middle a tank makes for, so it is back
 	;on it soon, and how near a junction's middle it is there; how far off
 	;its way it stops to turn, how near it is turned, and how long it is
 	;still either side of that
-	+tank_ahead (n2d 14) +tank_there +double_2 +tank_off (n2d 0.4) +tank_on (n2d 0.06) +tank_still (n2d 0.35) +track_turning (n2d 0.4)
+	+tank_ahead 14d +tank_there +double_2 +tank_off 0.4d +tank_on 0.06d +tank_still 0.35d +track_turning 0.4d
 	;how far from the walker it goes round, how fast then, how long it
 	;waits for one in its way, and how much of which way is chance
-	+tank_rounds (n2d 100) +tank_fights (n2d 0.6) +tank_waits +double_2 +tank_stray (n2d 40)
+	+tank_rounds 100d +tank_fights 0.6d +tank_waits +double_2 +tank_stray 40d
 	;a squad's: how near two of it is too near, and how hard one keeps
 	;apart beside 1 of where it goes; their places about its first, by
 	;which of it each is, how far behind and to the right, and how far
 	;behind each other in its tracks where there is no room; how far from
 	;it one goes by a route of its own; how hard it makes for its place;
 	;and how fast the first goes, so the rest keep up
-	+squad_near (n2d 11) +squad_apart (n2d 0.4) *squad_places* (map (const (# (map (const n2d) %0))) '((16 0) (6 -11) (6 11) (16 0)))
-	+squad_behind (n2d 10) +squad_far (n2d 70) +squad_pull (n2d 0.7) +squad_pace (n2d 0.85)
+	+squad_near 11d +squad_apart 0.4d *squad_places* (map (const (# (map (const n2d) %0))) '((16 0) (6 -11) (6 11) (16 0)))
+	+squad_behind 10d +squad_far 70d +squad_pull 0.7d +squad_pace 0.85d
 	;how far about it one that goes round trees knows of them, how far
 	;ahead it looks for one in its way, how wide of one each design keeps,
 	;and the turns it tries from its way, each way, the least first; how
 	;many thoughts of getting nowhere one is stuck after, how little is
 	;nowhere, and how far it then steps aside
-	+post_near (n2d 18) +post_ahead +double_10 *post_wide* (map (const n2d) '(1.8 3.1))
-	+post_turns `'(,(n2d 0.2) ,(n2d 0.4) ,(n2d 0.6) ,(n2d 0.8) ,(n2d 1.0) ,(n2d 1.2) ,(n2d 1.4)) +stuck_after 4 +stuck_by +double_1/2 +stuck_aside (n2d 22))
+	+post_near 18d +post_ahead +double_10 *post_wide* '(1.8d 3.1d)
+	+post_turns `'(0.2d 0.4d 0.6d 0.8d 1.0d 1.2d 1.4d) +stuck_after 4 +stuck_by +double_1/2 +stuck_aside 22d)
 
 (defun pilot-yaw (dx dz)
 	; (pilot-yaw dx dz) -> double
@@ -221,7 +221,7 @@
 		;all about it
 		(bind '(px py pz) (get :at this))
 		(defq dx (- px (get :x unit)) dz (- pz (get :z unit)) far (sqrt (+ (* dx dx) (* dz dz))) way (pilot-yaw dx dz) mech (get :gait unit)
-			seen_at (ifn (get :seen_at unit) (const (n2d -100))))
+			seen_at (ifn (get :seen_at unit) -100d))
 		(def unit :far far :way way)
 		;not before it has stood a moment, posed, nor all at once
 		(unless (get :look_at unit) (def unit :look_at (+ now +double_1/10 (* (rnd-unit) +pilot_look))))
@@ -255,7 +255,7 @@
 		(bind '(px py pz) (get :at this))
 		(enum-bind +pilot_kind (elem-get *pilot_kinds* (get :design unit)) ring round)
 		(defq x (get :x unit) z (get :z unit) clue (get :clue unit) route (ifn (get :route unit) '()) goal (get :goal unit) first_of (get :leader unit)
-			in_city (# (max (const (- (n2d 20) +city_half)) (min (const (- +city_half (n2d 20))) %0)))
+			in_city (# (max (const (- 20d +city_half)) (min (const (- +city_half 20d)) %0)))
 			go (lambda (gx gz)
 				(setq gx (in_city gx) gz (in_city gz))
 				(when (or (empty? route) (not goal)
@@ -304,7 +304,7 @@
 				(defq dx (- (elem-get clue +clue_x) x) dz (- (elem-get clue +clue_z) z))
 				(cond
 					;there, and nothing seen: no clue any more
-					((< (+ (* dx dx) (* dz dz)) (const (* (n2d 12) (n2d 12)))) (def unit :clue :nil :route (list)))
+					((< (+ (* dx dx) (* dz dz)) (const (* 12d 12d))) (def unit :clue :nil :route (list)))
 					(:t (go (elem-get clue +clue_x) (elem-get clue +clue_z)))))
 			((empty? route)
 				;nearer the walker a little each time, unless there are enough by it
@@ -386,7 +386,7 @@
 		;again, and off
 		(defq held (. units :ahead? unit (first (get :at this)) (third (get :at this))) want (cond
 				(held +double_0)
-				((and (. this :sure? unit now) (< (get :far unit) (const (* +tank_rounds (n2d 1.5))))) +tank_fights)
+				((and (. this :sure? unit now) (< (get :far unit) (const (* +tank_rounds 1.5d)))) +tank_fights)
 				(clue +double_1)
 				(+pilot_stroll))
 			way (pilot-yaw dx dz) yaw (get :yaw unit) off (abs (angle-near (- way yaw))) corner (get :corner unit) speed (get :speed unit)
@@ -422,7 +422,7 @@
 		(each (lambda ((ni nj))
 				(when (and (<= 0 ni +blocks) (<= 0 nj +blocks))
 					(bind '(lx lz) (city-block-at ni nj))
-					(defq back (if (and from (= ni (first from)) (= nj (second from))) (const (n2d 100000)) +double_0)
+					(defq back (if (and from (= ni (first from)) (= nj (second from))) 100000d +double_0)
 						cost (+ back (* (rnd-unit) +tank_stray) (if clue
 							(abs (- (vec-length (doubles (- lx (elem-get clue +clue_x)) (- lz (elem-get clue +clue_z)))) +tank_rounds))
 							(* +block (n2d (max 0 (- (min ni nj (- +blocks ni) (- +blocks nj)) +tank_zone)))))))
@@ -442,9 +442,9 @@
 			((. this :sure? unit now)
 				(list want yaw (get :way unit) (atan2 (- (second (get :at this)) (second (. unit :eye))) (max +double_1 (get :far unit)))))
 			(clue (list want yaw (+ (pilot-yaw (- (elem-get clue +clue_x) (get :x unit)) (- (elem-get clue +clue_z) (get :z unit)))
-					(* +double_1/2 (sin (+ own (* now (const (n2d 0.9))))))) +double_0))
-			(:t (list want yaw (+ (get :yaw unit) (* (if (get :gait unit) (const (n2d 0.8)) +double_hpi) (sin (+ own (* now (const (n2d 0.35)))))))
-					(* (const (n2d 0.08)) (sin (+ own (* now (const (n2d 0.23))))))))))
+					(* +double_1/2 (sin (+ own (* now 0.9d))))) +double_0))
+			(:t (list want yaw (+ (get :yaw unit) (* (if (get :gait unit) 0.8d +double_hpi) (sin (+ own (* now 0.35d)))))
+					(* 0.08d (sin (+ own (* now 0.23d))))))))
 	)
 
 ;module

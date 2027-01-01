@@ -1,7 +1,7 @@
 (report-header "Media: spectrum, a tone is loud in its own band and nothing is 0 in all")
 (import "lib/media/spectrum.inc")
 
-(defq sp_n 512 sp_rate 32000 sp_bands 16 sp_low (const (n2d 40)) sp_full (const (n2d 32767))
+(defq sp_n 512 sp_rate 32000 sp_bands 16 sp_low 40d sp_full 32767d
 	sp_made (spectrum-make sp_n sp_rate sp_bands))
 
 (defun sp-tone (bin level)
@@ -33,6 +33,6 @@
 (defq sp_top (reduce (const max) (spectrum-bands sp_made (sp-tone 40 sp_full) 0))
 	sp_tenth (reduce (const max) (spectrum-bands sp_made (sp-tone 40 (/ sp_full +double_10)) 0)))
 (assert-true "a tone as loud as can be is about 80 of 512 frames, one a tenth as high is 20 decibels less"
-	(and (< (const (n2d 78)) sp_top (const (n2d 82))) (< (abs (- sp_top sp_tenth (const (n2d 20)))) +double_1/10)))
+	(and (< 78d sp_top 82d) (< (abs (- sp_top sp_tenth 20d)) +double_1/10)))
 (assert-list-eq "from a frame on, the frames before it are not heard" (spectrum-bands sp_made (sp-tone 40 sp_full) 0)
 	(spectrum-bands sp_made (cat (sp-tone 150 sp_full) (sp-tone 40 sp_full)) sp_n))

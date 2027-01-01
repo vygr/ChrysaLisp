@@ -40,7 +40,7 @@
 ;how near its full length a limb goes, so its joint is never quite
 ;straight; and what is no length
 (defq +rig_right (doubles +double_1 +double_0 +double_0) +rig_up (doubles +double_0 +double_1 +double_0)
-	+rig_back (doubles +double_0 +double_0 +double_1) +rig_stretch (n2d 0.999) +rig_tiny (/ +double_1 (n2d 1000000)))
+	+rig_back (doubles +double_0 +double_0 +double_1) +rig_stretch 0.999d +rig_tiny (/ +double_1 1000000d))
 
 (defun bones-make (spec)
 	; (bones-make ((name parent at) ...)) -> bones

@@ -15,7 +15,7 @@
 	(pb-run (cat '(0) (rest (pb-all 1))) (list 'act +nn_act_relu)))
 (defq pb_want (map (# (/ (n2d %0) +double_4)) pb_whole))
 (assert-list-eq "a sigmoid" (nk-floats pb_want) (pb-run (pb-all 0.5) (list 'act +nn_act_sigmoid)))
-(defq pb_want (map (# (* (n2d %0) (const (n2d 0.75)))) pb_whole))
+(defq pb_want (map (# (* (n2d %0) 0.75d)) pb_whole))
 (assert-list-eq "a tanh, and if none is said" (nk-floats pb_want) (pb-run (pb-all -0.5)))
 
 ;it is the pool turned: what the pool gives of x by an error is x by what

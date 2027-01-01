@@ -7,8 +7,8 @@
 ;a vertex drawn with how far along, how far round and its kind, ten
 ;numbers a vertex
 (defq +tm_stride 10 tm_up (doubles +double_0 +double_1 +double_0)
-	tm_a (doubles +double_0 +double_0 +double_0) tm_b (doubles +double_3 +double_4 (const (n2d 12)))
-	tm_w +double_2 tm_d +double_1 tm_r +double_1/2 tm_tiny (/ +double_1 (const (n2d 1000000))))
+	tm_a (doubles +double_0 +double_0 +double_0) tm_b (doubles +double_3 +double_4 12d)
+	tm_w +double_2 tm_d +double_1 tm_r +double_1/2 tm_tiny (/ +double_1 1000000d))
 
 (defun tm-attrs (along d kind)
 	(doubles along d kind))
@@ -37,7 +37,7 @@
 			tm_most_round (max tm_most_round (elem-get tm_v (+ i 8)))))
 	'() 0 (/ (length tm_v) +tm_stride))
 (assert-list-eq "along runs the member's length, round runs the section's perimeter" '(:t :t) (list
-	(< (abs (- tm_most_along (const (n2d 13)))) tm_tiny)
+	(< (abs (- tm_most_along 13d)) tm_tiny)
 	(< (abs (- tm_most_round +double_6)) tm_tiny)))
 ;up along the member's own way is made square to it
 (member-box tm_both tm_a (doubles +double_0 +double_10 +double_0) tm_w tm_d tm_up +double_1 tm-attrs)

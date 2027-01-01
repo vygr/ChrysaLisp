@@ -49,11 +49,11 @@
 ;and spread, how far their face is tilted off the way out, and how deep
 ;they go at least and the spread. The buoy's and the missile's are in
 ;their shaders, parts/
-(defq +rock_sizes ''(64 32 16) +lumps_spread (n2d 50)
-	+squash_x_least (n2d 0.75) +squash_z_least (n2d 0.7) +squash_spread (n2d 0.4)
-	+squash_y_spread (n2d 0.35) +bite_out (n2d 0.85) +bite_least (n2d 0.15) +cut_least (n2d 0.32)
-	+cut_spread (n2d 0.28) +chips 6 +chip_out (n2d 0.62) +chip_least (n2d 0.1) +chip_spread (n2d 0.12)
-	+chip_tilt (n2d 0.6) +chip_deep_least (n2d 0.04) +chip_deep_spread (n2d 0.06))
+(defq +rock_sizes ''(64 32 16) +lumps_spread 50d
+	+squash_x_least 0.75d +squash_z_least 0.7d +squash_spread 0.4d
+	+squash_y_spread 0.35d +bite_out 0.85d +bite_least 0.15d +cut_least 0.32d
+	+cut_spread 0.28d +chips 6 +chip_out 0.62d +chip_least 0.1d +chip_spread 0.12d
+	+chip_tilt 0.6d +chip_deep_least 0.04d +chip_deep_spread 0.06d)
 
 (defun rock-seeded (seed level)
 	; (rock-seeded seed level) -> floats

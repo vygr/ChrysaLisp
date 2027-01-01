@@ -144,7 +144,7 @@
 		(endif)
 		(vpif (list :r1 '= (ascii-code "q")))
 			(vp-cpy-rd :r0 :d0)
-			(vp-cpy-cr (logior 0 (n2d 65536)) :r0)
+			(vp-cpy-cr (logior 0 65536d) :r0)
 			(vp-cpy-rd :r0 :d1)
 			(vp-mul-dd :d1 :d0)
 			(vp-cvt-dr :d0 :r0)

@@ -42,14 +42,14 @@
 ;turned; and the red collar at a joint, half of it on
 ;each side, how long that is, how far proud of the hull it is and how much
 ;further in it goes
-(defq +way_check (doubles +double_1 (n2d 1.7) (n2d 2.3)) +scale_steps (n2d 2048) +scale_pack (n2d 4096)
+(defq +way_check (doubles +double_1 1.7d 2.3d) +scale_steps 2048d +scale_pack 4096d
 	;a section as boxes, (section-parts): how many times as long as it is wide a
 	;pole is, how much of a box may be waste, how short a length is no
 	;length, metres, and how many at most
 	+part_pole +double_8 +part_waste +double_1/5 +part_least +double_1/2 +parts_most 8
-	+join_reach (n2d 0.3) +taper_keys `'(,+block_key :gusset :doorway :decking) +turned_keys `'(,+block_key :gusset)
+	+join_reach 0.3d +taper_keys `'(,+block_key :gusset :doorway :decking) +turned_keys `'(,+block_key :gusset)
 	+vessel_kind +double_1
-	+collar_half (n2d 1.5) +collar_proud (n2d 1.5) +collar_in +double_1/5
+	+collar_half 1.5d +collar_proud 1.5d +collar_in +double_1/5
 	;an octagon's chamfer, of its half width
 	+octagon_cut (- +double_2 (sqrt +double_2)))
 
@@ -79,7 +79,7 @@
 	(cond
 		(scales
 			(enum-bind +block block ni long)
-			(defq f (max +double_0 (min (n2d ni) (/ (* x (n2d ni)) long))) i (min (dec ni) (n2i (floor (+ f (const (n2d 0.0001)))))) t (max +double_0 (- f (n2d i))))
+			(defq f (max +double_0 (min (n2d ni) (/ (* x (n2d ni)) long))) i (min (dec ni) (n2i (floor (+ f 0.0001d)))) t (max +double_0 (- f (n2d i))))
 			(map (# (+ %0 (* t (- %1 %0)))) (elem-get scales i) (elem-get scales (inc i))))
 		(`(,+double_1 ,+double_1))))
 
@@ -158,7 +158,7 @@
 				(each (lambda (cell)
 						(bind '(name parts lo hi) cell)
 						;the wider of two as near it, the hull's, not a rod in it
-						(defq far (- (vec-dist-to-box at lo hi) (* (vec-dist lo hi) (const (n2d 0.01)))))
+						(defq far (- (vec-dist-to-box at lo hi) (* (vec-dist lo hi) 0.01d)))
 						(if (or (not best) (< far least)) (setq best cell least far)))
 					cells)
 				(list best leaf))
@@ -209,7 +209,7 @@
 	(if scales
 		(each! (lambda ()
 				(defq i (!))
-				(if (some (# (> (abs (- (+ (elem-get (elem-get scales (dec i)) %0) (elem-get (elem-get scales (inc i)) %0)) (* +double_2 (elem-get (elem-get scales i) %0)))) (const (n2d 0.001)))) '(0 1))
+				(if (some (# (> (abs (- (+ (elem-get (elem-get scales (dec i)) %0) (elem-get (elem-get scales (inc i)) %0)) (* +double_2 (elem-get (elem-get scales i) %0)))) 0.001d)) '(0 1))
 					(push ends i)))
 			'() 1 ni))
 	(push ends ni)
@@ -453,7 +453,7 @@
 (defun vessel-tube (x0 x1 radius thick kind)
 	; (vessel-tube x0 x1 radius thick kind) -> (leaf ...)
 	;a ring as near round as eight plates are, its corners radius out
-	(defq half (* radius (cos (const (/ +double_pi (n2d 8))))))
+	(defq half (* radius (cos (const (/ +double_pi 8d)))))
 	(vessel-ring x0 x1 half half (* half +octagon_cut) thick kind))
 
 (defun vessel-collar (x half deep cut thick)

@@ -489,7 +489,7 @@
 ;the one type of the things here
 (bits +mo_type 0
 	(bit ball))
-(defq +mo_world_r (n2d 12) +mo_world_w (n2d 640) +mo_world_h (n2d 480) +mo_world_cell (n2d 40))
+(defq +mo_world_r 12d +mo_world_w 640d +mo_world_h 480d +mo_world_cell 40d)
 (defq stage :nil)
 (defun mo-world-scene ()
 	; (mo-world-scene) -> rostrum

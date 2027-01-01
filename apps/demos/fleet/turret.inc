@@ -36,7 +36,7 @@
 
 ;the guns, off the one line, two sizes: the large, the main battery's,
 ;and the small, the rest's, 1 a main gun's of the sizes below
-(defq +gun_large (n2d 1.25) +gun_small (n2d 0.55))
+(defq +gun_large 1.25d +gun_small 0.55d)
 
 ;of each type, how big its turret is, 1 a main gun's, and its guns, and
 ;how many, two or one, how fast it turns and lifts, radians a second, and
@@ -44,8 +44,8 @@
 ;secondaries, two small; the point defence, one small
 (enums +gun_type 0
 	(enum scale gun guns rate wide))
-(defq +gun_types `'(,(list +gun_large +gun_large 2 (n2d 0.26) (n2d 1.2))
-	,(list (n2d 0.7) +gun_small 2 (n2d 0.7) (n2d 1.6)) ,(list +gun_small +gun_small 1 (n2d 2.1) (n2d 1.6))))
+(defq +gun_types `'(,(list +gun_large +gun_large 2 0.26d 1.2d)
+	,(list 0.7d +gun_small 2 0.7d 1.6d) ,(list +gun_small +gun_small 1 2.1d 1.6d)))
 
 ;a main gun's: its base's radius and height, how deep it is let into its
 ;host, and its ring's thickness; its house, how wide, high and long, its
@@ -55,14 +55,14 @@
 ;barrel, short, a laser's, how long and its radius, and its lens
 ;collar's; and a single gun's yoke, its arms' thickness and how far over
 ;its house its axle is
-(defq +tub_radius (n2d 4.5) +tub_high (n2d 2.5) +tub_deep +double_1 +tub_thick (n2d 0.4) +house_wide (n2d 6) +house_high +double_3
-	+house_long (n2d 7) +house_cut (n2d 0.8) +plate_thick (n2d 0.3) +axle_radius (n2d 0.5) +axle_long (n2d 2.4) +axle_ahead (n2d 1.2)
-	+cradle_wide (n2d 1.4) +cradle_high (n2d 1.6) +cradle_long +double_4 +cradle_ahead (n2d 2.5)
-	+emitter_long (n2d 3.5) +emitter_radius (n2d 0.6) +lens_radius (n2d 0.85) +lens_long (n2d 0.7)
-	+arm_thick (n2d 0.5) +yoke_up (n2d 1.8)
+(defq +tub_radius 4.5d +tub_high 2.5d +tub_deep +double_1 +tub_thick 0.4d +house_wide 6d +house_high +double_3
+	+house_long 7d +house_cut 0.8d +plate_thick 0.3d +axle_radius 0.5d +axle_long 2.4d +axle_ahead 1.2d
+	+cradle_wide 1.4d +cradle_high 1.6d +cradle_long +double_4 +cradle_ahead 2.5d
+	+emitter_long 3.5d +emitter_radius 0.6d +lens_radius 0.85d +lens_long 0.7d
+	+arm_thick 0.5d +yoke_up 1.8d
 	;how far round a gun its stripe takes it to be, four times stripe_at of
 	;station_lit.shader
-	+gun_round (n2d 3.6))
+	+gun_round 3.6d)
 
 ;half a turn about each of a turret's frames' ways, lib/physics/battery.inc's
 (defq +turned_no (doubles +double_1 +double_0 +double_0 +double_0) +turned_x (doubles +double_0 +double_1 +double_0 +double_0)

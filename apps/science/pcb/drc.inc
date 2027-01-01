@@ -17,7 +17,7 @@
 (enums +piece 0
 	(enum net z1 z2 kind geom radius gap box))
 
-(defq +drc_eps (n2d 0.001) +drc_far (n2d 1000000000))
+(defq +drc_eps 0.001d +drc_far 1000000000d)
 
 (defun drc-sq (x) (* x x))
 

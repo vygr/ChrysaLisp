@@ -61,7 +61,7 @@
 
 ;how far under the least there is where it turns to its guns may be as it
 ;turns
-(defq +lift_slack (n2d 0.2))
+(defq +lift_slack 0.2d)
 
 (defun battery-facing (up)
 	; (battery-facing up) -> quat
@@ -99,7 +99,7 @@
 	;planes; more than its make lifts, a way it can not face
 	(enum-bind +make make ahead high reach radius lines near low top)
 	;how far down a line at the least they lift falls each metre out, and a bit
-	(defq below (+ (/ (sin (max +double_0 (neg low))) (cos low)) (const (n2d 0.01))) near_least near turn (quat-conj (ifn mount (battery-facing up))) least (doubles) wide (+ (abs (first lines)) radius)
+	(defq below (+ (/ (sin (max +double_0 (neg low))) (cos low)) 0.01d) near_least near turn (quat-conj (ifn mount (battery-facing up))) least (doubles) wide (+ (abs (first lines)) radius)
 		tip (ifn out (+ ahead reach)) far (+ tip wide)
 		need (lambda (f h)
 			(when (<= ahead f tip)

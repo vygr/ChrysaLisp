@@ -120,8 +120,8 @@
 ;the middle, from 100 nearer the sun to 100 further, the light straight
 ;down and leaning; a box over its edge is in it, one past it or past its
 ;depth not
-(defq sm_down (sun-lens (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_-1 +double_0) (const (n2d 100)) (const (n2d 200)) :nil)
-	sm_lean (sun-lens (doubles +double_0 +double_0 +double_0) (vec-norm (doubles (const (n2d 0.6)) (const (n2d -0.8)) +double_0)) (const (n2d 100)) (const (n2d 200)) :nil))
+(defq sm_down (sun-lens (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_-1 +double_0) 100d 200d :nil)
+	sm_lean (sun-lens (doubles +double_0 +double_0 +double_0) (vec-norm (doubles 0.6d -0.8d +double_0)) 100d 200d :nil))
 (defun sm-box (x0 y0 z0 x1 y1 z1)
 	(list (doubles (n2d x0) (n2d y0) (n2d z0)) (doubles (n2d x1) (n2d y1) (n2d z1))))
 (assert-list-eq "a box in the middle and over each edge is in it, one past an edge or a depth is not: those told otherwise" '()
@@ -138,11 +138,11 @@
 ;a map laid on the floor: a place of the floor is at the same part of a
 ;pixel whatever way the light is, a place up from it is where the light
 ;through it meets the floor, and as deep as (sun-lens) has it
-(defq sm_middle (doubles (const (n2d 7.3)) +double_0 (const (n2d 4.1))) +sm_size (n2d 13) +sm_deep (n2d 60) +sm_least (/ +double_1 (n2d 100000))
+(defq sm_middle (doubles 7.3d +double_0 4.1d) +sm_size 13d +sm_deep 60d +sm_least (/ +double_1 100000d)
 	sm_ways (map (# (vec-norm (apply (const doubles) (map (const n2d) %0)))) '((0.6 0.8 0.0) (-0.3 0.8 0.5) (0.1 0.7 -0.6)))
 	sm_floor (lambda (way) (sun-lens-floor sm_middle way +sm_size +sm_deep 2048))
 	sm_at (lambda (lens p) (mat4x4-vec4-mul lens (cat p (doubles +double_1))))
-	sm_place (doubles (const (n2d 11.7)) +double_0 (const (n2d 2.9)))
+	sm_place (doubles 11.7d +double_0 2.9d)
 	sm_near? (# (< (abs (- %0 %1)) +sm_least)))
 (assert-true "a floor's place is the same on its map in any light" (progn
 	(defq at (sm_at (sm_floor (first sm_ways)) sm_place))
@@ -158,8 +158,8 @@
 
 ;boxes at random, against the eight corners of each through the lens: in
 ;it unless all of them are past the one side
-(defun sm-rand (most) (- (/ (n2d (random 200001)) (/ (const (n2d 100000)) most)) most))
-(defq sm_wrong 0 sm_in 0 sm_wide (const (n2d 150)))
+(defun sm-rand (most) (- (/ (n2d (random 200001)) (/ 100000d most)) most))
+(defq sm_wrong 0 sm_in 0 sm_wide 150d)
 (times 500
 	(defq lo (doubles (sm-rand sm_wide) (sm-rand sm_wide) (sm-rand sm_wide))
 		hi (nums-add lo (doubles (+ (sm-rand +double_9) +double_10) (+ (sm-rand +double_9) +double_10) (+ (sm-rand +double_9) +double_10)))

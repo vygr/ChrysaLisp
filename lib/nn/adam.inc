@@ -14,8 +14,8 @@
 
 ;how much of each mean is its last, of the gradient and of its square,
 ;and the least the root of the second is taken as, so none divides by 0
-(defq +adam_beta1 (str-to-double "0.9") +adam_beta2 (str-to-double "0.999")
-	+adam_least (str-to-double "1e-8"))
+(defq +adam_beta1 0.9d +adam_beta2 0.999d
+	+adam_least 1e-8)
 
 (defun adam-make (params)
 	; (adam-make params) -> state

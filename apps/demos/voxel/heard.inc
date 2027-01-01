@@ -24,14 +24,14 @@
 		(list :glass +vox_mat_pane +vox_mat_ruby +vox_mat_sapphire +vox_mat_emerald +vox_mat_amber +vox_mat_violet +vox_mat_opal))
 	;how far off one is half as loud, how hard one is that is as loud as any, and the least
 	;loud that is worth a voice
-	+heard_half (n2d 220) +heard_hard (n2d 260) +heard_least (n2d 0.03)
+	+heard_half 220d +heard_hard 260d +heard_least 0.03d
 	;the most there are each time, the loudest of them, and how often that is, seconds: a
 	;wall that comes down has a hundred knocks a frame, and is heard as well by a few
-	+heard_most 3 +heard_every (n2d 0.04)
+	+heard_most 3 +heard_every 0.04d
 	;how big one is that sounds as it was recorded, and how far up and down from that one goes
-	+heard_big (n2d 8) +heard_low (n2d 0.55) +heard_high (n2d 1.8)
+	+heard_big 8d +heard_low 0.55d +heard_high 1.8d
 	;how unlike two of the same are, of how high they sound
-	+heard_unlike (n2d 0.16))
+	+heard_unlike 0.16d)
 
 (defun heard-kind (stuff)
 	; (heard-kind stuff) -> :stone | :metal | :wood | :tile | :glass

@@ -14,9 +14,9 @@
 ;module
 (env-push)
 
-(defq +world_hundred (n2d 100)
+(defq +world_hundred 100d
 	;how many worlds in a hundred have no station
-	+world_alone (n2d 30)
+	+world_alone 30d
 	;of each kind of planet, +planet, how many in a hundred stations over
 	;one have a stalk down to it
 	*world_stalks* '(65 0 70 60 0 40 60 50 0)

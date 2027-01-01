@@ -146,9 +146,9 @@
 	;cmp of syms and strs together, - of fixeds and of doubles
 	(sort (list :b "c" :a)) '(:a :b "c")
 	(map (const n2i) (sort (list 2.5 -1.0 0.5) (const -))) '(-1 0 2)
-	(map (const n2i) (sort (list (const (n2d 2.5)) +double_-1 +double_1/2) (const -))) '(-1 0 2)
+	(map (const n2i) (sort (list 2.5d +double_-1 +double_1/2) (const -))) '(-1 0 2)
 	;- of floats as numbers, the sign of their difference
-	(map (const n2i) (sort (list (const (n2f 2.5)) (const (n2f -1.5)) +float_0 +float_-3) (const -))) '(-3 -1 0 2)
+	(map (const n2i) (sort (list 2.5f -1.5f +float_0 +float_-3) (const -))) '(-3 -1 0 2)
 	(pivot (const -) (list 1) 0 1) 0
 	(shuffle (list)) '()
 	(shuffle (list 1)) '(1))

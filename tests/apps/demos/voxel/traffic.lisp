@@ -3,7 +3,7 @@
 (import "apps/demos/voxel/scenes.inc")
 (import "./set_kit.inc")
 
-(defq +vt_dt (recip (n2d 30)) +vt_near (n2d 0.01) vt_shapes (cat *works_shapes* *castle_shapes* *clock_shapes* *traffic_shapes*)
+(defq +vt_dt (recip 30d) +vt_near 0.01d vt_shapes (cat *works_shapes* *castle_shapes* *clock_shapes* *traffic_shapes*)
 	vt_tumble (Tumble vt_shapes) vt_city (. vt_tumble :scenery (scene-at +city_round 0 +city_round)))
 (. vt_city :put (. vt_city :shape (nest-shape (nest-part +nest_kind_box 1 (list 640 20 640)))) (scene-at 0 -20 0))
 (. vt_tumble :world vt_city :t)
@@ -65,20 +65,20 @@
 		(defq corners (map (const vt-corners) vt_cars) spots (map (# (elem-get (first %0) +tumbled_at)) vt_cars))
 		(each (lambda (a at) (defq i (!))
 				(each! (lambda (b to)
-						(and (< (abs (- (first at) (first to))) (const (n2d 20))) (< (abs (- (third at) (third to))) (const (n2d 20))) (vt-hit? a b) (setq vt_hits (inc vt_hits))))
+						(and (< (abs (- (first at) (first to))) 20d) (< (abs (- (third at) (third to))) 20d) (vt-hit? a b) (setq vt_hits (inc vt_hits))))
 					(list corners spots) (inc i) -1))
 			corners spots)))
 (assert-eq "no car is ever in another" 0 vt_hits)
 (assert-eq "none goes over a crossing but in its turn" 0 vt_red)
 (assert-true "some turn" (> vt_turned 50))
-(assert-true "none is stood for a minute" (< vt_longest (const (n2d 60))))
+(assert-true "none is stood for a minute" (< vt_longest 60d))
 
 ;a ball on the road ahead of one that is between crossings, and going well
 (defq vt_car (some (# (defq since (road-mod (+ (elem-get %0 +car_at) +cross_stop) +road_plot))
-		(and (> (elem-get %0 +car_speed) (const (n2d 30))) (< +cross_over since (const (n2d 110))) (not (elem-get %0 +car_left)) %0)) vt_cars))
+		(and (> (elem-get %0 +car_speed) 30d) (< +cross_over since 110d) (not (elem-get %0 +car_left)) %0)) vt_cars))
 (assert-true "one is going well between crossings" vt_car)
 (when vt_car
-	(defq vt_way (vec-norm (cat (elem-get vt_car +car_vel))) vt_from (nums-add (elem-get (first vt_car) +tumbled_at) (nums-add (nums-scale vt_way (const (n2d 24))) (scene-at 0 6 0)))
+	(defq vt_way (vec-norm (cat (elem-get vt_car +car_vel))) vt_from (nums-add (elem-get (first vt_car) +tumbled_at) (nums-add (nums-scale vt_way 24d) (scene-at 0 6 0)))
 		vt_ball (. vt_tumble :put +works_steel (cat vt_from) :nil (scene-at 0 0 0)))
 	(times 45 (. vt_traffic :step +vt_dt) (. vt_tumble :step +vt_dt))
 	(assert-true "what is on the road is knocked along it" (> (nums-dot vt_way (nums-sub (elem-get vt_ball +tumbled_at) vt_from)) +double_5)))

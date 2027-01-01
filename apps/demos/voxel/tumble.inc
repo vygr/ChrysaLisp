@@ -37,36 +37,36 @@
 	+tumble_wall +type_ground +tumble_loose (bit-mask +tumble_thing +type_part)
 	;how big a cell of the physics is, how small what is cut is cut up for what it
 	;is met by, how far out of all there is a thing is gone, and how near nothing may be where one is let go
-	+tumble_cell (n2d 16) +tumble_solid 4 +tumble_gone (n2d 256) +tumble_free +double_4
+	+tumble_cell 16d +tumble_solid 4 +tumble_gone 256d +tumble_free +double_4
 	;the most there are of those thrown, and of all; steps a second, the
 	;most of them a frame
-	+thrown_most 400 +tumble_room 1536 +tumble_dt (recip (n2d 120)) +tumble_steps 5
+	+thrown_most 400 +tumble_room 1536 +tumble_dt (recip 120d) +tumble_steps 5
 	;how many frames with any on the move till their order is worked out again, (nest-cut)
 	+tumble_order 60
 	;how fast what falls does, a metre 40 units
-	+tumble_fall (n2d 400) *tumble_falls* (doubles +double_0 (neg +tumble_fall) +double_0) *tumble_floats* (doubles +double_0 +double_0 +double_0)
+	+tumble_fall 400d *tumble_falls* (doubles +double_0 (neg +tumble_fall) +double_0) *tumble_floats* (doubles +double_0 +double_0 +double_0)
 	;the quickest anything goes, as the air would have it, and how much heavier one thrown is
-	+tumble_top (n2d 500) +tumble_shot +double_6
+	+tumble_top 500d +tumble_shot +double_6
 	;what bounces and drags, as lib/wreck has it for what is broken off
-	+tumble_bounce (n2d 0.15) +tumble_ball_bounce (n2d 0.45) +tumble_grind (n2d 0.6) +tumble_slick (n2d 0.1) +tumble_drag (n2d 0.05) +tumble_lean (n2d 0.7)
+	+tumble_bounce 0.15d +tumble_ball_bounce 0.45d +tumble_grind 0.6d +tumble_slick 0.1d +tumble_drag 0.05d +tumble_lean 0.7d
 	;the share a second of what it is owed to be put out of what it is in that one is moved
-	+tumble_rate (n2d 60)
-	+tumble_spin_top (n2d 12) +tumble_margin (n2d 0.05)
+	+tumble_rate 60d
+	+tumble_spin_top 12d +tumble_margin 0.05d
 	;how much of its way one that rolls loses, a step, to the floor or to what is loose: a hit takes
 	;the more of the two's, and one that does not roll has its own of each kind it meets, (:boxes)
-	+tumble_roll (n2d 0.008)
+	+tumble_roll 0.008d
 	;how little of its way one at rest goes, and how fast it may turn, for how many
 	;frames till it sleeps, or for how many if all by it are still too: in a heap they tremble, and go nowhere. How fast
 	;one goes, or turns, that wakes another, and how near, and after how many
 	;frames of going nowhere it is only shaking, and wakes none
-	+tumble_stays (n2d 0.7) +tumble_turns +double_6 +tumble_quiet 90 +tumble_sleepy 40 +tumble_held -1 +tumble_pane -2 +tumble_piece -3 +tumble_broken -4 +tumble_wakes +double_6 +tumble_shakes 12 +tumble_wakes_turn (n2d 1.2) +tumble_near (n2d 0.5)
+	+tumble_stays 0.7d +tumble_turns +double_6 +tumble_quiet 90 +tumble_sleepy 40 +tumble_held -1 +tumble_pane -2 +tumble_piece -3 +tumble_broken -4 +tumble_wakes +double_6 +tumble_shakes 12 +tumble_wakes_turn 1.2d +tumble_near 0.5d
 	;how much smaller each way the box of one is that nothing may be in as it is let go of
-	+tumble_inside (n2d -1.0)
+	+tumble_inside -1.0d
 	;how much the way of one changes in a frame, over what falling does, that is a knock,
 	;and how hard a one a pane that breaks is
-	+tumble_knock (n2d 24) +tumble_shatter (n2d 400)
+	+tumble_knock 24d +tumble_shatter 400d
 	;how far off the middle of its box a loose one may be, as that is what is met
-	+tumble_even (n2d 0.05))
+	+tumble_even 0.05d)
 
 (defun tumble-flat (vecs)
 	; (tumble-flat (doubles ...)) -> doubles
@@ -142,7 +142,7 @@
 		(bind '(x y z) half)
 		(elem-set thing +tumbled_body (. physics :add (if solid :thing kind) at (cond (solid :nil) (ball (list :sphere x)) ((list :box x y z))) :type +tumble_thing :mask -1
 			:vel (ifn vel (doubles +double_0 +double_0 +double_0)) :spin spin :mass (* x y z) :accel (get :falls this) :bounce (if ball +tumble_ball_bounce +tumble_bounce)
-			:grind +tumble_roll :drag +tumble_drag :gyre (sqrt (* (nums-dot half half) (if ball (const (n2d (/ (n2f 2) (n2f 15)))) (const (n2d (/ (n2f 2) (n2f 9))))))) :spin_top +tumble_spin_top :top +tumble_top :rate +tumble_rate :info thing))
+			:grind +tumble_roll :drag +tumble_drag :gyre (sqrt (* (nums-dot half half) (if ball (const (n2d (/ 2f 15f))) (const (n2d (/ 2f 9f)))))) :spin_top +tumble_spin_top :top +tumble_top :rate +tumble_rate :info thing))
 		(if solid (. this :solid thing))
 		(. this :among thing))
 

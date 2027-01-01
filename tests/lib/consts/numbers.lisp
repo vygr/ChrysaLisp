@@ -7,7 +7,7 @@
 	; (nc-get kind name) -> num
 	(get (sym (cat "+" kind "_" (str name)))))
 
-(defq nc_bad (list) +nc_tiny (/ +double_1 (n2d 1000000000000000)))
+(defq nc_bad (list) +nc_tiny (/ +double_1 1000000000000000d))
 (each! (lambda ()
 		(unless (eql (nc-get "double" (!)) (n2d (!))) (push nc_bad (list "double" (!))))
 		(unless (eql (nc-get "float" (!)) (n2f (!))) (push nc_bad (list "float" (!))))) '() -10 11)

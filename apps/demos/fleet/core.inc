@@ -25,7 +25,7 @@
 ;spindle, and end, past where the spokes start, half as wide as one is
 ;there, its bays and the height of its decks
 (defq +core_form ''(42 42 7) +core_deck 12
-	+wedge_in (n2d 42) +wedge_out (n2d 122) +wedge_half (* +wedge_out (- (sqrt +double_2) +double_1)) +wedge_ni 5 +wedge_nj 7 +wedge_deck (n2d 14))
+	+wedge_in 42d +wedge_out 122d +wedge_half (* +wedge_out (- (sqrt +double_2) +double_1)) +wedge_ni 5 +wedge_nj 7 +wedge_deck 14d)
 
 (defun core-run (from to n rooms seed)
 	; (core-run from to n rooms seed) -> (section ...)
@@ -53,8 +53,8 @@
 	(defq long (- +wedge_out +wedge_in) cut (/ (* +wedge_half +double_2) (n2d +wedge_nj)) tall (- (* +hub_half +double_2) (* cut +double_2))
 		n (n2i (floor (/ tall +wedge_deck))))
 	(list (vessel-section
-		(block-make +wedge_ni +wedge_nj +wedge_half +hub_half long (const (n2d 0.4)) (map! (# (+ cut (* tall (/ (n2d (!)) (n2d n))))) '() 1 n)
-			(const (n2d 0.4)) +double_0 +kind_windows '(1 1 1) '(1 1 1)
+		(block-make +wedge_ni +wedge_nj +wedge_half +hub_half long 0.4d (map! (# (+ cut (* tall (/ (n2d (!)) (n2d n))))) '() 1 n)
+			0.4d +double_0 +kind_windows '(1 1 1) '(1 1 1)
 			(fit-rooms '(:waiting :stores :desks :lounge) seed) (const fit-strip) (const fit-deck) +kind_windows)
 		(doubles +wedge_in +double_0 +double_0)
 		(list (list +double_0 +double_1 (/ +wedge_in +wedge_out)) (list long +double_1 +double_1)))))
@@ -63,7 +63,7 @@
 	; (core-held) -> ((lo hi))
 	;the box in the spindle's frame of where its two halves meet, in the
 	;hub, which holds each
-	(defq wide (const (n2d 60)))
+	(defq wide 60d)
 	(list (list (doubles +double_-1/2 (neg wide) (neg wide)) (doubles +double_1/2 wide wide))))
 
 (defun wedge-held ()
