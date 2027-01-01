@@ -29,6 +29,9 @@
 ;turned by whoever has it; and where one was last seen that is on its way through a
 ;world that goes round, so it is not seen to come round; and the way it went when last
 ;looked at, so that it met something is known
+;a kind of thing an app has: its shape, and what it is to the physics
+(enums +tumble_kind 0
+	(enum shape does))
 (enums +tumbled 0
 	(enum body spin shape tail which at half round own quiet was angle seen went))
 
@@ -253,7 +256,7 @@
 		; (. tumble :seen_as thing which)
 		;one that is only seen, seen as another shape
 		(elem-set (elem-get thing +tumbled_shape) 0 (n2d (elem-get (get :shapes_at this) which)))
-		(elem-set (elem-get thing +tumbled_tail) 1 (n2d which))
+		(elem-set (elem-get thing +tumbled_tail) (const (- +nest_thing_own +nest_thing_big)) (n2d which))
 		(elem-set thing +tumbled_which which))
 
 	(defmethod :carried ()
@@ -267,7 +270,7 @@
 		;all that sleeps in the box round one that is driven, turned so and so much bigger, woken, as
 		;it would go through it
 		(defq physics (get :physics this))
-		(bind '(mid half) (nest-shape-box (first (elem-get (get :kinds this) (elem-get thing +tumbled_which)))))
+		(bind '(mid half) (nest-shape-box (elem-get (elem-get (get :kinds this) (elem-get thing +tumbled_which)) +tumble_kind_shape)))
 		(each (lambda ((other &ignore))
 				(if (. physics :asleep? other) (. this :rouse (. physics :info other))))
 			(. physics :within (cat '(:box) (map (# (+ %0 (ifn grow 0d))) half))
@@ -297,7 +300,7 @@
 			(nums-sub vel vel vel)
 			(if on (. this :rouse_by thing))
 			(cond
-				((nql (second (elem-get (get :kinds this) (elem-get thing +tumbled_which))) :solid)
+				((nql (elem-get (elem-get (get :kinds this) (elem-get thing +tumbled_which)) +tumble_kind_does) :solid)
 					(. physics :shape body (cond (on :nil) ((> round 0d) (list :sphere round)) ((cat '(:box) (map (const identity) half))))))
 				(on (each (# (. physics :unpart %0)) (cat (. (. physics :collide) :bodies body))))
 				((. this :solid thing)))

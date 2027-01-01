@@ -21,7 +21,7 @@
 
 ;a shape that is put: itself, where it begins, and what is met of it, once that is asked
 (enums +scenery_kind 0
-	(enum shape at solids))
+	(enum shape from solids))
 ;and one that is there: its shape's number, its place, its turn and how big
 (enums +scenery_put 0
 	(enum kind at turn big))
@@ -75,7 +75,8 @@
 					(:own (setq own val))
 					(:also (setq also val))))
 			(partition props 2))
-		(bind '(shape from &ignore) (elem-get (get :kinds this) id))
+		(defq kind (elem-get (get :kinds this) id))
+		(enum-bind +scenery_kind kind shape from)
 		(bind '(mid half) (nest-shape-box shape))
 		(defq mid (nums-add at (nums-scale (quat-vec3-rot turn mid) big)) half (nums-scale (nest-turned-half turn half) big))
 		(. this :among (get :spans this) (get :things this) (nums-sub mid half) (nums-add mid half) at (# (nest-thing %0 turn from big own also stuff)))

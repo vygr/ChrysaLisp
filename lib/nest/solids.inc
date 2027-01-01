@@ -10,6 +10,12 @@
 (import "././consts/numbers.inc")
 (import "./shape.inc")
 
+;what of a layer of cells is in, from and to along it and across it, and that of some layers, from and to up
+(enums +solids_rect 0
+	(enum xa xb za zb))
+(enums +solids_slab 0
+	(enum ya yb rect))
+
 ;module
 (env-push)
 
@@ -45,8 +51,8 @@
 	(each (lambda (row)
 			(defq z (!))
 			(each (lambda ((xa xb))
-					(if (defq had (some (# (and (= (first %0) xa) (= (second %0) xb) (= (last %0) z) %0)) out))
-						(elem-set had 3 (inc z))
+					(if (defq had (some (# (and (= (elem-get %0 +solids_rect_xa) xa) (= (elem-get %0 +solids_rect_xb) xb) (= (elem-get %0 +solids_rect_zb) z) %0)) out))
+						(elem-set had +solids_rect_zb (inc z))
 						(push out (list xa xb z (inc z)))))
 				(solids-runs row)))
 		(partition layer along))
@@ -59,8 +65,8 @@
 	(each (lambda (layer)
 			(defq y (!) tops (list))
 			(each (lambda (rect)
-					(defq had (some (# (if (every (const =) (last %0) rect) %0)) under))
-					(if had (elem-set had 1 (inc y)) (push out (setq had (list y (inc y) rect))))
+					(defq had (some (# (if (every (const =) (elem-get %0 +solids_slab_rect) rect) %0)) under))
+					(if had (elem-set had +solids_slab_yb (inc y)) (push out (setq had (list y (inc y) rect))))
 					(push tops had))
 				(solids-rects layer along))
 			(setq under tops))

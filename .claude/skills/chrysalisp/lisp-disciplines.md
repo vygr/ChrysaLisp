@@ -349,6 +349,9 @@ So:
 	`lib/class/struct.inc`, not an `(elem-get rec +name_field)` each.
 	A field written `(field pattern ...)` has its slot taken apart, as
 	`(bind)` takes it: `(enum-bind +piece bit at turn (box lo hi))`.
+	It takes the field apart, it does not give it another name: `(at
+	from)` of a number is `not_a_sequence`. So no field is named `first`
+	or `list`, which the var of it would then hide.
 	Its fields, their constants and the vars they are bound to are one
 	name, Chris, 2026-12-21: "enums -> fields -> bind -> vars... all
 	short names are the same", so a macro takes the name and puts it in

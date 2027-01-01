@@ -103,7 +103,7 @@
 (defun turned-most (band)
 	; (turned-most band) -> double
 	;how far out a band is, where it is the furthest
-	(bind '(low high square slope curve &ignore) band)
+	(enum-bind +nest_band band low high square slope curve)
 	(defq at (lambda (up) (+ square (* up (+ slope (* up curve))))) all (- high low) turns (if (< curve 0d) (/ slope (* curve -2d)) 0d))
 	(sqrt (max (at 0d) (at all) (at (max 0d (min all turns))))))
 
@@ -111,7 +111,7 @@
 	; (nest-turned stuff out ((:kind ...) ...)) -> floats
 	;a shape that is turned, of a stuff where its strokes do not say another, stood on y,
 	;its foot at 0 and so far out there
-	(defq bands (nest-turned-bands stuff out strokes) half (/ (second (last bands)) 2d) big (reduce (# (max %0 (turned-most %1))) bands 0d))
+	(defq bands (nest-turned-bands stuff out strokes) half (/ (elem-get (last bands) +nest_band_high) 2d) big (reduce (# (max %0 (turned-most %1))) bands 0d))
 	(if (> (length bands) +nest_bands_most) (throw "Too many bands for a shape !" (length bands)))
 	(nums-convert (cat (doubles 0d half 0d (n2d (length bands)) big half big (n2d +nest_by_turned)) (apply (const cat) bands)) (floats)))
 

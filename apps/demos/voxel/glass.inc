@@ -21,7 +21,7 @@
 	(enum tree shapes bits))
 ;a pane known to a glass: the number of its first shape, and its kit
 (enums +pane 0
-	(enum first kit))
+	(enum from kit))
 
 (defq
 	;a metre in voxels, as (Wreck) :scale has it, how heavy a voxel is, as what is
@@ -149,9 +149,11 @@
 		; (. glass :which thing) -> num
 		;the number of a piece's shape
 		(enum-bind +rec (elem-get (get :recs this) thing) rung slot)
-		(bind '(from (& shapes bits)) (elem-get (get :panes this) (third slot)))
+		(enum-bind +slot slot at det)
+		(enum-bind +pane (elem-get (get :panes this) det) from kit)
+		(enum-bind +kit kit shapes bits)
 		(defq shards (/ (dec (length shapes)) (inc bits)))
-		(+ from 1 (if (= rung +rung_leaf) (+ shards (second slot)) (/ (first (elem-get slot +wreck_node_leaves)) bits))))
+		(+ from 1 (if (= rung +rung_leaf) (+ shards at) (/ (first (elem-get slot +wreck_node_leaves)) bits))))
 
 	(defmethod :middle (thing)
 		; (. glass :middle thing) -> doubles

@@ -15,9 +15,12 @@
 	(enum up down_at rising))
 ;a set: what it is of, where each belongs, and what it is at, since when and how
 ;many are out; and of a pane of glass, that is its pieces while it is not up,
-;(mass shape place turn number), else :nil
+;a +glazed, else :nil
 (enums +stood 0
 	(enum things homes at since moved pane))
+;its mass, its shape, where it is, how it is turned, and the number its pieces are known by
+(enums +glazed 0
+	(enum mass which at turn id))
 
 (defq
 	;how long a set is up before it is started, how long down before it goes back, as built,
@@ -54,8 +57,8 @@
 
 	(defmethod :pane (pane)
 		; (. stander :pane pane) -> thing
-		(bind '(d which at turn id) pane)
-		(. (get :tumble this) :pane d which (cat at) turn id))
+		(enum-bind +glazed pane mass which at turn id)
+		(. (get :tumble this) :pane mass which (cat at) turn id))
 
 	(defmethod :stand (set dt)
 		; (. stander :stand set dt)
@@ -78,11 +81,11 @@
 					((> out moved) (elem-set set +stood_moved out) (elem-set set +stood_since 0d))
 					((not (. this :still? set)))
 					(pane
-						(bind '(& & home turn id) pane)
+						(enum-bind +glazed pane at turn id)
 						(defq pieces (. tumble :gather id))
 						(elem-set set +stood_things (map (const first) pieces))
 						(elem-set set +stood_homes (map (lambda ((thing middle))
-							(list (nums-add home (quat-vec3-rot turn middle)) turn (cat (elem-get thing +tumbled_at)) (slice (elem-get thing +tumbled_spin) +whirl_turn_first +whirl_size))) pieces))
+							(list (nums-add at (quat-vec3-rot turn middle)) turn (cat (elem-get thing +tumbled_at)) (slice (elem-get thing +tumbled_spin) +whirl_turn_first +whirl_size))) pieces))
 						(go +set_rising))
 					(:t
 						(each (# (. tumble :hold %0 :t)) things)
