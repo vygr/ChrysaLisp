@@ -53,7 +53,7 @@
 			(list '(:to 2 36) '(:bead 3 1.5) '(:step 31) '(:ease 9 4 -0.6 -0.1) '(:bead 3 2) (list :to (+ +table_top_down +table_lamp_high -17 1) 3)
 				(list :stuff +part_lamp_shade) '(:step 54) '(:bead 3 1) '(:ease 30 14 -0.2 -2.5) (list :stuff +part_lamp_brass) '(:bead 4 2) '(:dome 7))))
 		at :own 75)
-	(. kit :put (. kit :shape (nest-shape (nest-part +nest_kind_rod +part_lamp_light '(44 1.5)))) (nums-add at (doubles 0d (n2d (+ +table_top_down +table_lamp_high)) 0d)) :own 76))
+	(. kit :put (. kit :shape (nest-shape (nest-part +nest_kind_rod +part_lamp_light '(44 1.5d)))) (nums-add at (doubles 0d (n2d (+ +table_top_down +table_lamp_high)) 0d)) :own 76))
 
 (defun table-clock-at (in up along)
 	; (table-clock-at in up along) -> doubles
@@ -77,7 +77,7 @@
 				(. kit :shape (apply (const nest-shape) (map! (lambda ()
 					(defq hour (+ from (!)) big (= (% hour 3) 0) turn (* (n2d hour) (const (/ +double_pi 6d))) out (if big 23.5 25.0))
 					(nest-part +nest_kind_box +part_clock_hand (if big '(3.5 0.6 1.0) '(1.8 0.6 0.5))
-						(list (* (n2q (cos turn)) out) 3.7 (* (n2q (sin turn)) out)) :nil :nil (quat-axis-angle (const (doubles 0d 1d 0d)) (neg turn))))
+						(list (* (n2q (cos turn)) out) 3.7d (* (n2q (sin turn)) out)) :nil :nil (quat-axis-angle (const (doubles 0d 1d 0d)) (neg turn))))
 					(list) 0 6)))) '(0 6)))
 	(each (lambda (black)
 			(each (# (. kit :put %0 (table-clock-side black 0 +table_clock_high) :turn +clock_dial :own 78)) (cat (list face) marks)))
@@ -126,9 +126,9 @@
 	(table-board-made kit light_a1)
 	(def this :mark (map (# (. kit :shape (nest-shape (nest-part +nest_kind_rod +part_may (list %0 +mark_high))))) (list +mark_small +mark_big))
 		;the clock's hands, the hour's, the minute's and the red one, each from the middle of its dial to 12, and a button
-		:hands (map (# (. kit :shape (nest-shape %0))) (list (nest-part +nest_kind_box +part_clock_hand '(8.5 0.4 1.3) '(6.5 5.2 0))
-			(nest-part +nest_kind_box +part_clock_hand '(13 0.4 0.8) '(10 6.2 0))
-			(nest-part +nest_kind_box +part_clock_second '(15 0.3 0.4) '(8.5 7.1 0))))
+		:hands (map (# (. kit :shape (nest-shape %0))) (list (nest-part +nest_kind_box +part_clock_hand '(8.5d 0.4d 1.3d) '(6.5d 5.2d 0))
+			(nest-part +nest_kind_box +part_clock_hand '(13 0.4d 0.8d) '(10 6.2d 0))
+			(nest-part +nest_kind_box +part_clock_second '(15 0.3d 0.4d) '(8.5d 7.1d 0))))
 		:button (. kit :shape (nest-shape (nest-part +nest_kind_rod +part_lamp_brass '(7 6))))
 		:kit kit :kinds kinds :gen 0 :men (Scenery))
 	(. this :clear)

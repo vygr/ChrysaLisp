@@ -149,7 +149,7 @@
 	(defq scout (craft-node :scout 8 1000000))
 	(def scout :spin +scout_spin :cruise +scout_cruise :dash +scout_dash :turn_most +scout_turn_most
 		:pull +scout_pull
-		:light (rgb 1.0 0.6 0.25))
+		:light (rgb 1.0d 0.6d 0.25d))
 	(craft-scout scout))
 
 (defun make-orb ()
@@ -159,14 +159,14 @@
 	(defq orb (craft-node :orb 7 9000000) dark (rgb 0 0 0) lights (Scene-node))
 	(def orb :flies :dart :ease +orb_ease :wait_lo +orb_wait_lo :wait_hi +orb_wait_hi :hops_most 5
 		:light_hues +orb_light_hues)
-	(def (defq shell (part-node +craft_lattice (rgb 0.32 0.27 0.2) dark +orb_shell_film))
+	(def (defq shell (part-node +craft_lattice (rgb 0.32d 0.27d 0.2d) dark +orb_shell_film))
 		:spin +orb_shell_spin :tumble +orb_shell_tumble)
-	(def (defq core (part-node +craft_ball (rgb 0.1 0.1 0.1) dark 0d)) :hues +orb_core_hues)
+	(def (defq core (part-node +craft_ball (rgb 0.1d 0.1d 0.1d) dark 0d)) :hues +orb_core_hues)
 	(. orb :add_node shell)
 	(. orb :add_node (. core :set_scale +orb_core_scale +orb_core_scale +orb_core_scale))
 	(def lights :spin +orb_lights_spin)
 	(each (lambda ((x z))
-			(def (defq shard (part-node +craft_shard (rgb 0.3 0.2 0.3) (rgb 1.9 0.4 1.5) +orb_shard_film))
+			(def (defq shard (part-node +craft_shard (rgb 0.3d 0.2d 0.3d) (rgb 1.9d 0.4d 1.5d) +orb_shard_film))
 				:spin +orb_shard_spin :tumble +orb_shard_tumble)
 			(. lights :add_node (.-> shard
 				(:set_scale +orb_shard_scale +orb_shard_scale +orb_shard_scale)
@@ -182,12 +182,12 @@
 	(defq blob (craft-node :blob 9 17000000))
 	(def blob :spin +blob_spin :cruise +blob_cruise :dash +blob_dash :turn_most +blob_turn_most
 		:pull +blob_pull
-		:light (rgb 0.5 1.0 0.3))
-	(def (defq body (part-node +craft_blob (rgb 0.2 0.42 0.3) (rgb 0.04 0.22 0.1) +blob_film))
+		:light (rgb 0.5d 1.0d 0.3d))
+	(def (defq body (part-node +craft_blob (rgb 0.2d 0.42d 0.3d) (rgb 0.04d 0.22d 0.1d) +blob_film))
 		:breathe +blob_breathe)
 	(. blob :add_node body)
 	(each (lambda ((x y z))
-			(. blob :add_node (.-> (part-node +craft_ball (rgb 0.2 0.2 0.2) (rgb 0.6 1.0 0.3) 0d)
+			(. blob :add_node (.-> (part-node +craft_ball (rgb 0.2d 0.2d 0.2d) (rgb 0.6d 1.0d 0.3d) 0d)
 				(:set_scale +blob_ball_scale +blob_ball_scale +blob_ball_scale)
 				(:set_translation x y z))))
 		(list (list +blob_ball_1_x +blob_ball_1_y 0d)
@@ -203,7 +203,7 @@
 	(defq tri (craft-node :triangle 11 25000000))
 	(def tri :cruise +tri_cruise :dash +tri_dash :turn_most +tri_turn_most :pull +tri_pull
 		:show +tri_show
-		:light (rgb 0.35 0.9 1.3))
+		:light (rgb 0.35d 0.9d 1.3d))
 	(craft-triangle tri))
 
 (defun make-jelly ()
@@ -213,9 +213,9 @@
 	;the one above it, each swaying, so the chain bends and whips
 	(defq jelly (craft-node :jelly 9 33000000))
 	(def jelly :flies :dart :ease +jelly_ease :wait_lo +jelly_wait_lo :wait_hi +jelly_wait_hi :hops_most 4
-		:spin +jelly_spin :light (rgb 1.3 0.35 1.0))
-	(. jelly :add_node (part-node +craft_bell (rgb 0.45 0.55 0.7) (rgb 0.06 0.12 0.2) +jelly_bell_film))
-	(def (defq core (part-node +craft_ball (rgb 0.1 0.1 0.1) (rgb 0 0 0) 0d)) :hues +jelly_core_hues)
+		:spin +jelly_spin :light (rgb 1.3d 0.35d 1.0d))
+	(. jelly :add_node (part-node +craft_bell (rgb 0.45d 0.55d 0.7d) (rgb 0.06d 0.12d 0.2d) +jelly_bell_film))
+	(def (defq core (part-node +craft_ball (rgb 0.1d 0.1d 0.1d) (rgb 0 0 0) 0d)) :hues +jelly_core_hues)
 	(. jelly :add_node (.-> core (:set_scale +jelly_core_scale +jelly_core_scale +jelly_core_scale)
 		(:set_translation 0d +jelly_core_rise 0d)))
 	(each (lambda ((x z))
@@ -224,8 +224,8 @@
 			(each (lambda (k)
 					(def (defq link (. (Scene-node) :set_translation 0d +jelly_link_drop 0d))
 						:sway (list +jelly_sway +jelly_sway_rate (+ (* (n2d k) +jelly_sway_lag) x z)))
-					(. link :add_node (. (part-node +craft_shard (rgb 0.3 0.2 0.3)
-							(nums-scale (rgb 1.4 0.35 1.0) (- 1d (* +jelly_fade (n2d k)))) +jelly_film)
+					(. link :add_node (. (part-node +craft_shard (rgb 0.3d 0.2d 0.3d)
+							(nums-scale (rgb 1.4d 0.35d 1.0d) (- 1d (* +jelly_fade (n2d k)))) +jelly_film)
 						:set_scale +jelly_link_scale +jelly_link_scale +jelly_link_scale))
 					(. at :add_node link)
 					(setq at link))
@@ -241,9 +241,9 @@
 	;they wobble as a top does; it zigzags in quick darts
 	(defq top (craft-node :top 6 41000000))
 	(def top :flies :dart :ease +top_ease :wait_lo +top_wait_lo :wait_hi +top_wait_hi :hops_most 9
-		:light (rgb 0.4 1.1 0.6))
-	(def (defq body (part-node +craft_top (rgb 0.7 0.55 0.25) (rgb 0.05 0.03 0) +top_film
-			+top_panels (rgb 0.3 1.0 0.6)))
+		:light (rgb 0.4d 1.1d 0.6d))
+	(def (defq body (part-node +craft_top (rgb 0.7d 0.55d 0.25d) (rgb 0.05d 0.03d 0) +top_film
+			+top_panels (rgb 0.3d 1.0d 0.6d)))
 		:spin +top_spin :tilt +top_tilt)
 	(. top :add_node body)
 	top)
@@ -693,7 +693,7 @@
 					(push draws (list +mesh_beam
 						(list (list 'model (mat4x4-mul (mat4x4-translate x top z) (mat4x4-scale wide long wide)))
 							(list 'lens view) (list 'eye eye))
-						(list (list 'colour (nums-scale (rgb 0.95 0.97 1.0) power)) (list 'eye eye) (list 'time seconds))
+						(list (list 'colour (nums-scale (rgb 0.95d 0.97d 1.0d) power)) (list 'eye eye) (list 'time seconds))
 						;open, both its walls glow, every triangle drawn
 						'() beam_files :none))))
 			draws)
@@ -717,7 +717,7 @@
 							(mat4x4-mul (mat4x4-roty (* seconds +cow_spin)) (mat4x4-mul (mat4x4-rotx (* t +cow_tumble))
 								(mat4x4-scale s s s)))))
 						lens eye)
-					(cat pvals (list (list 'tint (rgb 0.92 0.9 0.86)) (list 'glow (rgb 0 0 0))
+					(cat pvals (list (list 'tint (rgb 0.92d 0.9d 0.86d)) (list 'glow (rgb 0 0 0))
 						(list 'film 0d) (list 'panels 0d) (list 'lamps (rgb 0 0 0))
 						(list 'patches 1d)))
 					'() craft_files)))

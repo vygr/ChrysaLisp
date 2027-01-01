@@ -67,7 +67,7 @@
 			(cat (list (nest-shape (nest-part +nest_kind_rod lime '(18 6) (list 0 +rose_high 0) :nil :nil (scene-turn :z 90)))) more))))
 		;through the end that has the door, turned as an arch goes along z
 		door (nest-shape (nest-part +nest_kind_box lime '(6 24 14) '(0 22 0)) (nest-part +nest_kind_rod lime '(14 6) '(0 46 0) :nil :nil (scene-turn :z 90)))
-		rose (shape (nest-shape (nest-part +nest_kind_ring lime '(19.5 2.5)))) roof (shape (nest-shape (nest-block +vox_mat_slate '(118 2 42))))
+		rose (shape (nest-shape (nest-part +nest_kind_ring lime '(19.5d 2.5d)))) roof (shape (nest-shape (nest-block +vox_mat_slate '(118 2 42))))
 		pillar (shape (nest-shape (nest-part +nest_kind_rod +vox_mat_satin_green '(4 40) '(0 42 0))
 			(nest-part +nest_kind_box lime '(5 2 5) '(0 4 0) :nil :nil :nil 1) (nest-part +nest_kind_box lime '(5 2 5) '(0 84 0) :nil :nil :nil 1)))
 		beam (shape (nest-shape (nest-block +vox_mat_oak '(3 3 54)))))
@@ -92,7 +92,7 @@
 		tower (lambda (foot top head) (. scenery :shape (nest-solid
 				(list (nest-shape (nest-part +nest_kind_cone ash (list foot (/ top 2) (- foot 2)) (list 0 (/ top 2) 0)))
 					(nest-shape (nest-part +nest_kind_cone lime (list (- foot 2) 5 head) (list 0 (- top 17) 0)) (nest-part +nest_kind_rod lime (list head 6) (list 0 (- top 6) 0))))
-				(list (nest-shape (nest-part +nest_kind_box lime (list 1.6 11 50) (list 0 (/ (* top 2) 3) 0)) (nest-part +nest_kind_box lime (list 50 11 1.6) (list 0 (/ (* top 2) 3) 0)))))))
+				(list (nest-shape (nest-part +nest_kind_box lime (list 1.6d 11 50) (list 0 (/ (* top 2) 3) 0)) (nest-part +nest_kind_box lime (list 50 11 1.6d) (list 0 (/ (* top 2) 3) 0)))))))
 		keep (tower 37 +keep_top (+ +keep_teeth 5)) gate (tower 31 +gate_top (+ +gate_teeth 5)))
 	(scene-block scenery +vox_mat_grass '(640 8 640) '(0 -8 0))
 	(each (lambda (x) (each (# (. scenery :put keep (scene-at x 0 %0))) (list (neg +keep_wall) +keep_wall))) (list (neg +keep_wall) +keep_wall))
@@ -122,7 +122,7 @@
 	;the clock's cabinet, of walnut, its back and its sides for glass, and its dial
 	(defq wood +vox_mat_walnut_up high 180 out +panes_out
 		post (. scenery :shape (nest-shape (nest-block wood (list 9 high 9) 1.5))) bar (. scenery :shape (nest-shape (nest-block +vox_mat_walnut (list (+ out 4) 7 7) 1.5)))
-		mullion (. scenery :shape (nest-shape (nest-block wood (list 6 high 5) 1))) mark (. scenery :shape (nest-shape (nest-part +nest_kind_box +vox_mat_lacquer '(2.4 9 1) '(0 98 0)))))
+		mullion (. scenery :shape (nest-shape (nest-block wood (list 6 high 5) 1))) mark (. scenery :shape (nest-shape (nest-part +nest_kind_box +vox_mat_lacquer '(2.4d 9 1) '(0 98 0)))))
 	(scene-block scenery +vox_mat_stone_green '(420 8 420) '(0 -9 0))
 	(scene-block scenery +vox_mat_oak '(196 4 196) '(0 -4 0) 1)
 	(each (lambda (x) (each (# (. scenery :put post (scene-at x high %0))) (list (neg out) out))) (list (neg out) out))
@@ -135,7 +135,7 @@
 	;the front, a board with a round of the dial's, and an opening under it with a door's bars
 	(. scenery :put (. scenery :shape (nest-solid (list (nest-shape (nest-part +nest_kind_box wood (list out 136 6) '(0 222 0))))
 		(list (nest-shape (nest-part +nest_kind_rod +vox_mat_brass '(114 8) (list 0 +dial_up 0) :nil :nil (scene-turn :x 90)))))) (scene-at 0 0 (neg out)))
-	(. scenery :put (. scenery :shape (nest-shape (nest-part +nest_kind_rod +vox_mat_satin_cream '(113 1.5)) (nest-part +nest_kind_ring +vox_mat_brass '(113 3)))) (scene-at 0 +dial_up (- 3 out)) :turn (scene-turn :x 90))
+	(. scenery :put (. scenery :shape (nest-shape (nest-part +nest_kind_rod +vox_mat_satin_cream '(113 1.5d)) (nest-part +nest_kind_ring +vox_mat_brass '(113 3)))) (scene-at 0 +dial_up (- 3 out)) :turn (scene-turn :x 90))
 	(times 12 (. scenery :put mark (scene-at 0 +dial_up (- 0 out)) :turn (scene-turn :z (* 30 (!)))))
 	(scene-block scenery +vox_mat_walnut (list (+ out 18) 7 (+ out 18)) (list 0 (+ (* 2 high) 6) 0) 2)
 	(scene-block scenery +vox_mat_walnut (list out 8 out) (list 0 (+ (* 2 high) 18) 0) 2)
@@ -257,7 +257,7 @@
 			(list (nest-shape (nest-part +nest_kind_rod +vox_mat_stone_blue (list +well_big (* 2 +hall_deep)))))))
 		pool (shape (nest-shape (nest-part +nest_kind_rod +vox_mat_water (list well 2)))) rim (shape (nest-shape (nest-part +nest_kind_ring +vox_mat_gold (list (+ +well_big 2) 4))))
 		pillar (shape (nest-shape (nest-part +nest_kind_rod +vox_mat_stone_sand '(10 60) '(0 62 0)) (nest-part +nest_kind_cone +vox_mat_gold '(16 5 11) '(0 5 0))
-			(nest-part +nest_kind_rod +vox_mat_gold '(12 2.5) '(0 111 0)) (nest-part +nest_kind_cone +vox_mat_stone_sand '(10 9 15) '(0 121 0))
+			(nest-part +nest_kind_rod +vox_mat_gold '(12 2.5d) '(0 111 0)) (nest-part +nest_kind_cone +vox_mat_stone_sand '(10 9 15) '(0 121 0))
 			(nest-part +nest_kind_box +vox_mat_limestone '(14 3 14) '(0 131 0))))
 		chain (shape (nest-shape (nest-block +vox_mat_gold '(0.5 16 0.5)))) half (/ +pillars_round 2)
 		spots (map (# (- (+ (* %0 +vox_bay_big) +bay_half) (* 2 +vox_bay_big))) '(0 1 2 3)) wells (list (neg (/ +well_apart 2)) (/ +well_apart 2)))

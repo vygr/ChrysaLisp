@@ -399,9 +399,9 @@
 						(cat (list (list 'model m) (list 'lens view)) vvals)
 						(cat pvals (list (list 'tint (get :tint node))
 							(list 'glow (if (and red (> (nums-dot (get :glow node) (get :glow node)) 0d))
-								(rgb 2.0 0.1 0.08) (get :glow node)))
+								(rgb 2.0d 0.1d 0.08d) (get :glow node)))
 							(list 'film (get :film node)) (list 'panels (get :panels node))
-							(list 'lamps (if red (rgb 2.0 0.1 0.08) (get :lamps node)))))
+							(list 'lamps (if red (rgb 2.0d 0.1d 0.08d) (get :lamps node)))))
 						pictures files)))
 				:nil)
 			(lambda (&ignore) (pop mats))))
@@ -427,7 +427,7 @@
 			(list (list mesh
 				(list (list 'model (mat4x4-axes (nums-scale x wide) (nums-scale d (neg long)) (nums-scale z wide) from))
 					(list 'lens view) (list 'eye eye))
-				(list (list 'colour (nums-scale (rgb 0.7 0.9 1.0) (* visit_beam +beam_bright))) (list 'eye eye) (list 'time seconds))
+				(list (list 'colour (nums-scale (rgb 0.7d 0.9d 1.0d) (* visit_beam +beam_bright))) (list 'eye eye) (list 'time seconds))
 				;open, both its walls glow, every triangle drawn
 				'() files :none)))
 		((list))))

@@ -52,5 +52,5 @@
 		(= (second cr_left) (second cr_right)) (< (second cr_left) 0.0))))
 
 ;a part with nothing said of its panels and its lamps has none
-(defq cr_part (part-node +craft_ball (rgb 1.0 0.5 0) (rgb 0 0 0) 1d))
+(defq cr_part (part-node +craft_ball (rgb 1.0d 0.5d 0) (rgb 0 0 0) 1d))
 (assert-list-eq "no panels, no lamps, and a colour is doubles of what it is written in" (list 0d (rgb 0 0 0) (list 1d 0.5d 0d)) (list (get :panels cr_part) (get :lamps cr_part) (map (const identity) (get :tint cr_part))))

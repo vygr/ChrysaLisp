@@ -23,7 +23,7 @@
 	(list
 		(list (list plain 0))
 		(list (list (piece-disc '((:step 0))) 0) (list plain 0)
-			(list (nest-shape (nest-part +nest_kind_ellipsoid +part_white_trim '(0.85 0.5 0.85))) 1.7))))
+			(list (nest-shape (nest-part +nest_kind_ellipsoid +part_white_trim '(0.85d 0.5d 0.85d))) 1.7))))
 
 (defun piece-sides (design)
 	; (piece-sides design) -> (design design)

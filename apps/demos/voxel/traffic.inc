@@ -70,9 +70,9 @@
 	;a signal on its post, with that lamp for those who come along x, and that for those along
 	;z: red the top one, green the low one
 	(defq up (# (case %0 (+vox_mat_signal_red 21) (+vox_mat_signal_amber 18.5) (:t 16)))
-		lamp (# (nest-part +nest_kind_rod %0 (list 0.9 2.3) (list 0 (up %0) 0) :nil :nil (quat-axis-angle %1 +double_hpi))))
-	(nest-shape (nest-part +nest_kind_cone +vox_mat_concrete_pale '(3 1 2.4) '(0 1 0)) (nest-part +nest_kind_rod +vox_mat_dark '(0.7 7) '(0 8 0))
-		(nest-part +nest_kind_box +vox_mat_dark '(2 4.4 2) '(0 18.5 0)) (lamp along (const (doubles 0d 0d 1d))) (lamp across (const (doubles 1d 0d 0d)))))
+		lamp (# (nest-part +nest_kind_rod %0 (list 0.9d 2.3d) (list 0 (up %0) 0) :nil :nil (quat-axis-angle %1 +double_hpi))))
+	(nest-shape (nest-part +nest_kind_cone +vox_mat_concrete_pale '(3 1 2.4d) '(0 1 0)) (nest-part +nest_kind_rod +vox_mat_dark '(0.7d 7) '(0 8 0))
+		(nest-part +nest_kind_box +vox_mat_dark '(2 4.4d 2) '(0 18.5d 0)) (lamp along (const (doubles 0d 0d 1d))) (lamp across (const (doubles 1d 0d 0d)))))
 
 (defq *traffic_shapes* (cat
 	(map (lambda ((along across)) (list (signal-shape along across) :thing))

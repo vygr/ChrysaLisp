@@ -116,13 +116,13 @@
 	;the scout's parts on a node of the app's: a saucer, a ring of blobs
 	;that turns round it, and four lights under it
 	(defq dark (rgb 0 0 0))
-	(. scout :add_node (part-node +craft_saucer (rgb 0.55 0.58 0.62) dark +scout_film
-		+scout_panels (rgb 1.0 0.55 0.2)))
-	(def (defq ring (part-node +craft_ring (rgb 0.3 0.32 0.36) (rgb 0.05 0.15 0.2) +scout_ring_film
-		+scout_ring_panels (rgb 1.0 0.55 0.2))) :spin +scout_ring_spin)
+	(. scout :add_node (part-node +craft_saucer (rgb 0.55d 0.58d 0.62d) dark +scout_film
+		+scout_panels (rgb 1.0d 0.55d 0.2d)))
+	(def (defq ring (part-node +craft_ring (rgb 0.3d 0.32d 0.36d) (rgb 0.05d 0.15d 0.2d) +scout_ring_film
+		+scout_ring_panels (rgb 1.0d 0.55d 0.2d))) :spin +scout_ring_spin)
 	(. scout :add_node (. ring :set_scale +scout_ring_scale +scout_ring_scale +scout_ring_scale))
 	(each (lambda ((x z))
-			(. scout :add_node (.-> (part-node +craft_ball (rgb 0.2 0.2 0.2) (rgb 0.45 1.0 0.8) 0d)
+			(. scout :add_node (.-> (part-node +craft_ball (rgb 0.2d 0.2d 0.2d) (rgb 0.45d 1.0d 0.8d) 0d)
 				(:set_scale +scout_lamp_scale +scout_lamp_scale +scout_lamp_scale)
 				(:set_translation x +scout_lamp_drop z))))
 		(list (list +scout_lamp_out 0d) (list +scout_lamp_out_neg 0d)
@@ -134,14 +134,14 @@
 	;the triangle's parts on a node of the app's: a triangle of gunmetal,
 	;its nose ahead, ridged, a ring of light that turns under its middle
 	;and a ball of light at each corner
-	(. tri :add_node (part-node +craft_delta (rgb 0.34 0.36 0.4) (rgb 0 0 0) +tri_film
-		+tri_panels (rgb 0.3 0.9 1.4)))
-	(def (defq ring (part-node +craft_ring (rgb 0.1 0.1 0.12) (rgb 0.2 0.9 1.3) +tri_ring_film))
+	(. tri :add_node (part-node +craft_delta (rgb 0.34d 0.36d 0.4d) (rgb 0 0 0) +tri_film
+		+tri_panels (rgb 0.3d 0.9d 1.4d)))
+	(def (defq ring (part-node +craft_ring (rgb 0.1d 0.1d 0.12d) (rgb 0.2d 0.9d 1.3d) +tri_ring_film))
 		:spin +tri_ring_spin)
 	(. tri :add_node (.-> ring (:set_scale +tri_ring_scale +tri_ring_height +tri_ring_scale)
 		(:set_translation 0d +tri_ring_drop 0d)))
 	(each (lambda ((x z))
-			(. tri :add_node (.-> (part-node +craft_ball (rgb 0.3 0.3 0.3) (rgb 1.8 1.8 1.6) 0d)
+			(. tri :add_node (.-> (part-node +craft_ball (rgb 0.3d 0.3d 0.3d) (rgb 1.8d 1.8d 1.6d) 0d)
 				(:set_scale +tri_lamp_scale +tri_lamp_scale +tri_lamp_scale)
 				(:set_translation x +tri_lamp_rise z))))
 		(list (list 0d +tri_nose) (list +tri_wing_x +tri_wing_z) (list +tri_wing_x_neg +tri_wing_z)))
