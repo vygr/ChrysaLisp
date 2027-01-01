@@ -1,0 +1,19 @@
+(defun sector-from-map (label map)
+  (case tile (#\" (error "no (sector-from-map here")) (#\( nil)))
+(defparameter *route*
+  (vector
+   (sector-from-map ; a remark with a ( in it
+    "TEST ROOM" "FIND THE VALVE" "LEAVE BY THE HATCH" "TURN THE \"VALVE\""
+    '("########"
+      "#X ~   #"
+      "#      #"
+      "###G####"
+      "#    P #"
+      "# B123 #"
+      "#S     #"
+      "########")
+    '((1 2)) '((3 3 :use)) :theme 2
+    :ceilings '((1 1 6 2 5.5) (1 6 2 1 2.4))
+    :log '("ONE." "TWO."))
+   (sector-from-map "UNEVEN" "A" "B" "C" '("###" "##") '() '())
+   (sector-from-map "CUT SHORT" "A" "B" 
