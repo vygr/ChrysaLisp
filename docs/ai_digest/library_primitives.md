@@ -5084,14 +5084,12 @@ as wanted, a nums of 26 bit limbs, the lowest first, for RSA and ECDSA.
 
 	*	`(bn-bytes a len) -> str`
 
-*	**`bn-add` / `bn-sub` / `bn-mul` / `bn-shl` / `bn-shr` / `bn-pow10`**:
-	Arithmetic.
+*	**`bn-add` / `bn-sub` / `bn-mul` / `bn-shl` / `bn-shr`**: Arithmetic.
 
 	*	`(bn-mul a b) -> nums`
 
-*	**`bn-cmp` / `bn-cmp-shl` / `bn-zero?` / `bn-bits` / `bn-bit` /
-	`bn-zeros` / `bn-trim` / `bn-norm` / `bn-pad`**: Compares, bits, and
-	limbs.
+*	**`bn-cmp` / `bn-zero?` / `bn-bits` / `bn-bit` / `bn-zeros` / `bn-trim` /
+	`bn-norm` / `bn-pad`**: Compares, bits, and limbs.
 
 	*	`(bn-cmp a b) -> -1 | 0 | 1`
 

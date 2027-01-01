@@ -19,14 +19,7 @@
 (assert-eq "mod, a modulus with a small top" "169C1620B839BC" (tb-x (bn-mod (tb-n "CCA2A903A56CC1057A40B22188287E8C5C715F8C74FC1E27E9E06F59B44E92EFFDDEEAA842BC19796F74ADFAF55496988AF3FBD39630D69C9011EF256BADF9A7E6529BCE76E9F477216E9E") (bn-modulus (tb-n "20000000000005")))))
 (assert-eq "mod, a modulus with a small top" "01" (tb-x (bn-mod (tb-n "D0A6EC9556585EA997F351754A09CDE5CFEDFA5A9196F0BD6B881AE8F6E0BD0F977044218E0B7BD58DCDB46B4468068B5AB3EE4265BB31537409029620BF0DC38084A03D93FD4C804C25D6") (bn-modulus (tb-n "03")))))
 (assert-eq "1 over, mod a prime" "7A5C2D04712FF5CF3BE85C9709B66858B7B5978ECA61E636FC7A405E7F480314" (tb-x (bn-invmod (tb-n "85E6CD806C10B5E0CFAB4CEAEFC4D2D3BF6D016BAE4B5B844A7034E77FFE48") (bn-modulus (tb-n "7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFED")))))
-(assert-list-eq "a mod less than the modulus is itself, 0 mod, 10 to the 0" '("05" "00" "01") (list
+(assert-list-eq "a mod less than the modulus is itself, 0 mod" '("05" "00") (list
 	(tb-x (bn-mod (tb-n "05") (bn-modulus (tb-n "07"))))
-	(tb-x (bn-mod (tb-n "00") (bn-modulus (tb-n "07"))))
-	(tb-x (bn-pow10 0))))
-(assert-eq "10 to the 30" "0C9F2C9CD04674EDEA40000000" (tb-x (bn-pow10 30)))
-(assert-eq "moved up a limb and more" "0C9F2C9CD04674EDEA4000000000000000" (tb-x (bn-shl (bn-pow10 30) 32)))
-(assert-list-eq "against 2 to a power up, against 2 to a power down, against, less, against, more" '(0 0 -1 1) (list
-	(bn-cmp-shl (bn-shl (bn-pow10 30) 40) (bn-pow10 30) 40)
-	(bn-cmp-shl (bn-pow10 30) (bn-shl (bn-pow10 30) 33) -33)
-	(bn-cmp-shl (tb-n "FF") (tb-n "01") 8)
-	(bn-cmp-shl (tb-n "0101") (tb-n "01") 8)))
+	(tb-x (bn-mod (tb-n "00") (bn-modulus (tb-n "07"))))))
+(assert-eq "moved up a limb and more" "0C9F2C9CD04674EDEA4000000000000000" (tb-x (bn-shl (tb-n "0C9F2C9CD04674EDEA40000000") 32)))
