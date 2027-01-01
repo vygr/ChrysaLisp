@@ -57,7 +57,10 @@ scenery, ends with `(. this :built)`, and has:
 *	`(:aside black slot)` where a man who is taken goes, and `(:over from to part
 	high)` how he gets there, if not straight.
 
-*	`(:ends)` what is to be in the frame, and `(:man kind black at own)` if its
+*	`:round`, `:t` if it has no corners: the eye then goes straight from one view
+	to another, with no look at what would come out of the frame between.
+
+*	`(:ends round)` what is to be in the frame, by an eye so far round it, and `(:man kind black at own)` if its
 	men are not made by `(:men)` of the game.
 
 ## A Game Of One

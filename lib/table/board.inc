@@ -131,7 +131,9 @@
 	(table-lamp-made kit)
 	(def this :mark (map (# (. kit :shape (nest-shape (nest-part +nest_kind_rod +part_may (list %0 +mark_high))))) (list +mark_small +mark_big))
 		;how long after what took him a man who is taken goes, us
-		:late 0 :kit kit :kinds kinds :gen 0 :men (Scenery))
+		:late 0
+		;is it round, with no corners to keep in the frame as it turns
+		:round :nil :kit kit :kinds kinds :gen 0 :men (Scenery))
 
 	(defmethod :built ()
 		; (. board :built) -> board
@@ -139,9 +141,10 @@
 		(. this :clear)
 		(. this :room))
 
-	(defmethod :ends ()
-		; (. board :ends) -> (places places)
-		;what is to be in the frame, and the same as it is turned all the way round, (table-fit-round)
+	(defmethod :ends (round)
+		; (. board :ends round) -> (places places)
+		;what is to be in the frame, and the same as it is turned all the way round, (table-fit-round), by an eye
+		;that is so far round it
 		(list *fit_places* *fit_round*))
 
 	(defmethod :over (from to part high)

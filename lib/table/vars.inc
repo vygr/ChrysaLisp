@@ -30,10 +30,11 @@
 (enums +seat 0
 	(enum white black over))
 
-;an eye on its way to a view: when it began, and where it was and is to be, each how far round, how far up
-;and how flat; and one that leaves the view from straight over, how flat it was
+;an eye on its way to a view: when it began, where it was and is to be, each how far round, how far up and how
+;flat, and what it saw as it began, how far across and up that was and how much; and one that leaves the view
+;from straight over, how flat it was
 (enums +swing 0
-	(enum began was to))
+	(enum began was to had))
 (enums +unflat 0
 	(enum began was))
 
@@ -96,7 +97,7 @@
 	board :nil lit :nil set_on 0
 	;the eye: how far round and up it is, how far off of what has all in the frame, and which view it is; and
 	;where that is, for what it was worked out
-	round_by +chair_round up_by +chair_up near_by 1d flat_by 0d unflat :nil from +seat_white swing :nil fit :nil fit_of :nil
+	round_by +chair_round up_by +chair_up near_by 1d flat_by 0d unflat :nil from +seat_white swing :nil swing_by 0d fit :nil fit_of :nil
 	;the chair last sat in, and how far round and up the eye is from a chair, as it was last dragged: the same
 	;from either, and come back to from over the board
 	seat +seat_white sat_round +chair_round sat_up +chair_up

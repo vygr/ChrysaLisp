@@ -68,15 +68,16 @@
 				(list (cut +nest_kind_ring (list +groove_out +groove_big) (const (doubles 0d +groove_up 0d)))))))
 		(const (doubles 0d 0d 0d)) :own 3)
 	(each (# (. kit :put (. kit :shape (nest-shape (nest-part +nest_kind_ring +part_inlay (list %0 +line_thick)))) (const (doubles 0d (* +line_thick -0.5d) 0d)) :own 9)) +lines)
-	(def this :which which :holes holes :places places :late +taken_after
+	(def this :which which :holes holes :places places :late +taken_after :round :t
 		:balls (map (# (. kit :shape (nest-shape (nest-part +nest_kind_ball %0 (list +ball_big))))) (list +part_white_body +part_black_body)))
 	(. this :built)
 
-	(defmethod :ends ()
-		; (. board :ends) -> (places places)
-		;a circle is the same whichever way it is turned
+	(defmethod :ends (round)
+		; (. board :ends round) -> (places places)
+		;a circle is the same whichever way it is turned, so the places on it go round with the eye, and it is no
+		;bigger nor smaller as it turns
 		(defq ends (reduce (lambda (out i)
-				(defq a (* (n2d i) (const (/ +double_pi 8d))) c (cos a) s (sin a))
+				(defq a (+ round (* (n2d i) (const (/ +double_pi 8d)))) c (cos a) s (sin a))
 				(push out (doubles (* c +disc_big) (const (n2d (neg +table_top_down))) (* s +disc_big)) (doubles (* c +groove_out) 24d (* s +groove_out))))
 			'(0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15) (list)))
 		(list ends ends))

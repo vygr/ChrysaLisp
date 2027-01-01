@@ -12,24 +12,43 @@
 (import "./board.inc")
 (import "./vars.inc")
 
+(defun table-ways (round up_to flat)
+	; (table-ways round up flat) -> (out forward right up lens spread)
+	;the ways of an eye in a view, and how far it sees each side of straight on. As it comes to where its lines
+	;are side by side its lens is less, and so it is further off
+	(bind '(w h) size)
+	(defq out (doubles (* (sin round) (cos up_to)) (sin up_to) (neg (* (cos round) (cos up_to)))) forward (nums-scale out -1d)
+		right (vec-norm (vec-cross-3d forward (doubles 0d 1d 0d))) lens (* +lens (- 1d (* flat (- 1d +lens_left)))))
+	(list out forward right (vec-cross-3d right forward) lens (view-spread lens w h)))
+
+(defun table-fit-eased (lens)
+	; (table-fit-eased lens) -> (across high off)
+	;on the way from what was seen as a swing began to what will be at its end, straight, with no look at what is
+	;in the frame between: for a board with no corners to come out of it
+	(enum-bind +swing swing began was to had)
+	(bind '(out forward right up lens_to spread) (apply (const table-ways) to))
+	(bind '(across high off) (table-fit right up forward spread lens_to (first (. board :ends (first to)))))
+	(defq on (map (# (+ %0 (* swing_by (- %1 %0)))) had (list across high (* off lens_to))))
+	(list (first on) (second on) (/ (third on) lens)))
+
 (defun table-eye ()
 	; (table-eye) -> (eye forward right up high flat)
 	;where the eye is, its ways, how high what it sees is, and are its lines side by side. All of the board is
-	;in the frame, (table-fit), and then as much nearer or further as the wheel has it. As it comes to where
-	;its lines are side by side its lens is less, and so it is further off
-	(bind '(w h) size)
-	(defq out (doubles (* (sin round_by) (cos up_by)) (sin up_by) (neg (* (cos round_by) (cos up_by)))) forward (nums-scale out -1d)
-		right (vec-norm (vec-cross-3d forward (doubles 0d 1d 0d))) up (vec-cross-3d right forward)
-		flat (= flat_by 1d) lens (* +lens (- 1d (* flat_by (- 1d +lens_left)))) spread (view-spread lens w h)
-		is (doubles round_by up_by flat_by spread round_off))
+	;in the frame, (table-fit), and then as much nearer or further as the wheel has it. When its lines are side by
+	;side it sees as much as it did at the last before, so nothing jumps
+	(bind '(out forward right up lens spread) (table-ways round_by up_by flat_by))
+	(defq flat (= flat_by 1d) is (doubles round_by up_by flat_by spread round_off))
 	(unless (eql is fit_of)
-		(bind '(places places_round) (. board :ends))
-		(setq fit_of is fit (table-fit right up forward spread lens flat places))
-		(if (> round_off 0d)
-			(setq fit (map (# (+ %0 (* round_off (- %1 %0)))) fit (table-fit right up forward spread lens flat places_round)))))
+		(setq fit_of is)
+		(cond
+			((and swing (get :round board)) (setq fit (table-fit-eased lens)))
+			(:t (bind '(places places_round) (. board :ends round_by))
+				(setq fit (table-fit right up forward spread lens places))
+				(if (> round_off 0d)
+					(setq fit (map (# (+ %0 (* round_off (- %1 %0)))) fit (table-fit right up forward spread lens places_round)))))))
 	(bind '(across high off) fit)
 	(defq off (* off near_by) middle (nums-add (nums-scale right across) (nums-scale up high)))
-	(list (nums-add middle (nums-scale out (if flat +flat_off off))) forward right up (if flat off lens) flat))
+	(list (nums-add middle (nums-scale out (if flat +flat_off off))) forward right up (if flat (* off lens) lens) flat))
 
 (defun table-stir ()
 	; (table-stir)
@@ -141,8 +160,9 @@
 	(defq by (table-turn-near (- round round_by))
 		by (if (and (> (abs by) +swing_half) (< (sin (+ round_by (* by 0.5d))) 0d)) (- by (if (> by 0d) +double_2pi (neg +double_2pi))) by)
 		round (+ round_by by))
-	;when it began, where it was and where it goes, (+swing)
-	(setq from to unflat :nil swing (if slow (list (pii-time) (list round_by up_by flat_by) (list round up flat))))
+	;when it began, where it was and where it goes, and what was seen then, (+swing)
+	(defq had (if fit (list (first fit) (second fit) (* (third fit) (elem-get (table-ways round_by up_by flat_by) 4)))))
+	(setq from to unflat :nil swing_by 0d swing (if slow (list (pii-time) (list round_by up_by flat_by) (list round up flat) had)))
 	(unless slow (setq round_by round up_by up flat_by flat round_off 0d))
 	(. *view* :set_selected (find to (get :seats game)))
 	(if swing (table-stir) (table-settle)))
@@ -153,7 +173,7 @@
 	(enum-bind +swing swing began was to)
 	(defq part (min 1d (/ (n2d (- (pii-time) began)) (const (n2d +swing_time)))) k (* part part (- 3d (* 2d part))))
 	(bind '(round up flat) (map (# (+ %0 (* k (- %1 %0)))) was to))
-	(setq round_by round up_by up flat_by flat
+	(setq round_by round up_by up flat_by flat swing_by k
 		round_off (if (> (abs (- (first to) (first was))) +double_hpi) (ease-unit (/ (min part (- 1d part)) +swing_out)) 0d))
 	(if (= part 1d) (setq round_by (first to) up_by (second to) flat_by (third to) swing :nil))
 	(if swing (table-stir) (table-settle)))

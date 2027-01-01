@@ -37,21 +37,19 @@
 	(defq deep (# (elem-get deeps (find %0 seen))))
 	(+ mid (/ (+ least most) (+ (recip (deep least)) (recip (deep most))))))
 
-(defun table-fit (right up forward spread lens flat &optional places)
-	; (table-fit right up forward spread lens flat [places]) -> (across high off)
+(defun table-fit (right up forward spread lens &optional places)
+	; (table-fit right up forward spread lens [places]) -> (across high off)
 	;how far the eye goes across and up from the middle of the board, and back from it, for a frame that sees
-	;so far each way at a distance of 1. With its lines side by side, flat, off is how far up it is to see.
+	;so far each way at a distance of 1.
 	;It is *fit_places* that are to be in it, or others, *fit_round*
 	(bind '(xs ys fars) (map (lambda (way) (map (# (vec-dot %0 way)) (ifn places *fit_places*))) (list right up forward)))
 	(bind '(left most_right) (table-fit-ends xs)) (bind '(low top) (table-fit-ends ys))
-	(defq across (* 0.5d (+ left most_right)) high (* 0.5d (+ low top)) wide (* spread +fit_part) tall (* lens +fit_part))
-	(cond
-		(flat (list across high (max (/ (* 0.5d (- top low)) +fit_part) (/ (* 0.5d (- most_right left) lens) wide))))
-		(:t (defq back (lambda ()
-				(reduce (const max) (map (# (- (max (/ (abs (- %0 across)) wide) (/ (abs (- %1 high)) tall)) %2)) xs ys fars)))
-				off (back))
-			;the nearer a place the bigger it is, so its middle is not the board's, and how far back goes with it
-			(times +fit_goes
-				(defq deeps (map (# (+ off %0)) fars))
-				(setq across (table-fit-middle xs deeps across) high (table-fit-middle ys deeps high) off (back)))
-			(list across high off))))
+	(defq across (* 0.5d (+ left most_right)) high (* 0.5d (+ low top)) wide (* spread +fit_part) tall (* lens +fit_part)
+		back (lambda ()
+			(reduce (const max) (map (# (- (max (/ (abs (- %0 across)) wide) (/ (abs (- %1 high)) tall)) %2)) xs ys fars)))
+		off (back))
+	;the nearer a place the bigger it is, so its middle is not the board's, and how far back goes with it
+	(times +fit_goes
+		(defq deeps (map (# (+ off %0)) fars))
+		(setq across (table-fit-middle xs deeps across) high (table-fit-middle ys deeps high) off (back)))
+	(list across high off))
