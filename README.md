@@ -90,6 +90,8 @@ Featured videos include:
 
 * **Loom**: The levels of a game of the WAD kind, played in an engine of our own, not a port: Freedoom's levels, fetched the first time, each baked into one mesh and an atlas of its pictures and drawn as they were made to be seen, the light banded by the WAD's own palette maps, its things stood up facing the eye, its doors and lifts moving with their own sounds, walked through on the physics world or flown. So yes, it runs Doom. See `docs/apps/loom.md`.
 
+* **Low Water**: A sector of Anthony Green's game of that name, walked, and not a port of it: its map, its words and its music are fetched the first time from his project, the map read as text and never run, and what is seen is our own, made by a child of the library's hulls, members and lathes, wet concrete, steel and moving water lit by the lamps nearest each part, and walked on the physics world. See `docs/apps/low_water.md`.
+
 * **Parallel Rendering**: With no GPU, a shader compiled to native code is drawn by the nodes of the network, a tile each. A canvas can keep its pixels in shared memory, and the Whiteboard has the nodes of a machine each draw a stripe of the same picture.
 
 * **Whiteboard**: A board of shapes, not pixels, for many pointers at once, with instruments such as a ruler and a protractor that a pen runs along. A board is a `.cwb` text file that loads anywhere a picture does, and can be drawn by a hand, a script or an AI with the `cwb` command. The diagrams in the documentation are boards. See `docs/apps/whiteboard.md`.

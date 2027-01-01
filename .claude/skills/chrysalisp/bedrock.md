@@ -216,6 +216,13 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 	only the first time the deep code runs, so a warm cache hides it. Name
 	locals so they are no built in function.
 
+*	**A function given under the name it calls calls itself.** Low Water's
+	`(block s (lambda (x y out) (put x y (+ out 0.1))) ...)`, `block`'s own
+	parameter being `put`: run in there, its `put` is itself, for ever, and
+	the node dies with a segmentation fault and no error, its last prints
+	lost. That is not a stack too small for the work. `callback`, next, is
+	the cure.
+
 *	**A library that calls a function it was given runs it by `callback`,**
 	`(callback f caller arg ...)`, `caller` its `(penv)`, asked for on the
 	way in, before any lambda of its own. Called straight, `(f arg)`, it
