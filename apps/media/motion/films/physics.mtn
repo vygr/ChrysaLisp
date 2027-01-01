@@ -21,18 +21,18 @@
 	+phys_colours ''(0xffe0a040 0xff40a0e0 0xff60c060 0xffe06080 0xffa070e0)
 	;the world, the picture's size, wrapping across and down, and its cells,
 	;as the world has them and as the picture
-	+phys_w (n2d 640) +phys_h (n2d 480) +phys_cell (n2d 64) +phys_cell_px 64.0
+	+phys_w 640d +phys_h 480d +phys_cell 64d +phys_cell_px 64.0
 	;a thing's mass, of its size cubed, and how lively a bounce is
-	+phys_mass (n2d 0.001) +phys_bounce (n2d 0.9)
+	+phys_mass 0.001d +phys_bounce 0.9d
 	;the pull: how far the star's sense reaches, softened, how hard, as the
 	;world has it and as the picture, and each step's seconds
-	+phys_reach (n2d 220) +phys_reach_px 220.0 +phys_soft (n2d 400) +phys_pull (n2d 360000) +phys_pull_px 360000.0
+	+phys_reach 220d +phys_reach_px 220.0 +phys_soft 400d +phys_pull 360000d +phys_pull_px 360000.0
 	+phys_dt (n2d (/ 1.0 60.0))
 	;where the grid's ball is put, and how it goes, slowly across the middle
-	+phys_focus_x (n2d 170) +phys_focus_y (n2d 210) +phys_focus_vx (n2d 38) +phys_focus_vy (n2d 6)
+	+phys_focus_x 170d +phys_focus_y 210d +phys_focus_vx 38d +phys_focus_vy 6d
 	;the fall: what pulls down, how lively a fall's bounce, and how thick
 	;a wall is through the picture
-	+phys_fall (doubles +double_0 (n2d 220) +double_0) +phys_fall_bounce (n2d 0.5) +phys_deep (n2d 40)
+	+phys_fall (doubles 0d 220d 0d) +phys_fall_bounce 0.5d +phys_deep 40d
 	;the points round a rock, and the colours of a bound, and one asked of
 	;its narrow test, and for how many steps after
 	+phys_rock_points 9 +phys_dashes 0xe0ffffff +phys_amber 0xffffa020 +phys_lit 6
@@ -40,9 +40,9 @@
 	;reaches, the beam goes and the eye sees, as the world has them and as
 	;the picture, each less than half the world, which wraps; the eye's
 	;half angle, and how fast each turns
-	+phys_dim 0xff3a424a +phys_radar (n2d 150) +phys_radar_px 150.0 +phys_far (n2d 300) +phys_far_px 300.0
-	+phys_sight (n2d 230) +phys_sight_px 230.0 +phys_half 0.5 +phys_turn 0.5
-	+phys_mid_x (n2d 320) +phys_mid_y (n2d 240))
+	+phys_dim 0xff3a424a +phys_radar 150d +phys_radar_px 150.0 +phys_far 300d +phys_far_px 300.0
+	+phys_sight 230d +phys_sight_px 230.0 +phys_half 0.5 +phys_turn 0.5
+	+phys_mid_x 320d +phys_mid_y 240d)
 
 ;;;;;;;;;;;;;;;;
 ; things to make
@@ -59,7 +59,7 @@
 	(def fig :body body)
 	(. fig :add body)
 	(scene-add fig (get :things stage))
-	(while (<= (length figs) thing) (push figs :nil) (push radii +double_0))
+	(while (<= (length figs) thing) (push figs :nil) (push radii 0d))
 	(elem-set figs thing fig)
 	(elem-set radii thing r)
 	(push (get :alive stage) thing)
@@ -69,8 +69,8 @@
 	; (phys-ball kind x y r colour vx vy) -> thing
 	;a ball of the picture's numbers, a thing of the world of a kind, its
 	;doubles, and the figure that follows it
-	(defq rd (n2d r) thing (. (get :ros_world stage) :add kind (doubles (n2d x) (n2d y) +double_0) (list :sphere rd)
-			:type +type_ball :vel (doubles (n2d vx) (n2d vy) +double_0) :mass (* rd rd rd +phys_mass) :bounce +phys_bounce)
+	(defq rd (n2d r) thing (. (get :ros_world stage) :add kind (doubles (n2d x) (n2d y) 0d) (list :sphere rd)
+			:type +type_ball :vel (doubles (n2d vx) (n2d vy) 0d) :mass (* rd rd rd +phys_mass) :bounce +phys_bounce)
 		fig (Figure "ball"))
 	(. fig :set_outline (list (list :t (path-gen-ellipse 0.0 0.0 r r (path)))))
 	(def fig :fig_fill colour :colour colour :fig_stroke 0xc0ffffff :fig_width 1.0 :fig_x x :fig_y y)
@@ -113,7 +113,7 @@
 
 (defun physics-new ()
 	;the world on the stage, gone on by each tick, and things drifting in it
-	(def stage :paper_is +phys_paper :ros_world (Physics (doubles +phys_w +phys_h +double_0) +phys_cell)
+	(def stage :paper_is +phys_paper :ros_world (Physics (doubles +phys_w +phys_h 0d) +phys_cell)
 		:figs (list) :radii (list) :alive (list) :beat :drift)
 	(def stage :things (scene-add (Figure "things")))
 	(defq title (Figure "title"))
@@ -251,7 +251,7 @@
 		(:t (bind '(& hx hy &ignore) bound)
 			(defq out (path))
 			(each (lambda ((x y))
-					(defq c (doubles x y +double_0))
+					(defq c (doubles x y 0d))
 					(if turn (setq c (quat-vec3-rot turn c)))
 					(push out (+ cx (n2q (first c))) (+ cy (n2q (second c)))))
 				(list (list (neg hx) (neg hy)) (list hx (neg hy)) (list hx hy) (list (neg hx) hy)))
@@ -274,11 +274,11 @@
 	;as far as it is narrow, so a round one is baked a ball, the less in
 	;volume, and a long one a box turned to it; tumbling at wz
 	(defq world (get :ros_world stage) outline (phys-outline rx ry) d (n2d (min rx ry))
-		verts (doubles +double_0 +double_0 d +double_0 +double_0 (neg d)))
-	(each (lambda ((px py)) (push verts (n2d px) (n2d py) +double_0)) (partition outline 2))
+		verts (doubles 0d 0d d 0d 0d (neg d)))
+	(each (lambda ((px py)) (push verts (n2d px) (n2d py) 0d)) (partition outline 2))
 	(defq shape (. world :bake verts 3) r (n2d (max rx ry))
-		thing (. world :add :rock (doubles (n2d x) (n2d y) +double_0) shape :type +type_rock
-			:vel (doubles (n2d vx) (n2d vy) +double_0) :spin (doubles +double_0 +double_0 (n2d wz) +double_1 +double_0 +double_0 +double_0)
+		thing (. world :add :rock (doubles (n2d x) (n2d y) 0d) shape :type +type_rock
+			:vel (doubles (n2d vx) (n2d vy) 0d) :spin (doubles 0d 0d (n2d wz) 1d 0d 0d 0d)
 			:mass (* r r r +phys_mass) :bounce +phys_bounce)
 		fig (Figure "rock"))
 	(. fig :set_outline (list (list :t outline)))
@@ -292,16 +292,16 @@
 	;a crate, its bound the box it is; tumbling at wz, or square to the
 	;world if that is 0
 	(defq dx (n2d hx) dy (n2d hy) r (max dx dy) world (get :ros_world stage)
-		at (doubles (n2d x) (n2d y) +double_0) drift (doubles (n2d vx) (n2d vy) +double_0)
+		at (doubles (n2d x) (n2d y) 0d) drift (doubles (n2d vx) (n2d vy) 0d)
 		thing (if (/= wz 0.0)
 			(. world :add :crate at (list :box dx dy dy) :type +type_crate :vel drift :mass (* r r r +phys_mass) :bounce +phys_bounce
-				:spin (doubles +double_0 +double_0 (n2d wz) +double_1 +double_0 +double_0 +double_0))
+				:spin (doubles 0d 0d (n2d wz) 1d 0d 0d 0d))
 			(. world :add :crate at (list :box dx dy dy) :type +type_crate :vel drift :mass (* r r r +phys_mass) :bounce +phys_bounce))
 		fig (Figure "crate"))
 	(. fig :set_outline (list (list :t (path (neg hx) (neg hy) hx (neg hy) hx hy (neg hx) hy))))
 	(def fig :fig_fill colour :colour colour :fig_x x :fig_y y)
 	(phys-keep thing fig r)
-	(phys-shaped thing fig (list (doubles +double_0 +double_0 +double_0) :nil (list :box dx dy dy)))
+	(phys-shaped thing fig (list (doubles 0d 0d 0d) :nil (list :box dx dy dy)))
 	thing)
 
 (defun phys-boxes (fig dt)
@@ -357,7 +357,7 @@
 	;a body's outline, the shape its narrow test keeps, turned as its thing
 	;is and put at x y, as its figure is drawn
 	(defq spin (elem-get (get :spins (phys-mover)) (elem-get (get :owners collide) body))
-		a (n2q (* +double_2 (atan2 (elem-get spin +whirl_k) (elem-get spin +whirl_w)))) c (cos a) s (sin a)
+		a (n2q (* 2d (atan2 (elem-get spin +whirl_k) (elem-get spin +whirl_w)))) c (cos a) s (sin a)
 		outline (. collide :shape body))
 	(mat3x2-vec2-mul (fixeds c (neg s) x s c y) outline (cat outline)))
 
@@ -391,7 +391,7 @@
 	;cross drawn white a moment, (poly-intersect)
 	(defq mover (phys-mover) world (get :ros_world stage) collide (. world :collide)
 		radii (get :radii stage) ra (elem-get radii a) rb (elem-get radii b))
-	(when (< (. mover :hit a b way +double_0 ra rb) +double_0)
+	(when (< (. mover :hit a b way 0d ra rb) 0d)
 		(bind '(pa pb) (phys-pair collide (. world :body a) (. world :body b)))
 		(when (nempty? (defq cross (poly-intersect (list pa) (list pb))))
 			(defq fig (Figure "cross"))
@@ -405,9 +405,9 @@
 	;a thing of a ball's bound round an outline with points and hollows, its
 	;narrow test the app's, and the outline kept for it
 	(defq world (get :ros_world stage) rd (n2d r)
-		thing (. world :add :spiky (doubles (n2d x) (n2d y) +double_0) (list :sphere rd) :type +type_spiky
-			:vel (doubles (n2d vx) (n2d vy) +double_0) :mass (* rd rd rd +phys_mass) :bounce +phys_bounce
-			:spin (doubles +double_0 +double_0 (n2d wz) +double_1 +double_0 +double_0 +double_0))
+		thing (. world :add :spiky (doubles (n2d x) (n2d y) 0d) (list :sphere rd) :type +type_spiky
+			:vel (doubles (n2d vx) (n2d vy) 0d) :mass (* rd rd rd +phys_mass) :bounce +phys_bounce
+			:spin (doubles 0d 0d (n2d wz) 1d 0d 0d 0d))
 		fig (Figure "spiky") bound (Figure "bound"))
 	(. fig :set_outline (list (list :t outline)))
 	(def fig :fig_fill colour :colour colour :fig_x x :fig_y y)
@@ -449,7 +449,7 @@
 	;a red and a blue that meet: bounced by the mover's hit, and as they
 	;close, sparks where they touch and both flash
 	(defq mover (phys-mover) ra (elem-get (get :radii stage) a) rb (elem-get (get :radii stage) b))
-	(when (< (. mover :hit a b way depth ra rb) +double_0)
+	(when (< (. mover :hit a b way depth ra rb) 0d)
 		(bind '(x y &ignore) (. mover :place a))
 		(defq sx (n2q (+ x (* (first way) ra))) sy (n2q (+ y (* (second way) ra))))
 		(times 4 (spark-at sx sy 0xffffffff))
@@ -572,8 +572,8 @@
 	(when (eql (get :beat stage) :cast)
 		(def stage :beam_a (+ (get :beam_a stage) (* +phys_turn dt)))
 		(defq a (get :beam_a stage) ux (cos a) uy (sin a)
-			hit (. (get :ros_world stage) :cast (doubles +phys_mid_x +phys_mid_y +double_0)
-				(doubles (n2d ux) (n2d uy) +double_0) +phys_far)
+			hit (. (get :ros_world stage) :cast (doubles +phys_mid_x +phys_mid_y 0d)
+				(doubles (n2d ux) (n2d uy) 0d) +phys_far)
 			d (if hit (n2q (second hit)) +phys_far_px))
 		(. fig :set_outline (list (list :nil (path 0.0 0.0 (* d ux) (* d uy)))))
 		(def (get :spot stage) :fig_x (* d ux) :fig_y (* d uy) :fig_alpha (if hit 1.0 0.0))
@@ -611,8 +611,8 @@
 		(def stage :eye_a (+ (get :eye_a stage) (* +phys_turn dt)))
 		(defq a (get :eye_a stage) l (- (+ a +phys_half) +fp_hpi) r (+ (- a +phys_half) +fp_hpi)
 			;each side a plane through the eye, its way in
-			sides (doubles (n2d (cos l)) (n2d (sin l)) +double_0 (n2d (cos r)) (n2d (sin r)) +double_0)
-			seen (. (get :ros_world stage) :view (doubles +phys_mid_x +phys_mid_y +double_0) sides +phys_sight)
+			sides (doubles (n2d (cos l)) (n2d (sin l)) 0d (n2d (cos r)) (n2d (sin r)) 0d)
+			seen (. (get :ros_world stage) :view (doubles +phys_mid_x +phys_mid_y 0d) sides +phys_sight)
 			field (path 0.0 0.0))
 		(times 13
 			(defq b (+ (- a +phys_half) (* (n2q (!)) (/ +phys_half 6.0))))
@@ -658,7 +658,7 @@
 	(defq world (get :ros_world stage) walls (scene-add (Figure "walls") (get :things stage)))
 	(def stage :walls walls)
 	(each (lambda ((x y hx hy))
-			(. world :fix :walls :wall (doubles (n2d x) (n2d y) +double_0) (list :box (n2d hx) (n2d hy) +phys_deep) :type +type_wall)
+			(. world :fix :walls :wall (doubles (n2d x) (n2d y) 0d) (list :box (n2d hx) (n2d hy) +phys_deep) :type +type_wall)
 			(phys-box x y hx hy +phys_grey walls))
 		'((200.0 210.0 120.0 7.0) (440.0 300.0 120.0 7.0) (320.0 405.0 300.0 8.0)))
 	(defq spout (scene-add (Figure "spout")))
