@@ -21,7 +21,6 @@
 
 (definput :mat4 lens)
 (definput :vec3 eye)
-(definput :mat4 sun_lens near_lens close_lens)
 
 ;a corner of the box, its normal, where it is across its face, 0 to 1,
 ;and the box's ways that are across it and up it
@@ -31,7 +30,7 @@
 (defattr :vec3 way_u way_v)
 (definstance :vec4 at turn dims off)
 
-(defvarying :vec3 place facing sun_at near_at close_at)
+(defvarying :vec3 place facing)
 ;where it is as it stood, so a pattern on it moves and turns with it
 (defvarying :vec3 stood)
 (defvarying :vec4 marks)
@@ -45,8 +44,5 @@
 	(if (kind-from k +skin_window_first)
 		(if (kind-to k +skin_window_last)
 			(setq along (+ (:z off) (* (:x across) +pane_across)) high (+ (:w off) (* (:y across) +pane_across)))))
-	(setq place world stood world facing n marks (vec4 k along high (:w at)) apart 0.0 far (length (- world eye))
-		sun_at (:xyz (* sun_lens (vec4 world 1.0)))
-		near_at (:xyz (* near_lens (vec4 world 1.0)))
-		close_at (:xyz (* close_lens (vec4 world 1.0))))
+	(setq place world stood world facing n marks (vec4 k along high (:w at)) apart 0.0 far (length (- world eye)))
 	(* lens (vec4 world 1.0)))

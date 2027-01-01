@@ -5,7 +5,7 @@
 ;	(import "lib/gpu/shaders/sun_map.shader" near)
 ;
 ; gives it the texture near_map and (near-open) (near-seen) (near-four).
-; The sun's own is ./sun.shader's, the close one's ./close.shader's.
+; The sun's own is ./sun.shader's.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./sun_far.shader")

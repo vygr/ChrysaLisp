@@ -336,28 +336,18 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   `mirror.shader`, which a mech's glass and bare metal take too; more of it the
   flatter it is seen.
 
-* The shade of the sun or moon, `shade.shader`: three maps of it as
-  passes of the GPU before the frame, `lib/gpu/sun.inc`: the wide one 2 km
-  across, of the far boxes alone, the objects' own shapes; the near one 400 m
-  across ahead of the walker, some 10 cm a pixel, and the close one 120 m
-  across round it, some 3 cm a pixel, so the shade in a window's reveal a
-  few cm deep is right; each of the objects and the boxes round them, eased
-  to the coarser at its edge, each read as a soft box of three pixels,
-  `lib/gpu/shaders/sun_map.shader`, as every map of the sun is; a place nearer the light than a map's near face
-  is off it, and read on the coarser.
-  Each map is of the faces turned from the light only, so a face lit is
-  never in its own shade, and a place is looked for only a quarter of a
-  pixel nearer the light, so a shade meets the foot of what throws it.
-  The close one is drawn every frame, the near one every other and the wide
-  one every fourth, each read by the view it was last drawn by, so what
-  stands has its shade exactly where it is, `(sun-passes)`; by the light's
-  way held still till it has turned some 0.0005 radians, so no face in view
-  shimmers as the light turns, the shade moving on in small steps. A map is given only what is in it,
-  `(sun-box?)`: the tiles, the blocks near, and what is broken, each of
-  its batches with the box it is all in, `(. wreck :batches)`, a mass's
-  standing round it and out as far as its balconies, a buffer of rubble
-  grown round each piece come to rest in it; what moves always. The
-  ground and the buildings take it.
+* The shade of the sun or moon is by three maps of it, `lib/gpu/shadows.inc`:
+  the wide one 2 km across, of the far boxes alone, the objects' own shapes; the
+  near one 400 m across ahead of the walker, some 10 cm a pixel, and the close
+  one 120 m across round it, some 3 cm a pixel, so the shade in a window's
+  reveal a few cm deep is right; each of the objects and the boxes round them,
+  eased to the coarser at its edge. The close one is drawn every frame, the near
+  one every other and the wide one every fourth. A map is given only what is on
+  it, `(shade-draws)`: the tiles, the blocks near, and what is broken, each of
+  its batches with the box it is all in, `(. wreck :batches)`, a mass's standing
+  round it and out as far as its balconies, a buffer of rubble grown round each
+  piece come to rest in it; what moves always. A machine that can not keep up
+  has fewer sub-frames first, then less of the shade, `(detail-set)`.
 
 * The guns, one each side of the cockpit, in turn, at what is under the pointer,
   as Trench's. The left button, or space, held fires bolts on, 7 a second, each
@@ -506,7 +496,7 @@ Stages 1 to 4, the city, its destruction, and the machines that fight in it:
   green, some bluer, some yellower, a conifer's dark, one in fourteen of the
   rest copper; some of the sun comes through them, so a tree against the
   light is not black. Some 1,100 trees of the first city made in 19 ms, each
-  tile's of a shape one draw, seen and in the sun's maps, so they cast their
+  tile's of a shape one draw, seen and in the maps of the shade, so they cast their
   shade. A new kind is a function that puts its clumps, in `*tree_makers*`. Each stands fixed in the physics world, its trunk and its crown a box
   each, planted in 36 ms, which a shot meets. A blast within 7 m fells it, as
   does the walker walking into it: its stump left, 60 cm high, the rest one

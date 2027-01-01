@@ -1,13 +1,14 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Armour, the city's buildings in a map of the light, a vertex shader,
-; for lib/gpu/shaders/sun_depth.shader, lib/gpu/sun.inc: a corner where
-; it is in the light's view, (sun-lens), and its depth there. A building
-; seen far off is let go inside the hole where the near objects are, as
+; for lib/gpu/shaders/shadow_depth.shader, lib/gpu/shadows.inc: a corner
+; where it is in the light's view, and its depth there. A building seen
+; far off is let go inside the hole where the near objects are, as
 ; building_vertex.shader lets it go, so the one there casts its shade
 ; and not both.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(definput :mat4 sun_lens)
+(import "lib/gpu/shaders/shadow_cast.shader")
+
 (definput :vec4 hole)
 
 (defattr :vec4 position)
@@ -15,7 +16,7 @@
 (defattr :vec4 mark)
 (defattr :float away)
 
-(defvarying :float sun_depth)
+(defvarying :float cast_depth)
 
 (defun main :vec4 ()
 	(defq at (:xyz position))
@@ -26,6 +27,6 @@
 				(if (> (:z at) (:y hole))
 					(if (< (:z at) (:w hole))
 						(setq at (vec3 0.0 -10000.0 0.0))))))))
-	(defq p (* sun_lens (vec4 at 1.0)))
-	(setq sun_depth (:z p))
-	p)
+	(defq p (shadow-at at))
+	(setq cast_depth (:z p))
+	(shadow-cast p))

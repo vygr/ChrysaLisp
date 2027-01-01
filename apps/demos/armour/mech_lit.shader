@@ -11,9 +11,9 @@
 ; a track, so it goes with it. Lit as the buildings are, building_lit.shader, and into the haze.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/shaders/shadows.shader")
 (import "lib/gpu/shaders/noise.shader")
 (import "lib/gpu/shaders/paint.shader")
-(import "apps/demos/armour/shade.shader")
 (import "apps/demos/armour/lamps.shader")
 (import "apps/demos/armour/mirror.shader")
 (import "lib/gpu/shaders/lights.shader")
@@ -24,13 +24,6 @@
 (definput :vec3 sun daylight above haze eye)
 (definput :float pixel night)
 (definput :vec4 waves)
-(definput :float sun_on 0.0)
-(definput :float sun_texels 4096.0)
-(definput :float sun_bias 0.0001)
-(definput :float near_texels 4096.0)
-(definput :float near_bias 0.0001)
-(definput :float close_texels 4096.0)
-(definput :float close_bias 0.0001)
 (definput :float lamps_on 0.0)
 (definput :vec4 light0 light1 light2 light3 light4 light5 light6 light7)
 (definput :vec3 hue0 hue1 hue2 hue3 hue4 hue5 hue6 hue7)
@@ -40,7 +33,7 @@
 (definput :vec3 beam0 beam1 beam2 beam3 tone0 tone1 tone2 tone3)
 (definput :float beacons_on)
 
-(defvarying :vec3 place facing sun_at near_at close_at)
+(defvarying :vec3 place facing)
 (defvarying :vec3 stood square ahead)
 (defvarying :vec4 paint trim)
 (defvarying :float of apart far)
@@ -62,7 +55,7 @@
 		across (vec2 (:z stood) (:y stood))
 		rough (noise3 (+ (* stood 2.3) (* apart 40.0)))
 		speck (mix 0.5 (noise3 (+ (* stood 11.0) (* apart 17.0))) (clamp (- 1.5 (* foot 12.0)) 0.0 1.0))
-		open (shade sun_at near_at close_at sun_on sun_texels sun_bias near_texels near_bias close_texels close_bias)
+		open (shadows-reach place (normalize facing) sun)
 		glinted (* (max 0.0 (dot n sun)) open) metal 1.0
 		clean (- 1.0 (clamp (* 3.0 (- (* (:w paint) 1.3) rough)) 0.0 0.92)))
 	(if (> (:z a) (max (:x a) (:y a))) (setq across (vec2 (:x stood) (:y stood))))

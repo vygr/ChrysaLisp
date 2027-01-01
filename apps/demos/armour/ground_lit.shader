@@ -14,9 +14,9 @@
 ; far off.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/shaders/shadows.shader")
 (import "lib/gpu/shaders/noise.shader")
 (import "apps/demos/armour/ground_paint.shader")
-(import "apps/demos/armour/shade.shader")
 (import "apps/demos/armour/lamps.shader")
 (import "lib/gpu/shaders/lights.shader")
 (import "lib/gpu/shaders/beacon.shader")
@@ -24,15 +24,6 @@
 ;the way the light comes from and its colour, the sky above, the haze and
 ;the eye; how big a pixel is at a distance of 1
 (definput :vec3 sun daylight above haze eye)
-;the light's maps, shade.shader: on or not, and each one's pixels across
-;and bias
-(definput :float sun_on 0.0)
-(definput :float sun_texels 4096.0)
-(definput :float sun_bias 0.0001)
-(definput :float near_texels 4096.0)
-(definput :float near_bias 0.0001)
-(definput :float close_texels 4096.0)
-(definput :float close_bias 0.0001)
 
 ;the phases of the ground's waves, city.inc's (city-height), for
 ;lamps.shader; how much the lamps are on, 0 by day to 1 by night
@@ -53,7 +44,7 @@
 (deftexture damage_map :mip)
 (definput :float damage_half 640.0)
 
-(defvarying :vec3 place facing sun_at near_at close_at)
+(defvarying :vec3 place facing)
 (defvarying :vec4 marks)
 (defvarying :float apart far)
 
@@ -104,7 +95,7 @@
 	;lit by the day: the light from its way, the sky's from above, a little
 	;thrown back off the ground, and into the haze
 	(defq lit_by (* (max (dot n sun) 0.0)
-			(shade sun_at near_at close_at sun_on sun_texels sun_bias near_texels near_bias close_texels close_bias))
+			(shadows-reach place (normalize facing) sun))
 		grey (mix (vec3 (dot above (vec3 0.3 0.59 0.11))) above 0.4)
 		all (+ (* daylight (* 0.9 lit_by)) (* grey (* 0.7 (+ 0.55 (* 0.45 (:y n))))) (vec3 0.04)))
 	;and the street lamps' by night

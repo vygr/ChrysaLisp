@@ -1,12 +1,11 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Armour, the pieces of a live building in a map of the light, a vertex
-; shader, for lib/gpu/shaders/sun_depth.shader: placed as
+; shader, for lib/gpu/shaders/shadow_depth.shader: placed as
 ; box_vertex.shader places them, and its depth in the light's view.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/shaders/shadow_cast.shader")
 (import "apps/demos/armour/live.shader")
-
-(definput :mat4 sun_lens)
 
 (defattr :vec4 position)
 (defattr :vec3 normal)
@@ -14,9 +13,9 @@
 (defattr :vec3 way_u way_v)
 (definstance :vec4 at turn dims off)
 
-(defvarying :float sun_depth)
+(defvarying :float cast_depth)
 
 (defun main :vec4 ()
-	(defq p (* sun_lens (vec4 (+ (:xyz at) (quat-turn turn (* (:xyz position) (:xyz dims)))) 1.0)))
-	(setq sun_depth (:z p))
-	p)
+	(defq p (shadow-at (+ (:xyz at) (quat-turn turn (* (:xyz position) (:xyz dims))))))
+	(setq cast_depth (:z p))
+	(shadow-cast p))

@@ -12,22 +12,17 @@
 
 (definput :mat4 lens)
 (definput :vec3 eye)
-;the views of the light's three maps, wide, near and close, shade.shader
-(definput :mat4 sun_lens near_lens close_lens)
 
 (defattr :vec4 position)
 (defattr :vec3 normal)
 (defattr :vec4 mark)
 (defattr :float away)
 
-(defvarying :vec3 place facing sun_at near_at close_at)
+(defvarying :vec3 place facing)
 (defvarying :vec4 marks)
 (defvarying :float apart far)
 
 (defun main :vec4 ()
 	(defq at (:xyz position))
-	(setq place at facing normal marks mark apart away far (length (- at eye))
-		sun_at (:xyz (* sun_lens (vec4 at 1.0)))
-		near_at (:xyz (* near_lens (vec4 at 1.0)))
-		close_at (:xyz (* close_lens (vec4 at 1.0))))
+	(setq place at facing normal marks mark apart away far (length (- at eye)))
 	(* lens (vec4 at 1.0)))

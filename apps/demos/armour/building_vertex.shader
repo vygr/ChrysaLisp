@@ -14,8 +14,6 @@
 
 (definput :mat4 lens)
 (definput :vec3 eye)
-;the views of the light's three maps, wide, near and close, shade.shader
-(definput :mat4 sun_lens near_lens close_lens)
 (definput :vec4 hole)
 
 (defattr :vec4 position)
@@ -23,7 +21,7 @@
 (defattr :vec4 mark)
 (defattr :float away)
 
-(defvarying :vec3 place facing sun_at near_at close_at)
+(defvarying :vec3 place facing)
 ;where it is as it stood, so a pattern on it moves and turns with it
 (defvarying :vec3 stood)
 (defvarying :vec4 marks)
@@ -38,8 +36,5 @@
 				(if (> (:z at) (:y hole))
 					(if (< (:z at) (:w hole))
 						(setq at (vec3 0.0 -10000.0 0.0))))))))
-	(setq place at stood at facing normal marks mark apart away far (length (- at eye))
-		sun_at (:xyz (* sun_lens (vec4 at 1.0)))
-		near_at (:xyz (* near_lens (vec4 at 1.0)))
-		close_at (:xyz (* close_lens (vec4 at 1.0))))
+	(setq place at stood at facing normal marks mark apart away far (length (- at eye)))
 	(* lens (vec4 at 1.0)))

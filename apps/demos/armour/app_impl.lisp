@@ -11,7 +11,7 @@
 (import "lib/gpu/sub_frames.inc")
 (import "lib/gpu/shapes.inc")
 (import "lib/gpu/day.inc")
-(import "lib/gpu/sun.inc")
+(import "lib/gpu/shadows.inc")
 (import "lib/gpu/particles.inc")
 (import "lib/gpu/bolts.inc")
 (import "lib/gpu/charge.inc")
@@ -166,32 +166,18 @@
 	+ground_vertex (cat *app_root* "ground_vertex.shader") +ground_lit (cat *app_root* "ground_lit.shader")
 	+building_vertex (cat *app_root* "building_vertex.shader")
 	*built_files* (list +building_vertex (cat *app_root* "building_lit.shader"))
-	;the light's three maps, lib/gpu/sun.inc, shade.shader: the wide one,
-	;of all the buildings, round the walker, the near one, much finer, of
-	;those near, ahead of it, and the close one, finer again, round it,
-	;each so many pixels across, so many metres across and deep along the
-	;light, the near and close ones' middles so far of their size ahead;
-	;none with the light this low, or by the nodes
-	sun_files (list (cat *app_root* "building_sun.shader") "lib/gpu/shaders/sun_depth.shader")
-	+sun_texels 4096 +sun_size 2000d +sun_deep 3000d
-	+near_texels 4096 +near_size 400d +near_deep 1200d +near_ahead 0.3d
-	+close_texels 4096 +close_size 120d +close_deep 600d +close_ahead 0.25d
-	+sun_low 0.08d
-	;how many of a map's pixels deep a face may be under its own, so it is
-	;not in its own shade
-	+bias_texels 0.25d
-	;the light's way the maps are drawn by, held till the light has turned
-	;so far, some 0.0005 radians, that the shade of a thing 100 m tall
-	;moves less than half a pixel of the near map: held still between, the
-	;maps' pixels do not turn under the shade, so no face shimmers in view;
-	;the shade moves on in small steps
-	+sun_turned (- 1d (/ 1d 8000000d))
+	;the shade of the light, lib/gpu/shadows.inc, by three maps: the wide
+	;one, of all the buildings, round the walker, drawn one frame in four,
+	;the near one, much finer, of those near, ahead of it, every other, and
+	;the close one, finer again, round it, each frame: each so many metres
+	;across and deep along the light, the near and close ones' middles so
+	;far of their size ahead; none with the light this low
+	sun_files (list (cat *app_root* "building_sun.shader") "lib/gpu/shaders/shadow_depth.shader")
+	+wide_size 2000d +wide_deep 3000d +near_size 400d +near_deep 1200d +near_ahead 0.3d
+	+close_size 120d +close_deep 600d +close_ahead 0.25d +sun_low 0.08d shadows :nil
 	;the street lamps, lamps.shader: on from so much night, all on so much
 	;more on
 	+lamps_from 0.15d +lamps_rise 3d
-	;the views the maps were drawn with, (wide near close), and the light's
-	;way they were, held, +sun_turned; a picture for a map that is not drawn
-	sun_drawn :nil sun_way :nil sun_blank :nil sun_turn 0
 	;the city: its name and seed, its plan, the numbers of its meshes, which
 	;tiles have come, each tile's buildings' mesh, :nil till it has, and
 	;whether the badlands have; a tile's buildings made again without what
@@ -212,7 +198,7 @@
 	;sight, no nearer the walker than +unit_nearest, about +unit_by off, and
 	;rather ahead than behind
 	units :nil unit_files (list (cat *app_root* "mech_vertex.shader") (cat *app_root* "mech_lit.shader"))
-	unit_sun_files (list (cat *app_root* "mech_sun.shader") "lib/gpu/shaders/sun_depth.shader")
+	unit_sun_files (list (cat *app_root* "mech_sun.shader") "lib/gpu/shaders/shadow_depth.shader")
 	+unit_meshes 30000000 +unit_crowd `'((:mech ,+design_scout 3) (:mech ,+design_walker 2) (:mech ,+design_brawler 1) (:tank ,+design_tank 14)) +unit_clear 200d +unit_nearest 125d +unit_by 200d +unit_behind 90d
 	;how bright a mech's beam is as it looks about, and held on the walker,
 	;and how far it reaches, by its design; and how much of all that, and
@@ -320,7 +306,7 @@
 	;last aimed, the shots' sounds and a fall's, and how many must fall to
 	;be heard
 	box_files (list (cat *app_root* "box_vertex.shader") (cat *app_root* "building_lit.shader"))
-	box_sun_files (list (cat *app_root* "box_sun.shader") "lib/gpu/shaders/sun_depth.shader")
+	box_sun_files (list (cat *app_root* "box_sun.shader") "lib/gpu/shaders/shadow_depth.shader")
 	wreck :nil wreck_ids 20000000 +aim_far 600d
 	;each block's masses and its buildings' numbers as a shot looks for
 	;them, (block-masses), and how far a shot looks on at a time, under a
@@ -333,7 +319,7 @@
 	;each group of near blocks' draws, (shown draws lo hi) by its number,
 	;(leaf-group), (leaf-block)
 	leaf_files (list (cat *app_root* "leaf_vertex.shader") (cat *app_root* "building_lit.shader"))
-	leaf_sun_files (list (cat *app_root* "leaf_sun.shader") "lib/gpu/shaders/sun_depth.shader")
+	leaf_sun_files (list (cat *app_root* "leaf_sun.shader") "lib/gpu/shaders/shadow_depth.shader")
 	object_leaves (Fmap 101) leaf_meshes (Fmap 101) leaf_next 10000000 block_leaves (Fmap 31) +leaf_group 0
 	;the city's trees, trees.inc, each tile's (draws lo hi bufs dirty), its
 	;shapes' instances each one mesh, bufs each (key insts mesh); each
@@ -1060,52 +1046,28 @@
 			(doubles (line-at bi0) (line-at bj0) (line-at (inc bi1)) (line-at (inc bj1))))
 		((const (doubles 1d 1d 0d 0d)))))
 
-(defun sun-casts (lens hole near)
-	; (sun-casts lens hole near) -> draws
-	;the buildings made into a map of the light of this view: those far
-	;off, let go in the hole, and if near the objects there, and what is
-	;broken, in the wide one as it is far off; only those in the map,
-	;(sun-box?)
-	(defq vals (list (list 'sun_lens lens) (list 'hole hole))
-		out (. wreck :draws (list (list 'sun_lens lens)) '() '() leaf_sun_files box_sun_files (# (sun-box? lens %0 %1)) (not near)))
+(defun shade-draws (vals near casts key)
+	; (shade-draws vals near casts key) -> draws
+	;what casts into a map of the shade, lib/gpu/shadows.inc, called by
+	;(draw-frame): the buildings on it, those far off, let go in its hole,
+	;and the objects there, and what is broken; in the wide one it is all as
+	;it is far off, cheap, and there is no hole
+	(defq whole (eql key "wide") far_vals (cat vals (list (list 'hole (if whole (const (doubles 1d 1d 0d 0d)) hole))))
+		out (. wreck :draws vals '() '() leaf_sun_files box_sun_files (# (sun-box? near %0 %1)) whole))
 	(each (lambda (got)
 			(when got
 				(bind '(lo hi) (city-buildings-box (!)))
-				(if (sun-box? lens lo hi) (push out (list got vals '() '() sun_files)))))
+				(if (sun-box? near lo hi) (push out (list got far_vals '() '() sun_files)))))
 		built)
-	(if near (setq out (cat out (leaf-draws (list (list 'sun_lens lens)) '() '() leaf_sun_files :nil :nil lens))))
-	(cat out (tree-draws (list (list 'sun_lens lens)) '() '() leaf_sun_files :nil :nil lens)
-		(if near (. units :draws (list (list 'sun_lens lens)) '() '() unit_sun_files) '())))
+	(unless whole (setq out (cat out (leaf-draws vals '() '() leaf_sun_files :nil :nil near) (. units :draws vals '() '() unit_sun_files))))
+	(cat out (tree-draws vals '() '() leaf_sun_files :nil :nil near)))
 
-(defun sun-passes (eye forward hole)
-	; (sun-passes eye forward hole) -> passes
-	;the light's three maps as passes before the frame, by the light's way
-	;held, +sun_turned, each of the faces turned from the light only, so a
-	;face lit is never in its own shade and the bias, +bias_texels, is as
-	;little as can be, a shade starting at the foot of what throws it: the wide one of the far boxes alone, the near
-	;objects' own shapes, cheap, the near and close ones of them where they
-	;are and the far boxes round them. The close one is drawn every frame,
-	;the near one every other and the wide one every fourth, between the
-	;near ones, each read by the view it was last drawn by, so what stands
-	;has its shade exactly where it is and only what moves far off has it a
-	;frame or three late. None if the light is low or the frames are not
-	;the GPU's, sun_drawn :nil
-	(cond
-		((nand (. render :gpu?) (> (second sun) +sun_low))
-			(setq sun_drawn :nil) '())
-		(:t (defq way (vec-norm sun))
-			(if (or (not sun_way) (< (nums-dot way sun_way) +sun_turned)) (setq sun_way way))
-			(setq sun_turn (inc sun_turn))
-			(defq level (vec-norm (doubles (first forward) 0d (third forward)))
-				due_wide (or (not sun_drawn) (= (logand sun_turn 3) 1)) due_near (or (not sun_drawn) (= (logand sun_turn 1) 0))
-				wide (if due_wide (sun-lens eye sun_way +sun_size +sun_deep +sun_texels) (first sun_drawn))
-				near (if due_near (sun-lens (nums-add eye (nums-scale level (* +near_size +near_ahead))) sun_way +near_size +near_deep +near_texels)
-					(second sun_drawn))
-				close (sun-lens (nums-add eye (nums-scale level (* +close_size +close_ahead))) sun_way +close_size +close_deep +close_texels))
-			(setq sun_drawn (list wide near close))
-			(cat (if due_wide (list (list "sun" +sun_texels +sun_texels :front (sun-casts wide (const (doubles 1d 1d 0d 0d)) :nil))) '())
-				(if due_near (list (list "near" +near_texels +near_texels :front (sun-casts near hole :t))) '())
-				(list (list "close" +close_texels +close_texels :front (sun-casts close hole :t)))))))
+(defun detail-set ()
+	; (detail-set)
+	;what the GPU's rung says: the sub-frames first, then the shade's
+	(defq rung (. (. ladder :gpu) :rung))
+	(setq sub_frames (sub-frames-rung rung))
+	(. shadows :rung (sub-frames-past rung)))
 
 (defun aim-at (eye way &optional past far)
 	; (aim-at eye way [past far]) -> :nil | (along whole)
@@ -2010,22 +1972,12 @@
 		vvals (list (list 'lens view) (list 'eye eye))
 		;the hole the near objects are drawn in, where the far buildings are not
 		hole (near-hole)
-		;the light's maps, drawn again first if they are to be, and their
-		;views, pictures and how they are read
-		passes (sun-passes eye forward hole)
-		lenses (ifn sun_drawn (list (mat4x4-unity) (mat4x4-unity) (mat4x4-unity)))
-		spics (if sun_drawn '("p sun" "p close" "p near") (list sun_blank sun_blank sun_blank))
-		svals (list (list 'sun_lens (first lenses)) (list 'near_lens (second lenses)) (list 'close_lens (third lenses)))
-		vvals (cat vvals svals)
-		bvals (cat (list (list 'lens view) (list 'eye eye) (list 'hole hole)) svals)
-		wvals (cat (list (list 'lens view) (list 'eye eye)) svals)
+		bvals (list (list 'lens view) (list 'eye eye) (list 'hole hole))
 		lamps_on (max 0d (min 1d (* (- night +lamps_from) +lamps_rise)))
 		pvals (cat (cat (list (list 'sun sun) (list 'daylight daylight) (list 'above above) (list 'haze haze)
-			(list 'eye eye) (list 'pixel pixel) (list 'night night)
-			(list 'sun_on (if sun_drawn 1d 0d)))
-			(sun-vals "sun" +sun_texels +sun_size +sun_deep +bias_texels)
-			(sun-vals "near" +near_texels +near_size +near_deep +bias_texels)
-			(sun-vals "close" +close_texels +close_size +close_deep +bias_texels)
+			(list 'eye eye) (list 'pixel pixel) (list 'night night))
+			;the shade of the light, drawn again first where it is to be
+			(. (. shadows :frame render (if (> (second sun) +sun_low) (vec-norm sun)) eye forward sides) :vals)
 			;the ground's waves, and the street lamps, on as the light goes
 			(list (list 'waves waves) (list 'lamps_on lamps_on)))
 			;and what is fired and goes off, and the mechs' beacons
@@ -2033,7 +1985,7 @@
 		draws (list))
 	;the pictures of the ground and the buildings: the light's maps and
 	;the city's, for the lamps and what the glass sees
-	(defq pics (cat spics (list city_pic lamp_pic)))
+	(defq pics (cat (. shadows :pictures) (list city_pic lamp_pic)))
 	;the tiles come, those in view, and the badlands, the ground with the
 	;battle's marks on it
 	(defq gvals (cat pvals (list (list 'damage_half +city_half)))
@@ -2051,12 +2003,12 @@
 				(if (view-box? sides eye lo hi) (push draws (list got bvals pvals pics *built_files*)))))
 		built)
 	;the buildings of the blocks round as objects, their leaves
-	(setq draws (cat draws (leaf-draws wvals pvals pics leaf_files sides eye)
-		(tree-draws wvals pvals pics leaf_files sides eye)
-		(. units :draws wvals pvals pics unit_files)))
+	(setq draws (cat draws (leaf-draws vvals pvals pics leaf_files sides eye)
+		(tree-draws vvals pvals pics leaf_files sides eye)
+		(. units :draws vvals pvals pics unit_files)))
 	;what is shot at, its lights on till a part of it is gone, and where a
 	;shot goes
-	(setq draws (cat draws (. wreck :draws wvals (cat pvals '((lights 0))) pics leaf_files box_files
+	(setq draws (cat draws (. wreck :draws vvals (cat pvals '((lights 0))) pics leaf_files box_files
 			(# (view-box? sides eye %0 %1)) :nil :nil pvals))
 		aim_eye eye aim_way forward aim_right right aim_up up aim_wide spread_x)
 	(defq in_flight (shots-now eye pixel seconds) shots (bolts-draws in_flight view eye +bolt_reversed_files))
@@ -2113,7 +2065,7 @@
 				(list 'moon moon_way) (list 'night night) (list 'time seconds) (list 'starry 1d))
 			'() sky_files))
 		seen)
-		passes (smooth-fit frame_last) frames +mesh_sky)
+		(. shadows :passes (const shade-draws)) (smooth-fit frame_last) frames +mesh_sky)
 	(++ frames))
 
 (defun config-default ()
@@ -2174,8 +2126,7 @@
 	(hold-ready (cat (list sky_files moon_files *built_files* unit_files box_files leaf_files
 			+bolt_reversed_files +glow_reversed_files +bar_reversed_files +fire_reversed_files +sparks_files)
 		(hold-culled :none +puff_reversed_files)
-		;the sun's maps are of the faces turned from it
-		(hold-culled :front sun_files unit_sun_files box_sun_files leaf_sun_files)))
+		(list sun_files unit_sun_files box_sun_files leaf_sun_files)))
 	;the moon's map, its pixels in shared memory if the host has it, so the
 	;nodes that draw a strip each all read the one copy of it
 	(setq moon_map (shader-picture "lib/gpu/data/moon.cpm"))
@@ -2194,14 +2145,17 @@
 	(setq sparks (Particles (list +mesh_shard +mesh_streak) +sparks_life))
 	(setq smoke (Particles (list +mesh_dust) +smoke_life) embers (Particles (list +mesh_dust) +ember_life) trail (Particles (list +mesh_exhaust) +trail_life) flare (Particles (list +mesh_dust) +flare_life))
 	(setq dust (Particles (list +mesh_dust) +dust_life) leaf_dust (Particles (list +mesh_dust) +dust_life))
-	(setq sun_blank (shader-strip-picture (.-> (Canvas 1 1 1) (:fill +argb_black) (:swap +swap_write))))
+	(setq shadows (Shadows (list (shadow-map "wide" +wide_size :deep +wide_deep :every 4)
+		(shadow-map "near" +near_size :deep +near_deep :ahead +near_ahead :every 2)
+		(shadow-map "close" +close_size :deep +close_deep :ahead +close_ahead))))
 	;the ladders, the CPU's of the effects, the GPU's of the sub-frames,
 	;from where they were left
-	(setq ladder (Details (dec (length cpu_rungs)) +sub_frames_rungs (. *config* :find :cpu_rung) (. *config* :find :gpu_rung)
+	(setq ladder (Details (dec (length cpu_rungs)) (+ +sub_frames_rungs (. shadows :rungs)) (. *config* :find :cpu_rung) (. *config* :find :gpu_rung)
 			+rate_least +rate_most)
-		sub_frames (sub-frames-rung (. (. ladder :gpu) :rung)) day (Day *day* (/ (n2d (. *config* :find :day)) +thousand) +day_slow)
+		day (Day *day* (/ (n2d (. *config* :find :day)) +thousand) +day_slow)
 		mode (if (find (. *config* :find :mode) modes) (. *config* :find :mode) :auto))
 	(effects-set)
+	(detail-set)
 	(. *mode* :set_selected (find mode modes))
 	(city-set (. *config* :find :name))
 	(place-start)
@@ -2340,7 +2294,7 @@
 					;fewer sub-frames for a fall are not the ladder's to count on
 					(and (< smooth_most +sub_frames_most) (>= rate +rate_least) (. ladder :hold))
 					(case (. ladder :fit rate)
-						(:gpu (setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
+						(:gpu (detail-set))
 						(:cpu (effects-set)))
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(pad (str (/ clock 60)) 2 "0") ":" (pad (str (% clock 60)) 2 "0") ", "

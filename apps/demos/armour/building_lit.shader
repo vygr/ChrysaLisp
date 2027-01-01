@@ -26,8 +26,8 @@
 ; into the haze.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/shaders/shadows.shader")
 (import "lib/gpu/shaders/noise.shader")
-(import "apps/demos/armour/shade.shader")
 (import "apps/demos/armour/lamps.shader")
 (import "apps/demos/armour/mirror.shader")
 (import "lib/gpu/shaders/lights.shader")
@@ -39,15 +39,6 @@
 ;the eye; how big a pixel is at a distance of 1; how much it is night;
 (definput :vec3 sun daylight above haze eye)
 (definput :float pixel night)
-;the light's maps, shade.shader: on or not, and each one's pixels across
-;and bias
-(definput :float sun_on 0.0)
-(definput :float sun_texels 4096.0)
-(definput :float sun_bias 0.0001)
-(definput :float near_texels 4096.0)
-(definput :float near_bias 0.0001)
-(definput :float close_texels 4096.0)
-(definput :float close_bias 0.0001)
 
 ;the phases of the ground's waves, city.inc's (city-height), for
 ;lamps.shader; how much the lamps are on, 0 by day to 1 by night
@@ -68,8 +59,7 @@
 ;seen in it as ever
 (definput :float lights 1.0)
 
-
-(defvarying :vec3 place facing sun_at near_at close_at)
+(defvarying :vec3 place facing)
 ;where it is as it stood, so a pattern on it moves and turns with it
 (defvarying :vec3 stood)
 (defvarying :vec4 marks)
@@ -233,7 +223,7 @@
 	;lit by the day: the light from its way, the sky's, and the windows as
 	;they are, then the lit ones by night
 	(defq lit_by (* (max (dot n sun) 0.0)
-			(shade sun_at near_at close_at sun_on sun_texels sun_bias near_texels near_bias close_texels close_bias))
+			(shadows-reach place (normalize facing) sun))
 		grey (mix (vec3 (dot above (vec3 0.3 0.59 0.11))) above 0.4)
 		all (+ (* daylight (* 0.9 lit_by)) (* grey (* 0.7 (+ 0.55 (* 0.45 (:y n))))) (vec3 0.04)
 			;what comes through leaves from the far side of them
