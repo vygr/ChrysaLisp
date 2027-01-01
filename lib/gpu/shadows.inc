@@ -58,10 +58,10 @@
 
 ;a map of the world, as the app says it, (shadow-map), then what it was
 ;last drawn as, :nil before it is: its view, where the eye was, the middle
-;of it, which way the eye looked, when, how many pixels across it was, and how wide one is
+;of it, which way the eye looked, the way to the light, when, how many pixels across it was, and how wide one is
 (enums +shadow_map 0
 	(enum name wide texels deep ahead every soft casts
-		lens eye mid look drawn pixels pixel))
+		lens eye mid look lit drawn pixels pixel))
 
 ;an object that has its own, its key, the middle of its box, the half
 ;ways of the box, must it have it, which of the own maps is its, how much
@@ -93,12 +93,15 @@
 	;and by what share the whole goes up at a time, as the object turns in
 	;the light: its pixels stay the size they are from one to the next
 	+shadow_sizes 8d +shadow_steps ''(1d 0.7d 0.5d 0.35d 0.25d) +shadow_step_slack 0.9d
-	;how much of a map comes or goes a frame, and how far the light turns,
-	;the cosine of it, before every map is drawn again by it: together,
-	;and not a little each frame, or their pixels creep over what is still
-	;and how much bigger in the view than one that has its own map another is
-	;to be to take it from it
-	+shadow_keep 1.25d +shadow_part 0.0625d +shadow_turned 0.99996d
+	;how much bigger in the view than one that has its own map another is to
+	;be to take it from it, and how much of a map comes or goes a frame
+	+shadow_keep 1.25d +shadow_part 0.0625d
+	;how far the light turns before the next map drawn is drawn by it, half a
+	;thousandth of a radian, its cosine, a pixel of a map 4096 across at the
+	;reach of it: held still between, or the pixels of every map would creep
+	;over what is still each frame; and how far it may have gone from that a
+	;map was drawn by that is drawn as it is due
+	+shadow_turned (- 1d (/ 1d 8000000d)) +shadow_left (- 1d (/ 1d 320000d))
 	;a map drawn when it is due: its middle gone so much of it, the eye
 	;looking so far round from where it did, or so long gone by, for what has
 	;come into the world since
@@ -127,7 +130,7 @@
 	(bind '(texels deep ahead every soft casts)
 		(map (lambda (key other) (ifn (pfind said key) other))
 			'(:texels :deep :ahead :every :soft :casts) (list 4096 (* wide 3d) 0d 1 +shadow_soft_dither 1)))
-	(list name wide texels deep ahead every soft casts :nil :nil :nil :nil 0 texels (/ wide (n2d texels))))
+	(list name wide texels deep ahead every soft casts :nil :nil :nil :nil :nil 0 texels (/ wide (n2d texels))))
 
 (defun shadow-up (way across)
 	; (shadow-up way across) -> way
@@ -312,14 +315,12 @@
 		;the maps are kept by the GPU's child: another child has none of them
 		(unless (and on (get :on this) (eql child (get :child this))) (. this :stale))
 		(when on
-			(when (or (not had) (< (nums-dot had way) +shadow_turned))
-				(. this :stale)
-				(def this :way (setq had way)))
+			(if (or (not had) (< (nums-dot had way) +shadow_turned)) (def this :way (setq had way)))
 			(each (lambda (shadow)
-					(enum-bind +shadow_map shadow wide texels deep ahead every lens mid look drawn)
+					(enum-bind +shadow_map shadow wide texels deep ahead every lens mid look lit drawn)
 					(defq at (nums-add eye (nums-scale forward (* wide ahead))) pixels (>> texels halved))
 					(when (or (not lens) (if (num? every) (= (% (+ count (!)) (if (= every 1) 1 (* every less))) 0)
-							(or (> (- now drawn) +shadow_age) (> (vec-length-squared (nums-sub at mid)) (* wide wide +shadow_moved +shadow_moved))
+							(or (> (- now drawn) +shadow_age) (< (nums-dot had lit) +shadow_left) (> (vec-length-squared (nums-sub at mid)) (* wide wide +shadow_moved +shadow_moved))
 								(and (> ahead 0d) (< (nums-dot forward look) +shadow_looked)))))
 						;its middle moves a pixel of it at a time, from the world's
 						;middle, so the shade of what is still is still on it
@@ -328,10 +329,11 @@
 						(elem-set shadow +shadow_map_eye eye)
 						(elem-set shadow +shadow_map_mid at)
 						(elem-set shadow +shadow_map_look forward)
+						(elem-set shadow +shadow_map_lit had)
 						(elem-set shadow +shadow_map_drawn now)
 						(elem-set shadow +shadow_map_pixels pixels)
 						(elem-set shadow +shadow_map_pixel pixel)
-						(push due (list (elem-get shadow +shadow_map_name) pixels (elem-get shadow +shadow_map_lens) (elem-get shadow +shadow_map_casts) :nil))))
+						(push due (list (elem-get shadow +shadow_map_name) pixels (elem-get shadow +shadow_map_lens) (elem-get shadow +shadow_map_casts) (elem-get shadow +shadow_map_name)))))
 				maps))
 		(. this :owns (if on asked '()) eye sides (if (< fewer 0) 0 (/ (get :most this) fewer)) (>> (get :own_texels this) halved) due)
 		(def this :on on :count (inc count) :asked (list) :due due :kept (pmap) :child child :drew (length due))
@@ -417,7 +419,7 @@
 		;key) gives the draws of what casts into one: vals the inputs of each
 		;that have its view, near for (sun-box? near lo hi), is any of a box
 		;to be on it, casts the mask of the casters, and key whose own it is,
-		;or :nil. Each draw names its files
+		;or the name of the map of the world. Each draw names its files
 		(defq caller (penv))
 		(map (lambda ((name pixels lens casts key))
 				(list name pixels pixels :t (callback draws_fn caller (list (list 'cast_lens lens)) (sun-near-lens lens) casts key)))

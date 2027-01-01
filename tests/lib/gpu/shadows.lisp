@@ -97,8 +97,8 @@
 (assert-list-eq "all at the first, then one each frame, one each third, one when it is due"
 	'(("due" "third" "each") ("each") ("third" "each") ("each") ("each") ("third" "each"))
 	(map (lambda (&ignore) (shd-drawn shd_sun shd_ahead)) '(0 1 2 3 4 5)))
-(assert-list-eq "due as the eye has gone on, as it looks round, as it is told, and all as the light turns"
-	'(("due" "each") ("due" "each") ("due" "third" "each") ("due" "third" "each"))
+(assert-list-eq "due as the eye has gone on, as it looks round, as it is told, and as the light turns"
+	'(("due" "each") ("due" "each") ("due" "third" "each") ("due" "each"))
 	(list (shd-drawn shd_sun (shd-look (doubles 100d 2d 0d) (doubles 100d 1d -9d)))
 		(shd-drawn shd_sun (shd-look (doubles 100d 2d 0d) (doubles 109d 1d 0d)))
 		(progn (. shd_due :stale "due") (shd-drawn shd_sun (shd-look (doubles 100d 2d 0d) (doubles 109d 1d 0d))))
@@ -128,7 +128,7 @@
 (defq shd_turns (Shadows (list (shadow-map "wide" 600d :every :due)) 5 1024 :nil :nil 2))
 (defun shd-five (by)
 	(shd-frame shd_turns shd_stub shd_sun shd_far (map (# (list %0 (nums-add (doubles (* 3d (n2d (- %0 2))) 1d (* -4d (n2d %0))) by) (shd-halves 0d) :nil)) '(0 1 2 3 4)))
-	(sort (map (const last) (filter (const last) (map (# (list (first %0) (last %0))) (get :due shd_turns)))) (const -)))
+	(sort (map (const last) (filter (# (num? (last %0))) (map (# (list (first %0) (last %0))) (get :due shd_turns)))) (const -)))
 (assert-list-eq "all at the first, then the two and one more, each in its turn" '((0 1 2 3 4) (0 1 2) (0 1 3) (0 1 4) (0 1 2))
 	(map (lambda (&ignore) (shd-five (doubles 0d 0d 0d))) '(0 1 2 3 4)))
 (defun shd-four (by) (shd-on (second (first (. shd_turns :vals 4))) (nums-add (doubles 6.5d 1.2d -16.3d) by)))

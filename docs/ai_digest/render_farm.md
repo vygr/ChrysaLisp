@@ -848,8 +848,9 @@ how it is read and when it is drawn again is settled there the once.
 * A map of the world, `(shadow-map name wide ...)`, is so wide, so many
   `:texels` across and so `:deep` along the light, its middle `:ahead` of the
   eye, so little of it is spent behind. It is drawn `:every` frame, one frame
-  in so many, or when it is `:due`: the eye has gone on or looked round, three
-  seconds have gone, or `(. shadows :stale name)`. It moves by whole pixels,
+  in so many, or when it is `:due`: the eye has gone on or looked round, the
+  light has turned a seventh of a degree, three seconds have gone, or `(.
+  shadows :stale name)`. It moves by whole pixels,
   so the shade of what is still does not crawl.
 
 * `:casts` says which of the app's casters it holds, by bits of the app's own.
