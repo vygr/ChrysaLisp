@@ -27,13 +27,16 @@
 (defclass Solitaire () (Table-game "Solitaire" 101)
 	; (Solitaire) -> game
 	;a game of one
-	(def this :man_highs '(23) :man_half 15d :mboxes (- +select_size +select_solver) :asked :nil :found +solved_way :asked_till 0 :sides :nil :seats (list +seat_white +seat_over)
+	(def this :mboxes (- +select_size +select_solver) :asked :nil :found +solved_way :asked_till 0 :sides :nil :seats (list +seat_white +seat_over)
 		:ended_texts '("" "" "" "No jump left" "Solved" "Solved, and where it began"))
 
 	(defmethod :board ()
 		; (. game :board) -> board
 		(def *which* :value (inc (get :which match)))
 		(.-> *which* :layout :dirty_all)
+		;how big a marble is to the pointer
+		(defq ball (elem-get (elem-get *peg_boards* (get :which match)) +peg_ball))
+		(def this :man_half ball :man_highs (list (n2i (* ball (const (+ 1d +ball_up))))))
 		(Peg-board (get :which match)))
 
 	(defmethod :stuffs (num)

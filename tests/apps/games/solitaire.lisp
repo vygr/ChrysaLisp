@@ -26,7 +26,7 @@
 
 ;for the English board these are known: one jump wrong and none of them is right
 (assert-list-eq "positions so many jumps on" '(4 12 60 296 1338) (so-levels +peg_first 5))
-(assert-list-eq "holes and jumps" '((15 36) (33 76) (37 92))
+(assert-list-eq "holes and jumps" '((15 36) (33 76) (37 92) (45 108))
 	(map! (# (list (length (peg-holes (!))) (length (peg-jumps (!))))) '() 0 (length *peg_boards*)))
 
 ;a game is its board and its jumps, and comes back from text as it was; what is no jump of it is said
@@ -42,7 +42,7 @@
 
 ;one that is taken sets off from its hole and ends at its place in the groove, and goes back the way it came. Once
 ;down in it, it stays in it
-(defq so_board (Peg-board +peg_first) so_hole (. so_board :place 0x52) so_slot (. so_board :aside :nil 0))
+(defq so_board (Peg-board +peg_first) so_hole (. so_board :place (defq so_at (+ 2 (* 5 +hole_rank)))) so_slot (. so_board :aside :nil 0))
 (defun so-off (a b) (n2i (* 1000d (vec-length (nums-sub a b)))))
 (assert-list-eq "there and back" '(0 0 0 0)
 	(list (so-off so_hole (. so_board :over so_hole so_slot 0d 85d)) (so-off so_slot (. so_board :over so_hole so_slot 1d 85d))
@@ -50,12 +50,12 @@
 (assert-list-eq "round the groove" '(0 0 0)
 	(map (# (n2i (* 1000d (- (far-out (. so_board :over so_hole so_slot %0 85d)) +groove_out)))) '(0.5d 0.7d 0.9d)))
 ;a click is of the hole it is nearest, and of none out by the groove
-(assert-list-eq "the hole a place is at" '(0x52 :nil)
+(assert-list-eq "the hole a place is at" (list so_at :nil)
 	(list (. so_board :at (nums-add so_hole (doubles 9d 0d -9d))) (. so_board :at so_slot)))
 
 ;a way from the start of each board, its jumps those the game lets be made, to one marble, and that in the hole that
 ;was empty where there is a way to that
-(assert-list-eq "solved from the start" (list +ended_home +ended_home +ended_one)
+(assert-list-eq "solved from the start" (list +ended_home +ended_home +ended_one +ended_home)
 	(map! (lambda ()
 		(. so_match :start (!) (list))
 		(each (lambda (move) (if (find move (get :legal so_match)) (. so_match :play move)))

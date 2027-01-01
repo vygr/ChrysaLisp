@@ -32,7 +32,7 @@
 	;what a marble in each hole scores
 	(defq mid (/ (dec (length (elem-get (elem-get *peg_boards* which) +peg_rows))) 2))
 	(map (lambda (at)
-			(defq x (- (logand at +square_file) mid) y (- (>> at +square_rank_bit) mid))
+			(defq x (- (hole-file at) mid) y (- (hole-rank at) mid))
 			(+ (* x x) (* y y)))
 		(peg-holes which)))
 
@@ -86,7 +86,7 @@
 	; (peg-solve which bits) -> (+solved (move ...))
 	;what can be done from a position, and how, to leave the last in the hole that was empty at the start if it may be
 	(defq weights (solve-weights which) peg (solve-made which weights) holes (peg-holes which) jumps (dec (bitcnt position)) known +solved_not_found way '()
-		home (<< 1 (find (elem-get (elem-get *peg_boards* which) +peg_empty) holes)) mem (buf (+ +solve_mem_kept (* (+ jumps 2) +solve_keep_most +long_size))))
+		home (<< 1 (find (peg-empty which) holes)) mem (buf (+ +solve_mem_kept (* (+ jumps 2) +solve_keep_most +long_size))))
 	(unless mem (throw "No memory to solve with !" which))
 	(some (lambda (keep)
 			(setf peg +solve_keep keep)

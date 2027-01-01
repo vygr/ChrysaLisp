@@ -19,7 +19,7 @@ was empty at the start.
 
 ## The Boards
 
-`Board` picks one of three, and begins a new game on it:
+`Board` picks one of four, and begins a new game on it:
 
 *	1, the triangle, 15 holes. A marble jumps along any of its three ways.
 
@@ -28,6 +28,9 @@ was empty at the start.
 *	3, the French board, 37 holes. From its middle it can not be solved, so it
 	begins with one empty that it can be from.
 
+*	4, the German board, 45 holes, the middle one empty: nine in a row each way,
+	so its marbles are smaller.
+
 ## Auto Play
 
 The button with two arrows by `Board` has the game solve itself from wherever
@@ -35,12 +38,12 @@ you have got to, and plays it out a jump at a time. Press it again to stop. The
 jumps it found are in the game, so the player's buttons step through them, and a
 jump of your own, one taken back or a new game goes on from where it is.
 
-*	On the triangle and the English board it ends in the hole that was empty at
-	the start if that can be done.
+*	On every board but the French it ends in the hole that was empty at the start
+	if that can be done.
 
 *	If it can not be done from where you are the line under the board says so, and
-	that is certain. Of the French board, and seldom of the English, part way
-	through, it may say that no way was found: there may be one.
+	that is certain. Of the French and the German, and seldom of the English,
+	part way through, it may say that no way was found: there may be one.
 
 ## Showing A Game
 

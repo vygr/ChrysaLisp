@@ -104,7 +104,7 @@
 	(bind '(from way) (table-ray msg))
 	(defq half (get :man_half game) near 100000d man_at :nil board_at :nil)
 	(each! (lambda ()
-			(defq at (!) man (if (bits? at +off_board) 0 (. match :man at)))
+			(defq at (!) man (. match :man at))
 			(when (/= man 0)
 				(defq place (table-square-place at) foot (doubles half 0d half)
 					t (table-box-span from way (nums-sub place foot) (nums-add place (doubles half (n2d (elem-get (get :man_highs game) (dec (logand man +man_kind)))) half))))

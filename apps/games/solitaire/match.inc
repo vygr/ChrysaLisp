@@ -14,11 +14,11 @@
 (enums +ended +ended_size
 	(enum stuck one home))
 
-(defq +files "abcdefgh" +file_ranks "12345678")
+(defq +files "abcdefghi" +file_ranks "123456789")
 
 (defun hole-text (at)
 	; (hole-text at) -> str
-	(cat (elem-get +files (logand at +square_file)) (elem-get +file_ranks (>> at +square_rank_bit))))
+	(cat (elem-get +files (hole-file at)) (elem-get +file_ranks (hole-rank at))))
 
 (defclass Match () (Table-match +peg_first)
 	; (Match) -> match
@@ -64,7 +64,7 @@
 		; (. match :how) -> +ended
 		(cond
 			((= (. this :left) 1)
-				(if (/= (. this :man (elem-get (elem-get *peg_boards* (get :which this)) +peg_empty)) 0) +ended_home +ended_one))
+				(if (/= (. this :man (peg-empty (get :which this))) 0) +ended_home +ended_one))
 			((empty? (get :legal this)) +ended_stuck)
 			(+ended_not)))
 
