@@ -30,9 +30,19 @@ docs/reference/vp_classes/view.cwb
 
 ### (view-flatten view mth)
 
+### (view-get-bounds view mth)
+
+### (view-get-constraint view mth)
+
+### (view-get-size view mth)
+
 ### (view-hide view mth)
 
 ### (view-hit-tree view mth x y)
+
+### (view-set-bounds view mth x y w h)
+
+### (view-set-constraint view mth w h)
 
 ### (view-set-flags view mth flags mask)
 

@@ -79,3 +79,7 @@
 	(and (eql (skin-drop :paper_close 0xffff5f57 :nil :nil) (skin-drop :paper_close 0xffff5f57 :nil :nil))
 		(nql (skin-drop :paper_close 0xffff5f57 :nil :nil) (skin-drop :paper_close 0xffff5f57 :t :nil))
 		(nql (skin-drop :paper_close 0xffff5f57 :nil :nil) (skin-drop :paper_close 0xff00ff00 :nil :nil))))
+;two colours that fall in the one place, one after the other and back
+(defq sk_far (+ 0xff102030 +skin_ready_size) sk_had (map (# (skin-ready '(0xa2 0xf0 0xd4 0xac 0x98) 1 6 +flag_location_all 0 0 %0 :nil)) (list 0xff102030 sk_far 0xff102030)))
+(assert-list-eq "what is kept to draw with is of the colour asked for, whatever was in its place"
+	(map (# (skin-tint '(0xa2 0xf0 0xd4 0xac 0x98) %0)) (list 0xff102030 sk_far 0xff102030)) (map (# (elem-get %0 3)) sk_had))

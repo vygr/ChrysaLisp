@@ -34,7 +34,10 @@
 	+skin_drop_size 18 +skin_drop_room 24
 	*skin_drops* (scatter (Fmap) (num-to-utf8 +sym_close) :paper_close
 		(num-to-utf8 +sym_min) :paper_min (num-to-utf8 +sym_max) :paper_max)
-	*skins* (Fmap 31))
+	*skins* (Fmap 31)
+	;what was last worked out to draw with, (skin-ready), a place for each
+	;colour and shape to fall in, those that fall in one taking turns
+	+skin_ready_size 251 *skin_ready* (lists +skin_ready_size))
 
 (defun skin-kept (key make)
 	; (skin-kept key make) -> obj
@@ -47,6 +50,15 @@
 	; (skin-corner? location side side1) -> :t | :nil
 	;a corner is round if both of its sides are on the outside of the group
 	(= (logand location (+ side side1)) (+ side side1)))
+
+(defun skin-inset (location gap)
+	; (skin-inset location gap) -> (left top right bottom)
+	;the room round a group, on the sides of it that are its outside
+	(cond
+		((= gap 0) '(0 0 0 0))
+		((= location +flag_location_all) (list gap gap gap gap))
+		((list (if (bits? location +flag_location_left) gap 0) (if (bits? location +flag_location_top) gap 0)
+			(if (bits? location +flag_location_right) gap 0) (if (bits? location +flag_location_bottom) gap 0)))))
 
 (defun skin-shape (x y x1 y1 r location)
 	; (skin-shape x y x1 y1 r location) -> path
@@ -103,9 +115,12 @@
 (defun skin-tint (greys col)
 	; (skin-tint greys col) -> argb
 	;what a sheet is blitted in for its face to be of a colour
-	(defq face (first greys) out 0xff000000)
-	(each (# (setq out (+ out (<< (min 0xff (/ (* (logand (>>> col %0) 0xff) 0xff) face)) %0)))) '(16 8 0))
-	out)
+	(if (= (defq face (first greys)) 0xff)
+		(+ 0xff000000 (logand col 0xffffff))
+		(+ 0xff000000
+			(<< (min 0xff (/ (* (logand (>>> col 16) 0xff) 0xff) face)) 16)
+			(<< (min 0xff (/ (* (logand (>>> col 8) 0xff) 0xff) face)) 8)
+			(min 0xff (/ (* (logand col 0xff) 0xff) face)))))
 
 (defun skin-lit (greys col plain)
 	; (skin-lit greys col plain) -> greys
@@ -115,20 +130,37 @@
 	;white, an edge, is darker by half as much, and so is still seen. plain is
 	;a face all of the colour asked for, with no light on it
 	(bind '(face edge edge1 &ignore) greys)
-	(defq most 0 step face)
 	(if plain (setq greys (list face edge edge1 face face)))
-	(each (# (setq most (max most (logand (>>> col %0) 0xff)))) '(16 8 0))
-	(if (> most face) (setq step (some (# (if (>= %0 (max most face)) %0)) +skin_steps)))
-	(if (= step face) greys
+	(defq most (max (logand (>>> col 16) 0xff) (logand (>>> col 8) 0xff) (logand col 0xff)))
+	(if (<= most face) greys
+		(defq step (some (# (if (>= %0 most) %0)) +skin_steps))
 		(map (# (if (> (defq grey (/ (* %0 step) face)) 0xff) (- 0xff (/ (- grey 0xff) 2)) grey)) greys)))
+
+(defun skin-ready (greys border radius location shadow dark col plain)
+	; (skin-ready greys border radius location shadow dark col plain) -> (greys key texture tint corner)
+	;all a box of a colour is drawn with: the sheet's texture, what it is
+	;blitted in and how big its corners are. Drawn again it is the same, so it
+	;is kept, and no more than so many are, as an app may have any colours.
+	;The greys are a theme's, known by being the very same list
+	(defq key (nums border radius location shadow dark col (if plain 1 0))
+		at (% (+ col radius (* location 31)) +skin_ready_size) was (elem-get *skin_ready* at))
+	(cond
+		((and (eql (first was) greys) (eql (second was) key)) was)
+		(:t (defq lit (skin-lit greys col plain))
+			(bind '(canvas corner) (skin-made lit border radius location shadow dark (logand (>>> col 24) 0xff)))
+			(elem-set *skin_ready* at (setq was (list greys key (getf canvas +canvas_texture 0) (skin-tint lit col) corner)))
+			was)))
 
 (defun skin-over (col wash)
 	; (skin-over col wash) -> argb
 	;a colour with a wash that is see-through over it
-	(defq a (logand (>>> wash 24) 0xff) out 0xff000000)
-	(each (# (setq out (+ out (<< (/ (+ (* (logand (>>> wash %0) 0xff) a)
-			(* (logand (>>> col %0) 0xff) (- 0xff a))) 0xff) %0)))) '(16 8 0))
-	out)
+	(if (= (defq a (logand (>>> wash 24) 0xff)) 0)
+		(+ 0xff000000 (logand col 0xffffff))
+		(defq b (- 0xff a))
+		(+ 0xff000000
+			(<< (/ (+ (* (logand (>>> wash 16) 0xff) a) (* (logand (>>> col 16) 0xff) b)) 0xff) 16)
+			(<< (/ (+ (* (logand (>>> wash 8) 0xff) a) (* (logand (>>> col 8) 0xff) b)) 0xff) 8)
+			(/ (+ (* (logand wash 0xff) a) (* (logand col 0xff) b)) 0xff))))
 
 (defun skin-mix (col to f)
 	; (skin-mix col to f) -> argb

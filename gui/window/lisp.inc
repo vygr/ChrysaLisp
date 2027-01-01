@@ -320,7 +320,8 @@
 		;is an event a key of a text field, one that is typed in it: that is the
 		;field's alone, whatever an app does with its keys. A key let go is
 		;sent where its press was, so none is left held
-		(and (find (getf event +ev_msg_type) (list +ev_type_key_down +ev_type_key_up))
+		(defq type (getf event +ev_msg_type))
+		(and (or (= type +ev_type_key_down) (= type +ev_type_key_up))
 			(Textfield? (. this :find_id (getf event +ev_msg_target_id)))
 			:t))
 

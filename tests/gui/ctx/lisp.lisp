@@ -21,3 +21,21 @@
 (assert-error "a width that is a str" (. cx_view :ctx_blit cx_texture 0 0 0 "1" 1) "(ctx-blit view mth texture col x y w h [sx sy [sw sh]]) wrong_types")
 (assert-error "where across in a texture and not where down" (. cx_view :ctx_blit cx_texture 0 0 0 1 1 5)
 	"(ctx-blit view mth texture col x y w h [sx sy [sw sh]]) wrong_types")
+
+;the corners of 6 as they are, what is between stretched from the 32 there
+(defun cx-nine (w h)
+	(defq view (View))
+	(. view :ctx_blit_nine cx_texture +argb_white 3 4 w h 6 32)
+	(draws-ops view))
+(assert-list-eq "nine parts of a texture, the corners first, fill the box"
+	(map (# (list :blit (first %0) (second %0) (third %0) (elem-get %0 3) +argb_white
+			(elem-get %0 4) (elem-get %0 5) (elem-get %0 6) (elem-get %0 7)))
+		'((3 4 6 6 0 0 6 6) (37 4 6 6 38 0 6 6) (3 28 6 6 0 38 6 6) (37 28 6 6 38 38 6 6)
+			(9 4 28 6 6 0 32 6) (9 28 28 6 6 38 32 6) (3 10 6 18 0 6 6 32) (37 10 6 18 38 6 6 32)
+			(9 10 28 18 6 6 32 32)))
+	(cx-nine 40 30))
+(assert-list-eq "a box too small for the corners has the outside of each, and nothing between"
+	(map (# (list :blit (first %0) (second %0) 4 3 +argb_white (third %0) (last %0) 4 3)) '((3 4 0 0) (7 4 40 0) (3 7 0 41) (7 7 40 41)))
+	(cx-nine 8 6))
+(assert-error "nine parts and no middle" (. cx_view :ctx_blit_nine cx_texture 0 0 0 9 9 3)
+	"(ctx-blit-nine view mth texture col x y w h corner middle) wrong_types")

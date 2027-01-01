@@ -8,6 +8,8 @@ docs/reference/vp_classes/ctx.cwb
 
 ### (ctx-blit view mth texture col x y w h [sx sy [sw sh]])
 
+### (ctx-blit-nine view mth texture col x y w h corner middle)
+
 ### (ctx-box view mth x y w h)
 
 ### (ctx-filled-box view mth x y w h)

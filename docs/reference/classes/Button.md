@@ -27,37 +27,24 @@ theme are measured before it is laid out
 (. button :draw) -> button
 ```
 
-### :drop
-
-```code
-(. button :drop) -> :nil | (kind argb)
-
-one of a window's own, drawn as a picture
-```
-
-### :face
-
-```code
-(. button :face) -> argb
-
-the colour of its face, 0 if it has none: its paper, or if that is
-clear, one of a bar, the user's for a bar
-```
-
 ### :groups
-
-### :inset
-
-```code
-(. button :inset) -> (left top right bottom)
-
-the user's room round a group, on the sides that are its outside
-```
 
 ### :layout
 
 ```code
 (. button :layout) -> button
+```
+
+### :look
+
+```code
+(. button :look) -> (drop face gap)
+
+what it is drawn as, worked out the once for a :draw or a :layout.
+drop is (kind argb) for one of a window's own, drawn as a picture,
+else :nil. face is the colour of its face, 0 if it has none: its paper,
+or if that is clear, one of a bar, the user's for a bar. gap is the
+user's room round a group, 0 for one with neither
 ```
 
 ### :mouse_down
@@ -100,5 +87,7 @@ the user's room round a group, on the sides that are its outside
 
 ```code
 (. button :solid) -> :nil | :t | (x y width height radius location)
+
+one with round corners is seen through, and only such a one has a face
 ```
 

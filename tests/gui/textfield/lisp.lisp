@@ -96,4 +96,8 @@
 (times (length (. tf_field :get_text)) (tf-key +key_left))
 (assert-list-eq "typed past its end the cursor is at the end of the room there is, and back at the start of it" (list (- (+ 20 tf_wide) 4) (+ 18 tf_gap))
 	(list tf_end (tf-cursor)))
+(assert-eq "words that are new as the window is laid out are measured as they now are" (first (font-glyph-bounds (get :font tf_field) "a hint"))
+	(progn (def tf_field :clear_text "" :hint_text "a hint" :cursor 0 :anchor 0)
+		(. tf_window :constrain :t)
+		(first (. (get :label_text tf_field) :get_size))))
 (mail-send (mail-here "@Clipboard") "end")

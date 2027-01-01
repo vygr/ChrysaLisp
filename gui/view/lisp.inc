@@ -132,19 +132,14 @@
 		; (. view :set_size width height) -> view
 		(setf-> this (+view_w width 0) (+view_h height 0)))
 
-	(defmethod :get_size ()
-		; (. view :get_size) -> (width height)
-		(getf-> this (+view_w 0) (+view_h 0)))
+	(deffimethod :get_size "gui/view/lisp_get_size")
+	; (. view :get_size) -> (width height)
 
-	(defmethod :set_bounds (x y width height)
-		; (. view :set_size x y width height) -> view
-		(setf-> this (+view_x x 0) (+view_y y 0)
-			(+view_w width 0) (+view_h height 0)))
+	(deffimethod :set_bounds "gui/view/lisp_set_bounds")
+	; (. view :set_bounds x y width height) -> view
 
-	(defmethod :get_bounds ()
-		; (. view :get_bounds) -> (x y width height)
-		(getf-> this (+view_x 0) (+view_y 0)
-			(+view_w 0) (+view_h 0)))
+	(deffimethod :get_bounds "gui/view/lisp_get_bounds")
+	; (. view :get_bounds) -> (x y width height)
 
 	(deffimethod :hit_tree "gui/view/lisp_hit_tree")
 	; (. view :hit_tree x y) -> (hit_view | :nil rx ry)
@@ -240,7 +235,12 @@
 	; (. view :ctx_filled_region region) -> view
 
 	(deffimethod :ctx_blit "gui/ctx/lisp_blit")
-	; (. view :ctx_blit texture col x y width height [sx sy]) -> view
+	; (. view :ctx_blit texture col x y width height [sx sy [sw sh]]) -> view
+
+	(deffimethod :ctx_blit_nine "gui/ctx/lisp_blit_nine")
+	; (. view :ctx_blit_nine texture col x y width height corner middle) -> view
+	;a texture of nine parts, four corners and what is between them, middle
+	;long, stretched to the box. No corner is more than half of a side
 
 	(defmethod :ctx_trough (col x y width height)
 		; (. view :ctx_trough col x y width height) -> view
@@ -309,24 +309,11 @@
 		;:border_skin_raised, or :flat. Its face is seen through as the colour is.
 		;plain is filled with just that colour, but for its edge
 		(setd location +flag_location_all shadow 0 dark 0)
-		(defq alpha (logand (>>> col 24) 0xff)
-			radius (min radius (- (/ w 2) shadow) (- (/ h 2) shadow)))
-		(when (and (> alpha 0) (> w 0) (> h 0))
-			(defq greys (skin-lit (ifn (get style this) +skin_flat) col plain))
-			(bind '(canvas corner) (skin-made greys border radius location shadow dark alpha))
-			(defq tid (getf canvas +canvas_texture 0) tint (skin-tint greys col) size (+ corner corner +skin_middle)
-				cw (min corner (/ w 2)) ch (min corner (/ h 2)) mw (- w cw cw) mh (- h ch ch)
-				x1 (+ x cw) x2 (+ x1 mw) y1 (+ y ch) y2 (+ y1 mh) sx (- size cw) sy (- size ch))
-			(.-> this (:ctx_blit tid tint x y cw ch 0 0) (:ctx_blit tid tint x2 y cw ch sx 0)
-				(:ctx_blit tid tint x y2 cw ch 0 sy) (:ctx_blit tid tint x2 y2 cw ch sx sy))
-			(when (> mw 0)
-				(.-> this (:ctx_blit tid tint x1 y mw ch corner 0 +skin_middle ch)
-					(:ctx_blit tid tint x1 y2 mw ch corner sy +skin_middle ch)))
-			(when (> mh 0)
-				(.-> this (:ctx_blit tid tint x y1 cw mh 0 corner cw +skin_middle)
-					(:ctx_blit tid tint x2 y1 cw mh sx corner cw +skin_middle)))
-			(and (> mw 0) (> mh 0)
-				(. this :ctx_blit tid tint x1 y1 mw mh corner corner +skin_middle +skin_middle)))
+		(defq radius (min radius (- (/ w 2) shadow) (- (/ h 2) shadow)))
+		(when (and (/= (logand (>>> col 24) 0xff) 0) (> w 0) (> h 0))
+			(bind '(& & texture tint corner)
+				(skin-ready (ifn (get style this) +skin_flat) border radius location shadow dark col plain))
+			(. this :ctx_blit_nine texture tint x y w h corner +skin_middle))
 		this)
 
 	(defmethod :constraints ()
@@ -338,13 +325,11 @@
 		; (. view :constraint) -> (width height)
 		(list (ifn (def? :min_width this) 0) (ifn (def? :min_height this) 0)))
 
-	(defmethod :get_constraint ()
-		; (. view :get_constraint) -> (width height)
-		(getf-> this (+view_cw 0) (+view_ch 0)))
+	(deffimethod :get_constraint "gui/view/lisp_get_constraint")
+	; (. view :get_constraint) -> (width height)
 
-	(defmethod :set_constraint (width height)
-		; (. view :set_constraint width height) -> view
-		(setf-> this (+view_cw width 0) (+view_ch height 0)))
+	(deffimethod :set_constraint "gui/view/lisp_set_constraint")
+	; (. view :set_constraint width height) -> view
 
 	(defmethod :pref_size ()
 		; (. view :pref_size) -> (width height)
@@ -380,8 +365,12 @@
 		(each (# (bind '(w h) (. %0 :constraint)) (. %0 :set_constraint w h)) nodes)
 		(cond
 			(flag
-				;forced layout
-				(reach (# (. %0 :layout)) nodes))
+				;forced layout. All in it are measured by now and each is to be
+				;laid out, so one that lays out what is in it itself when it is
+				;asked alone, a label its words, leaves that to this
+				(def this :in_pass :t)
+				(reach (# (. %0 :layout)) nodes)
+				(undef this :in_pass))
 			(:t ;layout if size change
 				(defq sizes (map (# (. %0 :get_size)) nodes))
 				(. this :layout)

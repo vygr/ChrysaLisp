@@ -680,3 +680,157 @@
 	(signature '(:view :sym :NUM :NUM))
 
 (def-func-end)
+
+(defun view-ints (fields)
+	;a list of ints of the view :r13, two at a time
+	(call :list :create :nil '(:r12))
+	(each (lambda ((a b))
+			(assign `((:r13 ,a i)) '(:r0))
+			(call :num :create '(:r0) '(:r10))
+			(assign `((:r13 ,b i)) '(:r0))
+			(call :num :create '(:r0) '(:r11))
+			(call :list :push_back2 '(:r12 :r10 :r11) '(:r12 & & & &)))
+		(partition fields 2)))
+
+(def-method :view :lisp_get_size)
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r6, :r10-:r14, :d0-:d15
+
+	(entry :view :lisp_get_size '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 2)
+
+	(vp-push :r0)
+	(list-bind-args :r1 '(:r13) '(:view))
+	(view-ints '(+view_w +view_h))
+	(vp-cpy-rr :r12 :r1)
+	(vp-pop :r0)
+
+	(exit :view :lisp_get_size '(:r0 :r1))
+	(vp-ret)
+
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(view-get-size view mth)" +error_msg_wrong_types))
+	(signature '(:view :sym))
+
+(def-func-end)
+
+(def-method :view :lisp_get_bounds)
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r6, :r10-:r14, :d0-:d15
+
+	(entry :view :lisp_get_bounds '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 2)
+
+	(vp-push :r0)
+	(list-bind-args :r1 '(:r13) '(:view))
+	(view-ints '(+view_x +view_y +view_w +view_h))
+	(vp-cpy-rr :r12 :r1)
+	(vp-pop :r0)
+
+	(exit :view :lisp_get_bounds '(:r0 :r1))
+	(vp-ret)
+
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(view-get-bounds view mth)" +error_msg_wrong_types))
+	(signature '(:view :sym))
+
+(def-func-end)
+
+(def-method :view :lisp_get_constraint)
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r6, :r10-:r14, :d0-:d15
+
+	(entry :view :lisp_get_constraint '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 2)
+
+	(vp-push :r0)
+	(list-bind-args :r1 '(:r13) '(:view))
+	(view-ints '(+view_cw +view_ch))
+	(vp-cpy-rr :r12 :r1)
+	(vp-pop :r0)
+
+	(exit :view :lisp_get_constraint '(:r0 :r1))
+	(vp-ret)
+
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(view-get-constraint view mth)" +error_msg_wrong_types))
+	(signature '(:view :sym))
+
+(def-func-end)
+
+(def-method :view :lisp_set_bounds)
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r6
+
+	(entry :view :lisp_set_bounds '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 6)
+
+	(list-bind-args :r1 '(:r2 :r3 :r4 :r5 :r6) '(:view & :num :num :num :num))
+	(assign '(:r3 :r4 :r5 :r6) '((:r2 +view_x i) (:r2 +view_y i) (:r2 +view_w i) (:r2 +view_h i)))
+	(vp-cpy-rr :r2 :r1)
+	(class/obj/ref :r1 :r2)
+
+	(exit :view :lisp_set_bounds '(:r0 :r1))
+	(vp-ret)
+
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(view-set-bounds view mth x y w h)" +error_msg_wrong_types))
+	(signature '(:view :sym :NUM :NUM :NUM :NUM))
+
+(def-func-end)
+
+(def-method :view :lisp_set_constraint)
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r6
+
+	(entry :view :lisp_set_constraint '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 4)
+
+	(list-bind-args :r1 '(:r2 :r3 :r4) '(:view & :num :num))
+	(assign '(:r3 :r4) '((:r2 +view_cw i) (:r2 +view_ch i)))
+	(vp-cpy-rr :r2 :r1)
+	(class/obj/ref :r1 :r2)
+
+	(exit :view :lisp_set_constraint '(:r0 :r1))
+	(vp-ret)
+
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(view-set-constraint view mth w h)" +error_msg_wrong_types))
+	(signature '(:view :sym :NUM :NUM))
+
+(def-func-end)

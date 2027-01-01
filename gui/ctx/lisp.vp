@@ -195,3 +195,93 @@
 	(signature '(:view :sym :obj :NUM :NUM :NUM :NUM :NUM :NUM :NUM :NUM :NUM))
 
 (def-func-end)
+
+(structure nine 0
+	(ptr lisp view texture)
+	(long col)
+	(offset spans))
+
+;across and then down, a span for the near corner, the middle and the far one:
+;where it goes, how long it is there, where in the texture it is from and how
+;long it is in that
+(structure span 0
+	(long to len from of))
+(defq +spans 3 +nine_room (+ nine_spans (* 2 +spans span_size)))
+
+(defun nine-spans (at to len)
+	;the three spans of a side, from :r11 a corner and :r12 the middle
+	(defq near at mid (+ at span_size) far (+ mid span_size))
+	;no corner is longer than half the side
+	(assign `(,len :r11) '(:r3 :r4))
+	(vp-shr-cr 1 :r3)
+	(vpif '(:r3 > :r4))
+		(vp-cpy-rr :r4 :r3)
+	(endif)
+	(vp-xor-rr :r4 :r4)
+	(save-fields :rsp (list (+ near span_to) (+ near span_len) (+ near span_from) (+ near span_of))
+		`(,to :r3 :r4 :r3))
+	(vp-add-rr :r3 to)
+	(vp-sub-rr :r3 len)
+	(vp-sub-rr :r3 len)
+	(save-fields :rsp (list (+ mid span_to) (+ mid span_len) (+ mid span_from) (+ mid span_of))
+		`(,to ,len :r11 :r12))
+	(vp-add-rr len to)
+	(assign '(:r11) '(:r4))
+	(vp-add-rr :r4 :r4)
+	(vp-add-rr :r12 :r4)
+	(vp-sub-rr :r3 :r4)
+	(save-fields :rsp (list (+ far span_to) (+ far span_len) (+ far span_from) (+ far span_of))
+		`(,to :r3 :r4 :r3)))
+
+(defun nine-part (across down)
+	;one of the nine, if there is any of it
+	(defq x (+ nine_spans (* across span_size)) y (+ nine_spans (* (+ +spans down) span_size)))
+	(assign `((:rsp ,(+ x span_len)) (:rsp ,(+ y span_len))) '(:r9 :r10))
+	(vpif '(:r9 > 0))
+		(vpif '(:r10 > 0))
+			(call :ctx :blit `((:rsp nine_view) (:rsp nine_texture) (:rsp nine_col)
+				(:rsp ,(+ x span_to)) (:rsp ,(+ y span_to)) :r9 :r10
+				(:rsp ,(+ x span_from)) (:rsp ,(+ y span_from))) '(:r1))
+			(assign `((:rsp ,(+ x span_of)) (:rsp ,(+ y span_of))) '(:r7 :r8))
+			(assign '(:r7 :r8) `((:r1 ,(+ (* 5 +long_size) host_gui_rect_w) i) (:r1 ,(+ (* 5 +long_size) host_gui_rect_h) i)))
+		(endif)
+	(endif))
+
+(def-method :ctx :lisp_blit_nine)
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r12, :d0-:d15
+	;info
+	;a texture of nine parts, its corners as they are and what is between them
+	;stretched to fill the box
+
+	(entry :ctx :lisp_blit_nine '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 10)
+
+	(vp-alloc +nine_room)
+	(assign '(:r0) '((:rsp nine_lisp)))
+	(list-bind-args :r1 '(:r0 :r1 :r2 :r7 :r8 :r9 :r10 :r11 :r12) '(:view & :obj :num :num :num :num :num :num :num))
+	(save-fields :rsp '(nine_view nine_texture nine_col) '(:r0 :r1 :r2))
+	(nine-spans nine_spans :r7 :r9)
+	(nine-spans (+ nine_spans (* +spans span_size)) :r8 :r10)
+	;the corners, then what is between two, then the middle
+	(each (lambda ((across down)) (nine-part across down))
+		'((0 0) (2 0) (0 2) (2 2) (1 0) (1 2) (0 1) (2 1) (1 1)))
+	(assign '((:rsp nine_lisp) (:rsp nine_view)) '(:r0 :r1))
+	(class/obj/ref :r1 :r2)
+	(vp-free +nine_room)
+
+	(exit :ctx :lisp_blit_nine '(:r0 :r1))
+	(vp-ret)
+
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(ctx-blit-nine view mth texture col x y w h corner middle)" +error_msg_wrong_types))
+	(signature '(:view :sym :obj :NUM :NUM :NUM :NUM :NUM :NUM :NUM))
+
+(def-func-end)

@@ -107,9 +107,10 @@
 				(def this :hinting :t))
 			(:t (defq mode (get :mode this))
 				(def this :hinting :nil)))
-		(if mode
-			(def this :text (pad "" (length text) "******************"))
-			(def this :text text))
+		(if mode (setq text (pad "" (length text) "******************")))
+		(unless (eql text (get :text this))
+			(def this :text text)
+			(label-measure this))
 		(.super this :layout))
 
 	(defmethod :solid ()

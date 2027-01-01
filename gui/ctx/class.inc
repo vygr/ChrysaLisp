@@ -10,6 +10,7 @@
 	(dec-method :lisp_box gui/ctx/lisp_box :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_filled_box gui/ctx/lisp_filled_box :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_blit gui/ctx/lisp_blit :static (:r0 :r1) (:r0 :r1))
+	(dec-method :lisp_blit_nine gui/ctx/lisp_blit_nine :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_filled_region gui/ctx/lisp_filled_region :static (:r0 :r1) (:r0 :r1)))
 
 ;what a view draws, kept in its list of draws, gui/ctx/class.vp, and put on

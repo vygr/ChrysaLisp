@@ -67,20 +67,22 @@
 				y (if (bits? flow_flags +flow_flag_up) fh 0)))
 		;those beside each other that are of a group are told which of them is
 		;at each end, a row's are all at its top and foot, a column's its sides
-		(defq shown (filter (# (not (bits? (. %0 :get_flags) +view_flag_hidden))) children)
-			sides (cond
-				((bits? flow_flags +flow_flag_right) (list +flag_location_left +flag_location_right))
-				((bits? flow_flags +flow_flag_left) (list +flag_location_right +flag_location_left))
-				((bits? flow_flags +flow_flag_down) (list +flag_location_top +flag_location_bottom))
-				((bits? flow_flags +flow_flag_up) (list +flag_location_bottom +flag_location_top))))
-		(when sides
-			(bind '(before after) sides)
+		(defq before 0 after 0 last_one :nil location 0)
+		(cond
+			((bits? flow_flags +flow_flag_right) (setq before +flag_location_left after +flag_location_right))
+			((bits? flow_flags +flow_flag_left) (setq before +flag_location_right after +flag_location_left))
+			((bits? flow_flags +flow_flag_down) (setq before +flag_location_top after +flag_location_bottom))
+			((bits? flow_flags +flow_flag_up) (setq before +flag_location_bottom after +flag_location_top)))
+		(when (/= before 0)
+			;last_one is the one before if it is of a group, told its place when it
+			;is seen whether the group goes on
 			(each (lambda (child)
-					(when (. child :groups)
-						(defq i (!) location (- +flag_location_all before after))
-						(if (or (= i 0) (def? :group_start child) (not (. (elem-get shown (dec i)) :groups))) (++ location before))
-						(if (or (= (inc i) (length shown)) (def? :group_start (defq beside (elem-get shown (inc i)))) (not (. beside :groups))) (++ location after))
-						(view-location child location))) shown))
+					(unless (bits? (. child :get_flags) +view_flag_hidden)
+						(defq grouped (. child :groups) goes_on (and last_one grouped (not (def? :group_start child))))
+						(if last_one (view-location last_one (if goes_on location (+ location after))))
+						(setq last_one (if grouped child)
+							location (if goes_on (- +flag_location_all before after) (- +flag_location_all after))))) children)
+			(if last_one (view-location last_one (+ location after))))
 		(each (lambda (child)
 				(cond
 					((bits? (. child :get_flags) +view_flag_hidden)

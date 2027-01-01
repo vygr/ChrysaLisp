@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
 	:width 176
-	:height 399
+	:height 416
 	:background 4294967295
 	:style :plain
 	:grid 32
-	:next_id 36
+	:next_id 37
 	:items
 	((:list 1)
 		((:list 7)
@@ -164,13 +164,13 @@
 							:id
 							10
 							:items
-							((:list 21)
+							((:list 22)
 								((:list 11)
 									:shape
 									:id
 									15
 									:d
-									"M 8 0 L 142 0 A 8 8 0 0 1 150 8 L 150 325 A 8 8 0 0 1 142 333 L 8 333 A 8 8 0 0 1 0 325 L 0 8 A 8 8 0 0 1 8 0 Z"
+									"M 8 0 L 142 0 A 8 8 0 0 1 150 8 L 150 342 A 8 8 0 0 1 142 350 L 8 350 A 8 8 0 0 1 0 342 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -281,7 +281,7 @@
 									:stroke
 									0
 									:text
-									":targets"
+									":in_pass"
 									:font_size
 									12
 									:pos
@@ -290,12 +290,32 @@
 										85.00000
 									)
 								)
-								((:list 13)
+								((:list 15)
 									:shape
 									:id
 									22
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":targets"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										102.00000
+									)
+								)
+								((:list 13)
+									:shape
+									:id
+									23
 									:d
-									"M 0 99 L 150 99"
+									"M 0 116 L 150 116"
 									:stroke
 									4282140240
 									:width
@@ -308,7 +328,7 @@
 								((:list 17)
 									:shape
 									:id
-									23
+									24
 									:kind
 									:text
 									:fill
@@ -324,27 +344,7 @@
 									:pos
 									((:list 2)
 										12.00000
-										115.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									24
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									":min_height"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										134.00000
+										132.00000
 									)
 								)
 								((:list 15)
@@ -358,7 +358,7 @@
 									:stroke
 									0
 									:text
-									":min_width"
+									":min_height"
 									:font_size
 									12
 									:pos
@@ -378,7 +378,7 @@
 									:stroke
 									0
 									:text
-									":vdu_height"
+									":min_width"
 									:font_size
 									12
 									:pos
@@ -398,7 +398,7 @@
 									:stroke
 									0
 									:text
-									":vdu_width"
+									":vdu_height"
 									:font_size
 									12
 									:pos
@@ -407,12 +407,32 @@
 										185.00000
 									)
 								)
-								((:list 13)
+								((:list 15)
 									:shape
 									:id
 									28
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":vdu_width"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										202.00000
+									)
+								)
+								((:list 13)
+									:shape
+									:id
+									29
 									:d
-									"M 0 199 L 150 199"
+									"M 0 216 L 150 216"
 									:stroke
 									4282140240
 									:width
@@ -425,7 +445,7 @@
 								((:list 17)
 									:shape
 									:id
-									29
+									30
 									:kind
 									:text
 									:fill
@@ -441,27 +461,7 @@
 									:pos
 									((:list 2)
 										12.00000
-										215.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									30
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									:char_size
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										234.00000
+										232.00000
 									)
 								)
 								((:list 15)
@@ -475,7 +475,7 @@
 									:stroke
 									0
 									:text
-									:constraint
+									:char_size
 									:font_size
 									12
 									:pos
@@ -495,7 +495,7 @@
 									:stroke
 									0
 									:text
-									:layout
+									:constraint
 									:font_size
 									12
 									:pos
@@ -515,7 +515,7 @@
 									:stroke
 									0
 									:text
-									:load
+									:layout
 									:font_size
 									12
 									:pos
@@ -535,7 +535,7 @@
 									:stroke
 									0
 									:text
-									:max_size
+									:load
 									:font_size
 									12
 									:pos
@@ -555,13 +555,33 @@
 									:stroke
 									0
 									:text
-									:vdu_size
+									:max_size
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
 										319.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									36
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:vdu_size
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										336.00000
 									)
 								)
 							)

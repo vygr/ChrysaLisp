@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
 	:width 176
-	:height 310
+	:height 327
 	:background 4294967295
 	:style :plain
 	:grid 32
-	:next_id 21
+	:next_id 22
 	:items
 	((:list 1)
 		((:list 7)
@@ -19,13 +19,13 @@
 					:id
 					2
 					:items
-					((:list 18)
+					((:list 19)
 						((:list 11)
 							:shape
 							:id
 							3
 							:d
-							"M 8 0 L 142 0 A 8 8 0 0 1 150 8 L 150 276 A 8 8 0 0 1 142 284 L 8 284 A 8 8 0 0 1 0 276 L 0 8 A 8 8 0 0 1 8 0 Z"
+							"M 8 0 L 142 0 A 8 8 0 0 1 150 8 L 150 293 A 8 8 0 0 1 142 301 L 8 301 A 8 8 0 0 1 0 293 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -293,7 +293,7 @@
 							:stroke
 							0
 							:text
-							"ctx-box"
+							"ctx-blit-nine"
 							:font_size
 							12
 							:pos
@@ -313,7 +313,7 @@
 							:stroke
 							0
 							:text
-							"ctx-filled-box"
+							"ctx-box"
 							:font_size
 							12
 							:pos
@@ -333,7 +333,7 @@
 							:stroke
 							0
 							:text
-							"ctx-filled-region"
+							"ctx-filled-box"
 							:font_size
 							12
 							:pos
@@ -353,13 +353,33 @@
 							:stroke
 							0
 							:text
-							"ctx-set-color"
+							"ctx-filled-region"
 							:font_size
 							12
 							:pos
 							((:list 2)
 								12.00000
 								270.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							21
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							"ctx-set-color"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								12.00000
+								287.00000
 							)
 						)
 					)

@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
 	:width 459
-	:height 909
+	:height 926
 	:background 4294967295
 	:style :plain
 	:grid 32
-	:next_id 136
+	:next_id 137
 	:items
 	((:list 1)
 		((:list 7)
@@ -164,13 +164,13 @@
 							:id
 							10
 							:items
-							((:list 121)
+							((:list 122)
 								((:list 11)
 									:shape
 									:id
 									15
 									:d
-									"M 8 0 L 424.91748 0 A 8 8 0 0 1 432.91748 8 L 432.91748 835 A 8 8 0 0 1 424.91748 843 L 8 843 A 8 8 0 0 1 0 835 L 0 8 A 8 8 0 0 1 8 0 Z"
+									"M 8 0 L 424.91748 0 A 8 8 0 0 1 432.91748 8 L 432.91748 852 A 8 8 0 0 1 424.91748 860 L 8 860 A 8 8 0 0 1 0 852 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -281,7 +281,7 @@
 									:stroke
 									0
 									:text
-									":targets"
+									":in_pass"
 									:font_size
 									12
 									:pos
@@ -290,12 +290,32 @@
 										85.00000
 									)
 								)
-								((:list 13)
+								((:list 15)
 									:shape
 									:id
 									22
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":targets"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										102.00000
+									)
+								)
+								((:list 13)
+									:shape
+									:id
+									23
 									:d
-									"M 0 99 L 432.91748 99"
+									"M 0 116 L 432.91748 116"
 									:stroke
 									4282140240
 									:width
@@ -308,7 +328,7 @@
 								((:list 17)
 									:shape
 									:id
-									23
+									24
 									:kind
 									:text
 									:fill
@@ -324,27 +344,7 @@
 									:pos
 									((:list 2)
 										12.00000
-										115.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									24
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									":buffer"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										134.00000
+										132.00000
 									)
 								)
 								((:list 15)
@@ -358,7 +358,7 @@
 									:stroke
 									0
 									:text
-									":mask_found"
+									":buffer"
 									:font_size
 									12
 									:pos
@@ -378,7 +378,7 @@
 									:stroke
 									0
 									:text
-									":mask_ink"
+									":mask_found"
 									:font_size
 									12
 									:pos
@@ -398,7 +398,7 @@
 									:stroke
 									0
 									:text
-									":mask_region"
+									":mask_ink"
 									:font_size
 									12
 									:pos
@@ -418,7 +418,7 @@
 									:stroke
 									0
 									:text
-									":mask_selected"
+									":mask_region"
 									:font_size
 									12
 									:pos
@@ -438,7 +438,7 @@
 									:stroke
 									0
 									:text
-									":min_height"
+									":mask_selected"
 									:font_size
 									12
 									:pos
@@ -458,7 +458,7 @@
 									:stroke
 									0
 									:text
-									":min_width"
+									":min_height"
 									:font_size
 									12
 									:pos
@@ -478,7 +478,7 @@
 									:stroke
 									0
 									:text
-									":mouse_state"
+									":min_width"
 									:font_size
 									12
 									:pos
@@ -498,13 +498,13 @@
 									:stroke
 									0
 									:text
-									":paper"
+									":mouse_state"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										114.25732
-										134.00000
+										12.00000
+										270.00000
 									)
 								)
 								((:list 15)
@@ -518,7 +518,7 @@
 									:stroke
 									0
 									:text
-									":scroll_x"
+									":paper"
 									:font_size
 									12
 									:pos
@@ -538,7 +538,7 @@
 									:stroke
 									0
 									:text
-									":scroll_y"
+									":scroll_x"
 									:font_size
 									12
 									:pos
@@ -558,7 +558,7 @@
 									:stroke
 									0
 									:text
-									":tcursor"
+									":scroll_y"
 									:font_size
 									12
 									:pos
@@ -578,7 +578,7 @@
 									:stroke
 									0
 									:text
-									":vdu_height"
+									":tcursor"
 									:font_size
 									12
 									:pos
@@ -598,7 +598,7 @@
 									:stroke
 									0
 									:text
-									":vdu_text"
+									":vdu_height"
 									:font_size
 									12
 									:pos
@@ -618,7 +618,7 @@
 									:stroke
 									0
 									:text
-									":vdu_width"
+									":vdu_text"
 									:font_size
 									12
 									:pos
@@ -627,12 +627,32 @@
 										236.00000
 									)
 								)
-								((:list 13)
+								((:list 15)
 									:shape
 									:id
 									39
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":vdu_width"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										114.25732
+										253.00000
+									)
+								)
+								((:list 13)
+									:shape
+									:id
+									40
 									:d
-									"M 0 267 L 432.91748 267"
+									"M 0 284 L 432.91748 284"
 									:stroke
 									4282140240
 									:width
@@ -645,7 +665,7 @@
 								((:list 17)
 									:shape
 									:id
-									40
+									41
 									:kind
 									:text
 									:fill
@@ -661,27 +681,7 @@
 									:pos
 									((:list 2)
 										12.00000
-										283.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									41
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									:add_cursor
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										302.00000
+										300.00000
 									)
 								)
 								((:list 15)
@@ -695,7 +695,7 @@
 									:stroke
 									0
 									:text
-									:add_found_cursors
+									:add_cursor
 									:font_size
 									12
 									:pos
@@ -715,7 +715,7 @@
 									:stroke
 									0
 									:text
-									:backspace
+									:add_found_cursors
 									:font_size
 									12
 									:pos
@@ -735,7 +735,7 @@
 									:stroke
 									0
 									:text
-									:bottom
+									:backspace
 									:font_size
 									12
 									:pos
@@ -755,7 +755,7 @@
 									:stroke
 									0
 									:text
-									:bottom_select
+									:bottom
 									:font_size
 									12
 									:pos
@@ -775,7 +775,7 @@
 									:stroke
 									0
 									:text
-									:break
+									:bottom_select
 									:font_size
 									12
 									:pos
@@ -795,7 +795,7 @@
 									:stroke
 									0
 									:text
-									:char_pos
+									:break
 									:font_size
 									12
 									:pos
@@ -815,7 +815,7 @@
 									:stroke
 									0
 									:text
-									:clip_cursor
+									:char_pos
 									:font_size
 									12
 									:pos
@@ -835,7 +835,7 @@
 									:stroke
 									0
 									:text
-									:comment
+									:clip_cursor
 									:font_size
 									12
 									:pos
@@ -855,7 +855,7 @@
 									:stroke
 									0
 									:text
-									:constraint
+									:comment
 									:font_size
 									12
 									:pos
@@ -875,7 +875,7 @@
 									:stroke
 									0
 									:text
-									:copy
+									:constraint
 									:font_size
 									12
 									:pos
@@ -895,7 +895,7 @@
 									:stroke
 									0
 									:text
-									:cut
+									:copy
 									:font_size
 									12
 									:pos
@@ -915,7 +915,7 @@
 									:stroke
 									0
 									:text
-									:delete
+									:cut
 									:font_size
 									12
 									:pos
@@ -935,7 +935,7 @@
 									:stroke
 									0
 									:text
-									:down
+									:delete
 									:font_size
 									12
 									:pos
@@ -955,7 +955,7 @@
 									:stroke
 									0
 									:text
-									:down_select
+									:down
 									:font_size
 									12
 									:pos
@@ -975,7 +975,7 @@
 									:stroke
 									0
 									:text
-									:end
+									:down_select
 									:font_size
 									12
 									:pos
@@ -995,7 +995,7 @@
 									:stroke
 									0
 									:text
-									:end_select
+									:end
 									:font_size
 									12
 									:pos
@@ -1015,7 +1015,7 @@
 									:stroke
 									0
 									:text
-									:eof
+									:end_select
 									:font_size
 									12
 									:pos
@@ -1035,7 +1035,7 @@
 									:stroke
 									0
 									:text
-									:find
+									:eof
 									:font_size
 									12
 									:pos
@@ -1055,7 +1055,7 @@
 									:stroke
 									0
 									:text
-									:find_add_next
+									:find
 									:font_size
 									12
 									:pos
@@ -1075,7 +1075,7 @@
 									:stroke
 									0
 									:text
-									:find_next
+									:find_add_next
 									:font_size
 									12
 									:pos
@@ -1095,7 +1095,7 @@
 									:stroke
 									0
 									:text
-									:find_prev
+									:find_next
 									:font_size
 									12
 									:pos
@@ -1115,7 +1115,7 @@
 									:stroke
 									0
 									:text
-									:floor_selection
+									:find_prev
 									:font_size
 									12
 									:pos
@@ -1135,7 +1135,7 @@
 									:stroke
 									0
 									:text
-									:forwardwind
+									:floor_selection
 									:font_size
 									12
 									:pos
@@ -1155,7 +1155,7 @@
 									:stroke
 									0
 									:text
-									:get_buffer
+									:forwardwind
 									:font_size
 									12
 									:pos
@@ -1175,7 +1175,7 @@
 									:stroke
 									0
 									:text
-									:get_buffer_found
+									:get_buffer
 									:font_size
 									12
 									:pos
@@ -1195,7 +1195,7 @@
 									:stroke
 									0
 									:text
-									:get_cursor
+									:get_buffer_found
 									:font_size
 									12
 									:pos
@@ -1215,7 +1215,7 @@
 									:stroke
 									0
 									:text
-									:get_cursors_extent
+									:get_cursor
 									:font_size
 									12
 									:pos
@@ -1235,7 +1235,7 @@
 									:stroke
 									0
 									:text
-									:get_cursors_sorted
+									:get_cursors_extent
 									:font_size
 									12
 									:pos
@@ -1255,7 +1255,7 @@
 									:stroke
 									0
 									:text
-									:get_focus
+									:get_cursors_sorted
 									:font_size
 									12
 									:pos
@@ -1275,7 +1275,7 @@
 									:stroke
 									0
 									:text
-									:get_primary_text
+									:get_focus
 									:font_size
 									12
 									:pos
@@ -1295,7 +1295,7 @@
 									:stroke
 									0
 									:text
-									:get_scroll
+									:get_primary_text
 									:font_size
 									12
 									:pos
@@ -1315,13 +1315,13 @@
 									:stroke
 									0
 									:text
-									:get_tcursor
+									:get_scroll
 									:font_size
 									12
 									:pos
 									((:list 2)
-										138.39502
-										302.00000
+										12.00000
+										846.00000
 									)
 								)
 								((:list 15)
@@ -1335,7 +1335,7 @@
 									:stroke
 									0
 									:text
-									:get_vdu_text
+									:get_tcursor
 									:font_size
 									12
 									:pos
@@ -1355,7 +1355,7 @@
 									:stroke
 									0
 									:text
-									:home
+									:get_vdu_text
 									:font_size
 									12
 									:pos
@@ -1375,7 +1375,7 @@
 									:stroke
 									0
 									:text
-									:home_select
+									:home
 									:font_size
 									12
 									:pos
@@ -1395,7 +1395,7 @@
 									:stroke
 									0
 									:text
-									:insert
+									:home_select
 									:font_size
 									12
 									:pos
@@ -1415,7 +1415,7 @@
 									:stroke
 									0
 									:text
-									:invert
+									:insert
 									:font_size
 									12
 									:pos
@@ -1435,7 +1435,7 @@
 									:stroke
 									0
 									:text
-									:layout
+									:invert
 									:font_size
 									12
 									:pos
@@ -1455,7 +1455,7 @@
 									:stroke
 									0
 									:text
-									:left
+									:layout
 									:font_size
 									12
 									:pos
@@ -1475,7 +1475,7 @@
 									:stroke
 									0
 									:text
-									:left_bracket
+									:left
 									:font_size
 									12
 									:pos
@@ -1495,7 +1495,7 @@
 									:stroke
 									0
 									:text
-									:left_bracket_select
+									:left_bracket
 									:font_size
 									12
 									:pos
@@ -1515,7 +1515,7 @@
 									:stroke
 									0
 									:text
-									:left_select
+									:left_bracket_select
 									:font_size
 									12
 									:pos
@@ -1535,7 +1535,7 @@
 									:stroke
 									0
 									:text
-									:left_tab
+									:left_select
 									:font_size
 									12
 									:pos
@@ -1555,7 +1555,7 @@
 									:stroke
 									0
 									:text
-									:left_white_space
+									:left_tab
 									:font_size
 									12
 									:pos
@@ -1575,7 +1575,7 @@
 									:stroke
 									0
 									:text
-									:left_white_space_select
+									:left_white_space
 									:font_size
 									12
 									:pos
@@ -1595,7 +1595,7 @@
 									:stroke
 									0
 									:text
-									:max_size
+									:left_white_space_select
 									:font_size
 									12
 									:pos
@@ -1615,7 +1615,7 @@
 									:stroke
 									0
 									:text
-									:mouse_down
+									:max_size
 									:font_size
 									12
 									:pos
@@ -1635,7 +1635,7 @@
 									:stroke
 									0
 									:text
-									:mouse_move
+									:mouse_down
 									:font_size
 									12
 									:pos
@@ -1655,7 +1655,7 @@
 									:stroke
 									0
 									:text
-									:mouse_up
+									:mouse_move
 									:font_size
 									12
 									:pos
@@ -1675,7 +1675,7 @@
 									:stroke
 									0
 									:text
-									:mouse_wheel
+									:mouse_up
 									:font_size
 									12
 									:pos
@@ -1695,7 +1695,7 @@
 									:stroke
 									0
 									:text
-									:next_found_cursor
+									:mouse_wheel
 									:font_size
 									12
 									:pos
@@ -1715,7 +1715,7 @@
 									:stroke
 									0
 									:text
-									:paste
+									:next_found_cursor
 									:font_size
 									12
 									:pos
@@ -1735,7 +1735,7 @@
 									:stroke
 									0
 									:text
-									:prev_found_cursor
+									:paste
 									:font_size
 									12
 									:pos
@@ -1755,7 +1755,7 @@
 									:stroke
 									0
 									:text
-									:primary_cursor
+									:prev_found_cursor
 									:font_size
 									12
 									:pos
@@ -1775,7 +1775,7 @@
 									:stroke
 									0
 									:text
-									:redo
+									:primary_cursor
 									:font_size
 									12
 									:pos
@@ -1795,7 +1795,7 @@
 									:stroke
 									0
 									:text
-									:reflow
+									:redo
 									:font_size
 									12
 									:pos
@@ -1815,7 +1815,7 @@
 									:stroke
 									0
 									:text
-									:rewind
+									:reflow
 									:font_size
 									12
 									:pos
@@ -1835,7 +1835,7 @@
 									:stroke
 									0
 									:text
-									:right
+									:rewind
 									:font_size
 									12
 									:pos
@@ -1855,7 +1855,7 @@
 									:stroke
 									0
 									:text
-									:right_bracket
+									:right
 									:font_size
 									12
 									:pos
@@ -1875,7 +1875,7 @@
 									:stroke
 									0
 									:text
-									:right_bracket_select
+									:right_bracket
 									:font_size
 									12
 									:pos
@@ -1895,7 +1895,7 @@
 									:stroke
 									0
 									:text
-									:right_select
+									:right_bracket_select
 									:font_size
 									12
 									:pos
@@ -1915,7 +1915,7 @@
 									:stroke
 									0
 									:text
-									:right_tab
+									:right_select
 									:font_size
 									12
 									:pos
@@ -1935,7 +1935,7 @@
 									:stroke
 									0
 									:text
-									:right_white_space
+									:right_tab
 									:font_size
 									12
 									:pos
@@ -1955,13 +1955,13 @@
 									:stroke
 									0
 									:text
-									:right_white_space_select
+									:right_white_space
 									:font_size
 									12
 									:pos
 									((:list 2)
-										287.15381
-										302.00000
+										138.39502
+										846.00000
 									)
 								)
 								((:list 15)
@@ -1975,7 +1975,7 @@
 									:stroke
 									0
 									:text
-									:select_all
+									:right_white_space_select
 									:font_size
 									12
 									:pos
@@ -1995,7 +1995,7 @@
 									:stroke
 									0
 									:text
-									:select_block
+									:select_all
 									:font_size
 									12
 									:pos
@@ -2015,7 +2015,7 @@
 									:stroke
 									0
 									:text
-									:select_form
+									:select_block
 									:font_size
 									12
 									:pos
@@ -2035,7 +2035,7 @@
 									:stroke
 									0
 									:text
-									:select_line
+									:select_form
 									:font_size
 									12
 									:pos
@@ -2055,7 +2055,7 @@
 									:stroke
 									0
 									:text
-									:select_paragraph
+									:select_line
 									:font_size
 									12
 									:pos
@@ -2075,7 +2075,7 @@
 									:stroke
 									0
 									:text
-									:select_word
+									:select_paragraph
 									:font_size
 									12
 									:pos
@@ -2095,7 +2095,7 @@
 									:stroke
 									0
 									:text
-									:set_buffer
+									:select_word
 									:font_size
 									12
 									:pos
@@ -2115,7 +2115,7 @@
 									:stroke
 									0
 									:text
-									:set_cursor
+									:set_buffer
 									:font_size
 									12
 									:pos
@@ -2135,7 +2135,7 @@
 									:stroke
 									0
 									:text
-									:set_focus
+									:set_cursor
 									:font_size
 									12
 									:pos
@@ -2155,7 +2155,7 @@
 									:stroke
 									0
 									:text
-									:set_found_color
+									:set_focus
 									:font_size
 									12
 									:pos
@@ -2175,7 +2175,7 @@
 									:stroke
 									0
 									:text
-									:set_found_cursors
+									:set_found_color
 									:font_size
 									12
 									:pos
@@ -2195,7 +2195,7 @@
 									:stroke
 									0
 									:text
-									:set_ink_color
+									:set_found_cursors
 									:font_size
 									12
 									:pos
@@ -2215,7 +2215,7 @@
 									:stroke
 									0
 									:text
-									:set_region_color
+									:set_ink_color
 									:font_size
 									12
 									:pos
@@ -2235,7 +2235,7 @@
 									:stroke
 									0
 									:text
-									:set_scroll
+									:set_region_color
 									:font_size
 									12
 									:pos
@@ -2255,7 +2255,7 @@
 									:stroke
 									0
 									:text
-									:set_select_color
+									:set_scroll
 									:font_size
 									12
 									:pos
@@ -2275,7 +2275,7 @@
 									:stroke
 									0
 									:text
-									:set_tcursor
+									:set_select_color
 									:font_size
 									12
 									:pos
@@ -2295,7 +2295,7 @@
 									:stroke
 									0
 									:text
-									:sof
+									:set_tcursor
 									:font_size
 									12
 									:pos
@@ -2315,7 +2315,7 @@
 									:stroke
 									0
 									:text
-									:sort
+									:sof
 									:font_size
 									12
 									:pos
@@ -2335,7 +2335,7 @@
 									:stroke
 									0
 									:text
-									:split
+									:sort
 									:font_size
 									12
 									:pos
@@ -2355,7 +2355,7 @@
 									:stroke
 									0
 									:text
-									:tab
+									:split
 									:font_size
 									12
 									:pos
@@ -2375,7 +2375,7 @@
 									:stroke
 									0
 									:text
-									:to_lower
+									:tab
 									:font_size
 									12
 									:pos
@@ -2395,7 +2395,7 @@
 									:stroke
 									0
 									:text
-									:to_upper
+									:to_lower
 									:font_size
 									12
 									:pos
@@ -2415,7 +2415,7 @@
 									:stroke
 									0
 									:text
-									:top
+									:to_upper
 									:font_size
 									12
 									:pos
@@ -2435,7 +2435,7 @@
 									:stroke
 									0
 									:text
-									:top_select
+									:top
 									:font_size
 									12
 									:pos
@@ -2455,7 +2455,7 @@
 									:stroke
 									0
 									:text
-									:trim
+									:top_select
 									:font_size
 									12
 									:pos
@@ -2475,7 +2475,7 @@
 									:stroke
 									0
 									:text
-									:underlay
+									:trim
 									:font_size
 									12
 									:pos
@@ -2495,7 +2495,7 @@
 									:stroke
 									0
 									:text
-									:undo
+									:underlay
 									:font_size
 									12
 									:pos
@@ -2515,7 +2515,7 @@
 									:stroke
 									0
 									:text
-									:unique
+									:undo
 									:font_size
 									12
 									:pos
@@ -2535,7 +2535,7 @@
 									:stroke
 									0
 									:text
-									:up
+									:unique
 									:font_size
 									12
 									:pos
@@ -2555,13 +2555,33 @@
 									:stroke
 									0
 									:text
-									:up_select
+									:up
 									:font_size
 									12
 									:pos
 									((:list 2)
 										287.15381
 										812.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									136
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:up_select
+									:font_size
+									12
+									:pos
+									((:list 2)
+										287.15381
+										829.00000
 									)
 								)
 							)

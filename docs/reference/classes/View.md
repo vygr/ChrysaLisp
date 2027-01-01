@@ -103,7 +103,16 @@ override the default 'this' env with a View component
 ### :ctx_blit
 
 ```code
-(. view :ctx_blit texture col x y width height [sx sy]) -> view
+(. view :ctx_blit texture col x y width height [sx sy [sw sh]]) -> view
+```
+
+### :ctx_blit_nine
+
+```code
+(. view :ctx_blit_nine texture col x y width height corner middle) -> view
+
+a texture of nine parts, four corners and what is between them, middle
+long, stretched to the box. No corner is more than half of a side
 ```
 
 ### :ctx_box
@@ -302,7 +311,7 @@ draws of it and the views in it kept, their :draw not run
 ### :set_bounds
 
 ```code
-(. view :set_size x y width height) -> view
+(. view :set_bounds x y width height) -> view
 ```
 
 ### :set_constraint
