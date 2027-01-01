@@ -14,7 +14,7 @@
 (import "././nest/scenery.inc")
 (import "././nest/turned.inc")
 (import "././nest/shape.inc")
-(import "class/buf/lisp.inc")
+(import "././nest/sender.inc")
 (import "./names.inc")
 (import "./men.inc")
 (import "./squares.inc")
@@ -134,7 +134,7 @@
 		;how long after what took him a man who is taken goes, us
 		:late 0
 		;is it round, with no corners to keep in the frame as it turns
-		:round :nil :kit kit :kinds kinds :gen 0 :men (Scenery) :shades (Scenery))
+		:round :nil :kit kit :kinds kinds :men (Scenery) :shades (Scenery))
 
 	(defmethod :built ()
 		; (. board :built) -> board
@@ -157,11 +157,8 @@
 	(defmethod :room ()
 		; (. board :room) -> board
 		;the shared memory its shapes and its things are in
-		(defq shapes (get :shapes (get :kit this)) room (+ (length (. (get :kit this) :sent)) (* +board_things (+ +nest_thing_size (* 2 (+ +nest_size +nest_link_size)))))
-			bufs (map (# (buf (* %0 +int_size))) (list (length shapes) room room)))
-		(unless (every (const identity) bufs) (throw "No shared memory for a table !" room))
-		(buf-set (first bufs) 0 (* (length shapes) +int_size) shapes)
-		(def this :shapes_buf (first bufs) :sent (rest bufs))
+		(raise :kit)
+		(def this :sender (Nest-sender (get :shapes kit) (. kit :sent) (* +board_things (+ +nest_thing_size (* 2 (+ +nest_size +nest_link_size))))))
 		this)
 
 	(defmethod :clear ()
@@ -195,16 +192,15 @@
 	(defmethod :send ()
 		; (. board :send) -> board
 		;all there is on it now is what the next frame has
-		(def this :gen (inc (get :gen this)))
 		(defq run (# (scenery-run (get :spans %0) (get :things %0)))
 			sent (nest-sent (list (run (get :kit this)) (scenery-run '() '()) (run (get :men this)) (run (get :shades this)))))
-		(buf-set (elem-get (get :sent this) (logand (get :gen this) 1)) 0 (* (length sent) +int_size) sent)
+		(. (. (get :sender this) :turn) :put 0 sent)
 		this)
 
 	(defmethod :reads ()
 		; (. board :reads) -> ((buf gen) ...)
 		;what a frame reads of it
-		(list (list (get :shapes_buf this) 1) (list (elem-get (get :sent this) (logand (get :gen this) 1)) (get :gen this)))))
+		(. (get :sender this) :reads)))
 
 (defclass Table (sides &optional light_a1) (Table-desk sides)
 	; (Table (men men) [:t]) -> board

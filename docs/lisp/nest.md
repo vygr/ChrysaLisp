@@ -271,7 +271,12 @@ shape kept once however often it is put:
 A `round` is for a world that goes round, as `(nest-sent)` has it, and what lies over a side
 of it is put by the other too.
 
-The last is each box and ball that a physics may meet of it. They are made of the
+`Nest-sender`, `lib/nest/sender.inc`, has it in the shared memory a GPU reads, with what
+moves after it, `(Nest-sender shapes stays room [gen])`. There are two of what moves, so
+a frame still being drawn is not written over: `(:turn)`, then `(:put at run)` as often as
+there is something to write, and `(:reads)` is what the next frame is given.
+
+`(:solids)` is each box and ball that a physics may meet of it. They are made of the
 shape by `(nest-solids shape step)`, `lib/nest/solids.inc`: a box and a ball are as
 they are, a rod is three boxes, a cone is twelve that lean as its side does, with a disc for
 its foot and a ball for its point, so what is on it slides or rolls down, and what is cut, sloped or melted is asked of the

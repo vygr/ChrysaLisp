@@ -11,7 +11,7 @@
 (import "lib/math/random.inc")
 (import "lib/math/quaternion.inc")
 (import "lib/nest/scenery.inc")
-(import "class/buf/lisp.inc")
+(import "lib/nest/sender.inc")
 (import "lib/nest/lit_names.inc")
 (import "./glass.inc")
 
@@ -85,8 +85,8 @@
 	;nothing let go yet, in no world, of the shapes an app has, (nest-shape), and what
 	;each is to the physics: a :ball, that rolls, or a :thing, the box round it, or
 	;a :tile, one that slides on others of its kind, or a :solid, all that its shape is made of, (nest-solids)
-	(def this :physics :nil :low :nil :high :nil :things (list) :rows :nil :links :nil :boxes :nil :order 0 :stirred :nil :gen 0 :worlds 0
-		:knocks (list) :glass :nil :kinds kinds :shapes_at (list) :shapes :nil :sent :nil :sent_at 0 :round (doubles 0d 0d 0d) :eye (doubles 0d 0d 0d))
+	(def this :physics :nil :low :nil :high :nil :things (list) :rows :nil :links :nil :boxes :nil :order 0 :stirred :nil :sender :nil
+		:knocks (list) :glass :nil :kinds kinds :shapes_at (list) :sent_at 0 :round (doubles 0d 0d 0d) :eye (doubles 0d 0d 0d))
 	(defq all (floats))
 	(each (# (push (get :shapes_at this) (length all)) (setq all (cat all (first %0)))) (get :kinds this))
 	(def this :flat_shapes all)
@@ -100,13 +100,10 @@
 	(defmethod :world (scenery falls)
 		; (. tumble :world scenery :t | :nil) -> tumble
 		;another world, and do things fall in it: all of the last are gone
-		(defq physics (Physics (get :round scenery) +tumble_cell) shapes (cat (get :flat_shapes this) (get :shapes scenery)) sent (. scenery :sent)
-			;as much as the most there may be need, two of them by turns, so the
-			;one a frame still being drawn reads is not written
-			room (+ (length sent) (* (dec (* 2 +tumble_room)) (+ +nest_size +nest_link_size)) (* +tumble_room +nest_thing_size))
-			bufs (map (# (buf (* %0 +int_size))) (list (length shapes) room room)))
-		(unless (every (const identity) bufs) (throw "Voxel, no shared memory for its things !" (length shapes)))
-		(each (# (buf-set %0 0 (* (length %1) +int_size) %1)) bufs (list shapes sent sent))
+		(defq physics (Physics (get :round scenery) +tumble_cell) stays (. scenery :sent) last_one (get :sender this)
+			;room for the most there may be
+			sender (Nest-sender (cat (get :flat_shapes this) (get :shapes scenery)) stays
+				(+ (* (dec (* 2 +tumble_room)) (+ +nest_size +nest_link_size)) (* +tumble_room +nest_thing_size)) (if last_one (inc (. last_one :gen)))))
 		(bind '(low high) (ifn (. scenery :box) (list (doubles 0d 0d 0d) (doubles 0d 0d 0d))))
 		(defq out (const (doubles +tumble_gone +tumble_gone +tumble_gone)))
 		(.-> physics (:boxes :thing :thing +tumble_bounce +tumble_grind +tumble_lean 3d 1d)
@@ -120,7 +117,7 @@
 			(:boxes :part :wall +tumble_bounce +tumble_grind +tumble_lean 3d 1d)
 			(:ground :bounce +tumble_ball_bounce :grind 0d))
 		(def this :physics physics :falls (if falls *tumble_falls* *tumble_floats*) :low (nums-sub low out) :high (nums-add high out)
-			:things (list) :knocks (list) :glass :nil :boxes :nil :order 0 :shapes (first bufs) :sent (rest bufs) :sent_at (length sent) :round (get :round scenery) :worlds (inc (get :worlds this)))
+			:things (list) :knocks (list) :glass :nil :boxes :nil :order 0 :sender sender :sent_at (length stays) :round (get :round scenery))
 		;(this) is the scenery as it calls back
 		(defq tumble this)
 		(. scenery :solids +tumble_solid (# (. tumble :met %0 %1 %2)))
@@ -501,8 +498,7 @@
 		;does not, in the one of the two no frame may be reading
 		(defq things (get :things this) n (length things) head :nil places (. this :places eye))
 		(def this :eye (cat eye))
-		(def this :gen (inc (get :gen this)))
-		(defq to (first (second (. this :reads))) at (get :sent_at this))
+		(defq sender (. (get :sender this) :turn) at (get :sent_at this))
 		(cond
 			((= n 0) (setq head (floats 0f 0f 0f 0f)))
 			(:t (defq parts (list) boxes (get :boxes this))
@@ -518,11 +514,11 @@
 				(if (get :stirred this) (def this :order (dec (get :order this)) :stirred :nil))
 				(bind '(run body) (nest-run at (nest-fit (get :rows this) boxes) (get :links this) flat))
 				(setq head run)
-				(buf-set to (* at +int_size) (* (length body) +int_size) body)))
-		(buf-set to (const (* +nest_in_moves +nest_run_size +int_size)) (const (* +nest_run_size +int_size)) head)
+				(. sender :put at body)))
+		(. sender :put (const (* +nest_in_moves +nest_run_size)) head)
 		this)
 
 	(defmethod :reads ()
 		; (. tumble :reads) -> ((buf gen) ...)
 		;what a frame reads of them, their shapes and the nest
-		(list (list (get :shapes this) (get :worlds this)) (list (elem-get (get :sent this) (logand (get :gen this) 1)) (get :gen this)))))
+		(. (get :sender this) :reads)))
