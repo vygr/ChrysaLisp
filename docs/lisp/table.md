@@ -97,8 +97,13 @@ of `(Table-game)` for its own, each of them the table's till it is written again
 	way to solve itself and plays it. What stops that puts it out.
 
 *	`:sizes` of its picture, `:sets` how many, `:room_more` more light from the
-	room, `:light_wide` how wide the sun is, and `:over_flat`, 0 for a view from
-	above that is as an eye sees it.
+	room, and `:over_flat`, 0 for a view from above that is as an eye sees it.
+
+What moves may have its shade cast by something simpler, put in the board's
+`:shades` as its men are in its `:men`: only that casts one then, and it is not
+seen. The soft edge of a shade is of plain boxes and what is met by its spans,
+[nest.md](nest.md); a block with round edges has a hard one. Twist has a box for
+all of the cube, and one for each part of it while a layer turns.
 
 ## Who Thinks
 

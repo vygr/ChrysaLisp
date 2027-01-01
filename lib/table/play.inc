@@ -194,7 +194,7 @@
 	;the timer is last, what is first in the list is read first, and a frame can take longer than a tick
 	(setq timer_at (+ +select_size (get :mboxes game)) select (task-mboxes (inc timer_at))
 		think (. game :thinker (elem-get select +select_think_task) (elem-get select +select_think_reply)) render (lit-render *canvas*) lit (Lit render) day (Day *day* (n2d (. *config* :find :day)) +day_slow))
-	(def lit :sun_wide (get :light_wide game) :beam_far +lamp_far :beam_big (third (. game :lamp)) :beam_cone +lamp_cone)
+	(def lit :sun_wide +light_wide :beam_far +lamp_far :beam_big (third (. game :lamp)) :beam_cone +lamp_cone)
 	(hold-ready '())
 	;nothing is drawn while a player thinks, and the next move is not to wait for the GPU's child to begin again
 	(def render :idle :nil)

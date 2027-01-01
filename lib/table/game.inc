@@ -19,10 +19,9 @@
 		:famous "" :folder "" :ending "" :light_a1 :nil
 		;who plays to begin with, or :nil for a game of one; and the views it has, by the signs of its window
 		:sides (list +by_person +by_machine) :seats (list +seat_white +seat_black +seat_over)
-		;the sizes of its picture, how many sets it has, how much more light comes from the room, how
-		;wide the sun and the moon are, for how soft their shadows are, and from straight over are its lines side by
-		;side, 1, as a board is best seen, or as an eye sees it, 0
-		:solve_bar :nil :light_wide +light_wide :over_flat 1d :room_more (doubles 0d 0d 0d) :sizes +sizes :sets (length *table_sets*))
+		;the sizes of its picture, how many sets it has, how much more light comes from the room, and
+		;from straight over are its lines side by side, 1, as a board is best seen, or as an eye sees it, 0
+		:solve_bar :nil :over_flat 1d :room_more (doubles 0d 0d 0d) :sizes +sizes :sets (length *table_sets*))
 
 	(defmethod :board ()
 		; (. game :board) -> board

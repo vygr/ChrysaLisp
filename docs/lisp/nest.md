@@ -227,7 +227,9 @@ A thing is a shape in a place, `(nest-thing at turn shape big own [also stuff])`
 turned, so big, with two numbers of the app's, and what all of it is of, if that is
 not for its shape to say. `(nest-run at rows links things)` is one run of them,
 and `(nest-sent runs)` all there are with a head to each: what is still, the
-lamps, and what moves, the last, as it alone is sent again each frame.
+lamps, and what moves, as it alone is sent again each frame. A fourth, if there
+is one, is what casts the shade of what moves in place of that, and is not seen:
+a few plain boxes, say, whose shade is soft, about many blocks with round edges.
 
 `(nest-sent runs (x y z))` is of a world that goes round, so far from its middle to each
 side: what goes out by one is in by the other. A ray goes on from side to side, eight times

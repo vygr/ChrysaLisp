@@ -245,7 +245,8 @@
 
 ;what of the sun, or of a light so wide for each so far off, comes to a place, 0 to 1 of each colour, round after round
 (defun sun-to :vec3 (:vec3 from way :float most wide)
-	(defq over (nest-over way) round (nest-around) at (nest-home from round) gone 0.0 got (sun-by +nest_in_moves from way over 0.0 most most wide (vec4 1.0)))
+	(defq over (nest-over way) round (nest-around) at (nest-home from round) gone 0.0
+		got (sun-by (if (> (:y (nest-four (* +nest_in_shades +nest_run_size))) 0.5) +nest_in_shades +nest_in_moves) from way over 0.0 most most wide (vec4 1.0)))
 	(for (r 0 nest_rounds)
 		(if (< (:w got) sun_least) (return (vec3 0.0)))
 		(defq leave (nest-leave at over round) left (- most gone))

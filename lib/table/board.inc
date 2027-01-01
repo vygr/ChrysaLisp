@@ -133,7 +133,7 @@
 		;how long after what took him a man who is taken goes, us
 		:late 0
 		;is it round, with no corners to keep in the frame as it turns
-		:round :nil :kit kit :kinds kinds :gen 0 :men (Scenery))
+		:round :nil :kit kit :kinds kinds :gen 0 :men (Scenery) :shades (Scenery))
 
 	(defmethod :built ()
 		; (. board :built) -> board
@@ -166,10 +166,10 @@
 
 	(defmethod :clear ()
 		; (. board :clear) -> board
-		;nothing on it
-		(defq men (Scenery) kit (get :kit this))
-		(def men :kinds (get :kinds kit))
-		(def this :men men)
+		;nothing on it, nor what casts the shade of that, if it is not to itself, :shades
+		(defq men (Scenery) shades (Scenery) kit (get :kit this))
+		(each (# (def %0 :kinds (get :kinds kit))) (list men shades))
+		(def this :men men :shades shades)
 		this)
 
 	(defmethod :man (kind black at own)
@@ -196,8 +196,8 @@
 		; (. board :send) -> board
 		;all there is on it now is what the next frame has
 		(def this :gen (inc (get :gen this)))
-		(defq kit (get :kit this) men (get :men this)
-			sent (nest-sent (list (scenery-run (get :spans kit) (get :things kit)) (scenery-run '() '()) (scenery-run (get :spans men) (get :things men)))))
+		(defq run (# (scenery-run (get :spans %0) (get :things %0)))
+			sent (nest-sent (list (run (get :kit this)) (scenery-run '() '()) (run (get :men this)) (run (get :shades this)))))
 		(buf-set (elem-get (get :sent this) (logand (get :gen this) 1)) 0 (* (length sent) +int_size) sent)
 		this)
 

@@ -42,8 +42,6 @@
 	;where the strip light is, which way it shines, and how big it is as its shadows have it
 	*strip_at* (doubles (* (sin +chair_round) +strip_near) +strip_high (neg (* (cos +chair_round) +strip_near)))
 	*strip_way* (vec-norm (nums-sub (doubles 0d +cube_up 0d) *strip_at*)) +strip_big 60d
-	;how wide the sun is: what hangs over a stand has a shadow that is softer than that of what is stood on it
-	+sun_wide 0.15d
 	;how long after it begins a sound clicks, us
 	+click_in 100000
 	+recordings ''((:turn "clicks/turn_1" "clicks/turn_2" "clicks/turn_3" "clicks/turn_4" "clicks/turn_5" "clicks/turn_6"))
@@ -81,7 +79,7 @@
 	;a game of one. What is seen is the puzzle as it was mixed and the turns made of it since, :from and :shown, with
 	;the one on its way, (+spun), and those after it, :queue
 	(def this :mboxes (- +select_size +select_solver) :asked :nil :asked_till 0 :said "" :solve_bar *solve* :sides :nil :seats (list +seat_white +seat_over) :ended_texts '("" "" "" "Solved")
-		:light_wide +sun_wide :over_flat 0d :room_more *room_more* :sizes +square :sets (length *twist_sets*) :spin *spin_first* :from :nil :shown (list) :seen (nums) :queue (list) :spun :nil :held :nil :spinning :nil
+		:over_flat 0d :room_more *room_more* :sizes +square :sets (length *twist_sets*) :spin *spin_first* :from :nil :shown (list) :seen (nums) :queue (list) :spun :nil :held :nil :spinning :nil
 		:sounds (Sounds +recordings) :last_sound 0)
 
 	(defmethod :board ()

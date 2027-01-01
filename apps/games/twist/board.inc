@@ -21,6 +21,8 @@
 	;the strip light that hangs over it by night, how far on the side of the eye and how high it is, and the tube in
 	;it, how thick and half how long, and the half round it is let into
 	+strip_near 190d +strip_high 480d +strip_tube 7 +strip_half 190 +strip_case 15
+	;how far in from the sides of a puzzle what casts its shade is, of half a piece, so that no round edge is in it
+	+shade_in 0.14d
 	;the ball of a place of it that is in the frame whichever way it is turned, of half a side
 	+cube_reach 1.66d)
 
@@ -37,6 +39,13 @@
 					(nums-scale way (* half (+ 1d (- +tile_out +tile_thick_half)))) :nil :nil :nil tile_round))
 			stickers))))
 
+(defun twist-slab (axis thick less)
+	; (twist-slab axis half less) -> shape
+	;all of a cube across, half so thick along an axis, and so much less all round
+	(defq half (list +cube_half +cube_half +cube_half))
+	(elem-set half axis thick)
+	(nest-shape (nest-part +nest_kind_box +part_dark (map (# (- %0 less)) half))))
+
 (defclass Twist-board (match) (Table-desk '() :t)
 	; (Twist-board match) -> board
 	(defq kit (get :kit this) side (elem-get (elem-get *twist_kinds* (get :kind match)) +kind_side) unit (/ +cube_half (n2d side)) tall (/ (n2d +table_top_down) 2d))
@@ -48,8 +57,10 @@
 	(def this :strip (map (# (. kit :shape %0)) (list
 			(nest-shape (nest-part +nest_kind_rod +part_lamp_light (list +strip_tube +strip_half) :nil :nil :nil +along_x))
 			(nest-shape (nest-part +nest_kind_box +part_lamp_brass (list (+ +strip_half 6) 4 +strip_case) '(0 13 0) :nil :nil :nil 3)))))
-	(def this :round :t :unit unit :pieces (get :pieces match)
+	(def this :round :t :unit unit :kind (get :kind match) :pieces (get :pieces match)
 		:middle (if (> side 2) (. kit :shape (nest-shape (nest-part +nest_kind_ball +part_dark (list (* unit (n2d (- side 2)) 1.25d))))))
+		;what casts the shade of so many layers together, by the axis they are along and then how many
+		:slabs (map (lambda (axis) (map! (# (. kit :shape (twist-slab axis (* unit (n2d (inc (!)))) (* unit +shade_in)))) '() 0 side)) '(0 1 2))
 		:blocks (map (lambda ((& stickers)) (. kit :shape (twist-shape unit stickers))) (get :pieces match)))
 	(. this :built)
 
@@ -78,6 +89,19 @@
 				(. men :put block (nums-add middle (quat-vec3-rot by (nums-scale (nums-convert at (doubles)) unit)))
 					:turn (quat-mul by (elem-get *turning_quats* which)) :own (+ 11 (!))))
 			pieces blocks position)
+		(defq side (elem-get (elem-get *twist_kinds* (get :kind this)) +kind_side))
+		(if way
+			(. (. (. this :shade_of way (neg side) (dec low) spin) :shade_of way (dec low) (inc high) part_spin) :shade_of way (inc high) side spin)
+			(. this :shade_of (const (nums 0 1 0)) (neg side) side spin)))
+
+	(defmethod :shade_of (way from to by)
+		; (. board :shade_of way num num quat) -> board
+		;the shade of the layers from so far along a way to so far, turned in the hand so: one plain box, as its edge
+		;is as soft as the light is wide, where that of a round edged block is hard
+		(when (< from to)
+			(. (get :shades this) :put (elem-get (elem-get (get :slabs this) (some (# (if (/= %0 0) (!))) way)) (dec (/ (- to from) 2)))
+				(nums-add (const (doubles 0d +cube_up 0d)) (quat-vec3-rot by (nums-scale (nums-convert way (doubles)) (* (/ (n2d (+ from to)) 2d) (get :unit this)))))
+				:turn by :own 102))
 		this)
 
 	(defmethod :strip_on (at round)

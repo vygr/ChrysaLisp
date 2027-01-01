@@ -27,10 +27,12 @@
 ;of each. All 0 is a run of nothing
 (enums +nest_run 0
 	(enum rows count links things))
-;which run is which: what is still, lamps, by how far each lights, and what moves,
-;the last, as it is all that is sent anew each frame
+;which run is which: what is still, lamps, by how far each lights, and what moves, as
+;that is sent anew each frame; and what casts the shade of what moves, if it is not
+;that itself, not seen: a few plain boxes about many things with round edges, say, whose
+;shade is as soft as the light is wide, where theirs is hard
 (enums +nest_in 0
-	(enum still lamps moves))
+	(enum still lamps moves shades))
 ;and after those heads how far round the world goes each way, x y z, 0 a way it does not
 (defq +nest_round_at (* +nest_in_size +nest_run_size) +nest_round_size 4 +nest_head_size (+ +nest_round_at +nest_round_size))
 
