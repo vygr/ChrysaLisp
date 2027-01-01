@@ -86,5 +86,9 @@
 (assert-list-eq "looked into: who has one man to throw off wins, and who can only win by two sixes loses 35 in 36, as the other then does" '(1000 -944)
 	(map (# (n2i (* %0 1000.01f))) (list (men-look bg_net (bg-men '(1 1)) (bg-men '(1 1)) :nil) (men-look bg_net (bg-men '(23 1)) (bg-men '(1 1)) :t))))
 
-(defq bg_model (game-model 8))
-(assert-true "a game it learns from changes what it says" (nql (first (game-learnt bg_model (defq bg_params (nn-init bg_model)) 0.1f 0.7f 5)) bg_params))
+;the same game again, after a little was learnt from how it ended. It is the one that is kept that plays, as one that knows
+;nothing may play for ever
+(defq bg_mind (tree-load (file-stream +think_net)) bg_model (game-model (first bg_mind)))
+(bind '(bg_learnt bg_loss bg_throws) (game-learnt bg_model (second bg_mind) 0.002f 1f 5))
+(assert-true "what it learns from a game leaves it less wrong of that game"
+	(progn (bind '(& loss throws) (game-learnt bg_model bg_learnt 0f 1f 5)) (and (= throws bg_throws) (< loss bg_loss))))
