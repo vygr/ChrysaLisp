@@ -75,10 +75,9 @@
 	(defq lens (shd-own-lens shd_one) sight (shadow-sight shd_up (shd-halves 0d) shd_near (third look)))
 	(list (first lens) (every (# (and (<= -1d (first %0) 1d) (<= -1d (second %0) 1d) (<= 0d (third %0) 1d)))
 		(map (# (mat4x4-vec4-mul lens (cat %0 (doubles 1d)))) (if (list? sight) sight (list shd_up)))))) '(0d 3d 4d 6d)))
-(assert-true "all in sight is on the map" (every (const second) shd_cuts))
-(assert-true "and the less in sight, the finer it is" (apply (const <) (map (# (abs (first %0))) shd_cuts)))
 (shd-frame shd_one shd_stub shd_sun (shd-look shd_near (doubles 14d 1d 0d)) (list (list :box shd_up (shd-halves 0d) :nil)))
-(assert-list-eq "one out of sight has none" '() (shd-passes shd_one))
+(assert-list-eq "all in sight is on the map, the less in sight the finer it is, and one out of sight has none" '(:t :t ())
+	(list (every (const second) shd_cuts) (apply (const <) (map (# (abs (first %0))) shd_cuts)) (shd-passes shd_one)))
 
 ;as the eye goes on, a map of the world moves by whole pixels of it
 (defq shd_wide (Shadows (list (shadow-map "wide" 64d))) shd_worlds (map (lambda (x)
@@ -141,9 +140,7 @@
 (defun shd-three (near) (map (lambda ((key x must)) (list key (doubles x 1d 0d) (shd-halves 0d) must))
 	(if near '((:a 0d :nil) (:b 6d :nil) (:must -7d :t)) '((:a 6d :nil) (:b 0d :nil) (:must -7d :t)))))
 (defun shd-most (near) (shd-frame shd_most shd_stub shd_sun shd_far (shd-three near)) (length (shd-passes shd_most)))
-(defun shd-has (key) (nql (first (. shd_most :pictures key)) (first (. shd_most :pictures))))
-(assert-list-eq "the nearer and the one that must" '(3 2) (list (shd-most :t) (shd-most :t)))
-(assert-list-eq "the other has it once the first has eased out" '(2 2) (list
+(assert-list-eq "the nearer and the one that must, and the other once the first has eased out" '(3 2 2 2) (list (shd-most :t) (shd-most :t)
 	(reduce (lambda (most_drawn &ignore) (max most_drawn (shd-most :nil))) (map! (const !) '() 0 40) 0)
 	(length (. shd_most :passes (const shd-nothing)))))
 (. shd_most :rung 9)

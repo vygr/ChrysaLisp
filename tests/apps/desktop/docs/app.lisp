@@ -85,12 +85,12 @@ The end of it.
 	(. (env-root) :add_back page)
 	page)
 (assert-true "the documents show some apps" (nempty? da_shown))
-(each (lambda (line)
-		(test-note line)
-		(assert-list-eq (cat "shown in a page: " line) '(:widget 1)
-			(progn (defq da_page (da-page 4096))
-				(list ((handler-func :widget) :widget da_page line) (length (. da_page :children))))))
-	(usort da_shown))
+(assert-list-eq "apps of the documents that are not one thing in a page" '()
+	(filter (lambda (line)
+			(test-note line)
+			(defq da_page (da-page 4096) da_state ((handler-func :widget) :widget da_page line))
+			(nand (eql da_state :widget) (= (length (. da_page :children)) 1)))
+		(usort da_shown)))
 
 ;what is as wide as a page is put on it as it is, wider and it is in a
 ;scroll that is no wider than the page

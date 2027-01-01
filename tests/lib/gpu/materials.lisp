@@ -19,5 +19,5 @@
 (defun mt-wood (own)
 	(sk-call mt_at +material_wood '(1.0 1.0 1.0) '(0.0 0.0 0.0) '(1.5 2.0 0.5) 1.0 0.25 own))
 (defq mt_woods (map (const mt-wood) '(1.0 2.0 7.0)))
-(assert-true "between its colours" (every (# (and (<= 0.0 (first %0) 1.0) (= (first %0) (second %0)))) mt_woods))
-(assert-eq "two things are not cut from the same of it" :nil (sk-near? (first mt_woods) (second mt_woods)))
+(assert-list-eq "between its colours, and two things are not cut from the same of it" '(:t :nil)
+	(list (every (# (and (<= 0.0 (first %0) 1.0) (= (first %0) (second %0)))) mt_woods) (sk-near? (first mt_woods) (second mt_woods))))

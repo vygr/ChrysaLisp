@@ -55,10 +55,8 @@
 	so_all (cat (list so_title so_drop so_alone so_field so_label so_paper so_slider so_filled) so_buttons))
 (each (lambda (look)
 		(so-dress look)
-		(assert-list-eq (cat look ", nothing is called solid that is not drawn") '() (map (# (last (. %0 :type_of))) (filter (# (not (so-drawn? %0))) so_all)))
-		(assert-list-eq (cat look ", what draws nothing, or a colour seen through, hides nothing") '(() ())
-			(list (so-boxes so_flow) (so-boxes so_grid)))
-		(assert-eq (cat look ", what fills all of itself hides all under it") 0 (so-area so_filled)))
+		(assert-list-eq (cat look ", nothing is solid that is not drawn, nor what draws nothing or a colour seen through, and what fills itself is all solid") '(() () () 0)
+			(list (map (# (last (. %0 :type_of))) (filter (# (not (so-drawn? %0))) so_all)) (so-boxes so_flow) (so-boxes so_grid) (so-area so_filled))))
 	(theme-looks))
 
 ;the round one. A window is solid but for its shadow and four corners, and what is

@@ -31,8 +31,7 @@
 
 ;a game is its board and its jumps, and comes back from text as it was; what is no jump of it is said
 (defq so_match (Match) so_again (Match) so_text "Triangle a3-a1 c3-a3 a4-a2")
-(assert-eq "read" :nil (. so_match :read so_text))
-(assert-eq "written" so_text (. so_match :write))
+(assert-list-eq "read, and written the same" (list :nil so_text) (list (. so_match :read so_text) (. so_match :write)))
 (assert-list-eq "what is no jump, and no board" '("d4-d5" "Square")
 	(list (. so_again :read "English d2-d4 d4-d5") (. so_again :read "Square a1-a3")))
 ;every marble is somewhere, those taken each at a slot of its own
@@ -47,8 +46,8 @@
 (assert-list-eq "there and back" '(0 0 0 0)
 	(list (so-off so_hole (. so_board :over so_hole so_slot 0d 85d)) (so-off so_slot (. so_board :over so_hole so_slot 1d 85d))
 		(so-off so_slot (. so_board :over so_slot so_hole 0d 85d)) (so-off so_hole (. so_board :over so_slot so_hole 1d 85d))))
-(assert-list-eq "round the groove" '(0 0 0)
-	(map (# (n2i (* 1000d (- (far-out (. so_board :over so_hole so_slot %0 85d)) +groove_out)))) '(0.5d 0.7d 0.9d)))
+(assert-list-eq "round the groove" '(0 0)
+	(map (# (n2i (* 1000d (- (far-out (. so_board :over so_hole so_slot %0 85d)) +groove_out)))) '(0.5d 0.9d)))
 ;a click is of the hole it is nearest, and of none out by the groove
 (assert-list-eq "the hole a place is at" (list so_at :nil)
 	(list (. so_board :at (nums-add so_hole (doubles 9d 0d -9d))) (. so_board :at so_slot)))

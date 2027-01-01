@@ -22,9 +22,7 @@
 
 ;every one is read back to the bit: each power of 2, whose neighbours are not as far off either side, and others
 (defq nr_back? (# (eql (first (read (string-stream (str %0)))) %0)) nr_double_of (# (get-double (set-long nr_double 0 %0) 0)))
-(assert-list-eq "doubles not read back as they were" '()
-	(filter (# (not (nr_back? %0))) (map! (# (nr_double_of (<< (!) 52))) '() 0 2047)))
-(assert-list-eq "others" '()
-	(filter (# (not (nr_back? %0))) (map! (# (nr_double_of (logand (* (inc (!)) 0x1e3779b97f4a7c15) 0x7fdfffffffffffff))) '() 0 500)))
-(assert-list-eq "floats not read back as they were" '()
-	(filter (# (not (nr_back? %0))) (map! (# (get-float (set-int nr_double 0 (logand (* (inc (!)) 0x1e3779b1) 0x7f7fffff)) 0)) '() 0 500)))
+(assert-list-eq "doubles and floats not read back as they were" '()
+	(filter (# (not (nr_back? %0))) (cat (map! (# (nr_double_of (<< (!) 52))) '() 0 2047)
+		(map! (# (nr_double_of (logand (* (inc (!)) 0x1e3779b97f4a7c15) 0x7fdfffffffffffff))) '() 0 500)
+		(map! (# (get-float (set-int nr_double 0 (logand (* (inc (!)) 0x1e3779b1) 0x7f7fffff)) 0)) '() 0 500))))

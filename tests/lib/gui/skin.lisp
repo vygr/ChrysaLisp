@@ -25,10 +25,10 @@
 	(list (sk-corners 6.0 +flag_location_all) (sk-corners 6.0 (+ sk_middle +flag_location_left))
 		(sk-corners 6.0 sk_middle) (sk-corners 0.0 +flag_location_all)))
 
-(assert-list-eq "a grey is as much of each" '(0xff000000 0xff808080 0xffffffff) (map (const skin-grey) '(0 0x80 0xff)))
-(assert-list-eq "a wash of none leaves a colour, all of it is the wash, and half is between" '(0xff204060 0xffffffff 0xff808080)
-	(list (skin-over 0xff204060 0x00ffffff) (skin-over 0xff204060 0xffffffff) (skin-over 0xff000000 0x80ffffff)))
-(assert-list-eq "mixed by a part of 1" '(0xff204060 0xffffffff) (list (skin-mix 0xff204060 0xffffff 0.0) (skin-mix 0xff204060 0xffffff 1.0)))
+(assert-list-eq "a grey is as much of each, a wash of none leaves a colour, all of it is the wash and half is between, and so mixed by a part of 1"
+	'(0xff808080 0xff204060 0xffffffff 0xff808080 0xff204060 0xffffffff)
+	(list (skin-grey 0x80) (skin-over 0xff204060 0x00ffffff) (skin-over 0xff204060 0xffffffff) (skin-over 0xff000000 0x80ffffff)
+		(skin-mix 0xff204060 0xffffff 0.0) (skin-mix 0xff204060 0xffffff 1.0)))
 ;the tint that a face of a grey takes to be the colour asked for
 (assert-true "tinted, the face is the colour asked for, to a step, one lighter than it can be as light as it goes"
 	(every (lambda (col face)

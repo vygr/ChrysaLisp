@@ -23,14 +23,13 @@
 ;each kind of step, the 0 after a text's last that a class not of it holds,
 ;and alternatives: which of two is taken, the least taken first, what is
 ;empty, groups, and what each assert asks of the character either side
-(each (lambda (pattern)
-		(assert-list-eq pattern '() (cat (rm-differ pattern :nil) (rm-differ pattern :t))))
-	'("\\w\\w\\w\\s+\\w\\w" "\\w+-\\w+-\\w+" "\\w+\\s+\\w+" "[0-9]+\\.[0-9]+" "(\\w+)-(\\w+)"
+(assert-list-eq "patterns whose own code finds other than the engine" '()
+	(filter (# (or (nempty? (rm-differ %0 :nil)) (nempty? (rm-differ %0 :t)))) '("\\w\\w\\w\\s+\\w\\w" "\\w+-\\w+-\\w+" "\\w+\\s+\\w+" "[0-9]+\\.[0-9]+" "(\\w+)-(\\w+)"
 		"^ab" "ab$" "^[ \\t]*$" "!\\w+!" "[^a-c]+" "a[^ ]b" "a.*" ".*" "\\s?\\d" "[ \\t]*$" "foo-\\S+"
 		"\\b\\w+\\b" "\\w\\B[^a]" "\\b[ -]+\\b"
 		"[a-c]+[0-2]*\\s*[d-f]*_?[3-5]?[x-z]*"
 		"(a|ab)(c|bcd)?" "(ab|a)(bc)?" "(a|b)+c?" "a??b" "a*?b" "[0-2]?\\B" "\\S*[^\\W]b" "(a|)b" "2|$"
-		"(foo|bar|baz)-" "(\\w+a|\\w+b)\\s+(c+)" "^(a|b)+$" "!(ab|qux)!" "\\b(ab|cd)\\B"))
+		"(foo|bar|baz)-" "(\\w+a|\\w+b)\\s+(c+)" "^(a|b)+$" "!(ab|qux)!" "\\b(ab|cd)\\B")))
 
 ;one of too many states is left to the engine, and still finds
 (assert-eq "too many states, no code" :nil (elem-get (regexp-native
