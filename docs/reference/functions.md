@@ -1304,6 +1304,17 @@ the GUI resized, when the size it is set to is fitted again,
 (view-room), and the music's buttons. :nil if it is none of these
 ```
 
+### app-frame
+
+```code
+(app-frame making going draw) -> :t | :nil
+
+the next frame, if there is to be one: the last is whole, all that the first
+wants is made, (making), (hold-on?), and the app goes, or something of it
+has changed, (app-still?). The new canvas if another size is wanted, and it
+drawn, (draw), how long that took kept. :t if there was one
+```
+
 ### app-frame-clock
 
 ```code
@@ -1317,7 +1328,7 @@ and the clock waits
 ### app-frame-due?
 
 ```code
-(app-frame-due? took cpu) -> :t | :nil
+(app-frame-due?) -> :t | :nil
 
 the last frame is whole, and was given a tick or more ago, or its
 (app-frame-pace) if that is more: the next is given at once
@@ -1326,10 +1337,10 @@ the last frame is whole, and was given a tick or more ago, or its
 ### app-frame-pace
 
 ```code
-(app-frame-pace took cpu) -> us
+(app-frame-pace took) -> us
 
 how long a frame that took so long here is given: that long if the GPU
-draws it, or cpu times it if the nodes do, so they have the rest
+draws it, or +app_nodes_pace times it if the nodes do, so they have the rest
 ```
 
 ### app-frame-rate
@@ -1342,17 +1353,13 @@ counted while waiting, as the app's name is up, (hold-up?), and what the GPU is
 building then is said, (hold-wait)
 ```
 
-### app-frame-tick
+### app-frame-whole?
 
 ```code
-(app-frame-tick took cpu ladder timer)
+(app-frame-whole?) -> :t | :nil
 
-the timer's tick over, it having took so long here: ladder, a (Details), told
-how long the last frame took here, frame_took, and what the GPU took, and not of
-the tick, that makes none if each comes as the last is whole; and the next tick, to
-the mailbox timer, a tick on from when this one was due, so one that
-is late does not make all after it late, or its (app-frame-pace) if that
-is more; and the render's own look round
+the last frame is whole, and if it is of a new size that goes on show. What an
+app asks before it changes what it draws, as nothing reads the last then
 ```
 
 ### app-held?
@@ -1379,6 +1386,23 @@ its work the once
 (app-key? msg) -> :t | :nil
 
 is it a key gone down or let go
+```
+
+### app-loop-close
+
+```code
+(app-loop-close)
+
+the loop is over, and all the app has of its own let go of
+```
+
+### app-loop-open
+
+```code
+(app-loop-open tip tick)
+
+all is ready for the loop: the music on if it was, the tips of its window
+told to one mailbox and the first tick to the other, (app-tick)
 ```
 
 ### app-music-flip
@@ -1465,8 +1489,29 @@ middle, 1 its right edge and its top
 held, and nothing of it changed for a while: no frame is to be given, the
 clock waiting, (app-frame-clock), and the render lets its farm go if that
 is long, (:tick), the next frame making it again. Never while the app's
-name is up, (hold-up?), so one that opens held has its first frame. And a
-frame of a new size that came after the last was asked for goes on show
+name is up, (hold-up?), so one that opens held has its first frame
+```
+
+### app-tick
+
+```code
+(app-tick going ladder began said) -> :nil | rate
+
+the timer's tick over, (app-tick-next), that began then. The ladder, a (Details) or
+a (Smooth), if it has one, is told how long the last frame took here, and what the GPU took, and
+not of the tick, that makes none if each comes as the last is whole. Once it is
+still, what is said of that is in the line of status, if anything, and the song.
+The frames given a second, once a second, for the app to go by and say
+```
+
+### app-tick-next
+
+```code
+(app-tick-next took)
+
+the timer's tick over, it having took so long here: the next, a tick on from
+when this one was due, so one that is late does not make all after it late, or
+its (app-frame-pace) if that is more; and the render's own look round
 ```
 
 ### app-wake

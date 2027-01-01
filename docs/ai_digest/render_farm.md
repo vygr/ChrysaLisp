@@ -125,7 +125,7 @@ the middle of play if that is the first shot, or the look of the next level.
 So an app lists every pair it will ever draw with, once its render is made,
 and they are built while its name is up, by `(hold-on?)`, as its farm makes
 the rest. How many are to go is said under the name, by the app's timer
-while the render is busy with them, `(app-frame-rate)`:
+while the render is busy with them, `(app-tick)`:
 
 ```vdu
 (hold-ready (cat (list rock_files buoy_files +bolt_files)

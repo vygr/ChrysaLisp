@@ -915,8 +915,8 @@ cleared to the haze's colour.
 It needs a GPU, and says so where there is none.
 
 A frame is begun only when the last is whole, and no sooner than its own
-work times +pace, 4, after the last began, or 2 when the GPU draws, so the
-app's task leaves the rest of its node to the others.
+work took after the last began, `(app-frame-due?)`, so the app's task leaves
+as much of its node to the others.
 
 ### Smoothing, the sub-frames
 

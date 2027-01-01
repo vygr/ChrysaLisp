@@ -72,11 +72,7 @@
 ;the sizes of the view, max a size up, min a size down
 (defq +sizes ''((640 480) (1024 768) (1280 960)) +small ''(640 480))
 
-;how many times what this task took over a frame till the next, so it
-;has a quarter of its node at most, the apps beside it the rest; all it
-;needs when the GPU draws the frames, one drawn as the next is built,
-;so the rate is not held down by what building one takes
-(defq +pace 4
+(defq
 	;how high the frame is at a distance of 1, its width of its shape, and
 	;how near and far it sees
 	+spread_y 0.42d +near 1d +far 9000d
@@ -824,6 +820,7 @@
 				(setq ride (ride-start circuit))
 				(grid)))
 		(:t (hold-again)
+			(. *status* :set_text "making the circuit")
 			(setq circuit :nil seed (rnd-name-seed name))
 			(chunks-forget)
 			(farm-new)
@@ -1692,28 +1689,23 @@
 		((list "the circuit" 1))))
 
 (defun next-frame ()
-	;the next frame, if the last is whole; a new canvas goes on show once
-	;a frame of it is whole. The first of a circuit once all that is in view
+	;the next frame, (app-frame), the first of a circuit once all that is in view
 	;has come. Watching the drivers trained race, what the run
 	;has said heard first: a race begun takes the app to its circuit, none
 	;while it is made
 	(if (eql mode :train) (live-poll))
-	(unless (. render :busy)
-		(defq start (pii-time) again shown was_held (hold-up?))
-		(if shown (app-canvas-show))
+	(defq again shown was_held (hold-up?))
+	(when (app-frame-whole?)
 		(cond
-			((hold-on? (const making))
-				(if (getf *canvas* +canvas_pixmap 0) (map-off)))
-			;those that come to watch are told all the same
-			((app-still? (moving?)) (cast-on 0d))
-			(circuit
+			((app-frame (const making) (moving?) (lambda ()
 				;the map over the new canvas again
 				(when (or again was_held)
 					(map-place)
 					(. *window* :layout))
-				(app-canvas-new)
-				(draw-frame)
-				(setq given start frame_took (- (pii-time) start))))))
+				(draw-frame))))
+			((hold-up?) (if (getf *canvas* +canvas_pixmap 0) (map-off)))
+			;held, those that come to watch are told all the same
+			((cast-on 0d)))))
 
 (defun pointer-at (id rx ry)
 	; (pointer-at id rx ry) -> :nil | (sx sy)
@@ -1776,8 +1768,6 @@
 			(. *config* :find :detail_cpu) (. *config* :find :detail_gpu) +detail_under +detail_over))
 	(detail-set)
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
-	(if music_on (. music :start))
-	(app-music-show)
 	(app-run-show *ride* riding)
 	;never opened watching the drivers trained, which would start their
 	;training unasked: the auto pilot then
@@ -1785,7 +1775,6 @@
 	(unless (find mode '(:auto :manual)) (setq mode :auto))
 	(. *mode* :set_selected (find mode +modes))
 	(sounds-open)
-	(def *window* :tip_mbox (elem-get select +select_tip))
 	;the circuit it was on, and what the user had in the name's field back
 	;in it, the one time the app puts anything there
 	;where round it the car was, still there as it comes, on its line, and
@@ -1794,15 +1783,14 @@
 	;what the game shows a run to watch, named by its user
 	(setq my_run (watch-mine "Drive race"))
 	(circuit-set (. *config* :find :circuit))
-	(setq due (+ (pii-time) +app_timer_rate))
-	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
+	(app-loop-open (elem-get select +select_tip) (elem-get select +select_timer))
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))
 		(cond
 			((not idx)
 				;a frame that was out is whole: the next at once if it took a
 				;tick or more, else the timer gives it
-				(if (app-frame-due? frame_took +pace) (next-frame)))
+				(if (app-frame-due?) (next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_task) (. jobs :launched msg))
 			((= idx +select_reply)
@@ -1847,32 +1835,23 @@
 			(:t ;the timer, a frame a tick, if the last is not still out
 				(defq start (pii-time))
 				(next-frame)
-				(defq took (- (pii-time) start))
-				;what each side took, the CPU's building it, paced, and the
-				;GPU's, from given to shown, (Details)
-				(app-frame-tick took +pace detail (elem-get select +select_timer))
 				;a child that has died or is too slow is started again
 				(. jobs :refresh (const (* 20 +second)))
-				(defq still (app-still? (moving?)))
-				(if still (. *status* :set_text (cat "held" (app-music-status))))
-				(when (defq rate (app-frame-rate (or still (and circuit (hold-up?)))))
-					(and circuit (. detail :fit rate) (detail-set))
+				(when (defq rate (app-tick (moving?) detail start "held"))
+					(if (. detail :fit rate) (detail-set))
 					;short, so the row is never wider than the small frame, and
 					;the window never wider than the picture; the song's title
 					;last, the one part that may be cut short
-					(. *status* :set_text (ifn circuit "making the circuit" (cat (str rate) " fps, " (str (/ (defq metres (n2i (. circuit :find :length))) 1000))
+					(. *status* :set_text (cat (str rate) " fps, " (str (/ (defq metres (n2i (. circuit :find :length))) 1000))
 							"." (str (/ (% metres 1000) 100)) " km, " (str (n2i (* speed +kmh))) " km/h in "
 							(str (inc gear))
 							(if (> (+ (defq less_cpu (. (. detail :cpu) :rung)) (defq less_gpu (. (. detail :gpu) :rung))) 0)
 								(cat ", less " (str less_cpu) "/" (str less_gpu)) "")
 							;how many sub-frames a frame is the mean of, on the GPU
 							(sub-frames-status render sub_frames)
-							(app-music-status))))
+							(app-music-status)))
 					(bar-show)))))
 	(config-save)
 	(sounds-close)
-	(. music :stop)
 	(setq jobs (jobs-end jobs select +select_task +select_reply))
-	(. render :close)
-	(setq service :nil)
-	(. *window* :close))
+	(app-loop-close))

@@ -39,8 +39,6 @@
 
 ;the sizes of the view, max a size up, min a size down
 (defq +sizes ''((640 480) (1024 768) (1280 960)) +small ''(640 480)
-	;how many times what this task took over a frame till the next
-	+pace 4
 	;how high the frame is at a distance of 1, at each step of the wheel,
 	;the first of them, and how quickly it comes to one; and how far is seen,
 	;all of it air by then
@@ -112,7 +110,7 @@
 	+water_turn 24d
 	music :nil music_on :t
 	;does it all go on, or is it held still
-	running :t
+	running :t woken 0
 	*config* :nil +config_version 102 +config_file (cat (get :home *env*) "voxel.tre"))
 
 (ui-window *window* (:resizable :nil)
@@ -387,7 +385,11 @@
 	(defq vals (cat (lit-eye eye forward right up lens w h) (list (list 'look look) (list 'mirrors_deep (get :value *mirrors*))
 				(list 'beam_at (lamp-hang dt)) (list 'beam_way forward) (list 'beam (lamp-light)))
 			(list (list 'night night) (list 'water_clock (- (defq turns (/ seconds +water_turn)) (floor turns)))) (if (in-space?) (space-vals) (air-vals))))
-	(. smooth :draw vals (. tumble :reads) :t (if (in-space?) space_maps))
+	;held it gets as good as it can be, begun again each time something of it is changed, (app-wake)
+	(unless (= woken app_awake)
+		(setq woken app_awake)
+		(. smooth :anew))
+	(. smooth :draw vals (. tumble :reads) running (if (in-space?) space_maps))
 	(++ frames))
 
 (defun config-default ()
@@ -425,16 +427,8 @@
 	; (next-frame)
 	;the next frame, if the last is whole, of another scene if one is wanted:
 	;nothing reads the last then
-	(cond
-		((. render :busy))
-		((progn
-				(unless (eql scene scene_want) (scene-enter))
-				(hold-on? (const making))))
-		((app-still? running))
-		(:t (defq start (pii-time))
-			(app-canvas-new)
-			(draw-frame)
-			(setq given start frame_took (- (pii-time) start)))))
+	(unless (or (. render :busy) (eql scene scene_want)) (scene-enter))
+	(app-frame (const making) running (const draw-frame)))
 
 (defun no-gpu ()
 	; (no-gpu)
@@ -458,16 +452,12 @@
 	(view-back)
 	(day-on 0d)
 	(setq sounds (Sounds *heard_files*) music (Music select +select_music) music_on (. *config* :find :music))
-	(if music_on (. music :start))
-	(app-music-show)
 	(app-run-show *run* (setq running (. *config* :find :running)))
-	(def *window* :tip_mbox (elem-get select +select_tip))
-	(setq due (+ (pii-time) +app_timer_rate))
-	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
+	(app-loop-open (elem-get select +select_tip) (elem-get select +select_timer))
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))
 		(cond
-			((not idx) (if (app-frame-due? frame_took +pace) (next-frame)))
+			((not idx) (if (app-frame-due?) (next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_main)
@@ -513,19 +503,13 @@
 				(and id (within id +event_seen) (app-wake)))
 			(:t (defq start (pii-time))
 				(next-frame)
-				(app-frame-tick (- (pii-time) start) +pace smooth (elem-get select +select_timer))
-				(defq still (app-still? running))
-				(if still (. *status* :set_text (cat "held" (app-music-status))))
-				(when (defq rate (app-frame-rate (or still (hold-up?))))
+				(when (defq rate (app-tick running smooth start (if (. smooth :best?) "held, max quality" "held")))
 					(. smooth :fit rate)
 					(. *status* :set_text (cat (str rate) " frames a second, " (. render :how) ", "
 						(tenths (/ (get :took render) 100)) " ms" (. smooth :status) (app-music-status)))))))
 	(config-save)
-	(. music :stop)
-	(. render :close)
 	(. sounds :close)
-	(setq service :nil)
-	(. *window* :close))
+	(app-loop-close))
 
 (defun main ()
 	(if (> (gpu-format) +gpu_code_none) (fly-about) (no-gpu)))

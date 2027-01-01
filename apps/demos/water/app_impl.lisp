@@ -78,11 +78,7 @@
 ;the sizes of the view, max a size up, min a size down
 (defq +sizes ''((640 480) (1024 768) (1280 960)) +small ''(640 480))
 
-;how many times what this task took over a frame till the next, so it
-;has a third of its node at most, the apps beside it the rest; all it
-;needs when the GPU draws the frames, one drawn as the next is built,
-;so the rate is not held down by what building one takes
-(defq +pace 3
+(defq
 	;how high the frame is at a distance of 1, and how near it sees
 	+spread_y 0.5d +near 0.25d
 	reef_files (list (cat *app_root* "reef_vertex.shader") (cat *app_root* "reef_lit.shader"))
@@ -1289,13 +1285,8 @@
 	(list (if (> kinds 0) "the stones and the weed" "the reef") (+ kinds reef)))
 
 (defun next-frame ()
-	;the next frame, if the last is whole, and the first once the reef in
-	;view has come
-	(unless (or (. render :busy) (hold-on? (const making)) (app-still? swimming))
-		(defq start (pii-time))
-		(app-canvas-new)
-		(draw-frame)
-		(setq given start frame_took (- (pii-time) start))))
+	;the next frame, (app-frame), the swim gone on
+	(app-frame (const making) swimming (const draw-frame)))
 
 (defun detail-fit (rate)
 	;the detail to what the CPU and the GPU keep up with, by the rate of the
@@ -1355,17 +1346,13 @@
 	(chunks-want)
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
-	(if music_on (. music :start))
-	(app-music-show)
 	(app-run-show *swim* (setq swimming (. *config* :find :swimming)))
-	(def *window* :tip_mbox (elem-get select +select_tip))
-	(setq due (+ (pii-time) +app_timer_rate))
-	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
+	(app-loop-open (elem-get select +select_tip) (elem-get select +select_timer))
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))
 		(cond
 			((not idx)
-				(if (app-frame-due? frame_took +pace) (next-frame)))
+				(if (app-frame-due?) (next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_task) (. jobs :launched msg))
 			((= idx +select_reply)
@@ -1405,14 +1392,8 @@
 			(:t ;the timer, a frame a tick, if the last frame is not still out
 				(defq start (pii-time))
 				(next-frame)
-				(defq took (- (pii-time) start))
-				;what each side took, the CPU's building it, paced, and the
-				;GPU's, from given to shown, (Details)
-				(app-frame-tick took +pace ladder (elem-get select +select_timer))
 				(. jobs :refresh (const (* 20 +second)))
-				(defq still (app-still? swimming))
-				(if still (. *status* :set_text (cat "held" (app-music-status))))
-				(when (defq rate (app-frame-rate (or still (hold-up?))))
+				(when (defq rate (app-tick swimming ladder start "held"))
 					(detail-fit rate)
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(. render :how)
@@ -1424,8 +1405,5 @@
 					(and +frame_log (frame-log rate since) (setq id :nil))))))
 	(config-save)
 	(. sounds :close)
-	(. music :stop)
 	(. jobs :close)
-	(. render :close)
-	(setq service :nil)
-	(. *window* :close))
+	(app-loop-close))

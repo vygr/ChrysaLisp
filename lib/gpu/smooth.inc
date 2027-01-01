@@ -8,7 +8,7 @@
 ; is to be gained.
 ;
 ; An app gives its frames by (:draw), says how long they take by (:frame), which
-; (app-frame-tick) does of it, and once a second how many there were, (:fit).
+; (app-tick) does of it, and once a second how many there were, (:fit).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./sub_frames.inc")

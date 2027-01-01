@@ -62,8 +62,6 @@
 (defq +sizes ''((640 640) (832 832) (1024 1024)) +small ''(640 640))
 
 (defq ;how many times what this task took over a frame till the next, if the
-	;nodes draw it
-	+pace 4
 	;how near the ball a finger is on it, at the least, of the view
 	+touch_near 0.06d
 	;how high the frame is at a distance of 1, half, how near and far it sees
@@ -1349,42 +1347,41 @@
 	;the first level there is to show
 	(list "the levels" (if level 0 1)))
 
+(defun level-frame ()
+	; (level-frame)
+	;the play gone on, if it is not held, and the frame of it
+	(bind '(dt &ignore) (app-frame-clock :t))
+	(defq seen_was eye_seen)
+	(when (and running level)
+		(setq clock (+ clock dt))
+		(if level (setq seen_weight (+ seen_weight (* (min 1d (* dt +weight_ease)) (- (n2d (. (try-of level) :weight)) seen_weight)))))
+		(light-on dt)
+		(unless waited (act-on dt) (level-ahead)))
+	;from the one world to the other goes on as the play is held
+	(when (and (not running) (< phase 1d))
+		(setq phase (min 1d (+ phase (/ dt fade_long))))
+		(app-wake))
+	(when level
+		(defq try (try-of level) rolls (and running (not waited) (= act +act_play) (not (. try :aloft?))))
+		(bind '(& & east south) (get :wash try))
+		;water is heard as it goes, and a little when it does not
+		(defq seen_floor (elem-get (theme-seen dark_to) +theme_floor))
+		(happen-around seen_floor (if (= seen_floor +floor_water) (min 1d (+ 0.12d (abs east) (abs south)))))
+		(happen-heat (if rolls (min 1d (. try :heat)) 0d) (side-of))
+		(cond
+			((= act +act_tunnel) (happen-roll +floor_pipe 0.5d :nil (side-of)))
+			((= act +act_bridge) (happen-roll +floor_bridge 0.5d :nil (side-of) (first (ball-now))))
+			((happen-roll (elem-get (theme-now) +theme_floor) (if rolls (/ (vec-length (. try :vel)) (. try :top)) 0d) (and rolls (. try :blown?)) (side-of) (. try :place)
+				(board-used? (board-of level) (. try :cell))))))
+	(and level (not (hold-up?)) (draw-frame dt))
+	;the eye may be still on its way though the play is held
+	(if (> (abs (- eye_seen seen_was)) +eye_rest) (app-wake)))
+
 (defun next-frame ()
-	;the next frame, if the last is whole
-	(and shown (not (. render :busy)) (app-canvas-show))
-	(unless (. render :busy) (stack-begin))
-	(cond
-		((. render :busy))
-		((hold-on? (const making)))
-		((app-still? running))
-		(:t (defq start (pii-time) seen_was eye_seen)
-			(bind '(dt &ignore) (app-frame-clock :t))
-			(app-canvas-new)
-			(when (and running level)
-				(setq clock (+ clock dt))
-				(if level (setq seen_weight (+ seen_weight (* (min 1d (* dt +weight_ease)) (- (n2d (. (try-of level) :weight)) seen_weight)))))
-				(light-on dt)
-				(unless waited (act-on dt) (level-ahead)))
-			;from the one world to the other goes on as the play is held
-			(when (and (not running) (< phase 1d))
-				(setq phase (min 1d (+ phase (/ dt fade_long))))
-				(app-wake))
-			(when level
-				(defq try (try-of level) rolls (and running (not waited) (= act +act_play) (not (. try :aloft?))))
-				(bind '(& & east south) (get :wash try))
-				;water is heard as it goes, and a little when it does not
-				(defq seen_floor (elem-get (theme-seen dark_to) +theme_floor))
-				(happen-around seen_floor (if (= seen_floor +floor_water) (min 1d (+ 0.12d (abs east) (abs south)))))
-				(happen-heat (if rolls (min 1d (. try :heat)) 0d) (side-of))
-				(cond
-					((= act +act_tunnel) (happen-roll +floor_pipe 0.5d :nil (side-of)))
-					((= act +act_bridge) (happen-roll +floor_bridge 0.5d :nil (side-of) (first (ball-now))))
-					((happen-roll (elem-get (theme-now) +theme_floor) (if rolls (/ (vec-length (. try :vel)) (. try :top)) 0d) (and rolls (. try :blown?)) (side-of) (. try :place)
-						(board-used? (board-of level) (. try :cell))))))
-			(and level (not (hold-up?)) (draw-frame dt))
-			;the eye may be still on its way though the play is held
-			(if (> (abs (- eye_seen seen_was)) +eye_rest) (app-wake))
-			(setq given start frame_took (- (pii-time) start)))))
+	;the next frame, (app-frame), of the next level if that is wanted
+	(when (app-frame-whole?)
+		(stack-begin)
+		(app-frame (const making) running (const level-frame))))
 
 (defun detail-set ()
 	;the sub-frames of the GPU's rung
@@ -1450,20 +1447,16 @@
 	(detail-set)
 	(. *mode* :set_selected mode)
 	(stack-kept)
-	(if music_on (. music :start))
-	(app-music-show)
 	(app-run-show *run* (setq running (. *config* :find :running)))
 	(happen-start)
-	(def *window* :tip_mbox (elem-get select +select_tip))
-	(setq due (+ (pii-time) +app_timer_rate))
-	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
+	(app-loop-open (elem-get select +select_tip) (elem-get select +select_timer))
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))
 		(cond
 			((not idx)
 				;a frame that was out is whole: the next at once if it took a
 				;tick or more
-				(if (app-frame-due? frame_took +pace) (next-frame)))
+				(if (app-frame-due?) (next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_task) (. jobs :launched msg))
 			((= idx +select_reply) (if (. jobs :answered msg) (level-come msg)))
@@ -1542,21 +1535,14 @@
 			(:t ;the timer, a frame a tick, if the last frame is not still out
 				(defq start (pii-time))
 				(next-frame)
-				(defq took (- (pii-time) start))
-				(app-frame-tick took +pace ladder (elem-get select +select_timer))
 				;a child that has died or is too slow is started again
 				(. jobs :refresh +patience_level)
 				(. ways :refresh +patience_way)
-				(defq still (app-still? running))
-				(if still (. *status* :set_text (cat "held" (app-music-status))))
-				(when (defq rate (app-frame-rate (or still (hold-up?))))
+				(when (defq rate (app-tick running ladder start "held"))
 					(if (. ladder :fit rate) (detail-set))
 					(if level (. *status* :set_text (status-text rate)))))))
 	(config-save)
 	(happen-end)
-	(. music :stop)
 	(. jobs :close)
 	(. ways :close)
-	(. render :close)
-	(setq service :nil)
-	(. *window* :close))
+	(app-loop-close))

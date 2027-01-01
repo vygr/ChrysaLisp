@@ -170,26 +170,47 @@ Key points:
 	app's own vars, never written again: `((app-common id +sizes))` in the
 	`(cond)` of its events, `(app-key? msg)` with `(app-key-held msg)`, the key
 	if it is one just pressed, `(app-on-view? msg +ev_type_mouse)`,
-	`(when (defq rate (app-frame-rate (hold-up?))) ...)` once a second,
 	`(bind '(dt seconds) (app-frame-clock going))` at the head of a frame, and
 	`(app-run-show *bar* going)`. A picture for a shader is `(shader-picture
 	file)`. A name an app's `(cond)` made in one clause, `type` say, is seen
 	by those after it: taking the clause out leaves them comparing nothing,
 	and no check says so.
 
-*	A demo that waits on its frames, as a frame comes back, gives the
-	next as `(app-frame-due? frame_took +pace)` says and its timer by
-	`(app-frame-tick)`, `lib/gpu/app_view.inc`, never by a number of its own, and
-	keeps how long each frame took in `frame_took`, that its ladder of detail is
-	told: the timer's tick is not it, a slow frame is given as the last comes back
-	and the tick then does nothing:
-	a fixed 4 held Drive and Flight to 30 a second on the x64 when the GPU
-	drew them, whatever their detail. The `+pace` is for the nodes; when
-	the GPU draws, a frame is given as long as it took: it draws one as
-	the app makes the next, and twice as long held Armour to 24 a second
-	whose CPU took 20 ms (2026-12-20). The same file has the canvas, its
-	size and zoom, the pointer as a stick and the music's button, by the
-	app's own vars, named at its head: a new demo has those, not a copy.
+*	**The loop of a 3D app is the library's,** `lib/gpu/app_view.inc`, all of
+	them on it since 2027-01-01: till then twelve had their own copy, and each
+	rule found in one was missing in others, a new size never shown, a clock
+	that ran on while loading, a button that lied. What is the app's is what it
+	draws and what it says:
+
+	```vdu
+	(defun next-frame ()
+		(app-frame (const making) going (const draw-frame)))
+	...
+	(app-loop-open (elem-get select +select_tip) (elem-get select +select_timer))
+	(while id
+		...
+			((not idx) (if (app-frame-due?) (next-frame)))
+		...
+			(:t (defq start (pii-time))
+				(next-frame)
+				(when (defq rate (app-tick going ladder start "held"))
+					(if (. ladder :fit rate) (detail-set))
+					(. *status* :set_text ...))))
+	(config-save)
+	(app-loop-close)
+	```
+
+	One that is to draw another thing, a level, a course, asks
+	`(app-frame-whole?)` first and changes it then. `(draw)` is called with the
+	library's names about it, `frame_making` `frame_going` `frame_draw`
+	`frame_began`, so an app has none of those.
+
+*	How long a frame took is kept in `frame_took`, and the ladder of detail is
+	told that: the timer's tick is not it, a slow frame is given as the last
+	comes back and the tick then does nothing. When the GPU draws, the next is
+	given after as long as one took, as it draws one while the app makes the next:
+	a fixed 4 times held Drive and Flight to 30 a second on the x64, and twice
+	held Armour to 24 (2026-12-20). The nodes drawing, it is 4 times.
 
 *	Find what holds a frame back by turns: play it ten minutes, hold the
 	view, switch one part off or one change on for 3 seconds each, round

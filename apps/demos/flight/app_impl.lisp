@@ -52,11 +52,7 @@
 ;the sizes of the view, max a size up, min a size down
 (defq +sizes ''((640 480) (1024 768) (1280 960)) +small ''(640 480))
 
-;how many times what this task took over a frame till the next, so it
-;has a quarter of its node at most, the apps beside it the rest; all it
-;needs when the GPU draws the frames, one drawn as the next is built,
-;so the rate is not held down by what building one takes
-(defq +pace 4
+(defq
 	;the grid, cells each way and how big a cell is, the GPU's, and the
 	;CPU's of cells twice as big over the same ground, for a host with no
 	;GPU: a quarter of the vertices, each of which is five samples of the
@@ -612,20 +608,9 @@
 	'("" 0))
 
 (defun next-frame ()
-	;the next frame, if the last is whole: the flight goes on and is drawn.
-	;A new canvas goes on show once a frame of it is whole, before the next
-	;is given, after it the render is busy again. When it was given, and
-	;how long this task took over it, are kept. The first once the app's
-	;name has been up, the flight not gone on till then
-	(cond
-		((. render :busy))
-		((hold-on? (const making)))
-		((app-still? flying))
-		(:t (defq start (pii-time))
-			(app-canvas-new)
-			(draw-frame)
-			(if (flight-log (pii-time)) (setq log_quit :t))
-			(setq given start frame_took (- (pii-time) start)))))
+	;the flight goes on and is drawn, (app-frame)
+	(if (app-frame (const making) flying (const draw-frame))
+		(if (flight-log (pii-time)) (setq log_quit :t))))
 
 (defun detail-set ()
 	;the detail and the sub-frames of the GPU's rung
@@ -683,12 +668,7 @@
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music)
 		sounds (Sounds +recordings))
-	(if music_on (. music :start))
-	(app-music-show)
-	;the tool tips come to a mailbox of their own
-	(def *window* :tip_mbox (elem-get select +select_tip))
-	(setq due (+ (pii-time) +app_timer_rate))
-	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
+	(app-loop-open (elem-get select +select_tip) (elem-get select +select_timer))
 	(while id
 		;the render's mail is read with the app's, before the timer, and
 		;dealt with: a child has started, wants a mesh, or has drawn its
@@ -700,7 +680,7 @@
 				;tick or more, its answer drives the next, and four times what
 				;this task took over it, as the timer has it. A faster one is
 				;given its next by the timer, a frame a tick
-				(if (app-frame-due? frame_took +pace) (next-frame))
+				(if (app-frame-due?) (next-frame))
 				(if log_quit (setq id :nil)))
 			;the music's
 			((. music :mail idx msg))
@@ -746,17 +726,7 @@
 				;with a farm
 				(defq start (pii-time))
 				(next-frame)
-				;the next tick is a tick on from when this one was due, so one
-				;that is late does not make all after it late, or four times as
-				;long as this one took here if that is more: never more than a
-				;quarter of this node, the apps beside it have the rest
-				(defq took (- (pii-time) start))
-				;what each side took, the CPU's building it, paced, and the
-				;GPU's, from given to shown, (Details)
-				(app-frame-tick took +pace ladder (elem-get select +select_timer))
-				(defq still (app-still? flying))
-				(if still (. *status* :set_text (cat "held" (app-music-status))))
-				(when (defq rate (app-frame-rate (or still (hold-up?))))
+				(when (defq rate (app-tick flying ladder start "held"))
 					(detail-fit rate)
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(. render :how)
@@ -767,9 +737,6 @@
 					;started again, and its part made again
 					(if jobs (. jobs :refresh (const (* 30 +second))))))))
 	(config-save)
-	(. music :stop)
 	(if jobs (. jobs :close))
 	(. sounds :close)
-	(. render :close)
-	(setq service :nil)
-	(. *window* :close))
+	(app-loop-close))

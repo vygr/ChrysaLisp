@@ -75,9 +75,8 @@
 ;the sizes of the view
 (defq +sizes ''((854 480) (1366 768) (1706 960)) +small ''(854 480))
 
-;the first of the meshes of the pieces; how many times what this task took over
-;a frame till the next, if the nodes draw it
-(defq +mesh_arms (+ +mesh_crew (* +crew_size +droid_size)) +mesh_piece (+ +mesh_arms (* +weapon_size +mount_size)) +pace 4
+;the first of the meshes of the pieces
+(defq +mesh_arms (+ +mesh_crew (* +crew_size +droid_size)) +mesh_piece (+ +mesh_arms (* +weapon_size +mount_size))
 	;the frame: how high it is at a distance of 1, a long lens, so what is
 	;near and what is far are much of a size, a board seen from its corner,
 	;with a little perspective; and how near it sees, of how far off what is
@@ -800,33 +799,32 @@
 		(times cuts (. squad :ask cut) (game-settle)))
 	(if (get :bodies squad) (. squad :ask (max +ahead_least (min +robot_dt (+ dt owed))))))
 
+(defun game-frame ()
+	; (game-frame)
+	;the play gone on, if it is not held, and the frame of it
+	(bind '(dt &ignore) (app-frame-clock :t))
+	(defq look_was eye_look now (pii-time))
+	(when running
+		(game-on dt)
+		(if race (. cast :step dt name course race who (day-clock (. day :at)) (. drones :spots))))
+	(eye-move dt)
+	;it may be still on its way though the play is held
+	(if (> (vec-length (nums-sub eye_look look_was)) +eye_rest) (app-wake))
+	(and running drones (drones-buzz))
+	(when (and squad (> (- now board_at) +board_rate))
+		(setq board_at now)
+		(if battle (battle-board) (board-show)))
+	(draw-frame)
+	(if squad (map-show)))
+
 (defun next-frame ()
 	; (next-frame)
-	;the next frame, if the last is whole
-	(unless (. render :busy)
-		(if shown (app-canvas-show))
+	;the next frame, (app-frame), on another course if one is wanted
+	(when (app-frame-whole?)
 		(course-lay)
 		;asked by one that joins, going or not
 		(watch-poll watched)
-		(cond
-			((hold-on? (const making)))
-			((app-still? running))
-			(:t (defq start (pii-time) look_was eye_look)
-				(bind '(dt &ignore) (app-frame-clock :t))
-				(app-canvas-new)
-				(when running
-					(game-on dt)
-					(if race (. cast :step dt name course race who (day-clock (. day :at)) (. drones :spots))))
-				(eye-move dt)
-				;it may be still on its way though the play is held
-				(if (> (vec-length (nums-sub eye_look look_was)) +eye_rest) (app-wake))
-				(and running drones (drones-buzz))
-				(when (and squad (> (- start board_at) +board_rate))
-					(setq board_at start)
-					(if battle (battle-board) (board-show)))
-				(draw-frame)
-				(if squad (map-show))
-				(setq given start frame_took (- (pii-time) start))))))
+		(app-frame (const making) running (const game-frame))))
 
 (defun detail-set ()
 	;what the GPU's rung says: the sub-frames first, then the shade's
@@ -890,19 +888,15 @@
 	(.-> *drones* :layout :dirty_all)
 	(course-set (. *config* :find :name) (. *config* :find :grade))
 	(setq sounds (Sounds +recordings))
-	(if music_on (. music :start))
-	(app-music-show)
 	(app-run-show *run* (setq running (. *config* :find :running)))
-	(def *window* :tip_mbox (elem-get select +select_tip))
-	(setq due (+ (pii-time) +app_timer_rate))
-	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
+	(app-loop-open (elem-get select +select_tip) (elem-get select +select_timer))
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))
 		(cond
 			((not idx)
 				;a frame that was out is whole: the next at once if it took a
 				;tick or more
-				(if (app-frame-due? frame_took +pace) (next-frame)))
+				(if (app-frame-due?) (next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_task) (. jobs :launched msg))
 			((= idx +select_reply) (if (. jobs :answered msg) (work-come msg)))
@@ -960,21 +954,15 @@
 			(:t ;the timer, a frame a tick, if the last frame is not still out
 				(defq start (pii-time))
 				(next-frame)
-				(app-frame-tick (- (pii-time) start) +pace ladder (elem-get select +select_timer))
 				;a child that has died or is too slow is started again
 				(. jobs :refresh +patience)
-				(defq still (app-still? running))
-				(if still (. *status* :set_text (cat "held" (if (> (defq out (. jobs :out)) 0) (cat ", " (str out) " being made") "") (app-music-status))))
-				(when (defq rate (app-frame-rate (or still (hold-up?))))
+				(when (defq rate (app-tick running ladder start (cat "held" (if (> (defq out (. jobs :out)) 0) (cat ", " (str out) " being made") ""))))
 					(if (. ladder :fit rate) (detail-set))
 					(. *status* :set_text (status-text rate))))))
 	(config-save)
-	(. music :stop)
 	(each (const sfx-stop) buzz_voices)
 	(. sounds :close)
 	(watch-close watched)
 	(. jobs :close)
 	(. keepers :close)
-	(. render :close)
-	(setq service :nil)
-	(. *window* :close))
+	(app-loop-close))

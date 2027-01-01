@@ -143,10 +143,6 @@
 (defq +sizes ''((854 480) (1366 768) (1706 960)) +small ''(854 480))
 
 (defq +three_fifths 0.6d
-	;how many times what this task took over a frame till the next, so it
-	;has a quarter of its node at most, all it needs when the GPU draws the
-	;frames, the GUI's and the GPU's child's turns the ones it gives way for
-	+pace 4
 	;how high the frame is at a distance of 1, and how near and far it sees;
 	;where the trench fades into the dark, out to a quarter of the ring
 	+spread_y 0.5d +near 1d +far 16000d
@@ -2584,15 +2580,8 @@
 		(+ guns spokes (missing had))))
 
 (defun next-frame ()
-	;the next frame, if the last is whole, and the first of a trench once
-	;all of it has come
-	(and shown (not (. render :busy)) (app-canvas-show))
-	(unless (or (. render :busy) (hold-on? (const making)) (app-still? flying))
-		(defq start (pii-time))
-		(app-canvas-new)
-		(draw-frame)
-		(setq given start frame_took (- (pii-time) start))
-		(if frame_log (. frame_log :add :cpu frame_took))))
+	;the next frame, (app-frame), the flight gone on
+	(and (app-frame (const making) flying (const draw-frame)) frame_log (. frame_log :add :cpu frame_took)))
 
 (defun detail-set ()
 	;what the GPU's rung says: the sub-frames first, then the shade's
@@ -2645,21 +2634,17 @@
 	(app-run-show *fly* flying)
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
-	(if music_on (. music :start))
-	(app-music-show)
 	;the engine, silent if there is no audio service or recording, and the
 	;guns' and blasts' sounds
 	(setq engine (Loop +engine_file) sounds (Sounds +recordings))
-	(def *window* :tip_mbox (elem-get select +select_tip))
-	(setq due (+ (pii-time) +app_timer_rate))
-	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
+	(app-loop-open (elem-get select +select_tip) (elem-get select +select_timer))
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))
 		(cond
 			((not idx)
 				;a frame that was out is whole: the next at once if it took a
 				;tick or more
-				(if (app-frame-due? frame_took +pace) (next-frame)))
+				(if (app-frame-due?) (next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_task)
 				(if jobs (. jobs :launched msg)))
@@ -2758,14 +2743,10 @@
 			(:t ;the timer, a frame a tick, if the last frame is not still out
 				(defq start (pii-time))
 				(next-frame)
-				(defq took (- (pii-time) start))
-				(app-frame-tick took +pace ladder (elem-get select +select_timer))
 				;a child of the farm that has died or is too slow is
 				;started again, its job given out again
 				(if jobs (. jobs :refresh (const (* 30 +second))))
-				(defq still (app-still? flying))
-				(if still (. *status* :set_text (cat "held" (app-music-status))))
-				(when (defq rate (app-frame-rate (or still (hold-up?))))
+				(when (defq rate (app-tick flying ladder start "held"))
 					(defq made (reduce (# (if %1 (inc %0) %0)) had 0))
 					(if (. ladder :fit rate) (detail-set))
 					(if frame_log (frame-log rate since))
@@ -2776,10 +2757,7 @@
 							(sub-frames-status render sub_frames)
 							(app-music-status)))))))
 	(config-save)
-	(. music :stop)
 	(if engine (. engine :close))
 	(. sounds :close)
 	(if jobs (. jobs :close))
-	(. render :close)
-	(setq service :nil)
-	(. *window* :close))
+	(app-loop-close))

@@ -106,7 +106,7 @@
 	+vertex_floats (* 3 +bake_vert_size)
 	;how long the child that fetches is given, a fetch of 24MB
 	+fetch_patience (* 300 +second)
-	select :nil id :t render :nil frames 0 since (pii-time) given 0 moved (pii-time) frame_last (pii-time) began (pii-time)
+	select :nil id :t render :nil frames 0 since (pii-time) given 0 frame_took 0 due 0 moved (pii-time) frame_last (pii-time) began (pii-time)
 	;the game's seconds, which a pause holds still, whether it is paused,
 	;whether a step of it is wanted, and a step, a tic of the game's
 	clock 0d paused :nil stepping :nil +tic (/ 1d 35d)
@@ -1621,13 +1621,9 @@
 	'("" 0))
 
 (defun next-frame ()
-	;the next frame, if the last is whole and there is a level, and the
-	;app's name has been up; with no level yet the name stays up. Paused,
-	;none, once nothing has been done to it for a while
-	(unless (or (. render :busy) (not baked) (hold-on? (const making)) (app-still? (not paused)))
-		(app-canvas-new)
-		(draw-frame)
-		(setq given (pii-time))))
+	;the next frame, (app-frame), if there is a level; with none yet the
+	;app's name stays up
+	(if baked (app-frame (const making) (not paused) (const draw-frame))))
 
 (defun state-of ()
 	; (state-of) -> :nil | state
@@ -1807,16 +1803,13 @@
 	(setq paused (. *config* :find :paused))
 	(time-show)
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
-	(if music_on (. music :start))
-	(app-music-show)
-	(def *window* :tip_mbox (elem-get select +select_tip))
-	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
+	(app-loop-open (elem-get select +select_tip) (elem-get select +select_timer))
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))
 		(cond
 			((not idx)
 				;a frame that took a tick or more drives the next
-				(and (not (. render :busy)) (>= (- (pii-time) given) +app_timer_rate) (next-frame)))
+				(if (app-frame-due?) (next-frame)))
 			((= idx +select_tip) (. *window* :tip msg))
 			((. music :mail idx msg))
 			((= idx +select_task) (if jobs (. jobs :launched msg)))
@@ -1886,13 +1879,11 @@
 				(if (find id kept_events)
 					(config-save)))
 			(:t ;the timer, a frame a tick if the last is drawn
-				(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
+				(defq start (pii-time))
 				(next-frame)
-				(. render :tick)
 				(if jobs (. jobs :refresh +fetch_patience))
-				(defq still (and baked (not jobs) (app-still? (not paused))))
-				(if still (. *status* :set_text (cat "paused" (app-music-status))))
-				(when (defq rate (app-frame-rate (or still (and baked (hold-up?)))))
+				;with no level there are no frames, and the line says why
+				(when (defq rate (or (app-tick (not paused) :nil start (if jobs :nil "paused")) (not baked)))
 					(. *status* :set_text (cond
 						(jobs "fetching Freedoom ...")
 						(fetch_why (cat "Freedoom not fetched: " fetch_why))
@@ -1904,9 +1895,6 @@
 							(. render :how) ", " (elem-get levels level_at) ", " (str tris) " triangles"
 							(app-music-status)))))))))
 	(config-save)
-	(. music :stop)
 	(if jobs (. jobs :close))
 	(if sounds (. sounds :close))
-	(. render :close)
-	(setq service :nil)
-	(. *window* :close))
+	(app-loop-close))

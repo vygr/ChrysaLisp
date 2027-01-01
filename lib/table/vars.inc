@@ -49,7 +49,7 @@
 ;how far round and how far up the eye is from a chair, till it is dragged to another
 (defq +chair_round 0.45d +chair_up 0.62d)
 
-(defq +sizes ''((640 480) (1024 768) (1280 960)) +small ''(640 480) +pace 2
+(defq +sizes ''((640 480) (1024 768) (1280 960)) +small ''(640 480)
 	;how many mirrors are seen, each in the one before
 	+mirrors 2
 	;and how deep glass is looked into as it moves, :glass of a (Lit): a set of it is near to what it is held still
@@ -92,7 +92,7 @@
 	;further than a world in the air is seen; and the dark of the room about the table
 	+far 8000d +backdrop (doubles 0.05d 0.048d 0.055d 1d))
 
-(defq game :nil select :nil timer_at 0 id :t render :nil given 0 frame_took 0 due 0 since (pii-time) frame_last (pii-time) frames 0
+(defq game :nil select :nil timer_at 0 id :t render :nil given 0 frame_took 0 due 0 music :nil since (pii-time) frame_last (pii-time) frames 0
 	want +small size +small shown :nil zoom 1 held (list) began (pii-time)
 	board :nil lit :nil set_on 0
 	;the eye: how far round and up it is, how far off of what has all in the frame, and which view it is; and

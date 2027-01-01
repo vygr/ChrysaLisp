@@ -3966,7 +3966,7 @@ events those apps share, of `lib/gui/` and `lib/gpu/app_view.inc`.
 
 	*	`(touch-event msg [pinched]) -> msg`
 
-*	**`app-zoom-set` / `app-frame-tick` / `app-stick`**: The window of an app a
+*	**`app-zoom-set` / `app-frame` / `app-tick` / `app-stick`**: The window of an app a
 	render draws, `lib/gpu/app_view.inc`, by the app's own vars: its
 	canvas made and shown as its size changes, when a frame is due and the
 	next tick, the pointer as a stick, the music's button, and what each
@@ -3976,8 +3976,9 @@ events those apps share, of `lib/gui/` and `lib/gpu/app_view.inc`.
 	*	`(app-canvas size) -> canvas`, `(app-size-set wanted)`, `(app-zoom-set sizes
 		at)`, `(app-canvas-new)`, `(app-canvas-show)`
 
-	*	`(app-frame-pace took cpu) -> us`, `(app-frame-due? took cpu) -> :t | :nil`,
-		`(app-frame-tick took cpu ladder timer)`
+	*	`(app-loop-open tip tick)`, `(app-loop-close)`, `(app-frame-whole?) -> :t |
+		:nil`, `(app-frame making going draw) -> :t | :nil`, `(app-frame-due?) -> :t |
+		:nil`, `(app-tick going ladder began said) -> :nil | rate`
 
 	*	`(app-frame-rate waiting) -> :nil | rate`, once a second; `(app-frame-clock
 		going) -> (dt seconds)`; `(app-place-keep place saved)`, the settings kept

@@ -100,10 +100,7 @@
 	;a share of the CPU's rungs, cpu_rungs
 	+rung_third 0.35d)
 
-;how many times what this task took over a frame till the next, so it
-;has a quarter of its node at most, all it needs when the GPU draws the
-;frames, the GUI's and the GPU's child's turns the ones it gives way for
-(defq +pace 4
+(defq
 	;how high the frame is at a distance of 1, and how near and far it sees
 	+spread_y 0.5d +near 1d +far 9000d
 	;the walker: how high its eye, how fast it walks at most, forward and
@@ -2102,14 +2099,9 @@
 		(+ streets towers (if bad_had 0 1))))
 
 (defun next-frame ()
-	;the next frame, if the last is whole, and the first of a city once all
-	;of it has come
-	(and shown (not (. render :busy)) (app-canvas-show))
-	(unless (or (. render :busy) (hold-on? (const making)) (app-still? walking))
-		(defq start (pii-time))
-		(app-canvas-new)
-		(draw-frame)
-		(setq given start frame_took (- (pii-time) start))
+	;the next frame, (app-frame), the walk gone on, and where it has come to
+	;kept every so often
+	(if (app-frame (const making) walking (const draw-frame))
 		(app-place-keep (place-now) (const config-save))))
 
 (defun main ()
@@ -2174,18 +2166,14 @@
 	(app-run-show *walk* walking)
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
-	(if music_on (. music :start))
-	(app-music-show)
-	(def *window* :tip_mbox (elem-get select +select_tip))
-	(setq due (+ (pii-time) +app_timer_rate))
-	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
+	(app-loop-open (elem-get select +select_tip) (elem-get select +select_timer))
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))
 		(cond
 			((not idx)
 				;a frame that was out is whole: the next at once if it took a
 				;tick or more
-				(if (app-frame-due? frame_took +pace) (next-frame)))
+				(if (app-frame-due?) (next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_task)
 				(if jobs (. jobs :launched msg)))
@@ -2279,8 +2267,6 @@
 			(:t ;the timer, a frame a tick, if the last frame is not still out
 				(defq start (pii-time))
 				(next-frame)
-				(defq took (- (pii-time) start))
-				(app-frame-tick took +pace ladder (elem-get select +select_timer))
 				;once a second, held or not: the buildings near, and the farms
 				(cond
 					((hold-up?) (setq near_at (pii-time)))
@@ -2290,9 +2276,7 @@
 						(jobs-idle)
 						(if jobs (. jobs :refresh (const (* 30 +second))))
 						(if way_jobs (. way_jobs :refresh (const (* 3 +second))))))
-				(defq still (app-still? walking))
-				(if still (. *status* :set_text (cat "held" (app-music-status))))
-				(when (defq rate (app-frame-rate (or still (hold-up?))))
+				(when (defq rate (app-tick walking ladder start "held"))
 					(defq made (+ (reduce (# (if %1 (inc %0) %0)) had 0) (reduce (# (if %1 (inc %0) %0)) built 0))
 						clock (n2i (day-clock (. day :at))))
 					;fewer sub-frames for a fall are not the ladder's to count on
@@ -2312,9 +2296,6 @@
 	(config-save)
 	(units-quiet)
 	(. sounds :close)
-	(. music :stop)
 	(if jobs (. jobs :close))
 	(if way_jobs (. way_jobs :close))
-	(. render :close)
-	(setq service :nil)
-	(. *window* :close))
+	(app-loop-close))

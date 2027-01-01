@@ -80,14 +80,6 @@
 ;kept, and the app gone after +bench_secs, so a run of it is a run of
 ;all the field seen, the same each time, to time a change by
 (defq +bench :nil +bench_secs 60 +bench_near 60d +bench_far 400d +bench_spread 0.4d
-	;how many times what this task took over a frame till the next, so it
-	;has a third of its node at most, the apps beside it the rest; all it
-	;needs when the GPU draws the frames, one drawn as the next is built,
-	;so the rate is not held down by what building one takes
-	+pace 3
-	;how many frames the time it paces by takes to come round to a change,
-	;so one heavy frame, a nuke's, does not hold back the next ones
-	+pace_ease 10
 	;how high the frame is at a distance of 1, and how near and far it sees
 	+spread_y 0.5d +near 1d +far 2000d
 	;how fast the eye turns round of itself, a second, when the pointer is
@@ -234,10 +226,9 @@
 	;the pictures, the Pillars and the nebula of all of the sky
 	nebula_map :nil sky_map :nil nebula_pixels :nil sky_pixels :nil
 	select :nil id :t render :nil frames 0 since (pii-time) began (pii-time) frame_last (pii-time)
-	;when the last frame was given, how long this task took over it, that
-	;eased over frames, what it paces by, and when the next tick of the
-	;timer is due
-	given 0 frame_took 0 took_avg 0 due 0
+	;when the last frame was given, how long this task took over it, and when
+	;the next tick of the timer is due
+	given 0 frame_took 0 due 0
 	;the size wanted, the size of the canvas drawn on, and the canvas still
 	;on show till a frame of a new one is whole
 	want +small size +small shown :nil zoom 0
@@ -1059,7 +1050,7 @@
 		secs (. frame_log :line now rate (list (list "detail" detail))
 			(list (list "gpu" (. frame_log :ms (get :took render))) (list "rocks" (/ (. frame_log :got :rocks) frames))
 				(list "nods" (. frame_log :got :nods)) (list "sways" (. frame_log :got :sways))
-				(list "upsides" (. frame_log :got :upsides)) (list "nuke_us" (. frame_log :got :nuke)) (list "pace_us" took_avg))))
+				(list "upsides" (. frame_log :got :upsides)) (list "nuke_us" (. frame_log :got :nuke)) (list "pace_us" frame_took))))
 	(if +bench
 		(and (> secs +bench_secs) (. frame_log :quit "bench"))
 		(and (eql (get '*env_node_user*) "Test") (> secs 20) (< rate 50) (>= (++ frame_slow) 3)
@@ -1196,17 +1187,8 @@
 	(if buoy_had (list "the rocks" left) (list "the buoys" (inc left))))
 
 (defun next-frame ()
-	;the next frame, if the last is whole, and the first once the rocks
-	;have come. A new canvas goes on show once a
-	;frame of it is whole, before the next is given. When it was given, and
-	;how long this task took over it, are kept, and that eased into the time
-	;it paces by, over +pace_ease frames
-	(unless (or (. render :busy) (hold-on? (const making)) (app-still? flying))
-		(defq start (pii-time))
-		(app-canvas-new)
-		(draw-frame)
-		(setq given start frame_took (- (pii-time) start)
-			took_avg (+ took_avg (/ (- frame_took took_avg) +pace_ease)))))
+	;the next frame, (app-frame), the flight gone on
+	(app-frame (const making) flying (const draw-frame)))
 
 (defun detail-set ()
 	;the detail of the CPU's rung, and the sub-frames and the bump of the
@@ -1300,12 +1282,7 @@
 	(app-run-show *fly* (setq flying (or +bench (. *config* :find :flying))))
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (and (not +bench) (. *config* :find :music)))
-	(if music_on (. music :start))
-	(app-music-show)
-	;the tool tips come to a mailbox of their own
-	(def *window* :tip_mbox (elem-get select +select_tip))
-	(setq due (+ (pii-time) +app_timer_rate))
-	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
+	(app-loop-open (elem-get select +select_tip) (elem-get select +select_timer))
 	(while id
 		;the render's mail is read with the app's, before the timer, and
 		;dealt with: a child has started, wants a mesh, or has drawn its
@@ -1315,7 +1292,7 @@
 			((not idx)
 				;a frame that was out is whole: the next at once if it took a
 				;tick or more, and +pace times what this task takes over one
-				(if (app-frame-due? took_avg +pace) (next-frame)))
+				(if (app-frame-due?) (next-frame)))
 			;the music's
 			((. music :mail idx msg))
 			((= idx +select_task)
@@ -1389,13 +1366,9 @@
 						(. *window* :event msg))
 					((. *window* :event msg))))
 			(:t ;the timer, a frame a tick, if the last frame is not still out
+				(defq start (pii-time))
 				(next-frame)
-				;what each side took, the CPU's building it, paced, and the
-				;GPU's, from given to shown, (Details)
-				(app-frame-tick took_avg +pace ladder (elem-get select +select_timer))
-				(defq still (app-still? flying))
-				(if still (. *status* :set_text (cat "held" (app-music-status))))
-				(when (defq rate (app-frame-rate (or still (hold-up?))))
+				(when (defq rate (app-tick flying ladder start "held"))
 					(unless +bench (detail-fit rate))
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(. render :how)
@@ -1404,9 +1377,6 @@
 							(app-music-status)))
 					(and frame_log (frame-log rate since) (setq id :nil))))))
 	(unless +bench (config-save))
-	(. music :stop)
 	(if jobs (. jobs :close))
 	(. sounds :close)
-	(. render :close)
-	(setq service :nil)
-	(. *window* :close))
+	(app-loop-close))

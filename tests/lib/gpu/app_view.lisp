@@ -21,34 +21,32 @@
 (defq render (Av-render) av_ladder (Av-ladder) given 0 due 0 size '(640 480))
 
 ;how long a frame is given
-(assert-eq "as long as it took, the GPU drawing it" 1000 (app-frame-pace 1000 4))
+(assert-eq "as long as it took, the GPU drawing it" 1000 (app-frame-pace 1000))
 (def render :kind :cpu)
-(assert-eq "four times it, the nodes drawing it" 4000 (app-frame-pace 1000 4))
+(assert-eq "four times it, the nodes drawing it" 4000 (app-frame-pace 1000))
 
 ;when the next is due
+(defq frame_took 1000)
 (def render :out :t)
-(assert-true "not while it is out" (not (app-frame-due? 1000 4)))
+(assert-true "not while it is out" (not (app-frame-due?)))
 (def render :out :nil)
-(setq given (+ (pii-time) +second))
-(assert-true "nor before its tick" (not (app-frame-due? 0 4)))
+(setq given (+ (pii-time) +second) frame_took 0)
+(assert-true "nor before its tick" (not (app-frame-due?)))
 (setq given (- (pii-time) (* 2 +app_timer_rate)))
-(assert-true "two ticks on it is" (app-frame-due? 0 4))
-(assert-true "but not if it takes longer than that" (not (app-frame-due? 1000000 4)))
+(assert-true "two ticks on it is" (app-frame-due?))
+(setq frame_took 1000000)
+(assert-true "but not if it takes longer than that" (not (app-frame-due?)))
 
 ;the tick
-(defq av_timer (mail-mbox) av_at (+ (pii-time) (* 10 +second)))
+(defq av_timer (mail-mbox) av_at (+ (pii-time) (* 10 +second)) *window* (env 1))
+(def *window* :tick_mbox av_timer)
 (setq due av_at)
-;the last frame was given as the one before came back, not by this tick
-(defq frame_took 2000)
-(app-frame-tick 1000 4 av_ladder av_timer)
-(assert-list-eq "the next is a tick on from when this one was due, the ladder told what the frame took on both sides, not the tick, the render looks round" (list (+ av_at +app_timer_rate) '(8000 700) 1) (list
-	due
-	(get :told av_ladder)
-	(get :ticks render)))
-(app-frame-tick 1000000 4 av_ladder av_timer)
+(app-tick-next 1000)
+(assert-list-eq "the next is a tick on from when this one was due, and the render looks round" (list (+ av_at +app_timer_rate) 1) (list due (get :ticks render)))
+(app-tick-next 1000000)
 (assert-eq "or as long as the frame is given" (+ av_at +app_timer_rate 4000000) due)
 (setq due 0)
-(app-frame-tick 0 4 av_ladder av_timer)
+(app-tick-next 0)
 (assert-true "one late is not made up for" (<= 0 (- (pii-time) due) +second))
 (mail-timeout av_timer 0 0)
 
@@ -291,6 +289,20 @@
 			(app-still? :nil)
 			(eql *canvas* av_new)
 			(and (not shown) (eql (first (. *backdrop* :children)) av_new) :t)))
+
+		;a turn of the loop, the nodes drawing: the ladder is told what the last frame took on both sides and not the
+		;tick, and what is held is said the once it is still, with the song
+		(defq av_drawn 0 frame_took 2000 due 0 *status* (Av-button) av_turn (lambda (going)
+			(list (app-frame (# (list "" 0)) going (# (++ av_drawn))) (app-tick going av_ladder (pii-time) "held") (get :text *status*))))
+		(def *window* :tick_mbox av_timer)
+		(. music :start)
+		(setq app_awake 0 given 0 frames 0 since (pii-time))
+		(assert-list-eq "held and still, no frame, and it is said" '((:nil :nil "held, a song") 0 (8000 700)) (list (av_turn :nil) av_drawn (get :told av_ladder)))
+		(def render :out :t)
+		(assert-list-eq "going, none while the last is out, and one when it is not" '(:nil :t 1) (list (first (av_turn :t)) (progn (def render :out :nil) (first (av_turn :t))) av_drawn))
+		(assert-true "it was given then, and how long it took is kept" (and (> given 0) (< frame_took 2000)))
+		(. music :stop)
+		(mail-timeout av_timer 0 0)
 
 		;an app whose farm makes what it draws: (hold-on?) asked before each frame,
 		;no wait in it, what is being made now and how many are left its to say

@@ -39,6 +39,8 @@
 ;a frame a tick at most, 60 a second, the rate said each second, and how
 ;often a place that has changed is kept
 (defq +app_timer_rate (/ +second 60) +rate_every +second +app_keep_every (* 5 +second)
+	;how many times as long as a frame took the next one waits if the nodes draw
+	+app_nodes_pace 4
 	;how long frames are given after an app is held, or something of it
 	;held has changed, and till when they are, (app-wake)
 	+app_awake +second app_awake 0)
@@ -515,31 +517,17 @@
 		(if (> took +hold_long) (setq said (cat said ", the first time only, " (str (/ took +second)) " s")))
 		(if (nql said (get :hold_what *window*)) (hold-say said))))
 
-(defun app-frame-pace (took cpu)
-	; (app-frame-pace took cpu) -> us
+(defun app-frame-pace (took)
+	; (app-frame-pace took) -> us
 	;how long a frame that took so long here is given: that long if the GPU
-	;draws it, or cpu times it if the nodes do, so they have the rest
-	(if (eql (get :kind render) :gpu) took (* took cpu)))
+	;draws it, or +app_nodes_pace times it if the nodes do, so they have the rest
+	(if (eql (get :kind render) :gpu) took (* took +app_nodes_pace)))
 
-(defun app-frame-due? (took cpu)
-	; (app-frame-due? took cpu) -> :t | :nil
+(defun app-frame-due? ()
+	; (app-frame-due?) -> :t | :nil
 	;the last frame is whole, and was given a tick or more ago, or its
 	;(app-frame-pace) if that is more: the next is given at once
-	(and (not (. render :busy)) (>= (- (pii-time) given) (max +app_timer_rate (app-frame-pace took cpu)))))
-
-(defun app-frame-tick (took cpu ladder timer)
-	; (app-frame-tick took cpu ladder timer)
-	;the timer's tick over, it having took so long here: ladder, a (Details), told
-	;how long the last frame took here, frame_took, and what the GPU took, and not of
-	;the tick, that makes none if each comes as the last is whole; and the next tick, to
-	;the mailbox timer, a tick on from when this one was due, so one that
-	;is late does not make all after it late, or its (app-frame-pace) if that
-	;is more; and the render's own look round
-	(defq long (app-frame-pace took cpu))
-	(. ladder :frame (app-frame-pace frame_took cpu) (get :took render))
-	(setq due (max (+ due (max +app_timer_rate long)) (pii-time)))
-	(mail-timeout timer (max 1 (- due (pii-time))) 0)
-	(. render :tick))
+	(and (not (. render :busy)) (>= (- (pii-time) given) (max +app_timer_rate (app-frame-pace frame_took)))))
 
 (defun app-frame-rate (waiting)
 	; (app-frame-rate waiting) -> :nil | rate
@@ -561,14 +549,21 @@
 	;a while, though the app is held
 	(setq app_awake (+ (pii-time) +app_awake)))
 
+(defun app-frame-whole? ()
+	; (app-frame-whole?) -> :t | :nil
+	;the last frame is whole, and if it is of a new size that goes on show. What an
+	;app asks before it changes what it draws, as nothing reads the last then
+	(unless (. render :busy)
+		(if shown (app-canvas-show))
+		:t))
+
 (defun app-still? (going)
 	; (app-still? going) -> :t | :nil
 	;held, and nothing of it changed for a while: no frame is to be given, the
 	;clock waiting, (app-frame-clock), and the render lets its farm go if that
 	;is long, (:tick), the next frame making it again. Never while the app's
-	;name is up, (hold-up?), so one that opens held has its first frame. And a
-	;frame of a new size that came after the last was asked for goes on show
-	(and shown (not (. render :busy)) (app-canvas-show))
+	;name is up, (hold-up?), so one that opens held has its first frame
+	(app-frame-whole?)
 	(if (or going (hold-up?)) (app-wake))
 	(when (> (pii-time) app_awake)
 		(app-frame-clock :nil)
@@ -581,6 +576,56 @@
 	;as the app quits. (saved) sets kept and kept_at
 	(when (> (- (pii-time) kept_at) +app_keep_every)
 		(if (eql (str place) kept) (setq kept_at (pii-time)) (saved))))
+
+(defun app-frame (frame_making frame_going frame_draw)
+	; (app-frame making going draw) -> :t | :nil
+	;the next frame, if there is to be one: the last is whole, all that the first
+	;wants is made, (making), (hold-on?), and the app goes, or something of it
+	;has changed, (app-still?). The new canvas if another size is wanted, and it
+	;drawn, (draw), how long that took kept. :t if there was one
+	(unless (or (. render :busy) (hold-on? frame_making) (app-still? frame_going))
+		(defq frame_began (pii-time))
+		(app-canvas-new)
+		(frame_draw)
+		(setq given frame_began frame_took (- (pii-time) frame_began))
+		:t))
+
+(defun app-music-show ()
+	; (app-music-show)
+	;the play button a pause while the music is on, its tip what it does
+	(defq play (second (. *music* :children)) tip (if (. music :title) "pause" "play"))
+	(unless (eql (get :tip_text play) tip)
+		(. play :set_text (num-to-utf8 (if (eql tip "pause") +sym_media_pause +sym_media_play)))
+		(def play :tip_text tip)))
+
+(defun app-music-status ()
+	; (app-music-status) -> str
+	;the song that is on, for the end of a status line, "" if none is, and the
+	;play button as that is, as the music may have ended by itself
+	(app-music-show)
+	(if (defq song (. music :title)) (cat ", " song) ""))
+
+(defun app-tick-next (took)
+	; (app-tick-next took)
+	;the timer's tick over, it having took so long here: the next, a tick on from
+	;when this one was due, so one that is late does not make all after it late, or
+	;its (app-frame-pace) if that is more; and the render's own look round
+	(setq due (max (+ due (max +app_timer_rate (app-frame-pace took))) (pii-time)))
+	(mail-timeout (get :tick_mbox *window*) (max 1 (- due (pii-time))) 0)
+	(. render :tick))
+
+(defun app-tick (going ladder began_at said)
+	; (app-tick going ladder began said) -> :nil | rate
+	;the timer's tick over, (app-tick-next), that began then. The ladder, a (Details) or
+	;a (Smooth), if it has one, is told how long the last frame took here, and what the GPU took, and
+	;not of the tick, that makes none if each comes as the last is whole. Once it is
+	;still, what is said of that is in the line of status, if anything, and the song.
+	;The frames given a second, once a second, for the app to go by and say
+	(if ladder (. ladder :frame (app-frame-pace frame_took) (get :took render)))
+	(app-tick-next (- (pii-time) began_at))
+	(defq still (app-still? going))
+	(and still said (. *status* :set_text (cat said (app-music-status))))
+	(app-frame-rate (or still (hold-up?))))
 
 (defun app-key? (msg)
 	; (app-key? msg) -> :t | :nil
@@ -628,27 +673,31 @@
 	(def button :tip_text (if on "pause, Esc" "play, Esc"))
 	(.-> *window* :layout :dirty_all))
 
-(defun app-music-show ()
-	; (app-music-show)
-	;the play button a pause while the music is on, its tip what it does
-	(defq play (second (. *music* :children)) tip (if (. music :title) "pause" "play"))
-	(unless (eql (get :tip_text play) tip)
-		(. play :set_text (num-to-utf8 (if (eql tip "pause") +sym_media_pause +sym_media_play)))
-		(def play :tip_text tip)))
-
-(defun app-music-status ()
-	; (app-music-status) -> str
-	;the song that is on, for the end of a status line, "" if none is, and the
-	;play button as that is, as the music may have ended by itself
-	(app-music-show)
-	(if (defq song (. music :title)) (cat ", " song) ""))
-
 (defun app-music-flip ()
 	; (app-music-flip)
 	;the play button pressed: the music on if it was off, or off
 	(setq music_on (not (. music :title)))
 	(if music_on (. music :start) (. music :stop))
 	(app-music-show))
+
+(defun app-loop-open (tip tick)
+	; (app-loop-open tip tick)
+	;all is ready for the loop: the music on if it was, the tips of its window
+	;told to one mailbox and the first tick to the other, (app-tick)
+	(when music
+		(if music_on (. music :start))
+		(app-music-show))
+	(def *window* :tip_mbox tip :tick_mbox tick)
+	(setq due (+ (pii-time) +app_timer_rate))
+	(mail-timeout tick +app_timer_rate 0))
+
+(defun app-loop-close ()
+	; (app-loop-close)
+	;the loop is over, and all the app has of its own let go of
+	(if music (. music :stop))
+	(. render :close)
+	(setq service :nil)
+	(. *window* :close))
 
 (defun app-common (id sizes)
 	; (app-common id sizes) -> :t | :nil
@@ -666,5 +715,5 @@
 ;module
 (export-symbols '(+app_timer_rate app-canvas ui-app-view ui-app-bars ui-app-music app-bars-fold app-size-set app-zoom-set app-canvas-new app-canvas-show
 	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck +hold_long +hold_no_gpu *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-spot hold-up? hold-fold hold-lines hold-start hold-canvas hold-events hold-show hold-resize hold-say hold-open hold-again hold-done hold-ready hold-culled hold-on? hold-wait
-	app-frame-pace app-frame-due? app-frame-tick app-frame-rate app-frame-clock +app_awake app_awake app-wake app-still? +app_keep_every app-place-keep app-common app-key? app-key-held app-held? app-on-view? app-stick app-run-show app-music-status app-music-show app-music-flip))
+	+app_nodes_pace app-frame-pace app-frame-due? app-frame-whole? app-frame app-tick-next app-tick app-loop-open app-loop-close app-frame-rate app-frame-clock +app_awake app_awake app-wake app-still? +app_keep_every app-place-keep app-common app-key? app-key-held app-held? app-on-view? app-stick app-run-show app-music-status app-music-show app-music-flip))
 (env-pop)

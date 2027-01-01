@@ -220,13 +220,11 @@
 	(table-board-on)
 	(table-chairs)
 	(table-go)
-	(def *window* :tip_mbox (elem-get select +select_tip))
-	(setq due (+ (pii-time) +app_timer_rate))
-	(mail-timeout (elem-get select timer_at) +app_timer_rate 0)
+	(app-loop-open (elem-get select +select_tip) (elem-get select timer_at))
 	(while id
 		(bind '(idx msg) (. render :read select timer_at))
 		(cond
-			((not idx) (if (app-frame-due? frame_took +pace) (table-next-frame)))
+			((not idx) (if (app-frame-due?) (table-next-frame)))
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_main)
 				;a finger's as the mouse's, and two of them nearer the further apart they go
@@ -315,9 +313,7 @@
 			((= idx +select_picker) (if (defq file (. picker :took msg)) (table-games-open file (cat "games in " file))))
 			((< idx timer_at) (. game :mail idx msg))
 			(:t (table-time) (table-think) (table-next-frame)
-				(setq due (max (+ due +app_timer_rate) (pii-time)))
-				(mail-timeout (elem-get select timer_at) (max 1 (- due (pii-time))) 0)
-				(. render :tick)
+				(app-tick-next 0)
 				(when (defq rate (app-frame-rate (hold-up?)))
 					(table-chairs)
 					(. *status* :set_text (cat (table-status) (cond ((. smooth :fit rate) (cat "  |  " (str rate) " fps" (. smooth :status))) ((. smooth :best?) "  |  max quality") (""))))))))
@@ -325,9 +321,7 @@
 	(. picker :close)
 	(table-config-save)
 	(. game :close)
-	(. render :close)
-	(setq service :nil)
-	(. *window* :close))
+	(app-loop-close))
 
 (defun table-main (what)
 	; (table-main game)

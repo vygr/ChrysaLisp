@@ -105,10 +105,7 @@
 ;the frame's sizes, the min and max buttons
 (defq +sizes ''((854 480) (1366 768) (1706 960)) +small ''(854 480))
 
-;how many times what this task took over a frame till the next, so it
-;has a quarter of its node at most, all it needs when the GPU draws the
-;frames, the GUI's and the GPU's child's turns the ones it gives way for
-(defq +pace 4
+(defq
 	;how high the frame is at a distance of 1, and how near and far it sees
 	+spread_y 0.5d +near 1d +far 20000d
 	;the fighter: how fast it turns at most, by the stick, and rolls, by
@@ -3509,26 +3506,23 @@
 	;before the loop begins
 	'("" 0))
 
+(defun name-take ()
+	; (name-take)
+	;the battle of the name typed, said as it is made, (hold-again), a new
+	;canvas that waits to be shown first
+	(if shown (app-canvas-show))
+	(hold-again)
+	(name-set name_next)
+	(hold-done)
+	(app-wake)
+	(setq name_next :nil))
+
 (defun next-frame ()
-	;the next frame, if the last is whole, the first once the app's name has
-	;been up and its shaders are ready, the flight not gone on till then
-	(cond
-		((. render :busy))
-		((hold-on? (const making)))
-		((app-still? flying))
-		(:t (defq start (pii-time))
-			;a name typed, the battle of it, what is made for it said
-			(when name_next
-				(hold-again)
-				(name-set name_next)
-				(hold-done)
-				;it may have been long in the making
-				(app-wake)
-				(setq name_next :nil start (pii-time)))
-			(app-canvas-new)
-			(draw-frame)
-			(setq given start frame_took (- (pii-time) start))
-			(app-place-keep (place-now) (const config-save)))))
+	;the next frame, (app-frame), the battle gone on, or that of another name, and
+	;where it has come to kept every so often
+	(and name_next (not (. render :busy)) (not (hold-up?)) (name-take))
+	(if (app-frame (const making) flying (const draw-frame))
+		(app-place-keep (place-now) (const config-save))))
 
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
@@ -3599,9 +3593,6 @@
 			(setq vel (doubles 0d 0d th) eye (doubles x y z) turn (quat-unit (doubles w qx qy qz)))))
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
-	(if music_on (. music :start))
-	(app-music-show)
-	(def *window* :tip_mbox (elem-get select +select_tip))
 	;the ways the batteries of each host may face, made by a farm of
 	;children on this machine's nodes, off this one, ./child.lisp, each put
 	;in place as it comes, (guns-come)
@@ -3611,15 +3602,14 @@
 			(. jobs :add (map (lambda (&ignore) (setf-> (str-alloc +lof_size) (+lof_host at) (+lof_gun (!))))
 				(elem-get host +host_guns))))
 		*hosts*)
-	(setq due (+ (pii-time) +app_timer_rate))
-	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
+	(app-loop-open (elem-get select +select_tip) (elem-get select +select_timer))
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))
 		(cond
 			((not idx)
 				;a frame that was out is whole: the next at once if it took a
 				;tick or more
-				(if (app-frame-due? frame_took +pace) (next-frame)))
+				(if (app-frame-due?) (next-frame)))
 			((. music :mail idx msg))
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_task)
@@ -3681,15 +3671,10 @@
 			(:t ;the timer, a frame a tick, if the last frame is not still out
 				(defq start (pii-time))
 				(next-frame)
-				(defq took (- (pii-time) start))
-				(app-frame-tick took +pace ladder (elem-get select +select_timer))
 				;a child of the farm that has died or is too slow is
 				;started again, its job given out again
 				(if jobs (. jobs :refresh (const (* 30 +second))))
-				(defq still (app-still? flying))
-				;what the farm is at is said till it is done
-				(and still (not jobs) (. *status* :set_text (cat "held" (app-music-status))))
-				(when (defq rate (app-frame-rate (or still (hold-up?))))
+				(when (defq rate (app-tick flying ladder start (if jobs :nil "held")))
 					(setq seen_rate rate)
 					(if (eql (. ladder :fit rate) :gpu) (detail-set))
 					(unless jobs (. *status* :set_text (cat (str rate) " frames a second, "
@@ -3699,9 +3684,6 @@
 							(app-music-status))))))))
 	(config-save)
 	(if jobs (. jobs :close))
-	(. music :stop)
 	(sfx-stop thrust_voice)
 	(. sounds :close)
-	(. render :close)
-	(setq service :nil)
-	(. *window* :close))
+	(app-loop-close))
