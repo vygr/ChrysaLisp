@@ -126,7 +126,7 @@
 	;slope, how far over it from, how far off straight that may be and be a slope, not
 	;a step, and how steep at most, radians
 	sole_half 0.12 sole_over 0.15 sole_flat 0.015 sole_most 0.6
-	pi "3.1415926536" near_most 256 tiny "0.000001")
+	pi "3.1415926536" near_most 256 tiny 1e-6f)
 
 (defun at3 :vec3 (:int i)
 	(vec3 (elem-get state i) (elem-get state (+ i 1)) (elem-get state (+ i 2))))

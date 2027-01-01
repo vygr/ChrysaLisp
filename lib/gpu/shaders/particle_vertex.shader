@@ -56,7 +56,7 @@
 			;pixel shader finds, (shard-edge), is of the triangle drawn
 			(defq turn (* (:x more) age) c (cos turn) s (sin turn)
 				tip (if (> (:y corner) 0.0) (vec3 0.0 1.0 0.0)
-					(vec3 (if (> (:x corner) 0.0) "0.8660254" "-0.8660254") -0.5 0.0)))
+					(vec3 (if (> (:x corner) 0.0) 0.8660254f -0.8660254f) -0.5 0.0)))
 			(setq local tip place (+ at (* (axis-turn tip axis c s) (:y more))) facing (axis-turn normal axis c s)))
 		((kind-to shape +particle_streak)
 			;square to the line from the eye and its way now
@@ -70,7 +70,7 @@
 			;a puff, a shard's corners round its middle facing the eye, its
 			;size the circle they hold
 			(setq local (if (> (:y corner) 0.0) (vec3 0.0 1.0 0.0)
-					(vec3 (if (> (:x corner) 0.0) "0.8660254" "-0.8660254") -0.5 0.0))
+					(vec3 (if (> (:x corner) 0.0) 0.8660254f -0.8660254f) -0.5 0.0))
 				place (+ at (* (+ (* right (:x local)) (* up (:y local))) (* 2.0 wide))) facing (normalize (- eye at))))
 		((kind-from shape +particle_disc)
 			;a disc of exhaust, a shard's corners round its middle, its size
@@ -81,7 +81,7 @@
 			(if (< (dot across across) 0.0001) (setq across (cross k (vec3 1.0 0.0 0.0))))
 			(defq side (normalize across) lift (cross k side)
 				tip (if (> (:y corner) 0.0) (vec3 0.0 1.0 0.0)
-					(vec3 (if (> (:x corner) 0.0) "0.8660254" "-0.8660254") -0.5 0.0)))
+					(vec3 (if (> (:x corner) 0.0) 0.8660254f -0.8660254f) -0.5 0.0)))
 			(setq local tip place (+ at (* (+ (* side (:x tip)) (* lift (:y tip))) (* 2.0 wide))) facing k))
 		(:t
 			(setq place (+ at (* (+ (* right (:x corner)) (* up (:y corner))) wide)) facing (normalize (- eye at)))))

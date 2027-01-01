@@ -74,7 +74,7 @@
 	;the key of a meet: which of its shape, and which solid or, own and up, which
 	;shape of its own, by its place on that, a +place
 	key_shape 65536 key_own 32768
-	reach_more 0.1 square 8.0 square_far 6.0 tiny "0.000000001"
+	reach_more 0.1 square 8.0 square_far 6.0 tiny 1e-9f
 	;a ball joint that twists as far as this goes all the way round, radians
 	twist_all 3.14)
 

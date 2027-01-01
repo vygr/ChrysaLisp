@@ -23,7 +23,7 @@
 ;the least and the most they may be
 (definput :float least -30000.0)
 (definput :float most 30000.0)
-(defconst max_batch 65536 beta1 "0.9" beta2 "0.999" root_least "0.00000001")
+(defconst max_batch 65536 beta1 0.9f beta2 0.999f root_least 1e-8f)
 
 (defun stepped :float (:int i :float v g)
 	(defq mean (+ (* beta1 (elem-get means i)) (* (- 1.0 beta1) g)) square (+ (* beta2 (elem-get squares i)) (* (- 1.0 beta2) g g)))

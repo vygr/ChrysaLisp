@@ -10,7 +10,7 @@
 (defun hole_bend :vec3 (:vec3 d :vec4 hole)
 	;d one long; hole the way to it, one long, and how wide its ring is
 	;seen, 0 if there is none, or it is behind
-	(defq h (:xyz hole) p (- d (* h (dot d h))) far (max (dot p p) "0.000001") wide (* (:w hole) (:w hole)))
+	(defq h (:xyz hole) p (- d (* h (dot d h))) far (max (dot p p) 1e-6f) wide (* (:w hole) (:w hole)))
 	(if (and (> (:w hole) 0.0) (> (dot d h) 0.0))
 		(normalize (- d (* p (* (/ wide far) (clamp (/ (- (* 5.76 wide) far) (* 4.32 wide)) 0.0 1.0)))))
 		d))

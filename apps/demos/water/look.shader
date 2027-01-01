@@ -34,7 +34,7 @@
 ;focus the sun; blurred to an even shimmer by soft, 0 to 1, the further
 ;and deeper. Their sizes are whole times round the world, field.shader
 ;the size of the caustics' noise, too fine to write in 4 places
-(defconst caustic_size "0.34375")
+(defconst caustic_size 0.34375f)
 
 (defun caustic :float (:vec2 p :float t soft)
 	(defq q (* p caustic_size)

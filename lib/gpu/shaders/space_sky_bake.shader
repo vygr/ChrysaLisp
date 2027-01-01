@@ -51,7 +51,7 @@
 (defun main :vec4 (:vec2 frag)
 	;the pixel's place on the map, and its way, the round and the height
 	(defq at (vec2 (+ 0.5 (* 0.5 (:x screen))) (- 0.5 (* 0.5 (:y screen))))
-		lon (* "3.1415927" (:x screen)) lat (* "1.5707963" (:y screen)) cl (cos lat)
+		lon (* 3.1415927f (:x screen)) lat (* 1.5707963f (:y screen)) cl (cos lat)
 		d (vec3 (* cl (sin lon)) (sin lat) (- 0.0 (* cl (cos lon))))
 		seen 0.0 picture (vec3 0.0))
 	(when (> (dot d pillars_at) 0.5)

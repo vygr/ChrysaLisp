@@ -42,9 +42,9 @@
 (defun ground-y :float (:vec2 p :vec4 waves)
 	(defq in (clamp (/ (- 640.0 (max (abs (:x p)) (abs (:y p)))) 320.0) 0.0 1.0))
 	(* 3.0 in in (- 3.0 (* 2.0 in))
-		(+ (* 0.55 (sin (+ (* (:x p) "0.0069813") (:x waves))) (cos (+ (* (:y p) "0.005712") (:y waves))))
-			(* 0.3 (sin (+ (* (+ (* (:x p) 0.8) (* (:y p) 0.6)) "0.012083") (:z waves))))
-			(* 0.15 (cos (+ (* (- (* (:x p) 0.6) (* (:y p) 0.8)) "0.01904") (:w waves)))))))
+		(+ (* 0.55 (sin (+ (* (:x p) 0.0069813f) (:x waves))) (cos (+ (* (:y p) 0.005712f) (:y waves))))
+			(* 0.3 (sin (+ (* (+ (* (:x p) 0.8) (* (:y p) 0.6)) 0.012083f) (:z waves))))
+			(* 0.15 (cos (+ (* (- (* (:x p) 0.6) (* (:y p) 0.8)) 0.01904f) (:w waves)))))))
 
 ;the light of a lamp at l on a place p facing n: falling with distance to
 ;none at its reach, more on a face turned to it, from a head that shines

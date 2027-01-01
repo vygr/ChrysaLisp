@@ -69,10 +69,10 @@
 			x2 (* xc xc)
 			y2 (* yc yc)
 			n (+ k 1))
-		(when (> (+ (abs dx) (abs dy)) "100000000000000000000")
-			(setq dx (* dx "0.00000000000000000001")
-				dy (* dy "0.00000000000000000001")
-				one (* one "0.00000000000000000001"))))
+		(when (> (+ (abs dx) (abs dy)) 1e20f)
+			(setq dx (* dx 1e-20f)
+				dy (* dy 1e-20f)
+				one (* one 1e-20f))))
 	(when (>= n top) (return black))
 	;the depth with no steps, and its colour, the root of it as the depths
 	;get closer together the deeper they are

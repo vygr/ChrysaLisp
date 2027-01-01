@@ -66,7 +66,7 @@
 ;height goes a pixel east and west and north and south of it, the east
 ;steps the shorter toward the poles; the sea is flat, so it is n there
 (defun planet_slope :vec3 (:vec3 n pole :vec2 uv pixels)
-	(defq step (/ (vec2 1.0) pixels) across (max (cos (* (- 0.5 (:y uv)) "3.1415927")) 0.15)
+	(defq step (/ (vec2 1.0) pixels) across (max (cos (* (- 0.5 (:y uv)) 3.1415927f)) 0.15)
 		east (normalize (cross n pole)) north (cross east n)
 		ge (/ (- (planet_height (+ uv (vec2 (:x step) 0.0)) pixels) (planet_height (- uv (vec2 (:x step) 0.0)) pixels)) across)
 		gn (- (planet_height (- uv (vec2 0.0 (:y step))) pixels) (planet_height (+ uv (vec2 0.0 (:y step))) pixels)))
@@ -100,7 +100,7 @@
 
 ;a place of the map as a way out
 (defun planet_way_of :vec3 (:vec2 uv)
-	(defq lon (* (- (:x uv) 0.5) "6.2831853") lat (* (- 0.5 (:y uv)) "3.1415927"))
+	(defq lon (* (- (:x uv) 0.5) "6.2831853") lat (* (- 0.5 (:y uv)) 3.1415927f))
 	(vec3 (* (cos lat) (sin lon)) (sin lat) (- (* (cos lat) (cos lon)))))
 
 ;a place of the map, blown back along its band's wind, wind, but where a
@@ -118,7 +118,7 @@
 ;stretched far and the clouds go on changing; its great storms turning
 ;as they go, s0 s1 s2
 (defun planet_clouds :float (:vec2 uv pixels :float clock :vec4 s0 s1 s2)
-	(defq lat (* (- 0.5 (:y uv)) "3.1415927") wind (* cloud_drift (- (cos (* 4.0 (abs lat)))))
+	(defq lat (* (- 0.5 (:y uv)) 3.1415927f) wind (* cloud_drift (- (cos (* 4.0 (abs lat)))))
 		t0 (fract clock) t1 (fract (+ clock 0.5)))
 	(mix (:x (planet_cloud_in (planet_blown uv wind t0 s0 s1 s2) pixels))
 		(:y (planet_cloud_in (planet_blown uv wind t1 s0 s1 s2) pixels))
@@ -129,7 +129,7 @@
 ;south, so a thick wall of cloud is lit on its side to the sun and
 ;shaded on the other, the eye of a storm a well in it
 (defun planet_cloud_slope :vec3 (:vec3 n pole :vec2 uv pixels :float clock :vec4 s0 s1 s2)
-	(defq step (/ (vec2 2.0) pixels) across (max (cos (* (- 0.5 (:y uv)) "3.1415927")) 0.15)
+	(defq step (/ (vec2 2.0) pixels) across (max (cos (* (- 0.5 (:y uv)) 3.1415927f)) 0.15)
 		east (normalize (cross n pole)) north (cross east n)
 		ge (/ (- (planet_clouds (+ uv (vec2 (:x step) 0.0)) pixels clock s0 s1 s2)
 			(planet_clouds (- uv (vec2 (:x step) 0.0)) pixels clock s0 s1 s2)) across)

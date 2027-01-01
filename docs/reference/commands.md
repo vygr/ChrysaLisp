@@ -106,7 +106,7 @@ Usage: check [options] [path] ...
             places after its point. A shader's number is
             read as a fixed and rounded to 4 places,
             lib/gpu/shader.inc, so 0.00001 is 0: one that
-            needs more is written as a str. It, halves,
+            needs more is a float, 0.00001f. It, halves,
             bracket and layout are all that is asked of a
             .shader, which is of a language of its own.
     coded   a number where a call takes a code that has a

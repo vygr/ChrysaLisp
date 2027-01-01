@@ -21,7 +21,7 @@
 (defconst cave_link 0.68 shaft_link 0.4)
 ;the sizes of noise too fine to write in 4 places, each a whole number of
 ;times round the world: the bed's, the rock's and the warp's
-(defconst bed_size "0.015625" rock_size "0.03125" warp_size "0.09375")
+(defconst bed_size 0.015625f rock_size 0.03125f warp_size 0.09375f)
 ;how far round the lip of a tunnel where it opens out of the rock is
 ;rounded, as the sea wears it
 (defconst lip_round 2.5)

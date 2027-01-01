@@ -389,18 +389,19 @@
 	idxs)
 
 (defun sh-decimal (form)
-	;the Lisp reader gives a float literal as a 16.16 fixed, which is good
-	;to 4 decimal places, so that is what it is rounded to. A number that
-	;needs more is written as a str, and is taken as it stands.
+	;a number with a point, 0.5, is a 16.16 fixed to the Lisp reader, good to
+	;4 decimal places, so that is what it is rounded to. One that needs more
+	;is a float, 3.1415927f, its own digits, or if it is to have more than a
+	;float has, for the CPU, a str, taken as it stands
 	(cond
 		((str? form)
 			(unless (and (nempty? form) (every (# (find %0 "0123456789.-")) form)
 					(<= (length (split form ".")) 2) (not (find "-" (rest form))))
 				(sh-err "not a number" form))
 			(if (find "." form) form (cat form ".0")))
-		;a double or a float, one shared with Lisp, is its own digits
+		;a float, or a double shared with Lisp: every back end reads 1.0e-6
 		((double? form)
-			(if (find "e" (defq text (most (str form)))) (sh-err "a number too big or too small to be written with its digits alone" form))
+			(unless (find (last (defq text (most (str form)))) "0123456789") (sh-err "not a number" form))
 			text)
 		;the whole apart from the rest, a fixed of a big number times 10000 is
 		;past what it can hold
@@ -448,7 +449,7 @@
 					(sh-err "wrong types" form))
 				(push vs (list type :op op args)))
 			(:t (cond
-					((double? form) (sh-err "double number literal" form))
+					((double?? form) (sh-err "a double, a shader's numbers are floats, 0.5f or 0.5" form))
 					((fixed? form) (push vs (list :float :lit (sh-decimal form))))
 					;an int is 32 bits, one written as its bits, 0xff000000, is
 					;taken as them
@@ -834,7 +835,7 @@
 		((eql type :int)
 			(if (or (fixed? val) (not (num? val))) (sh-err "wrong input value" form))
 			val)
-		((and (eql type :float) (fixed?? val)) val)
+		((and (eql type :float) (or (fixed?? val) (float?? val))) val)
 		((sh-err "wrong input value" form))))
 
 (defun shader-key (text)

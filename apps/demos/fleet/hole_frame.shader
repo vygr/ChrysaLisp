@@ -86,7 +86,7 @@
 		bent (vec2 (folded (+ 0.5 (* 0.5 x))) (folded (- 0.5 (* 0.5 y)))))
 	;where nothing is bent, as it is
 	(defq off (- bent uv))
-	(if (< (dot off off) "0.00000001")
+	(if (< (dot off off) 1e-8f)
 		(progn (defq o (frames uv)) (return (vec4 (+ (/ (:xyz o) (max (:w o) 0.004)) glow) (:w o)))))
 	(defq here (in_front uv 1.0) there (in_front bent 0.0)
 		m (mix (between bent) (between (mix bent uv (max (:x here) (:x there)))) (max (:y here) (:y there))))

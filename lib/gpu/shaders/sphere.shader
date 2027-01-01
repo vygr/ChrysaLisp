@@ -14,15 +14,15 @@
 	(defq ax (abs x) ay (abs y) big (max ax ay))
 	(if (<= big 0.0) (return 0.0))
 	(defq t (/ (min ax ay) big) t2 (* t t)
-		a (* t (+ "0.99997726" (* t2 (+ "-0.33262347" (* t2 (+ "0.19354346"
-			(* t2 (+ "-0.11643287" (* t2 (+ "0.05265332" (* t2 "-0.01172120"))))))))))))
-	(if (> ay ax) (setq a (- "1.5707963" a)))
-	(if (< x 0.0) (setq a (- "3.1415927" a)))
+		a (* t (+ "0.99997726" (* t2 (+ "-0.33262347" (* t2 (+ 0.19354346f
+			(* t2 (+ -0.11643287f (* t2 (+ 0.05265332f (* t2 -0.01172120f))))))))))))
+	(if (> ay ax) (setq a (- 1.5707963f a)))
+	(if (< x 0.0) (setq a (- 3.1415927f a)))
 	(if (< y 0.0) (setq a (- a)))
 	a)
 
 ;where on the map a way is, across and down, 0 to 1. The way need not be
 ;of length 1
 (defun sphere_uv :vec2 (:vec3 d)
-	(vec2 (+ 0.5 (* "0.15915494" (angle2 (:x d) (- (:z d)))))
+	(vec2 (+ 0.5 (* 0.15915494f (angle2 (:x d) (- (:z d)))))
 		(- 0.5 (* "0.31830989" (angle2 (:y d) (length (:xz d)))))))

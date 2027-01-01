@@ -261,13 +261,13 @@
 ;a .shader file, of a language of its own: with every check asked for only
 ;its numbers and its brackets are looked at, nothing that is of Lisp
 (defq cc_shader "tests/scratch/tmp_check_test.shader" cc_said (list))
-(save (cat "(max p 0.0000001)" cc_lf "(vec3 -0.57735 0.5 1.25000)" cc_lf "(* dx {0.00000000000000000001})" cc_lf
+(save (cat "(max p 0.0000001)" cc_lf "(vec3 -0.57735 0.5 1.25000)" cc_lf "(* dx {0.00000000000000000001} 0.57735f)" cc_lf
 	"(if a b (progn (n2d 0.0001)))" cc_lf) cc_shader)
 (pipe-run (cat "check " cc_shader) (# (push cc_said %0)))
 (pii-remove cc_shader)
-(assert-list-eq "places: a shader's number of more than 4 places; not one of 4, a 0 on its end, a str, nor what is of Lisp"
-	'("(1) places: 0.0000001 has more than 4 places, a shader's number is rounded to 4, write it as a str"
-		"(2) places: -0.57735 has more than 4 places, a shader's number is rounded to 4, write it as a str")
+(assert-list-eq "places: a shader's number of more than 4 places; not one of 4, a 0 on its end, a str, a float, nor what is of Lisp"
+	'("(1) places: 0.0000001 has more than 4 places, a shader's number is rounded to 4, write it as a float, 0.0000001f"
+		"(2) places: -0.57735 has more than 4 places, a shader's number is rounded to 4, write it as a float, -0.57735f")
 	(map (# (slice %0 (inc (length cc_shader)) -1)) (filter (const nempty?) (split (join cc_said "") cc_lf))))
 (assert-list-eq "places: not asked of Lisp, where a number of more places is a fixed"
 	'() (cc-check "places" "(n2d 0.57735)"))

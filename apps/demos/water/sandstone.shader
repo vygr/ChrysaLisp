@@ -37,7 +37,7 @@
 ;much and how fine
 (defconst outline_waver 0.35 waver_scale 1.8
 	eaten_scale 2.3 eaten_from 0.42 eaten_steps 9.0 eaten_step 0.1 eaten_in 0.35 eaten_in_spread 0.5
-	slab_wear 0.05 wear_scale 4.0 slab_grit 0.025 grit_scale 9.0 slab_tiny "0.000001" slab_far 1000.0 slab_inside 0.9)
+	slab_wear 0.05 wear_scale 4.0 slab_grit 0.025 grit_scale 9.0 slab_tiny 1e-6f slab_far 1000.0 slab_inside 0.9)
 
 (defun slab_across :float (:float x z)
 	;how far across a rounded box a place level with its middle is, 1 at

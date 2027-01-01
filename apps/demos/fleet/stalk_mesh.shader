@@ -49,7 +49,7 @@
 ;collars are and how long each is, metres; a face's width and length,
 ;metres, the stalk 40 m across; the slope that is the full red or green
 (defconst seam (vec3 0.25 0.85 1.0) collar (vec3 0.42 0.42 0.44) beacon (vec3 1.0 0.12 0.08)
-	collar_apart 300.0 collar_long 4.0 face 20.0 face_long 40.0 slope_most 3.0 third "1.0471976")
+	collar_apart 300.0 collar_long 4.0 face 20.0 face_long 40.0 slope_most 3.0 third 1.0471976f)
 
 (defun main :vec4 (:vec2 frag)
 	;where on the stalk: how far round, which face and how far across it,

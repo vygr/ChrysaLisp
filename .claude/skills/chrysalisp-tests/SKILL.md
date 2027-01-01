@@ -436,7 +436,7 @@ check and what it found. It must say nothing. `-c` names the checks to run:
 
 *	`places`, in a `.shader`, a number written with more than 4 places
 	after its point: a shader's number is rounded to 4, one that needs more
-	is a str. It and `bracket` are all that is asked of a `.shader`.
+	is a float, `0.00001f`. It and `bracket` are all that is asked of a `.shader`.
 
 *	`shadow`, a variable with the name of a function or macro of the system
 	as a test of an `(and)`, an `(or)` or a clause of a `(cond)`: there the

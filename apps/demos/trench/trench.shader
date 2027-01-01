@@ -30,7 +30,7 @@
 	(if (< (mouth p d rr hw) 0.5) (return 0.0))
 	(defq dxy (:xy d) a (dot dxy dxy) b (* 2.0 (dot (:xy p) dxy))
 		c (- (dot (:xy p) (:xy p)) (* rr rr)) disc (- (* b b) (* 4.0 a c)))
-	(if (or (< disc 0.0) (< a "0.000001")) (return 1.0))
+	(if (or (< disc 0.0) (< a 1e-6f)) (return 1.0))
 	(defq t (/ (+ (- b) (sqrt disc)) (* 2.0 a)))
 	(if (and (> t 1.0) (< (abs (+ (:z p) (* t (:z d)))) bd)) 0.0 1.0))
 

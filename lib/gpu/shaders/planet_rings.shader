@@ -15,7 +15,7 @@
 
 ;noise of how far out a place is, so many to the width of the rings
 (defun ring_noise :float (:float x at many)
-	(noise3 (vec3 (+ (* x many) at) (* at 1.7) "0.5")))
+	(noise3 (vec3 (+ (* x many) at) (* at 1.7) 0.5f)))
 
 ;how thick the rings are so far out, 0 to 1: faint within, the great bright
 ;ring, the gap past it, and one less bright with a thin gap near its edge,

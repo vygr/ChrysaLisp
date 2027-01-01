@@ -17,7 +17,7 @@
 ;how big they are seen, pixels; its climbers, how big seen, pixels, and
 ;their light
 (defconst stalk_fibre (vec3 0.2 0.21 0.24) stalk_seam (vec3 0.03 0.15 0.21)
-	stalk_halo (vec3 0.25 0.45 0.6) beacon_apart "0.0166667" beacon_red (vec3 1.0 0.15 0.1)
+	stalk_halo (vec3 0.25 0.45 0.6) beacon_apart 0.0166667f beacon_red (vec3 1.0 0.15 0.1)
 	beacon_white (vec3 0.9 0.95 1.0) beacon_size 1.6 climber_size 2.2
 	climber_light (vec3 1.0 0.85 0.6))
 
@@ -28,8 +28,8 @@
 ;from there down and up
 (defun stalk_near :vec4 (:vec3 d at way :vec2 span)
 	(defq b (dot d way) e (* -1.0 (dot way at)) f (* -1.0 (dot d at))
-		u (clamp (/ (- e (* b f)) (max (- 1.0 (* b b)) "0.000001")) (:x span) (:y span))
-		p (+ at (* way u)) s (max (dot d p) "0.000001"))
+		u (clamp (/ (- e (* b f)) (max (- 1.0 (* b b)) 1e-6f)) (:x span) (:y span))
+		p (+ at (* way u)) s (max (dot d p) 1e-6f))
 	(vec4 u s (/ (length (- (* d s) p)) s) (sqrt (max (- 1.0 (* b b)) 0.0))))
 
 ;the stalk seen along the way d: its colour and how much of the pixel it
@@ -51,7 +51,7 @@
 	;faces the sun; its seams; then the air over it as it nears the ground
 	(defq p (+ at (* way u)) from (- c p) across (- sun (* way (dot sun way))) side (- (* way (dot d way)) d)
 		lit (* (sqrt (max (dot across across) 0.0))
-			(+ 0.2 (* 0.8 (+ 0.5 (* 0.5 (dot (normalize (+ across (vec3 "0.00001"))) (normalize (+ side (vec3 "0.00001")))))))))
+			(+ 0.2 (* 0.8 (+ 0.5 (* 0.5 (dot (normalize (+ across (vec3 1e-5f))) (normalize (+ side (vec3 1e-5f)))))))))
 		colour (+ (* stalk_fibre (planet_sun_through sun from) (planet_sun_seen sun from) lit 1.8) stalk_seam)
 		n (normalize (* from -1.0)) high (- (length from) 1.0) haze (* 0.85 (ease 0.025 0.0 high)))
 	(vec4 (mix colour (planet_air_lit n d sun air_blue air_red) haze) cover))

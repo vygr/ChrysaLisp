@@ -27,7 +27,7 @@
 
 ;how far it is tried across, to see how the bending changes, and the
 ;least a length or a change of bending is taken as, none to divide by
-(defconst nudge 0.01 tiny "0.000001")
+(defconst nudge 0.01 tiny 1e-6f)
 
 (defun wrap :int (:int j)
 	(- j (* places (int (floor (/ (float j) (float places)))))))

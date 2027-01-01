@@ -52,7 +52,7 @@
 ;how wild a gas giant's bands are, 0 to 1
 (definput :float wild)
 
-(defconst pi "3.1415927"
+(defconst pi 3.1415927f
 	deep (vec3 0.015 0.05 0.16) shelf (vec3 0.03 0.16 0.33) shallow (vec3 0.07 0.42 0.5)
 	sea_ice (vec3 0.78 0.84 0.9) ice (vec3 0.9 0.93 0.96)
 	tundra (vec3 0.36 0.35 0.3) boreal (vec3 0.08 0.17 0.1) forest (vec3 0.11 0.25 0.09)
@@ -65,7 +65,7 @@
 		"0.53333333"))
 
 (defun fbm6 :float (:vec3 p)
-	(+ (* (fbm4 p) "0.9411765") (* (+ (* 0.0625 (noise3 (* p 16.1))) (* "0.03125" (noise3 (* p 31.7)))) "0.53333333")))
+	(+ (* (fbm4 p) 0.9411765f) (* (+ (* 0.0625 (noise3 (* p 16.1))) (* 0.03125f (noise3 (* p 31.7)))) "0.53333333")))
 
 ;a place turned about a slant axis, a turn that moves the lattice of
 ;the noise off its own, so layers of it turned so do not line up
@@ -77,7 +77,7 @@
 ;the slope of the noise at a corner of the lattice, of its number from the
 ;permute, 0 to 288: a way, near enough to any way
 (defun slope3 :vec3 (:float h)
-	(- (* 2.0 (fract (* (vec3 h (+ h 17.0) (+ h 43.0)) (vec3 "0.0346" "0.1235" "0.0719")))) (vec3 1.0)))
+	(- (* 2.0 (fract (* (vec3 h (+ h 17.0) (+ h 43.0)) (vec3 0.0346f 0.1235f 0.0719f)))) (vec3 1.0)))
 
 ;gradient noise, Perlin's: a slope at each corner of the lattice, not a
 ;number, so where it crosses a level it curves as it likes, where value
@@ -200,7 +200,7 @@
 
 ;another number of a cell of a lattice, from the one (lattice3) gives it
 (defun cell_more :float (:float h)
-	(fract (+ (* h "57.31") (* h h "13.7"))))
+	(fract (+ (* h 57.31f) (* h h 13.7f))))
 
 ;craters round a place, one to a cell of the lattice at most: how high the
 ;ground is for them, a bowl and its rim, and how bright, what is thrown out

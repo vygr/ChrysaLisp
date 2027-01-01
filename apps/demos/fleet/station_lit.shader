@@ -89,7 +89,7 @@
 ;rim's lights; a gun's warning stripe, how wide round it, where round it
 ;its top is, (turret-slab), its checks' size, metres, and their two colours; the light inside a hull of its
 ;screens, its strips and what they light
-(defconst hull_panel (vec2 "5.817764" 4.0) wall_panel (vec2 "3.87851" 8.5) seam_half 0.04 bevel_wide 0.12 bevel_tilt 0.6
+(defconst hull_panel (vec2 5.817764f 4.0) wall_panel (vec2 3.87851f 8.5) seam_half 0.04 bevel_wide 0.12 bevel_tilt 0.6
 	bump_bend 2.4 steel (vec3 0.42 0.44 0.47) white (vec3 0.88 0.89 0.9)
 	dull_polish 0.1 sunlight (vec3 1.5 1.455 1.38) designs 4.0
 	port 0.9 port_frame 0.22 port_tilt 0.9 port_lit 0.8 port_light (vec3 1.0 0.84 0.58)

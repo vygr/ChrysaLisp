@@ -68,7 +68,7 @@
 ;nowhere steeper than by where it is flat
 (defun sheet :float (:vec3 p :float wave out)
 	(defq rate (/ "6.28318531" wave) a (* p rate))
-	(- (/ (+ (* (sin (:x a)) (cos (:y a))) (* (sin (:y a)) (cos (:z a))) (* (sin (:z a)) (cos (:x a)))) (* "1.7320508" rate)) out))
+	(- (/ (+ (* (sin (:x a)) (cos (:y a))) (* (sin (:y a)) (cos (:z a))) (* (sin (:z a)) (cos (:x a)))) (* 1.7320508f rate)) out))
 
 ;how far off a cube with a ninth of each side let through it, so many times over
 (defun sponge :float (:vec3 p :float half times)
@@ -168,7 +168,7 @@
 		(if (>= n bands) (break))
 		(defq lo (shape-four from) hi (shape-four (+ from +nest_band_curve)) up (- (clamp (:y p) (:x lo) (:y lo)) (:x lo)) all (- (:y lo) (:x lo))
 			out (sqrt (max 0.0 (+ (:z lo) (* up (+ (:w lo) (* up (:x hi))))))) lean (+ (:w lo) (* 2.0 up (:x hi)))
-			beside (/ (* (- round out) (+ round out)) (sqrt (+ (* (+ round out) (+ round out)) (* lean lean) "0.000001")))
+			beside (/ (* (- round out) (+ round out)) (sqrt (+ (* (+ round out) (+ round out)) (* lean lean) 1e-6f)))
 			over (- (:y p) (+ up (:x lo))) d (if (= over 0.0) beside (length (vec2 (max 0.0 (- round out)) over))))
 		(when (< d 0.0)
 			(if (> flat_off below) (setq d (max d (- (:x lo) (:y p)))))

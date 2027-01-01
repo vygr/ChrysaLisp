@@ -32,7 +32,7 @@
 
 ;how far a place is outside a star of five points so big, below 0 in it
 (defun star-far :float (:vec2 p :float big)
-	(defq a (* "1.25664" (abs (- (fract (+ (/ (atan2 (:x p) (:y p)) "1.25664") 0.5)) 0.5))) q (* (length p) (vec2 (sin a) (cos a)))
+	(defq a (* 1.25664f (abs (- (fract (+ (/ (atan2 (:x p) (:y p)) 1.25664f) 0.5)) 0.5))) q (* (length p) (vec2 (sin a) (cos a)))
 		side (* big (vec2 0.2527 -0.6521)) from (- q (vec2 0.0 big)))
 	(/ (- (* (:x from) (- (:y side))) (* (:y from) (- (:x side)))) (length side)))
 

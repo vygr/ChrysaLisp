@@ -36,7 +36,7 @@
 
 ;its ridges, the scale of their noise and their height; the scales of its
 ;big and small lumps
-(defconst rock_ridge_scale 3.1 rock_ridge_height 0.12 rock_big 1.7 rock_small 4.3 rock_tiny "0.000001"
+(defconst rock_ridge_scale 3.1 rock_ridge_height 0.12 rock_big 1.7 rock_small 4.3 rock_tiny 1e-6f
 	;how steeply the rock rises from the rim of a bite or a chip, as a way
 	;misses it by more
 	rock_rim 4.0

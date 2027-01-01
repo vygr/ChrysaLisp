@@ -18832,10 +18832,11 @@ a loop bound, an int literal or an int constant
 ### sh-decimal
 
 ```code
-the Lisp reader gives a float literal as a 16.16 fixed, which is good
+a number with a point, 0.5, is a 16.16 fixed to the Lisp reader, good to
 
-to 4 decimal places, so that is what it is rounded to. A number that
-needs more is written as a str, and is taken as it stands.
+4 decimal places, so that is what it is rounded to. One that needs more
+is a float, 3.1415927f, its own digits, or if it is to have more than a
+float has, for the CPU, a str, taken as it stands
 ```
 
 ### sh-double-to-float

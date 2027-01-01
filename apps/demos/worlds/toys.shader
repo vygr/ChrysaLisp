@@ -35,7 +35,7 @@
 ;how far a place is outside a figure of so many points, below 0 in it: out to
 ;big at each, and to notch between them, each point folded onto the one line
 (defun points-far :float (:vec2 p :float many big notch)
-	(defq part (/ "6.28319" many) a (* part (abs (- (fract (+ (/ (atan2 (:x p) (:y p)) part) 0.5)) 0.5))) q (* (length p) (vec2 (sin a) (cos a)))
+	(defq part (/ 6.28319f many) a (* part (abs (- (fract (+ (/ (atan2 (:x p) (:y p)) part) 0.5)) 0.5))) q (* (length p) (vec2 (sin a) (cos a)))
 		tip (vec2 0.0 big) side (- (* notch (vec2 (sin (* 0.5 part)) (cos (* 0.5 part)))) tip) from (- q tip))
 	(/ (- (* (:x from) (- (:y side))) (* (:y from) (- (:x side)))) (length side)))
 

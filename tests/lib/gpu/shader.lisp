@@ -71,11 +71,11 @@
 	(map (const second) funcs)
 	(first (last (first funcs)))))
 
-;float literals are decimals, to 4 places from the reader, or as given in a str
+;float literals are decimals, to 4 places from the reader, all its own of a float, or as given in a str
 (defq prog (sh-src "(defconst a 0.001)" "(defconst b -43758.5453)" {(defconst c "3.1415926535898")} {(defconst d "7")}
-		"(defconst e 1048576.0)" "(defconst f -1000000.25)" "(defconst g 214748.9)" "(defconst h 1.99999)"
+		"(defconst e 1048576.0)" "(defconst f -1000000.25)" "(defconst g 214748.9)" "(defconst h 1.99999)" "(defconst i 0.5f j 3.1415927f k -1e-6f)"
 		"(defun main :vec4 (:vec2 frag) (return (vec4 a b c d)))"))
-(assert-list-eq "decimal literals" '("0.0010" "-43758.5453" "3.1415926535898" "7.0" "1048576.0000" "-1000000.2500" "214748.9000" "2.0000")
+(assert-list-eq "decimal literals" '("0.0010" "-43758.5453" "3.1415926535898" "7.0" "1048576.0000" "-1000000.2500" "214748.9000" "2.0000" "0.5" "3.1415927" "-1.0e-6")
 	(map (# (third (third %0))) (second prog)))
 
 ;a pixel shader seen through, (defseen), and one not
@@ -127,6 +127,7 @@
 	(elem-get (first (elem-get (first (elem-get (second (first (last (last (elem-get prog 3))))) 3)) 3)) 3)))
 (assert-error "a set again" (sh-src "(enums +shen 0 (enum x))" "(enums +shen 0 (enum x))" "(defun main :vec4 (:vec2 frag) (vec4 1.0))") {Shader, name is already in use !})
 (assert-error "a set with no +" (sh-src "(enums shen 0 (enum x))" "(defun main :vec4 (:vec2 frag) (vec4 1.0))") {Shader, a set has a name that begins with +, and a base !})
+(assert-error "a double" (sh-main "(return (vec4 0.5d))") {Shader, a double, a shader's numbers are floats, 0.5f or 0.5 !})
 (assert-error "not a number" (sh-main {(return (vec4 "1.0e3"))}) {Shader, not a number !})
 (assert-error "input is not a declaration" (sh-src "(input k :float)" "(defun main :vec4 (:vec2 frag) (return (vec4 k)))") {Shader, unknown declaration !})
 

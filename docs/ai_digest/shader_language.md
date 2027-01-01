@@ -100,12 +100,14 @@ A number with a decimal point is a float, `2.0`. A number without is an int,
 `2`. They do not mix, `(+ 1 2.0)` is an error, as it is in GLSL. `(float i)`
 and `(int f)` convert.
 
-The Lisp reader gives a float literal as a 16.16 fixed point number, which is
-good to 4 decimal places, so a float literal is rounded to 4 places, `0.001`
-is 0.0010 and not the 0.00099 the fixed holds. A number that needs more digits
-is written as a string, `(defconst pi "3.1415926535898")`. Both back ends are
-given the same decimal text. `check` reads a `.shader` for this, its `places`
-rule: a number written with more than 4 places is said, as `0.00001` is 0.
+A float may be written with its `f`, as in Lisp, `0.5f`, `3.1415927f`, `1e-6f`,
+and has all the digits of one. `0.5` is a 16.16 fixed to the Lisp reader, which
+is good to 4 decimal places, so it is rounded to 4, `0.001` is 0.0010 and not
+the 0.00099 the fixed holds. `check` reads a `.shader` for this, its `places`
+rule: a number with no `f` and more than 4 places is said, as `0.00001` is 0. A
+double, `0.5d`, is refused. A number may be a string too, `"3.1415926535898"`,
+for more digits than a float has, which only the CPU keeps. Every back end is
+given the same decimal text.
 
 An int is 32 bits, as on a GPU. An int literal from `0x80000000` to
 `0xffffffff` is taken as its bits, so `0xff000000` is the same word on every

@@ -16,7 +16,7 @@
 	;face of the normal n, of a hull so wide and deep: up the +z wall from its chamfer, down the -z wall
 	;from its own, its middle mid up and its chamfer c, round the outer and inner faces and their chamfers on
 	;from the walls before them; an end across it
-	(defq q (* c "1.4142135") e (* 2.0 (- h c)) f (* 2.0 (- w c))
+	(defq q (* c 1.4142135f) e (* 2.0 (- h c)) f (* 2.0 (- w c))
 		lo (- mid h) hi (+ mid h) y (:y s) z (:z s)
 		;where each face of plain hull starts, from the next whole panel
 		;round on, step, as ./station.inc's (station-round) lays them
@@ -29,9 +29,9 @@
 		((< (:y n) -0.9) (+ f1 (- w c) z))
 		((> (:y n) 0.9) (- (+ f2 (- w c)) z))
 		((< (:y n) 0.0)
-			(if (< (:z n) 0.0) (+ c1 (* (- (+ lo c) y) "1.4142135")) (+ c2 (* (- y lo) "1.4142135"))))
-		((> (:z n) 0.0) (+ c3 (* (- y (- hi c)) "1.4142135")))
-		(:t (+ c4 (* (- hi y) "1.4142135")))))
+			(if (< (:z n) 0.0) (+ c1 (* (- (+ lo c) y) 1.4142135f)) (+ c2 (* (- y lo) 1.4142135f))))
+		((> (:z n) 0.0) (+ c3 (* (- y (- hi c)) 1.4142135f)))
+		(:t (+ c4 (* (- hi y) 1.4142135f)))))
 
 (defun hull-kind :float (:vec3 n :float kind)
 	;a panel of the side walls ports on its faces across the axis, the
