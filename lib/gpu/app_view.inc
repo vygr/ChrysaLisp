@@ -304,7 +304,8 @@
 					(each (# (. row :add_child %0)) bars)
 					(. *bars* :add_child row))
 				rows)
-			(. *window* :constrain :t))))
+			;them alone, as it may be before the rest of the window is ready to be
+			(. *bars* :constrain :t))))
 
 (defun app-size-set (wanted)
 	; (app-size-set wanted)

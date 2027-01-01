@@ -361,7 +361,8 @@
 	(hold-lines av_font av_text (av-wide "making the"))
 	(hold-lines av_font "a making a" (av-wide "mak"))))
 
-;the bars of tools, a label and what it is of, and others, one of which likes to begin a row
+;the bars of tools, a label and what it is of, and others, one of which likes to begin a row, over a list that has not
+;been told yet what its items are
 (defun av-rows (&rest wides)
 	; (av-rows wide ...) -> ((num ...) ...)
 	(map (lambda (wide) (app-bars-fold wide) (map (# (length (. %0 :children))) (. *bars* :children))) wides))
@@ -371,7 +372,8 @@
 		(ui-flow _ (:min_width 50 :min_height 10))
 		(ui-flow _ (:min_width 150 :min_height 10))
 		(ui-flow _ (:min_width 150 :min_height 10))
-		(ui-flow av_likes (:min_width 150 :min_height 10))))
+		(ui-flow av_likes (:min_width 150 :min_height 10)))
+	(ui-items _ ()))
 (assert-list-eq "one row if it fits, no more than it needs and those as wide as each other, a label by what it is of, and one again" '((5) (3 2) (2 1 1 1) (5))
 	(av-rows 1000 460 290 1000))
 (def av_likes :row_start :t)
