@@ -220,7 +220,8 @@
 ;what of the sun comes through one run to a place, gone so far from it before: its colour by any
 ;glass in the way, and how much of it nothing covers. A thing covers more the further in from its
 ;edge the ray goes, over how wide the sun is from there, and what they all cover is added, as two
-;that are against each other cover all of it where they meet. What is in the way is less and
+;that are against each other cover all of it where they meet; but of what only casts a shade, and is put over
+;what it is the shade of in any way, the most that any covers is. What is in the way is less and
 ;less so from a bit over half of most on
 (defun sun-by :vec4 (:int run :vec3 from way over :float gone out most wide :vec4 had)
 	(defq head (nest-four (* run +nest_run_size)) rows (int (:x head)) count (int (:y head)) things (int (:w head)) row 0 tint (:xyz had) bare (:w had))
@@ -236,7 +237,9 @@
 					(when (< (:x got) 1.0)
 						(defq of (nest-stuff (+ from (* way (:y got))) thing))
 						(if (= (logand (finish-of of) +vox_finish_clear) 0)
-							(setq bare (- bare (* (- 1.0 (:x got)) (- 1.0 (ease (* 0.6 most) most (+ gone (:y got)))))))
+							(progn
+								(defq covers (* (- 1.0 (:x got)) (- 1.0 (ease (* 0.6 most) most (+ gone (:y got))))))
+								(setq bare (if (= run +nest_in_shades) (min bare (- 1.0 covers)) (- bare covers))))
 							(progn
 								(defq through (:xyz (stuff-of of +vox_row_shade)))
 								(if (> (slow-of of) 0.0) (setq through (mix (vec3 1.0) (solid-lets (+ from (* way (:y got))) way through thing) (- 1.0 (:x got)))))

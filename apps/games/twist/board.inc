@@ -21,8 +21,12 @@
 	;the strip light that hangs over it by night, how far on the side of the eye and how high it is, and the tube in
 	;it, how thick and half how long, and the half round it is let into
 	+strip_near 190d +strip_high 480d +strip_tube 7 +strip_half 190 +strip_case 15
-	;how far in from the sides of a puzzle what casts its shade is, of half a piece, so that no round edge is in it
-	+shade_in 0.14d
+	;how far in from the sides of a puzzle what casts its shade is, of half a piece, so that no round edge is in it;
+	;and where one layer is against the next, as little as leaves the side of a block out of it, or the sun is seen
+	;through between them
+	+shade_in 0.14d +shade_join 0.02d
+	;how many sizes there are of the one down the middle of all its layers, for how far round one of them is
+	+shade_cores 32
 	;the ball of a place of it that is in the frame whichever way it is turned, of half a side
 	+cube_reach 1.66d)
 
@@ -39,12 +43,12 @@
 					(nums-scale way (* half (+ 1d (- +tile_out +tile_thick_half)))) :nil :nil :nil tile_round))
 			stickers))))
 
-(defun twist-slab (axis thick less)
-	; (twist-slab axis half less) -> shape
-	;all of a cube across, half so thick along an axis, and so much less all round
-	(defq half (list +cube_half +cube_half +cube_half))
+(defun twist-slab (axis thick across)
+	; (twist-slab axis half half) -> shape
+	;a plain box, half so thick along an axis and half so wide across it
+	(defq half (fill (list) 3 across))
 	(elem-set half axis thick)
-	(nest-shape (nest-part +nest_kind_box +part_dark (map (# (- %0 less)) half))))
+	(nest-shape (nest-part +nest_kind_box +part_dark half)))
 
 (defclass Twist-board (match) (Table-desk '() :t)
 	; (Twist-board match) -> board
@@ -57,10 +61,18 @@
 	(def this :strip (map (# (. kit :shape %0)) (list
 			(nest-shape (nest-part +nest_kind_rod +part_lamp_light (list +strip_tube +strip_half) :nil :nil :nil +along_x))
 			(nest-shape (nest-part +nest_kind_box +part_lamp_brass (list (+ +strip_half 6) 4 +strip_case) '(0 13 0) :nil :nil :nil 3)))))
+	(defq shade_half (- +cube_half (* unit +shade_in)))
 	(def this :round :t :unit unit :kind (get :kind match) :pieces (get :pieces match)
 		:middle (if (> side 2) (. kit :shape (nest-shape (nest-part +nest_kind_ball +part_dark (list (* unit (n2d (- side 2)) 1.25d))))))
-		;what casts the shade of so many layers together, by the axis they are along and then how many
-		:slabs (map (lambda (axis) (map! (# (. kit :shape (twist-slab axis (* unit (n2d (inc (!)))) (* unit +shade_in)))) '() 0 side)) '(0 1 2))
+		;what casts the shade of so many layers together, by the axis they are along, how many, and how many of their two
+		;ends are a side of the puzzle
+		:slabs (map (lambda (axis) (map! (lambda ()
+			(defq layers (n2d (inc (!))))
+			(map (# (. kit :shape (twist-slab axis (* unit (- layers (/ (+ (* +shade_in (n2d %0)) (* +shade_join (n2d (- 2 %0)))) 2d))) shade_half))) '(0 1 2))) '() 0 side)) '(0 1 2))
+		;and what does of the middle of them all, as wide as is in a layer that is part of the way round and in the rest,
+		;from half a quarter round to none. Where two layers meet is no edge of it, so the shade of them all is whole
+		:cores (map (lambda (axis) (map! (# (. kit :shape (twist-slab axis shade_half
+				(/ shade_half (+ (cos (defq a (* (const (* 0.5d +double_hpi)) (- 1d (/ (n2d (!)) (const (n2d (dec +shade_cores)))))))) (sin a)))))) '() 0 +shade_cores)) '(0 1 2))
 		:blocks (map (lambda ((& stickers)) (. kit :shape (twist-shape unit stickers))) (get :pieces match)))
 	(. this :built)
 
@@ -90,6 +102,10 @@
 					:turn (quat-mul by (elem-get *turning_quats* which)) :own (+ 11 (!))))
 			pieces blocks position)
 		(defq side (elem-get (elem-get *twist_kinds* (get :kind this)) +kind_side))
+		(when way
+			;so far round from the nearest quarter, and the biggest that is in all of them
+			(defq off (/ (last part) +double_hpi) off (* 2d (abs (- off (floor (+ off 0.5d))))) size (n2i (floor (* (- 1d off) (const (n2d (dec +shade_cores)))))))
+			(. (get :shades this) :put (elem-get (elem-get (get :cores this) (some (# (if (/= %0 0) (!))) way)) size) middle :turn spin :own 102))
 		(if way
 			(. (. (. this :shade_of way (neg side) (dec low) spin) :shade_of way (dec low) (inc high) part_spin) :shade_of way (inc high) side spin)
 			(. this :shade_of (const (nums 0 1 0)) (neg side) side spin)))
@@ -99,8 +115,11 @@
 		;the shade of the layers from so far along a way to so far, turned in the hand so: one plain box, as its edge
 		;is as soft as the light is wide, where that of a round edged block is hard
 		(when (< from to)
-			(. (get :shades this) :put (elem-get (elem-get (get :slabs this) (some (# (if (/= %0 0) (!))) way)) (dec (/ (- to from) 2)))
-				(nums-add (const (doubles 0d +cube_up 0d)) (quat-vec3-rot by (nums-scale (nums-convert way (doubles)) (* (/ (n2d (+ from to)) 2d) (get :unit this)))))
+			(raise :unit :slabs :shades :kind)
+			(defq side (elem-get (elem-get *twist_kinds* kind) +kind_side) low (= from (neg side)) high (= to side) in (# (if %0 +shade_in +shade_join))
+				middle (* unit (/ (+ (n2d (+ from to)) (- (in low) (in high))) 2d)))
+			(. shades :put (elem-get (elem-get (elem-get slabs (some (# (if (/= %0 0) (!))) way)) (dec (/ (- to from) 2))) (+ (if low 1 0) (if high 1 0)))
+				(nums-add (const (doubles 0d +cube_up 0d)) (quat-vec3-rot by (nums-scale (nums-convert way (doubles)) middle)))
 				:turn by :own 102))
 		this)
 

@@ -230,6 +230,8 @@ and `(nest-sent runs)` all there are with a head to each: what is still, the
 lamps, and what moves, as it alone is sent again each frame. A fourth, if there
 is one, is what casts the shade of what moves in place of that, and is not seen:
 a few plain boxes, say, whose shade is soft, about many blocks with round edges.
+Those may be in each other: a place has as much of the light as the one that
+covers the most of it leaves.
 
 `(nest-sent runs (x y z))` is of a world that goes round, so far from its middle to each
 side: what goes out by one is in by the other. A ray goes on from side to side, eight times
