@@ -49,7 +49,7 @@ a frame, (. lit :draw), of what moves or is still
 (. smooth :fit rate) -> :t | :nil
 
 the last second's rate, by which there are more or fewer rays from here if it hunts for how many, but if it was
-still for some of that, as then it says nothing
+still for some of that, as then it says nothing, nor if it is, and may be given no more frames at all
 ```
 
 ### :force

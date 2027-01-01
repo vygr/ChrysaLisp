@@ -26,6 +26,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././math/random.inc")
+(import "././gui/touch.inc")
 (import "./star.inc")
 (import "./sub_frames.inc")
 
@@ -96,9 +97,11 @@
 	; (app-canvas-new)
 	;a canvas of the size wanted, if that is not the size there is, not on
 	;show till a frame of it is whole, (app-canvas-show)
-	(unless (eql want size)
+	(defq other (notevery (const =) want size))
+	(setq size want)
+	(when other
 		(unless shown (setq shown *canvas*))
-		(setq *canvas* (app-canvas want) size want)
+		(setq *canvas* (app-canvas size))
 		(. render :canvas *canvas*)))
 
 (defun app-canvas-show ()
@@ -446,6 +449,16 @@
 	;a sun's map of the faces turned from it: a pair is built for the one
 	(map (# (push (copy %0) cull)) files))
 
+(defun app-frame-clock (going)
+	; (app-frame-clock going) -> (dt seconds)
+	;how long since the last frame, a tenth of a second at the most, and what
+	;the clock says, a frame begun. Held, not going, nothing moves, dt is 0,
+	;and the clock waits
+	(defq now (pii-time) dt (min 0.1d (/ (n2d (- now frame_last)) +double_second)))
+	(unless going (setq began (+ began (- now frame_last)) dt 0d))
+	(setq frame_last now)
+	(list dt (/ (n2d (- now began)) +double_second)))
+
 (defun hold-on? (to_make)
 	; (hold-on? to_make) -> :t | :nil
 	;for an app whose farm makes what it draws, its loop running all the
@@ -458,7 +471,9 @@
 	;one that has not come in +hold_stuck, the app then as it is without
 	;it. :nil once it is done, and at once, (to_make) not asked, if nothing
 	;is held. To be asked with the render not busy, and no canvas waiting
-	;to be shown. With no GPU to draw it is never done, and says why, (hold-ready)
+	;to be shown. With no GPU to draw it is never done, and says why, (hold-ready).
+	;The clock of what is drawn waits meanwhile, (app-frame-clock), so it begins
+	;with the first frame
 	(def *window* :hold_sizes :nil :hold_building :nil)
 	(cond
 		((not (hold-up?)) :nil)
@@ -468,7 +483,8 @@
 				(def *window* :hold_by +hold_no_gpu)
 				(hold-show :nil))
 			:t)
-		(:t (bind '(what left) (to_make))
+		(:t (app-frame-clock :nil)
+			(bind '(what left) (to_make))
 			(defq now (pii-time) from (ifn (get :hold_from *window*) now))
 			(def *window* :hold_from from)
 			(if (nql left (get :hold_left *window*)) (def *window* :hold_left left :hold_at now))
@@ -539,16 +555,6 @@
 		(setq frames 0 since now)
 		rate))
 
-(defun app-frame-clock (going)
-	; (app-frame-clock going) -> (dt seconds)
-	;how long since the last frame, a tenth of a second at the most, and what
-	;the clock says, a frame begun. Held, not going, nothing moves, dt is 0,
-	;and the clock waits
-	(defq now (pii-time) dt (min 0.1d (/ (n2d (- now frame_last)) +double_second)))
-	(unless going (setq began (+ began (- now frame_last)) dt 0d))
-	(setq frame_last now)
-	(list dt (/ (n2d (- now began)) +double_second)))
-
 (defun app-wake ()
 	; (app-wake)
 	;something of what is seen has changed, or may have: frames are given for
@@ -560,7 +566,9 @@
 	;held, and nothing of it changed for a while: no frame is to be given, the
 	;clock waiting, (app-frame-clock), and the render lets its farm go if that
 	;is long, (:tick), the next frame making it again. Never while the app's
-	;name is up, (hold-up?), so one that opens held has its first frame
+	;name is up, (hold-up?), so one that opens held has its first frame. And a
+	;frame of a new size that came after the last was asked for goes on show
+	(and shown (not (. render :busy)) (app-canvas-show))
 	(if (or going (hold-up?)) (app-wake))
 	(when (> (pii-time) app_awake)
 		(app-frame-clock :nil)
@@ -620,17 +628,20 @@
 	(def button :tip_text (if on "pause, Esc" "play, Esc"))
 	(.-> *window* :layout :dirty_all))
 
-(defun app-music-status ()
-	; (app-music-status) -> str
-	;the song that is on, for the end of a status line, "" if none is
-	(if (defq song (. music :title)) (cat ", " song) ""))
-
 (defun app-music-show ()
 	; (app-music-show)
 	;the play button a pause while the music is on, its tip what it does
-	(defq play (second (. *music* :children)) on (. music :title))
-	(. play :set_text (num-to-utf8 (if on +sym_media_pause +sym_media_play)))
-	(def play :tip_text (if on "pause" "play")))
+	(defq play (second (. *music* :children)) tip (if (. music :title) "pause" "play"))
+	(unless (eql (get :tip_text play) tip)
+		(. play :set_text (num-to-utf8 (if (eql tip "pause") +sym_media_pause +sym_media_play)))
+		(def play :tip_text tip)))
+
+(defun app-music-status ()
+	; (app-music-status) -> str
+	;the song that is on, for the end of a status line, "" if none is, and the
+	;play button as that is, as the music may have ended by itself
+	(app-music-show)
+	(if (defq song (. music :title)) (cat ", " song) ""))
 
 (defun app-music-flip ()
 	; (app-music-flip)

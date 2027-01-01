@@ -1402,7 +1402,8 @@ the play button a pause while the music is on, its tip what it does
 ```code
 (app-music-status) -> str
 
-the song that is on, for the end of a status line, "" if none is
+the song that is on, for the end of a status line, "" if none is, and the
+play button as that is, as the music may have ended by itself
 ```
 
 ### app-on-view?
@@ -1464,7 +1465,8 @@ middle, 1 its right edge and its top
 held, and nothing of it changed for a while: no frame is to be given, the
 clock waiting, (app-frame-clock), and the render lets its farm go if that
 is long, (:tick), the next frame making it again. Never while the app's
-name is up, (hold-up?), so one that opens held has its first frame
+name is up, (hold-up?), so one that opens held has its first frame. And a
+frame of a new size that came after the last was asked for goes on show
 ```
 
 ### app-wake
@@ -8098,7 +8100,8 @@ a game in a line
 
 the games of a text, or those of them a player of that name is in, no more than so many, but those that
 are not by the rules all know: another game with its men, or a start that is not the usual one of it. A
-game begins at the first tag after what is not one
+game begins at the first tag after what is not one. A line of what is told may begin with a [ too, a clock's, but
+has no name and words in quotes
 ```
 
 ### games-words
@@ -9073,7 +9076,9 @@ long enough; not for
 one that has not come in +hold_stuck, the app then as it is without
 it. :nil once it is done, and at once, (to_make) not asked, if nothing
 is held. To be asked with the render not busy, and no canvas waiting
-to be shown. With no GPU to draw it is never done, and says why, (hold-ready)
+to be shown. With no GPU to draw it is never done, and says why, (hold-ready).
+The clock of what is drawn waits meanwhile, (app-frame-clock), so it begins
+with the first frame
 ```
 
 ### hold-open
@@ -27362,6 +27367,14 @@ where a ray that goes down comes to the top of the board, or to that on and on p
 (table-move move)
 ```
 
+### table-near
+
+```code
+(table-near by)
+
+the eye so many times as far off as it is, within how far it may be
+```
+
 ### table-new
 
 ```code
@@ -27484,6 +27497,8 @@ game, while it is
 
 ```code
 (table-say +ended)
+
+it ends by a word, and what was picked, or asked of a move, goes with it
 ```
 
 ### table-seat-keep
@@ -28233,12 +28248,13 @@ how far apart the first two fingers are
 ### touch-event
 
 ```code
-(touch-event msg pinched) -> msg
+(touch-event msg [pinched]) -> msg
 
 a message of the window's as the app's loop is to read it: a finger's, or
 a pen's, as the mouse's, and any other as it is. The mouse is let go of
 as a second finger lands, and then (pinched ratio) is called as the two
-move, over 1 the further apart they go, till all are lifted
+move, if there is a wheel it is to do the work of, over 1 the further apart
+they go, till all are lifted
 ```
 
 ### touch-mouse

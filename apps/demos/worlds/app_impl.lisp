@@ -5,7 +5,6 @@
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/app_view.inc")
 (import "lib/gui/escape.inc")
-(import "lib/gui/touch.inc")
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
 (import "lib/gpu/shadows.inc")
@@ -321,7 +320,7 @@
 	(defq falling (= act +act_drop) begun (and level (not falling) (/= act +act_cleared)))
 	(scatter *config* :name name :grade grade :index (if (= act +act_cleared) 0 (if falling (inc index) index))
 		:at (if (and level (<= +act_look act +act_flipper)) (. (try-of level) :kept) '())
-		:by_hand by_hand :mode mode :zoom zoom :spot (hold-spot) :known learnt
+		:by_hand by_hand :mode mode :running running :zoom zoom :spot (hold-spot) :known learnt
 		;the next level's help is had with it
 		:help (n2i (* +help_kept (if begun help (help-more help)))) :helped (if begun (get :helped (try-of level)) '())
 		:seen (n2i (* seen_want 10d)) :light (n2i (* light_at (const (n2d +light_steps)))) :music music_on
@@ -1337,7 +1336,7 @@
 		(if (/= step (get :value *light*)) (def (. *light* :dirty) :value step))))
 
 (defun config-default ()
-	(scatter (Emap) :version +config_version :name name :grade 0 :index 0 :maze 0 :at '() :by_hand :t :mode +mode_manual :zoom 1
+	(scatter (Emap) :version +config_version :name name :grade 0 :index 0 :maze 0 :at '() :by_hand :t :mode +mode_manual :running :t :zoom 1
 		:seen 0 :known 0 :help 5000 :helped '() :light 620 :music :t :gpu_rung +sub_frames_rungs))
 
 (defun config-load ()
@@ -1356,7 +1355,7 @@
 	(unless (. render :busy) (stack-begin))
 	(cond
 		((. render :busy))
-		((hold-on? (const making)) (setq frame_last (pii-time)))
+		((hold-on? (const making)))
 		((app-still? running))
 		(:t (defq start (pii-time) seen_was eye_seen)
 			(bind '(dt &ignore) (app-frame-clock :t))
@@ -1453,10 +1452,10 @@
 	(stack-kept)
 	(if music_on (. music :start))
 	(app-music-show)
-	(app-run-show *run* running)
+	(app-run-show *run* (setq running (. *config* :find :running)))
 	(happen-start)
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(setq due (+ (pii-time) +app_timer_rate) frame_last (pii-time))
+	(setq due (+ (pii-time) +app_timer_rate))
 	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))

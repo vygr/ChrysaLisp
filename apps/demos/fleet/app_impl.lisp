@@ -3514,10 +3514,9 @@
 	;been up and its shaders are ready, the flight not gone on till then
 	(cond
 		((. render :busy))
-		((hold-on? (const making)) (setq frame_last (pii-time)))
+		((hold-on? (const making)))
 		((app-still? flying))
 		(:t (defq start (pii-time))
-			(if shown (app-canvas-show))
 			;a name typed, the battle of it, what is made for it said
 			(when name_next
 				(hold-again)
@@ -3612,7 +3611,7 @@
 			(. jobs :add (map (lambda (&ignore) (setf-> (str-alloc +lof_size) (+lof_host at) (+lof_gun (!))))
 				(elem-get host +host_guns))))
 		*hosts*)
-	(setq due (+ (pii-time) +app_timer_rate) frame_last (pii-time))
+	(setq due (+ (pii-time) +app_timer_rate))
 	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))
@@ -3635,6 +3634,8 @@
 						((> out 0) (. *status* :set_text (cat "calculating line of fire tables, " (str out) " to go")))
 						(:t (. jobs :close) (setq jobs :nil)))))
 			((= idx +select_main)
+				;a finger's as the mouse's
+				(setq msg (touch-event msg))
 				(cond
 					((= (setq id (view-event msg +event_fly)) +event_close)
 						(setq id :nil))

@@ -941,14 +941,21 @@ Key points:
 		Its clock is `(app-frame-clock going)`, all that waits or is due in its
 		world timed by that, never a clock of its own; and held it gives no frame
 		once `(app-still? going)`, asked in `(next-frame)`, what changes the
-		picture meanwhile calling `(app-wake)`. The render lets its farm go
+		picture meanwhile calling `(app-wake)`, a mode picked that shows or
+		hides something among it. The clock waits too while the app's name is
+		up, `(hold-on?)`, so no app sets `frame_last` by hand. The render lets its farm go
 		after 3 s of that, and the next frame makes it again, 15 ms on the
 		M4: Flight, 2026-12-31.
 
 	*	What the wheel does a pinch does too, for a phone. A loop that reads
 		the mouse on its own view takes each message of its window through
-		`(touch-event msg pinched)` first, `lib/gui/touch.inc`: one finger
-		is the mouse, two call `pinched`.
+		`(touch-event msg [pinched])` first, `lib/gui/touch.inc`, which
+		`lib/gpu/app_view.inc` imports: one finger is the mouse, two call
+		`pinched`, if there is a wheel for it to do the work of. Nine demos,
+		Loom and the table games had none of it till 2027-01-01, as each
+		loop is written out. Tried by `input`, all of it in the one command,
+		`finger 1 down x y finger 1 to x y finger 1 up`: the next has
+		forgotten where the finger was.
 
 	*	The GPU never draws into a canvas that is on show. It draws into
 		one that is not, `(canvas-target)`, and they `:exchange` when the

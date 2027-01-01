@@ -138,6 +138,10 @@
 (assert-list-eq "pressed, it pauses" (list "pause" (num-to-utf8 +sym_media_pause) :t) (av-shows))
 (app-music-flip)
 (assert-list-eq "and again, it plays" (list "play" (num-to-utf8 +sym_media_play) :nil) (av-shows))
+(app-music-flip)
+(. music :stop)
+(app-music-status)
+(assert-eq "nor is it a pause once the music has ended by itself" "play" (first (av-shows)))
 
 ;what the canvas has on it, and what an app says it is making
 (defun av-pixels ()
@@ -277,6 +281,16 @@
 		(assert-true "something changed, frames are given again" (not (app-still? :nil)))
 		(setq app_awake 0)
 		(assert-true "let go, it is not still" (not (app-still? :t)))
+		;a frame of a new size that took longer than that while, and the same size again
+		(setq want '(400 300))
+		(app-canvas-new)
+		(defq av_new *canvas*)
+		(setq want (list 400 (+ 299 1)) app_awake 0)
+		(app-canvas-new)
+		(assert-list-eq "held, it goes on show as it comes, and the size there is makes no other" '(:t :t :t) (list
+			(app-still? :nil)
+			(eql *canvas* av_new)
+			(and (not shown) (eql (first (. *backdrop* :children)) av_new) :t)))
 
 		;an app whose farm makes what it draws: (hold-on?) asked before each frame,
 		;no wait in it, what is being made now and how many are left its to say
@@ -284,7 +298,8 @@
 		(assert-true "nothing held, a frame is given, what is made not asked" (and (not (hold-up?)) (not (hold-on? (const av-making))) (= av_asked 0)))
 		(setq av_last *canvas*)
 		(hold-again)
-		(assert-true "held, none is" (and (hold-up?) (hold-on? (const av-making))))
+		(setq began (- began +second) frame_last (- frame_last +second) av_was (- frame_last began))
+		(assert-list-eq "held, none is, and the clock waits" (list :t av_was) (list (and (hold-up?) (hold-on? (const av-making))) (- frame_last began)))
 		(setq app_awake 0)
 		(assert-true "nor is it still, so it has its first frame though it opened held" (not (app-still? :nil)))
 		(assert-true "its last frame still up, as it may all be kept" (eql *canvas* av_last))

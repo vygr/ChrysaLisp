@@ -115,7 +115,7 @@
 	;which view, and the eye as it is turned from that: round, up, flat and how near; the chair last sat in, and how
 	;far round and up from it; where in the day it is; and the game as text, :nil for a new one, how far on in it is
 	;looked at, :nil the last of it, what each side has used of its time, and had at each place of it if it tells
-	(scatter (Emap) :version (get :version game) :zoom 1 :sides (ifn (get :sides game) (list +by_person +by_person)) :level 1 :set 0
+	(scatter (Emap) :version (get :version game) :running :t :zoom 1 :sides (ifn (get :sides game) (list +by_person +by_person)) :level 1 :set 0
 		:view +seat_white :eye (doubles +chair_round +chair_up 0d 1d) :seat +seat_white :sat (doubles +chair_round +chair_up)
 		:day (n2i +day_first) :game :nil :at :nil :used (list 0 0) :times :nil
 		;whose games were last asked for, and what the game keeps of its own
@@ -127,6 +127,7 @@
 	; (table-config-back)
 	;all as it was left. What was kept may be of a game with more sets than this
 	(defq least (# (max 0 (min %0 (dec %1)))) eye (. *config* :find :eye))
+	(app-run-show *run* (setq running (. *config* :find :running)))
 	(setq sides (. *config* :find :sides) used (. *config* :find :used) timed_at (. *config* :find :times) level (least (. *config* :find :level) (length *levels*)))
 	(when (get :sides game)
 		(. *white* :set_selected (first sides))
@@ -152,10 +153,16 @@
 	; (table-config-save)
 	;a view on its way is kept as what it was going to, and what an older one had here is not kept on
 	(bind '(round up flat) (if swing (elem-get swing +swing_to) (list round_by up_by (if unflat 0d flat_by))))
-	(setq *config* (scatter (table-config) :zoom zoom :spot (hold-spot) :sides sides :level level :set set_on
+	(setq *config* (scatter (table-config) :running running :zoom zoom :spot (hold-spot) :sides sides :level level :set set_on
 		:view from :eye (doubles round up flat near_by) :seat seat :sat (doubles sat_round sat_up) :day (n2i (. day :at)) :used used :times timed_at :game (. match :write) :at (if (. match :last?) :nil (get :at match))
 		:player (get :clear_text *player*) :own (. game :keep) :smoothed (. smooth :kept)))
 	(config-keep (table-config-file) *config*))
+
+(defun table-near (by)
+	; (table-near by)
+	;the eye so many times as far off as it is, within how far it may be
+	(setq near_by (max +eye_near (min +eye_far (* near_by by))))
+	(table-stir))
 
 (defun table-making ()
 	; (table-making) -> (what left)
@@ -171,7 +178,7 @@
 	(cond
 		;it is the GPU's to draw or it is not drawn
 		((or (. render :busy) (not (. render :gpu?))))
-		((hold-on? (const table-making)) (setq frame_last (pii-time)))
+		((hold-on? (const table-making)))
 		((and (not moving) (. smooth :done?) (or (not running) (< (pii-time) day_due)) (not shown) (eql want size)))
 		(:t (defq start (pii-time))
 			(when shown
@@ -222,6 +229,8 @@
 			((not idx) (if (app-frame-due? frame_took +pace) (table-next-frame)))
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_main)
+				;a finger's as the mouse's, and two of them nearer the further apart they go
+				(setq msg (touch-event msg (# (table-near (recip %0)))))
 				(cond
 					((= (setq id (view-event msg +event_run)) +event_close) (setq id :nil))
 					((= id +event_run) (table-run-flip))
@@ -270,8 +279,7 @@
 						(. *window* :event msg))
 					((app-on-view? msg +ev_type_wheel)
 						(when (/= (defq turns (getf msg +ev_msg_wheel_y)) 0)
-							(setq near_by (max +eye_near (min +eye_far (* near_by (if (> turns 0) 0.94d 1.06d)))))
-							(table-stir)))
+							(table-near (if (> turns 0) 0.94d 1.06d))))
 					((app-on-view? msg +ev_type_mouse)
 						(defq buttons (getf msg +ev_msg_mouse_buttons) at (app-stick msg))
 						(cond

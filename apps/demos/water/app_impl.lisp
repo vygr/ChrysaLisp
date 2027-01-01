@@ -1293,7 +1293,6 @@
 	;view has come
 	(unless (or (. render :busy) (hold-on? (const making)) (app-still? swimming))
 		(defq start (pii-time))
-		(if shown (app-canvas-show))
 		(app-canvas-new)
 		(draw-frame)
 		(setq given start frame_took (- (pii-time) start))))
@@ -1338,7 +1337,7 @@
 		;facing any way
 		going (launch-cell) eye (clear-of-rock (junction-of going))
 		forward (launch-way eye) up (doubles 0d 1d 0d)
-		frame_last (pii-time) cave_left swim_now)
+		cave_left swim_now)
 	;the sub a thing of the world, the eye its place, going where it faces:
 	;a ball as far clear of the stones as it keeps, met by the world's
 	;sweep with each stone, shark and ray it touches, sub-met
@@ -1358,7 +1357,7 @@
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
 	(app-music-show)
-	(app-run-show *swim* swimming)
+	(app-run-show *swim* (setq swimming (. *config* :find :swimming)))
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(setq due (+ (pii-time) +app_timer_rate))
 	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
@@ -1376,6 +1375,8 @@
 					(app-wake)))
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_main)
+				;a finger's as the mouse's
+				(setq msg (touch-event msg))
 				(cond
 					((= (setq id (view-event msg +event_swim)) +event_close)
 						(setq id :nil))

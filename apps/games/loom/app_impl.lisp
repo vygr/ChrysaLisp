@@ -99,14 +99,14 @@
 	;side turns it, and how much a pixel the mouse is dragged turns it, how
 	;far up or down it may look
 	+eye_high 41d +speed 480d +climb 320d +turn 2.2d
-	+wheel_step 64d +wheel_turn 0.05d +drag_turn 0.005d +pitch_most 1.4d
+	+wheel_step 64d +pinch_steps 4d +wheel_turn 0.05d +drag_turn 0.005d +pitch_most 1.4d
 	;the degrees of a half turn, and a sector's light made 0 to 1
 	+half_turn 180d +light_scale (/ 1d 255d)
 	;the floats of a vertex of a level, bake.inc, three a triangle
 	+vertex_floats (* 3 +bake_vert_size)
 	;how long the child that fetches is given, a fetch of 24MB
 	+fetch_patience (* 300 +second)
-	select :nil id :t render :nil frames 0 since (pii-time) given 0 moved (pii-time)
+	select :nil id :t render :nil frames 0 since (pii-time) given 0 moved (pii-time) frame_last (pii-time) began (pii-time)
 	;the game's seconds, which a pause holds still, whether it is paused,
 	;whether a step of it is wanted, and a step, a tic of the game's
 	clock 0d paused :nil stepping :nil +tic (/ 1d 35d)
@@ -1603,6 +1603,17 @@
 			pictures sprite_files :none))))
 	(++ frames))
 
+(defun step-by (way)
+	; (step-by way)
+	;so far on, or back, no more than a turn's way kept to go, so the eye stops
+	;soon after the wheel does, and a turn the other way goes that way at once
+	(setq nudge (max (neg +wheel_step) (min +wheel_step (if (< (* way nudge) 0d) way (+ nudge way))))))
+
+(defun step-pinch (ratio)
+	; (step-pinch ratio)
+	;two fingers go apart, on, or together, back: twice as far apart is +pinch_steps of the wheel's
+	(step-by (* (log ratio) +pinch_steps +wheel_step)))
+
 (defun making ()
 	; (making) -> (what left)
 	;what the first frame waits for, (hold-on?): nothing, once there is a
@@ -1611,9 +1622,9 @@
 
 (defun next-frame ()
 	;the next frame, if the last is whole and there is a level, and the
-	;app's name has been up; with no level yet the name stays up
-	(unless (or (. render :busy) (not baked) (hold-on? (const making)))
-		(if shown (app-canvas-show))
+	;app's name has been up; with no level yet the name stays up. Paused,
+	;none, once nothing has been done to it for a while
+	(unless (or (. render :busy) (not baked) (hold-on? (const making)) (app-still? (not paused)))
 		(app-canvas-new)
 		(draw-frame)
 		(setq given (pii-time))))
@@ -1690,14 +1701,14 @@
 	;them later is no matter; walking or flying, the GPU or the nodes, the
 	;size of the window and where it is, and the game as it was, (state-of)
 	(setq *config* (config-kept +config_file +config_version
-		(scatter (Emap) :version +config_version :wad "" :level "" :mode :walk :gpu :t :music :t :large :nil :skill +skill_normal
+		(scatter (Emap) :version +config_version :wad "" :level "" :mode :walk :paused :nil :gpu :t :music :t :large :nil :skill +skill_normal
 			:state :nil))))
 
 (defun config-save ()
 	; (config-save)
 	(scatter *config* :wad (if (nempty? wads) (elem-get wads wad_at) "")
 		:level (if (nempty? levels) (elem-get levels level_at) "")
-		:mode mode :gpu (eql (. render :mode) :gpu) :music music_on :large (> zoom 0) :spot (hold-spot) :skill skill
+		:mode mode :paused paused :gpu (eql (. render :mode) :gpu) :music music_on :large (> zoom 0) :spot (hold-spot) :skill skill
 		:state (state-of))
 	(config-keep +config_file *config*))
 
@@ -1793,6 +1804,7 @@
 	(. *mode* :set_selected (if (eql mode :walk) 0 1))
 	(. *gpu* :set_selected (if (eql (. render :mode) :gpu) 1 0))
 	(. *skill* :set_selected skill)
+	(setq paused (. *config* :find :paused))
 	(time-show)
 	(setq music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
@@ -1808,8 +1820,12 @@
 			((= idx +select_tip) (. *window* :tip msg))
 			((. music :mail idx msg))
 			((= idx +select_task) (if jobs (. jobs :launched msg)))
-			((= idx +select_reply) (fetch-done msg))
+			((= idx +select_reply) (fetch-done msg) (app-wake))
 			((= idx +select_main)
+				;a finger's as the mouse's, and two of them on the further apart they
+				;go. Any of them may change what is seen, a look about too, paused or not
+				(setq msg (touch-event msg (const step-pinch)))
+				(app-wake)
 				;each choice of the toolbar's and the window's kept as it is
 				;made, (config-save), as well as at the close
 				(cond
@@ -1862,14 +1878,10 @@
 						(if (and tally (/= 0 (getf msg +ev_msg_mouse_buttons))) (tally-key) (mouse msg))
 						(. *window* :event msg))
 					((app-on-view? msg +ev_type_wheel)
-						;the wheel up goes back and down forward; no more than a
-						;turn's way kept to go, so the eye stops soon after the
-						;wheel does, and a turn the other way goes that way at once
-						(defq way (* (n2d (neg (getf msg +ev_msg_wheel_y))) +wheel_step))
-						(setq nudge (max (neg +wheel_step) (min +wheel_step
-							(if (< (* way nudge) 0d) way (+ nudge way))))
-							;the wheel to the side looks that way, at once
-							yaw (+ yaw (* (n2d (getf msg +ev_msg_wheel_x)) +wheel_turn))))
+						;the wheel up goes back and down forward
+						(step-by (* (n2d (neg (getf msg +ev_msg_wheel_y))) +wheel_step))
+						;the wheel to the side looks that way, at once
+						(setq yaw (+ yaw (* (n2d (getf msg +ev_msg_wheel_x)) +wheel_turn))))
 					((. *window* :event msg)))
 				(if (find id kept_events)
 					(config-save)))
@@ -1878,7 +1890,9 @@
 				(next-frame)
 				(. render :tick)
 				(if jobs (. jobs :refresh +fetch_patience))
-				(when (defq rate (app-frame-rate (and baked (hold-up?))))
+				(defq still (and baked (not jobs) (app-still? (not paused))))
+				(if still (. *status* :set_text (cat "paused" (app-music-status))))
+				(when (defq rate (app-frame-rate (or still (and baked (hold-up?)))))
 					(. *status* :set_text (cond
 						(jobs "fetching Freedoom ...")
 						(fetch_why (cat "Freedoom not fetched: " fetch_why))
@@ -1888,8 +1902,7 @@
 							(if (defq ammo (elem-get w +weapon_ammo)) (cat " " (str (weapons-stock weapons ammo))) "") ", "
 							(str rate) " frames a second, "
 							(. render :how) ", " (elem-get levels level_at) ", " (str tris) " triangles"
-							(app-music-status)))))
-					(app-music-show)))))
+							(app-music-status)))))))))
 	(config-save)
 	(. music :stop)
 	(if jobs (. jobs :close))

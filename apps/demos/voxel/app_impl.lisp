@@ -95,6 +95,8 @@
 	lamp_on :t lamp_out 0d
 	;the step of the lens, and the lens, on its way to it
 	lens_step +lens_first lens (elem-get *lenses* +lens_first)
+	;how far two fingers have gone apart since the last step of it, and how far is one
+	lens_apart 1d +lens_pinch 1.15d
 	;the scene, the one wanted, what is loose in it, its set of that, and all that is of it
 	scene :nil scene_want +vox_scene_shapes tumble (Tumble (cat *works_shapes* *castle_shapes* *clock_shapes* *traffic_shapes*)) works :nil world_low :nil world_high :nil world_round :nil
 	;its recordings, and how long since any were last played
@@ -284,6 +286,19 @@
 	;so many steps on from one, or back, none past the ends
 	(max 0 (min (dec (length steps)) (+ at by))))
 
+(defun lens-by (by)
+	; (lens-by by)
+	(setq lens_step (step-by *lenses* lens_step by))
+	(app-wake))
+
+(defun lens-pinch (ratio)
+	; (lens-pinch ratio)
+	;two fingers go apart, for a longer lens, or together
+	(setq lens_apart (* lens_apart ratio))
+	(unless (< (recip +lens_pinch) lens_apart +lens_pinch)
+		(lens-by (if (> lens_apart 1d) 1 -1))
+		(setq lens_apart 1d)))
+
 (defun scene-ask (which)
 	; (scene-ask which)
 	;another scene wanted, there before the next frame, the spinner told
@@ -376,7 +391,7 @@
 	(++ frames))
 
 (defun config-default ()
-	(scatter (Emap) :version +config_version :zoom 0 :music :nil :day 60
+	(scatter (Emap) :version +config_version :running :t :zoom 0 :music :nil :day 60
 		;by names of their own, as a Voxel before this kept a place in a cube by others
 		:stage +vox_scene_shapes :look +vox_look_all :smoothed (list +smooth_edges +sub_frames_rungs 0) :mirrors +mirrors_first :fly +fly_auto :speed +speed_first :lamp :t
 		;no place yet, so the world is entered where it is
@@ -397,7 +412,7 @@
 	(fly-set (. *config* :find :fly)))
 
 (defun config-save ()
-	(scatter *config* :zoom zoom :spot (hold-spot) :music music_on :day (n2i (. day :at))
+	(scatter *config* :running running :zoom zoom :spot (hold-spot) :music music_on :day (n2i (. day :at))
 		:stage scene_want :look look :smoothed (. smooth :kept) :mirrors (get :value *mirrors*) :fly fly :speed speed :lamp lamp_on :place eye :faced turn :lens_step lens_step)
 	(config-keep +config_file *config*))
 
@@ -414,11 +429,9 @@
 		((. render :busy))
 		((progn
 				(unless (eql scene scene_want) (scene-enter))
-				(hold-on? (const making)))
-			(setq frame_last (pii-time)))
+				(hold-on? (const making))))
 		((app-still? running))
 		(:t (defq start (pii-time))
-			(if shown (app-canvas-show))
 			(app-canvas-new)
 			(draw-frame)
 			(setq given start frame_took (- (pii-time) start)))))
@@ -447,7 +460,7 @@
 	(setq sounds (Sounds *heard_files*) music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
 	(app-music-show)
-	(app-run-show *run* running)
+	(app-run-show *run* (setq running (. *config* :find :running)))
 	(def *window* :tip_mbox (elem-get select +select_tip))
 	(setq due (+ (pii-time) +app_timer_rate))
 	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
@@ -458,6 +471,8 @@
 			((. music :mail idx msg))
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_main)
+				;a finger's as the mouse's, and two of them the lens, as the wheel is
+				(setq msg (touch-event msg (const lens-pinch)))
 				(cond
 					((= (setq id (view-event msg +event_run)) +event_close) (setq id :nil))
 					((app-common id +sizes))
@@ -482,8 +497,7 @@
 					((app-on-view? msg +ev_type_wheel)
 						;none of it for a sweep to the side
 						(when (/= (defq turns (getf msg +ev_msg_wheel_y)) 0)
-							(setq lens_step (step-by *lenses* lens_step (if (> turns 0) 1 -1)))
-							(app-wake)))
+							(lens-by (if (> turns 0) 1 -1))))
 					((app-on-view? msg +ev_type_mouse)
 						(setq stick (app-stick msg))
 						;the left button a ball, once a press

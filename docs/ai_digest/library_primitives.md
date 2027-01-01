@@ -3964,7 +3964,7 @@ events those apps share, of `lib/gui/` and `lib/gpu/app_view.inc`.
 	hears none of it. `pinched` is called with how much further apart the two
 	went, over 1 for further, to zoom by as the wheel does.
 
-	*	`(touch-event msg pinched) -> msg`
+	*	`(touch-event msg [pinched]) -> msg`
 
 *	**`app-zoom-set` / `app-frame-tick` / `app-stick`**: The window of an app a
 	render draws, `lib/gpu/app_view.inc`, by the app's own vars: its

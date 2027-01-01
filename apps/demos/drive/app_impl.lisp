@@ -1703,7 +1703,6 @@
 		(if shown (app-canvas-show))
 		(cond
 			((hold-on? (const making))
-				(setq frame_last (pii-time))
 				(if (getf *canvas* +canvas_pixmap 0) (map-off)))
 			;those that come to watch are told all the same
 			((app-still? (moving?)) (cast-on 0d))
@@ -1810,6 +1809,8 @@
 				(when (. jobs :answered msg) (chunk-came msg)))
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_main)
+				;a finger's as the mouse's
+				(setq msg (touch-event msg))
 				(cond
 					((= (setq id (view-event msg +event_ride)) +event_close)
 						(setq id :nil))
@@ -1867,7 +1868,6 @@
 							;how many sub-frames a frame is the mean of, on the GPU
 							(sub-frames-status render sub_frames)
 							(app-music-status))))
-					(app-music-show)
 					(bar-show)))))
 	(config-save)
 	(sounds-close)

@@ -1177,7 +1177,7 @@
 
 (defun config-default ()
 	;the first time
-	(scatter (Emap) :version +config_version :mode :auto :large :nil :music :t :detail 4 :gpu_rung (+ 1 +sub_frames_rungs)))
+	(scatter (Emap) :version +config_version :mode :auto :flying :t :large :nil :music :t :detail 4 :gpu_rung (+ 1 +sub_frames_rungs)))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,
@@ -1185,7 +1185,7 @@
 	(setq *config* (config-kept +config_file +config_version (config-default))))
 
 (defun config-save ()
-	(scatter *config* :mode mode :zoom zoom :spot (hold-spot) :music music_on :detail detail :gpu_rung (. (. ladder :gpu) :rung))
+	(scatter *config* :mode mode :flying flying :zoom zoom :spot (hold-spot) :music music_on :detail detail :gpu_rung (. (. ladder :gpu) :rung))
 	(config-keep +config_file *config*))
 
 (defun making ()
@@ -1203,7 +1203,6 @@
 	;it paces by, over +pace_ease frames
 	(unless (or (. render :busy) (hold-on? (const making)) (app-still? flying))
 		(defq start (pii-time))
-		(if shown (app-canvas-show))
 		(app-canvas-new)
 		(draw-frame)
 		(setq given start frame_took (- (pii-time) start)
@@ -1286,7 +1285,7 @@
 		mode (if +bench :mouse (. *config* :find :mode))
 		;the Pillars ahead, level, at first
 		forward (vec-norm (doubles (first pillars_at) 0d (third pillars_at)))
-		up (doubles 0d 1d 0d) frame_last (pii-time))
+		up (doubles 0d 1d 0d))
 	;the ship a thing of the field's world, the eye its place, damped by its
 	;drag, going where it faces: a ball as far as it reaches, met every
 	;step, as the rocks, met a part a step, are not, with each rock and
@@ -1298,7 +1297,7 @@
 	(. (field-physics) :on :ship :rock (const ship-met))
 	(. (field-physics) :on :ship :buoy (const ship-met))
 	(. *mode* :set_selected (find mode '(:auto :mouse)))
-	(app-run-show *fly* flying)
+	(app-run-show *fly* (setq flying (or +bench (. *config* :find :flying))))
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (and (not +bench) (. *config* :find :music)))
 	(if music_on (. music :start))
@@ -1358,6 +1357,8 @@
 			;a tip of a button the pointer has stopped over
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_main)
+				;a finger's as the mouse's
+				(setq msg (touch-event msg))
 				(cond
 					((= (setq id (view-event msg +event_fly)) +event_close)
 						(setq id :nil))

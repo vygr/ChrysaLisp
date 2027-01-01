@@ -594,7 +594,7 @@
 
 (defun config-default ()
 	;the first time
-	(scatter (Emap) :version +config_version :path :eight :large :nil :music :t :day 60 :gpu_rung (+ 4 +sub_frames_rungs)))
+	(scatter (Emap) :version +config_version :path :eight :flying :t :large :nil :music :t :day 60 :gpu_rung (+ 4 +sub_frames_rungs)))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,
@@ -602,7 +602,7 @@
 	(setq *config* (config-kept +config_file +config_version (config-default))))
 
 (defun config-save ()
-	(scatter *config* :path path :zoom zoom :spot (hold-spot) :music music_on :day (n2i (. day :at)) :gpu_rung (. (. ladder :gpu) :rung))
+	(scatter *config* :path path :flying flying :zoom zoom :spot (hold-spot) :music music_on :day (n2i (. day :at)) :gpu_rung (. (. ladder :gpu) :rung))
 	(config-keep +config_file *config*))
 
 (defun making ()
@@ -619,10 +619,9 @@
 	;name has been up, the flight not gone on till then
 	(cond
 		((. render :busy))
-		((hold-on? (const making)) (setq frame_last (pii-time)))
+		((hold-on? (const making)))
 		((app-still? flying))
 		(:t (defq start (pii-time))
-			(if shown (app-canvas-show))
 			(app-canvas-new)
 			(draw-frame)
 			(if (flight-log (pii-time)) (setq log_quit :t))
@@ -680,7 +679,7 @@
 		place (launch-place) way (launch-way))
 	(path-set (. *config* :find :path))
 	(. *path* :set_selected (find path '(:eight :valleys :mouse)))
-	(app-run-show *fly* flying)
+	(app-run-show *fly* (setq flying (. *config* :find :flying)))
 	;the user's Jukebox favourites behind it, if it had them on
 	(setq music (Music select +select_music) music_on (. *config* :find :music)
 		sounds (Sounds +recordings))
@@ -722,6 +721,8 @@
 			;a tip of a button the pointer has stopped over
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_main)
+				;a finger's as the mouse's
+				(setq msg (touch-event msg))
 				(cond
 					((= (setq id (view-event msg +event_fly)) +event_close)
 						(setq id :nil))

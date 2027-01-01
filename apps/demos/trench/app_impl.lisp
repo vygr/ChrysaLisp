@@ -2516,6 +2516,11 @@
 	(setq along 0d cx 0d cy +fly_drop cvx 0d cvy 0d speed +cruise aim_band :nil aim_across :nil auto_left 0d auto_mark :nil
 		shield 0d port_done :nil bombs (list)))
 
+(defun speed-to (to)
+	; (speed-to speed)
+	;the speed by hand, kept within what it may be
+	(setq speed (max +speed_least (min +speed_most to)) touched 0d))
+
 (defun config-default ()
 	(scatter (Emap) :version +config_version :name name :mode :auto :level 1 :level_picked :nil :large :nil :music :t
 		:gpu_rung +sub_frames_rungs :place :nil :flying :t :station :nil))
@@ -2646,7 +2651,7 @@
 	;guns' and blasts' sounds
 	(setq engine (Loop +engine_file) sounds (Sounds +recordings))
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(setq due (+ (pii-time) +app_timer_rate) frame_last (pii-time))
+	(setq due (+ (pii-time) +app_timer_rate))
 	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))
@@ -2696,6 +2701,8 @@
 					(when (= out 0) (. jobs :close) (setq jobs :nil))))
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_main)
+				;a finger's as the mouse's, and two of them faster the further apart they go
+				(setq msg (touch-event msg (# (speed-to (* speed %0)))))
 				(cond
 					((= (setq id (view-event msg +event_fly)) +event_close)
 						(setq id :nil))
@@ -2720,7 +2727,9 @@
 						(app-run-show *fly* flying)
 						(config-save))
 					((= id +event_mode)
-						(setq mode (elem-get modes (. *mode* :get_selected)) aim_band :nil aim_across :nil))
+						(setq mode (elem-get modes (. *mode* :get_selected)) aim_band :nil aim_across :nil)
+						;the sight comes or goes
+						(app-wake))
 					((= id +event_level)
 						;taken up when the run is next started
 						(setq level_picked (. *level* :get_selected)))
@@ -2733,8 +2742,7 @@
 						(. *window* :event msg))
 					((app-on-view? msg +ev_type_wheel)
 						;the wheel up faster, down slower
-						(setq speed (max +speed_least (min +speed_most (+ speed (* (n2d (getf msg +ev_msg_wheel_y)) +wheel_step))))
-							touched 0d))
+						(speed-to (+ speed (* (n2d (getf msg +ev_msg_wheel_y)) +wheel_step))))
 					;the pointer over the picture is the stick, and off it, none
 					((app-on-view? msg +ev_type_mouse)
 						(setq stick (app-stick msg))

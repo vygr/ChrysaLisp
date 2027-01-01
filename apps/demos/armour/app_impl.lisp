@@ -2177,7 +2177,7 @@
 	(if music_on (. music :start))
 	(app-music-show)
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(setq due (+ (pii-time) +app_timer_rate) frame_last (pii-time))
+	(setq due (+ (pii-time) +app_timer_rate))
 	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))
@@ -2219,6 +2219,8 @@
 					(jobs-order)))
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_main)
+				;a finger's as the mouse's
+				(setq msg (touch-event msg))
 				(cond
 					((= (setq id (view-event msg +event_walk)) +event_close)
 						(setq id :nil))
@@ -2240,6 +2242,8 @@
 						(config-save))
 					((= id +event_mode)
 						(setq mode (elem-get modes (. *mode* :get_selected)))
+						;the sight comes or goes
+						(app-wake)
 						;the autopilot takes over at the junction nearest
 						(unless (eql mode :manual)
 							(setq auto_from :nil auto_to (list

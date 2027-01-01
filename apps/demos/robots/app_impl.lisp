@@ -8,7 +8,6 @@
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/app_view.inc")
 (import "lib/gui/escape.inc")
-(import "lib/gui/touch.inc")
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
 (import "lib/gpu/shapes.inc")
@@ -702,7 +701,7 @@
 
 (defun config-default ()
 	;the first time
-	(scatter (Emap) :version +config_version :mode +mode_race :name name :grade 0 :eye +eye_robot :who +crew_worker :drones 4 :off 250 :zoom 1 :music :t :day 60 :gpu_rung +sub_frames_rungs))
+	(scatter (Emap) :version +config_version :mode +mode_race :running :t :name name :grade 0 :eye +eye_robot :who +crew_worker :drones 4 :off 250 :zoom 1 :music :t :day 60 :gpu_rung +sub_frames_rungs))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,
@@ -710,7 +709,7 @@
 	(setq *config* (config-kept +config_file +config_version (config-default))))
 
 (defun config-save ()
-	(scatter *config* :mode mode :name name :grade grade :eye eye_by :who who :drones drones_many :off (n2i (* eye_off 10d)) :zoom zoom :spot (hold-spot) :music music_on
+	(scatter *config* :mode mode :running running :name name :grade grade :eye eye_by :who who :drones drones_many :off (n2i (* eye_off 10d)) :zoom zoom :spot (hold-spot) :music music_on
 		:day (n2i (. day :at)) :gpu_rung (. (. ladder :gpu) :rung))
 	(config-keep +config_file *config*))
 
@@ -810,7 +809,7 @@
 		;asked by one that joins, going or not
 		(watch-poll watched)
 		(cond
-			((hold-on? (const making)) (setq frame_last (pii-time)))
+			((hold-on? (const making)))
 			((app-still? running))
 			(:t (defq start (pii-time) look_was eye_look)
 				(bind '(dt &ignore) (app-frame-clock :t))
@@ -893,9 +892,9 @@
 	(setq sounds (Sounds +recordings))
 	(if music_on (. music :start))
 	(app-music-show)
-	(app-run-show *run* running)
+	(app-run-show *run* (setq running (. *config* :find :running)))
 	(def *window* :tip_mbox (elem-get select +select_tip))
-	(setq due (+ (pii-time) +app_timer_rate) frame_last (pii-time))
+	(setq due (+ (pii-time) +app_timer_rate))
 	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
 	(while id
 		(bind '(idx msg) (. render :read select +select_timer))

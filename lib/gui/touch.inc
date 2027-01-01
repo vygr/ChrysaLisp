@@ -38,12 +38,13 @@
 		(+ev_msg_mouse_rx (getf msg +ev_msg_pointer_rx))
 		(+ev_msg_mouse_ry (getf msg +ev_msg_pointer_ry))))
 
-(defun touch-event (msg pinched)
-	; (touch-event msg pinched) -> msg
+(defun touch-event (msg &optional pinched)
+	; (touch-event msg [pinched]) -> msg
 	;a message of the window's as the app's loop is to read it: a finger's, or
 	;a pen's, as the mouse's, and any other as it is. The mouse is let go of
 	;as a second finger lands, and then (pinched ratio) is called as the two
-	;move, over 1 the further apart they go, till all are lifted
+	;move, if there is a wheel it is to do the work of, over 1 the further apart
+	;they go, till all are lifted
 	(defq caller (penv) out msg)
 	(when (= (getf msg +ev_msg_type) +ev_type_pointer)
 		(defq id (getf msg +ev_msg_pointer_id) touching (/= (getf msg +ev_msg_pointer_contact) 0)
@@ -56,7 +57,7 @@
 				(cond
 					((not *touch_pinch*) (setq out (touch-mouse msg +button_left)))
 					;the first two are the pinch, any more are not
-					((and was (< had 2))
+					((and was pinched (< had 2))
 						(defq ratio (/ (touch-apart) was))
 						(callback pinched caller ratio))))
 			(touching
