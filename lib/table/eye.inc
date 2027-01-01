@@ -103,12 +103,12 @@
 	;to move is always himself, but where one is let go of, drop; of any other it is the board behind him, if the
 	;man that is picked may go there and may not to that of this one
 	(bind '(from way) (table-ray msg))
-	(defq half (get :man_half game) near 100000d man_at :nil board_at :nil)
+	(defq near 100000d man_at :nil board_at :nil)
 	(each! (lambda ()
 			(defq at (!) man (. match :man at))
 			(when (/= man 0)
-				(defq place (table-square-place at) foot (doubles half 0d half)
-					t (table-box-span from way (nums-sub place foot) (nums-add place (doubles half (n2d (elem-get (get :man_highs game) (dec (logand man +man_kind)))) half))))
+				(bind '(lo hi) (. game :man_box at man))
+				(defq t (table-box-span from way lo hi))
 				(and t (< t near) (setq near t man_at at))))
 		'() 0 +squares)
 	(if (defq p (table-met from way)) (setq board_at (. board :at p)))

@@ -20,14 +20,16 @@
 
 (defmacro table-window (name &optional sites tools picks small many)
 	; (table-window name [(form ...) (form ...) (form ...) (w h) num])
-	;the window of a game, and the buttons of where else it has games from, in the panel of games. A game of one
+	;the window of a game, and the buttons of where else it has games from, in the panel of games, or :none if it has
+	;no games of others to show, nor can be drawn. A game of one
 	;has tools of its own where who plays each side and how hard the machine is would be, and no others' games. What
 	;is picked by a number, a board say, goes by that of the set, at the end. The
 	;least size of its picture, and how many sets it has, if they are its own
-	(defq small (ifn small '+small) picks (ifn picks '()) many (ifn many '(length *table_sets*)) sites (ifn sites '()) games (if tools '() '((ui-buttons (+sym_open) +event_library)))
+	(defq small (ifn small '+small) picks (ifn picks '()) many (ifn many '(length *table_sets*)) alone (or tools (eql sites :none)) games (if alone '() '((ui-buttons (+sym_open) +event_library)))
 		views (if tools '(+sym_pin +sym_grid) '(+sym_circle +sym_filled_circle +sym_grid))
 		view_tips (if tools '("chair" "above") '("white's chair" "black's chair" "above"))
-		ends (if tools '() '((ui-buttons (+sym_done +sym_close_file) +event_agree)))
+		ends (cond (tools '()) (alone '((ui-buttons (+sym_close_file) +event_give_up))) ('((ui-buttons (+sym_done +sym_close_file) +event_agree))))
+		end_tips (if (and alone (not tools)) '("give up") '("agree draw" "give up")) sites (if (or (not sites) alone) '() sites)
 		side_tips (if tools '() '((ui-tool-tips *white* '("person" "machine")) (ui-tool-tips *black* '("person" "machine"))
 			(ui-tool-tips *level* '("quick" "a second" "five seconds"))))
 		tools (ifn tools '((ui-label _ (:text "White" :font :font_body))
@@ -67,7 +69,7 @@
 					(ui-scroll *list_scroll* +scroll_flag_vertical (:child_fill +scroll_flag_both)
 						(ui-items *list* ())))))
 		(ui-tool-tips *run* '("pause, Esc"))
-		(ui-tool-tips *game* '("new game" "take back" "make again" "agree draw" "give up"))
+		(ui-tool-tips *game* '("new game" "take back" "make again" ~end_tips))
 		(ui-tool-tips *through* '("first" "back, left" "play" "on, right" "last" "games"))
 		~side_tips
 		(ui-tool-tips *view* ',view_tips))))

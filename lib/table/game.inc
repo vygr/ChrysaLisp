@@ -140,6 +140,34 @@
 		;is a key that is pressed its own, which is then seen to
 		:nil)
 
+	(defmethod :man_box (at man)
+		; (. game :man_box at man) -> (lo hi)
+		;the box about a man on a square, or all there are of them, that he is picked by where he is seen
+		(defq place (. board :place at) half (get :man_half this))
+		(list (nums-sub place (doubles half 0d half))
+			(nums-add place (doubles half (n2d (elem-get (get :man_highs this) (dec (logand man +man_kind)))) half))))
+
+	(defmethod :pressed (at)
+		; (. game :pressed at) -> :t | :nil
+		;a square is clicked by a person whose move it is: is that something of the game's own, which is then done
+		:nil)
+
+	(defmethod :undo ()
+		; (. game :undo) -> :t | :nil
+		;what was done last taken back, if the game says how much that is: else it is a move, and the machine's
+		;answer to it, one after the other
+		:nil)
+
+	(defmethod :redo ()
+		; (. game :redo) -> :t | :nil
+		;the same of what is made again
+		:nil)
+
+	(defmethod :lately (texts at)
+		; (. game :lately (str ...) at) -> str
+		;the last moves before a place in the match, as the line of status has them
+		(join (map! (# (cat (if (= (logand (!) 1) 0) (cat (str (inc (/ (!) 2))) ". ") "") %0)) (list texts) (logand (max 0 (- at 6)) -2) at) " "))
+
 	(defmethod :choose (moves)
 		; (. game :choose (move ...)) -> :nil | move
 		;of more than one way from a square to another, the one to go, or :nil and it asks, those kept in made

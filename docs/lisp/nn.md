@@ -74,6 +74,22 @@ there is none of, softmax anywhere but last of cross entropy, softmax of
 
 * `(nn-loss outputs label)`, `(nn-loss-mse outputs target)`: the losses.
 
+## Many at once
+
+`lib/nn/batch.inc` takes many samples through a network of dense layers in one
+product of matrices a layer, some five times as quick a sample. Backgammon
+judges all that may be done with a throw so, and learns from a whole game.
+
+* `(nn-batch-net model params) -> net`: the layers made ready.
+
+* `(nn-batch-forward net xs many) -> (acts ...)`: what each layer gives, xs
+  the samples one after the other. The last is what comes out, a row for each
+  output, a number of it for each sample.
+
+* `(nn-batch-back net xs many acts errors) -> gradients`: of them all
+  together, as the params are laid, errors how the loss of each grows with
+  what came out, as that is laid. They are written over.
+
 Training on a GPU, `lib/nn/gpu.inc`, sums the cross entropy only; a model
 of `:mse` is not taken there, `(nn-gpu)` is `:nil` of it, and is trained
 on the CPU.

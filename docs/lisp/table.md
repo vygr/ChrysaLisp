@@ -7,7 +7,8 @@ squares and stand by the board when taken, undo and redo, who plays each side
 and how hard the machine thinks, a panel of games to look at, and all of it
 kept as it was left. `apps/games/chess/` and `apps/games/draughts/` are played
 at it, and are where to start from. A game of one on a board of its own is played
-at it too, as `apps/games/solitaire/` is, and one with no board at all, as
+at it too, as `apps/games/solitaire/` is, one of two sides on a board of its own, as
+`apps/games/backgammon/` is, and one with no board at all, as
 `apps/games/twist/` is.
 
 ## What A Game Brings
@@ -26,7 +27,8 @@ An app has three things:
 ```
 
 *	**The window**, `(table-window name [buttons])`, with the buttons of where
-	else it has games from, if anywhere.
+	else it has games from, if anywhere, or `:none` for one with no games of
+	others to show, and that can not be drawn.
 
 	It has the three buttons of how smooth the picture is, nothing, edges and all,
 	and of how many rays, [nest.md](nest.md), in every game, kept with the rest of how it was left.
@@ -36,6 +38,11 @@ An app has three things:
 	the shapes of the men, `(:thinker)` who thinks, `(:open)` to make its match,
 	`(:known)` a move that needs no thought, `(:choose)` which of several ways
 	to one square, `(:stuffs)` what its men are of if not as a set has them.
+	`(:pressed at)` is a square pressed that is no man of his, a throw of the
+	dice say, `(:man_box at man)` what he is picked by where he is seen, and
+	`(:undo)` and `(:redo)` how much is taken back at once if it is not a
+	move and its answer. `(:lately texts at)` is the last moves as the line
+	under the board has them.
 	Its settings are how high and wide a man is to click, its famous games, and
 	`:light_a1`, for men on the light squares.
 

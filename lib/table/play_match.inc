@@ -182,7 +182,7 @@
 	(table-think-stop)
 	(table-auto :nil)
 	(setq picked :nil made :nil)
-	(table-steps table-undo-one))
+	(unless (. game :undo) (table-steps table-undo-one)))
 
 (defun table-redo ()
 	; (table-redo)
@@ -190,7 +190,7 @@
 	(table-think-stop)
 	(table-auto :nil)
 	(setq picked :nil made :nil)
-	(table-steps table-redo-one))
+	(unless (. game :redo) (table-steps table-redo-one)))
 
 (defun table-say (ended)
 	; (table-say +ended)
@@ -205,6 +205,7 @@
 	;one that is goes there, as it is let go of. :nil if there is nothing in it
 	(cond
 		((or (table-ended?) (/= (table-side-by) +by_person)) :nil)
+		((. game :pressed at) :t)
 		((and picked (nempty? (defq moves (. match :to picked at))))
 			;more than one way there is the game's to choose by, or it asks
 			(if (defq move (. game :choose moves)) (table-move move))
@@ -249,14 +250,14 @@
 (defun table-status ()
 	; (table-status) -> str
 	;how the game stands, its last moves, what the game calls that, and what the machine makes of it
-	(defq at (get :at match) texts (get :texts match) ended (. match :ended) black (. match :black?) from (logand (max 0 (- at 6)) -2))
+	(defq at (get :at match) texts (get :texts match) ended (. match :ended) black (. match :black?))
 	(cat
 		(if running "" "Paused  |  ")
 		(. game :names)
 		(ifn (. game :asks) (. game :stands ended black))
 		(if (every (const (# (= %0 0))) used) "" (cat "  |  " (table-used-said)))
 		(if (= at 0) "" "  |  ")
-		(join (map! (# (cat (if (= (logand (!) 1) 0) (cat (str (inc (/ (!) 2))) ". ") "") %0)) (list texts) from at) " ")
+		(. game :lately texts at)
 		(if (. match :last?) "" (cat "  |  move " (str at) " of " (str (length texts))))
 		(if (eql (defq name (. game :called)) "") "" (cat "  |  " name))
 		(if (and think_till (> (get :deep think) 0)) (cat "  |  " (str (get :deep think)) " deep") "")))
