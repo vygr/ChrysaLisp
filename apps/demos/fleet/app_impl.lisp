@@ -3495,7 +3495,7 @@
 (defun config-save ()
 	;the place, so it goes on from there, and what was seen
 	(apply (const scatter) (cat (list *config*) (seen-now)))
-	(scatter *config* :name name :mode mode :flying flying :day (n2i (* (. day :at) +thousand)) :zoom zoom :spot (hold-spot) :music music_on :gpu_rung (. (. ladder :gpu) :rung)
+	(scatter *config* :name name :mode mode :flying flying :day (n2i (* (. day :at) +thousand)) :zoom zoom :spot (hold-spot) :music music_on :gpu_rung (. (. ladder :gpu) :kept)
 		:place (defq place (place-now)))
 	(setq kept (str place) kept_at (pii-time))
 	(config-keep +config_file *config*))
@@ -3674,7 +3674,7 @@
 				;a child of the farm that has died or is too slow is
 				;started again, its job given out again
 				(if jobs (. jobs :refresh (const (* 30 +second))))
-				(when (defq rate (app-tick flying ladder start (if jobs :nil "held")))
+				(when (defq rate (app-tick flying ladder start (if jobs :nil "held") (const detail-set)))
 					(setq seen_rate rate)
 					(if (eql (. ladder :fit rate) :gpu) (detail-set))
 					(unless jobs (. *status* :set_text (cat (str rate) " frames a second, "

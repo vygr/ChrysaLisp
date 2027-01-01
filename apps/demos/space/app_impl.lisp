@@ -1176,7 +1176,7 @@
 	(setq *config* (config-kept +config_file +config_version (config-default))))
 
 (defun config-save ()
-	(scatter *config* :mode mode :flying flying :zoom zoom :spot (hold-spot) :music music_on :detail detail :gpu_rung (. (. ladder :gpu) :rung))
+	(scatter *config* :mode mode :flying flying :zoom zoom :spot (hold-spot) :music music_on :detail (. (. ladder :cpu) :kept) :gpu_rung (. (. ladder :gpu) :kept))
 	(config-keep +config_file *config*))
 
 (defun making ()
@@ -1368,7 +1368,7 @@
 			(:t ;the timer, a frame a tick, if the last frame is not still out
 				(defq start (pii-time))
 				(next-frame)
-				(when (defq rate (app-tick flying ladder start "held"))
+				(when (defq rate (app-tick flying ladder start "held" (const detail-set)))
 					(unless +bench (detail-fit rate))
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(. render :how)

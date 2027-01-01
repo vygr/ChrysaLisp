@@ -598,7 +598,7 @@
 	(setq *config* (config-kept +config_file +config_version (config-default))))
 
 (defun config-save ()
-	(scatter *config* :path path :flying flying :zoom zoom :spot (hold-spot) :music music_on :day (n2i (. day :at)) :gpu_rung (. (. ladder :gpu) :rung))
+	(scatter *config* :path path :flying flying :zoom zoom :spot (hold-spot) :music music_on :day (n2i (. day :at)) :gpu_rung (. (. ladder :gpu) :kept))
 	(config-keep +config_file *config*))
 
 (defun making ()
@@ -726,7 +726,7 @@
 				;with a farm
 				(defq start (pii-time))
 				(next-frame)
-				(when (defq rate (app-tick flying ladder start "held"))
+				(when (defq rate (app-tick flying ladder start "held" (const detail-set)))
 					(detail-fit rate)
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(. render :how)

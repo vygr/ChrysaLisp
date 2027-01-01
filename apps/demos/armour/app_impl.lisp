@@ -1894,9 +1894,10 @@
 	;once as would have kept it to +smooth_slow, a fall over long before
 	;the ladder has moved; and one more at a time as there is room for it,
 	;or all is still. It draws one as the CPU makes the next, so what the
-	;CPU took is no part of it: fewer would not help that
+	;CPU took is no part of it: fewer would not help that. Held, all of them
 	(defq n (min sub_frames smooth_most) gpu (max 1 (get :took render)) falling (nempty? (get :moving wreck)) since (- now smooth_at))
 	(cond
+		((not walking) (setq smooth_most +sub_frames_most))
 		((and falling (> n 1) (> since +smooth_wait) (> gpu +smooth_slow))
 			(setq smooth_at now smooth_most (max 1 (min (dec n) (/ (* n +smooth_slow) gpu)))))
 		((and (< smooth_most +sub_frames_most) (> since +smooth_back)
@@ -2084,7 +2085,7 @@
 	;the place, so the same name goes on from there, and the time of day,
 	;in thousandths, so a view halted and quit comes back as it was
 	(scatter *config* :name name :mode mode :zoom zoom :spot (hold-spot) :music music_on
-		:gpu_rung (. (. ladder :gpu) :rung) :cpu_rung (. (. ladder :cpu) :rung) :walking walking :day (n2i (* (. day :at) +thousand))
+		:gpu_rung (. (. ladder :gpu) :kept) :cpu_rung (. (. ladder :cpu) :kept) :walking walking :day (n2i (* (. day :at) +thousand))
 		:place (defq place (place-now)))
 	(setq kept (str place) kept_at (pii-time))
 	(config-keep +config_file *config*))
@@ -2276,7 +2277,7 @@
 						(jobs-idle)
 						(if jobs (. jobs :refresh (const (* 30 +second))))
 						(if way_jobs (. way_jobs :refresh (const (* 3 +second))))))
-				(when (defq rate (app-tick walking ladder start "held"))
+				(when (defq rate (app-tick walking ladder start "held" (# (effects-set) (detail-set))))
 					(defq made (+ (reduce (# (if %1 (inc %0) %0)) had 0) (reduce (# (if %1 (inc %0) %0)) built 0))
 						clock (n2i (day-clock (. day :at))))
 					;fewer sub-frames for a fall are not the ladder's to count on

@@ -19,6 +19,14 @@ how many rays
 what is seen is to be another, so nothing of the picture so far is of use
 ```
 
+### :best
+
+```code
+(. smooth :best :t | :nil) -> :nil
+
+held, it comes to its best a frame at a time, by itself, (:draw)
+```
+
 ### :best?
 
 ```code

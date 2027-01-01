@@ -5,7 +5,7 @@
 	:background 4294967295
 	:style :plain
 	:grid 32
-	:next_id 33
+	:next_id 34
 	:items
 	((:list 1)
 		((:list 7)
@@ -19,7 +19,7 @@
 					:id
 					2
 					:items
-					((:list 30)
+					((:list 31)
 						((:list 11)
 							:shape
 							:id
@@ -373,7 +373,7 @@
 							:stroke
 							0
 							:text
-							:best?
+							:best
 							:font_size
 							12
 							:pos
@@ -393,7 +393,7 @@
 							:stroke
 							0
 							:text
-							:done?
+							:best?
 							:font_size
 							12
 							:pos
@@ -413,7 +413,7 @@
 							:stroke
 							0
 							:text
-							:draw
+							:done?
 							:font_size
 							12
 							:pos
@@ -433,7 +433,7 @@
 							:stroke
 							0
 							:text
-							:fit
+							:draw
 							:font_size
 							12
 							:pos
@@ -453,7 +453,7 @@
 							:stroke
 							0
 							:text
-							:force
+							:fit
 							:font_size
 							12
 							:pos
@@ -473,7 +473,7 @@
 							:stroke
 							0
 							:text
-							:frame
+							:force
 							:font_size
 							12
 							:pos
@@ -493,12 +493,12 @@
 							:stroke
 							0
 							:text
-							:kept
+							:frame
 							:font_size
 							12
 							:pos
 							((:list 2)
-								67.97852
+								66.48584
 								202.00000
 							)
 						)
@@ -513,12 +513,12 @@
 							:stroke
 							0
 							:text
-							:kind
+							:kept
 							:font_size
 							12
 							:pos
 							((:list 2)
-								67.97852
+								66.48584
 								219.00000
 							)
 						)
@@ -533,12 +533,12 @@
 							:stroke
 							0
 							:text
-							:next
+							:kind
 							:font_size
 							12
 							:pos
 							((:list 2)
-								67.97852
+								66.48584
 								236.00000
 							)
 						)
@@ -553,12 +553,12 @@
 							:stroke
 							0
 							:text
-							:pick
+							:next
 							:font_size
 							12
 							:pos
 							((:list 2)
-								67.97852
+								66.48584
 								253.00000
 							)
 						)
@@ -573,12 +573,12 @@
 							:stroke
 							0
 							:text
-							:rays
+							:pick
 							:font_size
 							12
 							:pos
 							((:list 2)
-								67.97852
+								66.48584
 								270.00000
 							)
 						)
@@ -593,13 +593,33 @@
 							:stroke
 							0
 							:text
+							:rays
+							:font_size
+							12
+							:pos
+							((:list 2)
+								66.48584
+								287.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							33
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
 							:status
 							:font_size
 							12
 							:pos
 							((:list 2)
-								67.97852
-								287.00000
+								66.48584
+								304.00000
 							)
 						)
 					)

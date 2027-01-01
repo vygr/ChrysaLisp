@@ -614,17 +614,23 @@
 	(mail-timeout (get :tick_mbox *window*) (max 1 (- due (pii-time))) 0)
 	(. render :tick))
 
-(defun app-tick (going ladder began_at said)
-	; (app-tick going ladder began said) -> :nil | rate
+(defun app-tick (going ladder began_at said &optional ladder_set)
+	; (app-tick going ladder began said [ladder_set]) -> :nil | rate
 	;the timer's tick over, (app-tick-next), that began then. The ladder, a (Details) or
 	;a (Smooth), if it has one, is told how long the last frame took here, and what the GPU took, and
-	;not of the tick, that makes none if each comes as the last is whole. Once it is
+	;not of the tick, that makes none if each comes as the last is whole. Held, it is
+	;at its best, as there is no rate to keep up, and (ladder_set) called for the app to
+	;draw by that, and again as it goes on. Once it is
 	;still, what is said of that is in the line of status, if anything, and the song.
 	;The frames given a second, once a second, for the app to go by and say
-	(if ladder (. ladder :frame (app-frame-pace frame_took) (get :took render)))
+	(when ladder
+		(. ladder :frame (app-frame-pace frame_took) (get :took render))
+		(when (. ladder :best (not going))
+			(ladder_set)
+			(app-wake)))
 	(app-tick-next (- (pii-time) began_at))
 	(defq still (app-still? going))
-	(and still said (. *status* :set_text (cat said (app-music-status))))
+	(and still said (. *status* :set_text (cat said (if (and ladder (. ladder :best?)) ", max quality" "") (app-music-status))))
 	(app-frame-rate (or still (hold-up?))))
 
 (defun app-key? (msg)

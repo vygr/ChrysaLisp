@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
 	:width 439
-	:height 327
+	:height 361
 	:background 4294967295
 	:style :plain
 	:grid 32
-	:next_id 26
+	:next_id 28
 	:items
 	((:list 1)
 		((:list 7)
@@ -19,13 +19,13 @@
 					:id
 					2
 					:items
-					((:list 23)
+					((:list 25)
 						((:list 11)
 							:shape
 							:id
 							3
 							:d
-							"M 8 0 L 404.53552 0 A 8 8 0 0 1 412.53552 8 L 412.53552 293 A 8 8 0 0 1 404.53552 301 L 8 301 A 8 8 0 0 1 0 293 L 0 8 A 8 8 0 0 1 8 0 Z"
+							"M 8 0 L 404.53552 0 A 8 8 0 0 1 412.53552 8 L 412.53552 327 A 8 8 0 0 1 404.53552 335 L 8 335 A 8 8 0 0 1 0 327 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -353,7 +353,7 @@
 							:stroke
 							0
 							:text
-							:cpu
+							:best
 							:font_size
 							12
 							:pos
@@ -373,7 +373,7 @@
 							:stroke
 							0
 							:text
-							:fit
+							:best?
 							:font_size
 							12
 							:pos
@@ -393,7 +393,7 @@
 							:stroke
 							0
 							:text
-							:frame
+							:cpu
 							:font_size
 							12
 							:pos
@@ -413,7 +413,7 @@
 							:stroke
 							0
 							:text
-							:gpu
+							:fit
 							:font_size
 							12
 							:pos
@@ -433,7 +433,7 @@
 							:stroke
 							0
 							:text
-							:hold
+							:frame
 							:font_size
 							12
 							:pos
@@ -453,13 +453,53 @@
 							:stroke
 							0
 							:text
-							:status
+							:gpu
 							:font_size
 							12
 							:pos
 							((:list 2)
 								12.00000
 								287.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							26
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:hold
+							:font_size
+							12
+							:pos
+							((:list 2)
+								12.00000
+								304.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							27
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:status
+							:font_size
+							12
+							:pos
+							((:list 2)
+								12.00000
+								321.00000
 							)
 						)
 					)

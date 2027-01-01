@@ -12,6 +12,12 @@ each, how many times a step up to it was soon stepped down from, and
 when the last
 ```
 
+### :best
+
+```code
+(. detail :best :t | :nil) -> detail
+```
+
 ### :down
 
 ```code
@@ -36,6 +42,14 @@ one for each while since the last
 (. detail :hold now) -> detail
 
 leave the rung where it is for a few seconds from now, in seconds
+```
+
+### :kept
+
+```code
+(. detail :kept) -> num
+
+the rung it goes by as it goes, whatever it is held at
 ```
 
 ### :least

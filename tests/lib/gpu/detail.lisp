@@ -88,6 +88,12 @@
 (assert-list-eq "slow, it steps down as ever"
 	'(2 2 3) (dt-told (dt-ladder 2) 30 1000 900000 3))
 
+;held, all of it, however slow that is, and then as it was
+(setq dt_ladder (dt-ladder 3))
+(assert-list-eq "at its best no rate moves it, and after it is on the rung it was" (list :t (dt-same 12 0) :nil 3 :t 3)
+	(list (. dt_ladder :best :t) (dt-told dt_ladder 20 5 10 12) (. dt_ladder :best :t) (. (. dt_ladder :gpu) :kept)
+		(. dt_ladder :best :nil) (. (. dt_ladder :gpu) :rung)))
+
 ;how far down each is, as a status line says it
 (assert-list-eq "a ladder's status" '("" ", detail less 2/0" ", detail less 1/3")
 	(list (. (Details 4 4) :status) (. (Details 4 4 2 0) :status) (. (Details 4 4 1 3) :status)))

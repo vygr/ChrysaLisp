@@ -131,6 +131,11 @@
 			((= (get :kind this) +smooth_off) ", AA off")
 			((cat (if (= (get :forced this) 0) ", AA auto " ", AA ") (str (. this :rays))))))
 
+	(defmethod :best (on)
+		; (. smooth :best :t | :nil) -> :nil
+		;held, it comes to its best a frame at a time, by itself, (:draw)
+		:nil)
+
 	(defmethod :best? ()
 		; (. smooth :best?) -> :t | :nil
 		;is it held still and as good as it gets

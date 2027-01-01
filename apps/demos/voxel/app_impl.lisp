@@ -503,7 +503,7 @@
 				(and id (within id +event_seen) (app-wake)))
 			(:t (defq start (pii-time))
 				(next-frame)
-				(when (defq rate (app-tick running smooth start (if (. smooth :best?) "held, max quality" "held")))
+				(when (defq rate (app-tick running smooth start "held"))
 					(. smooth :fit rate)
 					(. *status* :set_text (cat (str rate) " frames a second, " (. render :how) ", "
 						(tenths (/ (get :took render) 100)) " ms" (. smooth :status) (app-music-status)))))))

@@ -3978,7 +3978,7 @@ events those apps share, of `lib/gui/` and `lib/gpu/app_view.inc`.
 
 	*	`(app-loop-open tip tick)`, `(app-loop-close)`, `(app-frame-whole?) -> :t |
 		:nil`, `(app-frame making going draw) -> :t | :nil`, `(app-frame-due?) -> :t |
-		:nil`, `(app-tick going ladder began said) -> :nil | rate`
+		:nil`, `(app-tick going ladder began said [ladder_set]) -> :nil | rate`
 
 	*	`(app-frame-rate waiting) -> :nil | rate`, once a second; `(app-frame-clock
 		going) -> (dt seconds)`; `(app-place-keep place saved)`, the settings kept

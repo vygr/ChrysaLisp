@@ -17,6 +17,9 @@
 	(defmethod :canvas (canvas) (def this :on canvas) this)
 	(defmethod :tick () (def this :ticks (inc (get :ticks this))) this))
 (defclass Av-ladder () :nil
+	(def this :on :nil)
+	(defmethod :best (on) (unless (eql on (get :on this)) (def this :on on) :t))
+	(defmethod :best? () (get :on this))
 	(defmethod :frame (cpu gpu) (def this :told (list cpu gpu)) this))
 (defq render (Av-render) av_ladder (Av-ladder) given 0 due 0 size '(640 480))
 
@@ -291,15 +294,19 @@
 			(and (not shown) (eql (first (. *backdrop* :children)) av_new) :t)))
 
 		;a turn of the loop, the nodes drawing: the ladder is told what the last frame took on both sides and not the
-		;tick, and what is held is said the once it is still, with the song
-		(defq av_drawn 0 frame_took 2000 due 0 *status* (Av-button) av_turn (lambda (going)
-			(list (app-frame (# (list "" 0)) going (# (++ av_drawn))) (app-tick going av_ladder (pii-time) "held") (get :text *status*))))
+		;tick, what is held is at its best, and is said once it is still, with the song
+		(defq av_sets 0 av_drawn 0 frame_took 2000 due 0 *status* (Av-button) av_turn (lambda (going)
+			(list (app-frame (# (list "" 0)) going (# (++ av_drawn))) (app-tick going av_ladder (pii-time) "held" (# (++ av_sets))) (get :text *status*))))
 		(def *window* :tick_mbox av_timer)
 		(. music :start)
 		(setq app_awake 0 given 0 frames 0 since (pii-time))
-		(assert-list-eq "held and still, no frame, and it is said" '((:nil :nil "held, a song") 0 (8000 700)) (list (av_turn :nil) av_drawn (get :told av_ladder)))
+		(av_turn :nil)
+		(assert-list-eq "held, it is to be drawn at its best, so there are frames for a while" '(1 :t) (list av_sets (> app_awake 0)))
+		(setq app_awake 0)
+		(assert-list-eq "and still, no frame, and it is said" '((:nil :nil "held, max quality, a song") 0 1 (8000 700)) (list (av_turn :nil) av_drawn av_sets (get :told av_ladder)))
 		(def render :out :t)
 		(assert-list-eq "going, none while the last is out, and one when it is not" '(:nil :t 1) (list (first (av_turn :t)) (progn (def render :out :nil) (first (av_turn :t))) av_drawn))
+		(assert-eq "and it is as it was before it was held, the once" 2 av_sets)
 		(assert-true "it was given then, and how long it took is kept" (and (> given 0) (< frame_took 2000)))
 		(. music :stop)
 		(mail-timeout av_timer 0 0)

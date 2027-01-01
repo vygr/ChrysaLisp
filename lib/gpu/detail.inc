@@ -18,7 +18,8 @@
 ; The balance starts again at each step. For the first few seconds, and
 ; a few seconds after a step or (:hold), as when a new world is being
 ; made, it is left where it is. The app keeps the rung it ended on and
-; starts from it next time. Drive, Water, Space and Flight each have one.
+; starts from it next time, (:kept). Held, with no rate to keep up, it is all
+; of it, (:best), and goes on from the rung it was on after.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 ;module
@@ -49,12 +50,22 @@
 	(defq fails (list))
 	(times (inc least) (push fails (list 0 0)))
 	(def this :least least :rung (max 0 (min least (ifn rung 0))) :held 0
-		:fails fails :up_to -1 :up_at 0)
+		:fails fails :up_to -1 :up_at 0 :best :nil)
 
 	(defmethod :rung ()
 		; (. detail :rung) -> num
 		;the rung it is on, 0 all of it to least
+		(if (get :best this) 0 (get :rung this)))
+
+	(defmethod :kept ()
+		; (. detail :kept) -> num
+		;the rung it goes by as it goes, whatever it is held at
 		(get :rung this))
+
+	(defmethod :best (on)
+		; (. detail :best :t | :nil) -> detail
+		(def this :best on)
+		this)
 
 	(defmethod :least ()
 		; (. detail :least) -> num
@@ -129,6 +140,17 @@
 		(defq cpu (. (get :cpu this) :rung) gpu (. (get :gpu this) :rung))
 		(if (> (+ cpu gpu) 0) (cat ", detail less " (str cpu) "/" (str gpu)) ""))
 
+	(defmethod :best (on)
+		; (. details :best :t | :nil) -> :t | :nil
+		;all of it while it is held, whatever that takes, or as it was. :t if that is a change
+		(unless (eql on (. this :best?))
+			(. (get :cpu this) :best on) (. (get :gpu this) :best on)
+			:t))
+
+	(defmethod :best? ()
+		; (. details :best?) -> :t | :nil
+		(get :best (get :cpu this)))
+
 	(defmethod :cpu ()
 		; (. details :cpu) -> detail
 		(get :cpu this))
@@ -154,13 +176,14 @@
 		; (. details :fit rate) -> :nil | :cpu | :gpu
 		;the last second's rate gathered, and a step of the side that holds
 		;the frames back if the balance is far enough under or over: :cpu or
-		;:gpu if its rung moved
+		;:gpu if its rung moved. Held at its best it says nothing of that
 		(raise :cpu :gpu :cpu_sum :gpu_sum)
 		(defq cpu_side (>= cpu_sum gpu_sum) most (max cpu_sum gpu_sum) least (min cpu_sum gpu_sum)
 			balance (+ (get :balance this) (- rate (get :middle this))) down (get :down this) side :nil
 			now (inc (get :now this)))
 		(def this :cpu_sum 0 :gpu_sum 0 :now now)
 		(cond
+			((. this :best?) (setq balance 0))
 			((nand (. cpu :settled? now) (. gpu :settled? now))
 				(setq balance 0))
 			((<= balance (neg down))

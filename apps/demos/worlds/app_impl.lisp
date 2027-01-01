@@ -322,7 +322,7 @@
 		;the next level's help is had with it
 		:help (n2i (* +help_kept (if begun help (help-more help)))) :helped (if begun (get :helped (try-of level)) '())
 		:seen (n2i (* seen_want 10d)) :light (n2i (* light_at (const (n2d +light_steps)))) :music music_on
-		:gpu_rung (. (. ladder :gpu) :rung))
+		:gpu_rung (. (. ladder :gpu) :kept))
 	(scatter *config* :maze (if begun (board-mark (board-of level)) 0))
 	;one that is still to come is not the one on show
 	(if waited (scatter *config* :index index :maze resume_maze :at resume :helped (ifn resume_helped '())))
@@ -1538,7 +1538,7 @@
 				;a child that has died or is too slow is started again
 				(. jobs :refresh +patience_level)
 				(. ways :refresh +patience_way)
-				(when (defq rate (app-tick running ladder start "held"))
+				(when (defq rate (app-tick running ladder start "held" (const detail-set)))
 					(if (. ladder :fit rate) (detail-set))
 					(if level (. *status* :set_text (status-text rate)))))))
 	(config-save)

@@ -2564,7 +2564,7 @@
 	;and what of the station is blown up, (station-saved). It is of the
 	;level flown, and the one picked is kept beside it, till it is flown
 	(scatter *config* :name name :mode mode :level level :level_picked level_picked :zoom zoom :spot (hold-spot) :music music_on
-		:gpu_rung (. (. ladder :gpu) :rung) :flying flying
+		:gpu_rung (. (. ladder :gpu) :kept) :flying flying
 		:place (map (# (n2i (* %0 1000d))) (list along cx cy cvx cvy speed))
 		:station (station-saved))
 	(config-keep +config_file *config*))
@@ -2746,7 +2746,7 @@
 				;a child of the farm that has died or is too slow is
 				;started again, its job given out again
 				(if jobs (. jobs :refresh (const (* 30 +second))))
-				(when (defq rate (app-tick flying ladder start "held"))
+				(when (defq rate (app-tick flying ladder start "held" (const detail-set)))
 					(defq made (reduce (# (if %1 (inc %0) %0)) had 0))
 					(if (. ladder :fit rate) (detail-set))
 					(if frame_log (frame-log rate since))

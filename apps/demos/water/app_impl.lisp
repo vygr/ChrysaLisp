@@ -1273,7 +1273,7 @@
 	;the place, where the eye is and the way it faces and its up, in
 	;thousandths, and whether the swim is held, kept to say where a run
 	;was left, each run starting swimming at a place of its own
-	(scatter *config* :mode mode :zoom zoom :spot (hold-spot) :music music_on :detail detail :gpu_rung (. (. ladder :gpu) :rung)
+	(scatter *config* :mode mode :zoom zoom :spot (hold-spot) :music music_on :detail (. (. ladder :cpu) :kept) :gpu_rung (. (. ladder :gpu) :kept)
 		:swimming swimming :place (map (# (n2i (* %0 1000d))) (cat eye forward up)))
 	(config-keep +config_file *config*))
 
@@ -1288,11 +1288,15 @@
 	;the next frame, (app-frame), the swim gone on
 	(app-frame (const making) swimming (const draw-frame)))
 
+(defun detail-set ()
+	; (detail-set)
+	;the detail and the sub-frames of the rungs the ladders are on
+	(setq detail (. (. ladder :cpu) :rung) sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
+
 (defun detail-fit (rate)
 	;the detail to what the CPU and the GPU keep up with, by the rate of the
 	;second gone, (Details) of lib/gpu/detail.inc
-	(if (. ladder :fit rate)
-		(setq detail (. (. ladder :cpu) :rung) sub_frames (sub-frames-rung (. (. ladder :gpu) :rung)))))
+	(if (. ladder :fit rate) (detail-set)))
 
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
@@ -1393,7 +1397,7 @@
 				(defq start (pii-time))
 				(next-frame)
 				(. jobs :refresh (const (* 20 +second)))
-				(when (defq rate (app-tick swimming ladder start "held"))
+				(when (defq rate (app-tick swimming ladder start "held" (const detail-set)))
 					(detail-fit rate)
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(. render :how)

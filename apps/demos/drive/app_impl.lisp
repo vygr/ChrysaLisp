@@ -1669,7 +1669,7 @@
 		:land (join land_drawn ",")
 		:zoom zoom :spot (hold-spot) :music music_on :day (n2i (. day :at))
 		:ride (if circuit (n2i (- ride (* (. circuit :find :length) (floor (/ ride (. circuit :find :length)))))) -1)
-		:riding riding :mode mode :detail_cpu (. (. detail :cpu) :rung) :detail_gpu (. (. detail :gpu) :rung))
+		:riding riding :mode mode :detail_cpu (. (. detail :cpu) :kept) :detail_gpu (. (. detail :gpu) :kept))
 	(config-keep +config_file *config*))
 
 (defun making ()
@@ -1837,7 +1837,7 @@
 				(next-frame)
 				;a child that has died or is too slow is started again
 				(. jobs :refresh (const (* 20 +second)))
-				(when (defq rate (app-tick (moving?) detail start "held"))
+				(when (defq rate (app-tick (moving?) detail start "held" (const detail-set)))
 					(if (. detail :fit rate) (detail-set))
 					;short, so the row is never wider than the small frame, and
 					;the window never wider than the picture; the song's title

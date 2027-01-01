@@ -709,7 +709,7 @@
 
 (defun config-save ()
 	(scatter *config* :mode mode :running running :name name :grade grade :eye eye_by :who who :drones drones_many :off (n2i (* eye_off 10d)) :zoom zoom :spot (hold-spot) :music music_on
-		:day (n2i (. day :at)) :gpu_rung (. (. ladder :gpu) :rung))
+		:day (n2i (. day :at)) :gpu_rung (. (. ladder :gpu) :kept))
 	(config-keep +config_file *config*))
 
 (defun making ()
@@ -956,7 +956,7 @@
 				(next-frame)
 				;a child that has died or is too slow is started again
 				(. jobs :refresh +patience)
-				(when (defq rate (app-tick running ladder start (cat "held" (if (> (defq out (. jobs :out)) 0) (cat ", " (str out) " being made") ""))))
+				(when (defq rate (app-tick running ladder start (cat "held" (if (> (defq out (. jobs :out)) 0) (cat ", " (str out) " being made") "")) (const detail-set)))
 					(if (. ladder :fit rate) (detail-set))
 					(. *status* :set_text (status-text rate))))))
 	(config-save)

@@ -21,6 +21,20 @@ what it let go of. Slow under slow_under frames a
 second and fast over fast_over, else the usual
 ```
 
+### :best
+
+```code
+(. details :best :t | :nil) -> :t | :nil
+
+all of it while it is held, whatever that takes, or as it was. :t if that is a change
+```
+
+### :best?
+
+```code
+(. details :best?) -> :t | :nil
+```
+
 ### :cpu
 
 ```code
@@ -34,7 +48,7 @@ second and fast over fast_over, else the usual
 
 the last second's rate gathered, and a step of the side that holds
 the frames back if the balance is far enough under or over: :cpu or
-:gpu if its rung moved
+:gpu if its rung moved. Held at its best it says nothing of that
 ```
 
 ### :frame

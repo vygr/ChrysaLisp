@@ -193,12 +193,16 @@ Key points:
 		...
 			(:t (defq start (pii-time))
 				(next-frame)
-				(when (defq rate (app-tick going ladder start "held"))
+				(when (defq rate (app-tick going ladder start "held" (const detail-set)))
 					(if (. ladder :fit rate) (detail-set))
 					(. *status* :set_text ...))))
 	(config-save)
 	(app-loop-close)
 	```
+
+	Held, the ladder stands at its best, `(:best)`, and `(detail-set)` is called for
+	that and again after: so an app saves `(:kept)`, never `(:rung)`, which is 0
+	then, and cuts nothing of its own while held, as Armour's `(smooth-fit)`.
 
 	One that is to draw another thing, a level, a course, asks
 	`(app-frame-whole?)` first and changes it then. `(draw)` is called with the
