@@ -162,7 +162,7 @@
 		; (. game :solve)
 		;the turns that solve it from here looked for, by a task of its own and told to a new mailbox, so that what was
 		;asked before is not heard. Or, if it plays itself or is at that already, it stops
-		(defq busy (or auto (and (eql (get :asked this) (. this :place)) (eql (get :said this) "Solving"))) kind (get :kind match))
+		(defq busy (or auto (and (eql (get :asked this) (. this :place)) (eql (get :said this) "Solving") (<= (pii-time) (get :asked_till this)))) kind (get :kind match))
 		(table-auto :nil)
 		(elem-set select +select_solver (mail-mbox))
 		(def this :asked :nil)

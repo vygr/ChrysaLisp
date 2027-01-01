@@ -95,10 +95,11 @@
 
 	(defmethod :choose (moves)
 		; (. game :choose (move ...)) -> :nil | move
-		;what a pawn is to be is by its key, and a second press is a queen
+		;what a pawn is to be is by its key, and a second press where it is to go is a queen. One where else it may go
+		;asks of that
 		(cond
 			((= (length moves) 1) (first moves))
-			(made (made-move +man_queen))
+			((and made (= (table-move-to (first made)) (table-move-to (first moves)))) (made-move +man_queen))
 			((setq made moves) :nil)))
 
 	(defmethod :known ()

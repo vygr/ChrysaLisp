@@ -194,8 +194,10 @@
 
 (defun table-say (ended)
 	; (table-say +ended)
+	;it ends by a word, and what was picked, or asked of a move, goes with it
 	(unless (table-ended?)
 		(table-think-stop)
+		(setq picked :nil made :nil)
 		(. (. match :show (length (get :moves match))) :say ended)
 		(table-go)))
 

@@ -69,7 +69,8 @@
 	; (games-split text [name limit]) -> ((at extent white black result date event) ...)
 	;the games of a text, or those of them a player of that name is in, no more than so many, but those that
 	;are not by the rules all know: another game with its men, or a start that is not the usual one of it. A
-	;game begins at the first tag after what is not one
+	;game begins at the first tag after what is not one. A line of what is told may begin with a [ too, a clock's, but
+	;has no name and words in quotes
 	(setq name (to-lower (ifn name "")) limit (ifn limit +games_most))
 	(defq out (list) from 0 begun 0 tags (pmap) told :nil count 0
 		done (lambda ()
@@ -82,10 +83,11 @@
 		(defq end (ifn (find "\n" text from) (length text)) line (slice text from end))
 		(cond
 			((eql (first line) "[")
-				(if told (done))
-				(defq gap (find " " line) open (find "\q" line) shut (rfind "\q" line))
-				(and gap open (<= open (- shut 2))
-					(pinsert tags (slice line 1 gap) (slice line (inc open) (dec shut)))))
+				(defq gap (find " " line) open (find "\q" line))
+				(when (and gap open (< gap open))
+					(if told (done))
+					(if (<= open (- (defq shut (rfind "\q" line)) 2))
+						(pinsert tags (slice line 1 gap) (slice line (inc open) (dec shut))))))
 			((find (first line) '(:nil "\r")))
 			(:t (setq told :t)))
 		(setq from (min (length text) (inc end))))

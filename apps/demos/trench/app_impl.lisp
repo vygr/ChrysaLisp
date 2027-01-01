@@ -2517,7 +2517,7 @@
 		shield 0d port_done :nil bombs (list)))
 
 (defun config-default ()
-	(scatter (Emap) :version +config_version :name name :mode :auto :level 1 :large :nil :music :t
+	(scatter (Emap) :version +config_version :name name :mode :auto :level 1 :level_picked :nil :large :nil :music :t
 		:gpu_rung +sub_frames_rungs :place :nil :flying :t :station :nil))
 
 (defun config-load ()
@@ -2560,8 +2560,9 @@
 (defun config-save ()
 	;the place, how far along, across and down, how fast across and down,
 	;and the speed, in thousandths, so the same name goes on from there,
-	;and what of the station is blown up, (station-saved)
-	(scatter *config* :name name :mode mode :level level :zoom zoom :spot (hold-spot) :music music_on
+	;and what of the station is blown up, (station-saved). It is of the
+	;level flown, and the one picked is kept beside it, till it is flown
+	(scatter *config* :name name :mode mode :level level :level_picked level_picked :zoom zoom :spot (hold-spot) :music music_on
 		:gpu_rung (. (. ladder :gpu) :rung) :flying flying
 		:place (map (# (n2i (* %0 1000d))) (list along cx cy cvx cvy speed))
 		:station (station-saved))
@@ -2628,8 +2629,8 @@
 		mode (if (eql (defq kept_mode (. *config* :find :mode)) :hand) :aim kept_mode) level (ifn (. *config* :find :level) 1))
 	(detail-set)
 	(. *mode* :set_selected (ifn (find mode modes) 0))
-	(setq level_picked level)
-	(. *level* :set_selected level)
+	(setq level_picked (ifn (. *config* :find :level_picked) level))
+	(. *level* :set_selected level_picked)
 	(trench-set (. *config* :find :name))
 	(when (defq place (. *config* :find :place))
 		(bind '(a x y vx vy v) (map (# (/ (n2d %0) 1000d)) place))

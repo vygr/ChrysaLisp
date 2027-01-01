@@ -85,7 +85,7 @@
 		;place, and it plays itself from here
 		(. this :solving :nil)
 		(when (eql (get :asked this) (. this :place))
-			(bind '(known way) (ifn (away-value msg) '(+solved_lost ())))
+			(bind '(known way) (ifn (away-value msg) (list +solved_lost '())))
 			(def this :found known)
 			(when (nempty? way)
 				(defq at (get :at match))

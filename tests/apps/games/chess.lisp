@@ -168,8 +168,8 @@
 		(cg_timed "https://lichess.org/x" "180+2" "3:00" "1:30" "2:58" "1:25")
 		(cg_timed "Chess.com" "1/86400" "3:00" "3:00" "3:00" "3:00")))
 
-;a file of many games, as the sites give them
-(defq cg_file "[Event \qX\q]\r\n[White \qA, b\q]\r\n[Black \qC\q]\r\n[Date \q1999.??.??\q]\r\n[Result \q0-1\q]\r\n\r\n1. e4 {[%clk 0:03]} 0-1\r\n\r\n\r\n[White \qD\q]\n[Variant \qAtomic\q]\n\n1. e4 *\n\n[White \qE\q]\n[Variant \qStandard\q]\n\n1. d4 1/2-1/2"
+;a file of many games, as the sites give them, what is told of a move over two lines
+(defq cg_file "[Event \qX\q]\r\n[White \qA, b\q]\r\n[Black \qC\q]\r\n[Date \q1999.??.??\q]\r\n[Result \q0-1\q]\r\n\r\n1. e4 {so\r\n[%clk 0:03]} 0-1\r\n\r\n\r\n[White \qD\q]\n[Variant \qAtomic\q]\n\n1. e4 *\n\n[White \qE\q]\n[Variant \qStandard\q]\n\n1. d4 1/2-1/2"
 	cg_games (games-split cg_file))
 (assert-list-eq "each game of a file is said and shown as its own, but those of another game than chess" '(("A, b" "C" "0-1" 1 "0-1") ("E" "?" "?" 1 "1/2-1/2"))
 	(map (lambda (game)
