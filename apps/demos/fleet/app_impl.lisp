@@ -1065,7 +1065,7 @@
 				(defq all_bakes (list))
 				(hulls_make (lambda (solids deep) (hold-say (cat "the hulls, " (str (inc (length all_bakes))))) (push all_bakes (defq baked (hull-bake solids deep))) baked))
 				all_bakes)))
-	(hulls_make (lambda (&ignore) (elem-get bakes (dec (setq bake_at (inc bake_at)))))))
+	(hulls_make (lambda (&ignore) (task-slice) (elem-get bakes (dec (setq bake_at (inc bake_at)))))))
 
 (defun wreck-walls (n)
 	; (wreck-walls n)
@@ -2314,6 +2314,7 @@
 			(defq kind (elem-get vessels n) boxes (boxes-of kind) parts (groups kind)
 				odd (if (and spoke (>= n spoke)) (logand (- n spoke) 1) 0) key (+ (* kind 2) odd))
 			(ifn (elem-get made key) (elem-get (elem-set made key (map (lambda (ks)
+					(task-slice)
 					(defq in (map (# (elem-get boxes %0)) ks))
 					;the one there is of a ship not split, by all of it
 					(bind '(lo hi) (if (= (length parts) 1) (elem-get (elem-get *designs* kind) +design_box) (vec-box-round in)))

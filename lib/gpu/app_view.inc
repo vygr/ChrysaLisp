@@ -279,7 +279,10 @@
 	;once the canvas has no pixmap, (hold-done), but after (hold-again),
 	;when one that has goes on show in place of it; nor again within a
 	;tenth of a second, as each waits for the GUI. Its window can be moved
-	;meanwhile, as often as this is called, (hold-events)
+	;meanwhile, as often as this is called, (hold-events), and the others of
+	;its node, the GUI, have their turn: what makes a thing calls this as it
+	;goes and does not give way itself
+	(task-slice)
 	(when (get :hold_again *window*)
 		(setq shown *canvas* *canvas* (hold-canvas))
 		(def *canvas* :said_at 0 :opened_at 0)
