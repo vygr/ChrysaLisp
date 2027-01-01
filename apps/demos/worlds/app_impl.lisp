@@ -5,6 +5,7 @@
 (import "lib/gpu/render_farm.inc")
 (import "lib/gpu/app_view.inc")
 (import "lib/gui/escape.inc")
+(import "lib/gui/touch.inc")
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
 (import "lib/gpu/bolts.inc")
@@ -198,8 +199,9 @@
 	nerve (nerve-load)
 	;what is going on, and for how long
 	act +act_look act_for 0d clock 0d frame_last (pii-time) began (pii-time) behind 0d
-	;the keys held, the tilt as it is, and the power the left button uses
-	held (list) pressed 0 glass_held :nil lean_x 0d lean_z 0d
+	;the keys held, the buttons, is the glass pressed, where a finger went down, what is there to be used as it is
+	;lifted, and the tilt as it is
+	held (list) pressed 0 glass_held :nil tapped :nil lean_x 0d lean_z 0d
 	;the powers this stack has given, what the panel shows
 	had_powers (list)
 	;the eye: the middle of what it sees and how many cells, and how many the
@@ -251,7 +253,9 @@
 	;the music
 	(ui-flow _ (:flow_flags (bit-mask +flow_flag_right +flow_flag_fillh))
 		(. (ui-textfield *name* (:paper +argb_white :font :font_body :hint_text "any name..." :clear_text "" :min_width 110)) :connect +event_name)
+		(ui-label _ (:text "Skill" :font :font_body))
 		(. (ui-spinner *experience* (:value 0 :minimum 0 :maximum (dec (length *board_grades*)))) :connect +event_experience)
+		(ui-label _ (:text "Level" :font :font_body))
 		(. (ui-spinner *level* (:value 0 :minimum 0 :maximum (dec +board_levels))) :connect +event_level)
 		(ui-tool-bar *train* (:paper :paper_toolbar2)
 			(ui-buttons (+sym_layers) +event_train))
@@ -263,8 +267,6 @@
 	(. (ui-slider *light* (:value 0 :maximum +light_steps :portion 1 :min_height 12)) :connect +event_light)
 	(ui-app-view +small))
 
-(def *experience* :tip_text "experience")
-(def *level* :tip_text "level")
 (ui-tool-tips *train* '("training"))
 (ui-tool-tips *mode* '("autopilot" "manual"))
 
@@ -1205,7 +1207,7 @@
 	;what is written on the view, made again if it says another thing
 	(defq try (try-of level) words (cond ((and (= act +act_again) (> act_for (lost-long))) "TRY AGAIN") ((and (= act +act_cleared) (> act_for (first *party_at*))) "WELL DONE"))
 		;what a stack cleared has come to
-		under (and words (= act +act_cleared) (cat name ", all ten" (if grown (cat ", experience " (str grade)) "")))
+		under (and words (= act +act_cleared) (cat name ", all ten" (if grown (cat ", skill " (str grade)) "")))
 		says (str (list size words under told (switch-shown) (help-left) helping (map (# (list %0 (. try :uses %0) (> (. try :running %0) 0d))) had_powers))))
 	(cond
 		((and (empty? had_powers) (nor words told (switch-shown) (help-left))) '())
@@ -1386,6 +1388,22 @@
 	;the sub-frames of the GPU's rung
 	(setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
 
+(defun press-use (x y)
+	; (press-use x y) -> :t | :nil
+	;what a press of a pixel of the view uses, if anything: a power on the panel, or the other world, by the ball
+	;or the sign of two ways
+	(cond
+		((defq power (slot-at x y)) (use-power power) :t)
+		((or (and (badge-at? :t x y) (switch-shown)) (ball-at? x y)) (switch-worlds) :t)))
+
+(defun seen-by (ratio)
+	; (seen-by ratio)
+	;so many times as much of the level seen, by the wheel. Held, it is of the look taken then, and not kept
+	(when level
+		(app-wake)
+		(defq to (max (if running +seen_least +seen_close) (min (whole-seen) (* (if running seen_want seen_held) ratio))))
+		(if running (setq seen_want to) (setq seen_held to))))
+
 (defun run-flip ()
 	; (run-flip)
 	;the play held, or on again: close in on the ball, or all of the level if
@@ -1449,7 +1467,9 @@
 			((= idx +select_way_reply) (if (. ways :answered msg) (way-come msg)))
 			((= idx +select_tip) (. *window* :tip msg))
 			((= idx +select_main)
-				(defq on_view (= (getf msg +ev_msg_target_id) (. *canvas* :get_id)))
+				;a finger's as the mouse's, and two of them see more or less, as the wheel does
+				(defq finger (= (getf msg +ev_msg_type) +ev_type_pointer) msg (touch-event msg (lambda (ratio) (seen-by (recip ratio))))
+					on_view (= (getf msg +ev_msg_target_id) (. *canvas* :get_id)))
 				(cond
 					((= (setq id (view-event msg +event_run)) +event_close)
 						(setq id :nil))
@@ -1490,27 +1510,24 @@
 						(. *window* :event msg))
 					((and on_view level (= (getf msg +ev_msg_type) +ev_type_wheel))
 						(defq turns (getf msg +ev_msg_wheel_y))
-						;none of it for a sweep to the side; held, it is of the look
-						;taken then, and not kept
-						(when (/= turns 0)
-							(app-wake)
-							(defq to (if running seen_want seen_held) step (if (> turns 0) (recip +seen_step) +seen_step))
-							(times (min 8 (abs turns)) (setq to (* to step)))
-							(setq to (max (if running +seen_least +seen_close) (min (whole-seen) to)))
-							(if running (setq seen_want to) (setq seen_held to))))
+						;none of it for a sweep to the side
+						(times (min 8 (abs turns)) (seen-by (if (> turns 0) (const (recip +seen_step)) +seen_step))))
 					((and on_view (= (getf msg +ev_msg_type) +ev_type_mouse))
 						;a press of the right the other world, and of the left on the
 						;ball or the sign of two ways; on the glass help, while it is
 						;held; on the panel a use of what is there; anywhere else uses
-						;nothing, and only ends the look at a new level
+						;nothing, and only ends the look at a new level. A finger's is what it is as it is
+						;lifted, so one of two that pinch uses nothing
 						(defq buttons (getf msg +ev_msg_mouse_buttons) mx (getf msg +ev_msg_mouse_rx) my (getf msg +ev_msg_mouse_ry))
 						(cond
-							((= buttons 0) (setq glass_held :nil))
+							((= buttons 0)
+								(and tapped level (not *touch_pinch*) (not (apply (const press-use) tapped)) (look-over))
+								(setq glass_held :nil tapped :nil))
 							((or (/= pressed 0) (not level)))
 							((bits? buttons +button_right) (switch-worlds))
-							((defq power (slot-at mx my)) (use-power power))
 							((badge-at? :nil mx my) (look-over) (setq glass_held :t))
-							((or (and (badge-at? :t mx my) (switch-shown)) (ball-at? mx my)) (switch-worlds))
+							(finger (setq tapped (list mx my)))
+							((press-use mx my))
 							((bits? buttons +button_left) (look-over)))
 						(if (/= buttons pressed) (app-wake))
 						(setq pressed buttons)

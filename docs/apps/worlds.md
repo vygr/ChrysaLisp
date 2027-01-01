@@ -8,11 +8,11 @@ that or the other, and in the other there is a steel lid on it. There is no
 switch of worlds on the lid: come to the hole in the world it is open in. The next level begins in
 the world that the hole was open in. As it falls that level is seen, all of it, then all
 of its other world, and then the view goes back to the ball. Each
-world is seen for three seconds at experience 0, half a second less for each
+world is seen for three seconds at skill 0, half a second less for each
 more, one second at 4; any key goes straight to the ball, and `Esc` holds it there
 for as long a look as you like.
 
-For a new player, experience 0, the first level is a wooden box and no more.
+For a new player, skill 0, the first level is a wooden box and no more.
 Any other may be the steel drawer of a tool chest, worn and gone to rust, a
 garden of gravel and clipped hedges, a yard of brick, a kitchen floor of
 black and white tiles, worn flags in a ring of standing stones, a beach with
@@ -68,18 +68,18 @@ a thing happens to you it says what it was.
 | a tap on the ball, or on the sign of two ways | the other world |
 | a tap on a power on the panel, or its number, `1` to `3` | use it |
 | the glass or `H`, held | be played for, a few seconds |
-| the wheel | see more of the level, or less |
+| the wheel, or two fingers pinched | see more of the level, or less |
 | `Z` | see as much of it as at first |
 | `Esc`, or the play button | hold it, for a close look at the ball, and play on. As all of a level is seen it is that which is held, and space goes from its one world to the other. A second on it stops drawing, till what is seen is changed |
 
 The two buttons of who plays: it plays by itself, to be watched, or you do,
 as you do the first time.
 The name is the stack's, any name, and the same name is the same stack for
-everybody. The number by it is your experience, how big and how hard a stack
+everybody. Skill, by it, is how big and how hard a stack
 is, 0 to 4: it goes up by one when you clear all ten by hand, and can be
 turned up or back; a new name typed begins at 0. Turned back to 0 you are a
-new player, and are told of each thing again. The next number is the level, 0 to
-9, to go to any of them; the experience goes up only if none was gone past by
+new player, and are told of each thing again. Level is which of them, 0 to
+9, to go to any of them; your skill goes up only if none was gone past by
 it. The slider is where the light is.
 
 A bar at the right of the view's top is how long speed yet runs, there while
@@ -93,7 +93,7 @@ Hold the glass, or `H`, and the ball is played on for you from where it is, let 
 yours again. There are five seconds of that a level, and five more for each
 glass come to, a pad that gives it the once. What is not used is kept, fifteen
 at the most, and how much there is is at the left of the view's foot. It
-takes nothing from your experience. If the ball is lost while it is played on
+takes nothing from your skill. If the ball is lost while it is played on
 for you, you have it back where it was as you asked, with the help you had then.
 
 Close it and it goes on another time from where the ball was, with the powers,
@@ -120,7 +120,7 @@ A ball lost is put back to the beginning of the lane it was in, with what it
 had there. One with no way out left goes back to the start of the room, as
 what it has used up is only there again from that.
 
-No experience is had from it. Your own game is kept as you leave it, and the
+It adds nothing to your skill. Your own game is kept as you leave it, and the
 button again, or the last room done, goes back to it as it was.
 
 ## Two worlds
@@ -155,7 +155,7 @@ two are the same.
   them. The way through a level goes with them, never against or aside.
 
 * There are pits beside the way through as well as across it, more of them the
-  higher the experience. Nothing you need is past one of those.
+  higher the skill. Nothing you need is past one of those.
 
 * A trapdoor is in both worlds too, right across the way.
 
@@ -232,11 +232,11 @@ light for sends it back. It stays as it is till another pad or a use changes it,
 or till it is spent: a cracked wall takes the weight of the ball that goes
 through it, a crusher that of the ball it shuts on, and a trapdoor the lightness of the one it bears.
 
-There are weights from experience 1, and balloons and trapdoors from 2.
+There are weights from skill 1, and balloons and trapdoors from 2.
 
 ## The black ball
 
-From experience 3 there is another ball in most levels, black, as big as yours,
+From skill 3 there is another ball in most levels, black, as big as yours,
 and against you. It comes to you round the walls, draws back, its eyes wide,
 and goes at you, the way that has something deadly beyond you if there is one.
 Then it lets you be for a moment. The tilt of the box moves it too, though it
@@ -246,7 +246,7 @@ leans against it.
   though it keeps near in its own.
 
 * One with red eyes comes after you, once you have been in the other world for
-  seven seconds. One in four is of that kind at experience 3, and half at 4,
+  seven seconds. One in four is of that kind at skill 3, and half at 4,
   the same for a level each time.
 
 * It goes only where it can roll. With no way to you it comes as near as it
@@ -289,7 +289,7 @@ four times a second, to leave the bot's tilt be, or to go on, back, to the side
 the black ball is on, or the other, or to brake. It learnt that in drills of 25
 seconds, `lib/nn/rl.inc`, begun where there is what ends a ball close by, half
 of them those it had not won before. Of 1536 whole levels with a black ball in
-them, at experience 3 and 4, on wood and on ice, the bot does not win 49, and
+them, at skill 3 and 4, on wood and on ice, the bot does not win 49, and
 with the network 23. To teach it more, an hour on 16 cores, on from what it
 knows, and `Telemetry` shows how it goes:
 
@@ -321,7 +321,7 @@ goes, and then walls are put across every way round each, `(make-forced)`, and
 what is still off it is taken away, `(make-pruned)`, and again
 from the way there is then, `(make-bare)`, but for one that shuts a shorter way. The way is gone along once
 more with each pad working the once, `(board-once?)`. Of the first few that will do, six at
-experience 0 and one less for each up to two at 4, the one whose way goes over
+skill 0 and one less for each up to two at 4, the one whose way goes over
 the most of the board is taken, and then the one that switches the most, no longer a way than its grade allows, `+plan_way`. `*board_grades*` is a line of numbers for each grade.
 
 A stack is made to be gone down in one go: each level begins at the cell that

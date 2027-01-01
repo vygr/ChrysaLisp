@@ -311,6 +311,11 @@ Key points:
 *	A grid of small words, `:font_small`, has less room round them than the
 	theme gives big ones, `:border_pad (min 2 (get :border_pad *env*))`.
 
+*	A `ui-spinner` in a bar has a label before it that says what its number is,
+	`(ui-label _ (:text "Level" :font :font_body))`. It has no tip: only a
+	`Button` shows one, its own `:tip_text`, so one given to a spinner is never
+	seen (2027-01-01).
+
 *	`ui-tool-tips` attaches a list of hover tips to a toolbar or stack. A
 	tip is a hint of one or two words, `"play, Esc"`, never a sentence: what
 	a button does in full is in the app's doc.

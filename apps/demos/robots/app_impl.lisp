@@ -237,7 +237,9 @@
 	;let go; who moves the eye; the music
 	(ui-flow _ (:flow_flags (bit-mask +flow_flag_right +flow_flag_fillh))
 		(. (ui-textfield *name* (:paper +argb_white :font :font_body :hint_text "any name..." :clear_text "" :min_width 110)) :connect +event_name)
+		(ui-label _ (:text "Grade" :font :font_body))
 		(. (ui-spinner *grade* (:value 0 :minimum 0 :maximum (dec +grades))) :connect +event_grade)
+		(ui-label _ (:text "Drones" :font :font_body))
 		(. (ui-spinner *drones* (:value 0 :minimum 0 :maximum +drones_most)) :connect +event_drones)
 		(ui-tool-bar *run* (:paper :paper_toolbar2)
 			(ui-buttons (+sym_run_hold +sym_next +sym_reset) +event_run))
@@ -253,8 +255,6 @@
 			:border_pad (min 2 (get :border_pad *env*)) :border_gap (min 1 (get :border_gap *env*))))
 	(ui-app-view +small))
 
-(def *grade* :tip_text "grade")
-(def *drones* :tip_text "drones")
 (ui-tool-tips *run* '("pause, Esc" "next robot" "start again"))
 (ui-tool-tips *mode* '("race" "battle"))
 (ui-tool-tips *told* '("walk" "stand" "limp"))
