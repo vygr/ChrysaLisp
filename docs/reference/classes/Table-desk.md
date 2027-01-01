@@ -5,9 +5,9 @@ docs/reference/classes/Table-desk.cwb
 ```
 
 ```code
-(Table-desk (men men)) -> board
+(Table-desk (men men) [:t]) -> board
 
-a table and its lamp, and the men to come, white's and black's, each kind of man the shapes he is
+a table and its lamp, if the game has none of its own, and the men to come, white's and black's, each kind of man the shapes he is
 built of, ((shape rise) ...), the first what stands on the board and each other so far up from the top of it
 ```
 
@@ -24,7 +24,7 @@ all that stands still is there
 ```code
 (. board :clear) -> board
 
-nothing on it
+nothing on it, nor what casts the shade of that, if it is not to itself, :shades
 ```
 
 ### :clock

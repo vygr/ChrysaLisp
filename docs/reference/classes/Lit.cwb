@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
 	:width 184
-	:height 293
+	:height 310
 	:background 4294967295
 	:style :plain
 	:grid 32
-	:next_id 25
+	:next_id 27
 	:items
 	((:list 1)
 		((:list 7)
@@ -19,13 +19,13 @@
 					:id
 					2
 					:items
-					((:list 22)
+					((:list 24)
 						((:list 11)
 							:shape
 							:id
 							3
 							:d
-							"M 8 0 L 149.78223 0 A 8 8 0 0 1 157.78223 8 L 157.78223 259 A 8 8 0 0 1 149.78223 267 L 8 267 A 8 8 0 0 1 0 259 L 0 8 A 8 8 0 0 1 8 0 Z"
+							"M 8 0 L 149.78223 0 A 8 8 0 0 1 157.78223 8 L 157.78223 276 A 8 8 0 0 1 149.78223 284 L 8 284 A 8 8 0 0 1 0 276 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -241,8 +241,8 @@
 							12
 							:pos
 							((:list 2)
-								95.64355
-								85.00000
+								12.00000
+								170.00000
 							)
 						)
 						((:list 15)
@@ -256,13 +256,13 @@
 							:stroke
 							0
 							:text
-							":render"
+							":glass"
 							:font_size
 							12
 							:pos
 							((:list 2)
 								95.64355
-								102.00000
+								85.00000
 							)
 						)
 						((:list 15)
@@ -276,13 +276,13 @@
 							:stroke
 							0
 							:text
-							":sheets"
+							":moving"
 							:font_size
 							12
 							:pos
 							((:list 2)
 								95.64355
-								119.00000
+								102.00000
 							)
 						)
 						((:list 15)
@@ -296,13 +296,13 @@
 							:stroke
 							0
 							:text
-							":still"
+							":render"
 							:font_size
 							12
 							:pos
 							((:list 2)
 								95.64355
-								136.00000
+								119.00000
 							)
 						)
 						((:list 15)
@@ -316,7 +316,27 @@
 							:stroke
 							0
 							:text
-							":sun_wide"
+							":sheets"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								95.64355
+								136.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							19
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":still"
 							:font_size
 							12
 							:pos
@@ -325,12 +345,32 @@
 								153.00000
 							)
 						)
+						((:list 15)
+							:shape
+							:id
+							20
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":sun_wide"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								95.64355
+								170.00000
+							)
+						)
 						((:list 13)
 							:shape
 							:id
-							19
+							21
 							:d
-							"M 0 167 L 157.78223 167"
+							"M 0 184 L 157.78223 184"
 							:stroke
 							4282140240
 							:width
@@ -343,7 +383,7 @@
 						((:list 17)
 							:shape
 							:id
-							20
+							22
 							:kind
 							:text
 							:fill
@@ -359,47 +399,7 @@
 							:pos
 							((:list 2)
 								12.00000
-								183.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							21
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:draw
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								202.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							22
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:draw_still
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								219.00000
+								200.00000
 							)
 						)
 						((:list 15)
@@ -413,13 +413,13 @@
 							:stroke
 							0
 							:text
-							:drawn
+							:draw
 							:font_size
 							12
 							:pos
 							((:list 2)
 								12.00000
-								236.00000
+								219.00000
 							)
 						)
 						((:list 15)
@@ -433,13 +433,53 @@
 							:stroke
 							0
 							:text
-							:materials
+							:draw_still
+							:font_size
+							12
+							:pos
+							((:list 2)
+								12.00000
+								236.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							25
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:drawn
 							:font_size
 							12
 							:pos
 							((:list 2)
 								12.00000
 								253.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							26
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:materials
+							:font_size
+							12
+							:pos
+							((:list 2)
+								12.00000
+								270.00000
 							)
 						)
 					)

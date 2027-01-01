@@ -58,7 +58,8 @@
 (defun table-settle ()
 	; (table-settle)
 	;the picture is another from now, and nothing in it goes on moving: all of it, smooth, at once
-	(setq stir_till 0 still_time 0))
+	(. smooth :anew)
+	(setq stir_till 0))
 
 (defun table-square-place (at)
 	; (table-square-place at) -> doubles

@@ -5,7 +5,7 @@
 	:background 4294967295
 	:style :plain
 	:grid 32
-	:next_id 40
+	:next_id 41
 	:items
 	((:list 1)
 		((:list 7)
@@ -164,7 +164,7 @@
 							:id
 							10
 							:items
-							((:list 25)
+							((:list 26)
 								((:list 11)
 									:shape
 									:id
@@ -441,7 +441,7 @@
 									:stroke
 									0
 									:text
-									":shapes_buf"
+									":shades"
 									:font_size
 									12
 									:pos
@@ -450,10 +450,30 @@
 										136.00000
 									)
 								)
-								((:list 13)
+								((:list 15)
 									:shape
 									:id
 									30
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":shapes_buf"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										63.22070
+										153.00000
+									)
+								)
+								((:list 13)
+									:shape
+									:id
+									31
 									:d
 									"M 0 167 L 165.96069 167"
 									:stroke
@@ -468,7 +488,7 @@
 								((:list 17)
 									:shape
 									:id
-									31
+									32
 									:kind
 									:text
 									:fill
@@ -490,7 +510,7 @@
 								((:list 15)
 									:shape
 									:id
-									32
+									33
 									:kind
 									:text
 									:fill
@@ -510,7 +530,7 @@
 								((:list 15)
 									:shape
 									:id
-									33
+									34
 									:kind
 									:text
 									:fill
@@ -530,7 +550,7 @@
 								((:list 13)
 									:shape
 									:id
-									34
+									35
 									:d
 									"M 0 233 L 165.96069 233"
 									:stroke
@@ -545,7 +565,7 @@
 								((:list 17)
 									:shape
 									:id
-									35
+									36
 									:kind
 									:text
 									:fill
@@ -567,7 +587,7 @@
 								((:list 15)
 									:shape
 									:id
-									36
+									37
 									:kind
 									:text
 									:fill
@@ -587,7 +607,7 @@
 								((:list 15)
 									:shape
 									:id
-									37
+									38
 									:kind
 									:text
 									:fill
@@ -607,7 +627,7 @@
 								((:list 15)
 									:shape
 									:id
-									38
+									39
 									:kind
 									:text
 									:fill
@@ -627,7 +647,7 @@
 								((:list 15)
 									:shape
 									:id
-									39
+									40
 									:kind
 									:text
 									:fill

@@ -28,6 +28,19 @@
 	;is stacked is not in what it is stacked on
 	(nest-part +nest_kind_box stuff (map (# (- (n2d %0) (n2d (ifn round 0)))) half) :nil :nil :nil :nil round))
 
+(defun nest-planes (stuff mid half round planes)
+	; (nest-planes stuff (x y z) (x y z) round ((way far) ...)) -> doubles
+	;a part that is what some planes leave, each a way of length 1 and how far along that from the middle of the shape:
+	;in a box of that middle and half, the edges between them so round. It has them after it, (nest-shape) puts them
+	;after all its parts
+	(if (> (length planes) +nest_planes_most) (throw "Too many planes for a part !" (length planes)))
+	;always as many of them, those over cutting nothing
+	(defq planes (cat planes) none (doubles 0d 0d 0d))
+	(while (< (length planes) +nest_planes_most) (push planes (list none +nest_plane_none)))
+	(reduce (lambda (out (way far)) (cat out way (doubles far))) planes
+		(cat (doubles (n2d +nest_kind_planes) (const (n2d +nest_join_add)) 0d (n2d stuff)) (apply (const doubles) (map (const n2d) mid)) (const (doubles 0d))
+			(apply (const doubles) (map (const n2d) half)) (doubles 0d 0d (n2d round) 0d 0d))))
+
 (defun nest-part-half (part)
 	; (nest-part-half part) -> doubles
 	;half the box round a part each way, as it is before it is turned
@@ -96,13 +109,21 @@
 			(defq join (n2i (elem-get part +nest_part_join)))
 			(when (or (= join +nest_join_add) (= join +nest_join_melt))
 				(defq mid (slice part +nest_part_x +nest_part_round) more (if (= join +nest_join_melt) (* (elem-get part +nest_part_soft) 0.25d) 0d)
-					half (nums-add (nest-turned-half (slice part +nest_part_turn_w +nest_part_size_x) (nest-part-half part)) (doubles more more more))
+					half (if (= (n2i (first part)) +nest_kind_planes) (slice part +nest_part_turn_w +nest_part_turn_z) (nest-turned-half (slice part +nest_part_turn_w +nest_part_size_x) (nest-part-half part)))
+					half (nums-add half (doubles more more more))
 					low (nums-sub mid half) high (nums-add mid half))
 				;both it and what it runs into stand out more there
 				(setq lo (if lo (nums-min (nums-sub lo (doubles more more more)) low) low) hi (if hi (nums-max (nums-add hi (doubles more more more)) high) high))))
 		parts)
+	;the planes of any part are after them all, and it has how far on from it they are
+	(defq planes (doubles) parts (map (lambda (part)
+		(defq own (slice part 0 +nest_part_size))
+		(when (= (n2i (first part)) +nest_kind_planes)
+			(elem-set own +nest_part_size_x (n2d (+ (* (- (length parts) (!)) +nest_part_size) (length planes))))
+			(setq planes (cat planes (slice part +nest_part_size -1))))
+		own) parts))
 	(nums-convert (cat (nums-scale (nums-add lo hi) 0.5d) (doubles (n2d (length parts))) (nums-scale (nums-sub hi lo) 0.5d) (doubles (n2d (cond ((nest-whole? parts) +nest_by_whole) ((nest-spans? parts) +nest_by_spans) ((nest-spans? parts +nest_join_both) +nest_by_shared) (+nest_by_steps))))
-		(apply (const cat) parts)) (floats)))
+		(apply (const cat) parts) planes) (floats)))
 
 (defun nest-shape-box (shape)
 	; (nest-shape-box shape) -> (mid half)
@@ -158,8 +179,16 @@
 		one (lambda (from)
 			(defq many (n2i (elem-get out (+ from +nest_shape_parts))) turned (= (n2i (elem-get out (+ from +nest_shape_by))) +nest_by_turned) at (+ from +nest_shape_size))
 			(each (# (longer (+ from %0))) (list +nest_shape_mid_x +nest_shape_mid_y +nest_shape_mid_z +nest_shape_half_x +nest_shape_half_y +nest_shape_half_z))
+			(defq planes 0)
 			(times many
 				(cond
+					((and (not turned) (= (n2i (elem-get out (+ at +nest_part_kind))) +nest_kind_planes))
+						;its planes are after all the parts, as far off it as it says
+						(defq plane (+ at (n2i (elem-get out (+ at +nest_part_size_x)))))
+						(each (# (longer (+ at %0))) (list +nest_part_x +nest_part_y +nest_part_z +nest_part_turn_w +nest_part_turn_x +nest_part_turn_y +nest_part_size_y))
+						(times +nest_planes_most (longer (+ plane (* (!) +nest_plane_size) 3)))
+						(of (+ at +nest_part_stuff))
+						(setq planes (+ planes +nest_planes_most)))
 					(turned
 						(each (# (longer (+ at %0))) (list +nest_band_low +nest_band_high +nest_band_slope))
 						(longer (+ at +nest_band_square) (* big big))
@@ -169,6 +198,7 @@
 							(list +nest_part_soft +nest_part_x +nest_part_y +nest_part_z +nest_part_round +nest_part_size_x +nest_part_size_y +nest_part_size_z +nest_part_size_w))
 						(of (+ at +nest_part_stuff))))
 				(setq at (+ at (if turned +nest_band_size +nest_part_size))))
+			(setq at (+ at (* planes +nest_plane_size)))
 			(if (= many 0) (+ at +nest_solid_size) at)))
 	(defq at (one 0))
 	(when (= (n2i (elem-get out +nest_shape_parts)) 0)
@@ -181,5 +211,5 @@
 	out)
 
 ;module
-(export-symbols '(*nest_counted* nest-scaled nest-part nest-block nest-shape nest-solid nest-shape-box nest-turned-half nest-part-half nest-gear-boxes))
+(export-symbols '(*nest_counted* nest-scaled nest-part nest-planes nest-block nest-shape nest-solid nest-shape-box nest-turned-half nest-part-half nest-gear-boxes))
 (env-pop)

@@ -181,6 +181,21 @@ through it and through all that leaves, `(list half times)`.
 	(nest-part +nest_kind_sheet gold '(21 -1) '(0 0 0) +nest_join_cut))
 ```
 
+What some planes leave of a block is one part, however many its sides, `(nest-planes stuff
+mid half round planes)`: each plane is a way of length 1 and how far along that from the middle
+of the shape, eight at the most, `round` is how round the edges between them are, and `mid`
+and `half` are a box round it all. A cut stone made so is a fraction of the work of a block cut
+by blocks.
+
+```lisp
+(import "lib/nest/shape.inc")
+;a cube with its corner at one end cut off, its edges round
+(nest-shape (nest-planes 1 '(0 0 0) '(4 4 4) 0.5d
+	(list (list (doubles 1d 0d 0d) 4d) (list (doubles -1d 0d 0d) 4d) (list (doubles 0d 1d 0d) 4d)
+		(list (doubles 0d -1d 0d) 4d) (list (doubles 0d 0d 1d) 4d) (list (doubles 0d 0d -1d) 4d)
+		(list (doubles 0.57735d 0.57735d 0.57735d) 5d))))
+```
+
 A ray meets these by steps, with a ring and a gear, so one costs more than a shape of rods,
 cones and blocks, and a solid part for the physics is cut up in boxes.
 
@@ -276,10 +291,9 @@ bends what is seen in it, and the edges smoothed. Voxel and Chess are both drawn
 (lit-render canvas) -> render
 (Lit render [(name ...)]) -> lit
 (. lit :materials (name ...)) -> lit
-(. lit :draw vals reads rays +lit_smooth [pictures]) -> lit
+(. lit :draw vals reads rays +smooth [pictures]) -> lit
 (. lit :draw_still vals reads [anew pictures]) -> num
 (lit-eye eye forward right up lens w h [parallel]) -> ((name val) ...)
-(lit-deep meets edge turns) -> ((name val) ...)
 ```
 
 What a leaf is of is a number: one of `*vox_stuffs*`, `lib/nest/stuff.inc`, or from
@@ -288,13 +302,35 @@ What a leaf is of is a number: one of `*vox_stuffs*`, `lib/nest/stuff.inc`, or f
 made again. `lib/gpu/shaders/material.shader` works out what each kind is like, and any shader may
 import it.
 
+How smooth it is as it moves, and then held still, is left to `Smooth`, `lib/gpu/smooth.inc`:
+`(ui-smooth-bar)` is its three buttons, nothing, edges and all, and one of how many rays: `A` for
+as many of four as keep up with the display, or so many whatever that takes. Held still it is
+the best there is either way.
+
+```vdu
+(Smooth lit (list *smooth* *rays*) [kept]) -> smooth
+(. smooth :kept) -> (+smooth rung rays)
+(. smooth :draw vals reads moving [pictures]) -> smooth
+(. smooth :frame cpu gpu) -> smooth
+(. smooth :fit rate) -> :t | :nil
+(. smooth :pick) -> smooth
+(. smooth :next) -> smooth
+(. smooth :force rays) -> smooth
+(. smooth :best?) -> :t | :nil
+(. smooth :status) -> str
+```
+
 The `vals` are the inputs of the shader by their names, and all it can do is asked for so:
 
 *	`look`, a `+vox_look`, and `mirrors_deep`, how many mirrors are seen each in the one before. Two
 	are as many as are noticed.
 
-*	`(lit-deep)`, how far into glass it looks. It is most of what a picture of glass costs, so less of it
-	as things move, and all of it once they do not.
+*	`(def lit :glass (list meets edge turns))`, how deep a frame of what moves looks into glass and
+	mirrors: how many things a ray meets, and one more of an edge, and how often one in solid glass is
+	turned back by its sides. It is most of what a picture of glass costs. `10 10 6` is all there is,
+	which what is held still always has; `10 2 6`, if it is not said, looks the same and a set of
+	crystal is 40 frames a second by it in place of 27, `5 2 3` is near to it and 43, and `3 1 1` is 59
+	and dull.
 
 *	`parallel`, the eye's rays side by side, for a view from a corner or straight from above with
 	nothing smaller for being further off.

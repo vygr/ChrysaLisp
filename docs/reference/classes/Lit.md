@@ -11,7 +11,7 @@ docs/reference/classes/Lit.cwb
 ### :draw
 
 ```code
-(. lit :draw vals reads rays +lit_smooth [pictures]) -> lit
+(. lit :draw vals reads rays +smooth [pictures]) -> lit
 
 a frame, so many rays to what is smoothed of it, of what a world's shapes and its things are in, reads
 ```

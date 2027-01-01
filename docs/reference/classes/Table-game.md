@@ -21,6 +21,14 @@ how the name of such a file ends
 what it asks of the one playing
 ```
 
+### :auto_time
+
+```code
+(. game :auto_time) -> us
+
+how long there is from one move to the next of a game that plays itself
+```
+
 ### :board
 
 ```code
@@ -45,12 +53,44 @@ what the way it has gone is called
 of more than one way from a square to another, the one to go, or :nil and it asks, those kept in made
 ```
 
+### :close
+
+```code
+(. game :close)
+
+the window goes: what it holds of its own is let go of
+```
+
 ### :event
 
 ```code
 (. game :event id msg) -> :t | :nil
 
 is it an event of its own, which is then seen to
+```
+
+### :go
+
+```code
+(. game :go) -> :t | :nil
+
+the match is at another place: does the game see to it how that is come to, and not as men go, (table-go)
+```
+
+### :keep
+
+```code
+(. game :keep) -> :nil | tree
+
+what it has of its own to be found again as it is next opened
+```
+
+### :keep_back
+
+```code
+(. game :keep_back tree)
+
+what it kept so, had back
 ```
 
 ### :key
@@ -69,6 +109,23 @@ is a key that is pressed its own, which is then seen to
 a move the machine makes with no thought
 ```
 
+### :lamp
+
+```code
+(. game :lamp) -> (at way big)
+
+the lamp that comes on as it gets dark: where it shines from, which way, and how big it is, for how soft its
+shadows are
+```
+
+### :lay
+
+```code
+(. game :lay) -> :t | :nil
+
+all that moves laid on the board and sent, if it is no men, (table-lay)
+```
+
 ### :mail
 
 ```code
@@ -83,6 +140,14 @@ what came to a mailbox of its own
 (. game :making) -> (what left)
 
 what the first frame waits for, and how much of it is left, (hold-on?)
+```
+
+### :materials
+
+```code
+(. game :materials num :t|:nil) -> (name ...)
+
+what each +part is of in a set, the lamp lit or not
 ```
 
 ### :men
@@ -109,12 +174,36 @@ who plays a game that is shown, before all else that is said
 the window is there, and what there is to play at, but nothing of how it was left
 ```
 
+### :pointer
+
+```code
+(. game :pointer msg buttons (x y)) -> :t | :nil
+
+the pointer on the picture, if it does what the game says and not what it does to men and a board
+```
+
+### :put
+
+```code
+(. game :put) -> :t | :nil
+
+all that moves put where it is now, if it is the game that moves it, (table-put), glide :nil once it is there
+```
+
 ### :result_as
 
 ```code
 (. game :result_as result) -> result
 
 what a file says of how a game ended, white's first
+```
+
+### :solving
+
+```code
+(. game :solving :t|:nil)
+
+the button of one that solves itself, in its :solve_bar, lit while it looks for a way and plays it
 ```
 
 ### :stands
@@ -131,6 +220,14 @@ how it stands, or how it ended, black to move or white
 (. game :stuffs num) -> :nil | (name ...)
 
 what white's body, trim and jewel are of in a set, and black's, if not as the set has them
+```
+
+### :sun_way
+
+```code
+(. game :sun_way way) -> way
+
+where the sun's light comes from, and the moon's, where the day has it if the game does not say
 ```
 
 ### :thinker

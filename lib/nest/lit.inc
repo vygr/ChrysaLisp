@@ -3,7 +3,7 @@
 ; all it reads, for any app with a world to show, ./scenery.inc.
 ;
 ;	(defq render (lit-render canvas) lit (Lit render '(:ivory :onyx)))
-;	(. lit :draw (cat (lit-eye eye forward right up lens w h) ...) reads w h 4 +lit_smooth_edges)
+;	(. lit :draw (cat (lit-eye eye forward right up lens w h) ...) reads w h 4 +smooth_edges)
 ;
 ; A leaf is of one of *vox_stuffs*, ./stuff.inc, or of a material of the palette,
 ; lib/gpu/materials.inc: of those the app says which, by name, and the first is
@@ -15,18 +15,17 @@
 (import "././gpu/render_farm.inc")
 (import "././gpu/shapes.inc")
 (import "././gpu/sub_frames.inc")
+(import "././gpu/smooth.inc")
 (import "./stuff.inc")
-
-;what of a frame is smoothed: none of it, its edges, or all of it
-(enums +lit_smooth 0
-	(enum off edges all))
 
 ;module
 (env-push)
 
 (defq *lit_files* (list "lib/gpu/shaders/sky_vertex.shader" "lib/nest/lit.shader") +lit_mesh 1
-	;as many things as a ray meets at the most, and turns as it has in glass, ./lit.shader
-	+lit_meets 10 +lit_turns 6
+	;how deep a frame looks into glass and mirrors: how many things a ray meets, and one more of an edge, and how many
+	;times one in solid glass is turned back in by its sides. All there is, ./lit.shader, as for what is held still;
+	;and for what moves till an app says, :glass of its Lit, which looks the same and is half as quick again
+	+lit_glass_all ''(10 10 6) +lit_glass ''(10 2 6)
 	;how wide the sun is, for each so far off what is in its way is, till an app says, :sun_wide of its Lit
 	+lit_sun_wide 0.02d
 	;and of the eye's own lamp, how far it reaches, how big it is, and its edge and the full of it, till one says
@@ -58,19 +57,13 @@
 	(list (list 'eye eye) (list 'forward forward) (list 'right right) (list 'up up)
 		(list 'spread (doubles (view-spread lens w h) lens)) (list 'parallel (if parallel 1 0))))
 
-(defun lit-deep (meets edge turns)
-	; (lit-deep num num num) -> ((name val) ...)
-	;how deep a frame looks into glass and mirrors: how many things a ray meets, and one more of an edge,
-	;and how many times one in solid glass is turned back in by its sides
-	(list (list 'meets_deep meets) (list 'meets_edge edge) (list 'turns_deep turns)))
-
 (defclass Lit (render &optional materials) :nil
 	; (Lit render [(name ...)]) -> lit
 	(defq blanks (list))
 	;a world in the air has nothing in the places of what space is drawn of: a blank
 	;for each of space, and one for the frame when it is not to be read
 	(times (inc +lit_space) (push blanks (vox-shared 1 1)))
-	(def this :render render :blanks blanks :sheets (map (const shader-picture) *lit_sheets*) :frames 0 :still 0 :sun_wide +lit_sun_wide :beam_far +lit_beam_far :beam_big 0d :beam_cone +lit_beam_cone)
+	(def this :render render :blanks blanks :sheets (map (const shader-picture) *lit_sheets*) :frames 0 :still 0 :moving :t :glass +lit_glass :sun_wide +lit_sun_wide :beam_far +lit_beam_far :beam_big 0d :beam_cone +lit_beam_cone)
 	(. this :materials materials)
 
 	(defmethod :materials (names)
@@ -82,21 +75,22 @@
 	(defmethod :drawn (vals reads rays frame drawing had &optional space)
 		; (. lit :drawn vals reads rays frame +vox_drawn had [pictures]) -> (draw ...)
 		(bind '(w h) (. (get :render this) :size))
+		(bind '(meets edge turns) (if (and (get :moving this) (= drawing +vox_drawn_frame)) (get :glass this) +lit_glass_all))
 		(list (list +lit_mesh '()
-			(cat vals (list (list 'edge_rays rays) (list 'edge_least +edge_least) (list 'edge_from (elem-get *lit_turns* (% (get :frames this) (length *lit_turns*))))
+			(cat vals (list (list 'meets_deep meets) (list 'meets_edge edge) (list 'turns_deep turns) (list 'edge_rays rays) (list 'edge_least +edge_least) (list 'edge_from (elem-get *lit_turns* (% (get :frames this) (length *lit_turns*))))
 				(list 'pixel (doubles (recip (n2d w)) (recip (n2d h)))) (list 'drawing drawing) (list 'still_had had) (list 'sun_wide (get :sun_wide this))
 				(list 'beam_far (get :beam_far this)) (list 'beam_big (get :beam_big this)) (list 'beam_cone (get :beam_cone this))))
 			(cat (ifn space (slice (get :blanks this) 0 -2)) (list frame (get :colours this)) (get :sheets this) reads) *lit_files*)))
 
 	(defmethod :draw (vals reads rays smooth &optional space)
-		; (. lit :draw vals reads rays +lit_smooth [pictures]) -> lit
+		; (. lit :draw vals reads rays +smooth [pictures]) -> lit
 		;a frame, so many rays to what is smoothed of it, of what a world's shapes and its things are in, reads
-		(defq render (get :render this) blank (last (get :blanks this)) edges (and (= smooth +lit_smooth_edges) (> rays 1) (. render :gpu?)))
+		(defq render (get :render this) blank (last (get :blanks this)) edges (and (= smooth +smooth_edges) (> rays 1) (. render :gpu?)))
 		(bind '(w h) (. render :size))
 		(if edges
 			(. render :frame (. this :drawn vals reads (dec rays) +edge_picture +vox_drawn_frame 0 space)
 				(list (list +edge_pass w h (get :cull render) (. this :drawn vals reads 0 blank +vox_drawn_frame 0 space))))
-			(sub-frames-frame render (. this :drawn vals reads 0 blank +vox_drawn_frame 0 space) '() (if (= smooth +lit_smooth_off) 1 rays) (get :frames this) +lit_mesh))
+			(sub-frames-frame render (. this :drawn vals reads 0 blank +vox_drawn_frame 0 space) '() (if (= smooth +smooth_off) 1 rays) (get :frames this) +lit_mesh))
 		(def this :frames (inc (get :frames this)) :still 0)
 		this)
 
@@ -121,5 +115,5 @@
 
 ;module
 (export-classes '(Lit))
-(export-symbols '(*lit_files* *lit_sheets* *lit_turns* lit-render lit-eye lit-deep +lit_meets +lit_turns))
+(export-symbols '(*lit_files* *lit_sheets* *lit_turns* lit-render lit-eye))
 (env-pop)

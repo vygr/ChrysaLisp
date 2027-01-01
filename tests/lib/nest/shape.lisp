@@ -19,6 +19,12 @@
 	; (ts-far? a b far) -> :t | :nil
 	(> (abs (- a b)) far))
 
+;what is left by planes of a block 2 each way about a place along x, the edges so round
+(defun ts-planes (stuff x round)
+	; (ts-planes stuff x round) -> part
+	(nest-planes stuff (list x 0 0) '(2 2 2) round (map (lambda ((a b c)) (defq way (doubles (n2d a) (n2d b) (n2d c))) (list way (+ 2d (* (first way) (n2d x)))))
+		'((1 0 0) (-1 0 0) (0 1 0) (0 -1 0) (0 0 1) (0 0 -1)))))
+
 ;how far off some shapes a line of places is
 (defq ts_ball (nest-part +nest_kind_ball 1 '(2 0 0)) ts_offs (ts-kernel (cat (shader-text "lib/nest/shape.shader") {
 (defbuffer places :float :read)
@@ -54,7 +60,9 @@
 		'(8.9 0 0) '(8 3 0) '(0 0 0) (list (* 6.9 0.980785) 0 (* 6.9 0.19509)))
 	(ts-is "an ellipsoid, on it each way" '((0.0 1) (0.0 1) (0.0 1)) (nest-shape (nest-part +nest_kind_ellipsoid 1 '(1 2 3))) '(1 0 0) '(0 2 0) '(0 0 3))
 	(ts-is "one moved, turned a quarter about z and rounded" '((0.0 1) (0.0 1)) (nest-shape (nest-part +nest_kind_box 1 '(1 3 1) '(5 0 0) :nil :nil
-		(quat-axis-angle (doubles 0d 0d 1d) (* +double_pi 0.5d)) 0.5d)) '(8.5 0 0) '(5 1.5 0))))
+		(quat-axis-angle (doubles 0d 0d 1d) (* +double_pi 0.5d)) 0.5d)) '(8.5 0 0) '(5 1.5 0))
+	(ts-is "what planes leave, put after another with some of its own: by a side of each, in it, and where its edge is round" '((2.0 1) (1.0 2) (-1.0 2) (-0.75 2))
+		(nest-shape (ts-planes 1 -9 0) (ts-planes 2 3 1)) '(-9 4 0) '(3 0 3) '(4 0 0) '(4 1 0))))
 (assert-list-eq "parts joined, cut and run into each other: those told otherwise, and what" '() (cat
 	(ts-is "one cut out of another is of what the cut is of" '((1.0 2) (0.0 2) (-0.5 1)) (nest-shape (nest-part +nest_kind_box 1 '(3 3 3)) (nest-part +nest_kind_ball 2 '(1 0 0) '(0 0 0) +nest_join_cut))
 		'(0 0 0) '(1 0 0) '(2.5 0 0))
@@ -74,6 +82,7 @@
 		got (apply (const ts-off) (cat (list (nest-scaled shape 3 (# (+ %0 10)))) (map (# (map (# (* (n2q %0) 3.0)) %0)) places))))
 	(if (every (lambda ((off of) (got_off got_of)) (and (< (abs (- off got_off)) 0.01) (= of got_of))) want got) '() (list (list name want got))))
 (assert-list-eq "a shape made bigger: those that are another shape then" '() (cat
+	(ts-scaled "what planes leave, after another of them" (nest-shape (ts-planes 1 -9 0) (ts-planes 2 3 1)) '(-9 4 0) '(3 0 3) '(4 1 0))
 	(ts-scaled "parts, one that melts, and one cut" (nest-shape (nest-part +nest_kind_cone 1 '(1 2 0.5d) '(1 0 0)) (nest-part +nest_kind_ball 2 '(1) '(0 1 0) +nest_join_melt 0.5d)
 		(nest-part +nest_kind_box 3 '(0.5d 0.5d 0.5d) '(0 2 0) +nest_join_cut)) '(0 0 0) '(3 1 2) '(0 2 0.2))
 	(ts-scaled "a gear" (nest-shape (nest-part +nest_kind_gear 1 '(8 1 16))) '(8.9 0 0) '(8 3 0) '(9 0 2))

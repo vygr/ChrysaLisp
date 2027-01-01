@@ -52,7 +52,8 @@
 	; (table-lamp-by-day)
 	;the lamp on or off, by how dark it is, the picture made anew with it
 	(unless (eql lamp_on (defq on (> night +lamp_dark)))
-		(setq lamp_on on still_time 0)
+		(setq lamp_on on)
+		(. smooth :anew)
 		(. lit :materials (. game :materials set_on lamp_on))))
 
 (defun table-light ()

@@ -9147,7 +9147,8 @@ is the app's name up, or to be if there is more to make, (hold-open),
 (hold-wait)
 
 the GPU is building the shaders (hold-on?) asked for, and a big one it has not met
-is many seconds: said, once they are not soon here
+is many seconds: said, once they are not soon here, and then for how long it has been,
+as it is seen to go on by that alone
 ```
 
 ### host-new?
@@ -10958,15 +10959,6 @@ heard from has no system id, all zero.
 
 ```code
 (list?? form) -> :t | :nil
-```
-
-### lit-deep
-
-```code
-(lit-deep num num num) -> ((name val) ...)
-
-how deep a frame looks into glass and mirrors: how many things a ray meets, and one more of an edge,
-and how many times one in solid glass is turned back in by its sides
 ```
 
 ### lit-eye
@@ -13656,6 +13648,16 @@ rounded, that is over its size
 (nest-part-half part) -> doubles
 
 half the box round a part each way, as it is before it is turned
+```
+
+### nest-planes
+
+```code
+(nest-planes stuff (x y z) (x y z) round ((way far) ...)) -> doubles
+
+a part that is what some planes leave, each a way of length 1 and how far along that from the middle of the shape:
+in a box of that middle and half, the edges between them so round. It has them after it, (nest-shape) puts them
+after all its parts
 ```
 
 ### nest-ray
@@ -27211,6 +27213,14 @@ is up at once and down at the last
 ```code
 (table-go)
 
+the game is at another place, and what is seen goes there
+```
+
+### table-go-men
+
+```code
+(table-go-men)
+
 the game is at another place: each man who is to be somewhere else than he is seen goes there from that,
 whatever has changed, a move, one taken back, or all of a game. Who is taken goes to his rank behind the
 board, over the others, and comes from there so
@@ -27236,6 +27246,14 @@ the lamp on the table: its foot and its stem, and its shade over what shines
 
 ```code
 (table-lay)
+
+all that moves, men if the game does not say what, (:lay)
+```
+
+### table-lay-men
+
+```code
+(table-lay-men)
 
 all the men as they stand, the marks, and the hands of the clock
 ```
@@ -27268,10 +27286,10 @@ what the first frame waits for besides its shaders, (hold-on?)
 ### table-materials
 
 ```code
-(table-materials num :t|:nil [(name ...)]) -> (name ...)
+(table-materials num :t|:nil [(name ...) (set ...)]) -> (name ...)
 
 what each +part is of, in a set, and the lamp, lit or not, the clock and the marks, the same in all. A
-game's men may be of others, the six of them, than those of Chess
+game's men may be of others, the six of them, than those of Chess, or all its sets its own
 ```
 
 ### table-met
@@ -27363,6 +27381,14 @@ as fit. A comment, or a blank line, starts a row
 
 ```code
 (table-put)
+
+all that moves where it is now, and what is to be done after it, once it is there
+```
+
+### table-put-men
+
+```code
+(table-put-men)
 
 all the men where they are now, those that go somewhere on their way
 ```

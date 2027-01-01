@@ -836,10 +836,11 @@ slot_fields, ((field offset type) ...), for (vp-alloc) to note
 ### table-window
 
 ```code
-(table-window name [(form ...) (form ...)])
+(table-window name [(form ...) (form ...) (w h) num])
 
 the window of a game, and the buttons of where else it has games from, in the panel of games. A game of one
-has tools of its own where who plays each side and how hard the machine is would be, and no others' games
+has tools of its own where who plays each side and how hard the machine is would be, and no others' games. The
+least size of its picture, and how many sets it has, if they are its own
 ```
 
 ### time-add
@@ -1023,6 +1024,15 @@ are by :item_fn, put in a ui-scroll
 
 ```code
 (ui-slider name [props]) -> slider
+```
+
+### ui-smooth-bar
+
+```code
+(ui-smooth-bar [event])
+
+the buttons, *smooth*, connected to event, +event_smooth if none is said, and the one of how many rays, *rays*,
+to the event after it
 ```
 
 ### ui-spinner

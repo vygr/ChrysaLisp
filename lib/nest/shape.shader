@@ -79,10 +79,31 @@
 		(setq off (max off (- (min (max (:x e) (:y e)) (min (max (:y e) (:z e)) (max (:z e) (:x e)))))) side (/ side 3.0)))
 	off)
 
+;how far a place is off where it is in both, the edge between them so soft, sharp for 0
+(defun both-off :float (:float a b soft)
+	(if (> soft 0.0) (neg (smin (neg a) (neg b) soft)) (max a b)))
+
+;how far a place is out of one plane
+(defun plane-off :float (:vec3 p :int at)
+	(defq plane (shape-four at))
+	(- (dot (:xyz plane) p) (:w plane)))
+
+;how far a place is off what +nest_planes_most planes leave, by the one it is furthest out of. One after the other and not
+;in a loop, as a loop in that of the parts is three times as long in the building of every shader that has this
+(defun planes-off :float (:vec3 p :int at :float soft)
+	(defq off (both-off (plane-off p at) (plane-off p (+ at +nest_plane_size)) soft))
+	(setq off (both-off off (plane-off p (+ at (* 2 +nest_plane_size))) soft))
+	(setq off (both-off off (plane-off p (+ at (* 3 +nest_plane_size))) soft))
+	(setq off (both-off off (plane-off p (+ at (* 4 +nest_plane_size))) soft))
+	(setq off (both-off off (plane-off p (+ at (* 5 +nest_plane_size))) soft))
+	(setq off (both-off off (plane-off p (+ at (* 6 +nest_plane_size))) soft))
+	(both-off off (plane-off p (+ at (* 7 +nest_plane_size))) soft))
+
 ;how far a place is off a part that is at so far on in the shapes, below 0 in it
 (defun part-off :float (:vec3 p :int at)
-	(defq on (shape-four (+ at +nest_part_x)) sizes (shape-four (+ at +nest_part_size_x)) size (:xyz sizes) kind (int (elem-get nest_shapes at))
-		q (quatw-back (shape-four (+ at +nest_part_turn_w)) (- p (:xyz on))) out 0.0)
+	(defq on (shape-four (+ at +nest_part_x)) sizes (shape-four (+ at +nest_part_size_x)) size (:xyz sizes) kind (int (elem-get nest_shapes at)))
+	(if (= kind +nest_kind_planes) (return (planes-off p (+ at (int (:x size))) (:y size))))
+	(defq q (quatw-back (shape-four (+ at +nest_part_turn_w)) (- p (:xyz on))) out 0.0)
 	(cond
 		((= kind +nest_kind_ball) (setq out (- (length q) (:x size))))
 		((= kind +nest_kind_ellipsoid) (setq out (ellipsoid q size)))
@@ -98,10 +119,6 @@
 		((= kind +nest_kind_sponge) (setq out (sponge q (:x size) (:y size))))
 		(:t (setq out (box q size))))
 	(- out (:w on)))
-
-;how far a place is off where it is in both, the edge between them so soft, sharp for 0
-(defun both-off :float (:float a b soft)
-	(if (> soft 0.0) (neg (smin (neg a) (neg b) soft)) (max a b)))
 
 ;how far a place is off a shape of parts, and what that is of there
 (defun parts-at :vec2 (:vec3 p :int at)

@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
-	:width 203
+	:width 219
 	:height 366
 	:background 4294967295
 	:style :plain
 	:grid 32
-	:next_id 38
+	:next_id 39
 	:items
 	((:list 1)
 		((:list 7)
@@ -25,13 +25,13 @@
 							:id
 							5
 							:items
-							((:list 27)
+							((:list 28)
 								((:list 11)
 									:shape
 									:id
 									7
 									:d
-									"M 8 0 L 168.69751 0 A 8 8 0 0 1 176.69751 8 L 176.69751 276 A 8 8 0 0 1 168.69751 284 L 8 284 A 8 8 0 0 1 0 276 L 0 8 A 8 8 0 0 1 8 0 Z"
+									"M 8 0 L 184.98267 0 A 8 8 0 0 1 192.98267 8 L 192.98267 276 A 8 8 0 0 1 184.98267 284 L 8 284 A 8 8 0 0 1 0 276 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -44,7 +44,7 @@
 									:id
 									8
 									:d
-									"M 0 50 L 0 8 Q 0 0 8 0 L 168.69751 0 Q 176.69751 0 176.69751 8 L 176.69751 50 Z"
+									"M 0 50 L 0 8 Q 0 0 8 0 L 184.98267 0 Q 192.98267 0 192.98267 8 L 192.98267 50 Z"
 									:fill
 									4292339447
 									:stroke
@@ -85,7 +85,7 @@
 									:stroke
 									0
 									:text
-									"(Table-desk (men men)) -> board"
+									"(Table-desk (men men) [:t]) -> board"
 									:font_size
 									11
 									:pos
@@ -99,7 +99,7 @@
 									:id
 									11
 									:d
-									"M 0 50 L 176.69751 50"
+									"M 0 50 L 192.98267 50"
 									:stroke
 									4282140240
 									:width
@@ -302,7 +302,7 @@
 									:stroke
 									0
 									:text
-									":shapes_buf"
+									":shades"
 									:font_size
 									12
 									:pos
@@ -311,12 +311,32 @@
 										136.00000
 									)
 								)
-								((:list 13)
+								((:list 15)
 									:shape
 									:id
 									22
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":shapes_buf"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										63.22070
+										153.00000
+									)
+								)
+								((:list 13)
+									:shape
+									:id
+									23
 									:d
-									"M 0 167 L 176.69751 167"
+									"M 0 167 L 192.98267 167"
 									:stroke
 									4282140240
 									:width
@@ -329,7 +349,7 @@
 								((:list 17)
 									:shape
 									:id
-									23
+									24
 									:kind
 									:text
 									:fill
@@ -351,7 +371,7 @@
 								((:list 15)
 									:shape
 									:id
-									24
+									25
 									:kind
 									:text
 									:fill
@@ -371,7 +391,7 @@
 								((:list 15)
 									:shape
 									:id
-									25
+									26
 									:kind
 									:text
 									:fill
@@ -391,7 +411,7 @@
 								((:list 15)
 									:shape
 									:id
-									26
+									27
 									:kind
 									:text
 									:fill
@@ -411,7 +431,7 @@
 								((:list 15)
 									:shape
 									:id
-									27
+									28
 									:kind
 									:text
 									:fill
@@ -431,7 +451,7 @@
 								((:list 15)
 									:shape
 									:id
-									28
+									29
 									:kind
 									:text
 									:fill
@@ -451,7 +471,7 @@
 								((:list 15)
 									:shape
 									:id
-									29
+									30
 									:kind
 									:text
 									:fill
@@ -471,7 +491,7 @@
 								((:list 15)
 									:shape
 									:id
-									30
+									31
 									:kind
 									:text
 									:fill
@@ -491,7 +511,7 @@
 								((:list 15)
 									:shape
 									:id
-									31
+									32
 									:kind
 									:text
 									:fill
@@ -511,7 +531,7 @@
 								((:list 15)
 									:shape
 									:id
-									32
+									33
 									:kind
 									:text
 									:fill
@@ -531,7 +551,7 @@
 								((:list 15)
 									:shape
 									:id
-									33
+									34
 									:kind
 									:text
 									:fill
@@ -589,19 +609,19 @@
 								((:list 5)
 									:group
 									:id
-									34
+									35
 									:items
 									((:list 1)
 										((:list 5)
 											:group
 											:id
-											35
+											36
 											:items
 											((:list 2)
 												((:list 11)
 													:shape
 													:id
-													36
+													37
 													:d
 													"M 6 0 L 40.84766 0 A 6 6 0 0 1 46.84766 6 L 46.84766 18 A 6 6 0 0 1 40.84766 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
 													:fill
@@ -614,7 +634,7 @@
 												((:list 15)
 													:shape
 													:id
-													37
+													38
 													:kind
 													:text
 													:fill

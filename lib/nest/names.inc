@@ -88,6 +88,8 @@
 	+nest_solid_looks 256
 	;how many numbers there is to be room for, for each thing and one more, to put them in an order
 	+nest_room 11
+	;how many planes one part has, those it has no use for so far off that they cut nothing, and how many numbers each is
+	+nest_planes_most 8 +nest_plane_size 4 +nest_plane_none 100000d
 	;how many times over a sponge is let through at the most
 	+nest_sponge_most 4
 	;a tooth of a gear, in its radius over how many it has, twice: how far out
@@ -110,10 +112,12 @@
 ;parts all there is in two and never meets itself, how far from a wave of it to the next, and
 ;how far out from its middle that side is, with no end to it, so it is to be cut or to be in
 ;both; and a sponge, a cube with a ninth of each side let through it and the same of each of
-;the 27 of it, half its size and how many times over
+;the 27 of it, half its size and how many times over. And what some planes leave, each a way out and how far
+;along that from the middle of the shape: where they begin from the part, as they are after all the parts of a
+;shape, and how round the edges between them are. It is not turned, and has half the box round it in place of that
 (enums +nest_kind 0
 	(enum box ball ellipsoid rod cone wedge)
-	(group stepped (enum ring gear strands band twist sheet sponge)))
+	(group stepped (enum ring gear strands band twist sheet sponge planes)))
 
 ;put to those before it: with them; out of them, of what the cut is of, or what
 ;was there if that is 0; only where both are, the edge of either as soft as is said; with them, running into them for

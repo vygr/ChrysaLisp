@@ -14,7 +14,7 @@
 	(enum run)
 	(enum new undo redo agree give_up)
 	(enum first back auto on last)
-	(enum white black level view set day)
+	(enum white black level view smooth rays set day)
 	(enum library famous open item))
 
 ;those of a game's own are after these, as many as it says, and the timer after them
@@ -50,10 +50,10 @@
 (defq +chair_round 0.45d +chair_up 0.62d)
 
 (defq +sizes ''((640 480) (1024 768) (1280 960)) +small ''(640 480) +pace 2
-	;held still, a ray more to every pixel each frame, on the picture so far, till it has so many
-	+still_times 32
 	;how many mirrors are seen, each in the one before
 	+mirrors 2
+	;and how deep glass is looked into as it moves, :glass of a (Lit): a set of it is near to what it is held still
+	+glass_moving ''(5 2 3)
 	;how all was left, the game too, and how long the machine may think of a move, by how hard it is to be
 	*config* :nil
 	*levels* (list (/ +second 5) +second (* 5 +second))
@@ -104,8 +104,8 @@
 	;how much of the way off it is to where the board is in the frame whichever way it is turned, as it comes
 	;right round: once out, round, and once in, not out and in for each corner that goes by
 	round_off 0d
-	;how many rays a pixel has had, held still, and is it moving
-	still_time 0 moving :t
+	;how smooth it is, (Smooth), and is it moving
+	smooth :nil moving :t
 	;the picture moves till then, and the men that are on their way, a (+go) each,
 	;and what is to be done after that, each a function that sets another going
 	stir_till 0 glide :nil after (list)

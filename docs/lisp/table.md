@@ -28,6 +28,9 @@ An app has three things:
 *	**The window**, `(table-window name [buttons])`, with the buttons of where
 	else it has games from, if anywhere.
 
+	It has the three buttons of how smooth the picture is, nothing, edges and all,
+	and of how many rays, [nest.md](nest.md), in every game, kept with the rest of how it was left.
+
 *	**The game**, a class of `(Table-game name version)`, `game.inc`. Each of
 	its methods does what most games want till it is written again: `(:men)`
 	the shapes of the men, `(:thinker)` who thinks, `(:open)` to make its match,

@@ -45,11 +45,11 @@
 
 ;left, and come back to: the eye, its turn, the lens and the rest
 (setq *config* (scatter (config-default) :place (doubles 1d 2d 3d) :faced (quat-axis-angle (doubles 0d 1d 0d) 0.5d)
-	:lens_step 7 :smooth +lit_smooth_all :mirrors 3 :look +vox_look_unoccluded :fly +fly_hand :speed 1))
+	:lens_step 7 :mirrors 3 :look +vox_look_unoccluded :fly +fly_hand :speed 1))
 (view-back)
 (assert-list-eq "the eye is where it was left, turned as it was, with its lens, how it is drawn, who flies and how fast" (list :t :t 7 (elem-get *lenses* 7) +vox_look_unoccluded +fly_hand 1)
 	(list (vx-near? eye (doubles 1d 2d 3d)) (vx-near? turn (. *config* :find :faced)) lens_step lens look fly speed))
-(assert-list-eq "what is smoothed, and how many mirrors are seen each in the last" (list +lit_smooth_all +lit_smooth_all 3) (list smooth (. *smooth* :get_selected) (get :value *mirrors*)))
+(assert-eq "how many mirrors are seen each in the last" 3 (get :value *mirrors*))
 (setq *config* (scatter (config-default) :lens_step 99 :speed -3))
 (view-back)
 (scene-ask 99)

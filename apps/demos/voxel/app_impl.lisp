@@ -9,7 +9,7 @@
 (import "lib/gpu/app_view.inc")
 (import "lib/gui/escape.inc")
 (import "lib/gpu/detail.inc")
-(import "lib/gpu/sub_frames.inc")
+(import "lib/gpu/smooth.inc")
 (import "lib/gpu/planet.inc")
 (import "lib/gpu/day.inc")
 (import "lib/consts/numbers.inc")
@@ -26,7 +26,7 @@
 
 (enums +event +event_size
 	(enum prev music next)
-	(group seen (enum run scene mirrors look smooth fly lamp day)))
+	(group seen (enum run scene mirrors look smooth rays fly lamp day)))
 
 ;the timer is last, what is first in the list is what is read first, and
 ;a frame can take longer than a tick
@@ -99,15 +99,13 @@
 	scene :nil scene_want +vox_scene_shapes tumble (Tumble (cat *works_shapes* *castle_shapes* *clock_shapes* *traffic_shapes*)) works :nil world_low :nil world_high :nil world_round :nil
 	;its recordings, and how long since any were last played
 	sounds :nil heard_for 0d
-	look +vox_look_all smooth +lit_smooth_edges lit :nil
+	look +vox_look_all smooth :nil lit :nil
 	;the pictures of space, the stars' and the planet's three, once they are
 	;wanted, and what the frame's shader is told of the planet's look
 	space_maps :nil space_look '()
-	select :nil id :t render :nil ladder :nil sub_frames 1
+	select :nil id :t render :nil
 	given 0 frame_took 0 due 0 frames 0 since (pii-time) began (pii-time) frame_last (pii-time)
 	want +small size +small shown :nil zoom 0 held (list)
-	;it is to keep up with the display: less of it smoothed under the one, more over the other
-	+rate_least 50 +rate_most 58
 	;how long the ripples of water take to be as they were, in seconds
 	+water_turn 24d
 	music :nil music_on :t
@@ -125,7 +123,7 @@
 		(ui-tool-bar *run* (:paper :paper_toolbar2)
 			(ui-buttons (+sym_run_hold) +event_run))
 		(. (ui-radio-bar *look* (+sym_layers +sym_filled_circle +sym_circle +sym_plain)) :connect +event_look)
-		(. (ui-radio-bar *smooth* (+sym_rect +sym_group +sym_filled_rect) (:paper :paper_toolbar2)) :connect +event_smooth)
+		(ui-smooth-bar)
 		(. (ui-radio-bar *fly* (+sym_full_auto +sym_manual)) :connect +event_fly)
 		(. (ui-toggle-bar *lamp* (+sym_media_live)) :connect +event_lamp)
 		(ui-app-music))
@@ -134,7 +132,6 @@
 	(ui-app-view +small))
 
 (ui-tool-tips *look* '("everything" "no shadows" "no occlusion" "plain"))
-(ui-tool-tips *smooth* '("no smoothing" "edges" "all"))
 (ui-tool-tips *fly* '("auto" "keys, mouse"))
 (ui-tool-tips *lamp* '("lamp, L"))
 
@@ -372,16 +369,16 @@
 	(bind '(w h) size)
 	(bind '(forward right up) (eye-ways))
 	;the frame, and once more over a picture of it if its edges are smoothed
-	(defq vals (cat (lit-eye eye forward right up lens w h) (lit-deep +lit_meets +lit_meets +lit_turns) (list (list 'look look) (list 'mirrors_deep (get :value *mirrors*))
+	(defq vals (cat (lit-eye eye forward right up lens w h) (list (list 'look look) (list 'mirrors_deep (get :value *mirrors*))
 				(list 'beam_at (lamp-hang dt)) (list 'beam_way forward) (list 'beam (lamp-light)))
 			(list (list 'night night) (list 'water_clock (- (defq turns (/ seconds +water_turn)) (floor turns)))) (if (in-space?) (space-vals) (air-vals))))
-	(. lit :draw vals (. tumble :reads) sub_frames smooth (if (in-space?) space_maps))
+	(. smooth :draw vals (. tumble :reads) :t (if (in-space?) space_maps))
 	(++ frames))
 
 (defun config-default ()
-	(scatter (Emap) :version +config_version :zoom 0 :music :nil :day 60 :gpu_rung +sub_frames_rungs
+	(scatter (Emap) :version +config_version :zoom 0 :music :nil :day 60
 		;by names of their own, as a Voxel before this kept a place in a cube by others
-		:stage +vox_scene_shapes :look +vox_look_all :smooth +lit_smooth_edges :mirrors +mirrors_first :fly +fly_auto :speed +speed_first :lamp :t
+		:stage +vox_scene_shapes :look +vox_look_all :smoothed (list +smooth_edges +sub_frames_rungs 0) :mirrors +mirrors_first :fly +fly_auto :speed +speed_first :lamp :t
 		;no place yet, so the world is entered where it is
 		:place (doubles 0d 0d 0d) :faced (quat-unity) :lens_step +lens_first))
 
@@ -392,17 +389,16 @@
 	;a Voxel with more steps than this
 	(setq eye (. *config* :find :place) turn (. *config* :find :faced)
 		lens_step (step-by *lenses* (. *config* :find :lens_step) 0) lens (elem-get *lenses* lens_step)
-		look (. *config* :find :look) smooth (. *config* :find :smooth) speed (step-by *speeds* (. *config* :find :speed) 0))
+		look (. *config* :find :look) speed (step-by *speeds* (. *config* :find :speed) 0))
 	(. *look* :set_selected look)
-	(. *smooth* :set_selected smooth)
 	(def *mirrors* :value (. *config* :find :mirrors))
 	(.-> *mirrors* :layout :dirty_all)
 	(lamp-set (. *config* :find :lamp))
 	(fly-set (. *config* :find :fly)))
 
 (defun config-save ()
-	(scatter *config* :zoom zoom :spot (hold-spot) :music music_on :day (n2i (. day :at)) :gpu_rung (. (. ladder :gpu) :rung)
-		:stage scene_want :look look :smooth smooth :mirrors (get :value *mirrors*) :fly fly :speed speed :lamp lamp_on :place eye :faced turn :lens_step lens_step)
+	(scatter *config* :zoom zoom :spot (hold-spot) :music music_on :day (n2i (. day :at))
+		:stage scene_want :look look :smoothed (. smooth :kept) :mirrors (get :value *mirrors*) :fly fly :speed speed :lamp lamp_on :place eye :faced turn :lens_step lens_step)
 	(config-keep +config_file *config*))
 
 (defun making ()
@@ -444,8 +440,7 @@
 	(hold-ready '())
 	(setq lit (Lit render)
 		day (Day *day* (n2d (. *config* :find :day)) 1d)
-		ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
-		sub_frames (sub-frames-rung (. (. ladder :gpu) :rung)))
+		smooth (Smooth lit (list *smooth* *rays*) (. *config* :find :smoothed)))
 	(scene-ask (. *config* :find :stage))
 	(view-back)
 	(day-on 0d)
@@ -469,7 +464,8 @@
 					((= id +event_run) (setq running (not running)) (app-run-show *run* running))
 					((= id +event_scene) (setq scene_want (dec (get :value *scene*))))
 					((= id +event_look) (setq look (. *look* :get_selected)))
-					((= id +event_smooth) (setq smooth (. *smooth* :get_selected)))
+					((= id +event_smooth) (. smooth :pick))
+					((= id +event_rays) (. smooth :next))
 					((= id +event_fly) (fly-set (. *fly* :get_selected)))
 					((= id +event_lamp) (setq lamp_on (first (. *lamp* :get_states))))
 					((= id +event_day) (. day :drag))
@@ -503,13 +499,13 @@
 				(and id (within id +event_seen) (app-wake)))
 			(:t (defq start (pii-time))
 				(next-frame)
-				(app-frame-tick (- (pii-time) start) +pace ladder (elem-get select +select_timer))
+				(app-frame-tick (- (pii-time) start) +pace smooth (elem-get select +select_timer))
 				(defq still (app-still? running))
 				(if still (. *status* :set_text (cat "held" (app-music-status))))
 				(when (defq rate (app-frame-rate (or still (hold-up?))))
-					(if (. ladder :fit rate) (setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
+					(. smooth :fit rate)
 					(. *status* :set_text (cat (str rate) " frames a second, " (. render :how) ", "
-						(tenths (/ (get :took render) 100)) " ms" (sub-frames-status render (if (= smooth +lit_smooth_off) 1 sub_frames)) (app-music-status)))))))
+						(tenths (/ (get :took render) 100)) " ms" (. smooth :status) (app-music-status)))))))
 	(config-save)
 	(. music :stop)
 	(. render :close)

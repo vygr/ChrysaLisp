@@ -12,6 +12,7 @@
 (import "././math/scalar.inc")
 (import "././math/vector.inc")
 (import "././gpu/app_view.inc")
+(import "././gpu/smooth.inc")
 (import "./light.inc")
 (import "./eye.inc")
 (import "./play_match.inc")
@@ -47,6 +48,7 @@
 					~games)
 				~tools
 				(. (ui-radio-bar *view* ,views) :connect +event_view)
+				(ui-smooth-bar)
 				(ui-label _ (:text "Set" :font :font_body))
 				(. (ui-spinner *set* (:value 1 :minimum 1 :maximum ,many)) :connect +event_set))
 			;the time of day, which goes on as the game does, and is dragged to another
@@ -86,11 +88,8 @@
 	(day-on day_at)
 	(table-lamp-by-day)
 	(bind '(eye forward right up high flat) (table-eye))
-	(defq vals (cat (lit-eye eye forward right up high w h flat) (table-light) (list (list 'mirrors_deep +mirrors)) (lit-deep +lit_meets +lit_meets +lit_turns)))
-	;one that moves is as smooth as the first of one held still, and it is the frames there are that are fewer, so
-	;nothing is seen to change as it stops
-	(defq drawn (. lit :draw_still vals (. board :reads) (or moving (= still_time 0))))
-	(setq still_time (if moving 0 drawn))
+	(defq vals (cat (lit-eye eye forward right up high w h flat) (table-light) (list (list 'mirrors_deep +mirrors))))
+	(. smooth :draw vals (. board :reads) moving)
 	(++ frames))
 
 (defun table-set (num)
@@ -116,7 +115,9 @@
 		:view +seat_white :eye (doubles +chair_round +chair_up 0d 1d) :seat +seat_white :sat (doubles +chair_round +chair_up)
 		:day (n2i +day_first) :game :nil :at :nil :used (list 0 0) :times :nil
 		;whose games were last asked for, and what the game keeps of its own
-		:player "" :own :nil))
+		:player "" :own :nil
+		;how it is smoothed, (. smooth :kept)
+		:smoothed :nil))
 
 (defun table-config-back ()
 	; (table-config-back)
@@ -149,7 +150,7 @@
 	(bind '(round up flat) (if swing (elem-get swing +swing_to) (list round_by up_by (if unflat 0d flat_by))))
 	(setq *config* (scatter (table-config) :zoom zoom :spot (hold-spot) :sides sides :level level :set set_on
 		:view from :eye (doubles round up flat near_by) :seat seat :sat (doubles sat_round sat_up) :day (n2i (. day :at)) :used used :times timed_at :game (. match :write) :at (if (. match :last?) :nil (get :at match))
-		:player (get :clear_text *player*) :own (. game :keep)))
+		:player (get :clear_text *player*) :own (. game :keep) :smoothed (. smooth :kept)))
 	(config-keep (table-config-file) *config*))
 
 (defun table-making ()
@@ -167,7 +168,7 @@
 		;it is the GPU's to draw or it is not drawn
 		((or (. render :busy) (not (. render :gpu?))))
 		((hold-on? (const table-making)) (setq frame_last (pii-time)))
-		((and (not moving) (>= still_time +still_times) (or (not running) (< (pii-time) day_due)) (not shown) (eql want size)))
+		((and (not moving) (. smooth :done?) (or (not running) (< (pii-time) day_due)) (not shown) (eql want size)))
 		(:t (defq start (pii-time))
 			(when shown
 				(app-canvas-show)
@@ -176,7 +177,8 @@
 			;its hands go so slowly that the picture goes on from what it was, as it does with the day
 			(if (notevery (const =) clock_shows (table-used)) (table-lay))
 			(table-draw)
-			(setq given start day_due (+ start +day_every) frame_took (- (pii-time) start)))))
+			(setq given start day_due (+ start +day_every) frame_took (- (pii-time) start))
+			(. smooth :frame frame_took (get :took render)))))
 
 (defun table-no-gpu ()
 	; (table-no-gpu)
@@ -194,7 +196,8 @@
 	;the timer is last, what is first in the list is read first, and a frame can take longer than a tick
 	(setq timer_at (+ +select_size (get :mboxes game)) select (task-mboxes (inc timer_at))
 		think (. game :thinker (elem-get select +select_think_task) (elem-get select +select_think_reply)) render (lit-render *canvas*) lit (Lit render) day (Day *day* (n2d (. *config* :find :day)) +day_slow))
-	(def lit :sun_wide +light_wide :beam_far +lamp_far :beam_big (third (. game :lamp)) :beam_cone +lamp_cone)
+	(def lit :glass +glass_moving :sun_wide +light_wide :beam_far +lamp_far :beam_big (third (. game :lamp)) :beam_cone +lamp_cone)
+	(setq smooth (Smooth lit (list *smooth* *rays*) (. *config* :find :smoothed)))
 	(hold-ready '())
 	;nothing is drawn while a player thinks, and the next move is not to wait for the GPU's child to begin again
 	(def render :idle :nil)
@@ -244,6 +247,8 @@
 						;the chair that is sat in already is as it first was
 						(and (= (defq to (elem-get (get :seats game) (. *view* :get_selected))) from) (/= to +seat_over) (setq sat_round +chair_round sat_up +chair_up))
 						(table-view to :t))
+					((= id +event_smooth) (. smooth :pick) (table-stir))
+					((= id +event_rays) (. smooth :next) (table-stir))
 					((= id +event_set) (table-set (dec (get :value *set*))) (table-settle))
 					((= id +event_day) (. day :drag) (table-stir))
 					((= id +event_library) (table-panel-show (not (table-panel-open?))))
@@ -303,7 +308,7 @@
 				(. render :tick)
 				(when (defq rate (app-frame-rate (hold-up?)))
 					(table-chairs)
-					(. *status* :set_text (table-status))))))
+					(. *status* :set_text (cat (table-status) (cond ((. smooth :fit rate) (cat "  |  " (str rate) " fps" (. smooth :status))) ((. smooth :best?) "  |  max quality") (""))))))))
 	(table-think-stop)
 	(. picker :close)
 	(table-config-save)
