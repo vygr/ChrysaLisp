@@ -836,10 +836,11 @@ slot_fields, ((field offset type) ...), for (vp-alloc) to note
 ### table-window
 
 ```code
-(table-window name [(form ...) (form ...) (w h) num])
+(table-window name [(form ...) (form ...) (form ...) (w h) num])
 
 the window of a game, and the buttons of where else it has games from, in the panel of games. A game of one
-has tools of its own where who plays each side and how hard the machine is would be, and no others' games. The
+has tools of its own where who plays each side and how hard the machine is would be, and no others' games. What
+is picked by a number, a board say, goes by that of the set, at the end. The
 least size of its picture, and how many sets it has, if they are its own
 ```
 
@@ -874,6 +875,15 @@ print the time for the body
 a tick of a slide to a note: the period moved by the channel's :porta,
 the way of its :pdir, to its :target and no further, and the slide
 over once there. period and fx are the caller's own, and are set
+```
+
+### ui-app-bars
+
+```code
+(ui-app-bars [body])
+
+the bars of tools of such an app, *bars*, side by side in one row, or in as many as it takes for them to be no
+wider than its picture is to be, (app-bars-fold), so that they never hold that wider than its shape
 ```
 
 ### ui-app-music

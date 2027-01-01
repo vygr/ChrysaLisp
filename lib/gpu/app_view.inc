@@ -72,6 +72,13 @@
 		(ui-backdrop *backdrop* (:style :plain :paper +argb_black :min_width (first ,small) :min_height (second ,small))
 			(ui-element *canvas* (app-canvas ,small)) ~x))))
 
+(defmacro ui-app-bars (&rest x)
+	; (ui-app-bars [body])
+	;the bars of tools of such an app, *bars*, side by side in one row, or in as many as it takes for them to be no
+	;wider than its picture is to be, (app-bars-fold), so that they never hold that wider than its shape
+	(static-qqp (ui-flow *bars* (:flow_flags +flow_down)
+		(ui-flow _ (:flow_flags +flow_right) ~x))))
+
 (defmacro ui-app-music (&optional p e)
 	; (ui-app-music [props event])
 	;the buttons of the music of such an app, *music*: the song before, play or
@@ -240,6 +247,65 @@
 		(app-canvas-show)
 		(hold-show (get :hold_what *window*) (get :hold_doing *window*))))
 
+;a bar, with the label before it, that are kept together: how wide, does it begin a row if there is to be more than
+;one, and what it is of
+(enums +app_bars 0
+	(enum wide starts views))
+
+(defun app-bars-wide (row)
+	; (app-bars-wide (group ...)) -> num
+	(reduce (# (+ %0 (elem-get %1 +app_bars_wide))) row 0))
+
+(defun app-bars-rows (groups wide)
+	; (app-bars-rows (group ...) wide) -> ((group ...) ...)
+	;some bars in rows, each row all there is room for
+	(reduce (lambda (rows group)
+			(if (or (empty? rows) (> (+ (app-bars-wide (last rows)) (elem-get group +app_bars_wide)) wide)) (push rows (list)))
+			(push (last rows) group)
+			rows) groups (list)))
+
+(defun app-bars-best (groups wide)
+	; (app-bars-best (group ...) wide) -> ((group ...) ...)
+	;one row if it goes in that. Else a new one at each that says it begins one, if those go in it. And else as few
+	;as do, and those as near as wide as each other as they can be: no wider than the widest of them, and then less
+	;than that for as long as it takes no more rows, and one of them is not as wide by itself
+	(defq rows (app-bars-rows groups wide) many (length rows) widest (# (reduce (const max) (map (const app-bars-wide) %0)))
+		said (reduce (lambda (rows group)
+			(if (or (empty? rows) (elem-get group +app_bars_starts)) (push rows (list)))
+			(push (last rows) group)
+			rows) groups (list)))
+	(cond
+		((= many 1) rows)
+		((and (> (length said) 1) (every (# (<= (app-bars-wide %0) wide)) said)) said)
+		(:t (while (and (= (length (defq less (app-bars-rows groups (dec (widest rows))))) many) (< (widest less) (widest rows)))
+				(setq rows less))
+			rows)))
+
+(defun app-bars-fold (wide)
+	; (app-bars-fold wide)
+	;the bars of tools, if they are (ui-app-bars)'s, in rows no wider than that, if it can be, (app-bars-best). What a
+	;label is of stays by it, and a bar, or the label of one, that is :row_start begins a row if there is to be more
+	;than one
+	(when (get '*bars*)
+		(defq was (. *bars* :children) groups (list) joined (list 0 :nil (list)))
+		(. *bars* :constraints)
+		(each (lambda (row)
+				(each (lambda (bar)
+						(bind '(wide starts views) joined)
+						(setq joined (list (+ wide (first (. bar :get_constraint))) (or starts (def? :row_start bar)) (push views bar)))
+						(unless (Label? bar) (push groups joined) (setq joined (list 0 :nil (list)))))
+					(. row :children)))
+			was)
+		(defq rows (map (# (apply (const cat) (map (const third) %0))) (app-bars-best groups wide)))
+		(unless (every (const =) (map (const length) rows) (map (# (length (. %0 :children))) was))
+			(each (# (each (# (. %0 :sub)) (. %0 :children)) (. %0 :sub)) was)
+			(each (lambda (bars)
+					(def (defq row (Flow)) :flow_flags +flow_right)
+					(each (# (. row :add_child %0)) bars)
+					(. *bars* :add_child row))
+				rows)
+			(. *window* :constrain :t))))
+
 (defun app-size-set (wanted)
 	; (app-size-set wanted)
 	;the window the size of the frame wanted, now; the canvas of it is made
@@ -251,6 +317,7 @@
 	(bind '(w h) wanted)
 	(defq edge (+ (abs (get :border *window*)) (get :shadow *window*)))
 	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
+	(app-bars-fold w)
 	(bind '(& wh) (. *window* :want_size))
 	(bind '(w h) (view-room w h 0 (- wh h edge edge)))
 	(def *backdrop* :min_width w :min_height h :want_width w :want_height h)
@@ -585,7 +652,7 @@
 		((= id +event_music) (app-music-flip) :t)))
 
 ;module
-(export-symbols '(+app_timer_rate app-canvas ui-app-view ui-app-music app-size-set app-zoom-set app-canvas-new app-canvas-show
+(export-symbols '(+app_timer_rate app-canvas ui-app-view ui-app-bars ui-app-music app-bars-fold app-size-set app-zoom-set app-canvas-new app-canvas-show
 	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck +hold_long +hold_no_gpu *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-spot hold-up? hold-fold hold-lines hold-start hold-canvas hold-events hold-show hold-resize hold-say hold-open hold-again hold-done hold-ready hold-culled hold-on? hold-wait
 	app-frame-pace app-frame-due? app-frame-tick app-frame-rate app-frame-clock +app_awake app_awake app-wake app-still? +app_keep_every app-place-keep app-common app-key? app-key-held app-held? app-on-view? app-stick app-run-show app-music-status app-music-show app-music-flip))
 (env-pop)

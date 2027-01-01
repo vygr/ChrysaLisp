@@ -70,10 +70,11 @@ scenery, ends with `(. this :built)`, and has:
 ## A Game Of One
 
 Its `:sides` is `:nil`, and its `:seats` the chair and the view from above. Its
-window is given tools of its own, which stand where those of the two sides would:
-`(table-window "Solitaire" :nil ((ui-label ...) ...))`. `(:stands ended black)`
-is what the line under the board says of it. After the tools may come the least
-size of its picture and how many sets it has.
+window is given tools of its own, which stand where those of the two sides would,
+and then what is picked by a number, a board say, which goes at the end by the
+set: `(table-window "Solitaire" :nil ((ui-tool-bar ...)) ((ui-label ...) ...))`.
+`(:stands ended black)` is what the line under the board says of it. After those
+may come the least size of its picture and how many sets it has.
 
 ## One With No Men
 

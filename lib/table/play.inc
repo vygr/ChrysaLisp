@@ -18,12 +18,13 @@
 (import "./play_match.inc")
 (import "./panel.inc")
 
-(defmacro table-window (name &optional sites tools small many)
-	; (table-window name [(form ...) (form ...) (w h) num])
+(defmacro table-window (name &optional sites tools picks small many)
+	; (table-window name [(form ...) (form ...) (form ...) (w h) num])
 	;the window of a game, and the buttons of where else it has games from, in the panel of games. A game of one
-	;has tools of its own where who plays each side and how hard the machine is would be, and no others' games. The
+	;has tools of its own where who plays each side and how hard the machine is would be, and no others' games. What
+	;is picked by a number, a board say, goes by that of the set, at the end. The
 	;least size of its picture, and how many sets it has, if they are its own
-	(defq small (ifn small '+small) many (ifn many '(length *table_sets*)) sites (ifn sites '()) games (if tools '() '((ui-buttons (+sym_open) +event_library)))
+	(defq small (ifn small '+small) picks (ifn picks '()) many (ifn many '(length *table_sets*)) sites (ifn sites '()) games (if tools '() '((ui-buttons (+sym_open) +event_library)))
 		views (if tools '(+sym_pin +sym_grid) '(+sym_circle +sym_filled_circle +sym_grid))
 		view_tips (if tools '("chair" "above") '("white's chair" "black's chair" "above"))
 		ends (if tools '() '((ui-buttons (+sym_done +sym_close_file) +event_agree)))
@@ -33,11 +34,11 @@
 			(. (ui-radio-bar *white* (+sym_manual +sym_full_auto)) :connect +event_white)
 			(ui-label _ (:text "Black" :font :font_body))
 			(. (ui-radio-bar *black* (+sym_manual +sym_full_auto)) :connect +event_black)
-			(. (ui-radio-bar *level* (+sym_level_easy +sym_level_normal +sym_level_hard) (:paper :paper_toolbar2)) :connect +event_level))))
+			(. (ui-radio-bar *level* (+sym_level_easy +sym_level_normal +sym_level_hard) (:paper :paper_toolbar2 :row_start :t)) :connect +event_level))))
 	(static-qqp (progn
 		(ui-window *window* (:resizable :nil)
 			(ui-title-bar _ ,name (+sym_close +sym_max +sym_min) +event_close)
-			(ui-flow _ (:flow_flags (bit-mask +flow_flag_right +flow_flag_fillh))
+			(ui-app-bars
 				(ui-tool-bar *run* (:paper :paper_toolbar2)
 					(ui-buttons (+sym_run_hold) +event_run))
 				(ui-tool-bar *game* ()
@@ -49,6 +50,7 @@
 				~tools
 				(. (ui-radio-bar *view* ,views) :connect +event_view)
 				(ui-smooth-bar)
+				~picks
 				(ui-label _ (:text "Set" :font :font_body))
 				(. (ui-spinner *set* (:value 1 :minimum 1 :maximum ,many)) :connect +event_set))
 			;the time of day, which goes on as the game does, and is dragged to another

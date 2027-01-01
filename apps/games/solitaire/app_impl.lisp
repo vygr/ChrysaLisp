@@ -19,9 +19,9 @@
 	+solve_says ''("" "It can not be solved from here" "No way to solve it was found" "Solving" "No answer"))
 
 (table-window "Solitaire" :nil
-	((ui-label _ (:text "Board" :font :font_body))
-		(. (ui-spinner *which* (:value (inc +peg_first) :minimum 1 :maximum (length *peg_boards*))) :connect +event_which)
-		(ui-tool-bar *solve* () (ui-buttons (+sym_full_auto) +event_solve))))
+	((ui-tool-bar *solve* () (ui-buttons (+sym_full_auto) +event_solve)))
+	((ui-label _ (:text "Board" :font :font_body :row_start :t))
+		(. (ui-spinner *which* (:value (inc +peg_first) :minimum 1 :maximum (length *peg_boards*))) :connect +event_which)))
 (ui-tool-tips *solve* '("auto play"))
 
 (defclass Solitaire () (Table-game "Solitaire" 101)

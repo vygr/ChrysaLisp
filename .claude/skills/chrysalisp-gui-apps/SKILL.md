@@ -466,8 +466,11 @@ Key points:
 *	The end of a 3D app's window is `(ui-app-view +small ...)` of
 	`lib/gpu/app_view.inc`: its picture, what is over that, and its line of
 	status under it, `*backdrop*`, `*canvas*` and `*status*`. An app writes
-	its title and its bars of tools, no more, the music's `(ui-app-music)`,
-	`*music*`, tips and all. `(app-size-set)` has the picture
+	its title and its bars of tools, no more, in `(ui-app-bars ...)`: they are
+	one row, and fold into more only at a size they are wider than, so the
+	picture keeps its shape, a label staying by what it is of. They break at
+	a bar, or the label of one, that is `:row_start :t`, else evenly. The music's is
+	`(ui-app-music)`, `*music*`, tips and all. `(app-size-set)` has the picture
 	as wide as the bars hold the window, 2026-12-31.
 
 *	A scroll sizes its child, and itself from it, when told how:

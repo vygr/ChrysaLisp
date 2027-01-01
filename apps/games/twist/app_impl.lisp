@@ -79,9 +79,9 @@
 		(- to (* (if (> to from) 1d -1d) (min +magnet_bounce (* 0.12d (abs (- to from)))) (sin (* k +double_pi)) (- 1d k)))))
 
 (table-window "Twist" :nil
-	((ui-label _ (:text "Kind" :font :font_body))
-		(. (ui-spinner *kind* (:value (inc +kind_first) :minimum 1 :maximum (length *twist_kinds*))) :connect +event_kind)
-		(ui-tool-bar *solve* () (ui-buttons (+sym_full_auto) +event_solve)))
+	((ui-tool-bar *solve* () (ui-buttons (+sym_full_auto) +event_solve)))
+	((ui-label _ (:text "Kind" :font :font_body :row_start :t))
+		(. (ui-spinner *kind* (:value (inc +kind_first) :minimum 1 :maximum (length *twist_kinds*))) :connect +event_kind))
 	+square_small (length *twist_sets*))
 (ui-tool-tips *game* '("scramble" "take back" "make again"))
 (ui-tool-tips *solve* '("solve"))

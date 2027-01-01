@@ -1234,6 +1234,40 @@ an angle as the same one from 0 up to 2 pi. One less than 0 by less than
 a double can tell from a whole turn is 0
 ```
 
+### app-bars-best
+
+```code
+(app-bars-best (group ...) wide) -> ((group ...) ...)
+
+one row if it goes in that. Else a new one at each that says it begins one, if those go in it. And else as few
+as do, and those as near as wide as each other as they can be: no wider than the widest of them, and then less
+than that for as long as it takes no more rows, and one of them is not as wide by itself
+```
+
+### app-bars-fold
+
+```code
+(app-bars-fold wide)
+
+the bars of tools, if they are (ui-app-bars)'s, in rows no wider than that, if it can be, (app-bars-best). What a
+label is of stays by it, and a bar, or the label of one, that is :row_start begins a row if there is to be more
+than one
+```
+
+### app-bars-rows
+
+```code
+(app-bars-rows (group ...) wide) -> ((group ...) ...)
+
+some bars in rows, each row all there is room for
+```
+
+### app-bars-wide
+
+```code
+(app-bars-wide (group ...)) -> num
+```
+
 ### app-canvas
 
 ```code
