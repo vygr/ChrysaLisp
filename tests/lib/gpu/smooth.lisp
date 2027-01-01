@@ -36,5 +36,8 @@
 (. bar :set_selected +smooth_off)
 (assert-true "and a button begins it again" (not (. (. smooth :pick) :done?)))
 (assert-true "done at once with none" (. (. smooth :draw '() '() :nil) :done?))
-;a rate says nothing of a second it was still for some of
-(assert-eq "no rate of what was still" :nil (. smooth :fit 10))
+;a rate says nothing of a second it was still for some of, nor of one it has been still for, held, with no frame given
+(def smooth :moved_from 0)
+(defq rested (. smooth :fit 0))
+(.-> smooth (:draw '() '() :nil) (:draw '() '() :t))
+(assert-list-eq "no rate of what is still, however long it is, or just was" '(:nil :nil) (list rested (. smooth :fit 10)))

@@ -119,8 +119,8 @@
 	(defmethod :fit (rate)
 		; (. smooth :fit rate) -> :t | :nil
 		;the last second's rate, by which there are more or fewer rays from here if it hunts for how many, but if it was
-		;still for some of that, as then it says nothing
-		(when (> (- (pii-time) (get :moved_from this)) +second)
+		;still for some of that, as then it says nothing, nor if it is, and may be given no more frames at all
+		(when (and (= (get :still this) 0) (> (- (pii-time) (get :moved_from this)) +second))
 			(if (= (get :forced this) 0) (. (get :ladder this) :fit rate))
 			:t))
 
