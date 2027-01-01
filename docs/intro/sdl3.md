@@ -39,7 +39,7 @@ else on the machine.
 ```code
 mkdir ~/sdl3_build
 cd ~/sdl3_build
-git clone --depth 1 -b release-3.4.16 https://github.com/libsdl-org/SDL.git
+git clone --depth 1 -b release-3.4.22 https://github.com/libsdl-org/SDL.git
 cmake -S SDL -B build -DCMAKE_BUILD_TYPE=Release \
 	-DCMAKE_INSTALL_PREFIX=$HOME/sdl3_build/install \
 	-DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
@@ -55,7 +55,9 @@ cd ~/ChrysaLisp
 make install SDL3_PREFIX=$HOME/sdl3_build/install
 ```
 
-On a Raspberry Pi 4 the build of SDL3 takes a little over three minutes.
+On a Raspberry Pi 4 the build of SDL3 takes a little over three minutes. Have
+SDL 3.4.20 or later there: one before it ends the whole desktop when the GPU has
+no memory left for a picture, which a Pi with 2GB meets with a big 3D demo.
 
 ### On A Mac
 
@@ -85,7 +87,7 @@ sudo apt-get install mesa-vulkan-drivers
 The SDL3 driver runs on the bare display, Raspberry Pi OS Lite with a screen
 on the HDMI port and nothing else, no X11 and no Wayland. `./run.sh` from a
 login on the Pi, or over ssh, takes the whole screen. This was run on a Pi 4
-with 2GB, on Debian 13, with SDL 3.4.16 from source, and the Pi's own GPU
+with 2GB, on Debian 13, with SDL 3.4.22 from source, and the Pi's own GPU
 draws the shaders, through Vulkan.
 
 Two things to know. Plug the screen in before the Pi is started, plugged in

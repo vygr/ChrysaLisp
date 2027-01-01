@@ -18,7 +18,7 @@ GUI ?= sdl3
 # copy, export CHRYSALISP_DEPS=$HOME/somewhere/deps
 CHRYSALISP_DEPS ?= $(CURDIR)/deps
 SDL2_PATH := $(CHRYSALISP_DEPS)/SDL2-2.30.3/x86_64-w64-mingw32
-SDL3_VERSION := 3.4.16
+SDL3_VERSION := 3.4.22
 SDL3_PATH := $(CHRYSALISP_DEPS)/SDL3-$(SDL3_VERSION)/x86_64-w64-mingw32
 
 ifneq ($(filter sdl3 raw3,$(GUI)),)
