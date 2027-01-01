@@ -10,7 +10,7 @@
 
 (import "lib/nest/turned.inc")
 (import "lib/nest/shape.inc")
-(import "./names.inc")
+(import "lib/table/names.inc")
 
 (enums +piece 0
 	(enum pawn knight bishop rook queen king))
@@ -107,5 +107,5 @@
 	;white's pieces of a design and black's, each as big as it is on the board
 	(map (lambda (on)
 			(map (lambda (shapes)
-					(map (lambda ((shape rise)) (list (nest-scaled shape +set_scale (# (+ %0 on))) (* (n2d rise) (const (n2d +set_scale))))) shapes)) design))
+					(map (lambda ((shape rise)) (list (nest-scaled shape +table_scale (# (+ %0 on))) (* (n2d rise) (const (n2d +table_scale))))) shapes)) design))
 		(list 0 (- +part_black_body +part_white_body))))

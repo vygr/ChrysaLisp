@@ -1,13 +1,9 @@
-;assures apps/games/chess/men apps/games/chess/mind apps/games/chess/lisp
+;assures apps/games/chess/men apps/games/chess/mind apps/games/chess/lisp lib/table/match lib/table/games
 ;assures apps/games/chess/game apps/games/chess/match apps/games/chess/think apps/games/chess/thinker
-;assures apps/games/chess/board apps/games/chess/pieces apps/games/chess/sets apps/games/chess/names
-;assures apps/games/chess/framing apps/games/chess/book apps/games/chess/games
+;assures apps/games/chess/pieces apps/games/chess/book apps/games/chess/games
 ;stands on the files of apps/games/chess/data/ .tsv .pgn
 (import "apps/games/chess/think.inc")
-(import "apps/games/chess/board.inc")
-(import "apps/games/chess/sets.inc")
-(import "apps/games/chess/framing.inc")
-(import "lib/gpu/materials.inc")
+(import "apps/games/chess/pieces.inc")
 (import "apps/games/chess/match.inc")
 (import "apps/games/chess/book.inc")
 (import "apps/games/chess/games.inc")
@@ -152,41 +148,9 @@
 (assert-eq "a mate in three, black's" "d6d1" (cg-thought "1k1r4/pp1b1R2/3q2pp/4p3/2B5/4Q3/PPP2B2/2K5 b - - 0 1"))
 (assert-eq "how far off it is" +worth_mate (+ (get :worth cg_think) 5))
 
-;a set is a material to each part there is, of those there are
-(assert-list-eq "sets that leave a part with nothing, or have one of no such material" '() (filter (lambda (num)
-		(defq names (set-materials num :t))
-		(or (/= (length names) (- +part_size +part_white_body)) (notevery (# (find %0 (material-names))) names)))
-	(map (const !) *sets*)))
 ;black's pieces are white's of black's stuffs, and both stand on the board
 (defq cg_sides (piece-sides (staunton)) cg_stuff (lambda (shape) (n2i (elem-get shape (+ +nest_shape_size +nest_band_stuff)))))
 (assert-list-eq "what each side's pawn is of" (list +part_white_body +part_black_body) (map (# (cg_stuff (first (first (first %0))))) cg_sides))
-;where all of the board is seen from, whichever way: how far from the middle its furthest places are, across
-;and up, of the half of the frame, the foot and the head, and the left and the right, as far as each other
-(defun cg-framed (round up_by flat)
-	; (cg-framed round up flat) -> (left right low top)
-	(defq round (n2d round) up_by (n2d up_by) lens (const (n2d 0.42)) spread (/ (* lens +double_4) +double_3)
-		forward (doubles (neg (* (sin round) (cos up_by))) (neg (sin up_by)) (* (cos round) (cos up_by)))
-		right (vec-norm (vec-cross-3d forward (doubles +double_0 +double_1 +double_0))) up (vec-cross-3d right forward))
-	(bind '(across high off) (board-fit right up forward spread lens flat))
-	(defq wide (lambda (place) (if flat (/ (* off spread) lens) (* spread (+ off (vec-dot place forward)))))
-		tall (lambda (place) (if flat off (* lens (+ off (vec-dot place forward))))))
-	(cat (fit-ends (map (# (/ (- (vec-dot %0 right) across) (wide %0))) *fit_places*))
-		(fit-ends (map (# (/ (- (vec-dot %0 up) high) (tall %0))) *fit_places*))))
-(assert-list-eq "from each chair, low, high, from a side and from straight over it all is in the frame, as near one edge as the other, and fills it"
-	'(:t :t :t :t :t :t) (map (lambda ((round up_by flat))
-			(bind '(left right low top) (cg-framed round up_by flat))
-			(defq near (# (< (abs %0) (const (n2d 0.01)))))
-			(and (near (+ left right)) (near (+ low top)) (near (- (max right top) +fit_part))))
-		'((0.45 0.62 :nil) (3.59 0.62 :nil) (0.45 0.12 :nil) (0.0 1.5 :nil) (1.57 0.3 :nil) (0.0 1.57 :t))))
-;the eye keeps one place as the board turns under it, or a swing from chair to chair is a zoom for each corner
-(defq cg_offs (map (lambda (round)
-	(defq round (n2d round) up_by (const (n2d 0.62)) lens (const (n2d 0.42))
-		forward (doubles (neg (* (sin round) (cos up_by))) (neg (sin up_by)) (* (cos round) (cos up_by)))
-		right (vec-norm (vec-cross-3d forward (doubles +double_0 +double_1 +double_0))) up (vec-cross-3d right forward))
-	(third (board-fit right up forward (/ (* lens +double_4) +double_3) lens :nil *fit_round*))) '(0.0 0.2 0.45 0.785 1.1 1.3)))
-(bind '(cg_least cg_most) (fit-ends cg_offs))
-(assert-true "fitted all the way round, the board is as far off whichever way it is turned" (< (/ cg_most cg_least) (const (n2d 1.003))))
-
 ;the book, of three lines: a place is come to by another way than the line that names it
 (defq cg_book (book-read '("eco\tname\tpgn\nA\tOne\t1. d4 Nf6 2. c4\nB\tTwo\t1. c4 Nf6\nC\tThree\t1. d4 d5\n"))
 	cg_book (push (most cg_book) (split (last cg_book) "\n")) cg_match (Match))

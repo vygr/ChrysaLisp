@@ -388,6 +388,10 @@ each rule and worked examples of the right and wrong way. In short:
 	`(get 'name)`, before using a name. Find where a strange error comes
 	from with `lib/debug/frames.inc`, `tests -f -m`, and prints together.
 
+*	**A Macro's Name First In A Parameter List Is A Call Of It:** `(defun go (bits
+	way) ...)` expands `(bits way)`, and fails as the file is read, `(bind (param ...)
+	seq) wrong_num_of_args`, Obj the macro's own parameters (2027-01-01).
+
 *	**Sensible Line Wrapping for `defq`, `setq`, and `bind`:**
 	Stay within about 80 to 100 columns, neither one pair per line nor one
 	sprawling line.

@@ -453,6 +453,9 @@ Key points:
 	`gui/label/lisp.inc`: as wide as its `:min_width`, or the room it is
 	given, the words cut off at its edge.
 
+*	A board game of two sides is `lib/table/`, `docs/lisp/table.md`, with a class of
+	its own rules and men, as Draughts has: no board, view, clock or loop of its own.
+
 *	The end of a 3D app's window is `(ui-app-view +small ...)` of
 	`lib/gpu/app_view.inc`: its picture, what is over that, and its line of
 	status under it, `*backdrop*`, `*canvas*` and `*status*`. An app writes

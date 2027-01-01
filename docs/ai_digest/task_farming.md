@@ -49,7 +49,7 @@ docs/diagrams/task_farm.cwb
 
 ### Double-World Examples
 
-* **`apps/games/chess/think.inc`**: a farm of thinkers on a move, all with the one
+* **`lib/table/think.inc`**: a farm of thinkers on a move, all with the one
   table in shared memory of the positions any of them has looked at.
 
 * The demos that draw, Raymarch, Mandelbrot and the rest, were farms of this

@@ -1,0 +1,68 @@
+# The Table
+
+`lib/table/` is a game of two sides at a board, all of an app but the game
+itself: the board on its table in 3D, with a lamp and a clock, six sets, the two
+chairs and the view from above, the day that goes by, men that go to their
+squares and stand by the board when taken, undo and redo, who plays each side
+and how hard the machine thinks, a panel of games to look at, and all of it
+kept as it was left. `apps/games/chess/` and `apps/games/draughts/` are played
+at it, and are where to start from.
+
+## What A Game Brings
+
+An app has three things:
+
+```vdu
+(import "lib/table/play.inc")
+
+(table-window "Draughts" [((ui-buttons ("Archive") +event_archive))])
+
+(defclass Draughts () (Table-game "Draughts" 100) ...)
+
+(defun main ()
+	(table-main (Draughts)))
+```
+
+*	**The window**, `(table-window name [buttons])`, with the buttons of where
+	else it has games from, if anywhere.
+
+*	**The game**, a class of `(Table-game name version)`, `game.inc`. Each of
+	its methods does what most games want till it is written again: `(:men)`
+	the shapes of the men, `(:thinker)` who thinks, `(:open)` to make its match,
+	`(:known)` a move that needs no thought, `(:choose)` which of several ways
+	to one square, `(:stuffs)` what its men are of if not as a set has them.
+	Its settings are how high and wide a man is to click, its famous games, and
+	`:light_a1`, for men on the light squares.
+
+*	**The match**, a class of `(Table-match opens)`, `match.inc`: its rules,
+	asked for as what may be done, what is done, how a move is written, who is
+	on a square and how it ended. What comes before and after a place in a
+	game, undo and redo and how it is won are the library's.
+
+A move is a number, the square from in its low byte and the square to in the
+next, and what more a game says of it over those. A square is a byte, its rank
+over its file, `squares.inc`.
+
+## Who Thinks
+
+`(Table-think child table power mate task reply)`, `think.inc`, is a farm of
+children on this machine with one table of what is known that all of them
+share. Half look as deep as is wanted next and the rest one deeper, so there is
+a best move at any time after the first. A child is a file of the game's own,
+whose job is `(table-thinks msg mbox made think)`. Chess thinks by natives,
+Draughts in Lisp.
+
+## Its Parts
+
+*	`names.inc` the sizes, and each part that can be of its own material;
+	`sets.inc` the six sets; `board.inc` the table with all on it, `(Table)`.
+
+*	`framing.inc` and `eye.inc` where it is seen from, and what is under the
+	pointer; `light.inc` the sun, the moon, the lamp and the clock's time.
+
+*	`play_match.inc` the men as they go and the match as it is played,
+	`games.inc` games as text, `panel.inc` the list of them, `play.inc` the
+	window and the loop.
+
+*	`vars.inc` the vars all of it goes by. They are the app's own, as those of
+	`lib/gpu/app_view.inc` are.

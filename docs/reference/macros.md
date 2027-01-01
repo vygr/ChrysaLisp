@@ -845,6 +845,14 @@ slot_fields, ((field offset type) ...), for (vp-alloc) to note
 (sun-vals name texels size deep [by]) -> ((name val) ...)
 ```
 
+### table-window
+
+```code
+(table-window name [(form ...)])
+
+the window of a game, and the buttons of where else it has games from, in the panel of games
+```
+
 ### time-add
 
 ```code

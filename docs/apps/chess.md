@@ -91,5 +91,6 @@ Chess960 or Atomic say, are left out of the list.
 *	`book.inc` is the book and the names, `games.inc` the lists of games and
 	the two sites, `data/README.md` where the data is from.
 
-*	`board.inc`, `pieces.inc` and `sets.inc` are what is on the table, drawn
-	by `lib/nest/lit.inc`, [nest.md](../lisp/nest.md).
+*	`pieces.inc` is the men. All else, the table, its sets, the clock, the
+	views and the lists of games, is the library's that
+	[Draughts](draughts.md) is played at too, [table.md](../lisp/table.md).

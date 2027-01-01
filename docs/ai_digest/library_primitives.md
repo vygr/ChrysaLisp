@@ -2711,6 +2711,13 @@ shoves, not a solver; what two things do as they meet is the app's.
 	`:cast` in pieces of four cells, the nearest first, done at the first
 	its best is met in.
 
+*	**`table-window` / `Table-game` / `Table-match` / `table-main` /
+	`Table-think` / `table-thinks`**: A game of two sides at a board,
+	`lib/table/`, `docs/lisp/table.md`: the board, its table, lamp, clock and
+	sets in 3D, the views, undo and redo, who plays, games to look at, and the
+	thinkers. A game brings its men, its rules and its window's name. Chess
+	and Draughts are played at it.
+
 *	**`nest-of` / `nest-ray` / `nest-within` / `nest-met` / `nest-touch` /
 	`Nest`**: Boxes in boxes, `lib/nest/nest.inc`, `docs/lisp/nest.md`: what a
 	line goes through and what a place is near, of any number of things that

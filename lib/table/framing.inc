@@ -1,10 +1,10 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Chess, where the eye goes for all of the board, and its men, to be in
-; the frame, and in the middle of it, whichever way it looks.
+; Where the eye goes for all of a table's board, and its men, to be in the
+; frame, and in the middle of it, whichever way it looks.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/math/vector.inc")
-(import "lib/consts/numbers.inc")
+(import "././math/vector.inc")
+(import "././consts/numbers.inc")
 (import "./names.inc")
 
 ;how much of the frame it is to fill, and how high a king in a corner is
@@ -15,32 +15,32 @@
 ;the foot of the frame at each corner, and the head of a man on each corner square
 (defq *fit_places* (apply (const cat) (map (lambda ((out up))
 	(map (lambda ((x z)) (doubles (n2d (* x out)) (n2d up) (n2d (* z out)))) '((-1 -1) (1 -1) (-1 1) (1 1))))
-	(list (list +set_frame (neg +set_table_down)) (list +set_half +fit_high)))))
+	(list (list +table_frame (neg +table_top_down)) (list +table_half +fit_high)))))
 
 ;the same as the board has been turned all the way round, each a circle
 (defq *fit_round* (apply (const cat) (map! (lambda ()
 	(defq turn (/ (* (n2d (!)) +double_hpi) (const (n2d +fit_turns))) c (cos turn) s (sin turn))
 	(map (lambda ((x y z)) (doubles (- (* x c) (* z s)) y (+ (* x s) (* z c)))) *fit_places*)) (list) 0 +fit_turns)))
 
-(defun fit-ends (vals)
-	; (fit-ends (num ...)) -> (least most)
+(defun table-fit-ends (vals)
+	; (table-fit-ends (num ...)) -> (least most)
 	(list (reduce (const min) vals) (reduce (const max) vals)))
 
-(defun fit-middle (vals deeps mid)
-	; (fit-middle (num ...) (num ...) num) -> num
+(defun table-fit-middle (vals deeps mid)
+	; (table-fit-middle (num ...) (num ...) num) -> num
 	;the middle moved to where what is furthest to each side of it is seen as far off it as the other
 	(defq seen (map (# (/ (- %0 mid) %1)) vals deeps))
-	(bind '(least most) (fit-ends seen))
+	(bind '(least most) (table-fit-ends seen))
 	(defq deep (# (elem-get deeps (find %0 seen))))
 	(+ mid (/ (+ least most) (+ (recip (deep least)) (recip (deep most))))))
 
-(defun board-fit (right up forward spread lens flat &optional places)
-	; (board-fit right up forward spread lens flat [places]) -> (across high off)
+(defun table-fit (right up forward spread lens flat &optional places)
+	; (table-fit right up forward spread lens flat [places]) -> (across high off)
 	;how far the eye goes across and up from the middle of the board, and back from it, for a frame that sees
 	;so far each way at a distance of 1. With its lines side by side, flat, off is how far up it is to see.
 	;It is *fit_places* that are to be in it, or others, *fit_round*
 	(bind '(xs ys fars) (map (lambda (way) (map (# (vec-dot %0 way)) (ifn places *fit_places*))) (list right up forward)))
-	(bind '(left most_right) (fit-ends xs)) (bind '(low top) (fit-ends ys))
+	(bind '(left most_right) (table-fit-ends xs)) (bind '(low top) (table-fit-ends ys))
 	(defq across (* +double_1/2 (+ left most_right)) high (* +double_1/2 (+ low top)) wide (* spread +fit_part) tall (* lens +fit_part))
 	(cond
 		(flat (list across high (max (/ (* +double_1/2 (- top low)) +fit_part) (/ (* +double_1/2 (- most_right left) lens) wide))))
@@ -50,5 +50,5 @@
 			;the nearer a place the bigger it is, so its middle is not the board's, and how far back goes with it
 			(times +fit_goes
 				(defq deeps (map (# (+ off %0)) fars))
-				(setq across (fit-middle xs deeps across) high (fit-middle ys deeps high) off (back)))
+				(setq across (table-fit-middle xs deeps across) high (table-fit-middle ys deeps high) off (back)))
 			(list across high off))))

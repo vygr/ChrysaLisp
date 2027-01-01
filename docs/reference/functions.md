@@ -1304,7 +1304,8 @@ draws it, or cpu times it if the nodes do, so they have the rest
 (app-frame-rate waiting) -> :nil | rate
 
 how many frames were given a second, once a second, else :nil. None are
-counted while waiting, as the app's name is up, (hold-up?)
+counted while waiting, as the app's name is up, (hold-up?), and what the GPU is
+building then is said, (hold-wait)
 ```
 
 ### app-frame-tick
@@ -8040,6 +8041,74 @@ for a vibrato and down for a tremolo, square, or random
 (func? form) -> :t | :nil
 ```
 
+### games-list
+
+```code
+(games-list file [name limit]) -> :nil | games
+
+of a file, (games-split), :nil if it is not there
+```
+
+### games-name
+
+```code
+(games-name player) -> str
+
+a player as said in a line, the last name alone of one written last name first
+```
+
+### games-one
+
+```code
+(games-one file game) -> :nil | str
+
+the PGN of a game of a file's list, :nil if that is no more as it was
+```
+
+### games-said
+
+```code
+(games-said white black date event) -> str
+
+a game in a line
+```
+
+### games-split
+
+```code
+(games-split text [name limit]) -> ((at extent white black result date event) ...)
+
+the games of a text, or those of them a player of that name is in, no more than so many, but those that
+are not by the rules all know: another game with its men, or a start that is not the usual one of it. A
+game begins at the first tag after what is not one
+```
+
+### games-words
+
+```code
+(games-words str) -> (tags words)
+
+the first game of a text: what is said of it, a pmap, and its moves as they are written, how it
+ended the last of them. What is told between them, {...} and ;..., other ways it might have gone,
+(...), and marks, $1, are left out
+```
+
+### games-write
+
+```code
+(games-write tags (word ...)) -> str
+
+a game as text, of lines no longer than 79, how it ended the last of its words
+```
+
+### games-year
+
+```code
+(games-year date) -> str
+
+the year of a PGN's date, "" if it is not known
+```
+
 ### gap-weight
 
 ```code
@@ -9070,7 +9139,7 @@ where the window is, for an app to keep and give to (hold-open) the next time
 (hold-start again)
 
 the window's own of a hold, what (hold-on?) goes by: when it was first
-asked, how many were left and since when
+asked, how many were left and since when, and what the GPU is building
 ```
 
 ### hold-up?
@@ -9080,6 +9149,15 @@ asked, how many were left and since when
 
 is the app's name up, or to be if there is more to make, (hold-open),
 (hold-again), till (hold-done): no frame is given, so none is counted
+```
+
+### hold-wait
+
+```code
+(hold-wait)
+
+the GPU is building the shaders (hold-on?) asked for, and a big one it has not met
+is many seconds: said, once they are not soon here
 ```
 
 ### host-new?
@@ -26778,6 +26856,379 @@ when it was made, and the top of the tree of hashes it had then
 (sync-waypoint-text commit time top) -> str
 ```
 
+### table-aside
+
+```code
+(table-aside :t|:nil num) -> doubles
+
+where a side's man who is taken stands, on the table behind his own edge of the board: 0 to 7 the rank
+further off, the a file first, and 8 to 15 the one next to the board, as the ranks they began in are
+```
+
+### table-auto
+
+```code
+(table-auto :t | :nil)
+
+a game that is there made to play itself, from its start if it is at its end, or to stop
+```
+
+### table-auto-button
+
+```code
+(table-auto-button) -> button
+```
+
+### table-board-made
+
+```code
+(table-board-made scenery :t|:nil)
+
+the table, and the board: one slab, whose edge is the frame, so that there is no join in it, a slab of the
+inlay over the middle of that, that shows as a line in it, and a square of its own to each square, no two
+cut from the same of it, a1 a light one or a dark
+```
+
+### table-box-span
+
+```code
+(table-box-span from way lo hi) -> :nil | t
+
+how far on a line goes into a box
+```
+
+### table-chairs
+
+```code
+(table-chairs)
+
+the signs of the two chairs, the full circle and the empty one, by the theme: in a light ink it is the full
+one that is white, and in a dark one the empty
+```
+
+### table-click
+
+```code
+(table-click at) -> :t | :nil
+
+a square is clicked by a person whose move it is: a man of theirs is picked, as the button goes down, or the
+one that is goes there, as it is let go of. :nil if there is nothing in it
+```
+
+### table-clock-at
+
+```code
+(table-clock-at in up along) -> doubles
+
+a place of the clock, so far in from its face, up that from its foot, and along it
+```
+
+### table-clock-made
+
+```code
+(table-clock-made scenery)
+
+the clock, all that stands still of it: its case, a wedge, as the rest of it is in the table, and each side's
+dial, with a mark to an hour, every third a big one
+```
+
+### table-clock-on?
+
+```code
+(table-clock-on?) -> :t | :nil
+
+does the clock go: from a game's first move to its end, while it is the last of it that is looked at, and as a
+game of others plays itself, for how long each side's moves are here; but not for one that has its own times
+```
+
+### table-clock-side
+
+```code
+(table-clock-side :t|:nil in up) -> doubles
+
+the same, in the middle of a side's half, that is the one nearer its chair
+```
+
+### table-config
+
+```code
+(table-config) -> map
+
+which view, and the eye as it is turned from that: round, up, flat and how near; the chair last sat in, and how
+far round and up from it; where in the day it is; and the game as text, :nil for a new one, how far on in it is
+looked at, :nil the last of it, what each side has used of its time, and had at each place of it if it tells
+```
+
+### table-config-back
+
+```code
+(table-config-back)
+
+all as it was left. What was kept may be of a game with more sets than this
+```
+
+### table-config-file
+
+```code
+(table-config-file) -> path
+```
+
+### table-config-save
+
+```code
+(table-config-save)
+
+a view on its way is kept as what it was going to, and what an older one had here is not kept on
+```
+
+### table-drag-way
+
+```code
+(table-drag-way msg) -> +double_1 | +double_-1
+
+which way the board turns as it is dragged to the right by where a mouse event is, so that what is held
+goes with the hand: the half of it beyond its middle one way, and the half this side of that the other
+```
+
+### table-dragged?
+
+```code
+(table-dragged? (x y)) -> :t | :nil
+
+has the pointer gone so far since it was pressed that a man is taken along by it, and it is no press alone
+```
+
+### table-draw
+
+```code
+(table-draw)
+```
+
+### table-ended?
+
+```code
+(table-ended?) -> :t | :nil
+```
+
+### table-eye
+
+```code
+(table-eye) -> (eye forward right up high flat)
+
+where the eye is, its ways, how high what it sees is, and are its lines side by side. All of the board is
+in the frame, (table-fit), and then as much nearer or further as the wheel has it. As it comes to where
+its lines are side by side its lens is less, and so it is further off
+```
+
+### table-fit
+
+```code
+(table-fit right up forward spread lens flat [places]) -> (across high off)
+
+how far the eye goes across and up from the middle of the board, and back from it, for a frame that sees
+so far each way at a distance of 1. With its lines side by side, flat, off is how far up it is to see.
+It is *fit_places* that are to be in it, or others, *fit_round*
+```
+
+### table-fit-ends
+
+```code
+(table-fit-ends (num ...)) -> (least most)
+```
+
+### table-fit-middle
+
+```code
+(table-fit-middle (num ...) (num ...) num) -> num
+
+the middle moved to where what is furthest to each side of it is seen as far off it as the other
+```
+
+### table-game-pick
+
+```code
+(table-game-pick at)
+
+a game of the list, from its start, playing itself, all of the board in sight
+```
+
+### table-game-row
+
+```code
+(table-game-row at) -> button
+
+a game of the list, how it ended, a draw as a half, and by who, when and what
+```
+
+### table-games-ask
+
+```code
+(table-games-ask str file form)
+
+games from elsewhere asked for, by a task of its own, (task-away), that gives (file games why); said while it
+is at it. One at a time, as those who are asked would have it
+```
+
+### table-games-came
+
+```code
+(table-games-came msg)
+
+what was had, or what there was already, and why there is no more
+```
+
+### table-games-open
+
+```code
+(table-games-open file what)
+
+a file on the disc, its games, and what they are
+```
+
+### table-games-show
+
+```code
+(table-games-show file games said)
+
+the list of a file's games in the panel, and what is said of them
+```
+
+### table-glide-place
+
+```code
+(table-glide-place go time) -> (place part)
+
+where a man on his way is, and how much of it he has gone. One that slides is off the board by a little as
+he goes, one who leaps more, at each of his leaps if he comes down between, and one that goes over the others
+is up at once and down at the last
+```
+
+### table-go
+
+```code
+(table-go)
+
+the game is at another place: each man who is to be somewhere else than he is seen goes there from that,
+whatever has changed, a move, one taken back, or all of a game. Who is taken goes to his rank behind the
+board, over the others, and comes from there so
+```
+
+### table-lamp-by-day
+
+```code
+(table-lamp-by-day)
+
+the lamp on or off, by how dark it is, the picture made anew with it
+```
+
+### table-lamp-made
+
+```code
+(table-lamp-made scenery)
+
+the lamp on the table: its foot and its stem, and its shade over what shines
+```
+
+### table-lay
+
+```code
+(table-lay)
+
+all the men as they stand, the marks, and the hands of the clock
+```
+
+### table-light
+
+```code
+(table-light) -> ((name val) ...)
+
+the sun as the day has it, less and less till it is down, and then the moon, more and more, (day-state); and
+the lamp while it is on
+```
+
+### table-main
+
+```code
+(table-main game)
+
+an app's main: a game played, what of one is its own (Table-game) has
+```
+
+### table-making
+
+```code
+(table-making) -> (what left)
+
+what the first frame waits for besides its shaders, (hold-on?)
+```
+
+### table-materials
+
+```code
+(table-materials num :t|:nil [(name ...)]) -> (name ...)
+
+what each +part is of, in a set, and the lamp, lit or not, the clock and the marks, the same in all. A
+game's men may be of others, the six of them, than those of Chess
+```
+
+### table-met
+
+```code
+(table-met from way) -> :nil | place
+
+where a ray that goes down comes to the top of the board, or to that on and on past its edges
+```
+
+### table-move
+
+```code
+(table-move move)
+```
+
+### table-new
+
+```code
+(table-new)
+```
+
+### table-next-frame
+
+```code
+(table-next-frame)
+```
+
+### table-no-gpu
+
+```code
+(table-no-gpu)
+
+the window, with only why there is nothing in it, till it is closed
+```
+
+### table-panel-open?
+
+```code
+(table-panel-open?) -> :t | :nil
+
+a view that is hidden is in nothing
+```
+
+### table-panel-place
+
+```code
+(table-panel-place)
+
+the panel where it goes over the picture, down its right side
+```
+
+### table-panel-show
+
+```code
+(table-panel-show :t | :nil)
+
+the panel of games put up, the famous ones in it at first, or taken away
+```
+
 ### table-per
 
 ```code
@@ -26797,6 +27248,285 @@ A cell is a name and its value in a table of bindings or properties, a
 form in a table of lists, else an atom. A row is a power of two of cells,
 the most that fit, the same in each, but a table of lists takes as many
 as fit. A comment, or a blank line, starts a row
+```
+
+### table-play
+
+```code
+(table-play)
+```
+
+### table-put
+
+```code
+(table-put)
+
+all the men where they are now, those that go somewhere on their way
+```
+
+### table-ray
+
+```code
+(table-ray msg) -> (from way)
+
+the line of sight a mouse event of the picture is on
+```
+
+### table-redo
+
+```code
+(table-redo)
+
+what was last taken back made again, as much of it as is taken back at once
+```
+
+### table-redo-one
+
+```code
+(table-redo-one)
+```
+
+### table-run-flip
+
+```code
+(table-run-flip)
+
+the machine held, what it was thinking let go of, or let play on. A person may move, and go about in the
+game, while it is
+```
+
+### table-say
+
+```code
+(table-say +ended)
+```
+
+### table-seat-keep
+
+```code
+(table-seat-keep)
+
+the eye has been dragged: how it is turned from its chair, if it is in one, is kept
+```
+
+### table-seat-of-sides
+
+```code
+(table-seat-of-sides) -> +seat
+
+the chair to sit in by who plays: white's, unless only black is a person
+```
+
+### table-seat-round
+
+```code
+(table-seat-round +seat) -> turn
+```
+
+### table-seat-view
+
+```code
+(table-seat-view +seat) -> (round up flat)
+
+where the eye is in a chair, turned as it was left. One that was dragged round to the other's side is there
+already as the other is sat in
+```
+
+### table-set
+
+```code
+(table-set num)
+```
+
+### table-settle
+
+```code
+(table-settle)
+
+the picture is another from now, and nothing in it goes on moving: all of it, smooth, at once
+```
+
+### table-show
+
+```code
+(table-show at)
+
+gone to a place in the game
+```
+
+### table-shown?
+
+```code
+(table-shown?) -> :t | :nil
+
+is it a game of others, by its names, and not one played here
+```
+
+### table-side-by
+
+```code
+(table-side-by) -> +by
+
+who plays the side to move
+```
+
+### table-square
+
+```code
+(table-square num num [num]) -> doubles
+
+the middle of a square, a1 0 0, so far up. White sits at the low z, with a on the left of
+one that looks to z, that is the high x
+```
+
+### table-square-place
+
+```code
+(table-square-place at) -> doubles
+```
+
+### table-square-seen
+
+```code
+(table-square-seen msg [:t]) -> :nil | at
+
+the square a mouse event is on: that of the man who is seen there, or that of the board. A man of the side
+to move is always himself, but where one is let go of, drop; of any other it is the board behind him, if the
+man that is picked may go there and may not to that of this one
+```
+
+### table-status
+
+```code
+(table-status) -> str
+
+how the game stands, its last moves, what the game calls that, and what the machine makes of it
+```
+
+### table-steps
+
+```code
+(table-steps lambda)
+
+a move, and the machine's too if a person plays it and it is theirs to go, one after the other
+```
+
+### table-stir
+
+```code
+(table-stir)
+
+the picture is another from now, and drawn as one that moves for a while
+```
+
+### table-swing
+
+```code
+(table-swing)
+
+the eye on its way to a view, begun and ended gently
+```
+
+### table-think
+
+```code
+(table-think)
+
+the machine's part of a tick: it begins on a move that is its own, and makes the best it has when it is time
+```
+
+### table-think-on?
+
+```code
+(table-think-on? mbox deep) -> :t | :nil
+
+others have their turn, and then: has a child any more to do here, or is it told to leave off, or has another
+been as deep
+```
+
+### table-think-stop
+
+```code
+(table-think-stop)
+```
+
+### table-thinks
+
+```code
+(table-thinks msg mbox lambda lambda)
+
+a child's job: (made power [key]) is the table of a key, or one of its own, :nil if there is none of that key,
+on another machine; and (think state deep) looks so deep and gives (done nodes worth best), asking
+(table-think-on? mbox deep) now and then if it is to go on
+```
+
+### table-three
+
+```code
+(table-three (num num num)) -> doubles
+```
+
+### table-time
+
+```code
+(table-time)
+
+the day goes on, and apart from it the time of the side to move, and both wait as the game is held, (table-run-flip)
+```
+
+### table-turn-near
+
+```code
+(table-turn-near turn) -> turn
+
+the same way round, no more than half of one from none
+```
+
+### table-undo
+
+```code
+(table-undo)
+
+the last move of a person's taken back, and what the machine said to it
+```
+
+### table-undo-one
+
+```code
+(table-undo-one)
+
+the move before this place taken back, as it is seen to go, and so (table-redo-one) the next made again
+```
+
+### table-unflat
+
+```code
+(table-unflat)
+
+the lines of sight that were side by side, straight over the board, on their way to those of an eye
+```
+
+### table-used
+
+```code
+(table-used) -> (secs secs)
+```
+
+### table-used-said
+
+```code
+(table-used-said) -> str
+
+what each side has used, h:mm:ss
+```
+
+### table-view
+
+```code
+(table-view +seat [:t])
+
+the eye gone to one of the views, or on its way there, the shorter way round, or, half way round, by the side
+the lamp is not on
 ```
 
 ### task-away

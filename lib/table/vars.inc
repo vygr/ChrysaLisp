@@ -1,0 +1,119 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; A table for a game of two sides, the vars of the app that is played at it
+; and the numbers it goes by: what is there as it runs is the app's own, and all
+; of lib/table/ goes by these names, as lib/gpu/app_view.inc does by its.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "././consts/numbers.inc")
+(import "././consts/scodes.inc")
+(import "././nest/lit.inc")
+(import "./sets.inc")
+(import "./match.inc")
+
+(enums +event +event_size
+	(enum prev music next)
+	(enum run)
+	(enum new undo redo agree give_up)
+	(enum first back auto on last)
+	(enum white black level view set day)
+	(enum library famous open item))
+
+;those of a game's own are after these, as many as it says, and the timer after them
+(enums +select 0
+	(enum main tip think_task think_reply games picker))
+
+;who plays a side
+(enums +by 0
+	(enum person machine))
+
+;the views there are: from white's chair and from black's, and, with its lines side by side, from
+;straight over it
+(enums +seat 0
+	(enum white black over))
+
+;how far round and how far up the eye is from a chair, till it is dragged to another
+(defq +chair_round (n2d 0.45) +chair_up (n2d 0.62))
+
+(defq +sizes ''((640 480) (1024 768) (1280 960)) +small ''(640 480) +pace 2
+	;held still, a ray more to every pixel each frame, on the picture so far, till it has so many
+	+still_times 32
+	;how many mirrors are seen, each in the one before
+	+mirrors 2
+	;how all was left, the game too, and how long the machine may think of a move, by how hard it is to be
+	*config* :nil
+	*levels* (list (/ +second 5) +second (* 5 +second))
+	;how long after a move of a game that plays itself the next is made
+	+auto_time (* 2 +second)
+	;how long a man takes to go to his square, and how high he goes on the way, one who leaps over others; the same of
+	;one who goes to or from behind the board, over them all; and, of more than there are in a move, how long each
+	;takes and how long after the one before he goes
+	+glide_time 450000 +glide_high (const (n2d 5)) +glide_leap (const (n2d 36))
+	+glide_over_time 800000 +glide_over (const (n2d 85)) +glide_move 2 +glide_all_time 1100000 +glide_next 30000
+	;how long the picture is drawn as one that moves after what last moved in it
+	+stir_time 150000
+	;how long a view from straight over takes to see as an eye does, as it is turned by hand
+	+unflat_time 400000
+	;how far up the eye is straight over it. And how long it takes to come round to a view, how much of that is
+	;its going out, and its coming in, how far round is as near either way, and how much of the lens is left, its
+	;eye as much further off, as it comes to where its lines are side by side
+	+over_up (const (n2d 1.57)) +swing_time 2000000 +swing_out (const (n2d 0.3)) +swing_half (const (n2d 2.5)) +lens (const (n2d 0.42)) +lens_left (const (n2d 0.25)) +flat_off (const (n2d 600))
+	;how far a drag of all of the picture turns the board, how low and high the eye may go, and how near and far,
+	;of as far as has all of it in the frame; and how far the pointer goes, of half the picture, before it is a
+	;man that is dragged
+	+drag_least (const (n2d 0.03))
+	+drag_turn (const (n2d 3)) +eye_low (const (n2d 0.12)) +eye_high (const (n2d 1.5)) +eye_near (const (n2d 0.35)) +eye_far (const (n2d 1.6))
+	;the light of the sky, the sun's by day and by night the moon's: how wide it is, for how soft its shadows are,
+	;how much higher it is than the day's own, that is low for a land, how bright each is, and where in the day the
+	;first game begins, in (day-state)'s seconds; how many times slower than those it goes, a day and a night in some
+	;66 minutes; and how often a picture that is held still has a ray more of it, us, so no shadow is seen to jump
+	+light_wide (n2d 0.05) +sky_lift (n2d 3) +sun_gain (n2d 1.35) *moon_light* '(0.24 0.3 0.44) +day_first (n2d 40) +day_slow (n2d 6) +day_every 250000
+	;the lamp on the table: how dark it is as it comes on, its light, near white, how far it reaches, how big it
+	;is, for how soft its shadows are, and where its light, that is straight down and out, ends and is full
+	+lamp_dark (n2d 0.1) *lamp_light* '(1.95 1.87 1.72) +lamp_far (n2d 1400) +lamp_big (n2d 16) +lamp_cone (doubles (n2d 0.06) (n2d 0.25))
+	;what there is of the room, which is all a metal has to mirror: low and high by night, how much more as the
+	;lamp is on, and by day, over how much of the sky comes in, warm so that gold is not green by it
+	*night_low* '(0.06 0.07 0.1) *night_high* '(0.08 0.1 0.16) *lamp_room* '(0.3 0.28 0.24) *day_room* '(0.18 0.13 0.04) +haze_in (n2d 0.65)
+	;how far is seen, many times as far as the eye ever is, as on its way to see its lines side by side that is
+	;further than a world in the air is seen; and the dark of the room about the table
+	+far (n2d 8000) +backdrop (apply (const doubles) (map (const n2d) '(0.05 0.048 0.055 1))))
+
+(defq game :nil select :nil timer_at 0 id :t render :nil given 0 frame_took 0 due 0 since (pii-time) frame_last (pii-time) frames 0
+	want +small size +small shown :nil zoom 1 held (list) began (pii-time)
+	board :nil lit :nil set_on 0
+	;the eye: how far round and up it is, how far off of what has all in the frame, and which view it is; and
+	;where that is, for what it was worked out
+	round_by +chair_round up_by +chair_up near_by +double_1 flat_by +double_0 unflat :nil from +seat_white swing :nil fit :nil fit_of :nil
+	;the chair last sat in, and how far round and up the eye is from a chair, as it was last dragged: the same
+	;from either, and come back to from over the board
+	seat +seat_white sat_round +chair_round sat_up +chair_up
+	;how much of the way off it is to where the board is in the frame whichever way it is turned, as it comes
+	;right round: once out, round, and once in, not out and in for each corner that goes by
+	round_off +double_0
+	;how many rays a pixel has had, held still, and is it moving
+	still_time 0 moving :t
+	;the picture moves till then, and the men that are on their way, (own man from to began takes high over between) each,
+	;and what is to be done after that, each a function that sets another going
+	stir_till 0 glide :nil after (list)
+	;each man as he is seen, (man place), by the square he began on, :nil where there was none
+	stands (map! (lambda () :nil) (list) 0 +squares)
+	;the game, who plays each side, how hard the machine is, and what it thinks with, and till when it does
+	match :nil sides (list +by_person +by_machine) level 1 think :nil think_till :nil
+	;the day as it is, (day-on), how long it has gone on here, seconds, and when that was last seen to, and when
+	;a picture held still is next to have more of it
+	day :nil day_at +double_0 day_seen (pii-time) day_due 0 sun_at :nil moon_way :nil sun :nil haze :nil above :nil daylight :nil shine :nil night +double_0 lamp_on :nil
+	;what each side has used of its time, white's and then black's, us; what the clock shows of it, secs, and what
+	;it was as the last move was made; and of a game that tells, what it was at each place in it, (pgn-used)
+	used (list 0 0) clock_shows :nil clock_moved :nil timed_at :nil
+	;the square that is picked, the moves that wait for the one playing to say which, and the pointer: its
+	;buttons, where it was, where it was pressed, was that on the man picked already, was it on a square he may go
+	;to, and is the board turned by it
+	picked :nil made :nil pressed 0 pointer '(0 0) pressed_at '(0 0) again :nil aimed :nil turning :nil drag_by +double_-1
+	;does the machine play on, (table-run-flip)
+	running :t
+	;does the game play itself, when its next move is due
+	auto :nil auto_due 0
+	;the one shown of the list of games, the file of those, and them, till when one who is asked is waited on, and
+	;the file picker
+	game_at :nil games_file :nil games (list) fetch_till 0 picker :nil
+	;is the theme's ink a light one, (table-chairs)
+	ink_light 0)

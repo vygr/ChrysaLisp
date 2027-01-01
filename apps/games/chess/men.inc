@@ -2,16 +2,15 @@
 ; Chess, names only: what its engine, ./lisp.vp, and its Lisp, ./mind.inc,
 ; both say of the men, of a move and of a mind, the one block of memory
 ; that is a game as the engine has it and all it thinks with.
-;
-; A square is a byte, its rank over its file, a1 0, h8 0x77: one a step
-; takes off the board has a bit of +off_board.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "lib/table/squares.inc")
 
 ;what stands on a square, one of black's with +man_black in it as well
 (enums +man 0
 	(enum none pawn knight bishop rook queen king))
 
-(defq +man_black 8 +man_kinds 16 +off_board 0x88 +squares 128 +rank 16)
+(defq +man_kinds 16)
 
 ;who may still castle, and to which side
 (bits +right 0
