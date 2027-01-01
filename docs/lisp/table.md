@@ -6,7 +6,8 @@ chairs and the view from above, the day that goes by, men that go to their
 squares and stand by the board when taken, undo and redo, who plays each side
 and how hard the machine thinks, a panel of games to look at, and all of it
 kept as it was left. `apps/games/chess/` and `apps/games/draughts/` are played
-at it, and are where to start from.
+at it, and are where to start from. A game of one on a board of its own is played
+at it too, as `apps/games/solitaire/` is.
 
 ## What A Game Brings
 
@@ -42,6 +43,29 @@ An app has three things:
 A move is a number, the square from in its low byte and the square to in the
 next, and what more a game says of it over those. A square is a byte, its rank
 over its file, `squares.inc`.
+
+## A Board Of Its Own
+
+`(:board)` of a game gives what it is played on, `(Table)` if it is not written
+again, 64 squares and a clock. Another is a class of `(Table-desk men)`,
+`board.inc`, the table and its lamp with nothing on it. It puts its board in the
+scenery, ends with `(. this :built)`, and has:
+
+*	`(:place at)` where a square is, and `(:at place)` which one a place on the
+	board is, `:nil` for none.
+
+*	`(:aside black slot)` where a man who is taken goes, and `(:over from to part
+	high)` how he gets there, if not straight.
+
+*	`(:ends)` what is to be in the frame, and `(:man kind black at own)` if its
+	men are not made by `(:men)` of the game.
+
+## A Game Of One
+
+Its `:sides` is `:nil`, and its `:seats` the chair and the view from above. Its
+window is given tools of its own, which stand where those of the two sides would:
+`(table-window "Solitaire" :nil ((ui-label ...) ...))`. `(:stands ended black)`
+is what the line under the board says of it.
 
 ## Who Thinks
 

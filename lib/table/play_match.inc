@@ -19,9 +19,8 @@
 	(enum-bind +go go from to began takes high over between)
 	(defq part (max 0d (min 1d (/ (n2d (- now began)) (n2d takes)))) stops (cat (list from) between (list to))
 		gone (* part (n2d (dec (length stops)))) leap (min (n2i gone) (length between)) from (elem-get stops leap) to (elem-get stops (inc leap))
-		k (ease-unit (- gone (n2d leap))) off (- (* 2d k) 1d)
-		off (* off off) off (if over (* off off) off))
-	(list (nums-add (nums-add (nums-scale from (- 1d k)) (nums-scale to k)) (doubles 0d (* high (- 1d off)) 0d)) part))
+		k (ease-unit (- gone (n2d leap))) off (- (* 2d k) 1d))
+	(list (if over (. board :over from to part high) (nums-add (nums-add (nums-scale from (- 1d k)) (nums-scale to k)) (doubles 0d (* high (- 1d (* off off))) 0d))) part))
 
 (defun table-lay ()
 	; (table-lay)
@@ -70,7 +69,7 @@
 	(setq stands (map! (lambda () :nil) (list) 0 +squares))
 	(each (lambda (placed)
 			(enum-bind +placed placed own man at slot)
-			(defq to (if at (table-square-place at) (table-aside (bits? man +man_black) slot)) stand (elem-get was own))
+			(defq to (if at (table-square-place at) (. board :aside (bits? man +man_black) slot)) stand (elem-get was own))
 			(cond
 				((and stand (defq go (some (# (and (= (elem-get %0 +go_own) own) (= (elem-get %0 +go_man) man) (eql (elem-get %0 +go_to) to) %0))
 							(ifn glide '()))))
@@ -82,7 +81,7 @@
 					;one from behind the board, or from up in the air, goes over the others as well
 					(defq from (elem-get stand +stand_place) over (or (not at) (> (abs (second from)) +glide_high)) leaps (if over :nil (. match :leaps own man at))
 						between (map (const table-square-place) (ifn leaps '())))
-					(push goes (list own man from to now (if over +glide_over_time (* +glide_time (inc (length between))))
+					(push goes (list own man from to (if at now (+ now (get :late board))) (if over +glide_over_time (* +glide_time (inc (length between))))
 						(cond (over +glide_over) (leaps +glide_leap) (+glide_high)) over between)))
 				((elem-set stands own (list man to)))))
 		men)
@@ -99,7 +98,7 @@
 
 (defun table-think-stop ()
 	; (table-think-stop)
-	(. think :stop)
+	(if think (. think :stop))
 	(setq think_till :nil))
 
 (defun table-auto-button ()
@@ -238,12 +237,7 @@
 	(cat
 		(if running "" "Paused  |  ")
 		(. game :names)
-		(cond
-			((. game :asks))
-			((and (= ended +ended_resigned) (defq won (get :won match))) (if (eql won "1-0") "White wins" "Black wins"))
-			((. match :lost? ended) (cat (elem-get (get :ended_texts game) ended) ", " (if black "white" "black") " wins"))
-			((/= ended +ended_not) (elem-get (get :ended_texts game) ended))
-			((cat (if black "Black" "White") " to move" (. game :warns))))
+		(ifn (. game :asks) (. game :stands ended black))
 		(if (every (const (# (= %0 0))) used) "" (cat "  |  " (table-used-said)))
 		(if (= at 0) "" "  |  ")
 		(join (map! (# (cat (if (= (logand (!) 1) 0) (cat (str (inc (/ (!) 2))) ". ") "") %0)) (list texts) from at) " ")

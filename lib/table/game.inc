@@ -5,6 +5,8 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./games.inc")
+(import "./board.inc")
+(import "./vars.inc")
 
 (defclass Table-game (name version) :nil
 	; (Table-game name version) -> game
@@ -13,7 +15,14 @@
 	;for how a game ends, by +ended; is a1 a light square; and its famous games, a file, the folder of downloads/ its others go in, and
 	;how the name of such a file ends
 	(def this :name name :version version :mboxes 0 :man_highs '() :man_half 0d :ended_texts '()
-		:famous "" :folder "" :ending "" :light_a1 :nil)
+		:famous "" :folder "" :ending "" :light_a1 :nil
+		;who plays to begin with, or :nil for a game of one; and the views it has, by the signs of its window
+		:sides (list +by_person +by_machine) :seats (list +seat_white +seat_black +seat_over))
+
+	(defmethod :board ()
+		; (. game :board) -> board
+		;what it is played on, its men to come, a (Table-desk)
+		(Table (. this :men) (get :light_a1 this)))
 
 	(defmethod :men ()
 		; (. game :men) -> (men men)
@@ -28,7 +37,7 @@
 	(defmethod :thinker (task_mbox reply_mbox)
 		; (. game :thinker task_mbox reply_mbox) -> think
 		;who thinks of the machine's moves: has :deep and :best, and (:begin mind) (:stop) (:known?) (:refresh)
-		;(:launched msg) (:heard msg), mind what the match has as its :mind
+		;(:launched msg) (:heard msg), mind what the match has as its :mind. :nil for a game with no machine to play
 		:nil)
 
 	(defmethod :open ()
@@ -86,6 +95,15 @@
 		; (. game :asks) -> :nil | str
 		;what it asks of the one playing
 		:nil)
+
+	(defmethod :stands (ended black)
+		; (. game :stands +ended :t|:nil) -> str
+		;how it stands, or how it ended, black to move or white
+		(cond
+			((and (= ended +ended_resigned) (defq won (get :won match))) (if (eql won "1-0") "White wins" "Black wins"))
+			((. match :lost? ended) (cat (elem-get (get :ended_texts this) ended) ", " (if black "white" "black") " wins"))
+			((/= ended +ended_not) (elem-get (get :ended_texts this) ended))
+			((cat (if black "Black" "White") " to move" (. this :warns)))))
 
 	(defmethod :warns ()
 		; (. game :warns) -> str

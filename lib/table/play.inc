@@ -17,10 +17,21 @@
 (import "./play_match.inc")
 (import "./panel.inc")
 
-(defmacro table-window (name &optional sites)
-	; (table-window name [(form ...)])
-	;the window of a game, and the buttons of where else it has games from, in the panel of games
-	(setq sites (ifn sites '()))
+(defmacro table-window (name &optional sites tools)
+	; (table-window name [(form ...) (form ...)])
+	;the window of a game, and the buttons of where else it has games from, in the panel of games. A game of one
+	;has tools of its own where who plays each side and how hard the machine is would be, and no others' games
+	(defq sites (ifn sites '()) games (if tools '() '((ui-buttons (+sym_open) +event_library)))
+		views (if tools '(+sym_pin +sym_grid) '(+sym_circle +sym_filled_circle +sym_grid))
+		view_tips (if tools '("chair" "above") '("white's chair" "black's chair" "above"))
+		ends (if tools '() '((ui-buttons (+sym_done +sym_close_file) +event_agree)))
+		side_tips (if tools '() '((ui-tool-tips *white* '("person" "machine")) (ui-tool-tips *black* '("person" "machine"))
+			(ui-tool-tips *level* '("quick" "a second" "five seconds"))))
+		tools (ifn tools '((ui-label _ (:text "White" :font :font_body))
+			(. (ui-radio-bar *white* (+sym_manual +sym_full_auto)) :connect +event_white)
+			(ui-label _ (:text "Black" :font :font_body))
+			(. (ui-radio-bar *black* (+sym_manual +sym_full_auto)) :connect +event_black)
+			(. (ui-radio-bar *level* (+sym_level_easy +sym_level_normal +sym_level_hard) (:paper :paper_toolbar2)) :connect +event_level))))
 	(static-qqp (progn
 		(ui-window *window* (:resizable :nil)
 			(ui-title-bar _ ,name (+sym_close +sym_max +sym_min) +event_close)
@@ -28,16 +39,13 @@
 				(ui-tool-bar *run* (:paper :paper_toolbar2)
 					(ui-buttons (+sym_run_hold) +event_run))
 				(ui-tool-bar *game* ()
-					(ui-buttons (+sym_new +sym_undo +sym_redo +sym_done +sym_close_file) +event_new))
+					(ui-buttons (+sym_new +sym_undo +sym_redo) +event_new)
+					~ends)
 				(ui-tool-bar *through* (:paper :paper_toolbar2)
 					(ui-buttons (+sym_media_start +sym_prev +sym_media_play +sym_next +sym_media_end) +event_first)
-					(ui-buttons (+sym_open) +event_library))
-				(ui-label _ (:text "White" :font :font_body))
-				(. (ui-radio-bar *white* (+sym_manual +sym_full_auto)) :connect +event_white)
-				(ui-label _ (:text "Black" :font :font_body))
-				(. (ui-radio-bar *black* (+sym_manual +sym_full_auto)) :connect +event_black)
-				(. (ui-radio-bar *level* (+sym_level_easy +sym_level_normal +sym_level_hard) (:paper :paper_toolbar2)) :connect +event_level)
-				(. (ui-radio-bar *view* (+sym_circle +sym_filled_circle +sym_grid)) :connect +event_view)
+					~games)
+				~tools
+				(. (ui-radio-bar *view* ,views) :connect +event_view)
 				(ui-label _ (:text "Set" :font :font_body))
 				(. (ui-spinner *set* (:value 1 :minimum 1 :maximum (length *table_sets*))) :connect +event_set))
 			;the time of day, which goes on as the game does, and is dragged to another
@@ -56,17 +64,15 @@
 		(ui-tool-tips *run* '("pause, Esc"))
 		(ui-tool-tips *game* '("new game" "take back" "make again" "agree draw" "give up"))
 		(ui-tool-tips *through* '("first" "back, left" "play" "on, right" "last" "games"))
-		(ui-tool-tips *white* '("person" "machine"))
-		(ui-tool-tips *black* '("person" "machine"))
-		(ui-tool-tips *level* '("quick" "a second" "five seconds"))
-		(ui-tool-tips *view* '("white's chair" "black's chair" "above")))))
+		~side_tips
+		(ui-tool-tips *view* ',view_tips))))
 
 (defun table-chairs ()
 	; (table-chairs)
 	;the signs of the two chairs, the full circle and the empty one, by the theme: in a light ink it is the full
 	;one that is white, and in a dark one the empty
 	(defq light (> (logand (>>> (get :ink_window *env*) 8) 0xff) 0x7f))
-	(unless (eql light ink_light)
+	(unless (or (not (get :sides game)) (eql light ink_light))
 		(setq ink_light light)
 		(each (# (def (. %0 :dirty) :text (num-to-utf8 %1)))
 			(slice (. *view* :children) +seat_white (inc +seat_black))
@@ -91,6 +97,11 @@
 	(setq set_on num)
 	(. lit :materials (table-materials num lamp_on (. game :stuffs num))))
 
+(defun table-board-on ()
+	; (table-board-on)
+	;the board of the game put on the table, with no men on it yet
+	(setq board (. game :board) glide :nil stands (map! (lambda () :nil) (list) 0 +squares) fit_of :nil))
+
 (defun table-config-file ()
 	; (table-config-file) -> path
 	(cat (get :home *env*) (to-lower (get :name game)) ".tre"))
@@ -100,7 +111,7 @@
 	;which view, and the eye as it is turned from that: round, up, flat and how near; the chair last sat in, and how
 	;far round and up from it; where in the day it is; and the game as text, :nil for a new one, how far on in it is
 	;looked at, :nil the last of it, what each side has used of its time, and had at each place of it if it tells
-	(scatter (Emap) :version (get :version game) :zoom 1 :sides (list +by_person +by_machine) :level 1 :set 0
+	(scatter (Emap) :version (get :version game) :zoom 1 :sides (ifn (get :sides game) (list +by_person +by_person)) :level 1 :set 0
 		:view +seat_white :eye (doubles +chair_round +chair_up 0d 1d) :seat +seat_white :sat (doubles +chair_round +chair_up)
 		:day (n2i +day_first) :game :nil :at :nil :used (list 0 0) :times :nil
 		;whose games were last asked for
@@ -111,9 +122,10 @@
 	;all as it was left. What was kept may be of a game with more sets than this
 	(defq least (# (max 0 (min %0 (dec %1)))) eye (. *config* :find :eye))
 	(setq sides (. *config* :find :sides) used (. *config* :find :used) timed_at (. *config* :find :times) level (least (. *config* :find :level) (length *levels*)))
-	(. *white* :set_selected (first sides))
-	(. *black* :set_selected (second sides))
-	(. *level* :set_selected level)
+	(when (get :sides game)
+		(. *white* :set_selected (first sides))
+		(. *black* :set_selected (second sides))
+		(. *level* :set_selected level))
 	(def *set* :value (inc (least (. *config* :find :set) (length *table_sets*))))
 	(.-> *set* :layout :dirty_all)
 	(table-set (dec (get :value *set*)))
@@ -184,12 +196,12 @@
 	(hold-ready '())
 	;nothing is drawn while a player thinks, and the next move is not to wait for the GPU's child to begin again
 	(def render :idle :nil)
-	(setq board (Table (. game :men) (get :light_a1 game)))
 	(setq picker (Picker (elem-get select +select_picker)))
 	(. *panel* :hide)
 	(def *list* :item_fn (const table-game-row))
 	(. game :open)
 	(table-config-back)
+	(table-board-on)
 	(table-chairs)
 	(table-go)
 	(def *window* :tip_mbox (elem-get select +select_tip))
@@ -228,7 +240,7 @@
 					((= id +event_level) (setq level (. *level* :get_selected)))
 					((= id +event_view)
 						;the chair that is sat in already is as it first was
-						(and (= (defq to (. *view* :get_selected)) from) (/= to +seat_over) (setq sat_round +chair_round sat_up +chair_up))
+						(and (= (defq to (elem-get (get :seats game) (. *view* :get_selected))) from) (/= to +seat_over) (setq sat_round +chair_round sat_up +chair_up))
 						(table-view to :t))
 					((= id +event_set) (table-set (dec (get :value *set*))) (table-settle))
 					((= id +event_day) (. day :drag) (table-stir))

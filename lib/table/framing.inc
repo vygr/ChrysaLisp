@@ -18,9 +18,12 @@
 	(list (list +table_frame (neg +table_top_down)) (list +table_half +fit_high)))))
 
 ;the same as the board has been turned all the way round, each a circle
-(defq *fit_round* (apply (const cat) (map! (lambda ()
-	(defq turn (/ (* (n2d (!)) +double_hpi) (const (n2d +fit_turns))) c (cos turn) s (sin turn))
-	(map (lambda ((x y z)) (doubles (- (* x c) (* z s)) y (+ (* x s) (* z c)))) *fit_places*)) (list) 0 +fit_turns)))
+(defun table-fit-round (places)
+	; (table-fit-round (place ...)) -> (place ...)
+	(apply (const cat) (map! (lambda ()
+		(defq turn (/ (* (n2d (!)) +double_hpi) (const (n2d +fit_turns))) c (cos turn) s (sin turn))
+		(map (lambda ((x y z)) (doubles (- (* x c) (* z s)) y (+ (* x s) (* z c)))) places)) (list) 0 +fit_turns)))
+(defq *fit_round* (table-fit-round *fit_places*))
 
 (defun table-fit-ends (vals)
 	; (table-fit-ends (num ...)) -> (least most)

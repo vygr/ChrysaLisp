@@ -460,6 +460,8 @@ Key points:
 
 *	A board game of two sides is `lib/table/`, `docs/lisp/table.md`, with a class of
 	its own rules and men, as Draughts has: no board, view, clock or loop of its own.
+	One on a board of another shape, or for one player, is there too, as Solitaire is:
+	its board a class of `(Table-desk)`, its `:sides` `:nil`.
 
 *	The end of a 3D app's window is `(ui-app-view +small ...)` of
 	`lib/gpu/app_view.inc`: its picture, what is over that, and its line of

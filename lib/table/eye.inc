@@ -23,9 +23,10 @@
 		flat (= flat_by 1d) lens (* +lens (- 1d (* flat_by (- 1d +lens_left)))) spread (view-spread lens w h)
 		is (doubles round_by up_by flat_by spread round_off))
 	(unless (eql is fit_of)
-		(setq fit_of is fit (table-fit right up forward spread lens flat))
+		(bind '(places places_round) (. board :ends))
+		(setq fit_of is fit (table-fit right up forward spread lens flat places))
 		(if (> round_off 0d)
-			(setq fit (map (# (+ %0 (* round_off (- %1 %0)))) fit (table-fit right up forward spread lens flat *fit_round*)))))
+			(setq fit (map (# (+ %0 (* round_off (- %1 %0)))) fit (table-fit right up forward spread lens flat places_round)))))
 	(bind '(across high off) fit)
 	(defq off (* off near_by) middle (nums-add (nums-scale right across) (nums-scale up high)))
 	(list (nums-add middle (nums-scale out (if flat +flat_off off))) forward right up (if flat off lens) flat))
@@ -42,7 +43,7 @@
 
 (defun table-square-place (at)
 	; (table-square-place at) -> doubles
-	(table-square (logand at +square_file) (>> at +square_rank_bit)))
+	(. board :place at))
 
 (defun table-ray (msg)
 	; (table-ray msg) -> (from way)
@@ -90,10 +91,7 @@
 					t (table-box-span from way (nums-sub place foot) (nums-add place (doubles half (n2d (elem-get (get :man_highs game) (dec (logand man +man_kind)))) half))))
 				(and t (< t near) (setq near t man_at at))))
 		'() 0 +squares)
-	(when (defq p (table-met from way))
-		(defq file (n2i (floor (- 4d (/ (first p) (const (n2d +table_square))))))
-			rank (n2i (floor (+ 4d (/ (third p) (const (n2d +table_square)))))))
-		(and (<= 0 file 7) (<= 0 rank 7) (setq board_at (+ file (* rank +rank)))))
+	(if (defq p (table-met from way)) (setq board_at (. board :at p)))
 	(defq may (# (and picked %0 (nempty? (. match :to picked %0)))))
 	(cond
 		((may man_at) man_at)
@@ -146,7 +144,7 @@
 	;when it began, where it was and where it goes, (+swing)
 	(setq from to unflat :nil swing (if slow (list (pii-time) (list round_by up_by flat_by) (list round up flat))))
 	(unless slow (setq round_by round up_by up flat_by flat round_off 0d))
-	(. *view* :set_selected to)
+	(. *view* :set_selected (find to (get :seats game)))
 	(if swing (table-stir) (table-settle)))
 
 (defun table-swing ()

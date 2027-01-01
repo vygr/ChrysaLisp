@@ -88,6 +88,8 @@ Featured videos include:
 
 * **Draughts**: The English game at the same table, with over 22,000 games from 1841 on to look up by player. See `docs/apps/draughts.md`.
 
+* **Solitaire**: The marble game for one at that table, on a round board of three shapes, with a groove the marbles taken roll into. See `docs/apps/solitaire.md`.
+
 * **Loom**: The levels of a game of the WAD kind, played in an engine of our own, not a port: Freedoom's levels, fetched the first time, each baked into one mesh and an atlas of its pictures and drawn as they were made to be seen, the light banded by the WAD's own palette maps, its things stood up facing the eye, its doors and lifts moving with their own sounds, walked through on the physics world or flown. So yes, it runs Doom. See `docs/apps/loom.md`.
 
 * **Parallel Rendering**: With no GPU, a shader compiled to native code is drawn by the nodes of the network, a tile each. A canvas can keep its pixels in shared memory, and the Whiteboard has the nodes of a machine each draw a stripe of the same picture.

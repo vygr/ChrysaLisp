@@ -45,8 +45,8 @@
 
 (defun table-used-said ()
 	; (table-used-said) -> str
-	;what each side has used, h:mm:ss
-	(join (map (# (cat (str (/ %0 3600)) ":" (pad (% (/ %0 60) 60) 2 "0") ":" (pad (% %0 60) 2 "0"))) (table-used)) " - "))
+	;what each side has used, or the one there is, h:mm:ss
+	(join (map (# (cat (str (/ %0 3600)) ":" (pad (% (/ %0 60) 60) 2 "0") ":" (pad (% %0 60) 2 "0"))) (if (get :sides game) (table-used) (slice (table-used) 0 1))) " - "))
 
 (defun table-lamp-by-day ()
 	; (table-lamp-by-day)
