@@ -10607,6 +10607,25 @@ where it is, no match begun, then by the state each goes to, and the 0
 last, so where most of a text is passed over one compare tells
 ```
 
+### label-measure
+
+```code
+(label-measure label)
+
+its words are others than were measured. In a forced (:constrain) they
+are laid out by that as they were measured, so they are measured again,
+else the label's own :layout does
+```
+
+### label-place
+
+```code
+(label-place label x y w h)
+
+where in it its words go, and they laid out there, unless a forced
+(:constrain) it is in is about to
+```
+
 ### lambda-func?
 
 ```code
@@ -10871,6 +10890,32 @@ heard from has no system id, all zero.
 
 ```code
 (list?? form) -> :t | :nil
+```
+
+### lit-deep
+
+```code
+(lit-deep num num num) -> ((name val) ...)
+
+how deep a frame looks into glass and mirrors: how many things a ray meets, and one more of an edge,
+and how many times one in solid glass is turned back in by its sides
+```
+
+### lit-eye
+
+```code
+(lit-eye eye forward right up lens w h [parallel]) -> ((name val) ...)
+
+what a frame is told of the eye: where it is and its ways, and how high what it sees is at a distance of
+1, or, if its rays are all side by side, as it is
+```
+
+### lit-render
+
+```code
+(lit-render canvas) -> render
+
+what draws them, its mesh the one square
 ```
 
 ### load-stream
@@ -11232,6 +11277,18 @@ each as long as the thing is big that way, at a place: its columns
 (matches-lines lines regexp) -> (matches ...)
 
 the matches of each line, as matches gives them, every line in one call
+```
+
+### material-names
+
+```code
+(material-names) -> (name ...)
+```
+
+### material-row
+
+```code
+(material-row name) -> (name kind one two grain mirrors rough within slow)
 ```
 
 ### max-length
@@ -13569,6 +13626,15 @@ the head of a run that is put at so many floats on, and all of it: its
 rows, its links and its things, (nest-thing) of each, one after another
 ```
 
+### nest-scaled
+
+```code
+(nest-scaled shape big [(lambda (stuff)) -> stuff]) -> floats
+
+a shape made so many times as big, and each of its parts of what is said for what it was of. Not as
+one that is put so big, (. scenery :put), is: it is as thick as it is, so glass is as deep
+```
+
 ### nest-sent
 
 ```code
@@ -13629,9 +13695,10 @@ middle and its turn, where it is not boxes and balls as it is within step or so
 ### nest-spans?
 
 ```code
-(nest-spans? (part ...)) -> :t | :nil
+(nest-spans? (part ...) [join]) -> :t | :nil
 
-does a line go into each part and out of it the once, all of them only put together
+does a line go into each part and out of it the once, all of them put to the
+first the one way, only put together if not said, and none of them softly
 ```
 
 ### nest-thing
@@ -13642,6 +13709,23 @@ does a line go into each part and out of it the once, all of them only put toget
 a thing as it is sent: where it is and how it is turned, its shape by
 where that begins among the shapes sent, how big it is made, two
 numbers of the app's, and what it is of, if not what its shape says
+```
+
+### nest-turned
+
+```code
+(nest-turned stuff out ((:kind ...) ...)) -> floats
+
+a shape that is turned, of a stuff where its strokes do not say another, stood on y,
+its foot at 0 and so far out there
+```
+
+### nest-turned-bands
+
+```code
+(nest-turned-bands stuff out ((:kind ...) ...)) -> (doubles ...)
+
+the bands of a side, from 0 up
 ```
 
 ### nest-turned-half
@@ -20198,6 +20282,14 @@ a window's own button, a drop of coloured glass, mark if its sign is on it
 (skin-grey n) -> argb
 ```
 
+### skin-inset
+
+```code
+(skin-inset location gap) -> (left top right bottom)
+
+the room round a group, on the sides of it that are its outside
+```
+
 ### skin-kept
 
 ```code
@@ -20242,6 +20334,17 @@ drawn round it
 (skin-over col wash) -> argb
 
 a colour with a wash that is see-through over it
+```
+
+### skin-ready
+
+```code
+(skin-ready greys border radius location shadow dark col plain) -> (greys key texture tint corner)
+
+all a box of a colour is drawn with: the sheet's texture, what it is
+blitted in and how big its corners are. Drawn again it is the same, so it
+is kept, and no more than so many are, as an app may have any colours.
+The greys are a theme's, known by being the very same list
 ```
 
 ### skin-shape
@@ -27873,6 +27976,46 @@ triangle, counter clockwise as seen from outside
 where a slider is for an angle, the nearest
 ```
 
+### turned-band
+
+```code
+(turned-band low high square slope curve stuff) -> doubles
+```
+
+### turned-knots
+
+```code
+(turned-knots (lambda (part)) -> (y out lean)) -> ((y out lean) ...)
+
+a curve's places, from 0 to 1 of the way along it
+```
+
+### turned-most
+
+```code
+(turned-most band) -> double
+
+how far out a band is, where it is the furthest
+```
+
+### turned-smooth
+
+```code
+(turned-smooth ((y out lean) ...) stuff) -> (doubles ...)
+
+the bands through so many places, each so high, so far out and going out so much for each
+so far up: two from each to the next, that leave the one and come to the other as they
+lean, and meet half way, so there is no edge in it
+```
+
+### turned-swell
+
+```code
+(turned-swell y out high more) -> ((y out lean) ...)
+
+the places of a bead, or of a groove if more is less than 0, by how far round it they are
+```
+
 ### type-to-size
 
 ```code
@@ -28558,6 +28701,39 @@ for none
 (voice-to voice to)
 
 who hears what is said here now: their inboxes, hex
+```
+
+### vox-block
+
+```code
+(vox-block canvas) -> buf
+
+the ints of a picture
+```
+
+### vox-colours
+
+```code
+(vox-colours ((of rgb mirrors gloss glow strong finish) ...) [(name ...)]) -> canvas
+
+a picture of what each stuff is, *vox_stuffs*, a row of it to each
++vox_row, and of an app's own, from +vox_mat_own_first on, by their names in the palette
+```
+
+### vox-made-of
+
+```code
+(vox-made-of of name) -> (of rgb mirrors gloss glow strong finish)
+
+a material of the palette as a stuff is said, so all that asks only that much of one may
+```
+
+### vox-shared
+
+```code
+(vox-shared w h) -> canvas
+
+a picture in memory the GPU's child reads too
 ```
 
 ### vp-compile

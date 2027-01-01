@@ -1,12 +1,12 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Voxel, what a place gives back of a light, a lamp's or the craft's own,
+; What a place gives back of a light, a lamp's or the craft's own,
 ; and how much of its own a thing has that is on only by night,
 ; how big a sheet laid by the world is, and the ripples of water,
 ; ./lit.shader
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/shaders/noise.shader")
-(import "./names.inc")
+(import "./lit_names.inc")
 
 ;what a place gives back of a light that comes to it from a way: its colour,
 ;the more it faces it, and a glint, the sharper the glossier it is

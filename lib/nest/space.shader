@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Voxel, space round a world that does not go round: what is seen a way out
+; Space round a world that does not go round: what is seen a way out
 ; of it, the stars, the sun and a planet with its weather and its air, as
 ; Fleet has them, lib/gpu/shaders/planet.shader. The planet's middle is
 ; given from the world, in its radii, so far off that the eye's own place in

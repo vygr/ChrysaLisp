@@ -13,7 +13,7 @@ The core philosophies behind this standard are:
     application: `config-default`, `config-load`, `config-update` and
     `config-save`. A small app keeps them in `app.lisp`, others in a
     `config.inc` of their own, as `apps/template/config.inc`,
-    `apps/desktop/todo/config.inc` and `apps/games/chess/config.inc` do. A new
+    `apps/desktop/todo/config.inc` and `apps/media/whiteboard/config.inc` do. A new
     app starts from `apps/template`, so it starts with a `config.inc`. The
     file itself is read and written by `lib/files/config.inc`,
     `(config-kept file version defaults)` and `(config-keep file config)`,

@@ -142,6 +142,43 @@
 	(apply (const cat) (cat (list (nums-convert (cat (nums-scale (nums-add lo hi) +double_1/2) (doubles +double_0) (nums-scale (nums-sub hi lo) +double_1/2)) (floats))
 			(floats (n2f by) (n2f (nest-length add_rows)) (n2f (nest-length cut_rows)) (n2f soft) (n2f (ifn cut_soft 0))) add_rows cut_rows) adds cuts)))
 
+;which of a part's sizes is how many there are of something and not how long it is, by its kind
+(defq *nest_counted* (list (list +nest_kind_gear +nest_part_size_z) (list +nest_kind_strands +nest_part_size_w) (list +nest_kind_band +nest_part_size_w)
+	(list +nest_kind_twist +nest_part_size_z) (list +nest_kind_sponge +nest_part_size_y)))
+
+(defun nest-scaled (shape big &optional stuff_of)
+	; (nest-scaled shape big [(lambda (stuff)) -> stuff]) -> floats
+	;a shape made so many times as big, and each of its parts of what is said for what it was of. Not as
+	;one that is put so big, (. scenery :put), is: it is as thick as it is, so glass is as deep
+	(defq out (cat shape) big (n2f big) caller (penv)
+		longer (lambda (at &optional by) (elem-set out at (* (elem-get out at) (ifn by big))))
+		of (lambda (at) (if stuff_of (elem-set out at (n2f (callback stuff_of caller (n2i (elem-get out at)))))))
+		;one shape from where it begins: where the next does
+		one (lambda (from)
+			(defq many (n2i (elem-get out (+ from +nest_shape_parts))) turned (= (n2i (elem-get out (+ from +nest_shape_by))) +nest_by_turned) at (+ from +nest_shape_size))
+			(each (# (longer (+ from %0))) (list +nest_shape_mid_x +nest_shape_mid_y +nest_shape_mid_z +nest_shape_half_x +nest_shape_half_y +nest_shape_half_z))
+			(times many
+				(cond
+					(turned
+						(each (# (longer (+ at %0))) (list +nest_band_low +nest_band_high +nest_band_slope))
+						(longer (+ at +nest_band_square) (* big big))
+						(of (+ at +nest_band_stuff)))
+					(:t (defq kind (n2i (elem-get out (+ at +nest_part_kind))) counted (some (# (if (= (first %0) kind) (second %0))) *nest_counted*))
+						(each (# (unless (eql %0 counted) (longer (+ at %0))))
+							(list +nest_part_soft +nest_part_x +nest_part_y +nest_part_z +nest_part_round +nest_part_size_x +nest_part_size_y +nest_part_size_z +nest_part_size_w))
+						(of (+ at +nest_part_stuff))))
+				(setq at (+ at (if turned +nest_band_size +nest_part_size))))
+			(if (= many 0) (+ at +nest_solid_size) at)))
+	(defq at (one 0))
+	(when (= (n2i (elem-get out +nest_shape_parts)) 0)
+		;a solid: how soft it is, the boxes of its two nests, and then its shapes
+		(each (# (longer (+ +nest_shape_size %0))) (list +nest_solid_soft +nest_solid_cut_soft))
+		(times (+ (n2i (elem-get out (+ +nest_shape_size +nest_solid_adds))) (n2i (elem-get out (+ +nest_shape_size +nest_solid_cuts))))
+			(each (# (longer (+ at %0))) (list +nest_lo_x +nest_lo_y +nest_lo_z +nest_hi_x +nest_hi_y +nest_hi_z))
+			(setq at (+ at +nest_size)))
+		(while (< at (length out)) (setq at (one at))))
+	out)
+
 ;module
-(export-symbols '(nest-part nest-block nest-shape nest-solid nest-shape-box nest-turned-half nest-part-half nest-gear-boxes))
+(export-symbols '(*nest_counted* nest-scaled nest-part nest-block nest-shape nest-solid nest-shape-box nest-turned-half nest-part-half nest-gear-boxes))
 (env-pop)

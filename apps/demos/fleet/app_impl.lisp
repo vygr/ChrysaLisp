@@ -3604,7 +3604,7 @@
 		render (Render-tris *canvas* (first sky_files) (second sky_files))
 		sky_map (shader-picture "lib/gpu/data/space_sky.cpm")
 		stalk_bump (shader-picture (cat *app_root* "data/stalk_bump.cpm")) stalk_paint (shader-picture (cat *app_root* "data/stalk_paint.cpm"))
-		hull_bump (shader-picture (cat *app_root* "data/hull_bump.cpm"))
+		hull_bump (shader-picture "lib/gpu/data/hull_bump.cpm")
 		name_sheet (name-sheet) name_widths (second name_sheet) name_high (third name_sheet)
 		name_sheet (. (shader-strip-picture (first name_sheet)) :swap +swap_write)
 		sky_pixels (apply (const doubles) (map (const n2d) (. sky_map :pref_size)))

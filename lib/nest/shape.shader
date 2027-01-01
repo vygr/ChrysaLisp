@@ -159,7 +159,26 @@
 					(setq off (both-off off (- (:x got)) cut_soft))))))
 	(vec2 off of))
 
-;how far a place is off a shape, of parts or a solid, and what that is of there
+;how far a place is off one that is turned, and what that is of there: near enough by it,
+;and never further than it is. In it, what is flat over it or under it, where the next band is
+;not so far out, may be the nearest
+(defun turned-at :vec2 (:vec3 p :int at)
+	(defq bands (int (elem-get nest_shapes (+ at +nest_shape_parts))) from (+ at +nest_shape_size) flat_off (dot (:xz p) (:xz p)) round (sqrt flat_off) off 100000.0 of 0.0 below -1.0)
+	(for (n 0 +nest_bands_most)
+		(if (>= n bands) (break))
+		(defq lo (shape-four from) hi (shape-four (+ from +nest_band_curve)) up (- (clamp (:y p) (:x lo) (:y lo)) (:x lo)) all (- (:y lo) (:x lo))
+			out (sqrt (max 0.0 (+ (:z lo) (* up (+ (:w lo) (* up (:x hi))))))) lean (+ (:w lo) (* 2.0 up (:x hi)))
+			beside (/ (* (- round out) (+ round out)) (sqrt (+ (* (+ round out) (+ round out)) (* lean lean) "0.000001")))
+			over (- (:y p) (+ up (:x lo))) d (if (= over 0.0) beside (length (vec2 (max 0.0 (- round out)) over))))
+		(when (< d 0.0)
+			(if (> flat_off below) (setq d (max d (- (:x lo) (:y p)))))
+			(if (or (= (+ n 1) bands) (> flat_off (elem-get nest_shapes (+ from +nest_band_size +nest_band_square)))) (setq d (max d (- (:y p) (:y lo))))))
+		(if (< d off) (setq off d of (:y hi)))
+		(setq below (+ (:z lo) (* all (+ (:w lo) (* all (:x hi))))) from (+ from +nest_band_size)))
+	(vec2 off of))
+
+;how far a place is off a shape, of parts, a solid or one that is turned, and what that is of there
 (defun shape-at :vec2 (:vec3 p :int at)
+	(if (= (int (elem-get nest_shapes (+ at +nest_shape_by))) +nest_by_turned) (return (turned-at p at)))
 	(if (< (elem-get nest_shapes (+ at +nest_shape_parts)) 0.5) (return (solid-at p at)))
 	(parts-at p at))

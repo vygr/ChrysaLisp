@@ -12,7 +12,7 @@
 (import "lib/math/quaternion.inc")
 (import "lib/nest/scenery.inc")
 (import "class/buf/lisp.inc")
-(import "./names.inc")
+(import "lib/nest/lit_names.inc")
 (import "./glass.inc")
 
 ;what each is to the physics: what is let go, after what lib/wreck has, a pane's

@@ -66,6 +66,20 @@
 	(ts-is "a solid's cut is as soft" '((-0.75 1)) (nest-solid (list (nest-shape (nest-part +nest_kind_box 1 '(3 3 3)))) (list (nest-shape (nest-part +nest_kind_ball 0 '(1 0 0)))) 0 1.0) '(2 0 0))
 	(ts-is "two run into each other, a quarter as deep as it is soft" '((-0.25 1)) (nest-shape (nest-part +nest_kind_ball 1 '(1 0 0) '(1 0 0)) (nest-part +nest_kind_ball 2 '(1 0 0) '(-1 0 0) +nest_join_melt 1.0)) '(0 0 0))))
 
+;one made three times as big is three times as far off from three times as far out, each of its parts of
+;what it is told, and the teeth of a gear are as many
+(defun ts-scaled (name shape &rest places)
+	; (ts-scaled name shape (x y z) ...) -> () | ((name want got))
+	(defq want (map (lambda ((off of)) (list (* off 3.0) (+ of 10))) (apply (const ts-off) (cat (list shape) places)))
+		got (apply (const ts-off) (cat (list (nest-scaled shape 3 (# (+ %0 10)))) (map (# (map (# (* (n2q %0) 3.0)) %0)) places))))
+	(if (every (lambda ((off of) (got_off got_of)) (and (< (abs (- off got_off)) 0.01) (= of got_of))) want got) '() (list (list name want got))))
+(assert-list-eq "a shape made bigger: those that are another shape then" '() (cat
+	(ts-scaled "parts, one that melts, and one cut" (nest-shape (nest-part +nest_kind_cone 1 '(1 2 0.5) '(1 0 0)) (nest-part +nest_kind_ball 2 '(1) '(0 1 0) +nest_join_melt 0.5)
+		(nest-part +nest_kind_box 3 '(0.5 0.5 0.5) '(0 2 0) +nest_join_cut)) '(0 0 0) '(3 1 2) '(0 2 0.2))
+	(ts-scaled "a gear" (nest-shape (nest-part +nest_kind_gear 1 '(8 1 16))) '(8.9 0 0) '(8 3 0) '(9 0 2))
+	(ts-scaled "a solid" (nest-solid (list (nest-shape (nest-part +nest_kind_box 1 '(3 3 3))) (nest-shape (nest-part +nest_kind_ball 2 '(1) '(4 0 0)))) (list (nest-shape (nest-part +nest_kind_ball 3 '(1)))) 0.5 0.25)
+		'(0 0 0) '(3.5 1 0) '(0 4 0))))
+
 (bind '(ts_mid ts_half) (nest-shape-box (nest-shape (nest-part +nest_kind_ball 1 '(1 0 0) '(3 0 0)) (nest-part +nest_kind_box 1 '(1 2 1)) (nest-part +nest_kind_ball 1 '(9 0 0) '(0 0 0) +nest_join_cut))))
 (assert-list-eq "the box round a shape is of what is put to it, not what is cut" '(1.5 0.0 0.0 2.5 2.0 1.0) (map (const n2q) (cat ts_mid ts_half)))
 (defq ts_gear (nest-gear-boxes +double_8 +double_1 16 +double_4))

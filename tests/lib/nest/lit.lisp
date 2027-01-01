@@ -1,11 +1,11 @@
 (report-header "Voxel's shaders: what they are given, and what a place gives back of a light")
 
-;assures apps/demos/voxel/lit apps/demos/voxel/given apps/demos/voxel/space apps/demos/voxel/marble_bake apps/demos/voxel/road_bake apps/demos/voxel/walls_bake apps/demos/voxel/wood_bake
+;assures lib/nest/lit lib/nest/given lib/nest/space lib/nest/marble_bake lib/nest/road_bake lib/nest/walls_bake lib/nest/wood_bake
 
-(import "tests/lib/gpu/shaders/shade_kit.inc")
-(import "apps/demos/voxel/names.inc")
+(import "././gpu/shaders/shade_kit.inc")
+(import "lib/nest/lit_names.inc")
 
-(defq +vox_root "apps/demos/voxel/" vl_lit (shader-load (cat +vox_root "lit.shader")))
+(defq +vox_root "lib/nest/" vl_lit (shader-load (cat +vox_root "lit.shader")))
 (assert-list-eq "its pictures are those of space, the frame it smooths, the table of what a stuff is after them, the panels of a hull, the veins of stone, walls, a road, and wood, and all it reads of a world its shapes and its tree"
 	'((sky planet_map planet_info planet_cloud frame colours panels_bump marble_veins wall_sheet road_grain wood_grain) (nest_shapes nest_rows))
 	(map (# (map (const first) (%0 vl_lit))) (list shader-textures shader-buffers)))

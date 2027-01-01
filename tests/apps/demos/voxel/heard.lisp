@@ -1,7 +1,7 @@
 (report-header "Voxel's sounds: which of what knocked is heard, how loud and from which side")
 
 (import "apps/demos/voxel/heard.inc")
-(import "apps/demos/voxel/names.inc")
+(import "lib/nest/lit_names.inc")
 (import "lib/nest/shape.inc")
 
 (assert-list-eq "a material sounds as what it is, all else as stone" '(:metal :wood :tile :glass :stone :stone)

@@ -1,0 +1,675 @@
+(defq *app_root* (path-to-file))
+(import "usr/env.inc")
+(import "gui/lisp.inc")
+(import "lib/files/config.inc")
+(import "lib/math/scalar.inc")
+(import "lib/math/vector.inc")
+(import "lib/math/view.inc")
+(import "lib/gpu/day.inc")
+(import "lib/gpu/app_view.inc")
+(import "lib/gui/escape.inc")
+(import "lib/consts/numbers.inc")
+(import "lib/consts/scodes.inc")
+(import "lib/nest/lit.inc")
+(import "./sets.inc")
+(import "./framing.inc")
+(import "./board.inc")
+(import "./match.inc")
+(import "./think.inc")
+
+(enums +event +event_size
+	(enum prev music next)
+	(enum run)
+	(enum new undo redo agree give_up)
+	(enum first back on last)
+	(enum white black level view set day))
+
+;the timer is last, what is first in the list is what is read first, and
+;a frame can take longer than a tick
+(enums +select 0
+	(enum main tip think_task think_reply timer))
+
+;who plays a side
+(enums +by 0
+	(enum person machine))
+
+;the views there are: from white's chair and from black's, and, with its lines side by side, from
+;straight over it
+(enums +seat 0
+	(enum white black over))
+
+;how far round and how far up the eye is from a chair
+(defq +chair_round (n2d 0.45) +chair_up (n2d 0.62))
+
+(defq +sizes ''((640 480) (1024 768) (1280 960)) +small ''(640 480) +pace 2
+	;held still, a ray more to every pixel each frame, on the picture so far, till it has so many
+	+still_times 32
+	;how many mirrors are seen, each in the one before
+	+mirrors 2
+	;how all but the game was left, and the version of that, the 2D Chess before this had 100; the game as it
+	;was left, a PGN; how long the machine may think of a move, by how hard it is to be
+	*config* :nil +config_version 101 +config_file (cat (get :home *env*) "chess.tre")
+	+game_file (cat (get :home *env*) "chess.pgn") *levels* (list (/ +second 5) +second (* 5 +second))
+	;how long a man takes to go to his square, and how high he goes on the way, a knight over others
+	+glide_time 450000 +glide_high (const (n2d 5)) +glide_knight (const (n2d 36))
+	;how long the picture is drawn as one that moves after what last moved in it
+	+stir_time 150000
+	;each view, as +seat has them: how far round and up the eye is, and are its lines side by side. And how
+	;long it takes to come round to one, how much of that is its going out, and its coming in, how far round is as near either way, and how much of the lens is left, its eye as much further off, as it
+	;comes to where they are
+	*views* (list (list +chair_round +chair_up +double_0) (list (const (+ +double_pi +chair_round)) +chair_up +double_0)
+		(list +double_0 (const (n2d 1.57)) +double_1))
+	+swing_time 2000000 +swing_out (const (n2d 0.3)) +swing_half (const (n2d 2.5)) +lens (const (n2d 0.42)) +lens_left (const (n2d 0.25)) +flat_off (const (n2d 600))
+	;how far a drag of all of the picture turns the board, how low and high the eye may go, and how near and far,
+	;of as far as has all of it in the frame
+	+drag_turn (const (n2d 3)) +eye_low (const (n2d 0.12)) +eye_high (const (n2d 1.5)) +eye_near (const (n2d 0.35)) +eye_far (const (n2d 1.6))
+	;how high a man of each kind is, a +piece, and half how wide, for one to be picked by where he is seen
+	*man_highs* '(32 44 52 40 60 68) +man_half (const (n2d 7))
+	;how a pawn is said to be made another, by its key
+	*made_keys* (list +sc_q +sc_r +sc_b +sc_n)
+	;the light of the sky, the sun's by day and by night the moon's: how wide it is, for how soft its shadows are,
+	;how much higher it is than the day's own, that is low for a land, how bright each is, and where in the day the
+	;first game begins and how far a move takes it on, in (day-state)'s seconds
+	+light_wide (n2d 0.05) +sky_lift (n2d 3) +sun_gain (n2d 1.35) *moon_light* '(0.24 0.3 0.44) +day_first (n2d 40) +day_move (n2d 5)
+	;the lamp on the table: how dark it is as it comes on, its light, near white, how far it reaches, how big it
+	;is, for how soft its shadows are, and where its light, that is straight down and out, ends and is full
+	+lamp_dark (n2d 0.1) *lamp_light* '(1.95 1.87 1.72) +lamp_far (n2d 1400) +lamp_big (n2d 16) +lamp_cone (doubles (n2d 0.06) (n2d 0.25))
+	;what there is of the room, which is all a metal has to mirror: low and high by night, how much more as the
+	;lamp is on, and by day, over how much of the sky comes in, warm so that gold is not green by it
+	*night_low* '(0.06 0.07 0.1) *night_high* '(0.08 0.1 0.16) *lamp_room* '(0.3 0.28 0.24) *day_room* '(0.18 0.13 0.04) +haze_in (n2d 0.65)
+	;how far is seen, many times as far as the eye ever is, as on its way to see its lines side by side that is
+	;further than a world in the air is seen; and the dark of the room about the table
+	+far (n2d 8000) +backdrop (apply (const doubles) (map (const n2d) '(0.05 0.048 0.055 1))))
+
+(defq select :nil id :t render :nil given 0 frame_took 0 due 0 since (pii-time) frame_last (pii-time) frames 0
+	want +small size +small shown :nil zoom 1 held (list) began (pii-time)
+	board :nil lit :nil set_on 0 owns (list)
+	;the eye: how far round and up it is, how far off of what has all in the frame, and which view it is; and
+	;where that is, for what it was worked out
+	round_by +chair_round up_by +chair_up near_by +double_1 flat_by +double_0 from +seat_white swing :nil fit :nil fit_of :nil
+	;how much of the way off it is to where the board is in the frame whichever way it is turned, as it comes
+	;right round: once out, round, and once in, not out and in for each corner that goes by
+	round_off +double_0
+	;how many rays a pixel has had, held still, and is it moving
+	still_time 0 moving :t
+	;the picture moves till then, and what in it goes where: (when it began, (from to) ..., the man taken and where)
+	;and what is to be done after that, each a function that sets another going
+	stir_till 0 glide :nil after (list)
+	;the game, who plays each side, how hard the machine is, and what it thinks with, and till when it does
+	match (Match) sides (list +by_person +by_machine) level 1 think :nil think_till :nil
+	;the day as it is, (day-on), and how far on the moves made since it began here have it, and it is: one taken
+	;back does not take it back
+	day :nil day_to +double_0 day_at +double_0 sun_at :nil moon_way :nil sun :nil haze :nil above :nil daylight :nil shine :nil night +double_0 lamp_on :nil
+	;the square that is picked, the moves that wait for what a pawn is to be, and the pointer: its
+	;buttons, where it was, and is the board turned by it
+	picked :nil made :nil pressed 0 pointer '(0 0) turning :nil drag_by +double_-1
+	;does the machine play on, (run-flip)
+	running :t
+	;is the theme's ink a light one, (chairs-show)
+	ink_light 0)
+
+(ui-window *window* (:resizable :nil)
+	(ui-title-bar _ "Chess" (+sym_close +sym_max +sym_min) +event_close)
+	(ui-flow _ (:flow_flags (bit-mask +flow_flag_right +flow_flag_fillh))
+		(ui-tool-bar *run* (:paper :paper_toolbar2)
+			(ui-buttons (+sym_run_hold) +event_run))
+		(ui-tool-bar *game* ()
+			(ui-buttons (+sym_new +sym_undo +sym_redo +sym_done +sym_close_file) +event_new))
+		(ui-tool-bar *through* (:paper :paper_toolbar2)
+			(ui-buttons (+sym_media_start +sym_prev +sym_next +sym_media_end) +event_first))
+		(ui-label _ (:text "White" :font :font_body))
+		(. (ui-radio-bar *white* (+sym_manual +sym_full_auto)) :connect +event_white)
+		(ui-label _ (:text "Black" :font :font_body))
+		(. (ui-radio-bar *black* (+sym_manual +sym_full_auto)) :connect +event_black)
+		(. (ui-radio-bar *level* (+sym_level_easy +sym_level_normal +sym_level_hard) (:paper :paper_toolbar2)) :connect +event_level)
+		(. (ui-radio-bar *view* (+sym_circle +sym_filled_circle +sym_grid)) :connect +event_view)
+		(ui-label _ (:text "Set" :font :font_body))
+		(. (ui-spinner *set* (:value 1 :minimum 1 :maximum (length *sets*))) :connect +event_set))
+	;the time of day, which goes on as the game does, and is dragged to another
+	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
+	(ui-app-view +small))
+
+(ui-tool-tips *run* '("pause, Esc"))
+(ui-tool-tips *game* '("new game" "take back" "make again" "agree draw" "give up"))
+(ui-tool-tips *through* '("first" "back, left" "on, right" "last"))
+(ui-tool-tips *white* '("person" "machine"))
+(ui-tool-tips *black* '("person" "machine"))
+(ui-tool-tips *level* '("quick" "a second" "five seconds"))
+(ui-tool-tips *view* '("white's chair" "black's chair" "above"))
+
+(defun chairs-show ()
+	; (chairs-show)
+	;the signs of the two chairs, the full circle and the empty one, by the theme: in a light ink it is the full
+	;one that is white, and in a dark one the empty
+	(defq light (> (logand (>>> (get :ink_window *env*) 8) 0xff) 0x7f))
+	(unless (eql light ink_light)
+		(setq ink_light light)
+		(each (# (def (. %0 :dirty) :text (num-to-utf8 %1)))
+			(slice (. *view* :children) +seat_white (inc +seat_black))
+			(if light (list +sym_filled_circle +sym_circle) (list +sym_circle +sym_filled_circle)))))
+
+(defun three (nums)
+	; (three (num num num)) -> doubles
+	(apply (const doubles) (map (const n2d) nums)))
+
+(defun day-move (dt)
+	; (day-move dt)
+	;the day goes on to where the moves made have it, some of the way there each frame that moves, :nil all of it
+	(setq day_at (+ day_at (* (- day_to day_at) (if dt (min +double_1 (* dt +double_8)) +double_1))))
+	(day-on day_at))
+
+(defun lamp-by-day ()
+	; (lamp-by-day)
+	;the lamp on or off, by how dark it is
+	(unless (eql lamp_on (defq on (> night +lamp_dark)))
+		(setq lamp_on on)
+		(. lit :materials (set-materials set_on lamp_on))))
+
+(defun light-vals ()
+	; (light-vals) -> ((name val) ...)
+	;the sun as the day has it, less and less till it is down, and then the moon, more and more, (day-state); and
+	;the lamp while it is on
+	(defq strong (vec-length sun) sunny (> (vec-dot sun sun_at) +double_0)
+		room (lambda (by_day by_night)
+			(defq has (nums-add (nums-scale (nums-add (nums-scale by_day +haze_in) (three *day_room*)) (- +double_1 night)) (nums-scale (three by_night) night)))
+			(if lamp_on (nums-add has (three *lamp_room*)) has)))
+	(list (list 'sun (vec-norm (nums-mul sun (const (doubles +double_1 +sky_lift +double_1)))))
+		(list 'light (if sunny (nums-scale shine (* strong +sun_gain)) (nums-scale (three *moon_light*) strong)))
+		(list 'haze (room haze *night_low*)) (list 'above (room above *night_high*))
+		(list 'beam_at (const (doubles (n2d +set_lamp_x) (n2d (- +set_lamp_high 3)) +double_0))) (list 'beam_way (const (doubles +double_0 +double_-1 +double_0)))
+		(list 'beam (if lamp_on (three *lamp_light*) (const (doubles +double_0 +double_0 +double_0))))
+		(list 'backdrop +backdrop) (list 'about +vox_sky_air) (list 'far +far) (list 'night +double_0) (list 'water_clock +double_0) (list 'look +vox_look_all)))
+
+(defun eye-now ()
+	; (eye-now) -> (eye forward right up high flat)
+	;where the eye is, its ways, how high what it sees is, and are its lines side by side. All of the board is
+	;in the frame, (board-fit), and then as much nearer or further as the wheel has it. As it comes to where
+	;its lines are side by side its lens is less, and so it is further off
+	(bind '(w h) size)
+	(defq out (doubles (* (sin round_by) (cos up_by)) (sin up_by) (neg (* (cos round_by) (cos up_by)))) forward (nums-scale out +double_-1)
+		right (vec-norm (vec-cross-3d forward (doubles +double_0 +double_1 +double_0))) up (vec-cross-3d right forward)
+		flat (= flat_by +double_1) lens (* +lens (- +double_1 (* flat_by (- +double_1 +lens_left)))) spread (view-spread lens w h)
+		is (doubles round_by up_by flat_by spread round_off))
+	(unless (eql is fit_of)
+		(setq fit_of is fit (board-fit right up forward spread lens flat))
+		(if (> round_off +double_0)
+			(setq fit (map (# (+ %0 (* round_off (- %1 %0)))) fit (board-fit right up forward spread lens flat *fit_round*)))))
+	(bind '(across high off) fit)
+	(defq off (* off near_by) middle (nums-add (nums-scale right across) (nums-scale up high)))
+	(list (nums-add middle (nums-scale out (if flat +flat_off off))) forward right up (if flat off lens) flat))
+
+(defun stir ()
+	; (stir)
+	;the picture is another from now, and drawn as one that moves for a while
+	(setq stir_till (+ (pii-time) +stir_time)))
+
+(defun settle ()
+	; (settle)
+	;the picture is another from now, and nothing in it goes on moving: all of it, smooth, at once
+	(setq stir_till 0 still_time 0))
+
+(defun square-place (at)
+	; (square-place at) -> doubles
+	(square-at (logand at 7) (>> at 4)))
+
+(defun men-owns ()
+	; (men-owns)
+	;which man of those a game begins with is on each square, by where he was then: no two are cut from the
+	;same of what they are of, and he is from the same wherever he goes
+	(setq owns (map! (const !) (list) 0 +squares))
+	(each! (lambda (move)
+			(defq from (move-from move) to (move-to move))
+			(elem-set owns to (elem-get owns from))
+			(when (bits? move +step_castled)
+				(bind '(was now) (if (> to from) (list (inc to) (dec to)) (list (- to 2) (inc to))))
+				(elem-set owns now (elem-get owns was))))
+		(list (get :moves match)) 0 (get :at match)))
+
+(defun men-put ()
+	; (men-put)
+	;all the men where they are now, one that goes to his square on his way, and the marks
+	(defq mind (get :mind match) part +double_1 goes '() taken :nil last (if (> (get :at match) 0) (elem-get (get :moves match) (dec (get :at match)))))
+	(when glide
+		(bind '(from_when goes_now taken_now) glide)
+		(setq part (min +double_1 (/ (n2d (- (pii-time) from_when)) (const (n2d +glide_time)))) goes goes_now taken taken_now))
+	(. board :clear)
+	(men-owns)
+	(each! (lambda ()
+			(defq at (!) man (if (bits? at +off_board) 0 (get-ubyte mind (+ +mind_board at))) go (some (# (if (= (second %0) at) %0)) goes))
+			(when (/= man 0)
+				(defq kind (dec (logand man 7)) place (square-place at))
+				(when (and go (< part +double_1))
+					(defq k (* part part (- +double_3 (* +double_2 part))) up (* (if (= kind +piece_knight) +glide_knight +glide_high) +double_4 k (- +double_1 k)))
+					(setq place (nums-add (nums-add (nums-scale (square-place (first go)) (- +double_1 k)) (nums-scale place k)) (doubles +double_0 up +double_0))))
+				(. board :man kind (bits? man +man_black) place (elem-get owns at))))
+		'() 0 +squares)
+	(when (and taken (< part +double_1))
+		(bind '(man at) taken)
+		(. board :man (dec (logand man 7)) (bits? man +man_black) (square-place at) at))
+	;nothing is marked but while a man is picked, to show where he may go
+	(when picked
+		(when last
+			(. board :show +part_last (square-place (move-from last)) :t)
+			(. board :show +part_last (square-place (move-to last)) :t))
+		(when (mind-checked? mind)
+			(. board :show +part_check (square-place (if (. match :black?) (getf mind +mind_king_black) (getf mind +mind_king))) :t))
+		(. board :show +part_picked (square-place picked) :t)
+		(each (# (defq to (move-to %0))
+				(. board :show (if (= (. match :man to) 0) +part_may +part_take) (square-place to) (/= (. match :man to) 0)))
+			(filter (# (= (move-from %0) picked)) (get :legal match))))
+	(. board :send)
+	(if (>= part +double_1) (setq glide :nil))
+	(cond
+		(glide (stir))
+		((nempty? after) (defq next (first after)) (setq after (rest after)) (next))
+		(:t (settle))))
+
+(defun ended? ()
+	; (ended?) -> :t | :nil
+	(/= (. match :ended) +ended_not))
+
+(defun side-by ()
+	; (side-by) -> +by
+	;who plays the side to move
+	(elem-get sides (if (. match :black?) 1 0)))
+
+(defun think-stop ()
+	; (think-stop)
+	(. think :stop)
+	(setq think_till :nil))
+
+(defun glide-of (move)
+	; (glide-of move) -> glide
+	;what goes where as a move is made, from how the men stand before it
+	(defq from (move-from move) to (move-to move) goes (list (list from to)) taken (. match :man to) taken_at to)
+	(when (bits? move +step_castled)
+		(push goes (if (> to from) (list (inc to) (dec to)) (list (- to 2) (inc to)))))
+	(when (bits? move +step_passing)
+		(setq taken_at (logior (logand from 0x70) (logand to 7)) taken (. match :man taken_at)))
+	(list (pii-time) goes (if (/= taken 0) (list taken taken_at))))
+
+(defun glide-back (move)
+	; (glide-back move) -> glide
+	;what goes where as a move is taken back, from how the men stand before it: as it is made, the other way
+	(bind '(now goes taken) (glide-of move))
+	(list now (map (# (list (second %0) (first %0))) goes) :nil))
+
+(defun move-make (move)
+	; (move-make move)
+	(think-stop)
+	(setq glide (glide-of move) after (list) picked :nil made :nil day_to (+ day_to +day_move))
+	(. match :play move)
+	(men-put))
+
+(defun match-show (at)
+	; (match-show at)
+	;gone to a place in the game, the next one on as it is made, and the one before as it is taken back
+	(think-stop)
+	(defq now (get :at match) at (max 0 (min at (length (get :moves match)))))
+	(setq picked :nil made :nil after (list) glide (if (= at (inc now)) (glide-of (elem-get (get :moves match) now))))
+	(. match :show at)
+	(if (= at (dec now)) (setq glide (glide-back (elem-get (get :moves match) at))))
+	(men-put))
+
+(defun match-new ()
+	; (match-new)
+	(think-stop)
+	(setq picked :nil made :nil after (list) glide :nil)
+	(. match :start +fen_start (list))
+	(men-put))
+
+(defun undo-one ()
+	; (undo-one)
+	;the move before this place taken back, as it is seen to go, and so (redo-one) the next made again
+	(when (> (get :at match) 0)
+		(defq move (elem-get (get :moves match) (dec (get :at match))))
+		(. match :undo 1)
+		(setq glide (glide-back move)))
+	(men-put))
+
+(defun redo-one ()
+	; (redo-one)
+	(. match :show (length (get :moves match)))
+	(when (nempty? (defq undone (get :undone match)))
+		(setq glide (glide-of (first undone)))
+		(. match :redo))
+	(men-put))
+
+(defun steps-go (step)
+	; (steps-go lambda)
+	;a move, and the machine's too if a person plays it and it is theirs to go, one after the other
+	(setq after (if (and (find +by_machine sides) (= (side-by) +by_person)) (list step) (list)))
+	(step))
+
+(defun match-undo ()
+	; (match-undo)
+	;the last move of a person's taken back, and what the machine said to it
+	(think-stop)
+	(setq picked :nil made :nil glide :nil)
+	(steps-go undo-one))
+
+(defun match-redo ()
+	; (match-redo)
+	;what was last taken back made again, as much of it as is taken back at once
+	(think-stop)
+	(setq picked :nil made :nil glide :nil)
+	(steps-go redo-one))
+
+(defun match-say (ended)
+	; (match-say +ended)
+	(unless (ended?)
+		(think-stop)
+		(. (. match :show (length (get :moves match))) :say ended)
+		(men-put)))
+
+(defun made-pick (kind)
+	; (made-pick kind)
+	;what the pawn that waits is to be
+	(if (defq move (some (# (if (= (move-made %0) kind) %0)) (ifn made '()))) (move-make move)))
+
+(defun square-click (at)
+	; (square-click at) -> :t | :nil
+	;a square is pressed by a person whose move it is: a man of theirs is picked, or the one that is goes
+	;there. :nil if there is nothing in it
+	(cond
+		((or (ended?) (/= (side-by) +by_person)) :nil)
+		((and picked (nempty? (defq moves (. match :to picked at))))
+			(if (= (length moves) 1)
+				(move-make (first moves))
+				;a second press is a queen, else by its key
+				(if made (made-pick +man_queen) (setq made moves)))
+			:t)
+		((defq own (some (# (if (= (move-from %0) at) %0)) (get :legal match)))
+			(setq made :nil picked (if (eql picked at) :nil at))
+			(men-put)
+			:t)
+		(picked (setq picked :nil made :nil) (men-put) :nil)))
+
+(defun pointer-ray (msg)
+	; (pointer-ray msg) -> (from way)
+	;the line of sight a mouse event of the picture is on
+	(bind '(x y) (app-stick msg)) (bind '(w h) size) (bind '(eye forward right up high flat) (eye-now))
+	(defq to (nums-add (nums-scale right (* x (view-spread high w h))) (nums-scale up (* y high))))
+	(if flat (list (nums-add eye to) forward) (list eye (nums-add forward to))))
+
+(defun box-span (from way lo hi)
+	; (box-span from way lo hi) -> :nil | t
+	;how far on a line goes into a box
+	(defq in +double_0 out (const (n2d 100000)))
+	(each (lambda (f w l h)
+			(cond
+				((< (abs w) (const (/ +double_1 (n2d 100000)))) (unless (<= l f h) (setq out +double_-1)))
+				(:t (defq a (/ (- l f) w) b (/ (- h f) w))
+					(setq in (max in (min a b)) out (min out (max a b))))))
+		from way lo hi)
+	(if (<= in out) in))
+
+(defun board-met (from way)
+	; (board-met from way) -> :nil | place
+	;where a ray that goes down comes to the top of the board, or to that on and on past its edges
+	(if (< (second way) +double_0) (nums-add from (nums-scale way (/ (second from) (neg (second way)))))))
+
+(defun drag-way (msg)
+	; (drag-way msg) -> +double_1 | +double_-1
+	;which way the board turns as it is dragged to the right by where a mouse event is, so that what is held
+	;goes with the hand: the half of it beyond its middle one way, and the half this side of that the other
+	(bind '(from way) (pointer-ray msg))
+	(defq p (board-met from way))
+	(if (and p (< (- (* (third p) (cos round_by)) (* (first p) (sin round_by))) +double_0)) +double_1 +double_-1))
+
+(defun square-seen (msg)
+	; (square-seen msg) -> :nil | at
+	;the square a mouse event is on: that of the man who is seen there, or that of the board, which is
+	;the one if a man that is picked may go there and may not to that of the man
+	(bind '(from way) (pointer-ray msg))
+	(defq near (const (n2d 100000)) man_at :nil board_at :nil)
+	(each! (lambda ()
+			(defq at (!) man (if (bits? at +off_board) 0 (. match :man at)))
+			(when (/= man 0)
+				(defq place (square-place at) half (doubles +man_half +double_0 +man_half)
+					t (box-span from way (nums-sub place half) (nums-add place (doubles +man_half (n2d (elem-get *man_highs* (dec (logand man 7)))) +man_half))))
+				(and t (< t near) (setq near t man_at at))))
+		'() 0 +squares)
+	(when (defq p (board-met from way))
+		(defq file (n2i (floor (- +double_4 (/ (first p) (const (n2d +set_square))))))
+			rank (n2i (floor (+ +double_4 (/ (third p) (const (n2d +set_square)))))))
+		(and (<= 0 file 7) (<= 0 rank 7) (setq board_at (+ file (* rank +rank)))))
+	(defq may (# (and picked %0 (nempty? (. match :to picked %0)))))
+	(cond ((may man_at) man_at) ((may board_at) board_at) (man_at) (board_at)))
+
+(defun view-of-sides ()
+	; (view-of-sides) -> +seat
+	;the chair to sit in by who plays: white's, unless only black is a person
+	(if (and (= (first sides) +by_machine) (= (second sides) +by_person)) +seat_black +seat_white))
+
+(defun view-set (to &optional slow)
+	; (view-set +seat [:t])
+	;the eye gone to one of the views, or on its way there, the shorter way round, or, half way round, by the side
+	;the lamp is not on
+	(bind '(round up flat) (elem-get *views* to))
+	(defq more (/ (- round round_by) +double_2pi) by (* (- more (floor (+ more +double_1/2))) +double_2pi)
+		by (if (and (> (abs by) +swing_half) (< (sin (+ round_by (* by +double_1/2))) +double_0)) (- by (if (> by +double_0) +double_2pi (neg +double_2pi))) by)
+		round (+ round_by by))
+	(setq from to swing (if slow (list (pii-time) (list round_by up_by flat_by) (list round up flat))))
+	(unless slow (setq round_by round up_by up flat_by flat round_off +double_0))
+	(. *view* :set_selected to)
+	(if swing (stir) (settle)))
+
+(defun swing-on ()
+	; (swing-on)
+	;the eye on its way to a view, begun and ended gently
+	(bind '(began_at was to) swing)
+	(defq part (min +double_1 (/ (n2d (- (pii-time) began_at)) (const (n2d +swing_time)))) k (* part part (- +double_3 (* +double_2 part))))
+	(bind '(round up flat) (map (# (+ %0 (* k (- %1 %0)))) was to))
+	(setq round_by round up_by up flat_by flat
+		round_off (if (> (abs (- (first to) (first was))) +double_hpi) (ease-unit (/ (min part (- +double_1 part)) +swing_out)) +double_0))
+	(if (= part +double_1) (setq round_by (first to) up_by (second to) flat_by (third to) swing :nil))
+	(if swing (stir) (settle)))
+
+(defun think-tick ()
+	; (think-tick)
+	;the machine's part of a tick: it begins on a move that is its own, and makes the best it has when it is time
+	(cond
+		((or glide (nempty? after)))
+		(think_till
+			(. think :refresh)
+			(when (and (> (get :deep think) 0) (or (> (pii-time) think_till) (. think :known?)))
+				(defq best (get :best think))
+				;only one of those there are
+				(if (find best (get :legal match)) (move-make best) (think-stop))))
+		((and running (. match :last?) (not (hold-up?)) (= (side-by) +by_machine) (not (ended?)))
+			(. think :begin (get :mind match))
+			(setq think_till (+ (pii-time) (elem-get *levels* level))))))
+
+(defun run-flip ()
+	; (run-flip)
+	;the machine held, what it was thinking let go of, or let play on. A person may move, and go about in the
+	;game, while it is
+	(setq running (not running))
+	(unless running (think-stop))
+	(app-run-show *run* running))
+
+(defun match-status ()
+	; (match-status) -> str
+	;how the game stands, its last moves, and what the machine makes of it
+	(defq at (get :at match) texts (get :texts match) ended (. match :ended) black (. match :black?) from (logand (max 0 (- at 6)) -2))
+	(cat
+		(if running "" "Paused  |  ")
+		(cond
+			(made "Q, R, B or N, or press again for a queen")
+			((or (= ended +ended_mate) (= ended +ended_resigned)) (cat (elem-get +ended_texts ended) ", " (if black "white" "black") " wins"))
+			((/= ended +ended_not) (elem-get +ended_texts ended))
+			((cat (if black "Black" "White") " to move" (if (mind-checked? (get :mind match)) ", check" ""))))
+		(if (= at 0) "" "  |  ")
+		(join (map! (# (cat (if (= (logand (!) 1) 0) (cat (str (inc (/ (!) 2))) ". ") "") %0)) (list texts) from at) " ")
+		(if (. match :last?) "" (cat "  |  move " (str at) " of " (str (length texts))))
+		(if (and think_till (> (get :deep think) 0)) (cat "  |  " (str (get :deep think)) " deep") "")))
+
+(defun draw-frame ()
+	; (draw-frame)
+	(bind '(dt seconds) (app-frame-clock :t))
+	(bind '(w h) size)
+	(day-move (if moving dt))
+	(lamp-by-day)
+	(bind '(eye forward right up high flat) (eye-now))
+	(defq vals (cat (lit-eye eye forward right up high w h flat) (light-vals) (list (list 'mirrors_deep +mirrors)) (lit-deep +lit_meets +lit_meets +lit_turns)))
+	;one that moves is as smooth as the first of one held still, and it is the frames there are that are fewer, so
+	;nothing is seen to change as it stops
+	(defq drawn (. lit :draw_still vals (. board :reads) (or moving (= still_time 0))))
+	(setq still_time (if moving 0 drawn))
+	(++ frames))
+
+(defun set-pick (num)
+	; (set-pick num)
+	(setq set_on num)
+	(. lit :materials (set-materials num lamp_on)))
+
+(defun config-default ()
+	(scatter (Emap) :version +config_version :zoom 1 :sides (list +by_person +by_machine) :level 1 :set 0
+		;which view, and the eye as it is turned from that: round, up, flat and how near; where in the day it
+		;is; and how far on in the game is looked at, :nil the last of it
+		:view +seat_white :eye (doubles +chair_round +chair_up +double_0 +double_1) :day (n2i +day_first) :at :nil))
+
+(defun config-back ()
+	; (config-back)
+	;all as it was left, the game read already. What was kept may be of a Chess with more sets than this
+	(defq least (# (max 0 (min %0 (dec %1)))) eye (. *config* :find :eye))
+	(setq sides (. *config* :find :sides) level (least (. *config* :find :level) (length *levels*)))
+	(. *white* :set_selected (first sides))
+	(. *black* :set_selected (second sides))
+	(. *level* :set_selected level)
+	(def *set* :value (inc (least (. *config* :find :set) (length *sets*))))
+	(.-> *set* :layout :dirty_all)
+	(set-pick (dec (get :value *set*)))
+	(view-set (least (. *config* :find :view) (length *views*)))
+	(bind '(round up flat near) eye)
+	(setq round_by round up_by up flat_by flat near_by near)
+	(if (defq at (. *config* :find :at)) (. match :show at)))
+
+(defun config-save ()
+	; (config-save)
+	;a view on its way is kept as what it was going to, and what an older Chess had here is not kept on
+	(bind '(round up flat) (if swing (third swing) (list round_by up_by flat_by)))
+	(setq *config* (scatter (config-default) :zoom zoom :spot (hold-spot) :sides sides :level level :set set_on
+		:view from :eye (doubles round up flat near_by) :day (n2i (+ (get :start day) day_to)) :at (if (. match :last?) :nil (get :at match))))
+	(config-keep +config_file *config*))
+
+(defun making () (list "the board" 0))
+
+(defun next-frame ()
+	; (next-frame)
+	(and glide (not (. render :busy)) (men-put))
+	(if swing (swing-on))
+	(setq moving (or glide (< (pii-time) stir_till)))
+	(cond
+		;it is the GPU's to draw or it is not drawn
+		((or (. render :busy) (not (. render :gpu?))))
+		((hold-on? (const making)) (setq frame_last (pii-time)))
+		((and (not moving) (>= still_time +still_times) (not shown) (eql want size)))
+		(:t (defq start (pii-time))
+			(if shown (app-canvas-show))
+			(app-canvas-new)
+			(draw-frame)
+			(setq given start frame_took (- (pii-time) start)))))
+
+(defun no-gpu ()
+	; (no-gpu)
+	;the window, with only why there is nothing in it, till it is closed
+	(hold-open "Chess" "It needs a GPU, and there is none here" +sizes 0)
+	(while (/= (getf (defq msg (mail-read (task-mbox))) +ev_msg_target_id) +event_close)
+		(. *window* :event msg))
+	(. *window* :close))
+
+(defun play ()
+	; (play)
+	(defq service (mail-declare (mail-mbox) "@Chess" "Chess 1.0"))
+	(setq *config* (config-kept +config_file +config_version (config-default)))
+	(hold-open "Chess" "By Chris and Claude" +sizes (. *config* :find :zoom) (. *config* :find :spot))
+	(setq select (task-mboxes +select_size) think (Think (elem-get select +select_think_task) (elem-get select +select_think_reply)) render (lit-render *canvas*) lit (Lit render) day (Day *day* (n2d (. *config* :find :day)) +double_1))
+	(def lit :sun_wide +light_wide :beam_far +lamp_far :beam_big +lamp_big :beam_cone +lamp_cone)
+	(hold-ready '())
+	;nothing is drawn while a player thinks, and the next move is not to wait for the GPU's child to begin again
+	(def render :idle :nil)
+	(setq board (Board (staunton)))
+	(if (defq text (load +game_file)) (. match :read text))
+	(config-back)
+	(chairs-show)
+	(men-put)
+	(def *window* :tip_mbox (elem-get select +select_tip))
+	(setq due (+ (pii-time) +app_timer_rate))
+	(mail-timeout (elem-get select +select_timer) +app_timer_rate 0)
+	(while id
+		(bind '(idx msg) (. render :read select +select_timer))
+		(cond
+			((not idx) (if (app-frame-due? frame_took +pace) (next-frame)))
+			((= idx +select_tip) (. *window* :tip msg))
+			((= idx +select_main)
+				(cond
+					((= (setq id (view-event msg +event_run)) +event_close) (setq id :nil))
+					((= id +event_run) (run-flip))
+					((app-common id +sizes) (stir))
+					((= id +event_new) (match-new))
+					((= id +event_undo) (match-undo))
+					((= id +event_redo) (match-redo))
+					((= id +event_agree) (match-say +ended_agreed))
+					((= id +event_give_up) (match-say +ended_resigned))
+					((= id +event_first) (match-show 0))
+					((= id +event_back) (match-show (dec (get :at match))))
+					((= id +event_on) (match-show (inc (get :at match))))
+					((= id +event_last) (match-show (length (get :moves match))))
+					((or (= id +event_white) (= id +event_black))
+						(think-stop)
+						(setq sides (list (. *white* :get_selected) (. *black* :get_selected)) picked :nil made :nil)
+						(if (<= from +seat_black) (view-set (view-of-sides) :t))
+						(men-put))
+					((= id +event_level) (setq level (. *level* :get_selected)))
+					((= id +event_view) (view-set (. *view* :get_selected) :t))
+					((= id +event_set) (set-pick (dec (get :value *set*))) (settle))
+					((= id +event_day) (. day :drag) (stir))
+					((app-key? msg)
+						(when (defq key (app-key-held msg))
+							(cond
+								((and made (defq at (find key *made_keys*))) (made-pick (elem-get (list +man_queen +man_rook +man_bishop +man_knight) at)))
+								((= key +sc_left) (match-show (dec (get :at match))))
+								((= key +sc_right) (match-show (inc (get :at match))))))
+						(. *window* :event msg))
+					((app-on-view? msg +ev_type_wheel)
+						(when (/= (defq turns (getf msg +ev_msg_wheel_y)) 0)
+							(setq near_by (max +eye_near (min +eye_far (* near_by (if (> turns 0) (const (n2d 0.94)) (const (n2d 1.06)))))))
+							(stir)))
+					((app-on-view? msg +ev_type_mouse)
+						(defq buttons (getf msg +ev_msg_mouse_buttons) at (app-stick msg))
+						(cond
+							((and (/= buttons 0) (= pressed 0))
+								;what is no square to press turns the board, and so does any other button
+								(setq turning (or (not (bits? buttons +button_left)) (not (defq square (square-seen msg))) (not (square-click square))) drag_by (drag-way msg)))
+							((and (/= buttons 0) turning)
+								(setq swing :nil)
+								(setq round_by (+ round_by (* drag_by +drag_turn (- (first at) (first pointer))))
+									up_by (max +eye_low (min +eye_high (- up_by (* +drag_turn +double_1/2 (- (second at) (second pointer)))))))
+								(stir))
+							((and (= buttons 0) (/= pressed 0) picked (not turning))
+								;a man may be taken to his square and let go there
+								(defq square (square-seen msg))
+								(and square (nql square picked) (not made) (square-click square))))
+						(setq pressed buttons pointer at)
+						(. *window* :event msg))
+					((. *window* :event msg))))
+			((= idx +select_think_task) (. think :launched msg))
+			((= idx +select_think_reply) (. think :heard msg))
+			(:t (think-tick) (next-frame)
+				(setq due (max (+ due +app_timer_rate) (pii-time)))
+				(mail-timeout (elem-get select +select_timer) (max 1 (- due (pii-time))) 0)
+				(. render :tick)
+				(when (defq rate (app-frame-rate (hold-up?)))
+					(chairs-show)
+					(. *status* :set_text (match-status))))))
+	(think-stop)
+	(save (. match :write) +game_file)
+	(config-save)
+	(. render :close)
+	(setq service :nil)
+	(. *window* :close))
+
+(defun main ()
+	(if (> (gpu-format) +gpu_code_none) (play) (no-gpu)))

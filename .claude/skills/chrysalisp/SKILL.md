@@ -883,6 +883,10 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	code generators of the nums classes' loops are `nums-loop-until`
 	`nums-reduce` and the like, `class/nums/class.inc`. The
 	VP's own `vec-` macros went 2026-12-08, which freed the name.
+	The last arg of `nums-add` and its like, `[nums]`, is where the answer is
+	put, not one more to add: `(nums-add a b c)` is `a` and `b`, written over
+	`c`, and if `c` is a `(const)` it is another number from then on. Chess's
+	room went dark by it, 2027-01-01. Three are added by two calls.
 
 *	**Mixing:** a method reads its argument's value as its own kind, so a
 	double and a float mixed in one sum is garbage. Constants match the

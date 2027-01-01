@@ -6,24 +6,22 @@
 (import "lib/math/view.inc")
 (import "lib/math/quaternion.inc")
 (import "lib/nav/helm.inc")
-(import "lib/gpu/render_farm.inc")
 (import "lib/gpu/app_view.inc")
 (import "lib/gui/escape.inc")
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
-(import "lib/gpu/shapes.inc")
 (import "lib/gpu/planet.inc")
 (import "lib/gpu/day.inc")
 (import "lib/consts/numbers.inc")
 (import "lib/consts/scodes.inc")
 (import "apps/media/jukebox/music.inc")
-(import "./stuff.inc")
+(import "lib/nest/lit.inc")
 (import "./scenes.inc")
 
 ;A scene is leaves, each a shape there is an equation for, lib/nest/shape.inc,
 ;and there is no mesh and no triangle but the two the picture is on: a ray to
 ;a pixel goes through the one tree of boxes all of them are in to the first it
-;meets, and others from there to the sun and the lamps, ./lit.shader. What
+;meets, and others from there to the sun and the lamps, lib/nest/lit.inc. What
 ;stands still of one is ./scenes.inc, and what is loose ./tumble.inc.
 
 (enums +event +event_size
@@ -34,10 +32,6 @@
 ;a frame can take longer than a tick
 (enums +select 0
 	(enum main tip music music_song music_tick timer))
-
-;what of a frame is smoothed: none of it, its edges, or all of it
-(enums +smooth 0
-	(enum off edges all))
 
 ;who flies: it finds its own way, or the keys do
 (enums +fly 0
@@ -53,9 +47,6 @@
 	*lenses* (map (const n2d) '(1.0 0.84 0.7 0.6 0.5 0.42 0.35 0.29 0.24 0.2 0.17 0.14 0.12 0.1 0.084 0.07 0.06)) +lens_first 4 +lens_ease +double_8
 	;how many mirrors are seen each in the one before it, at first
 	+mirrors_first 2
-	;how unlike two pixels are that have an edge between them, the pass whose edges are
-	;smoothed and its picture, and how far round a pixel the first ray more goes, by turns
-	+edge_least (n2d 0.06) +edge_pass "whole" +edge_picture "p whole" *edge_turns* (map (const n2d) '(0.15 0.65))
 	+far (n2d +vox_far) +far_round (n2d +vox_far_round)
 	;how fast it flies, units a second, at each step of - and =, and how
 	;soon it gets up to that and eases off, a second; how fast at most it
@@ -83,21 +74,12 @@
 	+home_turn +double_3
 	;how far ahead a ball is thrown from, how fast, and how much of that is up
 	+fire_ahead +double_10 +fire_fast (n2d 360) +fire_up (n2d 20)
-	files (list "lib/gpu/shaders/sky_vertex.shader" (cat *app_root* "lit.shader")) +mesh_view 1 +space_maps 4
 	;how far a ray goes in space; the planet there, a place of a name, its middle from the world's in its radii, its
 	;pole, how fast it turns and its weather goes by, times a day; the sun's
 	;light, and what little there is from all about
 	+far_out (n2d 6000) +planet_name "Voxel" *planet_at* (apply (const doubles) (map (const n2d) '(0.95 0.12 1.45)))
 	*planet_pole* (apply (const doubles) (map (const n2d) '(0.3 0.92 -0.25))) +planet_turns +double_1/10 +planet_weather +double_4
-	*space_light* (apply (const doubles) (map (const n2d) '(1.15 1.1 1.0))) *space_level* (apply (const doubles) (map (const n2d) '(0.16 0.2 0.28))) *space_above* (apply (const doubles) (map (const n2d) '(0.1 0.12 0.17)))
-	;the panels of a hull, Fleet's sheet of them
-	+panels_bump "apps/demos/fleet/data/hull_bump.cpm"
-	;the veins of polished stone, ./bake_sheets.lisp
-	+marble_veins "apps/demos/voxel/data/marble.cpm"
-	;bricks and slabs, ./bake_sheets.lisp
-	+wall_sheet "apps/demos/voxel/data/walls.cpm"
-	;the grain of a road, ./bake_sheets.lisp
-	+road_grain "apps/demos/voxel/data/road.cpm" +wood_grain "apps/demos/voxel/data/wood.cpm")
+	*space_light* (apply (const doubles) (map (const n2d) '(1.15 1.1 1.0))) *space_level* (apply (const doubles) (map (const n2d) '(0.16 0.2 0.28))) *space_above* (apply (const doubles) (map (const n2d) '(0.1 0.12 0.17))))
 
 (defq
 	;the day, (day-on)
@@ -117,7 +99,7 @@
 	scene :nil scene_want +vox_scene_shapes tumble (Tumble (cat *works_shapes* *castle_shapes* *clock_shapes* *traffic_shapes*)) works :nil world_low :nil world_high :nil world_round :nil
 	;its recordings, and how long since any were last played
 	sounds :nil heard_for +double_0
-	look +vox_look_all smooth +smooth_edges colours :nil blanks (list) sheets :nil
+	look +vox_look_all smooth +lit_smooth_edges lit :nil
 	;the pictures of space, the stars' and the planet's three, once they are
 	;wanted, and what the frame's shader is told of the planet's look
 	space_maps :nil space_look '()
@@ -390,23 +372,16 @@
 	(bind '(w h) size)
 	(bind '(forward right up) (eye-ways))
 	;the frame, and once more over a picture of it if its edges are smoothed
-	(defq vals (cat (list (list 'eye eye) (list 'forward forward) (list 'right right) (list 'up up)
-				(list 'spread (doubles (view-spread lens w h) lens)) (list 'look look) (list 'mirrors_deep (get :value *mirrors*))
-				(list 'beam_at (lamp-hang dt)) (list 'beam_way forward) (list 'beam (lamp-light))
-				(list 'edge_least +edge_least) (list 'edge_from (elem-get *edge_turns* (% frames (length *edge_turns*))))
-				(list 'pixel (doubles (recip (n2d w)) (recip (n2d h)))))
-			(list (list 'night night) (list 'water_clock (- (defq turns (/ seconds +water_turn)) (floor turns)))) (if (in-space?) (space-vals) (air-vals)))
-		space (if (in-space?) space_maps (slice blanks 0 -2)) reads (cat (list colours) sheets (. tumble :reads))
-		drawn (lambda (rays whole) (list (list +mesh_view '() (cat vals (list (list 'edge_rays rays))) (cat space (list whole) reads) files))))
-	(if (and (= smooth +smooth_edges) (> sub_frames 1) (. render :gpu?))
-		(. render :frame (drawn (dec sub_frames) +edge_picture) (list (list +edge_pass w h (get :cull render) (drawn 0 (last blanks)))))
-		(sub-frames-frame render (drawn 0 (last blanks)) '() (if (= smooth +smooth_off) 1 sub_frames) frames +mesh_view))
+	(defq vals (cat (lit-eye eye forward right up lens w h) (lit-deep +lit_meets +lit_meets +lit_turns) (list (list 'look look) (list 'mirrors_deep (get :value *mirrors*))
+				(list 'beam_at (lamp-hang dt)) (list 'beam_way forward) (list 'beam (lamp-light)))
+			(list (list 'night night) (list 'water_clock (- (defq turns (/ seconds +water_turn)) (floor turns)))) (if (in-space?) (space-vals) (air-vals))))
+	(. lit :draw vals (. tumble :reads) sub_frames smooth (if (in-space?) space_maps))
 	(++ frames))
 
 (defun config-default ()
 	(scatter (Emap) :version +config_version :zoom 0 :music :nil :day 60 :gpu_rung +sub_frames_rungs
 		;by names of their own, as a Voxel before this kept a place in a cube by others
-		:stage +vox_scene_shapes :look +vox_look_all :smooth +smooth_edges :mirrors +mirrors_first :fly +fly_auto :speed +speed_first :lamp :t
+		:stage +vox_scene_shapes :look +vox_look_all :smooth +lit_smooth_edges :mirrors +mirrors_first :fly +fly_auto :speed +speed_first :lamp :t
 		;no place yet, so the world is entered where it is
 		:place (doubles +double_0 +double_0 +double_0) :faced (quat-unity) :lens_step +lens_first))
 
@@ -465,13 +440,9 @@
 	(defq service (mail-declare (mail-mbox) "@Voxel" "Voxel 1.0"))
 	(setq *config* (config-kept +config_file +config_version (config-default)))
 	(hold-open "Voxel" "By Chris and Claude" +sizes (. *config* :find :zoom) (. *config* :find :spot))
-	(setq select (task-mboxes +select_size) render (Render-tris *canvas* (first files) (second files) :flat))
-	(. render :mesh +mesh_view (sky-verts))
+	(setq select (task-mboxes +select_size) render (lit-render *canvas*))
 	(hold-ready '())
-	;a world in the air has nothing in the places of what space is drawn of
-	;for each of space, and one for the frame when it is not to be read
-	(times (inc +space_maps) (push blanks (vox-shared 1 1)))
-	(setq colours (vox-colours *vox_stuffs*) sheets (map (const shader-picture) (list +panels_bump +marble_veins +wall_sheet +road_grain +wood_grain))
+	(setq lit (Lit render)
 		day (Day *day* (n2d (. *config* :find :day)) +double_1)
 		ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
 		sub_frames (sub-frames-rung (. (. ladder :gpu) :rung)))
@@ -538,7 +509,7 @@
 				(when (defq rate (app-frame-rate (or still (hold-up?))))
 					(if (. ladder :fit rate) (setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
 					(. *status* :set_text (cat (str rate) " frames a second, " (. render :how) ", "
-						(tenths (/ (get :took render) 100)) " ms" (sub-frames-status render (if (= smooth +smooth_off) 1 sub_frames)) (app-music-status)))))))
+						(tenths (/ (get :took render) 100)) " ms" (sub-frames-status render (if (= smooth +lit_smooth_off) 1 sub_frames)) (app-music-status)))))))
 	(config-save)
 	(. music :stop)
 	(. render :close)

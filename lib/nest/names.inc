@@ -65,14 +65,23 @@
 ;by steps as far as it is off, as any may be; as one that is whole, a box square to its
 ;axes or a ball and nothing else, by a formula; or by where the ray goes into each part of
 ;it and out, if none is rounded, soft, a ring or a gear, that may be come out of and gone into again:
-;of those put together, or of what is in every one of them, a cut stone, a lens
+;of those put together, or of what is in every one of them, a cut stone, a lens; or, of one
+;that is turned, as on a lathe, by its bands, that has them where others have parts
 (enums +nest_by 0
-	(enum steps whole spans shared))
+	(enum steps whole spans shared turned))
 (enums +nest_part 0
 	(enum kind join soft stuff x y z round turn_w turn_x turn_y turn_z size_x size_y size_z size_w))
+;a band of one that is turned, all of it round about y: from how low to how high, and how
+;far out it is there, that times itself, so that a ball, a cone, a rod and all that is as
+;they are is one band, and a ray meets it by one formula: at its low, how much more that is
+;for each so far up, and how much more for that times itself. And what it is of
+(enums +nest_band 0
+	(enum low high square slope curve stuff spare0 spare1))
 (enums +nest_solid 0
 	(enum adds cuts soft cut_soft))
 (defq +nest_parts_most 10
+	;and how many bands one that is turned is of
+	+nest_bands_most 96
 	;rows of a solid that are looked at at the most, for one place
 	+nest_solid_looks 256
 	;how many numbers there is to be room for, for each thing and one more, to put them in an order

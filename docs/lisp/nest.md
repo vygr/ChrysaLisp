@@ -262,6 +262,55 @@ within a cell.
 
 Voxel's scenes are all made so, `docs/apps/voxel.md`.
 
+## Drawing It
+
+`Lit`, `lib/nest/lit.inc`, draws such a world on the GPU, by `lib/nest/lit.shader`: a sun whose
+shadows are soft, lamps, how open a place is, mirrors, glass that is thin and glass that is solid and
+bends what is seen in it, and the edges smoothed. Voxel and Chess are both drawn by it.
+
+```vdu
+(lit-render canvas) -> render
+(Lit render [(name ...)]) -> lit
+(. lit :materials (name ...)) -> lit
+(. lit :draw vals reads rays +lit_smooth [pictures]) -> lit
+(. lit :draw_still vals reads [anew pictures]) -> num
+(lit-eye eye forward right up lens w h [parallel]) -> ((name val) ...)
+(lit-deep meets edge turns) -> ((name val) ...)
+```
+
+What a leaf is of is a number: one of `*vox_stuffs*`, `lib/nest/stuff.inc`, or from
+`+vox_mat_own_first` on one of the app's own. Those are materials of the one palette,
+`lib/gpu/materials.inc`, by their names, `:ivory`, `:onyx`, `:ruby`, and an app gives others with no shape
+made again. `lib/gpu/shaders/material.shader` works out what each kind is like, and any shader may
+import it.
+
+The `vals` are the inputs of the shader by their names, and all it can do is asked for so:
+
+*	`look`, a `+vox_look`, and `mirrors_deep`, how many mirrors are seen each in the one before. Two
+	are as many as are noticed.
+
+*	`(lit-deep)`, how far into glass it looks. It is most of what a picture of glass costs, so less of it
+	as things move, and all of it once they do not.
+
+*	`parallel`, the eye's rays side by side, for a view from a corner or straight from above with
+	nothing smaller for being further off.
+
+*	`(def lit :sun_wide (n2d 0.05))`, how wide the sun is for how far off what is in its way is, and so how
+	soft its shadows are, 0.02 if it is not said.
+
+*	`(def lit :beam_far far :beam_big big :beam_cone (doubles edge full))`, how far the lamp of `beam_at`,
+	`beam_way` and `beam` reaches, how big round it is, and the cosines of where its light ends and is full. One
+	with a size has shadows as soft as the sun's. It is a craft's lantern if nothing is said, and a point.
+
+*	`backdrop`, what the eye itself sees where there is nothing, so that a room may be dark to look at
+	and light in all that shines.
+
+With nothing moving, `:draw_still` is smoothed all over at once, four rays to every pixel, adds one more
+each time it is called, and says how many they have had. Anew, it begins again, as what is seen is another.
+
+`(nest-scaled shape big [(lambda (stuff)) -> stuff])` is a shape made bigger, and of other stuffs. One that is
+`:put` with a `:big` is as deep a colour as it was before, if it is of glass, and one made bigger is deeper.
+
 ## When Not To
 
 *	**Many small things that all move and all meet each other** are a

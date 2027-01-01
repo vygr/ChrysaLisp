@@ -49,9 +49,8 @@ docs/diagrams/task_farm.cwb
 
 ### Double-World Examples
 
-* **`apps/games/chess/app.lisp`**: Uses `(Farm create destroy 1)` to maintain
-  exactly one resilient background chess engine task, a new farm for each
-  move it is asked for.
+* **`apps/games/chess/think.inc`**: a farm of thinkers on a move, all with the one
+  table in shared memory of the positions any of them has looked at.
 
 * The demos that draw, Raymarch, Mandelbrot and the rest, were farms of this
   kind once. They are `Jobs` now, below, a queue over a `Farm`.

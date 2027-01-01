@@ -1,6 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Voxel, names only: what its leaves are of, and what its shaders and its
-; Lisp both say. Every length is in the one unit, 40 of them a metre.
+; A world of leaves as it is lit, names only: what its leaves are of, and
+; what the shader of its frames, ./lit.shader, and the Lisp that gives it
+; one, ./lit.inc, both say. Every length is in the one unit, 40 of them a metre.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (defq
@@ -26,9 +27,16 @@
 	+vox_mats 256)
 
 ;the rows of the table of them: its colour and how it shines, and its light,
-;how much it glows, what it lights and how it is finished
+;how much it glows, what it lights and how it is finished. And of one of the palette's
+;materials its other colour, over which kind it is, and how big its grain is, how rough it is
+;and how much light goes on in it, a byte each
 (enums +vox_row 0
-	(enum shade light))
+	(enum shade light two worked))
+
+;what a pass draws: the frame, or its edges over it; what was drawn with a ray more to every pixel; or
+;what was, as it is
+(enums +vox_drawn 0
+	(enum frame still shown))
 
 ;what is about a world: air, or space with the sun and a planet in it
 (enums +vox_sky 0
@@ -80,6 +88,10 @@
 	(enum pearl)
 	;of a candle, that is lit by night
 	(enum flame))
+
+;and after those the app's own, each a material of the palette, lib/gpu/materials.inc, that an app
+;says which as it likes, (. lit :materials)
+(defq +vox_mat_own_first +vox_mat_size +vox_own_most 64)
 
 ;what is said of each of those, a row of *vox_stuffs*, ./stuff.inc
 (enums +vox_stuff 0

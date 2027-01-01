@@ -3,7 +3,7 @@
 ; sixteen designs of a plate Trench's station has, four by four,
 ; lib/gpu/shaders/panels_bake.shader, pristine, no scratches, as the
 ; bump the station's pixel shader reads, filtered, ./station_lit.shader:
-; data/hull_bump.cpm, its paint its own. Run it after a change to the
+; lib/gpu/data/hull_bump.cpm, its paint its own. Run it after a change to the
 ; designs:
 ;
 ;	lisp -r (import "apps/demos/fleet/bake_hull.lisp")
@@ -17,7 +17,7 @@
 
 ;where it goes, the shader, how many pixels across the sheet, four
 ;designs across
-(defq +data "apps/demos/fleet/data/" +shader "lib/gpu/shaders/panels_bake.shader"
+(defq +data "lib/gpu/data/" +shader "lib/gpu/shaders/panels_bake.shader"
 	+size 1024 +tiles 4)
 
 (time-it "hull bump baked"

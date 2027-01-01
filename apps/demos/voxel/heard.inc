@@ -5,7 +5,7 @@
 ; app plays the loudest few of them every so often, (heard-knocks).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "./names.inc")
+(import "lib/nest/lit_names.inc")
 (import "lib/nest/names.inc")
 (import "lib/consts/numbers.inc")
 (import "lib/math/random.inc")

@@ -128,4 +128,5 @@
 
 ;module
 (export-classes '(Scenery))
+(export-symbols '(scenery-run))
 (env-pop)

@@ -1,11 +1,13 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Voxel, what its leaves are of: a row to each stuff there is, and the
-; picture of all of them the frame's shader reads, ./lit.shader.
+; What the leaves of a world are of: a row to each stuff there is, and the
+; picture of all of them the frame's shader reads, ./lit.shader, with any an
+; app has of its own out of the palette of materials, lib/gpu/materials.inc.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/gpu/tris.inc")
+(import "././gpu/tris.inc")
 (import "class/buf/lisp.inc")
-(import "./names.inc")
+(import "././gpu/materials.inc")
+(import "./lit_names.inc")
 
 ;what each +vox_mat is, a +vox_stuff each: which it is, its colour, how much it mirrors and how sharp the
 ;sun is in it, 0 to 15 each, how much it glows, 0 to 255, and, of a lamp,
@@ -145,19 +147,35 @@
 (defun vox-shared (w h)
 	; (vox-shared w h) -> canvas
 	;a picture in memory the GPU's child reads too
-	(ifn (canvas-shared w h 1) (throw "Voxel, no shared memory for a picture !" (list w h))))
+	(ifn (canvas-shared w h 1) (throw "No shared memory for a picture of a world !" (list w h))))
 
 (defun vox-block (canvas)
 	; (vox-block canvas) -> buf
 	;the ints of a picture
 	(pixmap-buf (getf canvas +canvas_pixmap 0)))
 
-(defun vox-colours (stuffs)
-	; (vox-colours ((of rgb mirrors gloss glow strong finish) ...)) -> canvas
+(defun vox-made-of (of name)
+	; (vox-made-of of name) -> (of rgb mirrors gloss glow strong finish)
+	;a material of the palette as a stuff is said, so all that asks only that much of one may
+	(bind '(& kind one & & mirrors rough & slow) (material-row name))
+	(defq part (lambda (n) (/ (+ (* n +vox_shine_low) 127) +vox_byte)))
+	(list of one (part mirrors) (max 0 (- +vox_shine_low (part (min +vox_byte (+ rough (/ rough 2))))))
+		(if (= kind +material_lit) +vox_byte 0) slow (if (> slow 0) (bit-mask +vox_finish_clear) 0)))
+
+(defun vox-colours (stuffs &optional materials)
+	; (vox-colours ((of rgb mirrors gloss glow strong finish) ...) [(name ...)]) -> canvas
 	;a picture of what each stuff is, *vox_stuffs*, a row of it to each
-	;+vox_row
-	(defq canvas (vox-shared +vox_mats +vox_row_size) block (vox-block canvas))
+	;+vox_row, and of an app's own, from +vox_mat_own_first on, by their names in the palette
+	(defq materials (ifn materials '()) canvas (vox-shared +vox_mats +vox_row_size) block (vox-block canvas)
+		put (lambda (of row val) (buf-set block (* (+ of (* row +vox_mats)) +int_size) +type_uint val)))
+	(if (> (length materials) +vox_own_most) (throw "Too many materials for a world !" (length materials)))
 	(each (lambda ((of rgb mirrors gloss glow strong finish))
-			(buf-set block (* (+ of (* +vox_row_light +vox_mats)) +int_size) +type_uint (logior glow (<< strong +vox_strong_at) (<< finish +vox_finish_at)))
-			(buf-set block (* (+ of (* +vox_row_shade +vox_mats)) +int_size) +type_uint (logior rgb (<< mirrors +vox_mirrors_at) (<< gloss +vox_gloss_at)))) stuffs)
+			(put of +vox_row_light (logior glow (<< strong +vox_strong_at) (<< finish +vox_finish_at)))
+			(put of +vox_row_shade (logior rgb (<< mirrors +vox_mirrors_at) (<< gloss +vox_gloss_at))))
+		(cat stuffs (map (# (vox-made-of (+ (!) +vox_mat_own_first) %0)) materials)))
+	(each (lambda (name)
+			(bind '(& kind & two grain & rough within &ignore) (material-row name))
+			(defq of (+ (!) +vox_mat_own_first))
+			(put of +vox_row_two (logior two (<< kind +vox_mirrors_at)))
+			(put of +vox_row_worked (logior grain (<< rough +vox_strong_at) (<< within +vox_finish_at)))) materials)
 	canvas)
