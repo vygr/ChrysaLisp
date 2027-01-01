@@ -18,6 +18,7 @@
     edits the file rewriting the include block.
 
     A file is needed for the classes whose methods are called,
+    or that are given to a function of its own that calls them,
     for the constants that are used, and for the inline functions
     and macros of a class.inc that are used. What such an inline
     needs in turn, its class.inc must include for itself.
@@ -143,9 +144,11 @@
 	;The file is read as the highlighter reads it, a token at a time, so
 	;what is in a comment is not looked at, on a line of its own or on
 	;the end of one. The words of a line are its tokens, each taken apart
-	;at what is not of a name: a string in braces has names in it
+	;at what is not of a name: a string in braces has names in it. A class
+	;given to a function of the file's own that calls what it is given, (call
+	;cls :create) say, is needed as one called by its name is
 	(with-read-lock file
-		(defq tok_state :text)
+		(defq tok_state :text own_fn :nil own_fns (list))
 		(lines! (lambda (line)
 				(task-slice)
 				(bind '(toks states tok_next) (tokenize-line (trim-end line "\r") tok_state))
@@ -154,14 +157,20 @@
 				(each (lambda (tok state)
 						(unless (eql state :comment)
 							(each (# (push input %0)) (split tok +split_class)))) toks states)
+				(if (find (first input) own_fns)
+					(merge classes (filter (# (and (starts-with ":" %0) (. defs_map :find %0))) input)))
 				(case (first input)
+					(("defun" "defmacro")
+						(setq own_fn (second input)))
 					(("include")
 						(merge includes (list (second input))))
 					(("gen-type")
 						(merge classes (list ":list" ":sym")))
 					(("call" "entry" "exit" "def-method" "gen-vtable" "gen-create"
 							"to-array" "jump" "f-bind")
-						(merge classes (list (second input))))
+						(defq cls (second input))
+						(and own_fn (not (starts-with ":" cls)) (push own_fns own_fn))
+						(merge classes (list cls)))
 					(("save-fields" "load-fields" "assign-fields"
 							"save-net-id" "load-net-id" "assign-net-id")
 						(merge requires (list "class/obj/class.inc")))

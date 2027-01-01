@@ -21,6 +21,14 @@ how the name of such a file ends
 what it asks of the one playing
 ```
 
+### :board
+
+```code
+(. game :board) -> board
+
+what it is played on, its men to come, a (Table-desk)
+```
+
 ### :called
 
 ```code
@@ -109,6 +117,14 @@ the window is there, and what there is to play at, but nothing of how it was lef
 what a file says of how a game ended, white's first
 ```
 
+### :stands
+
+```code
+(. game :stands +ended :t|:nil) -> str
+
+how it stands, or how it ended, black to move or white
+```
+
 ### :stuffs
 
 ```code
@@ -123,7 +139,7 @@ what white's body, trim and jewel are of in a set, and black's, if not as the se
 (. game :thinker task_mbox reply_mbox) -> think
 
 who thinks of the machine's moves: has :deep and :best, and (:begin mind) (:stop) (:known?) (:refresh)
-(:launched msg) (:heard msg), mind what the match has as its :mind
+(:launched msg) (:heard msg), mind what the match has as its :mind. :nil for a game with no machine to play
 ```
 
 ### :timed

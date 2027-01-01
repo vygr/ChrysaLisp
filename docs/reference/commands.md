@@ -969,6 +969,7 @@ Usage: includes [options] [path] ...
     edits the file rewriting the include block.
 
     A file is needed for the classes whose methods are called,
+    or that are given to a function of its own that calls them,
     for the constants that are used, and for the inline functions
     and macros of a class.inc that are used. What such an inline
     needs in turn, its class.inc must include for itself.

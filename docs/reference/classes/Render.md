@@ -19,7 +19,7 @@ if this node has one
 (. render :busy) -> :nil | :t
 
 a frame is out with a farm, or with the GPU that stands in for the
-CPU's, the next is not to be given yet
+CPU's, the next is not to be given yet, nor just after the GPU gave none
 ```
 
 ### :canvas

@@ -1,6 +1,4 @@
 (include "lib/asm/func.inc")
-(include "sys/statics/class.inc")
-(include "sys/load/class.inc")
 (include "./class.inc")
 
 ;a number of the kind a real is made from or is made into is a whole one, 32 bits at a time, the lowest first. No halfway

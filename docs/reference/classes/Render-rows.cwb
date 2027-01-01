@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
 	:width 386
-	:height 771
+	:height 788
 	:background 4294967295
 	:style :plain
 	:grid 32
-	:next_id 101
+	:next_id 104
 	:items
 	((:list 1)
 		((:list 7)
@@ -252,13 +252,13 @@
 							:id
 							15
 							:items
-							((:list 79)
+							((:list 82)
 								((:list 11)
 									:shape
 									:id
 									22
 									:d
-									"M 8 0 L 351.46106 0 A 8 8 0 0 1 359.46106 8 L 359.46106 697 A 8 8 0 0 1 351.46106 705 L 8 705 A 8 8 0 0 1 0 697 L 0 8 A 8 8 0 0 1 8 0 Z"
+									"M 8 0 L 351.46106 0 A 8 8 0 0 1 359.46106 8 L 359.46106 714 A 8 8 0 0 1 351.46106 722 L 8 722 A 8 8 0 0 1 0 714 L 0 8 A 8 8 0 0 1 8 0 Z"
 									:fill
 									4294967295
 									:stroke
@@ -469,7 +469,7 @@
 									:stroke
 									0
 									:text
-									":gpu_patience"
+									":gpu_only"
 									:font_size
 									12
 									:pos
@@ -489,7 +489,7 @@
 									:stroke
 									0
 									:text
-									":gpu_ready"
+									":gpu_patience"
 									:font_size
 									12
 									:pos
@@ -509,7 +509,7 @@
 									:stroke
 									0
 									:text
-									":gpu_warm"
+									":gpu_ready"
 									:font_size
 									12
 									:pos
@@ -529,7 +529,7 @@
 									:stroke
 									0
 									:text
-									":how"
+									":gpu_warm"
 									:font_size
 									12
 									:pos
@@ -549,7 +549,7 @@
 									:stroke
 									0
 									:text
-									":idle"
+									":how"
 									:font_size
 									12
 									:pos
@@ -569,7 +569,7 @@
 									:stroke
 									0
 									:text
-									":jobs"
+									":idle"
 									:font_size
 									12
 									:pos
@@ -589,6 +589,26 @@
 									:stroke
 									0
 									:text
+									":jobs"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										272.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									40
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
 									":kind"
 									:font_size
 									12
@@ -601,7 +621,7 @@
 								((:list 15)
 									:shape
 									:id
-									40
+									41
 									:kind
 									:text
 									:fill
@@ -621,26 +641,6 @@
 								((:list 15)
 									:shape
 									:id
-									41
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									":mboxes"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										107.22607
-										119.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
 									42
 									:kind
 									:text
@@ -649,13 +649,13 @@
 									:stroke
 									0
 									:text
-									":mode"
+									":lost"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										107.22607
-										136.00000
+										119.00000
 									)
 								)
 								((:list 15)
@@ -669,13 +669,13 @@
 									:stroke
 									0
 									:text
-									":no_farm"
+									":lost_at"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										107.22607
-										153.00000
+										136.00000
 									)
 								)
 								((:list 15)
@@ -689,13 +689,13 @@
 									:stroke
 									0
 									:text
-									":no_gpu"
+									":mboxes"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										107.22607
-										170.00000
+										153.00000
 									)
 								)
 								((:list 15)
@@ -709,13 +709,13 @@
 									:stroke
 									0
 									:text
-									":out"
+									":mode"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										107.22607
-										187.00000
+										170.00000
 									)
 								)
 								((:list 15)
@@ -729,13 +729,13 @@
 									:stroke
 									0
 									:text
-									":parked"
+									":no_farm"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										107.22607
-										204.00000
+										187.00000
 									)
 								)
 								((:list 15)
@@ -749,13 +749,13 @@
 									:stroke
 									0
 									:text
-									":parks"
+									":no_gpu"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										107.22607
-										221.00000
+										204.00000
 									)
 								)
 								((:list 15)
@@ -769,13 +769,13 @@
 									:stroke
 									0
 									:text
-									":part"
+									":out"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										107.22607
-										238.00000
+										221.00000
 									)
 								)
 								((:list 15)
@@ -789,13 +789,13 @@
 									:stroke
 									0
 									:text
-									":partial"
+									":parked"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										107.22607
-										255.00000
+										238.00000
 									)
 								)
 								((:list 15)
@@ -809,13 +809,13 @@
 									:stroke
 									0
 									:text
-									":patience"
+									":parks"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										173.58887
-										85.00000
+										107.22607
+										255.00000
 									)
 								)
 								((:list 15)
@@ -829,13 +829,13 @@
 									:stroke
 									0
 									:text
-									":pixels"
+									":part"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										173.58887
-										102.00000
+										107.22607
+										272.00000
 									)
 								)
 								((:list 15)
@@ -849,13 +849,13 @@
 									:stroke
 									0
 									:text
-									":pixels_size"
+									":partial"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										173.58887
-										119.00000
+										85.00000
 									)
 								)
 								((:list 15)
@@ -869,13 +869,13 @@
 									:stroke
 									0
 									:text
-									":ready"
+									":patience"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										173.58887
-										136.00000
+										102.00000
 									)
 								)
 								((:list 15)
@@ -889,13 +889,13 @@
 									:stroke
 									0
 									:text
-									":standby"
+									":pixels"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										173.58887
-										153.00000
+										119.00000
 									)
 								)
 								((:list 15)
@@ -909,13 +909,13 @@
 									:stroke
 									0
 									:text
-									":standby_out"
+									":pixels_size"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										173.58887
-										170.00000
+										136.00000
 									)
 								)
 								((:list 15)
@@ -929,13 +929,13 @@
 									:stroke
 									0
 									:text
-									":standbys"
+									":ready"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										173.58887
-										187.00000
+										153.00000
 									)
 								)
 								((:list 15)
@@ -949,13 +949,13 @@
 									:stroke
 									0
 									:text
-									":ticks"
+									":standby"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										173.58887
-										204.00000
+										170.00000
 									)
 								)
 								((:list 15)
@@ -969,7 +969,47 @@
 									:stroke
 									0
 									:text
-									":took"
+									":standby_out"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										173.58887
+										187.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									59
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":standbys"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										173.58887
+										204.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									60
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":ticks"
 									:font_size
 									12
 									:pos
@@ -978,12 +1018,32 @@
 										221.00000
 									)
 								)
+								((:list 15)
+									:shape
+									:id
+									61
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":took"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										173.58887
+										238.00000
+									)
+								)
 								((:list 13)
 									:shape
 									:id
-									59
+									62
 									:d
-									"M 0 269 L 359.46106 269"
+									"M 0 286 L 359.46106 286"
 									:stroke
 									4282140240
 									:width
@@ -996,7 +1056,7 @@
 								((:list 17)
 									:shape
 									:id
-									60
+									63
 									:kind
 									:text
 									:fill
@@ -1012,67 +1072,7 @@
 									:pos
 									((:list 2)
 										12.00000
-										285.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									61
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									":away"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										304.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									62
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									":began"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										321.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									63
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									":cannot_fn"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										338.00000
+										302.00000
 									)
 								)
 								((:list 15)
@@ -1086,13 +1086,13 @@
 									:stroke
 									0
 									:text
-									":child"
+									":away"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
-										355.00000
+										321.00000
 									)
 								)
 								((:list 15)
@@ -1106,13 +1106,13 @@
 									:stroke
 									0
 									:text
-									":gpu_child"
+									":began"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
-										372.00000
+										338.00000
 									)
 								)
 								((:list 15)
@@ -1126,13 +1126,13 @@
 									:stroke
 									0
 									:text
-									":herd"
+									":cannot_fn"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
-										389.00000
+										355.00000
 									)
 								)
 								((:list 15)
@@ -1146,13 +1146,13 @@
 									:stroke
 									0
 									:text
-									":here_fn"
+									":child"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
-										406.00000
+										372.00000
 									)
 								)
 								((:list 15)
@@ -1166,13 +1166,13 @@
 									:stroke
 									0
 									:text
-									":how"
+									":gpu_child"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
-										423.00000
+										389.00000
 									)
 								)
 								((:list 15)
@@ -1186,13 +1186,13 @@
 									:stroke
 									0
 									:text
-									":jobs"
+									":herd"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
-										440.00000
+										406.00000
 									)
 								)
 								((:list 15)
@@ -1206,13 +1206,13 @@
 									:stroke
 									0
 									:text
-									":jobs_fn"
+									":here_fn"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
-										457.00000
+										423.00000
 									)
 								)
 								((:list 15)
@@ -1226,13 +1226,13 @@
 									:stroke
 									0
 									:text
-									":kind"
+									":how"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
-										474.00000
+										440.00000
 									)
 								)
 								((:list 15)
@@ -1246,13 +1246,13 @@
 									:stroke
 									0
 									:text
-									":last"
+									":jobs"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										87.78467
-										304.00000
+										12.00000
+										457.00000
 									)
 								)
 								((:list 15)
@@ -1266,13 +1266,13 @@
 									:stroke
 									0
 									:text
-									":launched_fn"
+									":jobs_fn"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										87.78467
-										321.00000
+										12.00000
+										474.00000
 									)
 								)
 								((:list 15)
@@ -1286,13 +1286,13 @@
 									:stroke
 									0
 									:text
-									":mode"
+									":kind"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										87.78467
-										338.00000
+										12.00000
+										491.00000
 									)
 								)
 								((:list 15)
@@ -1306,13 +1306,13 @@
 									:stroke
 									0
 									:text
-									":no_farm"
+									":last"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										87.78467
-										355.00000
+										321.00000
 									)
 								)
 								((:list 15)
@@ -1326,13 +1326,13 @@
 									:stroke
 									0
 									:text
-									":no_gpu"
+									":launched_fn"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										87.78467
-										372.00000
+										338.00000
 									)
 								)
 								((:list 15)
@@ -1346,13 +1346,13 @@
 									:stroke
 									0
 									:text
-									":out"
+									":mode"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										87.78467
-										389.00000
+										355.00000
 									)
 								)
 								((:list 15)
@@ -1366,13 +1366,13 @@
 									:stroke
 									0
 									:text
-									":part"
+									":no_farm"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										87.78467
-										406.00000
+										372.00000
 									)
 								)
 								((:list 15)
@@ -1386,13 +1386,13 @@
 									:stroke
 									0
 									:text
-									":ready"
+									":no_gpu"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										87.78467
-										423.00000
+										389.00000
 									)
 								)
 								((:list 15)
@@ -1406,13 +1406,13 @@
 									:stroke
 									0
 									:text
-									":reply_fn"
+									":out"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										87.78467
-										440.00000
+										406.00000
 									)
 								)
 								((:list 15)
@@ -1426,13 +1426,13 @@
 									:stroke
 									0
 									:text
-									":send_back"
+									":part"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										87.78467
-										457.00000
+										423.00000
 									)
 								)
 								((:list 15)
@@ -1446,7 +1446,47 @@
 									:stroke
 									0
 									:text
-									":took"
+									":ready"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										87.78467
+										440.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									83
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":reply_fn"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										87.78467
+										457.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									84
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":send_back"
 									:font_size
 									12
 									:pos
@@ -1455,12 +1495,32 @@
 										474.00000
 									)
 								)
+								((:list 15)
+									:shape
+									:id
+									85
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":took"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										87.78467
+										491.00000
+									)
+								)
 								((:list 13)
 									:shape
 									:id
-									83
+									86
 									:d
-									"M 0 488 L 359.46106 488"
+									"M 0 505 L 359.46106 505"
 									:stroke
 									4282140240
 									:width
@@ -1473,7 +1533,7 @@
 								((:list 17)
 									:shape
 									:id
-									84
+									87
 									:kind
 									:text
 									:fill
@@ -1489,67 +1549,7 @@
 									:pos
 									((:list 2)
 										12.00000
-										504.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									85
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									":draw_fn"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										523.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									86
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									":drawn"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										540.00000
-									)
-								)
-								((:list 15)
-									:shape
-									:id
-									87
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									":frame_fn"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										12.00000
-										557.00000
+										521.00000
 									)
 								)
 								((:list 15)
@@ -1563,13 +1563,13 @@
 									:stroke
 									0
 									:text
-									":frames"
+									":draw_fn"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
-										574.00000
+										540.00000
 									)
 								)
 								((:list 15)
@@ -1583,13 +1583,13 @@
 									:stroke
 									0
 									:text
-									":frames_us"
+									":drawn"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
-										591.00000
+										557.00000
 									)
 								)
 								((:list 15)
@@ -1603,13 +1603,13 @@
 									:stroke
 									0
 									:text
-									":here_fn"
+									":frame_fn"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										12.00000
-										608.00000
+										574.00000
 									)
 								)
 								((:list 15)
@@ -1623,13 +1623,13 @@
 									:stroke
 									0
 									:text
-									":jobs_fn"
+									":frames"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										90.36133
-										523.00000
+										12.00000
+										591.00000
 									)
 								)
 								((:list 15)
@@ -1643,13 +1643,13 @@
 									:stroke
 									0
 									:text
-									":mode"
+									":frames_us"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										90.36133
-										540.00000
+										12.00000
+										608.00000
 									)
 								)
 								((:list 15)
@@ -1663,13 +1663,13 @@
 									:stroke
 									0
 									:text
-									":reply_fn"
+									":here_fn"
 									:font_size
 									12
 									:pos
 									((:list 2)
-										90.36133
-										557.00000
+										12.00000
+										625.00000
 									)
 								)
 								((:list 15)
@@ -1683,13 +1683,13 @@
 									:stroke
 									0
 									:text
-									":status"
+									":jobs_fn"
 									:font_size
 									12
 									:pos
 									((:list 2)
 										90.36133
-										574.00000
+										540.00000
 									)
 								)
 								((:list 15)
@@ -1703,7 +1703,47 @@
 									:stroke
 									0
 									:text
-									":what_fn"
+									":mode"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										90.36133
+										557.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									96
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":reply_fn"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										90.36133
+										574.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									97
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":status"
 									:font_size
 									12
 									:pos
@@ -1712,12 +1752,32 @@
 										591.00000
 									)
 								)
+								((:list 15)
+									:shape
+									:id
+									98
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":what_fn"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										90.36133
+										608.00000
+									)
+								)
 								((:list 13)
 									:shape
 									:id
-									96
+									99
 									:d
-									"M 0 622 L 359.46106 622"
+									"M 0 639 L 359.46106 639"
 									:stroke
 									4282140240
 									:width
@@ -1730,7 +1790,7 @@
 								((:list 17)
 									:shape
 									:id
-									97
+									100
 									:kind
 									:text
 									:fill
@@ -1746,13 +1806,13 @@
 									:pos
 									((:list 2)
 										12.00000
-										638.00000
+										655.00000
 									)
 								)
 								((:list 15)
 									:shape
 									:id
-									98
+									101
 									:kind
 									:text
 									:fill
@@ -1766,13 +1826,13 @@
 									:pos
 									((:list 2)
 										12.00000
-										657.00000
+										674.00000
 									)
 								)
 								((:list 15)
 									:shape
 									:id
-									99
+									102
 									:kind
 									:text
 									:fill
@@ -1786,13 +1846,13 @@
 									:pos
 									((:list 2)
 										12.00000
-										674.00000
+										691.00000
 									)
 								)
 								((:list 15)
 									:shape
 									:id
-									100
+									103
 									:kind
 									:text
 									:fill
@@ -1806,7 +1866,7 @@
 									:pos
 									((:list 2)
 										12.00000
-										691.00000
+										708.00000
 									)
 								)
 							)

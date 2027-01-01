@@ -1,8 +1,6 @@
 (include "lib/asm/func.inc")
 (include "sys/str/class.inc")
 (include "./class.inc")
-(include "././fixed/class.inc")
-(include "././double/class.inc")
 (include "././float/class.inc")
 
 ;the longest a number may be written

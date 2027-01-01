@@ -2,8 +2,6 @@
 (include "sys/str/class.inc")
 (include "././sstream/class.inc")
 (include "././lisp/class.inc")
-(include "././fixed/class.inc")
-(include "././double/class.inc")
 (include "././float/class.inc")
 
 (def-method :str :lisp_code)

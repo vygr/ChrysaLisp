@@ -8,12 +8,15 @@
 	(join out ""))
 
 ;a file of this run's own, by its pid: it calls :num and :pmap, uses a colour,
-;names :list in a comment alone, and includes :list and not the others
+;names :list in a comment alone, and includes :list and not the others. Of its
+;own functions one calls the class it is given, :float, and one is given :out, a
+;name that is no class there
 (defq ic_file (cat "tests/scratch/test_includes_" (str (pii-pid)) ".vp")
-	ic_body "\n(def-func 'tests/scratch/ic)\n\t;(call :list :create '() '(:r0))\n\t(entry :num '(:r0))
-	(call :pmap :ref '(:r0))\n\t(vp-cpy-cr +argb_black :r1)\n\t(exit :num '(:r0))\n\t(vp-ret)\n(def-func-end)\n"
+	ic_body "\n(defun ic-make (cls)\n\t(call cls :create '(:r0) '(:r0)))\n(defun ic-path (name)\n\t(fn-bind (f-path :num name) :r0))
+(def-func 'tests/scratch/ic)\n\t;(call :list :create '() '(:r0))\n\t(entry :num '(:r0))
+	(call :pmap :ref '(:r0))\n\t(ic-make :float)\n\t(ic-path :out)\n\t(vp-cpy-cr +argb_black :r1)\n\t(exit :num '(:r0))\n\t(vp-ret)\n(def-func-end)\n"
 	;that of :num is brought in by that of :pmap, a list, so it is not asked for
-	ic_needs '("class/pmap/class.inc" "lib/asm/func.inc" "lib/consts/colors.inc")
+	ic_needs '("class/float/class.inc" "class/pmap/class.inc" "lib/asm/func.inc" "lib/consts/colors.inc")
 	ic_said (cat "File: " ic_file "\nIncludes:\nclass/list/class.inc\nlib/asm/func.inc\nRequires:\n" (join ic_needs "\n") "\n"))
 (save (cat "(include \qlib/asm/func.inc\q)\n(include \qclass/list/class.inc\q)\n" ic_body) ic_file)
 

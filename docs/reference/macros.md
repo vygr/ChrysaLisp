@@ -848,9 +848,10 @@ slot_fields, ((field offset type) ...), for (vp-alloc) to note
 ### table-window
 
 ```code
-(table-window name [(form ...)])
+(table-window name [(form ...) (form ...)])
 
-the window of a game, and the buttons of where else it has games from, in the panel of games
+the window of a game, and the buttons of where else it has games from, in the panel of games. A game of one
+has tools of its own where who plays each side and how hard the machine is would be, and no others' games
 ```
 
 ### time-add

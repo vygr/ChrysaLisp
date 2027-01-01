@@ -1,0 +1,657 @@
+((:Emap 1)
+	:version 1
+	:width 203
+	:height 366
+	:background 4294967295
+	:style :plain
+	:grid 32
+	:next_id 38
+	:items
+	((:list 1)
+		((:list 7)
+			:group
+			:id
+			1
+			:items
+			((:list 3)
+				((:list 5)
+					:group
+					:id
+					2
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							5
+							:items
+							((:list 27)
+								((:list 11)
+									:shape
+									:id
+									7
+									:d
+									"M 8 0 L 168.69751 0 A 8 8 0 0 1 176.69751 8 L 176.69751 276 A 8 8 0 0 1 168.69751 284 L 8 284 A 8 8 0 0 1 0 276 L 0 8 A 8 8 0 0 1 8 0 Z"
+									:fill
+									4294967295
+									:stroke
+									4282140240
+									:width
+									1.39999
+								)
+								((:list 11)
+									:shape
+									:id
+									8
+									:d
+									"M 0 50 L 0 8 Q 0 0 8 0 L 168.69751 0 Q 176.69751 0 176.69751 8 L 176.69751 50 Z"
+									:fill
+									4292339447
+									:stroke
+									4282140240
+									:width
+									1.39999
+								)
+								((:list 17)
+									:shape
+									:id
+									9
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									Table-desk
+									:font
+									"fonts/OpenSans-Bold.ctf"
+									:font_size
+									18
+									:pos
+									((:list 2)
+										12.00000
+										24.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									10
+									:kind
+									:text
+									:fill
+									4284245616
+									:stroke
+									0
+									:text
+									"(Table-desk (men men)) -> board"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										12.00000
+										40.00000
+									)
+								)
+								((:list 13)
+									:shape
+									:id
+									11
+									:d
+									"M 0 50 L 176.69751 50"
+									:stroke
+									4282140240
+									:width
+									1.00000
+									:cap1
+									:butt
+									:cap2
+									:butt
+								)
+								((:list 17)
+									:shape
+									:id
+									12
+									:kind
+									:text
+									:fill
+									4284245616
+									:stroke
+									0
+									:text
+									"properties it gives itself"
+									:font
+									"fonts/OpenSans-Bold.ctf"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										12.00000
+										66.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									13
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":gen"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										85.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									14
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":kinds"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										102.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									15
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":kit"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										119.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									16
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":late"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										136.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									17
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":mark"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										153.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									18
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":men"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										63.22070
+										85.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									19
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":round"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										63.22070
+										102.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									20
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":sent"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										63.22070
+										119.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									21
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":shapes_buf"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										63.22070
+										136.00000
+									)
+								)
+								((:list 13)
+									:shape
+									:id
+									22
+									:d
+									"M 0 167 L 176.69751 167"
+									:stroke
+									4282140240
+									:width
+									1.00000
+									:cap1
+									:butt
+									:cap2
+									:butt
+								)
+								((:list 17)
+									:shape
+									:id
+									23
+									:kind
+									:text
+									:fill
+									4284245616
+									:stroke
+									0
+									:text
+									"methods"
+									:font
+									"fonts/OpenSans-Bold.ctf"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										12.00000
+										183.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									24
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:built
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										202.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									25
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:clear
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										219.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									26
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:clock
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										236.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									27
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:ends
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										253.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									28
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:man
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										270.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									29
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:over
+									:font_size
+									12
+									:pos
+									((:list 2)
+										62.07227
+										202.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									30
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:reads
+									:font_size
+									12
+									:pos
+									((:list 2)
+										62.07227
+										219.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									31
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:room
+									:font_size
+									12
+									:pos
+									((:list 2)
+										62.07227
+										236.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									32
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:send
+									:font_size
+									12
+									:pos
+									((:list 2)
+										62.07227
+										253.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									33
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:show
+									:font_size
+									12
+									:pos
+									((:list 2)
+										62.07227
+										270.00000
+									)
+								)
+							)
+						)
+					)
+				)
+				((:list 17)
+					:shape
+					:id
+					3
+					:kind
+					:text
+					:fill
+					4284245616
+					:stroke
+					0
+					:text
+					"1 class comes of it"
+					:font
+					"fonts/OpenSans-Bold.ctf"
+					:font_size
+					11
+					:pos
+					((:list 2)
+						0.00000
+						308.00000
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					4
+					:items
+					((:list 1)
+						((:list 5)
+							:group
+							:id
+							6
+							:items
+							((:list 1)
+								((:list 5)
+									:group
+									:id
+									34
+									:items
+									((:list 1)
+										((:list 5)
+											:group
+											:id
+											35
+											:items
+											((:list 2)
+												((:list 11)
+													:shape
+													:id
+													36
+													:d
+													"M 6 0 L 40.84766 0 A 6 6 0 0 1 46.84766 6 L 46.84766 18 A 6 6 0 0 1 40.84766 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
+													:fill
+													4294112502
+													:stroke
+													4282140240
+													:width
+													1.20000
+												)
+												((:list 15)
+													:shape
+													:id
+													37
+													:kind
+													:text
+													:fill
+													4280296488
+													:stroke
+													0
+													:text
+													Table
+													:font_size
+													12
+													:pos
+													((:list 2)
+														10.00000
+														16.00000
+													)
+												)
+											)
+										)
+									)
+								)
+							)
+						)
+					)
+					:pos
+					((:list 2)
+						0.00000
+						316.00000
+					)
+				)
+			)
+			:pos
+			((:list 2)
+				13.00000
+				13.00000
+			)
+		)
+	)
+	:props :nil
+	:view :nil
+)

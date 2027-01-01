@@ -2358,14 +2358,6 @@ len bytes of a, the top byte first, 0s in front as need be
 (bn-cmp a b) -> -1 | 0 | 1
 ```
 
-### bn-cmp-shl
-
-```code
-(bn-cmp-shl a b q) -> -1 | 0 | 1
-
-a against b times 2 to the q, q above or below 0
-```
-
 ### bn-from-bytes
 
 ```code
@@ -2478,14 +2470,6 @@ a with limbs of 0 at the top, to n limbs
 
 the form of a to the power e, a a form, e a big number, from its top bit
 down, each giving way to the other tasks of the node
-```
-
-### bn-pow10
-
-```code
-(bn-pow10 k) -> nums
-
-10 to the k, k not less than 0, 7 at a time, as 10^7 is a limb
 ```
 
 ### bn-powmod
@@ -9055,7 +9039,7 @@ long enough; not for
 one that has not come in +hold_stuck, the app then as it is without
 it. :nil once it is done, and at once, (to_make) not asked, if nothing
 is held. To be asked with the render not busy, and no canvas waiting
-to be shown
+to be shown. With no GPU to draw it is never done, and says why, (hold-ready)
 ```
 
 ### hold-open
@@ -9082,7 +9066,11 @@ as (. render :ready) takes them, to be built while its name is up, by
 only seen later most of all, a shot, a night, another level's look, as
 the first frame with one not built yet halts till it is. That of the
 mean of the sub-frames is with them, as the rungs of detail come to it,
-and the render's own. To be called once there is a render
+and the render's own. To be called once there is a render, whose frames are
+from here on the GPU's alone: one it does not give is asked of it again,
+and with no GPU there are none, (hold-on?) says so. They are never drawn
+by the nodes, too slow to be of use, but for an app with a button for
+that, which puts :gpu_only back after this
 ```
 
 ### hold-resize
@@ -26872,9 +26860,17 @@ a game that is there made to play itself, from its start if it is at its end, or
 ```code
 (table-board-made scenery :t|:nil)
 
-the table, and the board: one slab, whose edge is the frame, so that there is no join in it, a slab of the
+the board: one slab, whose edge is the frame, so that there is no join in it, a slab of the
 inlay over the middle of that, that shows as a line in it, and a square of its own to each square, no two
 cut from the same of it, a1 a light one or a dark
+```
+
+### table-board-on
+
+```code
+(table-board-on)
+
+the board of the game put on the table, with no men on it yet
 ```
 
 ### table-box-span
@@ -27004,18 +27000,27 @@ has the pointer gone so far since it was pressed that a man is taken along by it
 (table-eye) -> (eye forward right up high flat)
 
 where the eye is, its ways, how high what it sees is, and are its lines side by side. All of the board is
-in the frame, (table-fit), and then as much nearer or further as the wheel has it. As it comes to where
-its lines are side by side its lens is less, and so it is further off
+in the frame, (table-fit), and then as much nearer or further as the wheel has it. When its lines are side by
+side it sees as much as it did at the last before, so nothing jumps
 ```
 
 ### table-fit
 
 ```code
-(table-fit right up forward spread lens flat [places]) -> (across high off)
+(table-fit right up forward spread lens [places]) -> (across high off)
 
 how far the eye goes across and up from the middle of the board, and back from it, for a frame that sees
-so far each way at a distance of 1. With its lines side by side, flat, off is how far up it is to see.
+so far each way at a distance of 1.
 It is *fit_places* that are to be in it, or others, *fit_round*
+```
+
+### table-fit-eased
+
+```code
+(table-fit-eased lens) -> (across high off)
+
+on the way from what was seen as a swing began to what will be at its end, straight, with no look at what is
+in the frame between: for a board with no corners to come out of it
 ```
 
 ### table-fit-ends
@@ -27030,6 +27035,12 @@ It is *fit_places* that are to be in it, or others, *fit_round*
 (table-fit-middle (num ...) (num ...) num) -> num
 
 the middle moved to where what is furthest to each side of it is seen as far off it as the other
+```
+
+### table-fit-round
+
+```code
+(table-fit-round (place ...)) -> (place ...)
 ```
 
 ### table-game-pick
@@ -27499,7 +27510,7 @@ the lines of sight that were side by side, straight over the board, on their way
 ```code
 (table-used-said) -> str
 
-what each side has used, h:mm:ss
+what each side has used, or the one there is, h:mm:ss
 ```
 
 ### table-view
@@ -27509,6 +27520,15 @@ what each side has used, h:mm:ss
 
 the eye gone to one of the views, or on its way there, the shorter way round, or, half way round, by the side
 the lamp is not on
+```
+
+### table-ways
+
+```code
+(table-ways round up flat) -> (out forward right up lens spread)
+
+the ways of an eye in a view, and how far it sees each side of straight on. As it comes to where its lines
+are side by side its lens is less, and so it is further off
 ```
 
 ### task-away
