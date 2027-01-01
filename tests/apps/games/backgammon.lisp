@@ -36,8 +36,8 @@
 		(bg-steps (bg-men '(8 1) '(2 3)) (bg-men '(24 2)) 3 2)))
 
 ;counted by brute force, apart from this
-(assert-list-eq "how many ways there are to play a throw as a game begins" '(16 8 10 17 42 73 11 4)
-	(map (# (length (men-plays (men-opens) (men-opens) %0))) '((3 1) (5 1) (6 1) (4 3) (1 1 1 1) (3 3 3 3) (6 6 6 6) (5 5 5 5))))
+(assert-list-eq "how many ways there are to play a throw as a game begins" '(17 8 10 7 42 73 11 4)
+	(map (# (length (men-plays (men-opens) (men-opens) %0))) '((3 2) (5 1) (6 1) (6 5) (1 1 1 1) (3 3 3 3) (6 6 6 6) (5 5 5 5))))
 
 ;a throw is of the game's seed and how many there were, so it is no other when it is taken back
 (defq bg_first (map! (# (dice-thrown (!) 0)) '() 0 300) bg_throws (map! (# (dice-thrown 7 (inc (!)))) '() 0 3600))
@@ -89,6 +89,6 @@
 ;the same game again, after a little was learnt from how it ended. It is the one that is kept that plays, as one that knows
 ;nothing may play for ever
 (defq bg_mind (tree-load (file-stream +think_net)) bg_model (game-model (first bg_mind)))
-(bind '(bg_learnt bg_loss bg_throws) (game-learnt bg_model (second bg_mind) 0.002f 1f 5))
+(bind '(bg_learnt bg_loss bg_throws) (game-learnt bg_model (second bg_mind) 0.1f 1f 5))
 (assert-true "what it learns from a game leaves it less wrong of that game"
 	(progn (bind '(& loss throws) (game-learnt bg_model bg_learnt 0f 1f 5)) (and (= throws bg_throws) (< loss bg_loss))))

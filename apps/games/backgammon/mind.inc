@@ -39,7 +39,7 @@
 (defun men-plays-of (ours theirs dice)
 	; (men-plays-of ours theirs (die ...)) -> (play ...)
 	;what may be done with all of some dice, in that order, as far as they go: of those alike no man goes before one
-	;who is further back, so no two come to the same
+	;who is further back, so no two come to the same. Of others they may
 	(defq now (list (list ours theirs 0 0 +men_bar)) left dice alike (every (# (= %0 (first dice))) dice) used 0)
 	(while (and (nempty? left) (nempty? (defq die (first left) next (reduce (lambda (out (ours theirs at first_die last_at))
 				(reduce (lambda (out from)
@@ -51,6 +51,13 @@
 		(setq now next left (rest left) used (inc used)))
 	(list used now))
 
+(defun men-once (plays)
+	; (men-once (play ...)) -> (play ...)
+	;the first of those that leave the men the same
+	(defq had (list))
+	(filter (lambda ((ours theirs &ignore))
+		(unless (find (defq men (cat ours theirs)) had) (push had men))) plays))
+
 (defun men-plays (ours theirs dice)
 	; (men-plays ours theirs (die ...)) -> (play ...)
 	;all that may be done with what is left of a throw, each way the men may be after it the once. None if nothing can
@@ -61,10 +68,7 @@
 		((= (length ways) 1) plays)
 		;only the one, the higher if it can be
 		((= most_used 1) (if (empty? plays) (second (second ways)) plays))
-		((= (first (second ways)) most_used)
-			(defq both (# (cat (first %0) (second %0))) had (map both plays))
-			(reduce (lambda (out play) (if (find (both play) had) out (push out play))) (second (second ways)) (cat plays)))
-		(plays)))
+		((men-once (if (= (first (second ways)) most_used) (cat plays (second (second ways))) plays)))))
 
 (defun men-sees (ours theirs)
 	; (men-sees ours theirs) -> floats
