@@ -25,6 +25,6 @@
 		"apps/media/jukebox/music.inc" "lib/debug/frame_log.inc"
 		"lib/gpu/app_view.inc" "lib/gpu/bolts.inc" "lib/gpu/charge.inc"
 		"lib/gpu/day.inc" "lib/gpu/detail.inc" "lib/gpu/lights.inc"
-		"lib/gpu/sparks.inc" "lib/gpu/sun.inc" "lib/gui/escape.inc"
+		"lib/gpu/shadows.inc" "lib/gpu/sparks.inc" "lib/gui/escape.inc"
 		"lib/math/scene.inc" "lib/math/view.inc" "lib/mesh/field.inc"
 		"lib/nav/nav.inc" "lib/physics/world.inc" "service/audio/app.inc"))

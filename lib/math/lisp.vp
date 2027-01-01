@@ -2261,8 +2261,8 @@
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; is any of a box in a view, asked of every thing a frame may draw and of
-; every map of its light: (view-box?) of lib/math/view.inc, and (sun-box?)
-; of lib/gpu/sun.inc. Each sum in the order the Lisp they took over made
+; every map of its light: (view-box?) of lib/math/view.inc, and
+; (shadow-box?) of lib/gpu/shadows.inc. Each sum in the order the Lisp they took over made
 ; it, and a place that is not a number in no view
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -2352,9 +2352,9 @@
 	;trashes
 	;:r1-:r6, :r10, :r13-:r14, :d0-:d14
 	;info
-	;(sun-box? lens lo hi) -> :t | :nil
+	;(shadow-box? lens lo hi) -> :t | :nil
 	;is any of a box from lo to hi in a view all one way, a mat4 whose last
-	;row does nothing, (sun-lens): within -1 to 1 across and up it and 0 to
+	;row does nothing, (shadow-lens): within -1 to 1 across and up it and 0 to
 	;1 deep, by the box's middle and how far it reaches along each row
 
 	(vp-rdef (this args lens lo hi) '(:r13 :r10 :r4 :r5 :r6))
@@ -2413,7 +2413,7 @@
 
 (vp-label 'error)
 	(vp-cpy-rr this :r0)
-	(jump :lisp :repl_error `(,args "(sun-box? lens lo hi)" +error_msg_wrong_types))
+	(jump :lisp :repl_error `(,args "(shadow-box? lens lo hi)" +error_msg_wrong_types))
 	(signature '(:doubles :doubles :doubles))
 
 (def-func-end)

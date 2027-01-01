@@ -1140,7 +1140,7 @@
 					(:t (elem-set (last todo) +sh_gather_heading :nil)
 						(when lib
 							;a texture too, so a library of functions that read one, the
-							;sun's map, lib/gpu/shaders/sun.shader, has it with them,
+							;shade's, lib/gpu/shaders/shadow_slot.shader, has it with them,
 							;and a buffer, of one that reads a tree; and inputs, that
 							;the library's own Lisp gives, so a shader that imports
 							;the shade of its maps, ./shaders/shadows.shader, hands

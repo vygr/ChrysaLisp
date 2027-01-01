@@ -21,7 +21,7 @@
 
 (defun msl-name (name)
 	;a name is given a trailing _ so it can not be a word of MSL, half say.
-	;Its - is _0, not _, and its ? is _1, so a function sun-place and a local sun_place
+	;Its - is _0, not _, and its ? is _1, so a function shadow-at and a local shadow_at
 	;are two names there as well
 	(if (eql name 'main) "shader_main"
 		(cat (apply (const cat) (map (# (case %0 ("-" "_0") ("?" "_1") (:t %0))) (str name))) "_")))

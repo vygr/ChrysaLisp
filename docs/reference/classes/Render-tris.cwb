@@ -5,7 +5,7 @@
 	:background 4294967295
 	:style :plain
 	:grid 32
-	:next_id 102
+	:next_id 101
 	:items
 	((:list 1)
 		((:list 7)
@@ -164,7 +164,7 @@
 							:id
 							10
 							:items
-							((:list 87)
+							((:list 86)
 								((:list 11)
 									:shape
 									:id
@@ -1458,7 +1458,7 @@
 									:stroke
 									0
 									:text
-									":readback"
+									":ready"
 									:font_size
 									12
 									:pos
@@ -1478,7 +1478,7 @@
 									:stroke
 									0
 									:text
-									":ready"
+									":standby_out"
 									:font_size
 									12
 									:pos
@@ -1498,7 +1498,7 @@
 									:stroke
 									0
 									:text
-									":standby_out"
+									":standbys"
 									:font_size
 									12
 									:pos
@@ -1518,7 +1518,7 @@
 									:stroke
 									0
 									:text
-									":standbys"
+									":stride"
 									:font_size
 									12
 									:pos
@@ -1538,7 +1538,7 @@
 									:stroke
 									0
 									:text
-									":stride"
+									":strides"
 									:font_size
 									12
 									:pos
@@ -1558,7 +1558,7 @@
 									:stroke
 									0
 									:text
-									":strides"
+									":took"
 									:font_size
 									12
 									:pos
@@ -1578,7 +1578,7 @@
 									:stroke
 									0
 									:text
-									":took"
+									":vertex"
 									:font_size
 									12
 									:pos
@@ -1598,7 +1598,7 @@
 									:stroke
 									0
 									:text
-									":vertex"
+									":vfile"
 									:font_size
 									12
 									:pos
@@ -1607,30 +1607,10 @@
 										457.00000
 									)
 								)
-								((:list 15)
-									:shape
-									:id
-									88
-									:kind
-									:text
-									:fill
-									4280296488
-									:stroke
-									0
-									:text
-									":vfile"
-									:font_size
-									12
-									:pos
-									((:list 2)
-										143.92139
-										474.00000
-									)
-								)
 								((:list 13)
 									:shape
 									:id
-									89
+									88
 									:d
 									"M 0 505 L 251.61816 505"
 									:stroke
@@ -1645,7 +1625,7 @@
 								((:list 17)
 									:shape
 									:id
-									90
+									89
 									:kind
 									:text
 									:fill
@@ -1667,7 +1647,7 @@
 								((:list 15)
 									:shape
 									:id
-									91
+									90
 									:kind
 									:text
 									:fill
@@ -1687,7 +1667,7 @@
 								((:list 15)
 									:shape
 									:id
-									92
+									91
 									:kind
 									:text
 									:fill
@@ -1707,7 +1687,7 @@
 								((:list 15)
 									:shape
 									:id
-									93
+									92
 									:kind
 									:text
 									:fill
@@ -1727,7 +1707,7 @@
 								((:list 15)
 									:shape
 									:id
-									94
+									93
 									:kind
 									:text
 									:fill
@@ -1747,7 +1727,7 @@
 								((:list 15)
 									:shape
 									:id
-									95
+									94
 									:kind
 									:text
 									:fill
@@ -1767,7 +1747,7 @@
 								((:list 15)
 									:shape
 									:id
-									96
+									95
 									:kind
 									:text
 									:fill
@@ -1787,7 +1767,7 @@
 								((:list 15)
 									:shape
 									:id
-									97
+									96
 									:kind
 									:text
 									:fill
@@ -1807,7 +1787,7 @@
 								((:list 15)
 									:shape
 									:id
-									98
+									97
 									:kind
 									:text
 									:fill
@@ -1827,7 +1807,7 @@
 								((:list 15)
 									:shape
 									:id
-									99
+									98
 									:kind
 									:text
 									:fill
@@ -1847,7 +1827,7 @@
 								((:list 15)
 									:shape
 									:id
-									100
+									99
 									:kind
 									:text
 									:fill
@@ -1867,7 +1847,7 @@
 								((:list 15)
 									:shape
 									:id
-									101
+									100
 									:kind
 									:text
 									:fill

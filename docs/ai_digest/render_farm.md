@@ -879,7 +879,7 @@ how it is read and when it is drawn again is settled there the once.
   object and going along with it meanwhile: a fleet of ships has one each so.
 
 * `draws_fn`, `(vals near casts key)`, gives the draws of what casts into one
-  map: `vals` are their inputs, `(sun-box? near lo hi)` is whether a box is on
+  map: `vals` are their inputs, `(shadow-box? near lo hi)` is whether a box is on
   it. Each thing that casts has a vertex shader that imports
   `lib/gpu/shaders/shadow_cast.shader`, and is drawn with
   `lib/gpu/shaders/shadow_depth.shader`.
@@ -908,8 +908,10 @@ and no other bias is needed. What had been taken for a want of bias was the
 mean of four samples of a depth that is packed in a colour, `(defexact)` of
 the shader language: with it the map's depth may be as great as is wanted.
 
-The Lisp of it is some 10 microseconds a frame, and 10 to 25 more for each
-object with its own. `tests/lib/gpu/shadows.lisp` draws a scene of what goes
+The Lisp of it is 10 microseconds a frame on an M4, and some 20 more for each
+object with its own. What an app gathers to cast is 440 of Fleet's 8900 a
+frame, 50 of Armour's 2300 and 6 of Trench's 1800 (2027-01-01), so none of it
+is VP but `(shadow-box?)`, asked of each thing for each map, 22 nanoseconds. `tests/lib/gpu/shadows.lisp` draws a scene of what goes
 wrong and asks every pixel's shade of a line to the light too.
 
 ### Fires left burning

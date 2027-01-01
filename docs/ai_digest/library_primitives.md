@@ -3483,14 +3483,6 @@ draws of a `Render-tris`, its mesh told to that the once.
 	*	`(beacons-vals four_beacons) -> ((name val) ...)`, lamps with a beam,
 		for `beacon.shader`.
 
-*	**`Shadows` / `shadow-map`**: The shade of the sun or the moon, by maps of
-	the world and one of its own for any object said to have one,
-	`lib/gpu/shadows.inc`, `docs/ai_digest/render_farm.md`.
-
-	*	`(shadow-map name wide [:key val ...]) -> shadow_map`
-
-	*	`(Shadows maps [most own_texels own_soft own_casts own_each]) -> shadows`
-
 	*	`(beacons-as beacons ((at_name beam_name tone_name) ...)) -> ((name
 		val) ...)`, few of them, each as inputs by an app's own names, for its
 		`(beacon-one)`, so none comes or goes as others come near.
@@ -3883,41 +3875,16 @@ goes round, and stock shapes.
 	`+sub_frames_most` and `+sub_frames_rungs` are the most and the rungs
 	they take.
 
-*	**`Sun-map`**: Two shadow maps and the render that draws them, one drawn
-	while the other is read.
+*	**`Shadows` / `shadow-map`**: The shade of the sun or the moon, by maps of
+	the world and one of its own for any object said to have one,
+	`lib/gpu/shadows.inc`, `docs/ai_digest/render_farm.md`.
 
-	*	`(Sun-map texels vfile) -> sun_map`
+	*	`(shadow-map name wide [:key val ...]) -> shadow_map`
 
-	*	`(. sun_map :draw lens draws) -> sun_map`
+	*	`(Shadows maps [most own_texels own_soft own_casts own_each]) -> shadows`
 
-	*	`(. sun_map :poll) -> :nil | :t`
-
-*	**`:render` / `:picture` / `:lens` / `:texels` / `:busy` / `:whole` /
-	`:close`**: The map that is whole, the view it was drawn with, and its
-	render.
-
-*	**`sun-lens` / `sun-lens-floor` / `sun-near-lens` / `sun-box?` / `sun-picture`**: The
-	sun's view of a square of the world, whether any of a box is in it,
-	so a draw into the map of what is not may be left out, and a blank
-	map. `sun-near-lens` is the view for `sun-box?` of a map that what is
-	nearer the sun than it is flattened onto: a box nearer the sun is in
-	it, one all further than its far face is not.
-
-	*	`(sun-lens centre way size deep texels) -> mat4`
-
-	*	`(sun-vals name texels size deep [by]) -> ((name val) ...)` a map as the
-		inputs of a shader that reads it, by the name it has there, `"sun"`, and
-		`(sun-push name texels size by) -> (name val)`, macros
-
-	*	`(sun-lens-floor centre way size deep texels) -> mat4` the same with
-		the map laid on the floor, y 0, for a flat world whose light goes
-		round all the time: the shade on it does not crawl
-
-	*	`(sun-near-lens lens) -> mat4`
-
-	*	`(sun-box? lens lo hi) -> :t | :nil`
-
-	*	`(sun-picture texels) -> canvas`
+	*	`(shadow-box? lens lo hi) -> :t | :nil`, is any of a box on a map, so
+		what is not need not be drawn into it.
 
 *	**`day-state` / `day-clock`**: A day, dusk, night and dawn, so many
 	seconds in: the sun, the moon, the haze and sky, the light and how much

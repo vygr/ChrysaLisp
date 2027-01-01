@@ -80,7 +80,7 @@ to what is seen of it and put on due
 
 the maps to be drawn, for (. render :frame). (draws_fn vals near casts
 key) gives the draws of what casts into one: vals the inputs of each
-that have its view, near for (sun-box? near lo hi), is any of a box
+that have its view, near for (shadow-box? near lo hi), is any of a box
 to be on it, casts the mask of the casters, and key whose own it is,
 or the name of the map of the world. Each draw names its files
 ```

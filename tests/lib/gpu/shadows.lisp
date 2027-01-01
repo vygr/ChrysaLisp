@@ -88,6 +88,34 @@
 	(defq du (* 2d (- u (first (first shd_worlds)))) dv (* 2d (- v (second (first shd_worlds)))))
 	(< (max (abs (- du (floor (+ du 0.5d)))) (abs (- dv (floor (+ dv 0.5d))))) 0.001d)) shd_worlds))
 
+;a map laid on the floor: a place of the floor is at the same part of a
+;pixel whatever way the light is, and one over it is where the light
+;through it meets the floor, and nearer the light
+(defq shd_ways (list (shd-sun 53d 0d) (shd-sun 53d 120d) (shd-sun 48d -80d)) shd_foot (doubles 11.7d 0d 2.9d)
+	shd_floors (map (lambda (way)
+			(defq lens (shadow-floor (doubles 7.3d 0d 4.1d) way 13d 60d (/ 13d 2048d)))
+			(map (# (mat4x4-vec4-mul lens (cat %0 (doubles 1d)))) (list shd_foot (nums-add shd_foot (nums-scale way 2d)))))
+		shd_ways))
+(assert-list-eq "on a map of the floor what is still stays still as the light goes round, and its shade is at its foot" '() (filter (lambda ((at up))
+		(or (> (vec-dist (slice at 0 2) (slice (first (first shd_floors)) 0 2)) 0.00001d) (> (vec-dist (slice at 0 2) (slice up 0 2)) 0.00001d)
+			(>= (third up) (third at))))
+	shd_floors))
+
+;boxes at random, against the eight corners of each through the light's view:
+;in it unless all of them are past the one side
+(defq shd_wrong 0 shd_in 0 shd_lean (shadow-square (doubles 0d 0d 0d) (vec-norm (doubles 0.6d -0.8d 0d)) 100d 200d))
+(defun shd-rand (most) (- (/ (n2d (random 200001)) (/ 100000d most)) most))
+(times 500
+	(defq lo (doubles (shd-rand 150d) (shd-rand 150d) (shd-rand 150d)) hi (nums-add lo (doubles (+ (shd-rand 9d) 10d) (+ (shd-rand 9d) 10d) (+ (shd-rand 9d) 10d)))
+		ends (list lo hi) at (map (lambda ((x y z)) (mat4x4-vec4-mul shd_lean (doubles (first (elem-get ends x)) (second (elem-get ends y)) (third (elem-get ends z)) 1d)))
+			'((0 0 0) (1 0 0) (0 1 0) (1 1 0) (0 0 1) (1 0 1) (0 1 1) (1 1 1)))
+		by_hand (if (every (lambda (i least) (and (some (# (>= (elem-get %0 i) least)) at) (some (# (<= (elem-get %0 i) 1d)) at)))
+			'(0 1 2) (list -1d -1d 0d)) :t) got (shadow-box? shd_lean lo hi))
+	(if got (++ shd_in))
+	(unless (eql got by_hand) (++ shd_wrong)))
+(assert-list-eq "500 boxes at random are on a map or not as by their corners, some of them on it" '(0 :t) (list shd_wrong (< 0 shd_in 500)))
+(assert-error "a view cut short" (shadow-box? (doubles 1d) (doubles 0d 0d 0d) (doubles 0d 0d 0d)) {(shadow-box? lens lo hi) wrong_types})
+
 ;when a map is drawn
 (defq shd_due (Shadows (list (shadow-map "due" 600d :every :due :ahead 0.4d) (shadow-map "third" 60d :every 3) (shadow-map "each" 20d))))
 (defun shd-drawn (sun look)

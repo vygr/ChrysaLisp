@@ -1,7 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Fleet, a leaf of a section of the ring drawn from the sun into its
 ; map, lib/gpu/shadows.inc, a vertex shader: each of its instances, as
-; ./section_vertex.shader has them, seen by the sun's lens, (sun-lens),
+; ./section_vertex.shader has them, seen by the sun's lens, (shadow-lens),
 ; what is nearer the sun than the map flattened onto its near face, as
 ; ./station_sun.shader. It goes with lib/gpu/shaders/shadow_depth.shader.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

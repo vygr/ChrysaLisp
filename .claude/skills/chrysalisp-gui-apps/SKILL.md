@@ -732,8 +732,7 @@ Key points:
 		GPU go on drawing till the CPU's children are ready, so no frame
 		is drawn in the app's own task meanwhile, `:standbys`. The frame
 		that was out when the GPU is set aside is drawn again by the CPU
-		at once: an app that draws now and then, the sun's map, waits on
-		that one (2026-12-03, Pi `tests/lib/gpu/sun_map` drew an empty map).
+		at once: an app that draws now and then waits on that one.
 
 	*	**No vector picked by an `(if)` in an `(if)` from three
 		constants**, `(if a one (if b two three))` of `(defconst)`s: Metal's own
@@ -840,8 +839,8 @@ Key points:
 		by its jitter, the viewport, so an app's own projection is left
 		as it is and nothing of it is moved by the app. A pixel shader
 		that reads a picture of the frame's own pixels reads it moved by
-		`(jitter)`; a sun's map, of the world, is read where the place is,
-		as `sun-lit` does, the jitter having moved that already: moved
+		`(jitter)`; a map of the shade, of the world, is read where the place
+		is, as `shadow_slot.shader` does, the jitter having moved that already: moved
 		again, a near shade's edge steps as the sub-frames turn. A pass is given the render's cull: one given `:nil`
 		drew the backs of Mesh's see-through meshes, bands and a dot
 		(2026-12-03). The ring is turned half a step every other frame, so
@@ -964,8 +963,8 @@ Key points:
 		What casts has a vertex shader of `shadow_cast.shader`; a pixel
 		shader imports `shadows.shader` before its other imports, a name of
 		a function read before it is otherwise "already in use", the error
-		naming the function of the library it is met in, not the name. Drive
-		is the pattern; the other demos are still on `sun.inc`, to be moved.
+		naming the function of the library it is met in, not the name. Every demo
+		with a shade is on it, and there is no other.
 		What was taken for a want of bias was the mean of four samples of a
 		packed depth: a pixel shader whose colour is a number says
 		`(defexact)`. A see through dark quad under each was tried and

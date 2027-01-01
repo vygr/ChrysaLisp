@@ -704,10 +704,10 @@
 (defun tree-draws (vals pvals pics files &optional sides eye lens)
 	; (tree-draws vals pvals pics files [sides eye lens]) -> draws
 	;the trees' draws, with those shaders, those in view if sides, in a
-	;sun's map's if lens, (sun-box?)
+	;sun's map's if lens, (shadow-box?)
 	(defq out (list))
 	(each (lambda ((draws lo hi &ignore))
-			(and (or (not sides) (view-box? sides eye lo hi)) (or (not lens) (sun-box? lens lo hi))
+			(and (or (not sides) (view-box? sides eye lo hi)) (or (not lens) (shadow-box? lens lo hi))
 				(each (# (push out (list %0 vals pvals pics files))) draws)))
 		tree_tiles)
 	out)
@@ -715,10 +715,10 @@
 (defun leaf-draws (vals pvals pics files &optional sides eye lens)
 	; (leaf-draws vals pvals pics files [sides eye lens]) -> draws
 	;the near blocks' draws of leaves, with those shaders, those in view
-	;if sides, in a sun's map's if lens, (sun-box?)
+	;if sides, in a sun's map's if lens, (shadow-box?)
 	(defq out (list))
 	(. block_leaves :each (lambda (& (& draws lo hi))
-		(and lo (or (not sides) (view-box? sides eye lo hi)) (or (not lens) (sun-box? lens lo hi))
+		(and lo (or (not sides) (view-box? sides eye lo hi)) (or (not lens) (shadow-box? lens lo hi))
 			(each (# (push out (list %0 vals pvals pics files))) draws))))
 	out)
 
@@ -1053,11 +1053,11 @@
 	;and the objects there, and what is broken; in the wide one it is all as
 	;it is far off, cheap, and there is no hole
 	(defq whole (eql key "wide") far_vals (cat vals (list (list 'hole (if whole (const (doubles 1d 1d 0d 0d)) hole))))
-		out (. wreck :draws vals '() '() leaf_sun_files box_sun_files (# (sun-box? near %0 %1)) whole))
+		out (. wreck :draws vals '() '() leaf_sun_files box_sun_files (# (shadow-box? near %0 %1)) whole))
 	(each (lambda (got)
 			(when got
 				(bind '(lo hi) (city-buildings-box (!)))
-				(if (sun-box? near lo hi) (push out (list got far_vals '() '() sun_files)))))
+				(if (shadow-box? near lo hi) (push out (list got far_vals '() '() sun_files)))))
 		built)
 	(unless whole (setq out (cat out (leaf-draws vals '() '() leaf_sun_files :nil :nil near) (. units :draws vals '() '() unit_sun_files))))
 	(cat out (tree-draws vals '() '() leaf_sun_files :nil :nil near)))

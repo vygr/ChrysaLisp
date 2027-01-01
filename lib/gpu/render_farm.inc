@@ -448,11 +448,7 @@
 		:draws :nil :meshes (Fmap 31) :mesh_fn :nil :here_fn :nil
 		;the CPU has the frames while the GPU gets its pair ready, and the GPU
 		;while the CPU's children get ready
-		:parks :t :standbys :t
-		;is every frame of the GPU read back onto the canvas's pixels, in
-		;shared memory, never drawn straight into its texture: a picture
-		;other draws read, the sun's map, lib/gpu/sun.inc
-		:readback :nil)
+		:parks :t :standbys :t)
 
 	(defmethod :gpu? ()
 		; (. render :gpu?) -> :nil | :t
@@ -690,7 +686,7 @@
 				(gpu-farm)
 				(. (get :jobs this) :add (list (shader-strip (get :vfile this) (get :pfile this)
 						(elem-get (get :mboxes this) +rt_mbox_ask) key w h 0 h (get :cull this) packed
-						(if (get :readback this) 0 (canvas-target (back))) :nil
+						(canvas-target (back)) :nil
 						(map (lambda ((name pw ph pcull pdraws &optional jitter))
 								(list name pw ph pcull (if (eql pdraws :same) :same (pack_all pdraws)) jitter))
 							(ifn passes '())))))
@@ -716,7 +712,7 @@
 					((get :standby this)
 						(. (get :parked this) :add (list (shader-strip (get :vfile this) (get :pfile this)
 								(elem-get (get :mboxes this) +rt_mbox_ask) key w h 0 h
-								(get :cull this) packed (if (get :readback this) 0 (canvas-target (back))))))
+								(get :cull this) packed (canvas-target (back)))))
 						(def this :standby_out :t)
 						:nil)
 					((. this :here draws))))

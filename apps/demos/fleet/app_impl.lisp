@@ -3128,7 +3128,7 @@
 
 (defun ring-sun-draws (vvals near)
 	; (ring-sun-draws vvals near) -> draws
-	;the ring drawn from the sun into a map, near its view as (sun-box?)
+	;the ring drawn from the sun into a map, near its view as (shadow-box?)
 	;takes it: the sections whose box as they stand reach it, all of those
 	;hit, and what is thrown out of them
 	(defq turn (* seconds_now +ring_turn) arc (const (/ +double_2pi (n2d +ring_sections))))
@@ -3136,7 +3136,7 @@
 	(if (station?) (cat (ring-parted vvals '() '() +section_sun_files) (. ring :draws (cat vvals (ring-vals)) '() '() +section_sun_files +section_sun_files
 		(lambda (lo hi)
 			(defq k (num-wrap (n2i (floor (/ (* (+ (first lo) (first hi)) 0.5d) +section_long))) +ring_sections))
-			(or (find k ring_hit) (sun-box? (mat4x4-mul near (station-turned station_frame (+ turn (* (n2d k) arc)))) box_lo box_hi))))) '()))
+			(or (find k ring_hit) (shadow-box? (mat4x4-mul near (station-turned station_frame (+ turn (* (n2d k) arc)))) box_lo box_hi))))) '()))
 
 (defun paint-vals (pvals)
 	; (paint-vals pvals) -> (bare gloss)
@@ -3200,18 +3200,18 @@
 	; (casters-draws vvals near casters insts) -> draws
 	;what casts a shade drawn by a view, its input vvals, of
 	;casters, (sun-casters), those whose boxes as they stand reach it, near as
-	;(sun-box?) takes it: the station's parts, the ring, the vessels and the
+	;(shadow-box?) takes it: the station's parts, the ring, the vessels and the
 	;ships' batteries; and its own batteries, insts, (station-insts), or :nil,
 	;and with them all of what of its own was hit, wherever it is
 	(defq ships (length fleet_ships) box_lens :nil hulls (list)
 		out (cat (if insts (guns-draws insts vvals '() '() +battery_sun_files) '()) (ring-sun-draws vvals near)))
 	(each (lambda ((mesh model box n))
-			(when (or (and insts n (>= n ships) (find n wrecks_hit)) (sun-box? (setq box_lens (mat4x4-mul near model)) (first box) (second box)))
+			(when (or (and insts n (>= n ships) (find n wrecks_hit)) (shadow-box? (setq box_lens (mat4x4-mul near model)) (first box) (second box)))
 				(unless box_lens (setq box_lens (mat4x4-mul near model)))
 				(cond
 					(mesh (push out (list (+ +mesh_part mesh) (cat (list (list 'model model)) vvals) '() '() +station_sun_files)))
 					(:t (if (< n ships) (setq out (cat out (guns-draws (elem-get guns_insts n) vvals '() '() +battery_sun_files))))
-						(push hulls (vessel-draws n vvals '() '() +hull_sun_files +turret_sun_files (# (sun-box? box_lens %0 %1)))))))
+						(push hulls (vessel-draws n vvals '() '() +hull_sun_files +turret_sun_files (# (shadow-box? box_lens %0 %1)))))))
 			(setq box_lens :nil))
 		casters)
 	(cat out (vessels-together hulls)))

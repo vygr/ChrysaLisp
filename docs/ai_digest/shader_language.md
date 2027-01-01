@@ -244,13 +244,13 @@ them. What is the app's to say is handed to a function. A name of a function
 of the app's is not to be that of a parameter of a library read after it, so
 a library with many of its own is imported first. A library may be imported under a name, `(import path
 name)`, and each `@` of its text is then that name: a texture is not handed to
-a function, so what reads one names it, and `lib/gpu/shaders/sun_map.shader`,
-written of `@_map`, `(@-open)` and `(@-seen)`, is imported once for each map a
+a function, so what reads one names it, and `lib/gpu/shaders/shadow_slot.shader`,
+written of `@_map`, `(@-open)` and `(@-step)`, is imported once for each map a
 shader has.
 
 ```vdu
-(import "lib/gpu/shaders/sun_map.shader" near)
-(import "lib/gpu/shaders/sun_map.shader" fine)
+(import "./shadow_slot.shader" shadow0)
+(import "./shadow_slot.shader" shadow1)
 ```
 
 It can import others. A file imported twice, by the shader and by a library it

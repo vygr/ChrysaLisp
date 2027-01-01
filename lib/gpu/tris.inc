@@ -34,8 +34,8 @@
 ;
 ; A frame for the GPU's child may have passes before it: draws into a
 ; target of the child's own that it keeps, on the GPU, by a name, read by
-; the frame's draws as a picture named "p " and that name. The sun's map
-; is drawn so, nothing read back, lib/gpu/sun.inc. The CPU's children
+; the frame's draws as a picture named "p " and that name. A map of the
+; shade is drawn so, nothing read back, lib/gpu/shadows.inc. The CPU's children
 ; have no passes, a frame with them is the GPU's only.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -226,8 +226,8 @@
 	; (shader-strip-texture canvas) -> :nil | str
 	;a picture as a strip names it, for a canvas whose pixels are in
 	;shared memory, (canvas-shared). :nil if they are not, the children
-	;of a farm can not reach them. A picture drawn again, the sun's map,
-	;lib/gpu/sun.inc, has the generation of it, its :picture_gen, after,
+	;of a farm can not reach them. A picture drawn again, Armour's
+	;damage.inc, has the generation of it, its :picture_gen, after,
 	;one more each time, and the GPU's child copies it to the GPU afresh
 	(and (defq pixmap (getf canvas +canvas_pixmap 0)) (/= (defq key (pixmap-key pixmap)) 0)
 		(str key " " (getf pixmap +pixmap_width 0) " " (getf pixmap +pixmap_height 0)

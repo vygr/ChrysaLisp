@@ -833,18 +833,6 @@ a function's frame, slot, says its fields as well,
 slot_fields, ((field offset type) ...), for (vp-alloc) to note
 ```
 
-### sun-push
-
-```code
-(sun-push name texels size by) -> (name val)
-```
-
-### sun-vals
-
-```code
-(sun-vals name texels size deep [by]) -> ((name val) ...)
-```
-
 ### table-window
 
 ```code

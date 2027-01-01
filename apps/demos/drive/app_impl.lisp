@@ -1062,7 +1062,7 @@
 				(list 'flat_from (first flat)) (list 'flat_to (second flat)) (list 'flat_y flat_y)))) (land-morphs)))
 		(each (lambda (chunk)
 				(enum-bind +chunk_held (. chunks :find chunk) id level box trees)
-				(when (sun-box? near (slice box 0 3) (slice box 3 6))
+				(when (shadow-box? near (slice box 0 3) (slice box 3 6))
 					(push out (list id (elem-get land_casts level) '() '() land_sun_files))
 					;each kind of its trees, its mesh drawn as each of them
 					(each (lambda (k) (if (defq unit (unit-of k level))
@@ -1071,7 +1071,7 @@
 			drawn)
 		(. chunks :each (lambda (chunk held)
 			(enum-bind +chunk_held held state id kind box)
-			(and (eql state :mesh) (= kind +chunk_kind_road) (sun-box? near (slice box 0 3) (slice box 3 6))
+			(and (eql state :mesh) (= kind +chunk_kind_road) (shadow-box? near (slice box 0 3) (slice box 3 6))
 				(push out (list id vals '() '() road_sun_files)))))
 		out))
 

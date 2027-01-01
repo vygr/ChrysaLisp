@@ -50,7 +50,7 @@
 (import "././class/struct.inc")
 (import "././consts/numbers.inc")
 (import "././math/vector.inc")
-(import "./sun.inc")
+(import "./render_farm.inc")
 (import "./shadow_kinds.inc")
 
 ;module
@@ -190,6 +190,24 @@
 		(neg (/ sx deep)) (neg (/ sy deep)) (neg (/ sz deep)) (- 0.5d (/ f deep))
 		0d 0d 0d 1d))
 
+(ffi "lib/math/lens_box" shadow-box?)
+; (shadow-box? lens lo hi) -> :t | :nil
+;is any of a box from lo to hi in a light's view, (shadow-lens): within -1
+;to 1 across and up it and 0 to 1 deep. What is not would be clipped
+;by the GPU, so a draw of it into the map may be left out. In VP,
+;lib/math/lisp.vp
+
+(defun shadow-over (lens)
+	; (shadow-over lens) -> mat4
+	;a light's view for (shadow-box?) of a map that what is nearer the light
+	;than it is flattened onto, its near face: its depth made a millionth of
+	;itself, less a millionth from 1, so a box nearer the light is in it, and
+	;still not one all further than its far face
+	(defq out (cat lens))
+	(times 4 (elem-set out (+ 8 (!)) (* (const (/ 1d 1000000d)) (elem-get lens (+ 8 (!))))))
+	(elem-set out 11 (+ (elem-get out 11) (const (- 1d (/ 1d 1000000d)))))
+	out)
+
 (defun shadow-along (lens by)
 	; (shadow-along lens by) -> mat4
 	;the view a map was drawn with, gone by so far with what is on it
@@ -274,7 +292,9 @@
 	;and any that must, and of the rest one a frame, by turns
 	(def this :maps maps :most (ifn most 4) :own_texels (ifn own_texels 2048) :own_soft (ifn own_soft +shadow_soft_dither)
 		:own_casts (ifn own_casts 1) :own_each own_each :all_due :t :owns (pmap) :asked (list) :taken (list) :own_pixels 0 :seen (list) :way :nil :on :nil :count 0 :rung 0 :due (list)
-		:child :nil :kept (pmap) :blank (sun-picture 1) :drew 0)
+		:child :nil :kept (pmap) :drew 0
+		;a picture for a map that is not there
+		:blank (.-> (ifn (canvas-shared 1 1 1) (Canvas 1 1)) (:fill +argb_black) (:swap +swap_write)))
 
 	(defmethod :own (key mid halves &optional must)
 		; (. shadows :own key mid halves [must]) -> shadows
@@ -452,12 +472,12 @@
 		; (. shadows :passes draws_fn) -> passes
 		;the maps to be drawn, for (. render :frame). (draws_fn vals near casts
 		;key) gives the draws of what casts into one: vals the inputs of each
-		;that have its view, near for (sun-box? near lo hi), is any of a box
+		;that have its view, near for (shadow-box? near lo hi), is any of a box
 		;to be on it, casts the mask of the casters, and key whose own it is,
 		;or the name of the map of the world. Each draw names its files
 		(defq caller (penv))
 		(map (lambda ((name pixels lens casts key))
-				(list name pixels pixels :t (callback draws_fn caller (list (list 'cast_lens lens)) (sun-near-lens lens) casts key)))
+				(list name pixels pixels :t (callback draws_fn caller (list (list 'cast_lens lens)) (shadow-over lens) casts key)))
 			(get :due this)))
 
 	(defmethod :made (key)
@@ -514,6 +534,6 @@
 	)
 
 ;module
-(export-symbols '(shadow-map shadow-square shadow-floor shadow-lens shadow-across shadow-up shadow-sight))
+(export-symbols '(shadow-map shadow-box? shadow-square shadow-floor shadow-lens shadow-across shadow-up shadow-sight))
 (export-classes '(Shadows))
 (env-pop)

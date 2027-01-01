@@ -13155,7 +13155,7 @@ A matrix is on a 16 byte boundary as it is, and is its columns
 ```code
 a name is given a trailing _ so it can not be a word of MSL, half say.
 
-Its - is _0, not _, and its ? is _1, so a function sun-place and a local sun_place
+Its - is _0, not _, and its ? is _1, so a function shadow-at and a local shadow_at
 are two names there as well
 ```
 
@@ -19806,8 +19806,8 @@ the host has no shared memory
 
 a picture as a strip names it, for a canvas whose pixels are in
 shared memory, (canvas-shared). :nil if they are not, the children
-of a farm can not reach them. A picture drawn again, the sun's map,
-lib/gpu/sun.inc, has the generation of it, its :picture_gen, after,
+of a farm can not reach them. A picture drawn again, Armour's
+damage.inc, has the generation of it, its :picture_gen, after,
 one more each time, and the GPU's child copies it to the GPU afresh
 ```
 
@@ -20212,6 +20212,17 @@ its pass is to be. And, if they are not as here:
 
 ```code
 the names of the inputs of each, (lens vals how)
+```
+
+### shadow-over
+
+```code
+(shadow-over lens) -> mat4
+
+a light's view for (shadow-box?) of a map that what is nearer the light
+than it is flattened onto, its near face: its depth made a millionth of
+itself, less a millionth from 1, so a box nearer the light is in it, and
+still not one all further than its far face
 ```
 
 ### shadow-sight
@@ -25521,57 +25532,6 @@ frames, whose oddness turns them half the way between two
 (substr text substr) -> matches
 
 the text as it is, every character itself; an empty one is never found
-```
-
-### sun-lens
-
-```code
-(sun-lens centre way size deep texels) -> mat4
-
-the sun's view, all one way, the way of the light, 1 less way, the
-unit way to the sun: of a square size across with centre in the
-middle of it, from deep/2 nearer the sun than centre to deep/2 further,
--1 to 1 across and up and 0 to 1 deep. Its middle moves a pixel of
-the map at a time, texels of them across, so the map of a world that
-is still is the same wherever the square is, and its shade does not
-crawl as it moves; texels :nil, its middle is centre, for a map of a
-thing that moves, that it stays still in
-```
-
-### sun-lens-floor
-
-```code
-(sun-lens-floor centre way size deep texels) -> mat4
-
-as (sun-lens), with the map laid on the floor of the world, y 0, and
-not across the light: whatever way the light is, a place of the floor is
-at the same part of the same pixel, so the shade on it of what is still
-does not crawl as the light goes round, where the pixels of the other
-turn with it, about the world's middle, and are half of one off from
-frame to frame some way from there. It is turned a little to the world's
-x and z, as a long edge along the pixels has steps that run down it. For
-a light well up, way y no less than a half or so: the lower it is the
-more a wall is drawn out on the map
-```
-
-### sun-near-lens
-
-```code
-(sun-near-lens lens) -> mat4
-
-a sun's view, (sun-lens), for (sun-box?) of a map that what is nearer
-the sun than it is flattened onto, its near face: its depth made a
-millionth of itself, less a millionth from 1, so a box nearer the sun
-is in it, and still not one all further than its far face
-```
-
-### sun-picture
-
-```code
-(sun-picture texels) -> canvas
-
-a map, texels square, its pixels in shared memory where the host has
-it, black, as far as can be
 ```
 
 ### sv-agree
