@@ -10,24 +10,31 @@
 (import "lib/gui/escape.inc")
 (import "lib/consts/numbers.inc")
 (import "lib/consts/scodes.inc")
+(import "lib/task/away.inc")
 (import "lib/nest/lit.inc")
+(import "apps/system/files/picker.inc")
 (import "./sets.inc")
 (import "./framing.inc")
 (import "./board.inc")
 (import "./match.inc")
 (import "./think.inc")
+(import "./book.inc")
+(import "./games.inc")
 
 (enums +event +event_size
 	(enum prev music next)
 	(enum run)
 	(enum new undo redo agree give_up)
-	(enum first back on last)
+	(enum first back auto on last)
+	(enum library famous)
+	(group site (enum lichess chesscom))
+	(enum open item)
 	(enum white black level view set day))
 
 ;the timer is last, what is first in the list is what is read first, and
 ;a frame can take longer than a tick
 (enums +select 0
-	(enum main tip think_task think_reply timer))
+	(enum main tip think_task think_reply book games picker timer))
 
 ;who plays a side
 (enums +by 0
@@ -50,6 +57,11 @@
 	;machine may think of a move, by how hard it is to be
 	*config* :nil +config_version 101 +config_file (cat (get :home *env*) "chess.tre")
 	*levels* (list (/ +second 5) +second (* 5 +second))
+	;how long after a move of a game that plays itself the next is made, and how long a site is waited on
+	;before it may be asked again
+	+auto_time (* 2 +second) +fetch_patience (* 60 +second)
+	;the games that come with it, the panel they are picked from, its width and how far in it is
+	+famous (cat *app_root* "data/famous.pgn") +panel_w 400 +panel_in 8
 	;how long a man takes to go to his square, and how high he goes on the way, a knight over others
 	+glide_time 450000 +glide_high (const (n2d 5)) +glide_knight (const (n2d 36))
 	;how long the picture is drawn as one that moves after what last moved in it
@@ -108,6 +120,12 @@
 	picked :nil made :nil pressed 0 pointer '(0 0) pressed_at '(0 0) again :nil turning :nil drag_by +double_-1
 	;does the machine play on, (run-flip)
 	running :t
+	;the book, :nil till it is there, what the game is called by it, and of how much of what moves that is
+	book :nil opening "" opening_of :nil
+	;does the game play itself, when its next move is due, and the one shown, of the list
+	auto :nil auto_due 0 game_at :nil
+	;the file of the games of the list, and those, till when a site is waited on, and the file picker
+	games_file :nil games (list) fetch_till 0 picker :nil
 	;is the theme's ink a light one, (chairs-show)
 	ink_light 0)
 
@@ -119,7 +137,8 @@
 		(ui-tool-bar *game* ()
 			(ui-buttons (+sym_new +sym_undo +sym_redo +sym_done +sym_close_file) +event_new))
 		(ui-tool-bar *through* (:paper :paper_toolbar2)
-			(ui-buttons (+sym_media_start +sym_prev +sym_next +sym_media_end) +event_first))
+			(ui-buttons (+sym_media_start +sym_prev +sym_media_play +sym_next +sym_media_end) +event_first)
+			(ui-buttons (+sym_open) +event_library))
 		(ui-label _ (:text "White" :font :font_body))
 		(. (ui-radio-bar *white* (+sym_manual +sym_full_auto)) :connect +event_white)
 		(ui-label _ (:text "Black" :font :font_body))
@@ -130,11 +149,19 @@
 		(. (ui-spinner *set* (:value 1 :minimum 1 :maximum (length *sets*))) :connect +event_set))
 	;the time of day, which goes on as the game does, and is dragged to another
 	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
-	(ui-app-view +small))
+	(ui-app-view +small
+		;the games there are to look at, over the picture, (panel-show)
+		(ui-flow *panel* (:flow_flags +flow_down_fill :filled :paper_window :paper :paper_window)
+			(ui-textfield *player* (:font :font_body :hint_text "player's name..." :clear_text ""))
+			(ui-grid *sites* (:grid_height 1 :font :font_body)
+				(ui-buttons ("Famous" "Lichess" "Chess.com" "File...") +event_famous))
+			(ui-status *said* (:text "" :font :font_small))
+			(ui-scroll *list_scroll* +scroll_flag_vertical (:child_fill +scroll_flag_both)
+				(ui-items *list* ())))))
 
 (ui-tool-tips *run* '("pause, Esc"))
 (ui-tool-tips *game* '("new game" "take back" "make again" "agree draw" "give up"))
-(ui-tool-tips *through* '("first" "back, left" "on, right" "last"))
+(ui-tool-tips *through* '("first" "back, left" "play" "on, right" "last" "games"))
 (ui-tool-tips *white* '("person" "machine"))
 (ui-tool-tips *black* '("person" "machine"))
 (ui-tool-tips *level* '("quick" "a second" "five seconds"))
@@ -292,10 +319,23 @@
 	(bind '(now goes taken) (glide-of move))
 	(list now (map (# (list (second %0) (first %0))) goes) :nil))
 
+(defun auto-button ()
+	; (auto-button) -> button
+	(elem-get (. *through* :children) (const (- +event_auto +event_first))))
+
+(defun auto-set (on)
+	; (auto-set :t | :nil)
+	;a game that is there made to play itself, from its start if it is at its end, or to stop
+	(setq auto on auto_due (+ (pii-time) +auto_time))
+	(def (. (auto-button) :dirty) :highlighted on))
+
 (defun move-make (move)
 	; (move-make move)
 	(think-stop)
 	(setq glide (glide-of move) after (list) picked :nil made :nil day_to (+ day_to +day_move))
+	(auto-set :nil)
+	;it is no more the game of who its names are of
+	(def match :tags (pmap))
 	(. match :play move)
 	(men-put))
 
@@ -306,6 +346,8 @@
 	(defq now (get :at match) at (max 0 (min at (length (get :moves match)))))
 	(setq picked :nil made :nil after (list) glide (if (= at (inc now)) (glide-of (elem-get (get :moves match) now))))
 	(. match :show at)
+	;a game that plays itself goes on from there
+	(setq auto_due (+ (pii-time) +auto_time))
 	(if (= at (dec now)) (setq glide (glide-back (elem-get (get :moves match) at))))
 	(men-put))
 
@@ -313,6 +355,8 @@
 	; (match-new)
 	(think-stop)
 	(setq picked :nil made :nil after (list) glide :nil)
+	(auto-set :nil)
+	(def match :tags (pmap))
 	(. match :start +fen_start (list))
 	(men-put))
 
@@ -343,6 +387,7 @@
 	; (match-undo)
 	;the last move of a person's taken back, and what the machine said to it
 	(think-stop)
+	(auto-set :nil)
 	(setq picked :nil made :nil glide :nil)
 	(steps-go undo-one))
 
@@ -350,6 +395,7 @@
 	; (match-redo)
 	;what was last taken back made again, as much of it as is taken back at once
 	(think-stop)
+	(auto-set :nil)
 	(setq picked :nil made :nil glide :nil)
 	(steps-go redo-one))
 
@@ -503,6 +549,13 @@
 	;the machine's part of a tick: it begins on a move that is its own, and makes the best it has when it is time
 	(cond
 		((or glide (nempty? after)))
+		(auto
+			(cond
+				((. match :last?) (auto-set :nil))
+				((and running (not (hold-up?)) (>= (pii-time) auto_due))
+					;the day goes on with it, as with one that is played
+					(setq day_to (+ day_to +day_move))
+					(match-show (inc (get :at match))))))
 		(think_till
 			(. think :refresh)
 			(when (and (> (get :deep think) 0) (or (> (pii-time) think_till) (. think :known?)))
@@ -510,8 +563,11 @@
 				;only one of those there are
 				(if (find best (get :legal match)) (move-make best) (think-stop))))
 		((and running (. match :last?) (not (hold-up?)) (= (side-by) +by_machine) (not (ended?)))
-			(. think :begin (get :mind match))
-			(setq think_till (+ (pii-time) (elem-get *levels* level))))))
+			;from the book while it has one, only one of those there are
+			(cond
+				((and book (defq move (book-pick book (get :mind match))) (find move (get :legal match))) (move-make move))
+				(:t (. think :begin (get :mind match))
+					(setq think_till (+ (pii-time) (elem-get *levels* level))))))))
 
 (defun run-flip ()
 	; (run-flip)
@@ -521,20 +577,31 @@
 	(unless running (think-stop))
 	(app-run-show *run* running))
 
+(defun opening-name ()
+	; (opening-name) -> str
+	;what the game's opening is called, "" if it is not known, worked out again only as the moves are others
+	(defq moves (get :moves match) at (get :at match))
+	(and book (nand opening_of (= (first opening_of) at) (eql (second opening_of) moves))
+		(setq opening_of (list at moves) opening (ifn (book-name book (get :fen match) moves at) "")))
+	opening)
+
 (defun match-status ()
 	; (match-status) -> str
-	;how the game stands, its last moves, and what the machine makes of it
-	(defq at (get :at match) texts (get :texts match) ended (. match :ended) black (. match :black?) from (logand (max 0 (- at 6)) -2))
+	;how the game stands, its last moves, what it is called, and what the machine makes of it
+	(defq at (get :at match) texts (get :texts match) ended (. match :ended) black (. match :black?) from (logand (max 0 (- at 6)) -2) tags (get :tags match))
 	(cat
 		(if running "" "Paused  |  ")
+		(if (pfind tags "White") (cat (apply (const games-said) (map (# (ifn (pfind tags %0) "?")) '("White" "Black" "Date" "Event"))) "  |  ") "")
 		(cond
 			(made "Q, R, B or N, or press again for a queen")
+			((and (= ended +ended_resigned) (defq won (get :won match))) (if (eql won "1-0") "White wins" "Black wins"))
 			((or (= ended +ended_mate) (= ended +ended_resigned)) (cat (elem-get +ended_texts ended) ", " (if black "white" "black") " wins"))
 			((/= ended +ended_not) (elem-get +ended_texts ended))
 			((cat (if black "Black" "White") " to move" (if (mind-checked? (get :mind match)) ", check" ""))))
 		(if (= at 0) "" "  |  ")
 		(join (map! (# (cat (if (= (logand (!) 1) 0) (cat (str (inc (/ (!) 2))) ". ") "") %0)) (list texts) from at) " ")
 		(if (. match :last?) "" (cat "  |  move " (str at) " of " (str (length texts))))
+		(if (eql (defq name (opening-name)) "") "" (cat "  |  " name))
 		(if (and think_till (> (get :deep think) 0)) (cat "  |  " (str (get :deep think)) " deep") "")))
 
 (defun draw-frame ()
@@ -561,7 +628,9 @@
 		;which view, and the eye as it is turned from that: round, up, flat and how near; the chair last sat in,
 		;and how far round and up from it; where in the day it is; and the game, a PGN, :nil for a new one,
 		;and how far on in it is looked at, :nil the last of it
-		:view +seat_white :eye (doubles +chair_round +chair_up +double_0 +double_1) :seat +seat_white :sat (doubles +chair_round +chair_up) :day (n2i +day_first) :game :nil :at :nil))
+		:view +seat_white :eye (doubles +chair_round +chair_up +double_0 +double_1) :seat +seat_white :sat (doubles +chair_round +chair_up) :day (n2i +day_first) :game :nil :at :nil
+		;whose games were last asked for
+		:player ""))
 
 (defun config-back ()
 	; (config-back)
@@ -582,6 +651,7 @@
 		(when (defq sat (. *config* :find :sat))
 			(setq seat (. *config* :find :seat) sat_round (first sat) sat_up (second sat)))
 		(seat-keep))
+	(. *player* :set_text (. *config* :find :player))
 	(if (defq text (. *config* :find :game)) (. match :read text))
 	(if (defq at (. *config* :find :at)) (. match :show at)))
 
@@ -590,8 +660,95 @@
 	;a view on its way is kept as what it was going to, and what an older Chess had here is not kept on
 	(bind '(round up flat) (if swing (third swing) (list round_by up_by flat_by)))
 	(setq *config* (scatter (config-default) :zoom zoom :spot (hold-spot) :sides sides :level level :set set_on
-		:view from :eye (doubles round up flat near_by) :seat seat :sat (doubles sat_round sat_up) :day (n2i (+ (get :start day) day_to)) :game (. match :write) :at (if (. match :last?) :nil (get :at match))))
+		:view from :eye (doubles round up flat near_by) :seat seat :sat (doubles sat_round sat_up) :day (n2i (+ (get :start day) day_to)) :game (. match :write) :at (if (. match :last?) :nil (get :at match))
+		:player (get :clear_text *player*)))
 	(config-keep +config_file *config*))
+
+(defun panel-place ()
+	; (panel-place)
+	;the panel where it goes over the picture, down its right side
+	(bind '(w h) (. *backdrop* :get_size))
+	(. *backdrop* :add_front *panel*)
+	(.-> *panel* (:change (- w +panel_w +panel_in) +panel_in +panel_w (- h (* 2 +panel_in))) :dirty_all))
+
+(defun panel-open? ()
+	; (panel-open?) -> :t | :nil
+	;a view that is hidden is in nothing
+	(if (penv *panel*) :t))
+
+(defun game-row (at)
+	; (game-row at) -> button
+	;a game of the list, how it ended, a draw as a half, and by who, when and what
+	(enum-bind +games (elem-get games at) white black result date event)
+	(def (defq button (Button)) :text (cat (if (eql result "1/2-1/2") "1/2" result) "  " (games-said white black date event)) :entry_at at :border 0
+		:highlighted (eql at game_at) :flow_flags (bit-mask +flow_flag_right +flow_flag_align_vcenter))
+	(view-variant button :font :font_body)
+	(. button :connect +event_item))
+
+(defun games-show (file what said)
+	; (games-show file games said)
+	;the list of a file's games in the panel, and what is said of them
+	(setq games_file file games (ifn what (list)) game_at :nil)
+	(. *said* :set_text said)
+	(. *list* :set_count (length games))
+	(.-> *list_scroll* :layout :dirty_all))
+
+(defun games-open (file what)
+	; (games-open file what)
+	;a file on the disc, its games, and what they are
+	(defq has (ifn (games-list file) (list)))
+	(games-show file has (if (empty? has) (cat "no games in " file) (cat (str (length has)) " " what))))
+
+(defun panel-show (on)
+	; (panel-show :t | :nil)
+	;the panel of games put up, the famous ones in it at first, or taken away
+	(cond
+		;in its place first, as what is in it is measured there
+		(on (panel-place)
+			(unless games_file (games-open +famous "famous games")))
+		(:t (. *panel* :hide)))
+	(def (. (last (. *through* :children)) :dirty) :highlighted on))
+
+(defun game-pick (at)
+	; (game-pick at)
+	;a game of the list, from its start, playing itself, all of the board in sight
+	(when (defq text (games-one games_file (elem-get games at)))
+		(think-stop)
+		(setq picked :nil made :nil after (list) glide :nil game_at at running :t)
+		(app-run-show *run* running)
+		(. match :read text)
+		(. match :show 0)
+		(auto-set :t)
+		(. *list* :refresh)
+		(panel-show :nil)
+		(men-put)))
+
+(defun games-ask (site)
+	; (games-ask +site)
+	;the latest games of the player named asked for, by a task of its own. One at a time, as the sites ask
+	(defq player (trim (get :clear_text *player*)) name (elem-get +site_names site))
+	(cond
+		((eql player "") (. *said* :set_text (cat "type a player's name at " name)))
+		((> fetch_till (pii-time)) (. *said* :set_text "still asking..."))
+		(:t ;what may come yet of one that was given up on is not waited for
+			(elem-set select +select_games (mail-mbox))
+			(setq fetch_till (+ (pii-time) +fetch_patience))
+			(. *said* :set_text (cat "asking " name " for " player "..."))
+			(task-away (cat *app_root* "games.inc") `(games-fetch ,site ,player) (elem-get select +select_games)))))
+
+(defun games-came (msg)
+	; (games-came msg)
+	;what a site gave, or what there was of that player already, and why there is no more
+	(setq fetch_till 0)
+	(if (defq came (away-value msg))
+		(progn
+			(bind '(file has why) came)
+			(defq many (length has) said (cat (str many) " games"))
+			(cond
+				((not why) (games-show file has said))
+				((> many 0) (games-show file has (cat said " from before: " why)))
+				((. *said* :set_text why))))
+		(. *said* :set_text "that did not work")))
 
 (defun making () (list "the board" 0))
 
@@ -606,7 +763,9 @@
 		((hold-on? (const making)) (setq frame_last (pii-time)))
 		((and (not moving) (>= still_time +still_times) (not shown) (eql want size)))
 		(:t (defq start (pii-time))
-			(if shown (app-canvas-show))
+			(when shown
+				(app-canvas-show)
+				(if (panel-open?) (panel-place)))
 			(app-canvas-new)
 			(draw-frame)
 			(setq given start frame_took (- (pii-time) start)))))
@@ -629,7 +788,10 @@
 	(hold-ready '())
 	;nothing is drawn while a player thinks, and the next move is not to wait for the GPU's child to begin again
 	(def render :idle :nil)
-	(setq board (Board (staunton)))
+	(setq board (Board (staunton)) picker (Picker (elem-get select +select_picker)))
+	(. *panel* :hide)
+	(def *list* :item_fn (const game-row))
+	(task-away (cat *app_root* "book.inc") '(book-ready) (elem-get select +select_book))
 	(config-back)
 	(chairs-show)
 	(men-put)
@@ -641,6 +803,9 @@
 		(cond
 			((not idx) (if (app-frame-due? frame_took +pace) (next-frame)))
 			((= idx +select_tip) (. *window* :tip msg))
+			((= idx +select_book) (if (away-value msg) (setq book (book-load))))
+			((= idx +select_games) (games-came msg))
+			((= idx +select_picker) (if (defq file (. picker :took msg)) (games-open file (cat "games in " file))))
 			((= idx +select_main)
 				(cond
 					((= (setq id (view-event msg +event_run)) +event_close) (setq id :nil))
@@ -652,6 +817,17 @@
 					((= id +event_agree) (match-say +ended_agreed))
 					((= id +event_give_up) (match-say +ended_resigned))
 					((= id +event_first) (match-show 0))
+					((= id +event_auto)
+						(cond
+							((nor auto (empty? (get :moves match)))
+								(if (. match :last?) (match-show 0))
+								(auto-set :t))
+							(:t (auto-set :nil))))
+					((= id +event_library) (panel-show (not (panel-open?))))
+					((= id +event_famous) (games-open +famous "famous games"))
+					((within id +event_site) (games-ask (- id +event_lichess)))
+					((= id +event_open) (. picker :ask :open "Open games..." :nil ".pgn" :nil "chess" :nil (list "downloads/chess")))
+					((= id +event_item) (game-pick (get :entry_at (. *window* :find_id (getf msg +ev_msg_action_source_id)))))
 					((= id +event_back) (match-show (dec (get :at match))))
 					((= id +event_on) (match-show (inc (get :at match))))
 					((= id +event_last) (match-show (length (get :moves match))))
@@ -667,6 +843,7 @@
 						(view-set to :t))
 					((= id +event_set) (set-pick (dec (get :value *set*))) (settle))
 					((= id +event_day) (. day :drag) (stir))
+					((. *window* :typing msg) (. *window* :event msg))
 					((app-key? msg)
 						(when (defq key (app-key-held msg))
 							(cond
@@ -712,6 +889,7 @@
 					(chairs-show)
 					(. *status* :set_text (match-status))))))
 	(think-stop)
+	(. picker :close)
 	(config-save)
 	(. render :close)
 	(setq service :nil)

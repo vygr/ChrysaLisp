@@ -84,6 +84,8 @@ Featured videos include:
 
 * **Voxel**: Scenes made of nothing but shapes there is an equation for, balls, blocks, rods and wedges, put together, cut and melted, all in one tree of boxes that a ray for each pixel goes down, no triangle drawn. The physics meets the same shapes that are seen, so a castle's walls can be knocked down by a steel ball that has them in its mirror, and a clock's glass broken. See `docs/apps/voxel.md`.
 
+* **Chess**: A board, its men and its table in 3D, in sets of ivory, onyx, crystal and cut gems. The machine opens from a book and then thinks on every core, famous games play themselves, and a player's own are fetched from Lichess or Chess.com. See `docs/apps/chess.md`.
+
 * **Loom**: The levels of a game of the WAD kind, played in an engine of our own, not a port: Freedoom's levels, fetched the first time, each baked into one mesh and an atlas of its pictures and drawn as they were made to be seen, the light banded by the WAD's own palette maps, its things stood up facing the eye, its doors and lifts moving with their own sounds, walked through on the physics world or flown. So yes, it runs Doom. See `docs/apps/loom.md`.
 
 * **Parallel Rendering**: With no GPU, a shader compiled to native code is drawn by the nodes of the network, a tile each. A canvas can keep its pixels in shared memory, and the Whiteboard has the nodes of a machine each draw a stripe of the same picture.

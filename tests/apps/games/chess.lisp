@@ -1,13 +1,16 @@
 ;assures apps/games/chess/men apps/games/chess/mind apps/games/chess/lisp
 ;assures apps/games/chess/game apps/games/chess/match apps/games/chess/think apps/games/chess/thinker
 ;assures apps/games/chess/board apps/games/chess/pieces apps/games/chess/sets apps/games/chess/names
-;assures apps/games/chess/framing
+;assures apps/games/chess/framing apps/games/chess/book apps/games/chess/games
+;stands on the files of apps/games/chess/data/ .tsv .pgn
 (import "apps/games/chess/think.inc")
 (import "apps/games/chess/board.inc")
 (import "apps/games/chess/sets.inc")
 (import "apps/games/chess/framing.inc")
 (import "lib/gpu/materials.inc")
 (import "apps/games/chess/match.inc")
+(import "apps/games/chess/book.inc")
+(import "apps/games/chess/games.inc")
 
 (report-header "Chess: its rules, its notation, and that it plays")
 
@@ -157,3 +160,37 @@
 	(third (board-fit right up forward (/ (* lens +double_4) +double_3) lens :nil *fit_round*))) '(0.0 0.2 0.45 0.785 1.1 1.3)))
 (bind '(cg_least cg_most) (fit-ends cg_offs))
 (assert-true "fitted all the way round, the board is as far off whichever way it is turned" (< (/ cg_most cg_least) (const (n2d 1.003))))
+
+;the book, of three lines: a place is come to by another way than the line that names it
+(defq cg_book (book-read '("eco\tname\tpgn\nA\tOne\t1. d4 Nf6 2. c4\nB\tTwo\t1. c4 Nf6\nC\tThree\t1. d4 d5\n"))
+	cg_book (push (most cg_book) (split (last cg_book) "\n")) cg_match (Match))
+(assert-list-eq "a move of the book is as heavy as the lines through it, the heaviest first" '(("d2d4" 2) ("c2c4" 1))
+	(map (# (list (move-text (first %0)) (second %0))) (book-moves cg_book (get :mind cg_match))))
+(. cg_match :read "1. c4 Nf6 2. d4 e6 *")
+(assert-list-eq "an opening is called by the last place with a name, whichever way it was come to" '("One" "Two" :nil)
+	(map (# (book-name cg_book +fen_start (get :moves cg_match) %0)) '(4 2 1)))
+(defq cg_book (book-load) cg_picks (map (lambda (&ignore) (book-pick cg_book (mind-set cg_mind +fen_start))) '(0 1 2 3 4 5 6 7)))
+(assert-list-eq "the whole book is read, a seldom line is not played, and out of it there is none" '(:t :t :nil "Indian Defense: Normal Variation")
+	(list (every (# (if (find %0 (mind-moves (mind-set cg_mind +fen_start))) :t)) cg_picks)
+		(not (some (# (eql (move-text %0) "g2g4")) cg_picks))
+		(book-pick cg_book (mind-set cg_mind "8/8/4k3/8/8/4K3/4P3/8 w - - 0 1"))
+		(book-name cg_book +fen_start (get :moves cg_match) 4)))
+
+;a file of many games, as the sites give them
+(defq cg_file "[Event \qX\q]\r\n[White \qA, b\q]\r\n[Black \qC\q]\r\n[Date \q1999.??.??\q]\r\n[Result \q0-1\q]\r\n\r\n1. e4 {[%clk 0:03]} 0-1\r\n\r\n\r\n[White \qD\q]\n[Variant \qAtomic\q]\n\n1. e4 *\n\n[White \qE\q]\n[Variant \qStandard\q]\n\n1. d4 1/2-1/2"
+	cg_games (games-split cg_file))
+(assert-list-eq "each game of a file, but those of another game than chess" '(("A, b" "C" "0-1") ("E" "?" "?"))
+	(map (# (slice %0 +games_white (inc +games_result))) cg_games))
+(assert-list-eq "what is shown of each is all its own" '((1 "0-1") (1 "1/2-1/2"))
+	(map (lambda ((at extent &ignore))
+		(. cg_match :read (slice cg_file at (+ at extent)))
+		(list (length (get :moves cg_match)) (. cg_match :result))) cg_games))
+(assert-list-eq "a game in a line, without what is not known of it" '("A - C, 1999, X" "D - E")
+	(list (games-said "A, b" "C" "1999.??.??" "X") (games-said "D" "E" "????.??.??" "?")))
+(assert-list-eq "a game won in the other's turn is that one's, and kept as that" '("0-1" "0-1")
+	(list (progn (. cg_match :read "1. e4 0-1") (. cg_match :result)) (progn (. cg_match :read (. cg_match :write)) (. cg_match :result))))
+(defq cg_famous "apps/games/chess/data/famous.pgn")
+(assert-list-eq "every famous game is by the rules to its end, and ends as it is said to" '()
+	(filter (lambda (game)
+		(defq wrong (. cg_match :read (games-one cg_famous game)))
+		(or wrong (nql (. cg_match :result) (elem-get game +games_result)))) (games-list cg_famous)))

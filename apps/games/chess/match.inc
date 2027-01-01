@@ -57,10 +57,11 @@
 			(def this :undone (rest undone)))
 		this)
 
-	(defmethod :say (ended)
-		; (. match :say +ended) -> match
-		;ended by a word: the one to move gives it up, or both say it is a draw
-		(def this :said ended)
+	(defmethod :say (ended &optional won)
+		; (. match :say +ended [won]) -> match
+		;ended by a word: the one to move gives it up, or both say it is a draw. Or won, as a PGN has it,
+		;for what it does not say: the loser may have given up, or run out of time, in the other's turn
+		(def this :said ended :won won)
 		this)
 
 	(defmethod :ended ()
@@ -80,6 +81,7 @@
 		(cond
 			((= ended +ended_not) "*")
 			((within ended +ended_drawn) "1/2-1/2")
+			((and (= ended +ended_resigned) (get :won this)))
 			(black "1-0")
 			("0-1")))
 
@@ -109,5 +111,5 @@
 		(if (= (. this :ended) +ended_not)
 			(case result
 				("1/2-1/2" (. this :say +ended_agreed))
-				(("1-0" "0-1") (. this :say +ended_resigned))))
+				(("1-0" "0-1") (. this :say +ended_resigned result))))
 		wrong))

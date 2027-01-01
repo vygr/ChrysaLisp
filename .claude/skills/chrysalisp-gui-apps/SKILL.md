@@ -442,6 +442,12 @@ Key points:
 	tree's parent is held, or set it `:nil` before the main ends. Telemetry
 	swaps a race's state in and out of its env so, `race-state`.
 
+*	`(. view :hide)` takes a view out of what it is in: it has no parent from
+	then, and its flags say nothing of it. Is it up is `(penv view)`, and
+	`:add_front` or `:add_child` of its parent puts it back. A panel over a
+	picture is put in its place first, `:change`, then told its list, as what
+	is in it is measured there.
+
 *	A Label is as wide as its words, so status words that change move the
 	window's least. Words that change are a `ui-status`, `Status` of
 	`gui/label/lisp.inc`: as wide as its `:min_width`, or the room it is
