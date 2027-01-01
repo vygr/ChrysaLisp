@@ -13,7 +13,7 @@
 ; in it, then by the turns alone that leave that so. The first way found is short,
 ; and while there is time shorter ones are looked for, by longer first parts. One
 ; of two is a few million positions, all of them in one table, so the way is as
-; short as there is.
+; short as there is. So are a skewb and a pyraminx, which have fewer.
 ;
 ; It is solved however it is held: what is looked at is the puzzle turned to where
 ; its middles, or one of its corners, are at home, and the way that is found is
@@ -70,11 +70,11 @@
 		(+find_first_off (elem-get ats 3)) (+find_second_off (elem-get ats 4)))
 	;after a turn comes none of its own layer, and of two across from each other, that are the same either way, the one
 	;that is first
-	(defq layer (# (slice (elem-get all_turns %0) +turn_way +turn_by)) axis (# (elem-get (elem-get all_turns %0) +turn_axis)))
+	(defq layer (# (elem-get (elem-get all_turns %0) +turn_layer)) axis (# (elem-get (elem-get all_turns %0) +turn_axis)))
 	(times (inc count)
 		(defq last_one (if (< (!) count) (elem-get turns (!))) may 0)
 		(each (lambda (turn)
-				(unless (and last_one (= (axis turn) (axis last_one)) (or (= (/ turn 3) (/ last_one 3)) (< turn last_one)))
+				(unless (and last_one (= (axis turn) (axis last_one)) (or (= (layer turn) (layer last_one)) (< turn last_one)))
 					(setq may (+ may (<< 1 (!)))))) turns)
 		(set-long find (+ +find_after (* (if last_one (!) +find_turns_most) +long_size)) may))
 	(each (lambda (of at size many)
@@ -141,22 +141,40 @@
 (defun middle-edge-marks (piece at) (if (middle? piece) (list (list :nil (inc at))) '()))
 (defun layer-marks (piece at) (if (and (= (length (second piece)) 2) (not (middle? piece))) (list (list :nil (inc at))) '()))
 
+;a pyraminx's corners stand still to each other as the two layers of each are turned, and so do four of a skewb's, *skewb_held*,
+;turned by those alone. What is marked is which way round each of them is, by one side; and which of the others is where,
+;and which way round
+(defun frame? (piece)
+	(and (= (length (second piece)) 3) (if (= puzzle +puzzle_pyraminx) (find (first piece) *pyraminx_ways*) (some (# (eql (elem-get *skewb_ways* %0) (first piece))) *skewb_held*))))
+(defun frame-marks (piece at) (if (frame? piece) (list (list (first (first (second piece))) 1)) '()))
+(defun skewb-corner-marks (piece at) (if (= (length (second piece)) 3) (list (list (first (first (second piece))) (if (frame? piece) 1 (+ 2 (/ at 2))))) '()))
+(defun skewb-middle-marks (piece at) (if (= (length (second piece)) 1) (list (list :nil (second (first (second piece))))) '()))
+(defun pyraminx-edge-marks (piece at) (if (= (length (second piece)) 2) (list (list (first (first (second piece))) (- at 7))) '()))
+
 (defun solver-made (kind)
 	; (solver-made kind) -> (part ...)
 	(bind '(pieces turns) (twist-made kind))
-	(defq side (elem-get (elem-get *twist_kinds* kind) +kind_side) outer (filter (# (= (elem-get (elem-get turns %0) +turn_low) (dec side))) (map! (const !) '() 0 (length turns)))
+	(defq side (elem-get (elem-get *twist_kinds* kind) +kind_side) puzzle (twist-puzzle kind) outer (filter (# (= (elem-get (elem-get turns %0) +turn_low) (dec side))) (map! (const !) '() 0 (length turns)))
 		fact (lambda (many sides marked by)
 			(defq places (solve-places pieces many sides) blank (list places :nil (Fmap 1) :nil) marks (nums) names (map (const str) places))
 			(each (lambda (&ignore) (push marks 0)) places)
 			(each (lambda (piece) (each (lambda ((way mark)) (elem-set marks (find (str (list (first piece) way)) names) mark)) (marked piece (!)))) pieces)
 			(push (fact-made places marks by turns) marked)))
-	(if (= side 2)
-		(progn
+	(cond
+		((/= puzzle +puzzle_cube)
+			;every way there is of both facts together is in the one table
+			(defq skewb (= puzzle +puzzle_skewb) by (filter (lambda (at)
+				(enum-bind +turn (elem-get turns at) way low)
+				(if skewb (some (# (eql (elem-get *skewb_ways* %0) way)) *skewb_held*) (= low 2))) (map! (const !) '() 0 (length turns))))
+			(list (part-made by turns (if skewb
+				(list (fact 1 :nil (const skewb-middle-marks) by) (fact 1 :nil (const no-marks) by) (fact 3 :t (const skewb-corner-marks) by))
+				(list (fact 2 :t (const pyraminx-edge-marks) by) (fact 2 :nil (const no-marks) by) (fact 3 :t (const frame-marks) by))))))
+		((= side 2)
 			(defq by (filter (# (find (/ %0 3) (list +face_up +face_right +face_front))) outer))
 			(list (part-made by turns (list (fact 3 :nil (const corner-marks) by) (fact 3 :nil (const no-marks) by) (fact 3 :t (const corner-side-marks) by)))))
-		(defq by (filter (# (or (< (/ %0 3) +face_front) (= (% %0 3) 2))) outer))
+		(:t (defq by (filter (# (or (< (/ %0 3) +face_front) (= (% %0 3) 2))) outer))
 			(list (part-made outer turns (list (fact 3 :t (const corner-side-marks) outer) (fact 2 :t (const edge-side-marks) outer) (fact 2 :nil (const middle-marks) outer)))
-				(part-made by turns (list (fact 3 :nil (const corner-marks) by) (fact 2 :nil (const layer-marks) by) (fact 2 :nil (const middle-edge-marks) by))))))
+				(part-made by turns (list (fact 3 :nil (const corner-marks) by) (fact 2 :nil (const layer-marks) by) (fact 2 :nil (const middle-edge-marks) by)))))))
 
 (defun part-places (part pieces position)
 	; (part-places part (piece ...) nums) -> (num num num)
@@ -172,6 +190,21 @@
 			(defq front (way_of +face_front))
 			(some (# (and (eql (turned %0 (elem-get *face_ways* +face_up)) up) (eql (turned %0 (elem-get *face_ways* +face_front)) front) (!))) *turnings*))
 		(some (lambda ((& stickers) which) (if (every (# (find (second %0) (list +face_down +face_back +face_left))) stickers) which)) pieces position)))
+
+(defun frame-held (pieces position puzzle)
+	; (frame-held (piece ...) nums +puzzle) -> turning
+	;how the whole of a pyraminx or a skewb is turned, by where those that stand still to each other are
+	(defq frame (reduce! (lambda (out piece which) (if (frame? piece) (push out (list (first piece) (turned (elem-get *turnings* which) (first piece)))) out)) (list pieces position) (list)))
+	(some (lambda (m) (and (every (lambda ((home now)) (eql (turned m home) now)) frame) (!))) *turnings*))
+
+(defun solve-corners (pieces turns position)
+	; (solve-corners (piece ...) (turn ...) nums) -> (turn ...)
+	;the corners alone of a pyraminx, each turned till it is as what is behind it is
+	(reduce (lambda (out way)
+			(defq at (lambda (home) (some (# (if (eql (first %0) home) %1)) pieces position)) corner (at (nums-scale way 2)) behind (at way))
+			(if (= corner behind) out
+				(push out (some (# (and (eql (elem-get %0 +turn_way) way) (= (elem-get %0 +turn_low) 6) (= (turning-then corner (elem-get %0 +turn_by)) behind) (!))) turns))))
+		*pyraminx_ways* (list)))
 
 (defun solve-first (part pieces position)
 	; (solve-first part (piece ...) nums) -> (turn ...)
@@ -221,9 +254,12 @@
 	; (twist-solve kind (turning ...) [us]) -> :nil | (turn ...)
 	;the turns that solve it from there, a shorter way than the first looked for that long
 	(bind '(pieces turns) (twist-made kind))
-	(defq looked_for (ifn looked_for +solve_time) held (solve-held pieces position) back (turning-back held)
+	(defq looked_for (ifn looked_for +solve_time) puzzle (twist-puzzle kind) cube (= puzzle +puzzle_cube) held (if cube (solve-held pieces position) (frame-held pieces position puzzle)) back (turning-back held)
 		home (reduce (# (push %0 (turning-then %1 back))) position (nums)) side (elem-get (elem-get *twist_kinds* kind) +kind_side)
 		way (cond
+			((not cube)
+				(defq way (solve-first (first (solver-of kind)) pieces home))
+				(if (= puzzle +puzzle_pyraminx) (cat way (solve-corners pieces turns (reduce (# (twist-turned pieces (elem-get turns %1) %0)) way home))) way))
 			((= side 2) (solve-first (first (solver-of kind)) pieces home))
 			((= side 3) (bind '(first_part second_part) (solver-of kind)) (solve-two first_part second_part pieces turns home looked_for))
 			((solve-big pieces turns home looked_for))))
@@ -231,5 +267,5 @@
 	(if way (map (# (turn-held turns %0 held)) way)))
 
 ;module
-(export-symbols '(*solvers* twist-solve solver-made))
+(export-symbols '(*solvers* twist-solve solver-made solver-of solve-held))
 (env-pop)

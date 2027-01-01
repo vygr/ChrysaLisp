@@ -32,21 +32,20 @@
 		; (. match :mix) -> (turn ...)
 		;turns at random, as many as mix this puzzle well: none of a layer that the last was of, nor a third about one
 		;axis, as those would be as good as fewer. A middle layer is not turned, which is as good as its two sides
-		;turned, and with only two layers turning either is as good as turning the other
+		;turned, and with only two layers turning either is as good as turning the other. The corners alone of a
+		;pyraminx are turned last, each or not
 		(raise :kind :turns)
-		(defq out (list) some_turns (filter (# (/= (elem-get (elem-get turns %0) +turn_low) 0)) (get :legal this)) two (= (elem-get (elem-get *twist_kinds* kind) +kind_side) 2))
+		(defq out (list) puzzle (twist-puzzle kind) corners (= puzzle +puzzle_pyraminx) two (or corners (= (elem-get (elem-get *twist_kinds* kind) +kind_side) 2))
+			of (# (elem-get (elem-get turns %0) %1)) some_turns (filter (# (if corners (= (of %0 +turn_low) 2) (/= (of %0 +turn_low) 0))) (get :legal this)))
 		(while (< (length out) (elem-get (elem-get *twist_kinds* kind) +kind_mixes))
-			(defq turn (elem-get some_turns (random (length some_turns))) layer (# (slice (elem-get turns %0) +turn_low (inc +turn_high))) axis (# (elem-get (elem-get turns %0) +turn_axis))
+			(defq turn (elem-get some_turns (random (length some_turns))) axis (of turn +turn_axis)
 				last_one (last out) before (if (> (length out) 1) (elem-get out -3)))
-			(unless (and last_one (= (axis last_one) (axis turn)) (or two (. this :same_layer? last_one turn) (and before (= (axis before) (axis turn)))))
+			(unless (and last_one (= (of last_one +turn_axis) axis) (or two (= (of last_one +turn_layer) (of turn +turn_layer)) (and before (= (of before +turn_axis) axis))))
 				(push out turn)))
+		(if corners (each (lambda (way)
+			(defq which (dec (random 3)))
+			(if (/= which 0) (push out (some (# (and (= (of %0 +turn_low) 6) (= (of %0 +turn_step) which) (eql (of %0 +turn_way) way) %0)) (get :legal this))))) *pyraminx_ways*))
 		out)
-
-	(defmethod :same_layer? (one other)
-		; (. match :same_layer? turn turn) -> :t | :nil
-		(raise :turns)
-		(defq where (# (* (elem-get (elem-get turns %0) +turn_low) (reduce (const +) (elem-get (elem-get turns %0) +turn_way) 0))))
-		(and (= (elem-get (elem-get turns one) +turn_axis) (elem-get (elem-get turns other) +turn_axis)) (= (where one) (where other))))
 
 	(defmethod :set_up (from)
 		; (. match :set_up (kind (turn ...))) -> match
@@ -75,19 +74,16 @@
 		; (. match :turn_named str) -> :nil | turn
 		(some (# (if (eql (first %0) text) (!))) (get :turns this)))
 
-	(defmethod :turn_about (axis place quarters)
-		; (. match :turn_about axis place num) -> :nil | turn
-		;the turn that takes the layer so far along x, y or z so many quarters round that, 1 to 3, by the right hand
-		(defq want (elem-get '(0 1 2 -1) quarters))
-		(some (lambda ((& way low & & angle &ignore))
-				(defq sign (elem-get way axis) by (n2i (floor (+ (/ (* angle (n2d sign)) +double_hpi) 0.5d))))
-				(and (/= sign 0) (= (* low sign) place) (or (= by want) (= 2 (abs by) want)) (!)))
-			(get :turns this)))
+	(defmethod :turn_of (layer steps)
+		; (. match :turn_of num num) -> :nil | turn
+		;the turn that takes a layer so many steps by the right hand, if that is not all the way round
+		(defq all (twist-steps (get :kind this)) step (% (+ (% steps all) all) all) step (if (= step (dec all)) -1 step))
+		(some (# (and (= (elem-get %0 +turn_layer) layer) (= (elem-get %0 +turn_step) step) (!))) (get :turns this)))
 
 	(defmethod :back_of (turn)
 		; (. match :back_of turn) -> turn
-		;the one that undoes it: of the three of a layer, one after the other, the first and second do each other
-		(+ (* (/ turn 3) 3) (elem-get '(1 0 2) (% turn 3))))
+		;the one that undoes it
+		(turn-back (get :turns this) turn))
 
 	(defmethod :how ()
 		; (. match :how) -> +ended

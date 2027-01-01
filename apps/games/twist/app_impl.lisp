@@ -15,26 +15,28 @@
 (enums +select +select_size
 	(enum solver))
 
-;a turn that is seen: the layer, (way low high), from what angle to what, the turn it is or :nil for one that goes
+;a turn that is seen: the layer, from what angle to what, the turn it is or :nil for one that goes
 ;back, when it began and how long it takes
 (enums +spun 0
-	(enum way low high from to turn began takes))
+	(enum layer from to turn began takes))
 
-;a layer that is held: where on the puzzle it was pressed and the axis of that side, and once it is dragged the axis it
-;turns about, its place along that, how far round the hand has gone and how far the layer has, and which quarter it is by
+;a layer that is held: where on the puzzle it was pressed and on which side, and once it is dragged the layer
+;that turns, how far round the hand has gone and how far the layer has, and which step of that it is by
 (enums +held 0
-	(enum place side axis at hand angle quarter))
+	(enum place side layer hand angle step))
 
 (defq +square ''((640 640) (840 840) (1040 1040)) +square_small ''(640 640)
 	;how long a quarter of a turn takes: one made by hand, one of a game that plays itself, one let go of, and one of many that are gone through; and a
 	;half takes so much more. And how many are gone through before it is come to at once
 	+turn_time 230000 +turn_slow 700000 +turn_pulled 190000 +turn_quick 75000 +turn_half 1.5d +turn_many 70
-	;a layer is held to each quarter by its magnets: how hard it clings to one, and runs on to the next once past the
-	;middle; how much of a quarter it is dragged before they take it on to the next as it is let go of; how much of
+	;a layer is held to each step, a quarter or a third, by its magnets: how hard it clings to one, and runs on to the next once past the
+	;middle; how much of a step it is dragged before they take it on to the next as it is let go of; how much of
 	;its time it takes to come to rest against them, and how far it bounces from there, an angle
 	+magnet 1.9d +magnet_on 0.3d +magnet_rest 0.72d +magnet_bounce 0.03d
 	;how far a tile is dragged, of half a side, before it is known which way
 	+drag_known 0.1d
+	;and how far out of the middle of its layer what is dragged is taken to be at the least, of the same
+	+arm_least 0.5d
 	;how far the puzzle is turned in the hand by a drag over half the picture, and how it is held to begin with
 	+spin_by 2.6d *spin_first* (quat-mul (quat-axis-angle (doubles 1d 0d 0d) 0.12d) (quat-axis-angle (doubles 0d 1d 0d) 0.3d))
 	;which way round the sun is, by the eye, and how far it goes to each side of that
@@ -49,15 +51,24 @@
 	;has many; and how much of that a turn takes
 	+auto_all (* 50 +second) +auto_least 350000 +auto_turning 0.7d
 	;how long a solver is waited for
-	+solve_patience (* 30 +second)
+	+solve_patience (* 60 +second)
 	;the keys of the faces, by their numbers, a turn back with a shift held
 	*face_keys* (list +sc_u +sc_d +sc_f +sc_b +sc_r +sc_l))
 
-(defun magnet-angle (hand)
-	; (magnet-angle angle) -> angle
-	;where a layer is as the hand has it so far round: it hangs back by a quarter, and is ahead by the next
-	(defq quarter (* (floor (+ (/ hand +double_hpi) 0.5d)) +double_hpi) off (/ (- hand quarter) (const (* 0.5d +double_hpi))) on (pow (abs off) +magnet))
-	(+ quarter (* (if (< off 0d) (neg on) on) (const (* 0.5d +double_hpi)))))
+(defun magnet-angle (hand step)
+	; (magnet-angle angle angle) -> angle
+	;where a layer is as the hand has it so far round: it hangs back by a step of it, and is ahead by the next
+	(defq rests (* (floor (+ (/ hand step) 0.5d)) step) half (* step 0.5d) off (/ (- hand rests) half) on (pow (abs off) +magnet))
+	(+ rests (* (if (< off 0d) (neg on) on) half)))
+
+(defun spin-first (kind)
+	; (spin-first kind) -> quat
+	;how a puzzle is held to begin with: a pyraminx with a corner up and a side to the eye
+	(if (= (twist-puzzle kind) +puzzle_pyraminx)
+		(progn
+			(defq up (vec-norm (nums-convert (first *pyraminx_ways*) (doubles))) back (nums-convert (last *pyraminx_ways*) (doubles)) back (vec-norm (nums-sub back (nums-scale up (nums-dot up back)))))
+			(quat-mul *spin_first* (quat-conj (quat-axes-turn (vec-cross-3d up back) up back))))
+		*spin_first*))
 
 (defun magnet-pulled (from to part)
 	; (magnet-pulled from to part) -> angle
@@ -156,10 +167,9 @@
 		(elem-set select +select_solver (mail-mbox))
 		(def this :asked :nil)
 		(unless (or busy (twist-solved? (get :pieces match) (get :mind match)))
-			(def this :asked (. this :place) :said (if (twist-solver? kind) "Solving" "No solver for this one yet") :asked_till (+ (pii-time) +solve_patience))
-			(when (twist-solver? kind)
-				(. this :solving :t)
-				(task-away (cat *app_root* "solve.inc") `(twist-solve ,kind ',(get :mind match)) (elem-get select +select_solver)))))
+			(def this :asked (. this :place) :said "Solving" :asked_till (+ (pii-time) +solve_patience))
+			(. this :solving :t)
+			(task-away (cat *app_root* "solve.inc") `(twist-solve ,kind ',(get :mind match)) (elem-get select +select_solver))))
 
 	(defmethod :mail (idx msg)
 		; (. game :mail idx msg)
@@ -215,10 +225,10 @@
 		(raise :queue)
 		(cond
 			((empty? queue) (def this :spun :nil))
-			(:t (enum-bind +turn (. this :turn (first queue)) way low high angle)
+			(:t (enum-bind +turn (. this :turn (first queue)) angle layer)
 				(defq quick (> (length queue) 1) begin (ifn from 0d) part (/ (abs (- angle begin)) +double_hpi)
-					takes (n2i (* (n2d (cond (quick +turn_quick) (from +turn_pulled) (auto (min +turn_slow (n2i (* (n2d (. this :auto_time)) +auto_turning)))) (+turn_time))) (if (> part 1d) +turn_half (max 0.6d (sqrt part))))))
-				(def this :spun (list way low high begin angle (first queue) (pii-time) takes) :queue (rest queue))
+					takes (n2i (* (n2d (cond (quick +turn_quick) (from +turn_pulled) (auto (min +turn_slow (n2i (* (n2d (. this :auto_time)) +auto_turning)))) (+turn_time))) (if (> part 1.5d) +turn_half (max 0.6d (sqrt part))))))
+				(def this :spun (list layer begin angle (first queue) (pii-time) takes) :queue (rest queue))
 				(. this :click takes quick)))
 		(setq glide (if (get :spun this) (list 0))))
 
@@ -247,13 +257,9 @@
 		; (. game :lay) -> :t
 		(raise :spun :held)
 		(defq part (cond
-			((and held (elem-get held +held_axis))
-				(enum-bind +held held axis at angle)
-				(defq way (nums 0 0 0))
-				(elem-set way axis 1)
-				(list way at at angle))
-			(spun (enum-bind +spun spun way low high from to began takes)
-				(list way low high (magnet-pulled from to (min 1d (/ (n2d (- (pii-time) began)) (n2d takes))))))))
+			((and held (elem-get held +held_layer)) (list (elem-get held +held_layer) (elem-get held +held_angle)))
+			(spun (enum-bind +spun spun layer from to began takes)
+				(list layer (magnet-pulled from to (min 1d (/ (n2d (- (pii-time) began)) (n2d takes))))))))
 		(. board :clear)
 		(if lamp_on (. board :strip_on *strip_at* +chair_round))
 		(. (. board :pieces_at (get :seen this) (get :spin this) part) :send)
@@ -273,7 +279,7 @@
 					(met (if spun (. this :settle))
 						;it is the player's from here, whatever was playing
 						(table-auto :nil)
-						(def this :held (list (first met) (second met) :nil 0 0d 0d 0)))
+						(def this :held (list (first met) (second met) :nil 0d 0d 0)))
 					((def this :spinning :t))))
 			((and (/= buttons 0) held) (. this :drag msg))
 			((and (/= buttons 0) spinning)
@@ -288,54 +294,46 @@
 
 	(defmethod :drag (msg)
 		; (. game :drag msg)
-		;the layer with the tile that is held goes with the hand. Which it is, of the two that the tile is in, is by
+		;the layer with the tile that is held goes with the hand. Which it is, of those that the tile is in, is by
 		;the way it is first dragged
 		(raise :held)
-		(enum-bind +held held place side axis)
+		(enum-bind +held held place side layer)
 		(bind '(from way) (table-ray msg))
-		(when (defq now (. board :on_side from way (get :spin this) side (elem-get place side)))
-			(defq gone (nums-scale (nums-sub now place) (const (/ 1d +cube_half))) out (if (> (elem-get place side) 0d) 1d -1d) count (elem-get (elem-get *twist_kinds* (get :kind match)) +kind_side))
-			(elem-set gone side 0d)
-			(when (and (not axis) (> (vec-length gone) +drag_known))
-				;it turns about the axis that is neither out of the side nor the way it is dragged
-				(defq along (first (sort (filter (# (/= %0 side)) '(0 1 2)) (# (if (> (abs (elem-get gone %0)) (abs (elem-get gone %1))) -1 1)))))
-				(setq axis (- 3 side along))
-				(defq layer (max 0 (min (dec count) (n2i (floor (/ (* (+ (elem-get place axis) +cube_half) (n2d count)) (const (* 2d +cube_half))))))))
-				(elem-set held +held_axis axis)
-				(elem-set held +held_at (- (* 2 layer) (dec count))))
-			(when axis
-				;round the axis by the right hand, a side whose way out is the next axis goes the way of the one after that
-				(defq along (- 3 side axis) hand (if (= (% (inc axis) 3) side) 1d -1d))
-				(elem-set held +held_hand (defq round_by (* (elem-get gone along) hand out)))
-				(elem-set held +held_angle (magnet-angle round_by))
-				;on from one quarter to the next it clicks as it goes by
-				(when (/= (defq now_at (n2i (floor (+ (/ round_by +double_hpi) 0.5d)))) (elem-get held +held_quarter))
-					(elem-set held +held_quarter now_at)
+		(when (defq now (. board :on_side from way (get :spin this) side))
+			(defq gone (nums-sub now place) reach (. board :reach) step (/ +double_2pi (n2d (twist-steps (get :kind match)))))
+			(and (not layer) (> (vec-length gone) (* +drag_known reach))
+				(elem-set held +held_layer (setq layer (. board :layer_by place side gone))))
+			(when layer
+				;by how far that place goes to a turn of it, but near the middle of a layer as if it were further out
+				(defq goes (. board :layer_goes layer place side) arm (vec-length goes) round_by (/ (nums-dot gone goes) (* arm (max arm (* +arm_least reach)))))
+				(elem-set held +held_hand round_by)
+				(elem-set held +held_angle (magnet-angle round_by step))
+				;on from one step to the next it clicks as it goes by
+				(when (/= (defq now_at (n2i (floor (+ (/ round_by step) 0.5d)))) (elem-get held +held_step))
+					(elem-set held +held_step now_at)
 					(. this :click 0 :t))
 				(table-lay)
 				(table-stir))))
 
 	(defmethod :let_go ()
 		; (. game :let_go)
-		;to the nearest quarter, which is a turn of the game, or back to where it was
+		;to the nearest step, which is a turn of the game, or back to where it was
 		(raise :held)
-		(enum-bind +held held axis at angle)
+		(enum-bind +held held layer hand angle)
 		(cond
-			((not axis) (def this :held :nil))
-			(:t ;past so much of a quarter it is the next one's, from either side
-				(defq hand (/ (elem-get held +held_hand) +double_hpi) far (floor (+ (abs hand) (- 1d +magnet_on))) quarters (n2i (if (< hand 0d) (neg far) far)) way (nums 0 0 0) which (logand quarters 3))
-				(elem-set way axis 1)
+			((not layer) (def this :held :nil))
+			(:t ;past so much of a step it is the next one's, from either side
+				(defq step (/ +double_2pi (n2d (twist-steps (get :kind match)))) hand (/ hand step) far (floor (+ (abs hand) (- 1d +magnet_on))) steps (n2i (if (< hand 0d) (neg far) far))
+					off (- angle (* (n2d steps) step)))
 				(cond
-					((= which 0)
-						(def this :held :nil :spun (list way at at (- angle (* (n2d quarters) +double_hpi)) 0d :nil (pii-time) +turn_pulled))
+					((defq turn (. match :turn_of layer steps))
+						;to where its turn ends by the way it is nearest
+						(elem-set held +held_angle (+ (elem-get (. this :turn turn) +turn_angle) off))
+						(table-move turn))
+					(:t (def this :held :nil :spun (list layer off 0d :nil (pii-time) +turn_pulled))
 						(. this :click +turn_pulled :t)
 						(setq glide (list 0))
-						(table-put))
-					(:t ;to where its turn ends by the way it is nearest
-						(defq turn (. match :turn_about axis at which))
-						(defq ends (elem-get (. this :turn turn) +turn_angle) same (if (= (elem-get (elem-get (. this :turn turn) +turn_way) axis) 1) 1d -1d))
-						(elem-set held +held_angle (+ ends (* same (- angle (* (n2d quarters) +double_hpi)))))
-						(table-move turn))))))
+						(table-put))))))
 
 	(defmethod :event (id msg)
 		; (. game :event id msg) -> :t | :nil
@@ -344,7 +342,9 @@
 			((= id +event_kind)
 				(table-auto :nil)
 				(setq used (list 0 0))
-				(. match :start (list (dec (get :value *kind*)) '()) '())
+				(defq was (twist-puzzle (get :kind match)) kind (dec (get :value *kind*)))
+				(. match :start (list kind '()) '())
+				(if (/= was (twist-puzzle kind)) (def this :spin (spin-first kind)))
 				(table-board-on)
 				(table-go)
 				:t)))

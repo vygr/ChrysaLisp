@@ -36,13 +36,17 @@
 (assert-list-eq "a 2x2x2 solved" '() (twist-unsolved 0 :t 3))
 (assert-list-eq "a 3x3x3 solved" '() (twist-unsolved 1 :nil 3))
 (assert-list-eq "a 3x3x3 solved, however it is held" '() (twist-unsolved 1 :t 3))
-;one of each, as they take seconds: their sides, their edges, and what no smaller cube can come to
+(assert-list-eq "a pyraminx solved, however it is held" '() (twist-unsolved 4 :t 6))
+(assert-list-eq "a skewb solved, however it is held" '() (twist-unsolved 5 :t 6))
+;two, as they take seconds: their sides, their edges, and what no smaller cube can come to
 (assert-list-eq "a 4x4x4 solved" '() (twist-unsolved 2 :t 2))
-(assert-list-eq "a 5x5x5 solved, however it is held" '() (twist-unsolved 3 :t 1))
+;held another way, and one whose last four sides the search does not find from where it is, so that it begins again
+(. m :read "5x5x5 | F 2B U2 2U' R 2U2 2D R 2B2 2D' 2L2 F2 U2 B U 2F 2B2 2L' 2U' B 2L 2U L2 2L2 2F2 D 2F' U B2 F' 2D 2B' L' 2D' F2 2L' B' D2 B' F R2 2L2 B 2F' L2 B' R2 B' R D' 2D' B 2B 2R' D2 2B 2R2 F2 2L2 F' | 2F' 2L2 2L 2R' R B U2 D2 3L' 2F' L U' 2F' 2L2 2U2 2B' F2 2B2 3L' D2 3F' 3D2 2U' 2R' 3F' 2U' 3F 3L R2 U'")
+(each (# (. m :play %0)) (twist-solve 3 (get :mind m) 0))
+(assert-true "a 5x5x5 solved that is not found the first time" (twist-solved? (get :pieces m) (get :mind m)))
 
-;the shade of a puzzle on the table is no lighter for a layer that has begun to turn, by a light along where the layers
-;meet and by one aslant: what the darkest of the boxes that cast it covers, at places across it. By its edge it is a
-;little, as the corner that casts that has gone round
+;the ball that just fits in a puzzle is in it however far round a layer is, so the middle of its shade is as dark as can
+;be, where the sun is along a cut as well, and a little across it, which the two sides of that by themselves are not
 (defq shade_program (shader-from-text (cat (shader-text "lib/nest/nest.shader") {
 (defbuffer places :float :read)
 (defbuffer answers :float :write)
@@ -55,6 +59,8 @@
 	(elem-set answers i covered))
 })) shade_native (shader-vp-kernel shade_program))
 
+(defq *spread* (map (# (/ (n2d %0) 10d)) '(-10 -8 -6 -5 -4 -3 -2 -1 0 1 2 3 4 5 6 8 10)))
+
 (defun twist-shade (board sun part places)
 	; (twist-shade board vec3 part floats) -> floats
 	(. board :clear)
@@ -64,16 +70,20 @@
 		(list (get :shapes (get :kit board)) (nest-sent (list none none none (scenery-run (get :spans shades) (get :things shades)))) places out))
 	out)
 
-(assert-list-eq "no lighter for a layer that is turned a little" '() (reduce (lambda (out kind)
+(assert-list-eq "the middle of the shade is dark however a layer is turned" '() (reduce (lambda (out kind)
 		(. m :start (list kind '()) '())
-		(defq board (Twist-board m) edge (dec (elem-get (elem-get *twist_kinds* kind) +kind_side)))
+		(bind '(way far) (first (twist-sides kind)))
+		(defq board (Twist-board m) ball (* 0.6d (/ (* (get :unit board) (n2d far)) (vec-length (nums-convert way (doubles))))))
 		(each (lambda (sun)
-				(defq places (floats))
-				(times 15 (push places (n2f (- (* 12d (n2d (- (!) 7))) (* 168d (first sun)))) (n2f (- 5d (* 168d (last sun))))))
-				(defq still (twist-shade board sun :nil places))
-				(each (lambda (way)
-						(each (lambda (shade was) (if (> (- was shade) 0.2f) (push out (list kind sun way (!) was shade))))
-							(twist-shade board sun (list way edge edge 0.02d) places) still))
-					(list (nums -1 0 0) (nums 0 -1 0) (nums 0 0 -1))))
-			(list (doubles 0.02d 1d 0.03d) (doubles 0.6d 1d 0.5d)))
-		out) '(0 1 3) (list)))
+				(defq places (floats) way (vec-norm sun))
+				;round the place the sun through its middle comes to, what is so near that line
+				(each (lambda (x) (each (lambda (z)
+						(defq off (doubles (* x 2d ball) 0d (* z 2d ball)))
+						(if (<= (vec-length (nums-sub off (nums-scale way (nums-dot off way)))) ball) (push places (n2f (- (first off) (* +cube_up (first sun)))) (n2f (- (last off) (* +cube_up (last sun)))))))
+					*spread*)) *spread*)
+				(each (lambda (layer) (each (lambda (angle)
+						(defq least (reduce (const min) (twist-shade board sun (list layer angle) places) 1f))
+						(if (< least 0.7f) (push out (list kind sun layer angle least)))) '(0.02d 0.35d 0.47d)))
+					(map! (const !) '() 0 (length (twist-layers kind)))))
+			(list (doubles 0.02d 1d 0.03d) (doubles 0.6d 1d 0.5d) (doubles 0.04d 1d -0.67d) (doubles 0.23d 1d -0.76d)))
+		out) '(0 1 3 4 5) (list)))

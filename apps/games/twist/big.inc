@@ -38,6 +38,8 @@
 (defq
 	;how many positions are kept of a level for some sides at once, for one and for the edges, and how many levels there may be
 	+sides_most 20000 +side_most 4000 +edges_most 3000 +levels_most 48
+	;how many times some sides are looked for before there is no answer, and how far apart in its runs each begins
+	+sides_tries 12 +sides_apart 7
 	;how many times a level is gone over at the most, as some positions are come to more than one way and leave room
 	+sift_again 4
 	;how much an edge not put by its own counts, in turns
@@ -51,19 +53,6 @@
 	; (home-kind place) -> str
 	;which pieces it may be put among by turns, the same for all of those
 	(str (sort (map (const abs) home) (const -))))
-
-(defun turn-back (turn)
-	; (turn-back num) -> num
-	;the one that undoes it: of the three of a layer, one after the other, the first and second do each other
-	(+ (* (/ turn 3) 3) (elem-get '(1 0 2) (% turn 3))))
-
-(defun turn-held (turns at by)
-	; (turn-held (turn ...) num turning) -> num
-	;which turn one is, of the cube turned so. A middle layer is there by the one way along its axis, so by the other it
-	;is that turned back
-	(defq turn (elem-get turns at) low (elem-get turn +turn_low) way (turned (elem-get *turnings* by) (elem-get turn +turn_way))
-		found (# (defq way_of %0 kind %1) (some (# (and (= (% (!) 3) kind) (= (elem-get %0 +turn_low) low) (eql (elem-get %0 +turn_way) way_of) (!))) turns)))
-	(or (found way (% at 3)) (found (nums-scale way -1) (% (turn-back at) 3))))
 
 (defun named-turn (turns text)
 	; (named-turn (turn ...) str) -> num
@@ -255,7 +244,7 @@
 					(defq with_face (made with_one face))
 					(each (lambda (two)
 							(unless (= (about two) (about face))
-								(defq run (list one face two (turn-back face) (turn-back one) face (turn-back two) (turn-back face))
+								(defq run (list one face two (turn-back turns face) (turn-back turns one) face (turn-back turns two) (turn-back turns face))
 									now (reduce! made (list run) (made with_face two) 3) key (str now))
 								(and (every (# (= (elem-get now %0) (elem-get marks %0))) held) (nql now marks) (not (. seen :find key))
 									(. seen :insert key :t) (push out run)))) inner))
@@ -272,7 +261,7 @@
 		to (lambda (face by) (list face (some (# (and (eql (turned %0 (elem-get *face_ways* face)) (elem-get *face_ways* by)) (or (= by +face_up) (eql (turned %0 (first *face_ways*)) (first *face_ways*))) (!))) *turnings*)))
 		singles (map (const list) (filter (# (/= (low_of %0) 0)) all)) faces (filter (# (= (low_of %0) outer)) all)
 		leave_top (cat faces (filter (# (and (upright %0) (/= (low_of %0) 0) (/= (low_of %0) outer))) all))
-		there_back (lambda (layers between) (reduce (lambda (out layer) (each (# (push out (list layer %0 (turn-back layer)))) between) out) layers (list))))
+		there_back (lambda (layers between) (reduce (lambda (out layer) (each (# (push out (list layer %0 (turn-back turns layer)))) between) out) layers (list))))
 	(ifn (some (# (= (low_of %0) 0)) all)
 		(list (list (map! (# (to (!) +face_up)) '() 0 (length *face_ways*)) singles :t +sides_most))
 		(list (list (list (list +face_up 0)) singles :nil +side_most)
@@ -303,7 +292,7 @@
 			(and (every (# (= (elem-get marked %0) (elem-get marks %0))) sides) (not (. found :find (defq key (edges_key marked)))) (. found :insert key run))))
 	(. found :insert (edges_key marks) :nil)
 	(each (lambda (inner)
-			(defq before (made marks inner) after (turn-back inner) across (filter (# (/= (about %0) (about inner))) faces))
+			(defq before (made marks inner) after (turn-back turns inner) across (filter (# (/= (about %0) (about inner))) faces))
 			(each (lambda (one)
 					(defq with_one (made before one))
 					(each (lambda (two)
@@ -416,9 +405,14 @@
 	(reduce (lambda (way (faces runs odd most))
 			(when way
 				(bind '(wide facts) (sides-made pieces turns faces kinds runs odd most))
-				(defq now (turns-made pieces turns position way) ways (sides-now pieces now facts)
-					found (wide-ways wide (if odd (push ways (order-odd (places-now pieces now wings))) ways)))
-				(if (nempty? found) (cat way (apply (const cat) (map (# (elem-get runs %0)) (first found)))))))
+				(defq was (turns-made pieces turns position way) got :nil tries 0)
+				;one that comes to nothing, as all it kept went another way, is begun again from one of its own runs on
+				(while (and (not got) (< tries +sides_tries))
+					(defq begin (if (= tries 0) '() (elem-get runs (% (* tries +sides_apart) (length runs)))) now (turns-made pieces turns was begin) ways (sides-now pieces now facts)
+						found (wide-ways wide (if odd (push ways (order-odd (places-now pieces now wings))) ways)))
+					(if (nempty? found) (setq got (cat way begin (apply (const cat) (map (# (elem-get runs %0)) (first found))))))
+					(++ tries))
+				got))
 		(sides-steps pieces turns) (list)))
 
 (defun big-reduced (pieces turns three position)
@@ -436,5 +430,5 @@
 		(if best (list (turns-joined (cat way (first best)) turns) (second best)))))
 
 ;module
-(export-symbols '(as-three big-reduced big-sides big-runs big-known named-turn turn-held))
+(export-symbols '(as-three big-reduced big-sides big-runs big-known named-turn))
 (env-pop)
