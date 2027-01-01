@@ -691,11 +691,23 @@
 	(vp-shr-cr (log2 (/ +long_size w)) :r1)
 	(s-jump cls :set_cap '(:r0 :r1)))
 
+;what the hash of an array is of no elements, and what it is stirred by, odd, so that nothing is lost
+(defq +array_hash_first 0x3c6ef372 +array_hash_stir 0x5bd1e995)
+
+(defun array-hash-stir (val tmp)
+	;all of a hash so far stirred, and its high half put over its low, as a map goes by the low bits, and those of a
+	;small double are all 0
+	(vp-mul-cr +array_hash_stir val)
+	(vp-cpy-rr val tmp)
+	(vp-shr-cr 32 tmp)
+	(vp-xor-rr tmp val))
+
 (defun array-hash (cls w)
-	;:hash, the elements xored, raw
+	;:hash, of the elements as they are, raw, of their order and of how many there are: each is stirred in with all
+	;before it, and all of it once more, so that the last is as well stirred as the rest. It is never below 0
 	(vp-rdef (src val src1 src_end e0))
 	(entry cls :hash `(,src))
-	(vp-xor-rr val val)
+	(vp-cpy-cr +array_hash_first val)
 	(assign `((,src +array_length) (,src +array_begin)) `(,src_end ,src1))
 	(vp-shl-cr (log2 w) src_end)
 	(vp-add-rr src1 src_end)
@@ -704,8 +716,10 @@
 			(assign (list (array-at w src1 0)) `(,e0))
 			(vp-add-cr w src1)
 			(vp-xor-rr e0 val)
+			(array-hash-stir val e0)
 		(loop-until `(,src1 = ,src_end))
 	(endif)
+	(array-hash-stir val e0)
 	(vp-shr-cr 1 val)
 	(exit cls :hash `(,src ,val))
 	(vp-ret))

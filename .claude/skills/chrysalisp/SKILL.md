@@ -291,8 +291,8 @@ ChrysaLisp's interpreter is self-hosted (`class/lisp/`, root environment in
 		`:hset` or `:hmap` made in VP, is made up to the next power of
 		two, and a key's bucket is the low bits of its hash, no divide:
 		`(hset-buckets)`, `class/hset/class.inc`. So a hash used for such
-		a map must be good in its low bits: a string's and a number's
-		are, an object's address is not, its low three bits are 0.
+		a map must be good in its low bits: a string's, a number's and a
+		vector of numbers' are, an object's address is not, its low three bits are 0.
 
 	*	Interned symbol objects carry a cached field: `str_hashslot`.
 

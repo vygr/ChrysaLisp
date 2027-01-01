@@ -133,3 +133,19 @@
 (assert-error "fill of an env" (fill (env 1) 2 1) {(fill array length value) wrong_types})
 (assert-list-eq "cap below none is no less room" '(1 2) (cap -1 (list 1 2)))
 
+;the hash of a vector of numbers is of what is in it, in its order, and of how many: three of 0 to 7 each way, and none to
+;eight of 0, each have one of their own, and two alike the same. Of small doubles and floats the low bits are all 0
+(defun array-hashed (maker to)
+	; (array-hashed maker lambda) -> num
+	;how many hashes there are of them all
+	(defq seen (Fset 101) zero (to 0))
+	(times 512
+		(defq i (!) v (maker (to (>> i 6)) (to (logand (>> i 3) 7)) (to (logand i 7))))
+		(unless (= (hash v) (hash (cat v))) (throw "Two that are alike hash apart !" v))
+		(. seen :insert (hash v)))
+	(times 9 (if (/= (!) 3) (. seen :insert (hash (fill (maker) (!) zero)))))
+	(defq many 0)
+	(. seen :each (# (++ many) %0))
+	many)
+(assert-list-eq "each vector of numbers a hash of its own" '(520 520 520 520 520 520 520)
+	(map array-hashed (list nums fixeds doubles floats ints shorts bytes) (list n2i n2q n2d n2f n2i n2i n2i)))

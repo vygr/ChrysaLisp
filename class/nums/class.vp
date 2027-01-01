@@ -443,16 +443,6 @@
 	;trashes
 	;:r1-:r4
 
-	(vp-rdef (src val src1 src_end e0))
-
-	(entry :nums :hash `(,src))
-
-	(nums-reduce (list src) (list e0) (list src1) src_end
-		(# (vp-xor-rr %0 val))
-		(# (vp-sub-rr val val))
-		(# (vp-shr-cr 1 val)))
-
-	(exit :nums :hash `(,src ,val))
-	(vp-ret)
+	(array-hash :nums +long_size)
 
 (def-func-end)

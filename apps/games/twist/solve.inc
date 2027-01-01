@@ -68,7 +68,7 @@
 				places (nums)))
 			turns)
 		base (inc (reduce (const max) marks 0)) worth 1 worths (reduce (lambda (out &ignore) (push out worth) (setq worth (* worth base)) out) marks (nums))
-		;a map goes by the one num of them, as the nums themselves would all be in the one bucket of it
+		;a map goes by the one num of them, which is quicker to find than they are
 		numbers (Fmap 16384) ways (list marks) keys (nums (nums-dot marks worths)) table (nums) none (nums) at 0)
 	(. numbers :insert (first keys) 0)
 	(while (< at (length ways))
