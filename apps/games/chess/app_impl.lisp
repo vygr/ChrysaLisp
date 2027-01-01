@@ -53,7 +53,7 @@
 
 	(defmethod :men ()
 		; (. game :men) -> (men men)
-		(piece-sides (staunton)))
+		(table-men-sides (staunton)))
 
 	(defmethod :thinker (task_mbox reply_mbox)
 		; (. game :thinker task_mbox reply_mbox) -> think

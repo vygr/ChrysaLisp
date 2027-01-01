@@ -54,6 +54,23 @@
 		(split text "\n"))
 	(list tags words))
 
+(defun games-played (words games_read)
+	; (games-played (word ...) lambda) -> (moves result wrong)
+	;the moves of a game's words, each given to (games_read word), which gives the move it is and plays it, or
+	;:nil; how it says it ended; and the first word that is no move there, :nil if all are
+	(defq moves (list) result "*" wrong :nil)
+	(some (lambda (word)
+			;a number may stand against its move, 1.e4
+			(defq dot (rfind "." word))
+			(and dot (find (first word) "0123456789") (setq word (slice word dot -1)))
+			(cond
+				((or (empty? word) (eql (first word) "$") (every (# (find %0 "0123456789")) word)) :nil)
+				((find word +games_results) (setq result word) :t)
+				((defq move (games_read word)) (push moves move) :nil)
+				(:t (setq wrong word))))
+		words)
+	(list moves result wrong))
+
 (defun games-write (tags words)
 	; (games-write tags (word ...)) -> str
 	;a game as text, of lines no longer than 79, how it ended the last of its words
@@ -123,5 +140,5 @@
 		(if (find event '("?" "")) "" (cat ", " event))))
 
 ;module
-(export-symbols '(games-words games-write games-split games-list games-one games-said))
+(export-symbols '(games-words games-played games-write games-split games-list games-one games-said))
 (env-pop)

@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
 	:width 407
-	:height 429
+	:height 535
 	:background 4294967295
 	:style :plain
 	:grid 32
-	:next_id 37
+	:next_id 50
 	:items
 	((:list 1)
 		((:list 7)
@@ -13,675 +13,844 @@
 			:id
 			1
 			:items
-			((:list 1)
+			((:list 4)
 				((:list 5)
 					:group
 					:id
 					2
 					:items
-					((:list 34)
-						((:list 11)
-							:shape
-							:id
-							3
-							:d
-							"M 8 0 L 372.70105 0 A 8 8 0 0 1 380.70105 8 L 380.70105 395 A 8 8 0 0 1 372.70105 403 L 8 403 A 8 8 0 0 1 0 395 L 0 8 A 8 8 0 0 1 8 0 Z"
-							:fill
-							4294967295
-							:stroke
-							4282140240
-							:width
-							1.39999
-						)
-						((:list 11)
-							:shape
-							:id
-							4
-							:d
-							"M 0 50 L 0 8 Q 0 0 8 0 L 372.70105 0 Q 380.70105 0 380.70105 8 L 380.70105 50 Z"
-							:fill
-							4292339447
-							:stroke
-							4282140240
-							:width
-							1.39999
-						)
-						((:list 17)
-							:shape
-							:id
-							5
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							Table-think
-							:font
-							"fonts/OpenSans-Bold.ctf"
-							:font_size
-							18
-							:pos
-							((:list 2)
-								12.00000
-								24.00000
-							)
-						)
-						((:list 15)
-							:shape
+					((:list 1)
+						((:list 5)
+							:group
 							:id
 							6
-							:kind
-							:text
-							:fill
-							4284245616
-							:stroke
-							0
-							:text
-							"(Table-think child table power mate task_mbox reply_mbox [most]) -> think"
-							:font_size
-							11
-							:pos
+							:items
 							((:list 2)
-								12.00000
-								40.00000
+								((:list 11)
+									:shape
+									:id
+									11
+									:d
+									"M 6 0 L 69.85596 0 A 6 6 0 0 1 75.85596 6 L 75.85596 18 A 6 6 0 0 1 69.85596 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
+									:fill
+									4294967295
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 15)
+									:shape
+									:id
+									12
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									Table-farm
+									:font_size
+									12
+									:pos
+									((:list 2)
+										10.00000
+										16.00000
+									)
+								)
 							)
 						)
+					)
+				)
+				((:list 5)
+					:group
+					:id
+					3
+					:items
+					((:list 2)
 						((:list 13)
 							:shape
 							:id
 							7
 							:d
-							"M 0 50 L 380.70105 50"
+							"M 78.85596 12 L 100.85596 12"
 							:stroke
 							4282140240
 							:width
-							1.00000
+							1.39999
 							:cap1
 							:butt
 							:cap2
 							:butt
 						)
-						((:list 17)
+						((:list 9)
 							:shape
 							:id
 							8
-							:kind
-							:text
+							:d
+							"M 100.85596 12 L 91.85596 16 91.85596 8 Z"
 							:fill
-							4284245616
+							4282140240
 							:stroke
 							0
-							:text
-							"properties it gives itself"
-							:font
-							"fonts/OpenSans-Bold.ctf"
-							:font_size
-							11
-							:pos
-							((:list 2)
-								12.00000
-								66.00000
-							)
 						)
-						((:list 15)
-							:shape
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					4
+					:items
+					((:list 1)
+						((:list 5)
+							:group
 							:id
 							9
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							":age"
-							:font_size
-							12
-							:pos
+							:items
 							((:list 2)
-								12.00000
-								85.00000
+								((:list 11)
+									:shape
+									:id
+									13
+									:d
+									"M 6 0 L 78.62598 0 A 6 6 0 0 1 84.62598 6 L 84.62598 18 A 6 6 0 0 1 78.62598 24 L 6 24 A 6 6 0 0 1 0 18 L 0 6 A 6 6 0 0 1 6 0 Z"
+									:fill
+									4294961320
+									:stroke
+									4282140240
+									:width
+									1.20000
+								)
+								((:list 17)
+									:shape
+									:id
+									14
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									Table-think
+									:font
+									"fonts/OpenSans-Bold.ctf"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										10.00000
+										16.00000
+									)
+								)
 							)
 						)
-						((:list 15)
-							:shape
+					)
+					:pos
+					((:list 2)
+						103.85596
+						0.00000
+					)
+				)
+				((:list 7)
+					:group
+					:id
+					5
+					:items
+					((:list 1)
+						((:list 5)
+							:group
 							:id
 							10
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							":asked"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								102.00000
+							:items
+							((:list 35)
+								((:list 11)
+									:shape
+									:id
+									15
+									:d
+									"M 8 0 L 372.70105 0 A 8 8 0 0 1 380.70105 8 L 380.70105 461 A 8 8 0 0 1 372.70105 469 L 8 469 A 8 8 0 0 1 0 461 L 0 8 A 8 8 0 0 1 8 0 Z"
+									:fill
+									4294967295
+									:stroke
+									4282140240
+									:width
+									1.39999
+								)
+								((:list 11)
+									:shape
+									:id
+									16
+									:d
+									"M 0 50 L 0 8 Q 0 0 8 0 L 372.70105 0 Q 380.70105 0 380.70105 8 L 380.70105 50 Z"
+									:fill
+									4292339447
+									:stroke
+									4282140240
+									:width
+									1.39999
+								)
+								((:list 17)
+									:shape
+									:id
+									17
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									Table-think
+									:font
+									"fonts/OpenSans-Bold.ctf"
+									:font_size
+									18
+									:pos
+									((:list 2)
+										12.00000
+										24.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									18
+									:kind
+									:text
+									:fill
+									4284245616
+									:stroke
+									0
+									:text
+									"(Table-think child table power mate task_mbox reply_mbox [most]) -> think"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										12.00000
+										40.00000
+									)
+								)
+								((:list 13)
+									:shape
+									:id
+									19
+									:d
+									"M 0 50 L 380.70105 50"
+									:stroke
+									4282140240
+									:width
+									1.00000
+									:cap1
+									:butt
+									:cap2
+									:butt
+								)
+								((:list 17)
+									:shape
+									:id
+									20
+									:kind
+									:text
+									:fill
+									4284245616
+									:stroke
+									0
+									:text
+									"properties of Table-farm"
+									:font
+									"fonts/OpenSans-Bold.ctf"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										12.00000
+										66.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									21
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":child"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										85.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									22
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":jobs"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										102.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									23
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":most"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										119.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									24
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":patience"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										136.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									25
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":reply_mbox"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										153.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									26
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":task_mbox"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										170.00000
+									)
+								)
+								((:list 13)
+									:shape
+									:id
+									27
+									:d
+									"M 0 184 L 380.70105 184"
+									:stroke
+									4282140240
+									:width
+									1.00000
+									:cap1
+									:butt
+									:cap2
+									:butt
+								)
+								((:list 17)
+									:shape
+									:id
+									28
+									:kind
+									:text
+									:fill
+									4284245616
+									:stroke
+									0
+									:text
+									"properties it gives itself"
+									:font
+									"fonts/OpenSans-Bold.ctf"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										12.00000
+										200.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									29
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":age"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										219.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									30
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":asked"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										236.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									31
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":best"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										253.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									32
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":deep"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										270.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									33
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":given"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										287.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									34
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":many"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										304.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									35
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":mate"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										321.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									36
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":nodes"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										66.23242
+										219.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									37
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":power"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										66.23242
+										236.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									38
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":state"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										66.23242
+										253.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									39
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":table"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										66.23242
+										270.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									40
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":word"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										66.23242
+										287.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									41
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									":worth"
+									:font_size
+									12
+									:pos
+									((:list 2)
+										66.23242
+										304.00000
+									)
+								)
+								((:list 13)
+									:shape
+									:id
+									42
+									:d
+									"M 0 335 L 380.70105 335"
+									:stroke
+									4282140240
+									:width
+									1.00000
+									:cap1
+									:butt
+									:cap2
+									:butt
+								)
+								((:list 17)
+									:shape
+									:id
+									43
+									:kind
+									:text
+									:fill
+									4284245616
+									:stroke
+									0
+									:text
+									"methods"
+									:font
+									"fonts/OpenSans-Bold.ctf"
+									:font_size
+									11
+									:pos
+									((:list 2)
+										12.00000
+										351.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									44
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:begin
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										370.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									45
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:heard
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										387.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									46
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:job
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										404.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									47
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:known?
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										421.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									48
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:state_of
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										438.00000
+									)
+								)
+								((:list 15)
+									:shape
+									:id
+									49
+									:kind
+									:text
+									:fill
+									4280296488
+									:stroke
+									0
+									:text
+									:stop
+									:font_size
+									12
+									:pos
+									((:list 2)
+										12.00000
+										455.00000
+									)
+								)
 							)
 						)
-						((:list 15)
-							:shape
-							:id
-							11
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							":best"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								119.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							12
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							":child"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								136.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							13
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							":deep"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								153.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							14
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							":given"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								170.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							15
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							":jobs"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								187.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							16
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							":many"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								204.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							17
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							":mate"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								221.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							18
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							":most"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								66.23242
-								85.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							19
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							":nodes"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								66.23242
-								102.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							20
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							":power"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								66.23242
-								119.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							21
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							":reply_mbox"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								66.23242
-								136.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							22
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							":state"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								66.23242
-								153.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							23
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							":table"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								66.23242
-								170.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							24
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							":task_mbox"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								66.23242
-								187.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							25
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							":word"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								66.23242
-								204.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							26
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							":worth"
-							:font_size
-							12
-							:pos
-							((:list 2)
-								66.23242
-								221.00000
-							)
-						)
-						((:list 13)
-							:shape
-							:id
-							27
-							:d
-							"M 0 235 L 380.70105 235"
-							:stroke
-							4282140240
-							:width
-							1.00000
-							:cap1
-							:butt
-							:cap2
-							:butt
-						)
-						((:list 17)
-							:shape
-							:id
-							28
-							:kind
-							:text
-							:fill
-							4284245616
-							:stroke
-							0
-							:text
-							"methods"
-							:font
-							"fonts/OpenSans-Bold.ctf"
-							:font_size
-							11
-							:pos
-							((:list 2)
-								12.00000
-								251.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							29
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:begin
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								270.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							30
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:heard
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								287.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							31
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:job
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								304.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							32
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:known?
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								321.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							33
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:launched
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								338.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							34
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:refresh
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								355.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							35
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:state_of
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								372.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							36
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:stop
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								389.00000
-							)
-						)
+					)
+					:pos
+					((:list 2)
+						0.00000
+						40.00000
 					)
 				)
 			)

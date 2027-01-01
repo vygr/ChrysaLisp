@@ -20,15 +20,11 @@
 
 	(defmethod :men ()
 		; (. game :men) -> (men men)
-		(piece-sides (draughts-men)))
+		(table-men-sides (draughts-men)))
 
 	(defmethod :stuffs (num)
 		; (. game :stuffs num) -> (name ...)
-		;in the first set both sides are of crystal, and told by what is let in: clear men and dark were not told
-		;apart. In the others that is of what they are
-		(defq row (elem-get *table_sets* num))
-		(enum-bind +set row white white_trim black black_trim)
-		(if (= num 0) '(:crystal :gold :pearl :crystal :gold :onyx) (list white white_trim white black black_trim black)))
+		(table-disc-stuffs num))
 
 	(defmethod :thinker (task_mbox reply_mbox)
 		; (. game :thinker task_mbox reply_mbox) -> think

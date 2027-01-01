@@ -8151,6 +8151,15 @@ a player as said in a line, the last name alone of one written last name first
 the PGN of a game of a file's list, :nil if that is no more as it was
 ```
 
+### games-played
+
+```code
+(games-played (word ...) lambda) -> (moves result wrong)
+
+the moves of a game's words, each given to (games_read word), which gives the move it is and plays it, or
+:nil; how it says it ended; and the first word that is no move there, :nil if all are
+```
+
 ### games-said
 
 ```code
@@ -27065,6 +27074,15 @@ when it was made, and the top of the tree of hashes it had then
 (sync-waypoint-text commit time top) -> str
 ```
 
+### table-arc
+
+```code
+(table-arc from to double double [:t | :nil]) -> place
+
+so much of the way, k, from one place to another, over what is between: so high half way, or near it from the
+first to the last if it is a flat one
+```
+
 ### table-aside
 
 ```code
@@ -27196,6 +27214,24 @@ all as it was left. What was kept may be of a game with more sets than this
 (table-config-save)
 
 a view on its way is kept as what it was going to, and what an older one had here is not kept on
+```
+
+### table-disc
+
+```code
+(table-disc [(stroke ...)]) -> shape
+
+a round man up to his top: a plain edge with a line of trim about it. And his top, a ring of trim round what is
+let in, a side's jewel, if it is not said
+```
+
+### table-disc-stuffs
+
+```code
+(table-disc-stuffs num) -> (name ...)
+
+what both sides' round men are of in a set, for (:stuffs) of a game. In the first both are of crystal, and told by
+what is let in: clear men and dark were not told apart. In the others that is of what they are
 ```
 
 ### table-drag-way
@@ -27419,6 +27455,15 @@ what each +part is of, in a set, and the lamp, lit or not, the clock and the mar
 game's men may be of others, the six of them, than those of Chess, or all its sets its own
 ```
 
+### table-men-sides
+
+```code
+(table-men-sides design) -> (design design)
+
+white's men of a design, (((shape rise) ...) ...), drawn in the sizes of a square of 10, and black's, each as big
+as it is on the board
+```
+
 ### table-met
 
 ```code
@@ -27483,6 +27528,14 @@ the panel where it goes over the picture, down its right side
 (table-panel-show :t | :nil)
 
 the panel of games put up, the famous ones in it at first, or taken away
+```
+
+### table-part
+
+```code
+(table-part time began us) -> double
+
+how much of its time what began then has gone, 0 to 1
 ```
 
 ### table-per

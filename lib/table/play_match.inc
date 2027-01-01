@@ -7,6 +7,7 @@
 (import "././math/scalar.inc")
 (import "././math/vector.inc")
 (import "././gpu/app_view.inc")
+(import "./men.inc")
 (import "./light.inc")
 (import "./eye.inc")
 (import "./game.inc")
@@ -17,10 +18,10 @@
 	;he goes, one who leaps more, at each of his leaps if he comes down between, and one that goes over the others
 	;is up at once and down at the last
 	(enum-bind +go go from to began takes high over between)
-	(defq part (max 0d (min 1d (/ (n2d (- now began)) (n2d takes)))) stops (cat (list from) between (list to))
+	(defq part (table-part now began takes) stops (cat (list from) between (list to))
 		gone (* part (n2d (dec (length stops)))) leap (min (n2i gone) (length between)) from (elem-get stops leap) to (elem-get stops (inc leap))
-		k (ease-unit (- gone (n2d leap))) off (- (* 2d k) 1d))
-	(list (if over (. board :over from to part high) (nums-add (nums-add (nums-scale from (- 1d k)) (nums-scale to k)) (doubles 0d (* high (- 1d (* off off))) 0d))) part))
+		k (ease-unit (- gone (n2d leap))))
+	(list (if over (. board :over from to part high) (table-arc from to k high)) part))
 
 (defun table-lay-men ()
 	; (table-lay-men)

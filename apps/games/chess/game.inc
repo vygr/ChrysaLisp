@@ -87,21 +87,11 @@
 	;a game of a PGN played on a mind from its start: its tags, its moves, how it says it ended, and the
 	;first word that is no move there, :nil if all are
 	(bind '(tags words) (games-words text))
-	(defq moves (list) result "*" wrong :nil)
 	(mind-set mind (ifn (pfind tags "FEN") +fen_start))
-	(some (lambda (word)
-			;a number may stand against its move, 1.e4
-			(defq dot (rfind "." word))
-			(and dot (find (first word) "0123456789") (setq word (slice word dot -1)))
-			(cond
-				((or (empty? word) (eql (first word) "$")) :nil)
-				((find word +games_results) (setq result word) :t)
-				((every (# (find %0 "0123456789")) word) :nil)
-				((defq move (move-read mind (mind-moves mind) word))
-					(push moves move) (mind-play mind move) :nil)
-				(:t (setq wrong word))))
-		words)
-	(list tags moves result wrong))
+	(cat (list tags) (games-played words (lambda (word)
+		(when (defq move (move-read mind (mind-moves mind) word))
+			(mind-play mind move)
+			move)))))
 
 (defun pgn-us (text)
 	; (pgn-us text) -> us

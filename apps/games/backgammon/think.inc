@@ -7,13 +7,13 @@
 ; and there is a best at any time.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/task/jobs.inc")
+(import "lib/table/think.inc")
 (import "lib/collections/tree.inc")
 (import "./mind.inc")
 (import "./train.inc")
 (import "./match.inc")
 
-(defq *think_root* (path-to-file) +think_net (cat (path-to-file) "data/mind.tre")
+(defq +think_child (cat (path-to-file) "thinker.lisp") +think_net (cat (path-to-file) "data/mind.tre")
 	;how many are looked into, by how far
 	+think_looks ''(8 4) +think_children 8 +think_wait (* 20 +second))
 
@@ -22,9 +22,9 @@
 	;the network that was kept
 	(game-net (tree-load (file-stream +think_net))))
 
-(defclass Think (task_mbox reply_mbox) :nil
+(defclass Think (task_mbox reply_mbox) (Table-farm +think_child +think_children +think_wait task_mbox reply_mbox)
 	; (Think task_mbox reply_mbox) -> think
-	(def this :task_mbox task_mbox :reply_mbox reply_mbox :net (mind-net) :jobs :nil :asked 0 :deep 0 :best 0 :over :t)
+	(def this :net (mind-net) :asked 0 :deep 0 :best 0 :over :t)
 
 	(defmethod :begin (mind)
 		; (. think :begin mind) -> think
@@ -43,17 +43,11 @@
 		(def this :best (gone-by (get :black this) (elem-get play +play_at) (elem-get play +play_die)) :deep (inc looked) :over (or (= looked hard) (= (length ranked) 1)))
 		(unless (get :over this)
 			(def this :ranked (slice ranked 0 (min (length ranked) (elem-get +think_looks looked))) :got (list) :looked (inc looked) :asked (+ (get :asked this) 100))
-			(unless (get :jobs this)
-				(def this :jobs (Jobs (cat *think_root* "thinker.lisp") (get :task_mbox this) (get :reply_mbox this) (list (max 1 (min +think_children (dec (length (lisp-nodes :t)))))) :t)))
+			(. this :farm_open)
 			(. (get :jobs this) :add (map (lambda ((& (ours theirs &ignore)))
 				(defq out (string-stream (cat "")))
 				(tree-save out (list (+ (get :asked this) (!)) ours theirs (if (> looked 0) :t)))
 				(cat (str-alloc +job_size) (str out))) (get :ranked this))))
-		this)
-
-	(defmethod :launched (msg)
-		; (. think :launched msg) -> think
-		(if (get :jobs this) (. (get :jobs this) :launched msg))
 		this)
 
 	(defmethod :heard (msg)
@@ -76,15 +70,8 @@
 		; (. think :known?) -> :t | :nil
 		(get :over this))
 
-	(defmethod :refresh ()
-		; (. think :refresh) -> think
-		(if (get :jobs this) (. (get :jobs this) :refresh +think_wait))
-		this)
-
 	(defmethod :stop ()
 		; (. think :stop) -> think
-		(when (get :jobs this)
-			(. (get :jobs this) :close)
-			(def this :jobs :nil))
+		(. this :farm_close)
 		(def this :deep 0 :over :t)
 		this))

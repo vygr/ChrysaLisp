@@ -9,6 +9,7 @@
 (import "././math/view.inc")
 (import "././gpu/app_view.inc")
 (import "./framing.inc")
+(import "./men.inc")
 (import "./board.inc")
 (import "./vars.inc")
 
@@ -172,7 +173,7 @@
 	; (table-swing)
 	;the eye on its way to a view, begun and ended gently
 	(enum-bind +swing swing began was to)
-	(defq part (min 1d (/ (n2d (- (pii-time) began)) (const (n2d +swing_time)))) k (* part part (- 3d (* 2d part))))
+	(defq part (table-part (pii-time) began +swing_time) k (ease-unit part))
 	(bind '(round up flat) (map (# (+ %0 (* k (- %1 %0)))) was to))
 	(setq round_by round up_by up flat_by flat swing_by k
 		round_off (if (> (abs (- (first to) (first was))) +double_hpi) (ease-unit (/ (min part (- 1d part)) +swing_out)) 0d))
@@ -183,7 +184,7 @@
 	; (table-unflat)
 	;the lines of sight that were side by side, straight over the board, on their way to those of an eye
 	(enum-bind +unflat unflat began was)
-	(defq part (min 1d (/ (n2d (- (pii-time) began)) (const (n2d +unflat_time)))))
+	(defq part (table-part (pii-time) began +unflat_time))
 	(setq flat_by (* was (- 1d (ease-unit part))))
 	(if (= part 1d) (setq unflat :nil flat_by 0d))
 	(table-stir))

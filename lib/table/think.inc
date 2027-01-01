@@ -46,13 +46,43 @@
 	;deeper than any, so all is left off
 	+think_over 1000)
 
-(defclass Table-think (child table power mate task_mbox reply_mbox &optional most) :nil
+(defclass Table-farm (child most patience task_mbox reply_mbox) :nil
+	; (Table-farm child most patience task_mbox reply_mbox) -> farm
+	;what any who think of a move by a farm are: no more than so many children of a file, each on a node of its own
+	;and off this one, if there are others, and how long one has for a job. The farm is there only while there is
+	;something to think of
+	(def this :child child :most most :patience patience :task_mbox task_mbox :reply_mbox reply_mbox :jobs :nil)
+
+	(defmethod :farm_open ()
+		; (. farm :farm_open) -> num
+		;the children made, if they are not there, and how many there are
+		(defq many (max 1 (min (get :most this) (dec (length (lisp-nodes :t))))))
+		(unless (get :jobs this)
+			(def this :jobs (Jobs (get :child this) (get :task_mbox this) (get :reply_mbox this) (list many) :t)))
+		many)
+
+	(defmethod :farm_close ()
+		; (. farm :farm_close)
+		(when (get :jobs this)
+			(. (get :jobs this) :close)
+			(def this :jobs :nil)))
+
+	(defmethod :launched (msg)
+		; (. farm :launched msg) -> farm
+		(if (get :jobs this) (. (get :jobs this) :launched msg))
+		this)
+
+	(defmethod :refresh ()
+		; (. farm :refresh) -> farm
+		(if (get :jobs this) (. (get :jobs this) :refresh (get :patience this)))
+		this))
+
+(defclass Table-think (child table power mate task_mbox reply_mbox &optional most) (Table-farm child (ifn most +think_most) +think_patience task_mbox reply_mbox)
 	; (Table-think child table power mate task_mbox reply_mbox [most]) -> think
 	;those who think of a move, so many of them at the most, each a child of that file, (table-thinks). What they
 	;know is kept from move to move in the table, a buf all have, that has room for 2 to power positions. A win
 	;is worth mate, less how many moves off it is
-	(def this :child child :power power :mate mate :task_mbox task_mbox :reply_mbox reply_mbox :most (ifn most +think_most)
-		:table table :word (buf +think_word_size) :jobs :nil :age 0 :asked 0
+	(def this :power power :mate mate :table table :word (buf +think_word_size) :age 0 :asked 0
 		:best 0 :worth 0 :deep 0 :nodes 0)
 	(unless (and (get :table this) (get :word this)) (throw "No shared memory to think with !" power))
 
@@ -76,17 +106,10 @@
 		;a position begun to be thought of, that a mind has
 		(. this :stop)
 		(def this :age (logand (inc (get :age this)) 0x1f) :asked (inc (get :asked this)))
-		(defq many (max 1 (min (get :most this) (dec (length (lisp-nodes :t))))))
+		(defq many (. this :farm_open))
 		(def this :state (. this :state_of mind) :many many :given 0 :best 0 :worth 0 :deep 0 :nodes 0)
 		(buf-set (get :word this) +think_word_done +type_int 0)
-		;each on a node of its own, and off this one, if there are others
-		(def this :jobs (Jobs (get :child this) (get :task_mbox this) (get :reply_mbox this) (list many) :t))
 		(. (get :jobs this) :add (map! (lambda () (. this :job)) '() 0 many))
-		this)
-
-	(defmethod :launched (msg)
-		; (. think :launched msg) -> think
-		(if (get :jobs this) (. (get :jobs this) :launched msg))
 		this)
 
 	(defmethod :heard (msg)
@@ -112,18 +135,11 @@
 		(defq off (- (get :mate this) (abs (get :worth this))))
 		(or (>= (get :deep this) +think_deepest) (and (< off +think_mates) (> (get :deep this) off))))
 
-	(defmethod :refresh ()
-		; (. think :refresh) -> think
-		(if (get :jobs this) (. (get :jobs this) :refresh +think_patience))
-		this)
-
 	(defmethod :stop ()
 		; (. think :stop) -> think
 		;left off, its best is what it is. The farm goes, as the work of it is done
-		(when (get :jobs this)
-			(buf-set (get :word this) +think_word_done +type_int +think_over)
-			(. (get :jobs this) :close)
-			(def this :jobs :nil))
+		(if (get :jobs this) (buf-set (get :word this) +think_word_done +type_int +think_over))
+		(. this :farm_close)
 		this))
 
 (defq table_key 0 table :nil word_key 0 word :nil)
@@ -153,5 +169,5 @@
 
 ;module
 (export-symbols '(table_key table word_key word table-thinks table-think-on?))
-(export-classes '(Table-think))
+(export-classes '(Table-farm Table-think))
 (env-pop)

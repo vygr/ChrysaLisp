@@ -110,8 +110,7 @@
 			(:t (defq ball (get :ball this) last_on (groove-on to) on (if (< (far-out from) 1d) last_on (max last_on (groove-on from))) air (if (> on last_on) +air_part 1d))
 				(cond
 					((<= part air)
-						(defq k (/ part air) off (- (* 2d k) 1d) down (groove-place on ball))
-						(nums-add (nums-add (nums-scale from (- 1d k)) (nums-scale down k)) (doubles 0d (* high +air_high (- 1d (* off off))) 0d)))
+						(table-arc from (groove-place on ball) (/ part air) (* high +air_high)))
 					(:t (defq k (- 1d (/ (- part air) (- 1d air))))
 						(groove-place (+ last_on (* (- on last_on) k k)) ball))))))
 

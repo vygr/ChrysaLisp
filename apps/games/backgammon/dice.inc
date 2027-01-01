@@ -11,6 +11,7 @@
 (import "lib/math/quaternion.inc")
 (import "lib/math/scalar.inc")
 (import "lib/nest/shape.inc")
+(import "lib/table/men.inc")
 (import "./rules.inc")
 
 (defq
@@ -93,14 +94,14 @@
 (defun die-back-at (die part)
 	; (die-back-at die part) -> (place turn)
 	(enum-bind +die die face from to)
-	(defq k (ease-unit part) off (- (* 2d k) 1d))
-	(list (nums-add (nums-add (nums-scale (first from) (- 1d k)) (nums-scale (first to) k)) (doubles 0d (* +die_back_high (- 1d (* off off))) 0d))
+	(defq k (ease-unit part))
+	(list (table-arc (first from) (first to) k +die_back_high)
 		(quat-slerp (second from) (second to) k)))
 
 (defun die-at (die now)
 	; (die-at die now) -> (place turn)
 	(enum-bind +die die face from to began takes thrown)
-	(defq part (if (= takes 0) 1d (min 1d (/ (n2d (- now began)) (n2d takes)))))
+	(defq part (table-part now began takes))
 	(cond ((>= part 1d) to) (thrown (die-thrown-at die part)) ((die-back-at die part))))
 
 (defun die-going? (die now)

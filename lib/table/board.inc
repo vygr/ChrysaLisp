@@ -16,6 +16,7 @@
 (import "././nest/shape.inc")
 (import "class/buf/lisp.inc")
 (import "./names.inc")
+(import "./men.inc")
 (import "./squares.inc")
 (import "./framing.inc")
 
@@ -151,8 +152,7 @@
 		; (. board :over from to part high) -> place
 		;where one is who goes over the others, off the board or back onto it, so much of the way: up at once and
 		;down at the last
-		(defq k (ease-unit part) off (- (* 2d k) 1d) off (* off off))
-		(nums-add (nums-add (nums-scale from (- 1d k)) (nums-scale to k)) (doubles 0d (* high (- 1d (* off off))) 0d)))
+		(table-arc from to (ease-unit part) high :t))
 
 	(defmethod :room ()
 		; (. board :room) -> board

@@ -4,6 +4,8 @@
 docs/reference/classes/Table-think.cwb
 ```
 
+## Table-farm
+
 ```code
 (Table-think child table power mate task_mbox reply_mbox [most]) -> think
 
@@ -42,18 +44,6 @@ the next to be done: half of them as deep as is wanted next, the rest one deeper
 (. think :known?) -> :t | :nil
 
 there is no more to be had by going on: a mate is seen to its end, or it is as deep as it goes
-```
-
-### :launched
-
-```code
-(. think :launched msg) -> think
-```
-
-### :refresh
-
-```code
-(. think :refresh) -> think
 ```
 
 ### :state_of

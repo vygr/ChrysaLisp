@@ -126,17 +126,12 @@
 		; (. match :read text) -> :nil | word
 		;the first game of a PDN, as far as it can be read, and the word that is no move, if any
 		(bind '(tags words) (games-words text))
-		(defq position (draughts-opens) moves (list) result "*" wrong :nil)
-		(some (lambda (word)
-				;a number may stand against its move, 1.11-15
-				(defq dot (rfind "." word) word (if dot (slice word dot -1) word))
-				(cond
-					((or (empty? word) (every (# (find %0 "0123456789")) word)) :nil)
-					((find word +games_results) (setq result (result-other word)) :t)
-					((defq move (draughts-read position (draughts-moves position) word))
-						(push moves move) (setq position (draughts-play position move)) :nil)
-					(:t (setq wrong word))))
-			words)
+		(defq position (draughts-opens))
+		(bind '(moves result wrong) (games-played words (lambda (word)
+			(when (defq move (draughts-read position (draughts-moves position) word))
+				(setq position (draughts-play position move))
+				move))))
+		(setq result (result-other result))
 		(def this :tags tags)
 		(. this :start "" moves)
 		;what ended by a word is known by its result alone

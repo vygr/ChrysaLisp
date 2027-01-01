@@ -37,13 +37,6 @@
 (enums +part +part_size
 	(enum field die pip))
 
-(defun man-made ()
-	; (man-made) -> shape
-	;turned, in the sizes of a square of 10: an edge with a line of trim about it, a ring of that on his top round what
-	;is let in
-	(nest-turned +part_white_body 3.55 (list '(:to 0.14 3.7) '(:to 0.46 3.7) (list :stuff +part_white_trim) '(:bead 0.3 0.12) (list :stuff +part_white_body)
-		'(:to 0.46 3.7) '(:to 0.14 3.55) '(:step 2.5) (list :stuff +part_white_trim) '(:bead 0.16 0.08) (list :stuff +part_white_jewel) '(:step 2.42) '(:dome 0.14))))
-
 (defun point-made (stuff wide high)
 	; (point-made stuff wide high) -> shape
 	;a wedge let into the field, its foot at the low z: so much wider each way, its top so high
@@ -86,7 +79,7 @@
 
 (defclass Board () (Table-desk '())
 	; (Board) -> board
-	(defq kit (get :kit this) field (n2d (/ (- +half_out +bar_half) 2)) scaled (nest-scaled (man-made) +man_scale (# %0)))
+	(defq kit (get :kit this) field (n2d (/ (- +half_out +bar_half) 2)) scaled (nest-scaled (table-disc) +man_scale (# %0)))
 	(. kit :put (. kit :shape (case-made)) (const (doubles 0d 0d 0d)) :own 3)
 	(each (# (. kit :put (. kit :shape (nest-shape (nest-part +nest_kind_box +part_field (list field 0.6d +quarter_deep)))) (doubles (* %0 (+ field (const (n2d +bar_half)))) -0.6d 0d) :own 21)) '(-1d 1d))
 	(defq line (. kit :shape (point-made +part_inlay +point_line +point_line_up)) light (. kit :shape (point-made +part_light 0d +point_up)) dark (. kit :shape (point-made +part_dark 0d +point_up)) mid (- (n2d +quarter_deep) (* +point_long 0.5d) 0.5d))
@@ -96,7 +89,7 @@
 				(list line (if (= (logand point 1) 0) light dark))))
 		'() 1 (inc +at_points))
 	(def this :round :nil :dice (list) :cube (. kit :shape (die-made +part_die +part_pip))
-		:discs (list (. kit :shape scaled) (. kit :shape (nest-scaled (man-made) +man_scale (# (+ %0 (const (- +part_black_body +part_white_body))))))))
+		:discs (list (. kit :shape scaled) (. kit :shape (nest-scaled (table-disc) +man_scale (# (+ %0 (const (- +part_black_body +part_white_body))))))))
 	(. this :built)
 
 	(defmethod :ends (round)

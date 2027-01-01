@@ -221,7 +221,7 @@
 		(defq part (cond
 			((and held (elem-get held +held_layer)) (list (elem-get held +held_layer) (elem-get held +held_angle)))
 			(spun (enum-bind +spun spun layer from to began takes)
-				(list layer (magnet-pulled from to (min 1d (/ (n2d (- (pii-time) began)) (n2d takes))))))))
+				(list layer (magnet-pulled from to (table-part (pii-time) began takes))))))
 		(. board :clear)
 		(if lamp_on (. board :strip_on *strip_at* +chair_round))
 		(. (. board :pieces_at (get :seen this) (get :spin this) part) :send)

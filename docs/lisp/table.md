@@ -143,10 +143,15 @@ a best move at any time after the first. A child is a file of the game's own,
 whose job is `(table-thinks msg mbox made think)`. Chess thinks by natives,
 Draughts in Lisp.
 
+One that shares no table, Backgammon's, is of `(Table-farm child most patience task
+reply)`, which the other is of too: the children, made as they are wanted,
+`(:farm_open)`, and let go of, `(:farm_close)`.
+
 ## Its Parts
 
 *	`names.inc` the sizes, and each part that can be of its own material;
-	`sets.inc` the six sets; `board.inc` the table with all on it, `(Table)`.
+	`sets.inc` the six sets; `men.inc` both sides of a design, a round man and what
+	he is of, and how one goes from place to place; `board.inc` the table with all on it, `(Table)`.
 
 *	`framing.inc` and `eye.inc` where it is seen from, and what is under the
 	pointer; `light.inc` the sun, the moon, the lamp and the clock's time.

@@ -5,7 +5,7 @@
 ; that is round is turned, lib/nest/turned.inc, and is as smooth as can be
 ; however near it is seen. What a piece is of is by its parts, the body, the
 ; trim and the jewels, as white has them: black's are the three after,
-; (piece-sides), which makes it as big as the board has it.
+; (table-men-sides), lib/table/men.inc, which makes it as big as the board has it.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/consts/numbers.inc")
@@ -102,11 +102,3 @@
 		;a king: his crown closed, and the cross on it
 		(list (list (piece-turned 3.8 '((:ease 7.1 1.12 -1.5 -0.03)) (piece-collar 2.2 1.15) `((:ease 2.1 1.95 0.05 0.6) (:stuff ,+part_white_trim) (:bead 0.3 0.14) (:stuff ,+part_white_body) (:step 1.85) (:ease 0.7 0.5 -0.6 -1.4) (:stuff ,+part_white_trim) (:bead 0.2 0.1) (:to 0.1 0.36))) 0)
 			(list (piece-cross) 0.8))))
-
-(defun piece-sides (design)
-	; (piece-sides design) -> (design design)
-	;white's pieces of a design and black's, each as big as it is on the board
-	(map (lambda (on)
-			(map (lambda (shapes)
-					(map (lambda ((shape rise)) (list (nest-scaled shape +table_scale (# (+ %0 on))) (* (n2d rise) (const (n2d +table_scale))))) shapes)) design))
-		(list 0 (- +part_black_body +part_white_body))))

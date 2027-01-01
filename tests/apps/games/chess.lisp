@@ -4,6 +4,7 @@
 ;stands on the files of apps/games/chess/data/ .tsv .pgn
 (import "apps/games/chess/think.inc")
 (import "apps/games/chess/pieces.inc")
+(import "lib/table/men.inc")
 (import "apps/games/chess/match.inc")
 (import "apps/games/chess/book.inc")
 (import "apps/games/chess/games.inc")
@@ -139,7 +140,7 @@
 	(list (cg-thought "1k1r4/pp1b1R2/3q2pp/4p3/2B5/4Q3/PPP2B2/2K5 b - - 0 1") (get :worth cg_think)))
 
 ;black's pieces are white's of black's stuffs, and both stand on the board
-(defq cg_sides (piece-sides (staunton)) cg_stuff (lambda (shape) (n2i (elem-get shape (+ +nest_shape_size +nest_band_stuff)))))
+(defq cg_sides (table-men-sides (staunton)) cg_stuff (lambda (shape) (n2i (elem-get shape (+ +nest_shape_size +nest_band_stuff)))))
 (assert-list-eq "what each side's pawn is of" (list +part_white_body +part_black_body) (map (# (cg_stuff (first (first (first %0))))) cg_sides))
 ;the book, of three lines: a place is come to by another way than the line that names it
 (defq cg_book (book-read '("eco\tname\tpgn\nA\tOne\t1. d4 Nf6 2. c4\nB\tTwo\t1. c4 Nf6\nC\tThree\t1. d4 d5\n"))

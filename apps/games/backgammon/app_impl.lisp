@@ -44,10 +44,7 @@
 
 	(defmethod :stuffs (num)
 		; (. game :stuffs num) -> (name ...)
-		;in the first set both sides are of crystal, and told by what is let in, as in Draughts
-		(defq row (elem-get *table_sets* num))
-		(enum-bind +set row white white_trim black black_trim)
-		(if (= num 0) '(:crystal :gold :pearl :crystal :gold :onyx) (list white white_trim white black black_trim black)))
+		(table-disc-stuffs num))
 
 	(defmethod :materials (num lamp_on)
 		; (. game :materials num :t|:nil) -> (name ...)
