@@ -13,7 +13,7 @@
 
 (defseen)
 
-(defvarying :vec3 place facing local skin sun_at)
+(defvarying :vec3 place facing local skin shade_at)
 
 (defun main :vec4 (:vec2 frag)
 	(defq off (abs (:z local)) left (max 0.0 (- 1.0 off)) ends (- 1.0 (ease 0.9 1.0 (abs (:x local))))

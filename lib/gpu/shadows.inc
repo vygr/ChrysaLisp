@@ -60,7 +60,7 @@
 ;last drawn as, :nil before it is: its view, where the eye was, the middle
 ;of it, which way the eye looked, the way to the light, when, how many pixels across it was, and how wide one is
 (enums +shadow_map 0
-	(enum name wide texels deep ahead every soft casts
+	(enum name wide texels deep ahead every soft casts floor
 		lens eye mid look lit drawn pixels pixel))
 
 ;an object that has its own, its key, the middle of its box, the half
@@ -106,6 +106,8 @@
 	;looking so far round from where it did, or so long gone by, for what has
 	;come into the world since
 	+shadow_moved 0.15d +shadow_looked 0.866d +shadow_age 3000000
+	;how far a map laid on the floor is turned from the world's x, 27 degrees
+	+shadow_floor_cos (cos 0.4712d) +shadow_floor_sin (sin 0.4712d)
 	;the rungs down: how many times less often a map that is not drawn each
 	;frame is, how many objects have their own, of those there may be, -1
 	;only those that must, and how many times each map's pixels are halved
@@ -126,11 +128,14 @@
 	;	:casts 1		which of the app's casters it holds, a mask: the maps
 	;					of the same are read the sharpest first, and those of
 	;					others over them
+	;	:floor :t		laid on the floor, y 0, and not across the light,
+	;					(shadow-floor), so the shade on it of what is still
+	;					is still as the light goes round
 	(defq said (apply (const pmap) settings))
-	(bind '(texels deep ahead every soft casts)
+	(bind '(texels deep ahead every soft casts floor)
 		(map (lambda (key other) (ifn (pfind said key) other))
-			'(:texels :deep :ahead :every :soft :casts) (list 4096 (* wide 3d) 0d 1 +shadow_soft_dither 1)))
-	(list name wide texels deep ahead every soft casts :nil :nil :nil :nil :nil 0 texels (/ wide (n2d texels))))
+			'(:texels :deep :ahead :every :soft :casts :floor) (list 4096 (* wide 3d) 0d 1 +shadow_soft_dither 1 :nil)))
+	(list name wide texels deep ahead every soft casts floor :nil :nil :nil :nil :nil 0 texels (/ wide (n2d texels))))
 
 (defun shadow-up (way across)
 	; (shadow-up way across) -> way
@@ -167,6 +172,23 @@
 		a (nums-dot across centre) u (nums-dot up centre) f (neg (nums-dot way centre)) half (* 0.5d size) half_deep (* 0.5d deep))
 	(if pixel (setq a (* pixel (floor (/ a pixel))) u (* pixel (floor (/ u pixel)))))
 	(shadow-lens way across (- a half) (+ a half) (- u half) (+ u half) (- f half_deep) (+ f half_deep)))
+
+(defun shadow-floor (centre way size deep pixel)
+	; (shadow-floor centre way size deep pixel) -> mat4
+	;as (shadow-square), with the map laid on the floor of the world, y 0,
+	;and not across the light: whatever way the light is, a place of the
+	;floor is at the same part of the same pixel. It is turned a little to
+	;the world's x and z, as a long edge along the pixels has steps that run
+	;down it. For a light well up, way y no less than a half or so: the lower
+	;it is the more a wall is drawn out on the map
+	(bind '(sx sy sz) way)
+	(bind '(cx & cz) centre)
+	(defq c +shadow_floor_cos s +shadow_floor_sin kx (/ sx sy) kz (/ sz sy) half (/ 2d size) f (neg (nums-dot way centre))
+		a (* pixel (floor (/ (+ (* c cx) (* s cz)) pixel))) u (* pixel (floor (/ (- (* s cx) (* c cz)) pixel))))
+	(doubles (* c half) (* (neg (+ (* c kx) (* s kz))) half) (* s half) (neg (* a half))
+		(* s half) (* (- (* c kz) (* s kx)) half) (neg (* c half)) (neg (* u half))
+		(neg (/ sx deep)) (neg (/ sy deep)) (neg (/ sz deep)) (- 0.5d (/ f deep))
+		0d 0d 0d 1d))
 
 (defun shadow-along (lens by)
 	; (shadow-along lens by) -> mat4
@@ -272,6 +294,19 @@
 		(unless name (def this :all_due :t))
 		this)
 
+	(defmethod :wide (name wide)
+		; (. shadows :wide name wide) -> shadows
+		;that map of the world to be no less than wide now, and as much
+		;deeper, for an eye that backs off: by steps, an eighth of an octave
+		;each, its pixels staying the size they are between
+		(defq shadow (some (# (if (eql name (elem-get %0 +shadow_map_name)) %0)) (get :maps this)) wide (shadow-size wide)
+			was (elem-get shadow +shadow_map_wide))
+		(unless (= wide was)
+			(elem-set shadow +shadow_map_deep (* (elem-get shadow +shadow_map_deep) (/ wide was)))
+			(elem-set shadow +shadow_map_wide wide)
+			(elem-set shadow +shadow_map_lens :nil))
+		this)
+
 	(defmethod :rungs ()
 		; (. shadows :rungs) -> num
 		;how many rungs down there are to take
@@ -317,7 +352,7 @@
 		(when on
 			(if (or (not had) (< (nums-dot had way) +shadow_turned)) (def this :way (setq had way)))
 			(each (lambda (shadow)
-					(enum-bind +shadow_map shadow wide texels deep ahead every lens mid look lit drawn)
+					(enum-bind +shadow_map shadow wide texels deep ahead every floor lens mid look lit drawn)
 					(defq at (nums-add eye (nums-scale forward (* wide ahead))) pixels (>> texels halved))
 					(when (or (not lens) (if (num? every) (= (% (+ count (!)) (if (= every 1) 1 (* every less))) 0)
 							(or (> (- now drawn) +shadow_age) (< (nums-dot had lit) +shadow_left) (> (vec-length-squared (nums-sub at mid)) (* wide wide +shadow_moved +shadow_moved))
@@ -325,7 +360,7 @@
 						;its middle moves a pixel of it at a time, from the world's
 						;middle, so the shade of what is still is still on it
 						(defq pixel (/ wide (n2d pixels)))
-						(elem-set shadow +shadow_map_lens (shadow-square at had wide deep pixel))
+						(elem-set shadow +shadow_map_lens (if floor (shadow-floor at had wide deep pixel) (shadow-square at had wide deep pixel)))
 						(elem-set shadow +shadow_map_eye eye)
 						(elem-set shadow +shadow_map_mid at)
 						(elem-set shadow +shadow_map_look forward)
@@ -479,6 +514,6 @@
 	)
 
 ;module
-(export-symbols '(shadow-map shadow-square shadow-lens shadow-across shadow-up shadow-sight))
+(export-symbols '(shadow-map shadow-square shadow-floor shadow-lens shadow-across shadow-up shadow-sight))
 (export-classes '(Shadows))
 (env-pop)

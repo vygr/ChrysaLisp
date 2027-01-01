@@ -11,7 +11,7 @@
 ; seen through by cover as it comes or goes.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/gpu/shaders/sun.shader")
+(import "lib/gpu/shaders/shadows.shader")
 (import "lib/gpu/shaders/noise.shader")
 (import "lib/gpu/shaders/kind.shader")
 (import "./marks.inc")
@@ -70,10 +70,11 @@
 (defun down-dim :float (:float y)
 	(/ 1.0 (+ 1.0 (* 2.2 y y))))
 
-;how much of the sun gets to a place, as (sun-reach), of a shade that is only
+;how much of the sun gets to a place, (shadows-reach), of a shade that is only
 ;so strong, 0 to 1, as one level or world gives way to another
-(defun sun-part :float (:vec3 at facing way :float strong texels bias)
-	(mix 1.0 (sun-reach at facing way strong texels bias) strong))
+(defun sun-part :float (:vec3 at facing way :float strong)
+	(if (<= strong 0.0) (return 1.0))
+	(mix 1.0 (shadows-reach at facing way) strong))
 
 ;where on a picture a place is, by whichever way its face looks
 (defun over-it :vec2 (:vec3 at n)

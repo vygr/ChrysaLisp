@@ -4,8 +4,8 @@
 ; bare steel that has the sky in it, and an eye that is lit from inside.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/shaders/shadows.shader")
 (import "lib/gpu/shaders/noise.shader")
-(import "lib/gpu/shaders/sun.shader")
 (import "lib/gpu/shaders/lamps.shader")
 (import "lib/gpu/shaders/beacon.shader")
 (import "lib/gpu/shaders/lights.shader")
@@ -14,7 +14,6 @@
 
 (definput :vec3 sun daylight haze above eye)
 (definput :float eye_off pixel)
-(definput :float sun_on sun_texels sun_bias)
 
 ;the lamps that light it, how much they are on
 (definput :float lamps_on)
@@ -35,7 +34,7 @@
 
 ;where it is on its part, what it is made of, how worn, and which part, and the
 ;way its part looks
-(defvarying :vec3 place facing made sun_at stood ahead)
+(defvarying :vec3 place facing made stood ahead)
 (defvarying :vec4 lamp0 lamp1 lamp2 lamp3)
 (defvarying :vec3 tone0 tone1 tone2 tone3)
 (defvarying :vec3 coat_tint)
@@ -87,7 +86,7 @@
 	(when (not (or (is-kind skin +hide_eye) (is-kind skin +hide_lamp) (is-kind skin +hide_beacon)))
 		(defq dusty (* (if (> (:z made) 2.5) 0.75 0.30) (ease 0.02 -0.16 (:y stood)) (ease 0.25 0.65 rough)))
 		(setq tint (mix tint dirt_tint dusty) metal (* metal (- 1.0 dusty)) shine (* shine (- 1.0 (* 0.8 dusty)))))
-	(defq on (max 0.0 (- (dot n d))) r (reflect d n) edge (pow (- 1.0 on) 5.0) reach (sun-reach sun_at n sun sun_on sun_texels sun_bias)
+	(defq on (max 0.0 (- (dot n d))) r (reflect d n) edge (pow (- 1.0 on) 5.0) reach (shadows-reach place (normalize facing) (normalize sun))
 		seen (mix (* land_seen (+ daylight (* 0.35 lamps_on))) (mix haze above (clamp (:y r) 0.0 1.0)) (ease -0.15 0.15 (:y r)))
 		round_light (* sky_strong (mix (* 0.5 haze) above (+ 0.5 (* 0.5 (:y n))))) light (+ round_light (* daylight (* sun_strong reach (max (dot n sun) 0.0))))
 		by_lamps (if (> lamps_on 0.0) (* lamps_on (lamps-four lamp0 lamp1 lamp2 lamp3 tone0 tone1 tone2 tone3 place n)) (vec3 0.0))

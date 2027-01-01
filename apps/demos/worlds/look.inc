@@ -14,9 +14,9 @@
 ; its shade with nothing more to do.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/tris.inc")
 (import "lib/math/matrix.inc")
 (import "lib/math/view.inc")
-(import "lib/gpu/sun.inc")
 (import "lib/math/quaternion.inc")
 (import "lib/math/random.inc")
 (import "lib/gpu/planet.inc")
@@ -88,7 +88,7 @@
 
 (defq +look_dir "apps/demos/worlds/" +look_vertex (cat +look_dir "level_vertex.shader")
 	+look_sky_vertex "lib/gpu/shaders/sky_vertex.shader"
-	*look_sun_files* (list (cat +look_dir "level_sun.shader") "lib/gpu/shaders/sun_depth.shader")
+	*look_sun_files* (list (cat +look_dir "level_sun.shader") "lib/gpu/shaders/shadow_depth.shader")
 	*look_ball_files* (list +look_vertex (cat +look_dir "ball.shader"))
 	*look_thing_files* (list +look_vertex (cat +look_dir "thing.shader"))
 	*look_lamp_files* (list +look_vertex (cat +look_dir "lamp.shader"))
@@ -409,7 +409,7 @@
 	; (look-cast id model [here])
 	;one more that casts shade, but one of a world of which there is so much,
 	;0 to 1, only from half way: the shade is of one world or the other
-	(and casts (or (not here) (> here 0.5d)) (push casts (list id (list (list 'model model) (list 'sun_lens sun_lens)) '() '() *look_sun_files*))))
+	(and casts (or (not here) (> here 0.5d)) (push casts (list id (list (list 'model model)) *look_sun_files*))))
 
 (defun bat-swung (batted cell seconds)
 	; (bat-swung batted cell seconds) -> double
@@ -478,17 +478,17 @@
 		(elem-get board +board_items))
 	draws)
 
-(defun look-draws (level eye view_in lit_in cover dark down left seconds casts sun_lens sun_pic &optional near)
-	; (look-draws level eye view_in lit_in cover dark down left seconds casts sun_lens sun_pic [near]) -> draws
+(defun look-draws (level eye view_in lit_in cover dark down left seconds casts sun_pics &optional near)
+	; (look-draws level eye view_in lit_in cover dark down left seconds casts sun_pics [near]) -> draws
 	;a level: view_in its vertex shader's, the eye's, lit_in ./theme.shader's,
 	;cover how much of it there is, 0 to 1, dark how much of the dark world,
 	;down how far below 0 it is, left is the ball gone through its hole; what casts shade put in casts, for the
-	;light's eye, if that is not :nil; sun_pic the light's map, the first
-	;picture of every shader that imports ./theme.shader. near is (x z far),
+	;light's eye, if that is not :nil; sun_pics the maps of the shade, the first
+	;pictures of every shader that imports ./theme.shader. near is (x z far),
 	;the things further off than that, east or south, left out, all there if
 	;not said
 	(enum-bind +level level made try themes on alike floor both light_walls dark_walls light_bridges dark_bridges light_water dark_water flakes light_spill dark_spill light_slopes dark_slopes jumps pictures lamps roofs)
-	(defq lit_in (cat lit_in (look-lit level down dark) (look-planet-vals level seconds) (list (list 'wash (get :wash try)) (list 'stirred (elem-get (get :flurry try) +snow_up)))) sun_pics (list sun_pic) light_pics (cat sun_pics (first pictures)) dark_pics (cat sun_pics (second pictures)) things sun_pics draws (list) y (neg down)
+	(defq lit_in (cat lit_in (look-lit level down dark) (look-planet-vals level seconds) (list (list 'wash (get :wash try)) (list 'stirred (elem-get (get :flurry try) +snow_up)))) light_pics (cat sun_pics (first pictures)) dark_pics (cat sun_pics (second pictures)) things sun_pics draws (list) y (neg down)
 		light_files (look-files (first themes)) dark_files (look-files (second themes))
 		;what walls that shake go by
 		view_in (cat (list (list 'wobble (doubles (first (get :wobble try)) (second (get :wobble try)) (- (get :clock try) (get :jolted try)) 0d)) (list 'jolt (get :jolt try))) view_in) mixed (nql (second light_files) (second dark_files)) at (look-model 0d y 0d)
@@ -655,14 +655,14 @@
 		themes (list (* cover (- 1d dark)) (* cover dark)))
 	draws)
 
-(defun look-ball (at size view_in lit_in whole cracked melted heat weight colour seconds casts sun_lens sun_pic)
-	; (look-ball at size view_in lit_in whole cracked melted heat weight colour seconds casts sun_lens sun_pic) -> draws
+(defun look-ball (at size view_in lit_in whole cracked melted heat weight colour seconds casts sun_pics)
+	; (look-ball at size view_in lit_in whole cracked melted heat weight colour seconds casts sun_pics) -> draws
 	;the ball, whole 1 all of it to 0 none, as a jump of that colour takes it,
 	;or cracked, 0 not to 1, and gone a piece at a time, or melted, 0 not to 1
 	;a pool, and how hot, 0 to 1, and how heavy, 1, or light, -1
 	(defq draws (list) m (look-model (first at) (second at) (third at) (* size (+ 1d (* melted 0.45d))) (* size (- 1d (* melted 0.8d)))))
 	(when (> whole 0d)
-		(look-add +look_ball m (cat (list (list 'cover 1d) (list 'whole whole) (list 'cracked cracked) (list 'melted melted) (list 'heat heat) (list 'weight weight) (list 'colour colour) (list 'seconds seconds)) lit_in) *look_ball_files* (cat (list sun_pic) +look_face_pics))
+		(look-add +look_ball m (cat (list (list 'cover 1d) (list 'whole whole) (list 'cracked cracked) (list 'melted melted) (list 'heat heat) (list 'weight weight) (list 'colour colour) (list 'seconds seconds)) lit_in) *look_ball_files* (cat sun_pics +look_face_pics))
 		(look-cast +look_ball m whole))
 	draws)
 
@@ -719,8 +719,8 @@
 	out)
 
 ;module
-(defun look-foe (foe view_in lit_in here seconds casts sun_lens sun_pic)
-	; (look-foe foe view_in lit_in here seconds casts sun_lens sun_pic) -> draws
+(defun look-foe (foe view_in lit_in here seconds casts sun_pics)
+	; (look-foe foe view_in lit_in here seconds casts sun_pics) -> draws
 	;the black ball, ./foe.inc, here how much there is of its world, 0 to 1:
 	;down a hole if that had it, and drawn in to nothing by what else did, and
 	;as far into the floor as it has sunk
@@ -728,7 +728,7 @@
 	(when (and (< k 1d) (> here +look_seen))
 		(defq m (look-model (first at) (- (+ (second at) (const (- +foe_radius +foe_body))) (if falls (* +look_foe_falls k k) (* +look_foe_sinks (- 1d (get :up foe))))) (third at) (* +foe_radius (if falls 1d (- 1d (* k k))))))
 		(look-add +look_ball m (cat (list (list 'cover here) (list 'looks (doubles (first (get :look foe)) 0d (second (get :look foe))))
-			(list 'ember (if (get :super foe) *look_super_glow* *look_foe_glow*)) (list 'angry (get :lit foe)) (list 'seconds seconds)) lit_in) *look_foe_files* (list sun_pic))
+			(list 'ember (if (get :super foe) *look_super_glow* *look_foe_glow*)) (list 'angry (get :lit foe)) (list 'seconds seconds)) lit_in) *look_foe_files* sun_pics)
 		(look-cast +look_ball m here))
 	draws)
 

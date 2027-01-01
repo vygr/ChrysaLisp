@@ -18,7 +18,7 @@
 (import "lib/gpu/lights.inc")
 (import "lib/math/random.inc")
 (import "lib/debug/frame_log.inc")
-(import "lib/gpu/sun.inc")
+(import "lib/gpu/shadows.inc")
 (import "lib/gpu/shapes.inc")
 (import "lib/gpu/space_sky.inc")
 (import "apps/media/jukebox/music.inc")
@@ -193,22 +193,21 @@
 	+ahead (inc (/ +ring_chunks 4)) +behind 2
 	+trench_vertex (cat *app_root* "trench_vertex.shader") +trench_lit (cat *app_root* "trench_lit.shader")
 	sky_files (list "lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/space_sky.shader")
-	;the sun's map, lib/gpu/sun.inc, a pass of each frame the GPU draws, of
-	;what stands in the trench and on the face for their shade: its files,
-	;how many pixels across, how many chunks ahead are drawn into it and how
-	;far ahead a part, and how far behind, how far across, how deep along the sun's way, and
-	;how far ahead of the craft its middle is, of its size; how far out
-	;from a face it is looked up, in its pixels; a picture of none for the
-	;frames not the GPU's
-	sun_files (list (cat *app_root* "trench_sun.shader") "lib/gpu/shaders/sun_depth.shader")
-	+sun_texels 4096 +sun_chunks 5 +sun_reach 640d +sun_behind -100d +sun_size 600d +sun_deep 1200d +sun_ahead 0.4d +sun_push 1.5d
-	sun_blank :nil
+	;the shade of what stands in the trench and on the face, by one map,
+	;lib/gpu/shadows.inc, drawn each frame: how many chunks ahead are drawn into
+	;it and how far ahead a part, and how far behind, how far across, how deep
+	;along the sun's way, and how far ahead of the craft its middle is, of its
+	;size; and what casts into it this frame, each its mesh, its own inputs and
+	;its files
+	sun_files (list (cat *app_root* "trench_sun.shader") "lib/gpu/shaders/shadow_depth.shader")
+	+sun_chunks 5 +sun_reach 640d +sun_behind -100d +sun_size 600d +sun_deep 1200d +sun_ahead 0.4d
+	shadows :nil casts (list)
 	turret_files (list (cat *app_root* "part_shade_vertex.shader") (cat *app_root* "turret_lit.shader"))
-	;what each frame gives the parts lit by the sun, their pictures, the
-	;sky's and the sun's map, and where they are in the map
-	part_maps :nil part_lens :nil part_push :nil
-	;a part placed by its matrix drawn from the sun into its map
-	part_sun_files (list "lib/gpu/shaders/part_sun.shader" "lib/gpu/shaders/sun_depth.shader")
+	;the pictures each frame gives the parts lit by the sun, the maps of the
+	;shade and the sky's
+	part_maps :nil
+	;a part placed by its matrix that casts a shade
+	part_sun_files (list "lib/gpu/shaders/part_sun.shader" "lib/gpu/shaders/shadow_depth.shader")
 	;the meshes, by their numbers, (enums +mesh), the chunks from
 	;+mesh_chunk on, and those of this trench from chunk_ids: a number is
 	;the render's for one
@@ -503,11 +502,7 @@
 	select :nil id :t render :nil frames 0 since (pii-time) began (pii-time) frame_last (pii-time)
 	given 0 frame_took 0 due 0
 	want +small size +small shown :nil zoom 0
-	sub_frames 1 ladder :nil detail 0 +rate_least 28 +rate_most 50
-	;the GPU's ladder below the sub-frames' rungs, how many rungs of its
-	;own, detail 1 down, and from which the parts are no longer shaded by
-	;the sun's map, though they still cast their shadows
-	+detail_rungs 1 +parts_plain 1
+	sub_frames 1 ladder :nil +rate_least 28 +rate_most 50
 	music :nil music_on :t
 	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "trench.tre"))
 
@@ -908,13 +903,18 @@
 	(setq mesh_next (inc mesh_next))
 	(buildings-remesh k))
 
-(defun collapses-step (vertex_in pixel_in textures sun_vals seconds eye right)
-	; (collapses-step vertex_in pixel_in textures sun_vals seconds eye right) -> (draws sun_draws)
+(defun shade-draws (vals near in_layer key)
+	; (shade-draws vals near in_layer key) -> draws
+	;what casts into the map of the shade, casts, gathered as the frame was made
+	(map (lambda ((mesh own files)) (list mesh (cat vals own) '() '() files)) casts))
+
+(defun collapses-step (vertex_in pixel_in textures seconds eye right)
+	; (collapses-step vertex_in pixel_in textures seconds eye right) -> draws
 	;the targets falling: each sunk the more the longer it has fallen,
 	;quicker as it goes, shaken side to side, fire bursting up what still
 	;stands, a boom now and then, and once down a last blast at its foot
 	;and its mesh let go of; the draws of those still falling
-	(defq draws (list) sun_draws (list))
+	(defq draws (list))
 	(setq collapses (filter (lambda (c)
 			(bind '(id foot u x high born next) c)
 			(defq t (/ (- seconds born) +collapse_time))
@@ -935,10 +935,10 @@
 						(elem-set c +collapse_next (+ seconds +collapse_every)))
 					(defq sh (list (list 'shift shift)))
 					(push draws (list id (cat vertex_in sh) pixel_in textures))
-					(push sun_draws (list id (cat sun_vals sh) '() '() sun_files))
+					(push casts (list id sh sun_files))
 					:t)))
 		collapses))
-	(list draws sun_draws))
+	draws)
 
 (defun building-at (p)
 	; (building-at p) -> :nil | (k j)
@@ -1166,11 +1166,11 @@
 	;length z, about its middle
 	(mat4x4-axes x y z (nums-add mid (nums-scale z 0.5d))))
 
-(defun catwalk-draws (view eye seconds metal_in sun_lens gpu)
-	; (catwalk-draws view eye seconds metal_in sun_lens gpu) -> (draws sun_draws)
-	;the standing catwalks near, each its deck and two rails, and those in
-	;the sun's map drawn from it into it
-	(defq out (list) sun_out (list) reach (second (ring-wall-span)))
+(defun catwalk-draws (view eye seconds metal_in)
+	; (catwalk-draws view eye seconds metal_in) -> draws
+	;the standing catwalks near, each its deck and two rails, and those
+	;near cast a shade
+	(defq out (list) reach (second (ring-wall-span)))
 	(each (lambda (cw)
 			(bind '(at top bottom standing) cw)
 			(defq ahead (- at along))
@@ -1184,11 +1184,10 @@
 					span (nums-scale x (* reach 2d)))
 				(each (lambda ((half_x half_y mid tone))
 						(defq m (box-at half_x half_y span mid))
-						(push out (list +mesh_bolt (list (list 'model m) (list 'lens view) part_lens part_push)
+						(push out (list +mesh_bolt (list (list 'model m) (list 'lens view))
 							(cat (list msun (list 'tone tone) (list 'heat 0d) (list 'glare 0d)) metal_in)
 							part_maps turret_files))
-						(and gpu (< ahead +sun_reach)
-							(push sun_out (list +mesh_bolt (list (list 'model m) (list 'sun_lens sun_lens)) '() '() part_sun_files))))
+						(if (< ahead +sun_reach) (push casts (list +mesh_bolt (list (list 'model m)) part_sun_files))))
 					(list (list (nums-scale way (* +catwalk_wide 0.5d)) (nums-scale up (* +catwalk_thick 0.5d))
 							(trench-at at 0d deck) +catwalk_tone)
 						(list (nums-scale way +rail_seen) (nums-scale up +rail_seen)
@@ -1196,7 +1195,7 @@
 						(list (nums-scale way +rail_seen) (nums-scale up +rail_seen)
 							(trench-at (+ at (* +catwalk_wide 0.5d)) 0d top) +rail_tone)))))
 		catwalks)
-	(list out sun_out))
+	out)
 
 (defun beacon-ahead (b)
 	; (beacon-ahead b) -> double
@@ -1912,7 +1911,7 @@
 				msun (list 'sun (ring-sun-at sun (slice b 0 4))) in_x (nums-scale across side))
 			(push out (list +mesh_bolt (list (list 'model (box-at (nums-scale way 0.5d) (nums-scale up (* (neg side) 0.5d))
 					(nums-scale in_x (neg (+ +beacon_in 1d))) (nums-add at (nums-add (nums-scale in_x (* +beacon_in 0.5d))
-						(nums-scale up (neg (+ +lamp_half 0.5d))))))) (list 'lens view) part_lens part_push)
+						(nums-scale up (neg (+ +lamp_half 0.5d))))))) (list 'lens view))
 				(cat (list msun (list 'tone (if lit +base_tone +wreck_tone)) (list 'heat 0d) (list 'glare 0d)) metal_in)
 				part_maps turret_files))
 			(when lit
@@ -1923,7 +1922,7 @@
 						(nums-scale in_x (* +lamp_half -2d)) at)) (list 'lens view))
 					(list (list 'colour +beacon_lamp) (list 'eye eye) (list 'flare flare)) '() lamp_files))
 				(push out (list +mesh_bolt (list (list 'model (box-at (nums-scale rx +reflector_half) (nums-scale ry +reflector_half)
-						(nums-scale beam +reflector_thick) (nums-sub at (nums-scale beam +reflector_back)))) (list 'lens view) part_lens part_push)
+						(nums-scale beam +reflector_thick) (nums-sub at (nums-scale beam +reflector_back)))) (list 'lens view))
 					(cat (list msun (list 'tone +reflector_tone) (list 'heat 0d) (list 'glare 0d)) metal_in)
 					part_maps turret_files))))
 		(beacons-near (neg +beacon_behind) +beacon_ahead))
@@ -2295,7 +2294,7 @@
 	out)
 
 ;the frame log, for tuning, on with +frame_log, lib/debug/frame_log.inc:
-;each second its rate, detail and sub-frames, the milliseconds a frame of
+;each second its rate, the shade's rung and the sub-frames, the milliseconds a frame of
 ;each part of it, of all of it on the CPU and of the GPU, how many draws
 ;and of what, to tests/scratch/trench/frames.log
 (defq +frame_log :nil frame_log (if +frame_log
@@ -2305,7 +2304,7 @@
 	; (frame-log rate now)
 	;a second's line of the frame log
 	(defq frames (max (get :frames frame_log) 1))
-	(. frame_log :line now rate (list (list "detail" detail) (list "aa" sub_frames) (list "along" (n2i along)))
+	(. frame_log :line now rate (list (list "shade" (sub-frames-past (. (. ladder :gpu) :rung))) (list "aa" sub_frames) (list "along" (n2i along)))
 		(list (list "cpu" (/ (. frame_log :got :cpu) frames 1000)) (list "gpu" (. frame_log :ms (get :took render)))
 			(list "draws" (/ (. frame_log :got :draws) frames)) (list "sun" (/ (. frame_log :got :sun) frames))
 			(list "chunks" (/ (. frame_log :got :chunks) frames)) (list "turrets" (/ (. frame_log :got :turrets) frames))
@@ -2334,28 +2333,24 @@
 		view (view-matrix lens look eye)
 		pixel (/ (* 2d +spread_y) (n2d (second size)))
 		here (n2i (/ along +chunk_long))
-		;the sun's map, if the GPU draws the frame: its middle ahead on the
-		;trench's middle, half way down, the sun's way there
-		gpu (. render :gpu?)
+		;the map of the shade: its middle ahead on the trench's middle, half way
+		;down, the sun's way there
 		sun_frame (ring-frame (+ along (* +sun_size +sun_ahead)))
-		sun_lens (if gpu (sun-lens (nums-add (first sun_frame) (nums-scale (third sun_frame) (neg (* +trench_deep 0.5d))))
-			(ring-sun-at sun sun_frame) +sun_size +sun_deep :nil) (mat4x4-unity))
-		sun_pic (if gpu "p sun" sun_blank)
-		;a part of the station's too, its model before them
-		part_lens (list 'sun_lens sun_lens) part_push (sun-push "sun" +sun_texels +sun_size +sun_push)
-		vertex_in (list (list 'lens view) (list 'eye eye) part_lens part_push)
+		shade (. shadows :frame render (ring-sun-at sun sun_frame)
+			(nums-add (first sun_frame) (nums-scale (third sun_frame) (neg (* +trench_deep 0.5d)))) forward '())
+		vertex_in (list (list 'lens view) (list 'eye eye))
 		pixel_in (cat (list (list 'sun sun) (list 'sun_light sun_light) (list 'pillars_at (sky-from pillars_at))
 			(list 'pillars_light pillars_light) (list 'eye eye) (list 'sky_pixels sky_pixels)
 			(first *sky_axes*) (second *sky_axes*) (third *sky_axes*)
 			(list 'fade (doubles +fade_near +fade_far)) (list 'pixel pixel)
-			(list 'seconds seconds)
-			(list 'sun_on (if gpu 1d 0d))) (sun-vals "sun" +sun_texels +sun_size +sun_deep))
+			(list 'seconds seconds)) (. shade :vals))
 		;what ./trench.shader is given, the ring and the trench
 		trench_in (list (list 'ring_radius +ring_radius) (list 'half_wide (* +trench_wide 0.5d))
 			(list 'band (+ +face_wide +band_more)) (list 'beacons_off (beacon-mask)))
 		draws (list))
 	(setq pixel_in (cat pixel_in trench_in)
-		part_maps (list sky_map sun_pic))
+		part_maps (cat (. shade :pictures) (list sky_map)) casts (list))
+	(defq ring_maps (cat part_maps (list panel_bump panel_paint)))
 	;when you shoot, the sight where the pointer is over the picture, its way from
 	;the eye through it and the place it points at
 	(setq sight (and (nql mode :auto) stick
@@ -2367,17 +2362,16 @@
 	(setq draws (cat draws (charge-bars (list (get :level laser_charge) (get :level bomb_charge)) +mesh_bolt +bar_files
 		view eye right up forward pixel spread_x +spread_y +sight_at)))
 	;the chunks made, from a couple behind to a quarter of the ring ahead,
-	;and those near drawn from the sun into its map
+	;and those near casting their shade
 	(frame-mark frame_log 1)
-	(defq sun_draws (list) sun_vals (list (list 'sun_lens sun_lens)))
 	(each! (lambda ()
 			(defq k (% (+ here (!) +ring_chunks) +ring_chunks))
 			(when (elem-get had k)
-				(push draws (list (+ chunk_ids k) vertex_in pixel_in (list sky_map sun_pic panel_bump panel_paint)))
-				(and gpu (<= (!) +sun_chunks) (push sun_draws (list (+ chunk_ids k) sun_vals '() '() sun_files))))
+				(push draws (list (+ chunk_ids k) vertex_in pixel_in ring_maps))
+				(if (<= (!) +sun_chunks) (push casts (list (+ chunk_ids k) '() sun_files))))
 			(when (defq id (elem-get build_ids k))
-				(push draws (list id vertex_in pixel_in (list sky_map sun_pic panel_bump panel_paint)))
-				(and gpu (<= (!) +sun_chunks) (push sun_draws (list id sun_vals '() '() sun_files)))))
+				(push draws (list id vertex_in pixel_in ring_maps))
+				(if (<= (!) +sun_chunks) (push casts (list id '() sun_files)))))
 		'() (neg +behind) +ahead)
 	;the fight: the turrets near, where they are and what they aim at,
 	;who fires, the bolts on their way and what they hit
@@ -2393,9 +2387,7 @@
 	(salvo craft eye right seconds)
 	(orbit-calls-step seconds eye right)
 	;the targets falling
-	(bind '(c_draws c_sun) (collapses-step vertex_in pixel_in (list sky_map sun_pic panel_bump panel_paint) sun_vals seconds eye right))
-	(setq draws (cat draws c_draws))
-	(if gpu (setq sun_draws (cat sun_draws c_sun)))
+	(setq draws (cat draws (collapses-step vertex_in pixel_in ring_maps seconds eye right)))
 	(frame-mark frame_log 3)
 	;the bolts' light on the trench, the nearest four bolts and flashes,
 	;put on the end of the list the ring's chunks and buildings, those
@@ -2404,15 +2396,14 @@
 	(each (# (push pixel_in %0)) (bolt-lights eye seconds))
 	;the wall turrets near, each its base square to the wall and its head
 	;turned to the craft as it comes, else looking back up the trench; one
-	;blown up its base blackened, its head gone; each's shadow cast in the
-	;sun's map while it is near enough to fall in it
+	;blown up its base blackened, its head gone; each's shadow cast while it
+	;is near enough
 	(defq metal_in (cat (cat (list (list 'sun_light sun_light) (list 'pillars_at (sky-from pillars_at))
 				(list 'pillars_light pillars_light) (list 'eye eye) (list 'sky_pixels sky_pixels)
-				(list 'seconds seconds) (list 'sun_on (if (and gpu (< detail +parts_plain)) 1d 0d))) (sun-vals "sun" +sun_texels +sun_size +sun_deep)) *sky_axes*
+				(list 'seconds seconds)) (. shade :vals)) *sky_axes*
 			trench_in))
 	;the fighters coming, each turned to its way and banked as it turns
-	;across, its red eye bright, and its shadow cast in the sun's map while
-	;it is near enough to fall in it
+	;across, its red eye bright, and its shadow cast while it is near enough
 	(when fighter_had
 		(each (lambda (f)
 				(bind '(at frame &ignore) (fighter-at f))
@@ -2424,9 +2415,9 @@
 					bc (cos bank) bs (sin bank) side (vec-cross-3d fu fw)
 					f_right (nums-add (nums-scale side bc) (nums-scale fu bs)) f_up (nums-sub (nums-scale fu bc) (nums-scale side bs)))
 				(defq m (mat4x4-axes (nums-scale f_right +fighter_size) (nums-scale f_up +fighter_size) (nums-scale fw +fighter_size) at))
-				(and gpu (< +sun_behind (ring-ahead (- (elem-get f +foe_al) along)) +sun_reach)
-					(push sun_draws (list +part_fighter (list (list 'model m) (list 'sun_lens sun_lens)) '() '() part_sun_files)))
-				(push draws (list +part_fighter (list (list 'model m) (list 'lens view) part_lens part_push)
+				(and (< +sun_behind (ring-ahead (- (elem-get f +foe_al) along)) +sun_reach)
+					(push casts (list +part_fighter (list (list 'model m)) part_sun_files)))
+				(push draws (list +part_fighter (list (list 'model m) (list 'lens view))
 					(cat (list (list 'sun (ring-sun-at sun frame)) (list 'tone +fighter_tone) (list 'heat 0d) (list 'glare 1d) (list 'own +fighter_own))
 						metal_in) part_maps turret_files)))
 			fighters))
@@ -2436,16 +2427,15 @@
 			(defq at (rock-at r seconds))
 			(bind '(x y z) (quat-axes (quat-axis-angle axis (* rate (- seconds born)))))
 			(defq m (mat4x4-axes (nums-scale x radius) (nums-scale y radius) (nums-scale z radius) at))
-			(and gpu (< +sun_behind (ring-ahead (- (first (ring-place at)) along)) +sun_reach)
-				(push sun_draws (list (+ +part_rock shape) (list (list 'model m) (list 'sun_lens sun_lens)) '() '() part_sun_files)))
-			(push draws (list (+ +part_rock shape) (list (list 'model m) (list 'lens view) part_lens part_push)
+			(and (< +sun_behind (ring-ahead (- (first (ring-place at)) along)) +sun_reach)
+				(push casts (list (+ +part_rock shape) (list (list 'model m)) part_sun_files)))
+			(push draws (list (+ +part_rock shape) (list (list 'model m) (list 'lens view))
 				(cat (list (list 'sun (ring-sun-at sun (list o way ring_up across))) (list 'tone +rock_tone) (list 'heat 0d)
 					(list 'glare 0d) (list 'own +rock_own)) metal_in) part_maps turret_files)))
 		rocks)
 	;the beacons near, their brackets, lamps and turning reflectors
 	(setq draws (cat draws (beacon-draws view eye seconds metal_in)))
-	(bind '(cw_draws cw_sun) (catwalk-draws view eye seconds metal_in sun_lens gpu))
-	(setq draws (cat draws cw_draws) sun_draws (cat sun_draws cw_sun))
+	(setq draws (cat draws (catwalk-draws view eye seconds metal_in)))
 	;the debris of blasts, shards glinting as they tumble and sparks
 	(setq draws (cat draws (debris-draws view eye pixel seconds metal_in (ring-sun-at sun (list o way ring_up across)))))
 	(when (every (const identity) turret_had)
@@ -2457,29 +2447,29 @@
 				(defq mb (mat4x4-axes (nums-scale tw +turret_size) (nums-scale into +turret_size)
 						(nums-scale (vec-cross-3d tw into) +turret_size) mid)
 					mh (mat4x4-axes (nums-scale h_x +turret_size) (nums-scale h_up +turret_size) (nums-scale h_back +turret_size) head)
-					cast (and gpu (< +sun_behind ahead +sun_reach)))
+					cast (< +sun_behind ahead +sun_reach))
 				(when cast
-					(push sun_draws (list +part_turret_base (list (list 'model mb) (list 'sun_lens sun_lens)) '() '() part_sun_files))
-					(if live (push sun_draws (list +part_turret_head (list (list 'model mh) (list 'sun_lens sun_lens)) '() '() part_sun_files))))
+					(push casts (list +part_turret_base (list (list 'model mb)) part_sun_files))
+					(if live (push casts (list +part_turret_head (list (list 'model mh)) part_sun_files))))
 				(push draws (list +part_turret_base
-					(list (list 'model mb) (list 'lens view) part_lens part_push)
+					(list (list 'model mb) (list 'lens view))
 					(cat (list tsun (list 'tone (if live +base_tone +wreck_tone)) (list 'heat 0d) (list 'glare 0d))
 						metal_in) part_maps turret_files))
 				(if live (push draws (list +part_turret_head
-					(list (list 'model mh) (list 'lens view) part_lens part_push)
+					(list (list 'model mh) (list 'lens view))
 					(cat (list tsun (list 'tone +head_tone) (list 'heat heat)
 						(list 'glare (if (and (> ahead +track_near) (< ahead +track_far)) 1d 0.2d))) metal_in)
 					part_maps turret_files))))
 			near_turrets))
 	;the spokes' shafts and the hub, seen from all round the ring
 	(each (lambda (made) (when made
-			(push draws (list (+ +part_shaft (!)) vertex_in pixel_in (list sky_map sun_pic panel_bump panel_paint)))
-			(if gpu (push sun_draws (list (+ +part_shaft (!)) sun_vals '() '() sun_files)))))
+			(push draws (list (+ +part_shaft (!)) vertex_in pixel_in ring_maps))
+			(push casts (list (+ +part_shaft (!)) '() sun_files))))
 		shafts_had)
-	(if hub_had (push draws (list +part_hub vertex_in pixel_in (list sky_map sun_pic panel_bump panel_paint))))
+	(if hub_had (push draws (list +part_hub vertex_in pixel_in ring_maps)))
 	(when frame_log
 		(frame-mark frame_log 4)
-		(. frame_log :add :draws (length draws)) (. frame_log :add :sun (length sun_draws))
+		(. frame_log :add :draws (length draws)) (. frame_log :add :sun (length casts))
 		(. frame_log :add :turrets (length near_turrets)) (. frame_log :add :debris (. debris :count))
 		(. frame_log :add :bolts (length bolts))
 		(. frame_log :add :chunks (reduce (lambda (n d) (if (and (num? (first d)) (>= (first d) chunk_ids)) (inc n) n)) draws 0)))
@@ -2517,7 +2507,7 @@
 			(list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel) (list 'pixels +trail_pixels))
 			(list (list 'colour +trail_colour) (list 'most +trail_most)) '() +puff_files :none)
 		glows_coming)
-		(if gpu (list (list "sun" +sun_texels +sun_texels :t sun_draws)) '()) sub_frames frames +mesh_sky)
+		(. shade :passes (const shade-draws)) sub_frames frames +mesh_sky)
 	(frame-mark frame_log 5)
 	(++ frames))
 
@@ -2599,9 +2589,10 @@
 		(if frame_log (. frame_log :add :cpu frame_took))))
 
 (defun detail-set ()
-	;the sub-frames of the GPU's rung
+	;what the GPU's rung says: the sub-frames first, then the shade's
 	(defq rung (. (. ladder :gpu) :rung))
-	(setq detail (sub-frames-past rung) sub_frames (sub-frames-rung rung)))
+	(setq sub_frames (sub-frames-rung rung))
+	(. shadows :rung (sub-frames-past rung)))
 
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
@@ -2615,7 +2606,7 @@
 	(def render :clear +argb_black)
 	(hold-ready (cat (list sky_files turret_files lamp_files debris_files sun_files part_sun_files +bolt_files +glow_files +bar_files)
 		(hold-culled :none +puff_files)))
-	(setq sun_blank (sun-picture 1))
+	(setq shadows (Shadows (list (shadow-map "sun" +sun_size :deep +sun_deep))))
 	(.-> render
 		(:mesh +mesh_sky (sky-verts) (first sky_files))
 		(:mesh +mesh_bolt (bolt-verts) (first +bolt_files))
@@ -2633,7 +2624,7 @@
 		sky_pixels (apply (const doubles) (map (const n2d) (. sky_map :pref_size)))
 		panel_bump (shader-picture (cat *app_root* "data/panel_bump.cpm"))
 		panel_paint (shader-picture (cat *app_root* "data/panel_paint.cpm")))
-	(setq ladder (Details 0 (+ +sub_frames_rungs +detail_rungs) 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
+	(setq ladder (Details 0 (+ +sub_frames_rungs (. shadows :rungs)) 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
 		mode (if (eql (defq kept_mode (. *config* :find :mode)) :hand) :aim kept_mode) level (ifn (. *config* :find :level) 1))
 	(detail-set)
 	(. *mode* :set_selected (ifn (find mode modes) 0))
@@ -2772,7 +2763,7 @@
 					(. *status* :set_text (cat (str rate) " frames a second, " (str (n2i speed)) " m/s, ports hit " (str ports_hit)
 							(if (and (not port_done) (< (port-ahead) +port_warn)) (cat ", PORT " (str (n2i (port-ahead))) " m") "") ", " (. render :how)
 							(if (< made +ring_chunks) (cat ", " (str made) " of " (str +ring_chunks) " made") "")
-							(if (> detail 0) (cat ", less " (str detail)) "")
+							(if (> (defq less (sub-frames-past (. (. ladder :gpu) :rung))) 0) (cat ", less " (str less)) "")
 							(sub-frames-status render sub_frames)
 							(app-music-status)))))))
 	(config-save)

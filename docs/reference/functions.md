@@ -20162,6 +20162,19 @@ the part of a flat shape, its corners in turn, on the seen side of a
 side of the view
 ```
 
+### shadow-floor
+
+```code
+(shadow-floor centre way size deep pixel) -> mat4
+
+as (shadow-square), with the map laid on the floor of the world, y 0,
+and not across the light: whatever way the light is, a place of the
+floor is at the same part of the same pixel. It is turned a little to
+the world's x and z, as a long edge along the pixels has steps that run
+down it. For a light well up, way y no less than a half or so: the lower
+it is the more a wall is drawn out on the map
+```
+
 ### shadow-lens
 
 ```code
@@ -20190,6 +20203,9 @@ its pass is to be. And, if they are not as here:
 	:casts 1		which of the app's casters it holds, a mask: the maps
 					of the same are read the sharpest first, and those of
 					others over them
+	:floor :t		laid on the floor, y 0, and not across the light,
+					(shadow-floor), so the shade on it of what is still
+					is still as the light goes round
 ```
 
 ### shadow-names

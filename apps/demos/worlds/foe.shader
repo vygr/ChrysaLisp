@@ -12,9 +12,9 @@
 (definput :vec3 sun sun_light sky_light eye)
 (definput :vec4 ball)
 (definput :float phase dark_from dark_to cover lit_up)
-(definput :float sun_on sun_texels sun_bias)
+(definput :float shaded)
 
-(defvarying :vec3 place facing local skin sun_at)
+(defvarying :vec3 place facing local skin shade_at)
 
 ;what glows of it, the way it looks, along the floor, how lit its eyes are, 0 to 1, and the time
 (definput :vec3 ember looks)
@@ -31,7 +31,7 @@
 (defun main :vec4 (:vec2 frag)
 	(defq n (normalize facing) to_eye (normalize (- eye place)) d (reflect (- to_eye) n)
 		edge (pow (- 1.0 (max (dot n to_eye) 0.0)) 2.5)
-		reach (sun-part sun_at n sun sun_on sun_texels sun_bias)
+		reach (sun-part shade_at n sun shaded)
 		glint (* reach (+ (* 2.5 (pow (max (dot d sun) 0.0) 400.0)) (* 0.25 (pow (max (dot d sun) 0.0) 20.0))))
 		room (* sky_light (+ 0.2 (* 1.6 (ease 0.2 0.95 (:y d)))))
 		body (+ (* black_tint (+ room (* 0.4 sun_light reach (max (dot n sun) 0.0)))) (* sun_light glint 0.8))

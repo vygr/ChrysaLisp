@@ -13,7 +13,7 @@
 
 (defseen)
 
-(defvarying :vec3 place facing local skin sun_at)
+(defvarying :vec3 place facing local skin shade_at)
 
 ;how bright the motes of one size are at a place on the column, p round
 ;it and up it

@@ -13,9 +13,9 @@
 (definput :vec3 sun sun_light sky_light eye)
 (definput :vec4 ball)
 (definput :float phase dark_from dark_to cover lit_up)
-(definput :float sun_on sun_texels sun_bias seconds)
+(definput :float shaded seconds)
 
-(defvarying :vec3 place facing local skin sun_at)
+(defvarying :vec3 place facing local skin shade_at)
 
 ;how far the water has gone east and south, cells, and how fast it goes
 (definput :vec4 wash)
@@ -44,7 +44,7 @@
 		n (normalize (+ (* 2.0 facing) (vec3 (* 0.35 rough (cos (+ (* 13.0 (:x gone)) (* 1.7 seconds)))) 0.0 (* 0.35 rough (cos (+ (* 12.0 (:y gone)) (* 1.4 seconds)))))))
 		;a wall's shade is on the sand, that is seen through it, and only a
 		;little on its top, or there would be two of each
-		reach (mix 0.75 1.0 (sun-part sun_at (normalize facing) sun sun_on sun_texels sun_bias))
+		reach (mix 0.75 1.0 (sun-part shade_at (normalize facing) sun shaded))
 		much (- 1.0 (exp (* -4.2 (max deep 0.0)))) there (ease 0.0 0.012 deep)
 		;white: along its edge, and where it is thrown up at the end of a run
 		speck (noise2 (- (* 11.0 at) (* 4.0 (:xy wash)))) edge (* there (- 1.0 (ease 0.012 0.06 deep)) (ease 0.25 0.6 speck))

@@ -61,15 +61,14 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   worked out in the shader, a place lit if its way to the sun leaves by
   the mouth, `trench.shader`; the shade of what stands in the trench and
   on the face, the bridges, braces, spokes' feet, buildings and shafts, by
-  the sun's map, `lib/gpu/sun.inc`, a pass of each frame the GPU draws,
+  a map of it, `lib/gpu/shadows.inc`, drawn each frame by the GPU,
   600 m across and 4096 pixels, from 60 m behind the craft, where its
   shade fades in, to 540 m ahead, the chunks
   near and the shafts drawn into it by `trench_sun.shader`, and the
   catwalks, turrets, fighters and rocks from 100 m behind to 640 m ahead
   by `lib/gpu/shaders/part_sun.shader`, none on the CPU. The parts, turrets, fighters,
   rocks, catwalks and the beacons' brackets, are shaded by the map too,
-  `part_shade_vertex.shader` giving `turret_lit.shader` where each is in
-  it: a turret's head shades its base, and a fighter passing a building
+  `turret_lit.shader`: a turret's head shades its base, and a fighter passing a building
   goes into its shade; the sun off the lit wall on the shaded one;
   rows of wall lamps and their pools; lit windows; amber warning beacons
   whose beams turn, their light sweeping the walls and floor, not yet
@@ -342,9 +341,8 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
 * The GPU's ladder of detail, `lib/gpu/detail.inc`, stepped each second
   to keep the frames between 28 and 50 a second and kept: four sub-frames
   at the top, `lib/gpu/sub_frames.inc`, then three, two and one; below
-  them, `+detail_rungs` of its own, the first, `+parts_plain`, the parts no
-  longer shaded by the sun's map though they still cast their shadows,
-  shown on the status line as less 1. An Apple M4 holds four sub-frames
+  them the rungs of the shade, `lib/gpu/shadows.inc`, its map drawn less
+  often, then of fewer pixels, shown on the status line as less 1 and on. An Apple M4 holds four sub-frames
   at 1024 by 768 on hard; an Intel MacBook's GPU one or two. It needs a
   GPU, and says so where there is none.
 

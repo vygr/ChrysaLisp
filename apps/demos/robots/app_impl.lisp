@@ -12,7 +12,7 @@
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
 (import "lib/gpu/shapes.inc")
-(import "lib/gpu/sun.inc")
+(import "lib/gpu/shadows.inc")
 (import "lib/gpu/day.inc")
 (import "lib/gpu/lights.inc")
 (import "lib/gpu/blasts.inc")
@@ -84,13 +84,12 @@
 	;with a little perspective; and how near it sees, of how far off what is
 	;looked at is, and how far
 	+spread_y 0.2d +near 0.1d +far 1600d
-	;the light's map: its texels, how wide the ground it is of for how far off
-	;the eye is, and the least, how deep it is for how wide, and how far out of
-	;its face a place is looked up, in its texels
-	+sun_texels 4096 +sun_wide 1.3d +sun_least 12d +sun_deep 1.5d +sun_push 1.5d
+	;the shade of the light, lib/gpu/shadows.inc: how wide the ground its map is
+	;of for how far off the eye is, and the least, and how deep for how wide
+	+sun_wide 1.3d +sun_least 12d +sun_deep 1.5d shadows :nil
 	;how much the light is lifted, over the day's own, that is never far up: a
 	;board is seen better by a high one, and the light's map is laid on the
-	;floor, where a low one draws it out, (sun-lens-floor)
+	;floor, where a low one draws it out, (shadow-floor)
 	+sun_lift (doubles 0d 0.6d 0d)
 	;the ground, half how wide and how thick
 	+ground_half 900d +ground_thick 0.5d
@@ -163,8 +162,8 @@
 	+keepers_most 8 +ahead_least (const (/ 1d 120d))
 	+box_files `'(,(cat *app_root* "robot_vertex.shader") ,(cat *app_root* "robot_lit.shader"))
 	+droid_files `'(,(cat *app_root* "droid_vertex.shader") ,(cat *app_root* "droid_lit.shader"))
-	+droid_cast_files `'(,(cat *app_root* "droid_sun.shader") "lib/gpu/shaders/sun_depth.shader")
-	+cast_files `'(,(cat *app_root* "robot_sun.shader") "lib/gpu/shaders/sun_depth.shader")
+	+droid_cast_files `'(,(cat *app_root* "droid_sun.shader") "lib/gpu/shaders/shadow_depth.shader")
+	+cast_files `'(,(cat *app_root* "robot_sun.shader") "lib/gpu/shaders/shadow_depth.shader")
 	+sky_files ''("lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/day_sky.shader")
 	+config_version 104 +config_file (cat (get :home *env*) "robots.tre"))
 
@@ -222,8 +221,7 @@
 	held (list) dragged :nil
 	;where the button went down, till the pointer has gone from there: a click,
 	;and is it the right one
-	clicked :nil clicked_right :nil
-	sun_blank :nil)
+	clicked :nil clicked_right :nil)
 
 ;its recordings, of media/sounds/: a drone's fans, and the noises in the
 ;order of +noise
@@ -643,6 +641,12 @@
 		kinds rigs tails)
 	(map (# (list %0 (apply (const cat) (. all :find %0)))) meshes))
 
+(defun shade-draws (vals near casts key)
+	; (shade-draws vals near casts key) -> draws
+	;what casts into the map of the shade, called by (draw-frame): the parts
+	;of the robots and the drones, and the things of the course
+	(cat (map (# (list %0 vals '() '() +droid_cast_files)) parts) (map (# (list %0 vals '() '() +cast_files)) things)))
+
 (defun draw-frame ()
 	; (draw-frame)
 	;the course, the ground and the robot, lit by the day as it is, the
@@ -651,17 +655,15 @@
 	(bind '(sun_at moon_way sun haze above daylight & night) (day-state (. day :tick clock)))
 	(defq sun_way (vec-norm (nums-add (vec-norm sun) +sun_lift)) sun (nums-scale sun_way (vec-length sun)) eye (nums-sub eye_look (nums-scale forward eye_off)) spread_x (view-spread +spread_y (first size) (second size))
 		view (view-matrix (view-lens spread_x +spread_y (* eye_off +near) +far) (view-look right up forward) eye)
-		sun_size (max +sun_least (* eye_off +sun_wide)) sun_deep (* sun_size +sun_deep) sun_lens (sun-lens-floor eye_look sun_way sun_size sun_deep +sun_texels)
 		;how much the lamps are lit, 0 by day to 1
 		lit (max 0d (min 1d (/ (- night +lamps_from) +lamps_over)))
-		;the map is a pass, and only the GPU draws those
-		gpu (. render :gpu?)
-		view_in (list (list 'lens view) (list 'sun_lens sun_lens) (sun-push "sun" +sun_texels sun_size +sun_push))
-		lit_in (cat (list (list 'sun sun) (list 'daylight daylight) (list 'haze haze) (list 'above above) (list 'eye eye)
-			(list 'sun_on (if gpu 1d 0d))) (sun-vals "sun" +sun_texels sun_size sun_deep)
+		view_in (list (list 'lens view))
+		;the map is of the ground about what is looked at
+		shade (.-> shadows (:wide "sun" (max +sun_least (* eye_off +sun_wide))) (:frame render sun_way eye_look forward '()))
+		lit_in (cat (list (list 'sun sun) (list 'daylight daylight) (list 'haze haze) (list 'above above) (list 'eye eye)) (. shade :vals)
 			(list (list 'eye_off eye_off) (list 'pixel (/ (* 2d +spread_y eye_off) (n2d (second size))))
 			(list 'lamps_on lit)))
-		maps (list (if gpu "p sun" sun_blank)) cast_in (list (list 'sun_lens sun_lens))
+		maps (. shade :pictures)
 		cores (if battle (. battle :spots) '()) spots (. packs :spots)
 		;the ground, and the packs there are
 		things (if (empty? spots) things (cat things (list (list +mesh_pack (nums-convert (apply (const cat) (map pack-row spots)) (floats))))))
@@ -694,8 +696,7 @@
 				'() +sky_files))
 			;what is seen through, after all that is not
 			(. blasts :draws clock view eye right up wide_1 sun daylight above) going (. trails :draws clock view eye right up wide_1) coming)
-		(list (list "sun" +sun_texels +sun_texels :t
-			(cat (map (# (list %0 cast_in '() '() +droid_cast_files)) parts) (map (# (list %0 cast_in '() '() +cast_files)) things))))
+		(. shade :passes (const shade-draws))
 		sub_frames frames +mesh_sky)
 	(++ frames))
 
@@ -829,8 +830,10 @@
 				(setq given start frame_took (- (pii-time) start))))))
 
 (defun detail-set ()
-	;the sub-frames of the GPU's rung
-	(setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
+	;what the GPU's rung says: the sub-frames first, then the shade's
+	(defq rung (. (. ladder :gpu) :rung))
+	(setq sub_frames (sub-frames-rung rung))
+	(. shadows :rung (sub-frames-past rung)))
 
 (defun status-text (rate)
 	; (status-text rate) -> str
@@ -847,7 +850,7 @@
 	(config-load)
 	(hold-open "Robots" "By Chris and Claude" +sizes (. *config* :find :zoom) (. *config* :find :spot))
 	(setq select (task-mboxes +select_size) render (Render-tris *canvas* (first +box_files) (second +box_files))
-		sun_blank (sun-picture 1))
+		shadows (Shadows (list (shadow-map "sun" +sun_least :deep (* +sun_least +sun_deep) :floor :t))))
 	(def render :clear +argb_black)
 	(hold-ready (cat (list +droid_files +sky_files +droid_cast_files +cast_files +bolt_files +glow_files +bar_files +spark_files +fire_files)
 		(hold-culled :none +puff_files)))
@@ -874,7 +877,7 @@
 	;when it has nothing to do and comes back with its work, (Jobs)
 	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task) (elem-get select +select_reply) '(4 0 2) :t)
 		keepers (Keepers (cat *app_root* "body.lisp") (min +keepers_most (dec (length (lisp-nodes :t)))))
-		ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
+		ladder (Details 0 (+ +sub_frames_rungs (. shadows :rungs)) 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
 		day (Day *day* (n2d (. *config* :find :day)) +day_slow)
 		eye_off (/ (n2d (. *config* :find :off)) 10d) mode (. *config* :find :mode)
 		who (. *config* :find :who) drones_many (. *config* :find :drones)

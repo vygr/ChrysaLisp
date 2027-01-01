@@ -18,9 +18,9 @@
 (definput :vec3 sun sun_light sky_light eye)
 (definput :vec4 ball)
 (definput :float phase dark_from dark_to cover lit_up)
-(definput :float sun_on sun_texels sun_bias)
+(definput :float shaded)
 
-(defvarying :vec3 place facing local skin sun_at)
+(defvarying :vec3 place facing local skin shade_at)
 
 
 ;how much of the ball there is, less than 1 as a jump takes it, when it is
@@ -82,7 +82,7 @@
 		on (if (< (:y d) -0.02) (min (/ (:y place) (- (:y d))) 6.0) 1.5)
 		seen (see (- (+ place (* d on)) (:xyz ball)))
 		edge (pow (- 1.0 (max (dot n to_eye) 0.0)) 5.0)
-		reach (sun-part sun_at n sun sun_on sun_texels sun_bias)
+		reach (sun-part shade_at n sun shaded)
 		glint (* reach (+ (* 2.5 (pow (max (dot d sun) 0.0) 600.0)) (* 0.18 (pow (max (dot d sun) 0.0) 24.0)))))
 	(when (> weight 0.0)
 		(setq seen (mix seen (+ (* seen (vec3 0.36 0.37 0.4)) (* lit_up (vec3 0.09 0.095 0.11) (+ (* 0.5 sky_light) (* 0.8 sun_light (max 0.0 (dot n sun)))))) weight) glint (* glint (- 1.0 (* 0.5 weight)))))

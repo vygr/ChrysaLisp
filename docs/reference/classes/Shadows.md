@@ -82,7 +82,7 @@ the maps to be drawn, for (. render :frame). (draws_fn vals near casts
 key) gives the draws of what casts into one: vals the inputs of each
 that have its view, near for (sun-box? near lo hi), is any of a box
 to be on it, casts the mask of the casters, and key whose own it is,
-or :nil. Each draw names its files
+or the name of the map of the world. Each draw names its files
 ```
 
 ### :pictures
@@ -142,5 +142,15 @@ of that key, or of anything else: the very same list all the frame
 (. shadows :way) -> :nil | way
 
 the way to the light the maps are drawn by, a step behind it at most
+```
+
+### :wide
+
+```code
+(. shadows :wide name wide) -> shadows
+
+that map of the world to be no less than wide now, and as much
+deeper, for an eye that backs off: by steps, an eighth of an octave
+each, its pixels staying the size they are between
 ```
 

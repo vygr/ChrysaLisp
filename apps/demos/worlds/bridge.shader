@@ -6,8 +6,8 @@
 ; theme, as what is on the floor is.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/gpu/shaders/noise.shader")
 (import "./theme.shader")
+(import "lib/gpu/shaders/noise.shader")
 
 ;what every shader of a level is given, ./look.inc's: the way to the light,
 ;its colour, the light from all round, the eye; the ball, its place and how
@@ -16,14 +16,14 @@
 (definput :vec3 sun sun_light sky_light eye)
 (definput :vec4 ball)
 (definput :float phase dark_from dark_to cover lit_up)
-(definput :float sun_on sun_texels sun_bias)
+(definput :float shaded)
 ;the lamps there are, how far east and south each is, four and four, how
 ;high they all are, and their light, ./theme.shader's (lamps-at)
 (definput :vec4 lamps_x lamps_z more_x more_z)
 (definput :float lamps_y)
 (definput :vec3 lamp_light)
 
-(defvarying :vec3 place facing local skin sun_at)
+(defvarying :vec3 place facing local skin shade_at)
 
 (defconst plank_dark (vec3 0.42 0.25 0.12) plank_pale (vec3 0.78 0.56 0.32) brass (vec3 0.75 0.56 0.27))
 
@@ -31,7 +31,7 @@
 	;the light from all round, and from the lamps near, less of that in
 	;what shines
 	(defq near_light (* lamp_light (+ (lamps-at lamps_x lamps_z lamps_y place (normalize facing)) (lamps-at more_x more_z lamps_y place (normalize facing)))) sky (+ sky_light near_light) shone (+ sky_light (* 0.25 near_light)))
-	(defq n (normalize facing) to_eye (normalize (- eye place)) reach (sun-part sun_at n sun sun_on sun_texels sun_bias)
+	(defq n (normalize facing) to_eye (normalize (- eye place)) reach (sun-part shade_at n sun shaded)
 		dim (* (:y skin) (ball-dim place n ball)) out (vec3 0.0))
 	(cond
 		((is-kind (:x skin) +skin_wall)

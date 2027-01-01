@@ -21,15 +21,14 @@
 ; worked out here, not looked up: the sun is fixed in the trench's own
 ; frame, and a place in the trench is lit if the way from it to the sun
 ; leaves by the trench's mouth. What stands in the trench and on the face,
-; the bridges, the braces and the buildings, throws its shade by the sun's
-; map, lib/gpu/sun.inc, drawn by the GPU each frame. The sky is seen in the metal where its way
-; sees out, the station itself where it meets the ring's far side. Far off,
+; the bridges, the braces and the buildings, throws its shade by a map,
+; lib/gpu/shadows.inc. The sky is seen in the metal where its way sees out, the station itself where it meets the ring's far side. Far off,
 ; out to a quarter of the ring, it fades into the dark of the station
 ; against the sky.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/shaders/shadows.shader")
 (import "lib/gpu/shaders/space_sky_map.shader")
-(import "lib/gpu/shaders/sun.shader")
 (import "lib/gpu/shaders/lights.shader")
 (import "lib/gpu/shaders/noise.shader")
 (import "lib/gpu/shaders/sdf.shader")
@@ -58,11 +57,6 @@
 (definput :float lights_on)
 
 
-;the sun's map: on or not, how many pixels across, and the bias, a
-;pixel of it across, of its depth
-(definput :float sun_on 0.0)
-(definput :float sun_texels 1024.0)
-(definput :float sun_bias 0.0002)
 
 ;what ./trench.shader is given: the ring's radius, the half width of the
 ;trench and of the ring's band; which beacons are out, the base of their
@@ -70,7 +64,7 @@
 (definput :float ring_radius half_wide band)
 (definput :vec3 beacons_off)
 
-(defvarying :vec3 place facing marks sun_at)
+(defvarying :vec3 place facing marks)
 (defvarying :float far)
 
 (defconst steel (vec3 0.40 0.42 0.45) seam_wide 0.06 dark (vec3 0.012 0.013 0.016)
@@ -165,7 +159,7 @@
 		;the ring's axis, along the way round
 		up (- (normalize (vec3 (:x place) (:y place) 0.0))) way (cross up (vec3 0.0 0.0 1.0))
 		sun_here (+ (* (vec3 0.0 0.0 1.0) (:x sun)) (* up (:y sun)) (* way (:z sun)))
-		lit (* (mouth place sun_here ring_radius half_wide) (sun-reach sun_at n sun_here sun_on sun_texels sun_bias))
+		lit (* (mouth place sun_here ring_radius half_wide) (shadows-reach place (normalize facing) sun_here))
 		;the plates: on the face big, on the walls and floor smaller; how much
 		;of the face a kind is, and of the floor
 		on_face (clamp (- 1.0 (* 2.0 kind)) 0.0 1.0) on_floor (clamp (- kind 1.0) 0.0 1.0)

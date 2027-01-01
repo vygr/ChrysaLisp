@@ -839,6 +839,7 @@ how it is read and when it is drawn again is settled there the once.
 	(shadow-map "cars" 40d :texels 2048 :ahead 0.45d :casts 2)) 1 2048)
 
 (. shadows :own key mid halves [must])
+(. shadows :wide name wide)
 (. shadows :frame render way eye forward sides)
 (. shadows :passes draws_fn)
 (. shadows :vals [key])
@@ -851,7 +852,9 @@ how it is read and when it is drawn again is settled there the once.
   in so many, or when it is `:due`: the eye has gone on or looked round, the
   light has turned a seventh of a degree, three seconds have gone, or `(.
   shadows :stale name)`. It moves by whole pixels,
-  so the shade of what is still does not crawl.
+  so the shade of what is still does not crawl. `:floor` lays it on the floor
+  of the world, for a board in a light that goes round, and `(. shadows :wide
+  name wide)` has it as wide as an eye that backs off wants.
 
 * `:casts` says which of the app's casters it holds, by bits of the app's own.
   Maps of the same casters are one layer, the sharpest read first and eased

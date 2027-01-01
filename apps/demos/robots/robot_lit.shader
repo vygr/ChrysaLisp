@@ -6,8 +6,8 @@
 ; haze.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/shaders/shadows.shader")
 (import "lib/gpu/shaders/noise.shader")
-(import "lib/gpu/shaders/sun.shader")
 (import "lib/gpu/shaders/lamps.shader")
 (import "lib/gpu/shaders/beacon.shader")
 (import "lib/gpu/shaders/lights.shader")
@@ -19,8 +19,6 @@
 ;how far off what is looked at is, the haze begins there, and how wide a pixel
 ;is there, metres, so a joint is never narrower than one, and fades far off
 (definput :float eye_off pixel)
-;the light's map, is it on, how many texels it is across and its bias
-(definput :float sun_on sun_texels sun_bias)
 
 ;the lamps that light it, how much they are on
 (definput :float lamps_on)
@@ -39,7 +37,7 @@
 (definput :vec3 hue0 hue1 hue2 hue3 hue4 hue5 hue6 hue7)
 (definput :float lights_on light_far)
 
-(defvarying :vec3 place facing made sun_at along_u)
+(defvarying :vec3 place facing made along_u)
 (defvarying :vec4 lamp0 lamp1 lamp2 lamp3)
 (defvarying :vec3 tone0 tone1 tone2 tone3)
 
@@ -80,7 +78,7 @@
 		((is-kind skin +skin_theirs) (setq tint theirs_tint own (* side_glow theirs_tint)))
 		((is-kind skin +skin_charge) (setq tint charge_tint own charge_tint))
 		(:t (setq joint (joints at foot 2.0 joint_least))))
-	(defq reach (sun-reach sun_at n sun sun_on sun_texels sun_bias)
+	(defq reach (shadows-reach place (normalize facing) (normalize sun))
 		round_light (* sky_strong (mix (* 0.5 haze) above (+ 0.5 (* 0.5 (:y n)))))
 		light (+ round_light (* daylight (* sun_strong reach (max (dot n sun) 0.0)))))
 	(setq light (+ light

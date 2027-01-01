@@ -85,7 +85,7 @@ the grades 1 to 4 on, the last a bridge to go under or over. Between them come c
   waits, as there they get by quicker and fall less with no queue. And a
   lane that has no floor in the square ahead is left before that is come to.
 
-* The light's map is laid on the floor, `(sun-lens-floor)`, so the shade does not
+* The light's map is laid on the floor, `:floor` of `lib/gpu/shadows.inc`, so the shade does not
   crawl as the sun goes round, and the light is lifted above the day's own, which
   is low, for that and for the board to be seen by. The joints painted on a deck
   are never narrower than a pixel of it as it slants, so they do not break into

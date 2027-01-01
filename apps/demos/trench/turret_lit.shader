@@ -1,9 +1,9 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Trench, a wall turret, its base or its head, a pixel shader. It goes
 ; with part_shade_vertex.shader, the mesh of its field placed by its
-; matrix. The sun reaches it where the trench's mouth lets it and the
-; sun's map, lib/gpu/sun.inc, has nothing nearer the sun: what stands over
-; it shades it, and its own head its base.
+; matrix. The sun reaches it where the trench's mouth lets it and the map
+; of the shade, lib/gpu/shadows.inc, has nothing nearer the sun: what
+; stands over it shades it, and its own head its base.
 ;
 ; Gunmetal, of its tone, lit as all the trench's metal is, ./trench.shader,
 ; the sky and the sun's glint seen in it; its muzzles hot after it fires,
@@ -12,8 +12,8 @@
 ; given light of its own, so it is seen in the trench's shade.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/shaders/shadows.shader")
 (import "lib/gpu/shaders/space_sky_map.shader")
-(import "lib/gpu/shaders/sun.shader")
 (import "lib/gpu/shaders/noise.shader")
 (import "./trench.shader")
 
@@ -26,24 +26,19 @@
 (definput :vec3 sky_x sky_y sky_z)
 (definput :float heat glare own seconds)
 
-;the sun's map: on or not, how many pixels across, and the bias, a
-;pixel of it across, of its depth
-(definput :float sun_on 0.0)
-(definput :float sun_texels 1024.0)
-(definput :float sun_bias 0.0002)
 
 ;what ./trench.shader is given: the ring's radius, the half width of the
 ;trench and of the ring's band; which beacons are out
 (definput :float ring_radius half_wide band)
 (definput :vec3 beacons_off)
 
-(defvarying :vec3 place facing local sun_at)
+(defvarying :vec3 place facing local)
 
 (defconst hot (vec3 1.0 0.45 0.15) white_hot (vec3 1.0 0.9 0.7) eye_red (vec3 1.0 0.08 0.04))
 
 (defun main :vec4 (:vec2 frag)
 	(defq n (normalize facing) to_eye (normalize (- eye place)) face (max (dot n to_eye) 0.0)
-		shade (sun-reach sun_at n sun sun_on sun_texels sun_bias)
+		shade (shadows-reach place (normalize facing) sun)
 		lit (* (mouth place sun ring_radius half_wide) shade)
 		bounce (reflect (- to_eye) n)
 		sky_way (+ (* sky_x (:x bounce)) (* sky_y (:y bounce)) (* sky_z (:z bounce)))

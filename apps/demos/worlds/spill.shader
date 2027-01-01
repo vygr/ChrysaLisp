@@ -12,7 +12,7 @@
 ;how much of it there is, is it of the dark world, and the time
 (definput :float cover dusk seconds)
 
-(defvarying :vec3 place facing local skin sun_at)
+(defvarying :vec3 place facing local skin shade_at)
 
 (defun main :vec4 (:vec2 frag)
 	(defq far (length (vec2 (:x skin) (max (max (- (:y skin)) (- (:y skin) (:z skin))) 0.0))) left (max 0.0 (- 1.0 (/ far 0.45)))

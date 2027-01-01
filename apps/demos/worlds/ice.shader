@@ -22,14 +22,14 @@
 (definput :vec3 sun sun_light sky_light eye)
 (definput :vec4 ball)
 (definput :float phase dark_from dark_to cover only_dark lit_up)
-(definput :float sun_on sun_texels sun_bias seconds)
+(definput :float shaded seconds)
 ;the lamps there are, how far east and south each is, four and four, how
 ;high they all are, and their light, ./theme.shader's (lamps-at)
 (definput :vec4 lamps_x lamps_z more_x more_z)
 (definput :float lamps_y)
 (definput :vec3 lamp_light)
 
-(defvarying :vec3 place facing local skin sun_at)
+(defvarying :vec3 place facing local skin shade_at)
 
 (defconst drift_cells 6.0 crack_cells 3.0
 	snow (vec3 0.95 0.97 1.0) snow_deep (vec3 0.62 0.72 0.86) snow_night (vec3 0.27 0.34 0.46) snow_night_deep (vec3 0.09 0.13 0.22)
@@ -54,7 +54,7 @@
 	;what shines
 	(defq near_light (* lamp_light (+ (lamps-at lamps_x lamps_z lamps_y place (normalize facing)) (lamps-at more_x more_z lamps_y place (normalize facing)))) sky (+ sky_light near_light) shone (+ sky_light (* 0.25 near_light)))
 	(defq n (normalize facing) dark (dark-at (length (- (:xz place) (:xz ball))) phase dark_from dark_to) shown (* cover (mix 1.0 dark only_dark))
-		to_eye (normalize (- eye place)) reach (sun-part sun_at n sun sun_on sun_texels sun_bias) at (over-it local n)
+		to_eye (normalize (- eye place)) reach (sun-part shade_at n sun shaded) at (over-it local n)
 		tint (vec3 0.0) bent n shine 0.12 gloss 30.0 own_light 0.0
 		down (if (> (abs (:y n)) 0.6) (:xz to_eye) (if (> (abs (:x n)) (abs (:z n))) (:zy to_eye) (:xy to_eye))))
 	(cond

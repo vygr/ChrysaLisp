@@ -9,7 +9,7 @@
 (definput :vec3 eye colour)
 (definput :float cover lit_up)
 
-(defvarying :vec3 place facing local skin sun_at)
+(defvarying :vec3 place facing local skin shade_at)
 
 (defun main :vec4 (:vec2 frag)
 	(defq on (max (dot (normalize facing) (normalize (- eye place))) 0.0))

@@ -8,9 +8,8 @@
 
 (import "./theme.shader")
 
-(definput :mat4 sun_lens)
 (definput :vec3 sun sun_light sky_light eye right up)
-(definput :float sun_on sun_texels sun_bias)
+(definput :float shaded)
 (definput :vec4 lamps_x lamps_z more_x more_z)
 (definput :float lamps_y)
 (definput :vec3 lamp_light)
@@ -40,4 +39,4 @@
 		tint (mix deep pale (ease 0.38 0.62 (fract (* 7.0 shade))))
 		sky (+ sky_light (* lamp_light (+ (lamps-at lamps_x lamps_z lamps_y place n) (lamps-at more_x more_z lamps_y place n)))))
 	(vec4 (min (+ (* tint own) (lit (* tint (- 1.0 own)) n (normalize (- eye place)) sun sun_light sky
-		(sun-part (:xyz (* sun_lens (vec4 place 1.0))) n sun sun_on sun_texels sun_bias) 1.0 0.25 30.0)) (vec3 1.0)) (* edge (ease 0.0 0.35 fade))))
+		(sun-part place n sun shaded) 1.0 0.25 30.0)) (vec3 1.0)) (* edge (ease 0.0 0.35 fade))))

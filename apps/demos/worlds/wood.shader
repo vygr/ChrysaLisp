@@ -22,14 +22,14 @@
 (definput :vec3 sun sun_light sky_light eye)
 (definput :vec4 ball)
 (definput :float phase dark_from dark_to cover only_dark lit_up)
-(definput :float sun_on sun_texels sun_bias)
+(definput :float shaded)
 ;the lamps there are, how far east and south each is, four and four, how
 ;high they all are, and their light, ./theme.shader's (lamps-at)
 (definput :vec4 lamps_x lamps_z more_x more_z)
 (definput :float lamps_y)
 (definput :vec3 lamp_light)
 
-(defvarying :vec3 place facing local skin sun_at)
+(defvarying :vec3 place facing local skin shade_at)
 
 (defconst wood_cells 4.0
 	pale (vec3 0.93 0.72 0.45) honey (vec3 0.62 0.36 0.15)
@@ -60,17 +60,17 @@
 				w (texture wood (vec2 (* 0.25 (+ (:x local) (:z local))) (* 0.7 (:y local)))) dim (down-dim (:y local)))
 			(setq tint (* (mix (mix honey pale (mix 0.15 0.85 odd)) (mix stain_deep stain (mix 0.2 0.9 odd)) dark) (+ 0.75 (* 0.5 (:y w))) (- 1.0 (* 0.6 (ease 0.42 0.49 line)))))
 			(return (vec4 (min (* lit_up (lit tint n (normalize (- eye place)) sun sun_light (* sky 1.15 dim)
-				(sun-part sun_at n sun sun_on sun_texels sun_bias) 1.0 0.1 20.0)) (vec3 1.0)) shown)))
+				(sun-part shade_at n sun shaded) 1.0 0.1 20.0)) (vec3 1.0)) shown)))
 		((is-kind (:x skin) +skin_steel)
 			(return (vec4 (min (* lit_up (+ (seam-at local n skin) (metal steel_tint n (normalize (- eye place)) sun sun_light shone
-				(sun-part sun_at n sun sun_on sun_texels sun_bias)))) (vec3 1.0)) shown)))
+				(sun-part shade_at n sun shaded)))) (vec3 1.0)) shown)))
 		((kind-from (:x skin) +skin_silver)
 			(return (vec4 (min (* lit_up (metal (if (is-kind (:x skin) +skin_gold) gold_tint silver_tint) n (normalize (- eye place)) sun sun_light shone
-				(sun-part sun_at n sun sun_on sun_texels sun_bias))) (vec3 1.0)) shown)))
+				(sun-part shade_at n sun shaded))) (vec3 1.0)) shown)))
 		((is-kind (:x skin) +skin_ground)
 			(defq w (texture wood (/ (:zx local) 9.0)))
 			(setq tint (* (mix table_deep table_top (:y w)) (mix 1.0 0.6 dark)) shine 0.12 gloss 25.0))
 		(:t (defq w (grain-at n))
 			(setq tint (mix (mix cherry walnut (:y w)) (mix ash_deep ash (:y w)) dark) shine 0.4 gloss 90.0)))
 	(vec4 (min (* lit_up (lit tint n (normalize (- eye place)) sun sun_light sky
-		(sun-part sun_at n sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place n ball)) shine gloss)) (vec3 1.0)) shown))
+		(sun-part shade_at n sun shaded) (* (:y skin) (ball-dim place n ball)) shine gloss)) (vec3 1.0)) shown))

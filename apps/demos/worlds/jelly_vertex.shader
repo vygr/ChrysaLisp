@@ -8,12 +8,10 @@
 ; top of a wall goes as that does so high up.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/gpu/shaders/sun_place.shader")
 (import "lib/gpu/shaders/kind.shader")
 (import "./marks.inc")
 
-(definput :mat4 model lens sun_lens)
-(definput :float sun_push)
+(definput :mat4 model lens)
 ;how far the tops lean, east and south, cells, and how long since the last
 ;knock, seconds; and that, where it was, east and south, and which way and
 ;how hard it went
@@ -23,7 +21,7 @@
 
 (defattr :vec3 position normal mark)
 
-(defvarying :vec3 place facing local skin sun_at)
+(defvarying :vec3 place facing local skin shade_at)
 
 ;how high a wall is, how far its top goes at the hardest knock, how fast the
 ;ring of that goes out, cells a second, and shakes, and how soon it is gone,
@@ -35,7 +33,7 @@
 	(setq place (:xyz at) local position skin mark
 		facing (:xyz (* model (vec4 normal 0.0)))
 		;its shade is that of a wall that stands straight
-		sun_at (:xyz (* sun_lens (sun-place place (normalize facing) sun_push))))
+		shade_at place)
 	(when (or (> rides 0.0) (is-kind (:x mark) +skin_wall))
 		(defq up (max (/ (if (> rides 0.0) rides (:y position)) tall) 0.0) far (length (- (:xz at) (:xy jolt))) late (- (:z wobble) (/ far goes)))
 		(setq lean (* (:xy wobble) (+ 1.0 (* 0.35 (sin (+ (* 2.3 (:x at)) (* 1.7 (:z at))))))))

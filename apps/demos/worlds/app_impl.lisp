@@ -8,6 +8,7 @@
 (import "lib/gui/touch.inc")
 (import "lib/gpu/detail.inc")
 (import "lib/gpu/sub_frames.inc")
+(import "lib/gpu/shadows.inc")
 (import "lib/gpu/bolts.inc")
 (import "lib/gpu/charge.inc")
 (import "lib/gpu/particles.inc")
@@ -133,8 +134,9 @@
 	+light_round 300d +light_high 0.8d +light_out 0.6d +light_steps 1000
 	+day_light (doubles 1.15d 1.02d 0.82d) +day_sky (doubles 0.40d 0.39d 0.41d)
 	+night_light (doubles 0.52d 0.68d 1.12d) +night_sky (doubles 0.17d 0.20d 0.34d)
-	;the light's map
-	+sun_texels 2048 +sun_deep 60d +sun_push 1.5d
+	;the shade of the light, lib/gpu/shadows.inc, by one map, laid on the
+	;floor: how wide it is at the least, how deep for that, and its pixels
+	+sun_least 16d +sun_deep 60d +sun_texels 2048 shadows :nil
 	;how near the eye the bars stand, and the panel's places, of the view's
 	;height: how big one is, and how far up its foot
 	+bar_at 0.2d +slot_big 0.085d +slot_up 0.03d
@@ -223,7 +225,7 @@
 	jobs :nil ways :nil try_num 0 asked "" asked_at 0 asking :nil
 	;what is written on the view, and what it says, so it is drawn again only
 	;when that is another
-	over :nil sun_blank :nil over_says "" over_gen 0
+	over :nil over_says "" over_gen 0
 	;the things there are words for that the player has met, a bit for each
 	;+hap; the words up, (title words), and for how long; the world, the
 	;powers and the air the ball was in a step ago, to tell when one is
@@ -1219,6 +1221,11 @@
 				(def over :picture_gen over_gen))
 			(list (list +mesh_over '() (list (list 'show 1d)) (list over) *over_files*)))))
 
+(defun shade-draws (vals near in_layer key)
+	; (shade-draws vals near in_layer key) -> draws
+	;what casts into the map of the shade, casts, gathered as the frame was made
+	(map (lambda ((id own files)) (list id (cat vals own) '() '() files)) casts))
+
 (defun draw-frame (dt)
 	; (draw-frame dt)
 	;the level as the player sees it, its light's map, and what is seen from
@@ -1245,19 +1252,15 @@
 		;a stack cleared, the lights go down, and each burst lights the box
 		low (party-low) sun_light (nums-scale (vec-lerp +day_light +night_light dark) low)
 		sky_light (nums-add (nums-scale (vec-lerp +day_sky +night_sky dark) low) (party-colour))
-		sun_size (+ (* eye_seen 1.7d) 3d)
-		sun_lens (sun-lens-floor eye_at sun sun_size +sun_deep +sun_texels) casts (list)
+		maps (.-> shadows (:wide "sun" (+ (* eye_seen 1.7d) 3d)) (:frame render sun eye_at forward '())) casts (list)
 		dropping (= act +act_drop) gone (drop-gone)
 		;the room is that of the level most seen
 		theme (theme-seen dark) room_of (if (next-seen?) next_level level)
-		;the light's map is a pass, and only the GPU draws those. What shades
-		;is one world or the other, one level or the next: what changes does
+		;what shades is one world or the other, one level or the next: what changes does
 		;so half way, when there is no shade, so none is seen to come or go
-		gpu (. render :gpu?) sun_pic (if gpu "p sun" sun_blank) half_way (if dropping gone (if (/= dark_from dark_to) (ease-unit phase) 0d))
-		shade (if gpu (abs (- 1d (* 2d half_way))) 0d)
-		place_in (list (list 'sun_lens sun_lens) (sun-push "sun" +sun_texels sun_size +sun_push))
+		sun_pics (. maps :pictures) half_way (if dropping gone (if (/= dark_from dark_to) (ease-unit phase) 0d))
 		lit_all (cat (list (list 'sun sun) (list 'sun_light sun_light) (list 'sky_light sky_light)
-			(list 'sun_on shade)) (sun-vals "sun" +sun_texels sun_size +sun_deep))
+			(list 'shaded (abs (- 1d (* 2d half_way))))) (. maps :vals))
 		fade_in (list (list 'phase phase) (list 'dark_from dark_from) (list 'dark_to dark_to))
 		;the level under it, in the world the ball drops in
 		under_dark (lands-look) under_in (list (list 'phase 1d) (list 'dark_from under_dark) (list 'dark_to under_dark) (list 'lit_up gone))
@@ -1266,34 +1269,34 @@
 		foe (get :foe (try-of level))
 		;all there is but the ball, from an eye
 		draw (lambda (view eye forward right up casts ball_in near)
-			(defq view_in (cat (list (list 'lens view)) place_in) lit_in (cat (list (list 'eye eye) ball_in (list 'seconds clock)) lit_all) under (> gone 0.5d))
-			(cat (if next_level (look-draws next_level eye view_in (cat lit_in under_in) 1d under_dark +drop_far :nil clock (if under casts) sun_lens sun_pic near) '())
-				(look-draws level eye view_in (cat (list (list 'lit_up 1d)) lit_in fade_in) (- 1d gone) dark 0d dropping clock (unless under casts) sun_lens sun_pic near)
-				(if foe (look-foe foe view_in (cat (list (list 'lit_up 1d)) lit_in fade_in) (* (- 1d gone) (if (= (. foe :world) +side_dark) dark (- 1d dark))) clock (unless under casts) sun_lens sun_pic) '())))
+			(defq view_in (list (list 'lens view)) lit_in (cat (list (list 'eye eye) ball_in (list 'seconds clock)) lit_all) under (> gone 0.5d))
+			(cat (if next_level (look-draws next_level eye view_in (cat lit_in under_in) 1d under_dark +drop_far :nil clock (if under casts) sun_pics near) '())
+				(look-draws level eye view_in (cat (list (list 'lit_up 1d)) lit_in fade_in) (- 1d gone) dark 0d dropping clock (unless under casts) sun_pics near)
+				(if foe (look-foe foe view_in (cat (list (list 'lit_up 1d)) lit_in fade_in) (* (- 1d gone) (if (= (. foe :world) +side_dark) dark (- 1d dark))) clock (unless under casts) sun_pics) '())))
 		;the light the ball leaves, after the ball, for it comes up over its back
 		left (# (look-trail trail at (> dark 0.5d) %0 %1 (- 1d gone) clock))
 		foe_left (# (if (and foe (not (. foe :gone)) (nempty? foe_trail))
 			(look-trail foe_trail (. foe :stands) (> dark 0.5d) %0 %1 (- 1d gone) clock (if (get :super foe) *look_super_trail* *look_foe_trail*)) '()))
 		;the snow of a globe, after all else but what is seen through too
 		snow (lambda (view eye)
-			(defq view_in (cat (list (list 'lens view)) place_in) lit_in (cat (list (list 'eye eye)) lit_all))
+			(defq view_in (list (list 'lens view)) lit_in (cat (list (list 'eye eye)) lit_all))
 			(cat (if next_level (look-snow next_level eye view_in (cat lit_in under_in) 1d under_dark +drop_far) '())
 				(look-snow level eye view_in (cat (list (list 'lit_up 1d)) lit_in fade_in) (- 1d gone) dark 0d)))
 		;what can be seen: about the eye, but as one drops, and about the ball
 		main (draw view eye forward right up casts ball_in (unless dropping (list (first eye_at) (third eye_at) (+ (/ eye_seen 2d) 1d))))
 		faces_slow (> frame_took +faces_slow)
-		ball (look-ball at +ball_radius (cat (list (list 'lens view)) place_in)
+		ball (look-ball at +ball_radius (list (list 'lens view))
 			(cat (list (list 'eye eye) ball_in (list 'lit_up 1d)) lit_all fade_in) whole
 			(if (and (= act +act_again) (/= (get :crushed (try-of level)) -1)) (min 1d (/ act_for +crack_long)) 0d)
 			(if (melting?) (min 1d (/ act_for +melt_long)) 0d)
-			(min 1d (. (try-of level) :heat)) seen_weight jump_colour clock casts sun_lens sun_pic)
+			(min 1d (. (try-of level) :heat)) seen_weight jump_colour clock casts sun_pics)
 		faces (if (> whole 0d)
 			(look-faces at (lambda (view forward right up)
 				(cat (draw view at forward right up :nil none_in (list (first at) (third at) +faces_far)) (left view at) (foe_left view at)
 					(look-room room_of theme clock (in_room forward) (in_room right) (in_room up) 1d sun_room sun_light dark) (snow view at))) (and faces_slow (> faces_turn +faces_all) faces_turn)) '())
 		;what glows over a level so far down, its lamps, its lasers and furnaces
 		glows (lambda (level cover dark down)
-			(defq view_in (cat (list (list 'lens view)) place_in))
+			(defq view_in (list (list 'lens view)))
 			(cat (look-glows level view_in cover dark down) (look-rays level view_in cover dark down clock)))
 		pixel (/ (* 2d +spread) (n2d (second size))) try (try-of level))
 	(sub-frames-frame render (cat main ball (left view eye) (foe_left view eye)
@@ -1311,15 +1314,15 @@
 				(list 'pixel pixel) (list 'pixels 1d) (list 'long 0d)) (nums-add sky_light (nums-scale sun_light 0.6d))
 				;a chip off a wall in the light that wall is in
 				(cat (look-chip (theme-now) (= (. try :world) +side_dark)) lit_all (look-lit level 0d dark)
-					(list (list 'sun_lens sun_lens) (list 'eye eye) (list 'right right) (list 'up up)))
-				(list sun_pic))
-			(if beam (look-beam (first beam) (second beam) (cat (list (list 'lens view)) place_in) jump_colour clock) '())
+					(list (list 'eye eye) (list 'right right) (list 'up up)))
+				sun_pics)
+			(if beam (look-beam (first beam) (second beam) (list (list 'lens view)) jump_colour clock) '())
 			;how long speed yet runs, while it does
 			(if (<= (. try :running +trick_speed) 0d) '()
 				(charge-bars (list :nil (. try :running +trick_speed))
 					+mesh_box +bar_files view eye right up forward pixel +spread +spread +bar_at))
 			(over-draws))
-		(cat (list (list "sun" +sun_texels +sun_texels :t casts)) faces)
+		(cat (. maps :passes (const shade-draws)) faces)
 		sub_frames frames +look_sky)
 	(++ frames)
 	;all of them are drawn again before they go by turns once more
@@ -1386,7 +1389,9 @@
 
 (defun detail-set ()
 	;the sub-frames of the GPU's rung
-	(setq sub_frames (sub-frames-rung (. (. ladder :gpu) :rung))))
+	(defq rung (. (. ladder :gpu) :rung))
+	(setq sub_frames (sub-frames-rung rung))
+	(. shadows :rung (sub-frames-past rung)))
 
 (defun press-use (x y)
 	; (press-use x y) -> :t | :nil
@@ -1429,7 +1434,7 @@
 	(def render :clear +argb_black)
 	(look-start render)
 	(hold-ready (cat (look-pairs) (list +bar_files *over_files*) (hold-culled :none *spark_files* *puff_files* *chip_files*)))
-	(setq sun_blank (sun-picture 1))
+	(setq shadows (Shadows (list (shadow-map "sun" +sun_least :texels +sun_texels :deep +sun_deep :floor :t))))
 	(.-> render (:mesh +mesh_box (bolt-verts) (first +bar_files)) (:mesh +mesh_over (sky-verts) (first *over_files*))
 		(:mesh +mesh_spark (particle-puff-mesh) +particle_vertex))
 	;a level each, on nodes of their own, one to a node: two on one would
@@ -1437,7 +1442,7 @@
 	;play has a child to itself, ./child.lisp
 	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task) (elem-get select +select_reply) (list +board_levels 0 1) :t)
 		ways (Jobs (cat *app_root* "child.lisp") (elem-get select +select_way_task) (elem-get select +select_way_reply) '(1 1 0) :t)
-		ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
+		ladder (Details 0 (+ +sub_frames_rungs (. shadows :rungs)) 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
 		learnt (ifn (. *config* :find :known) 0)
 		music (Music select +select_music) music_on (. *config* :find :music)
 		light_at (/ (n2d (. *config* :find :light)) (const (n2d +light_steps)))

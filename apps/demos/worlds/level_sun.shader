@@ -1,16 +1,18 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Worlds, anything of a level in the light's map, a vertex shader, for
-; lib/gpu/shaders/sun_depth.shader, lib/gpu/sun.inc: a corner as
+; lib/gpu/shaders/shadow_depth.shader, lib/gpu/shadows.inc: a corner as
 ; ./level_vertex.shader has it.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(definput :mat4 model sun_lens)
+(import "lib/gpu/shaders/shadow_cast.shader")
+
+(definput :mat4 model)
 
 (defattr :vec3 position normal mark)
 
-(defvarying :float sun_depth)
+(defvarying :float cast_depth)
 
 (defun main :vec4 ()
-	(defq at (* sun_lens model (vec4 position 1.0)))
-	(setq sun_depth (:z at))
-	at)
+	(defq at (shadow-at (:xyz (* model (vec4 position 1.0)))))
+	(setq cast_depth (:z at))
+	(shadow-cast at))

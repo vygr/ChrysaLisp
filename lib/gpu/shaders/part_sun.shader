@@ -1,20 +1,21 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; A part placed by its matrix drawn from the sun into its map,
-; lib/gpu/sun.inc, a vertex shader: the mesh of a thing, a corner where
-; it is, 1, and its normal, placed by its matrix, model, and seen by the
-; sun's lens, (sun-lens). It goes with lib/gpu/shaders/sun_depth.shader.
-; Trench's turrets, fighters, rocks and catwalks, Fleet's station.
+; A part placed by its matrix in a map of the shade, lib/gpu/shadows.inc, a
+; vertex shader: the mesh of a thing, a corner where it is, 1, and its
+; normal, placed by its matrix, model. It goes with ./shadow_depth.shader.
+; Trench's turrets, fighters, rocks and catwalks.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-;where the part is, and the sun's lens
-(definput :mat4 model sun_lens)
+(import "lib/gpu/shaders/shadow_cast.shader")
+
+;where the part is
+(definput :mat4 model)
 
 (defattr :vec4 position)
 (defattr :vec3 normal)
 
-(defvarying :float sun_depth)
+(defvarying :float cast_depth)
 
 (defun main :vec4 ()
-	(defq at (* sun_lens (* model position)))
-	(setq sun_depth (:z at))
-	at)
+	(defq at (shadow-at (:xyz (* model position))))
+	(setq cast_depth (:z at))
+	(shadow-cast at))

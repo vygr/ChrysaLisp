@@ -9,16 +9,13 @@
 ; deep it is over the floor, below 0 where there is none.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/gpu/shaders/sun_place.shader")
-
-(definput :mat4 model lens sun_lens)
-(definput :float sun_push)
+(definput :mat4 model lens)
 ;how far the water has gone east and south, and how fast
 (definput :vec4 wash)
 
 (defattr :vec3 position normal mark)
 
-(defvarying :vec3 place facing local skin sun_at)
+(defvarying :vec3 place facing local skin shade_at)
 
 ;how deep it is at rest, how much more for all of a run's way, and the most,
 ;just under the top of a wall
@@ -36,5 +33,5 @@
 		;the way its top faces, the same all over a level, or where one cell
 		;meets the next would show
 		facing (- (vec3 0.0 1.0 0.0) (* 0.1 (vec3 (:x wash) 0.0 (:y wash))))
-		sun_at (:xyz (* sun_lens (sun-place place (normalize facing) sun_push))))
+		shade_at place)
 	(* lens at))

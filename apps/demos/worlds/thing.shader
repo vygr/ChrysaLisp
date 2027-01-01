@@ -10,8 +10,8 @@
 ; flipper's pad has marks that run the way it bats, and its bat stands on it.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/gpu/shaders/noise.shader")
 (import "./theme.shader")
+(import "lib/gpu/shaders/noise.shader")
 
 ;what every shader of a level is given, ./look.inc's: the way to the light,
 ;its colour, the light from all round, the eye; the ball, its place and how
@@ -20,14 +20,14 @@
 (definput :vec3 sun sun_light sky_light eye)
 (definput :vec4 ball)
 (definput :float phase dark_from dark_to cover lit_up)
-(definput :float sun_on sun_texels sun_bias)
+(definput :float shaded)
 ;the lamps there are, how far east and south each is, four and four, how
 ;high they all are, and their light, ./theme.shader's (lamps-at)
 (definput :vec4 lamps_x lamps_z more_x more_z)
 (definput :float lamps_y)
 (definput :vec3 lamp_light)
 
-(defvarying :vec3 place facing local skin sun_at)
+(defvarying :vec3 place facing local skin shade_at)
 
 ;which sign, a +trick or a +sign of ./marks.inc, its colour, the way a wind goes as a
 ;turn, or which gate or key it is, or which part of a machine, a +machine, how it is lit, 1 as it is and more as it flares, and the time
@@ -140,7 +140,7 @@
 	(when (kind-from sign +sign_gate)
 		(defq gn (normalize facing) bar (barred)
 			gate (* lit_up (lit (vec3 0.3 0.31 0.35) gn (normalize (- eye place)) sun sun_light sky
-				(sun-part sun_at gn sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place gn ball)) 0.8 60.0)))
+				(sun-part shade_at gn sun shaded) (* (:y skin) (ball-dim place gn ball)) 0.8 60.0)))
 		(return (vec4 (min (+ (* gate (- 1.0 bar)) (* colour lit_up bright (+ (* bar (+ 0.9 (* 0.1 (sin (* seconds 3.0))))) 0.12))) (vec3 1.0)) cover)))
 	(when (kind-to sign +sign_machine)
 		;a crusher's steel: a jaw, bars of its colour and ivory along the top
@@ -158,7 +158,7 @@
 				leaf (mix (* (vec3 0.4 0.25 0.13) (+ 0.65 (* 0.3 grained) (* 0.25 (lattice2 (vec2 plank 5.0))))) (vec3 0.17 0.175 0.19) band))
 			(setq leaf (* leaf (- 1.0 (* 0.85 (max between (* groove (- 1.0 band)))))))
 			(defq seen (lit (mix leaf (mix (vec3 0.05 0.05 0.055) colour bar) frame) dn (normalize (- eye place)) sun sun_light sky
-				(sun-part sun_at dn sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place dn ball)) (mix 0.15 0.4 frame) 30.0))
+				(sun-part shade_at dn sun shaded) (* (:y skin) (ball-dim place dn ball)) (mix 0.15 0.4 frame) 30.0))
 			(return (vec4 (min (* lit_up (mix seen (vec3 0.004 0.004 0.006) (* bright (- 1.0 frame)))) (vec3 1.0)) cover)))
 		(when (kind-from turn +machine_fire)
 			;a furnace: coals under a grate, a crust on them that is slow
@@ -171,7 +171,7 @@
 				g (abs (- (fract (+ (* 9.0 p) (vec2 0.5))) (vec2 0.5))))
 			(setq rim (max rim (ease 0.2 0.26 (max (:x g) (:y g)))))
 			(return (vec4 (min (* lit_up (mix hot (lit (vec3 0.2 0.19 0.19) (normalize facing) (normalize (- eye place)) sun sun_light sky
-				(sun-part sun_at (normalize facing) sun sun_on sun_texels sun_bias) (:y skin) 0.5 30.0) rim)) (vec3 1.0)) cover)))
+				(sun-part shade_at (normalize facing) sun shaded) (:y skin) 0.5 30.0) rim)) (vec3 1.0)) cover)))
 		(if (kind-from turn +machine_beam) (return (vec4 (min (* lit_up (+ (* 0.9 colour) (* bright (vec3 0.75 0.6 0.55)))) (vec3 1.0)) cover)))
 		(defq cn (normalize facing) top (ease 0.9 0.95 (:y cn)) bar (ease -0.1 0.1 (cos (* 38.0 (+ (:x local) (:z local)))))
 			steel (vec3 0.36 0.38 0.43) painted (mix colour (vec3 0.88 0.86 0.8) bar) tint steel)
@@ -185,13 +185,13 @@
 		(when (kind-from turn +machine_post)
 			(setq tint (mix steel (+ (* 0.25 colour) (* bright colour 2.0)) (* top (- 1.0 (ease 0.022 0.028 (length (- (abs (:xz local)) (vec2 0.38)))))))))
 		(return (vec4 (min (* lit_up (lit tint cn (normalize (- eye place)) sun sun_light sky
-			(sun-part sun_at cn sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place cn ball)) 0.7 45.0)) (vec3 1.0)) cover)))
+			(sun-part shade_at cn sun shaded) (* (:y skin) (ball-dim place cn ball)) 0.7 45.0)) (vec3 1.0)) cover)))
 	(when (kind-to sign +sign_bat)
 		;a bat, ivory, a band of its colour round the edge of it, and a pin
 		;of brass that it turns on
 		(defq bn (normalize facing) pin (- 1.0 (ease 0.04 0.05 (length (:xz local)))) flat (ease 0.9 0.95 (:y bn)))
 		(return (vec4 (min (* lit_up (lit (mix colour (mix (vec3 0.9 0.88 0.8) brass pin) flat) bn (normalize (- eye place)) sun sun_light sky
-			(sun-part sun_at bn sun sun_on sun_texels sun_bias) 1.0 0.5 40.0)) (vec3 1.0)) cover)))
+			(sun-part shade_at bn sun shaded) 1.0 0.5 40.0)) (vec3 1.0)) cover)))
 	(when (is-kind sign +trick_tunnel)
 		;a lip of brass, a lean face of steel in it, a ring of its colour, and
 		;then a pipe, seen down into as far as there is light
@@ -202,7 +202,7 @@
 			dim (mix 1.0 (exp (* -3.0 deep)) in) ribbed (mix 1.0 (+ 0.7 (* 0.3 (cos (* 60.0 deep)))) in)
 			band (* (ease 0.7 0.72 r) (- 1.0 (ease 0.76 0.78 r)))
 			seen (* dim lit_up (+ (lit (* ribbed (mix (vec3 0.42 0.44 0.48) brass lip)) mn (- 0.0 v) sun sun_light sky
-				(sun-part sun_at (normalize facing) sun sun_on sun_texels sun_bias) (:y skin) 0.7 50.0) (* colour bright (+ band (* 0.35 in)))))
+				(sun-part shade_at (normalize facing) sun shaded) (:y skin) 0.7 50.0) (* colour bright (+ band (* 0.35 in)))))
 			;the ball, once some of it is under the floor
 			to (- (:xyz ball) eye) near (dot to v) off (- (dot to to) (* near near)) big (* (:w ball) (:w ball)))
 		(when (and (< off big) (< (:y ball) (* 0.95 (:w ball))) (< r 0.87))
@@ -221,12 +221,12 @@
 			gn (normalize (+ (normalize facing) (vec3 (+ (* 0.9 (- 1.0 thick) (:x p)) (* bubble 1.6 (:x off)) (* 0.3 string)) 0.0 (+ (* 0.9 (- 1.0 thick) (:y p)) (* bubble 1.6 (:y off))))))
 			tint (* colour (+ 0.55 (* 0.3 thick) (* 0.35 string) (* 0.25 bubble))))
 		(return (vec4 (min (* lit_up (+ (lit tint gn (normalize (- eye place)) sun sun_light sky
-			(sun-part sun_at gn sun sun_on sun_texels sun_bias) (:y skin) 0.9 70.0) (* 0.1 colour))) (vec3 1.0)) (* cover (max pool string)))))
+			(sun-part shade_at gn sun shaded) (:y skin) 0.9 70.0) (* 0.1 colour))) (vec3 1.0)) (* cover (max pool string)))))
 	(defq n (normalize facing) p (:xz local) r (length p) spun (if (and (kind-from sign +trick_key) (kind-to sign +trick_magnet)) 0.0 turn) c (cos spun) s (sin spun)
 		q (vec2 (+ (* c (:x p)) (* s (:y p))) (- (* c (:y p)) (* s (:x p))))
 		rim (ease 0.84 0.86 r) mark (* (signed q) (- 1.0 rim))
 		body (* lit_up (lit (mix face brass rim) n (normalize (- eye place)) sun sun_light sky
-			(sun-part sun_at n sun sun_on sun_texels sun_bias) (* (:y skin) (ball-dim place n ball)) (mix 0.3 0.9 rim) 50.0))
+			(sun-part shade_at n sun shaded) (* (:y skin) (ball-dim place n ball)) (mix 0.3 0.9 rim) 50.0))
 		glow (* colour lit_up bright (+ mark (* 0.22 (- 1.0 rim)))))
 	(when (is-kind sign +trick_spring)
 		;the coil, to and fro from its foot up to the arrow, drawn in and let
@@ -236,7 +236,7 @@
 			off (/ (line-to (vec2 (:x q) (* 0.24 (abs turned))) (vec2 -0.3 0.0) (vec2 0.3 0.12)) 0.075)
 			wire (* (ink (- (* 0.075 off) 0.075)) (- 1.0 (ease 1.0 1.03 long)) (ease -0.03 0.0 long))
 			steel (* (- 1.15 (* 0.8 off off)) (lit (vec3 0.4 0.43 0.5) n (normalize (- eye place)) sun sun_light sky
-				(sun-part sun_at n sun sun_on sun_texels sun_bias) 1.0 0.25 30.0)))
+				(sun-part shade_at n sun shaded) 1.0 0.25 30.0)))
 		(setq body (mix body (* lit_up steel) (* wire (- 1.0 rim))) glow (* glow (- 1.0 (* 0.9 wire)))))
 	(when (is-kind sign +trick_magnet)
 		;a horseshoe, round as a bar is, red but for its two ends, which are
@@ -244,7 +244,7 @@
 		(defq m (- p (vec2 0.0 0.2)) side (if (< (:x m) 0.0) -1.0 1.0) far (if (> (:y m) 0.0) (length m) (abs (:x m))) off (clamp (/ (- far 0.36) 0.16) -1.0 1.0)
 			out (if (> (:y m) 0.0) (/ m (max far 0.001)) (vec2 side 0.0)) mn (normalize (vec3 (* off (:x out)) (sqrt (max 0.05 (- 1.0 (* off off)))) (* off (:y out))))
 			shoe (ink (max (- (abs (- far 0.36)) 0.16) (- -0.58 (:y m)))) bare (- 1.0 (ease -0.3 -0.28 (:y m))) line (ink (- (abs (+ (:y m) 0.29)) 0.012))
-			view (normalize (- eye place)) reach (sun-part sun_at n sun sun_on sun_texels sun_bias)
+			view (normalize (- eye place)) reach (sun-part shade_at n sun shaded)
 			red (+ (lit (vec3 0.9 0.03 0.02) mn view sun sun_light sky reach 1.0 0.9 40.0) (vec3 0.3 0.01 0.01))
 			steel (* (+ 0.5 (* 0.5 (:y mn))) (+ (* 0.42 (metal silver_tint mn view sun sun_light sky reach)) (* 0.2 silver_tint)))
 			e (- (vec2 (* side (:x m)) (:y m)) (vec2 0.36 -0.58)) own (+ side 2.0)
