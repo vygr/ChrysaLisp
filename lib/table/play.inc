@@ -179,7 +179,7 @@
 (defun table-no-gpu ()
 	; (table-no-gpu)
 	;the window, with only why there is nothing in it, till it is closed
-	(hold-open (get :name game) "It needs a GPU, and there is none here" +sizes 0)
+	(hold-open (get :name game) +hold_no_gpu +sizes 0)
 	(while (/= (getf (defq msg (mail-read (task-mbox))) +ev_msg_target_id) +event_close)
 		(. *window* :event msg))
 	(. *window* :close))

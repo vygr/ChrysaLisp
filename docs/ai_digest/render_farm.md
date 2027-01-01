@@ -160,6 +160,15 @@ given it is the farm again, and the CPU's is let go of; one that says it
 has no GPU leaves the frames the CPU's. `Render-shade` and `Render-tris` do
 it, `Render-work`'s answers are the app's and it does not.
 
+A 3D app does not want that: its scene by the nodes is a picture a second. From
+`(hold-ready)` its render is `:gpu_only`, `:parks` off: its frames are the GPU's
+or there are none, and with no GPU `(hold-on?)` says so and is never done. The first is waited for however long the shaders
+take, and a frame the GPU gives none of, its texture just gone as the window is
+sized say, is asked of it again a tenth of a second on, the app's next or the
+same one. `(. render :how)` says how many it has given none of, one after
+another. An app with a button for the nodes, Loom, puts `:gpu_only` back to
+`:nil` after `(hold-ready)`.
+
 The other way, from the GPU to the CPU, the CPU's farm is made and its
 children have to build their shaders and fetch the meshes, seconds, and
 till then the frames were drawn here, in the app's own task, one node and
@@ -392,7 +401,8 @@ A draw that names one that can not be found, or fewer than its shader reads, is
 not drawn.
 
 A GPU's child that can make no pair of a draw's own files, a host from before
-buffers say, answers that it drew nothing, and the CPU has the frames.
+buffers say, answers that it drew nothing, and the CPU has the frames, but for a
+3D app, above.
 `(Render-shade)` takes no shader that reads buffers, its inputs are all a tile's
 job carries.
 

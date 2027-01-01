@@ -24,8 +24,7 @@
 (import "lib/consts/numbers.inc")
 
 ;Space, a voyage in deep space, drawn by a (Render-tris),
-;lib/gpu/render_farm.inc, which has the GPU draw it, or on a host with
-;none the nodes of this machine, a strip of the frame each. A frame is a
+;lib/gpu/render_farm.inc, which has the GPU draw it. A frame is a
 ;list of draws, each by its own pair of shaders: the rocks of a field of
 ;them that the ship flies through, each made by a farm of children and
 ;slotted in as it comes, rock.inc, its face the moon's; and the sky, deep

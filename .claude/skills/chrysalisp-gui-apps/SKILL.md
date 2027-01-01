@@ -822,14 +822,14 @@ Key points:
 		render)` is how long the app waited, not the GPU's time: count the
 		frames of the real app, its smoothing held.
 
-	*	A draw names a picture once. Drive's mean of two sub-frames named
-		`"p f1"` twice, its three textures from two passes: the GPU drew
-		none of that frame, the render took the GPU to be gone, `:no_gpu`,
-		and the CPU drew every frame after at 3 a second, its pass draws
-		left out, so the screen first went grey. The rung kept in
-		drive.tre had it start there again after a GUI restart
-		(2026-12-02). A texture not wanted reads another picture, its
-		weight 0, as `frames_mean.shader`'s `third` and `fourth`.
+	*	A 3D app is the GPU's alone (the user, 2027-01-01): `(hold-ready)` has
+		its render `:gpu_only`: a frame the GPU gives none of is asked of it
+		again, never drawn by the nodes, and with no GPU `(hold-on?)` says so and
+		holds. One with a button for the nodes, Loom, puts it back to `:nil`. Till then one lost frame had the CPU
+		draw every one after, at 3 a second, and Drive's rung kept in `drive.tre`
+		had it start so the next time. `(. render :how)` in the line of status
+		says if it is giving none. A picture or a pass may be named twice by a
+		draw: that it could not be was so on 2026-12-02 and is no more.
 
 	*	Sub-frames, the smoothing of all of a frame on the GPU, are
 		`lib/gpu/sub_frames.inc`, shared: `(sub-frames-frame)` in place

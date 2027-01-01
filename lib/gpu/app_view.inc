@@ -46,7 +46,7 @@
 ;soon it may say more, and how long the name is up at the least, us; how
 ;long (hold-on?) is asked before it says what is being made, so what is
 ;only read back is not said, and how long it waits for what does not come
-(defq +hold_bold "fonts/OpenSans-Bold.ctf" +hold_plain "fonts/OpenSans-Regular.ctf" +hold_shown 20000 +hold_least 100000 +hold_name_least +second +hold_quiet 250000 +hold_stuck (* 20 +second)
+(defq +hold_bold "fonts/OpenSans-Bold.ctf" +hold_plain "fonts/OpenSans-Regular.ctf" +hold_shown 20000 +hold_least 100000 +hold_name_least +second +hold_quiet 250000 +hold_stuck (* 20 +second) +hold_no_gpu "It needs a GPU, and there is none here"
 	;the name's sky, its horizon and its sand, and its edge, down it
 	*hold_chrome* '((0.0 0xff0b2f8c) (0.3 0xff3d8fe6) (0.5 0xfff0faff) (0.52 0xff24120a) (0.58 0xff7a4a14) (0.8 0xffe6b03a) (1.0 0xfffff0b8))
 	*hold_edge* '((0.0 0xffffffff) (0.5 0xff8ea4c0) (0.52 0xff3a2410) (1.0 0xffc89a50)))
@@ -362,7 +362,12 @@
 	;only seen later most of all, a shot, a night, another level's look, as
 	;the first frame with one not built yet halts till it is. That of the
 	;mean of the sub-frames is with them, as the rungs of detail come to it,
-	;and the render's own. To be called once there is a render
+	;and the render's own. To be called once there is a render, whose frames are
+	;from here on the GPU's alone: one it does not give is asked of it again,
+	;and with no GPU there are none, (hold-on?) says so. They are never drawn
+	;by the nodes, too slow to be of use, but for an app with a button for
+	;that, which puts :gpu_only back after this
+	(def render :parks :nil :gpu_only :t)
 	(def *window* :hold_pairs (cat (list (. render :files) +sub_frames_files) pairs)))
 
 (defun hold-culled (cull &rest files)
@@ -384,30 +389,37 @@
 	;one that has not come in +hold_stuck, the app then as it is without
 	;it. :nil once it is done, and at once, (to_make) not asked, if nothing
 	;is held. To be asked with the render not busy, and no canvas waiting
-	;to be shown
+	;to be shown. With no GPU to draw it is never done, and says why, (hold-ready)
 	(def *window* :hold_sizes :nil :hold_building :nil)
-	(when (hold-up?)
-		(bind '(what left) (to_make))
-		(defq now (pii-time) from (ifn (get :hold_from *window*) now))
-		(def *window* :hold_from from)
-		(if (nql left (get :hold_left *window*)) (def *window* :hold_left left :hold_at now))
-		(cond
-			;the shaders as the farm makes the rest, the one no wait for the
-			;other
-			((nempty? (defq pairs (ifn (get :hold_pairs *window*) '())))
-				(defq said (cat "the shaders, " (str (length pairs)) " to go"))
-				(if (> (- now from) +hold_quiet) (hold-say said))
-				;the render is busy till those are built, so nothing asks here: (hold-wait) says it
-				(def *window* :hold_building said :hold_pairs (. render :ready pairs))
-				:t)
-			((and (> left 0) (< (- now (get :hold_at *window*)) +hold_stuck))
-				(if (> (- now from) +hold_quiet)
-					(hold-say (if (> left 1) (cat what ", " (str left) " to go") what)))
-				;the child that has them is not to go for want of work
-				(if (> (- now (get :last render)) +second) (. render :ready (list (. render :files))))
-				:t)
-			((and (getf *canvas* +canvas_pixmap 0) (< (- now (get :opened_at *canvas*)) +hold_name_least)) (hold-made) :t)
-			(:t (hold-done) :nil))))
+	(cond
+		((not (hold-up?)) :nil)
+		;nothing to draw with: said in place of who it is by, the once, and up till the app is closed
+		((and (get :gpu_only render) (not (. render :gpu?)))
+			(when (nql (get :hold_by *window*) +hold_no_gpu)
+				(def *window* :hold_by +hold_no_gpu)
+				(hold-show :nil))
+			:t)
+		(:t (bind '(what left) (to_make))
+			(defq now (pii-time) from (ifn (get :hold_from *window*) now))
+			(def *window* :hold_from from)
+			(if (nql left (get :hold_left *window*)) (def *window* :hold_left left :hold_at now))
+			(cond
+				;the shaders as the farm makes the rest, the one no wait for the
+				;other
+				((nempty? (defq pairs (ifn (get :hold_pairs *window*) '())))
+					(defq said (cat "the shaders, " (str (length pairs)) " to go"))
+					(if (> (- now from) +hold_quiet) (hold-say said))
+					;the render is busy till those are built, so nothing asks here: (hold-wait) says it
+					(def *window* :hold_building said :hold_pairs (. render :ready pairs))
+					:t)
+				((and (> left 0) (< (- now (get :hold_at *window*)) +hold_stuck))
+					(if (> (- now from) +hold_quiet)
+						(hold-say (if (> left 1) (cat what ", " (str left) " to go") what)))
+					;the child that has them is not to go for want of work
+					(if (> (- now (get :last render)) +second) (. render :ready (list (. render :files))))
+					:t)
+				((and (getf *canvas* +canvas_pixmap 0) (< (- now (get :opened_at *canvas*)) +hold_name_least)) (hold-made) :t)
+				(:t (hold-done) :nil)))))
 
 (defun hold-wait ()
 	; (hold-wait)
@@ -572,6 +584,6 @@
 
 ;module
 (export-symbols '(+app_timer_rate app-canvas ui-app-view ui-app-music app-size-set app-zoom-set app-canvas-new app-canvas-show
-	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-spot hold-up? hold-fold hold-lines hold-start hold-canvas hold-events hold-show hold-resize hold-say hold-open hold-again hold-done hold-ready hold-culled hold-on? hold-wait
+	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck +hold_no_gpu *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-spot hold-up? hold-fold hold-lines hold-start hold-canvas hold-events hold-show hold-resize hold-say hold-open hold-again hold-done hold-ready hold-culled hold-on? hold-wait
 	app-frame-pace app-frame-due? app-frame-tick app-frame-rate app-frame-clock +app_awake app_awake app-wake app-still? +app_keep_every app-place-keep app-common app-key? app-key-held app-held? app-on-view? app-stick app-run-show app-music-status app-music-show app-music-flip))
 (env-pop)

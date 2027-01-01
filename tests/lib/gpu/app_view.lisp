@@ -13,6 +13,7 @@
 	(defmethod :files () '("v" "p"))
 	(defmethod :ready (pairs) (push (get :got this) (length pairs)) (slice pairs (min 2 (length pairs)) -1))
 	(defmethod :busy () (get :out this))
+	(defmethod :gpu? () (eql (get :kind this) :gpu))
 	(defmethod :canvas (canvas) (def this :on canvas) this)
 	(defmethod :tick () (def this :ticks (inc (get :ticks this))) this))
 (defclass Av-ladder () :nil
@@ -311,6 +312,7 @@
 		(hold-on? (const av-making))
 		(def *window* :hold_at (- (pii-time) +hold_stuck 1))
 		(assert-list-eq "no shaders were listed, none asked for" '() (get :got render))
+		(def render :kind :gpu)
 		(hold-ready '(("a" "b") ("c" "d" :none)))
 		(assert-list-eq "a pair with the cull it is drawn with" '(("a" "b" :none)) (hold-culled :none '("a" "b")))
 		(defq av_held (hold-on? (const av-making)))
@@ -328,7 +330,16 @@
 		(def *window* :hold_at (- (pii-time) +hold_stuck 1))
 		(assert-list-eq "nor does one that never comes hold it for ever, and it is over" '(:t :t) (list
 			(not (hold-on? (const av-making)))
-			(not (hold-up?))))))
+			(not (hold-up?))))
+		;no GPU, and nothing left to make
+		(def render :kind :cpu)
+		(hold-again)
+		(hold-say "a last thing")
+		(setq av_left 0 av_said (av-pixels))
+		(def *canvas* :opened_at 0)
+		(assert-list-eq "with no GPU it is held for good, and said why" '(:t :t) (list
+			(if (hold-on? (const av-making)) :t)
+			(nql av_said (av-pixels))))))
 
 ;a name too wide for the view in a smaller font, one that is not as asked
 (defun av-fits (text high most)

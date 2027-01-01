@@ -942,9 +942,8 @@ trees, so the land in front hides those behind it first; then the cars;
 then the road; then the moon and the sky, behind all of it. The picture is
 cleared to the haze's colour.
 
-When the nodes draw the frames there are no sub-frames and no cars' shadow
-map. The frame is drawn in strips by the nodes of the machine, and the
-sun's shadow map by a render of its own, two pictures, one drawn while the
+It needs a GPU, and says so where there is none. The sun's shadow map is
+drawn by a render of its own, two pictures, one drawn while the
 other is read, (Sun-map) of `lib/gpu/sun.inc`.
 
 A frame is begun only when the last is whole, and no sooner than its own

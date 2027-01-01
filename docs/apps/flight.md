@@ -131,6 +131,5 @@ adds light, a beam. The land at full detail is 64 tiles, each a mesh, and
 only those the eye sees any of are drawn, `(land-seen)`; all of them have
 the one list of inputs, which the render packs the once. A frame is given
 when the last comes back, if that took a tick of the timer or more, and by
-the tick if not. On a machine with no GPU the frame is drawn
-by the nodes, a strip each. The moos are `media/sounds/animals/`. The music is a `Music` of `apps/media/jukebox/music.inc`,
+the tick if not. It needs a GPU, and says so where there is none. The moos are `media/sounds/animals/`. The music is a `Music` of `apps/media/jukebox/music.inc`,
 the Jukebox's own player driven with no window.

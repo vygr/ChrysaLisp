@@ -1,4 +1,4 @@
-(report-header "GPU: a render's frames are the CPU's while its GPU gets its shader ready")
+(report-header "GPU: a render's frames are the CPU's while its GPU gets its shader ready, and of a 3D app only ever the GPU's")
 
 (import "gui/lisp.inc")
 (import "lib/gpu/render_farm.inc")
@@ -40,3 +40,32 @@
 			(get :parked render)))
 		(assert-eq "nor set aside again" :nil (progn (. render :frame rp_vals) (. render :tick) (get :parked render)))
 		(. render :close)))
+
+;a 3D app's frames are only the GPU's, :gpu_only as (hold-ready) has it: one the GPU refuses, of a draw with depth
+;and one without, is asked of it again, whether the app gives another or not, and the next that can be drawn is its
+(defun rp-till (rp_render done)
+	; (rp-till rp_render lambda) -> :t | :nil
+	(defq select (list (mail-mbox)) began (pii-time))
+	(until (or (done) (> (- (pii-time) began) (const (* 120 +second))))
+		(mail-timeout (first select) 20000 0)
+		(. rp_render :read select 0)
+		(. rp_render :tick))
+	(if (done) :t))
+
+(unless (or (not rp_canvas) (= (gpu-format) +gpu_code_none))
+	(defq rp_files '("lib/gpu/shaders/frame_vertex.shader" "tests/gpu/test_flat.shader") render (Render-tris rp_canvas (first rp_files) (second rp_files))
+		rp_draw (list 0 '() '((tint (1.0 0.0 0.0))) '() rp_files))
+	(def render :parks :nil :gpu_only :t)
+	(. render :mesh 0 (floats -1f -1f 0f -1f 0f 1f -1f -1f 0f 1f -1f 1f))
+	(. render :frame (list rp_draw (push (copy rp_draw) :flat)))
+	(assert-list-eq "frames the GPU gives none of are still its, and asked of it again" '(:t :gpu :t) (list
+		(rp-till render (# (> (get :lost render) 2)))
+		(. render :mode)
+		(starts-with "the GPU, which gave none of the last " (. render :how))))
+	(rp-till render (# (not (. render :busy))))
+	(. render :frame (list rp_draw))
+	(assert-list-eq "the next it can draw is the GPU's, and none is lost" '(:t :gpu 0) (list
+		(rp-till render (# (find (get :how render) '(:gpu :gpu_copy))))
+		(. render :mode)
+		(get :lost render)))
+	(. render :close))

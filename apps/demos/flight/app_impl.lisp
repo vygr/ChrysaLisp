@@ -24,9 +24,7 @@
 (import "lib/consts/numbers.inc")
 
 ;A flight over a land that is made as it goes, drawn by a (Render-tris),
-;lib/gpu/render_farm.inc, which has the GPU draw it, or on a host with
-;none the nodes of this machine, a strip of the frame each, or this task
-;if there is only the one. A frame is a list of draws, each by its own
+;lib/gpu/render_farm.inc, which has the GPU draw it. A frame is a list of draws, each by its own
 ;pair of shaders: the land, a grid that is moved under the eye and raised
 ;to the hills of a noise in its vertex shader, so the land rolls by and
 ;nothing of it is made again, in tiles, those the eye sees; the moon; the

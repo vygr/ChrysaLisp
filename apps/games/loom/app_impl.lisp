@@ -1776,6 +1776,8 @@
 		render (Render-tris *canvas* +vertex +lit))
 	(def render :clear +argb_black)
 	(hold-ready (hold-culled :none sprite_files))
+	;its button has the nodes draw it
+	(def render :gpu_only :nil)
 	;the square of a thing, two triangles of its corners
 	(. render :mesh +mesh_sprite (floats 0f 1f 1f 1f 1f 0f
 		0f 1f 1f 0f 0f 0f) (first sprite_files))

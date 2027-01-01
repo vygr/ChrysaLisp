@@ -345,8 +345,8 @@ Stage 1 and parts of 2, 3 and 4, the rest as the design below has it:
   them, `+detail_rungs` of its own, the first, `+parts_plain`, the parts no
   longer shaded by the sun's map though they still cast their shadows,
   shown on the status line as less 1. An Apple M4 holds four sub-frames
-  at 1024 by 768 on hard; an Intel MacBook's GPU one or two. A CPU alone is
-  not what this is for: the shaders run on one, but a 3D demo is the GPU's.
+  at 1024 by 768 on hard; an Intel MacBook's GPU one or two. It needs a
+  GPU, and says so where there is none.
 
 * The window's max and min buttons: a size up or down of three, 16 by 9,
   854 by 480, 1366 by 768 and 1706 by 960, the one it was left at kept;

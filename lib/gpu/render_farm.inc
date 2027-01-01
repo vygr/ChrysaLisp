@@ -46,6 +46,8 @@
 	;CPU's while it gets ready: a driver can take seconds to build a shader
 	;the first time, 20 on the Pi, and the M4 takes a few ms
 	+gpu_warm +second
+	;how long after the GPU gave no frame, for a kind whose frames are only the GPU's, one is given it again
+	+gpu_again (/ +second 10)
 	;pairs got ready before they are drawn, (:ready): how many at once for
 	;each node of the machine, each built on a thread of the host's, the target they are drawn into, that
 	;nothing reads, how big that is, a picture there is none of, and the
@@ -133,7 +135,7 @@
 		((and (eql (get :kind this) :cpu) (not (get :ready this))) (farm-end))
 		(:t (elem-set mboxes +rt_mbox_reply (mail-mbox))
 			(. jobs :reply_to (elem-get mboxes +rt_mbox_reply))))
-	(def this :out :nil :standby_out :nil))
+	(def this :out :nil :standby_out :nil :lost_at :nil))
 
 (defun same-size? (a b)
 	; (same-size? a b) -> :nil | :t
@@ -204,7 +206,7 @@
 			;the GPU only stands in for the nodes
 			(unless (or (get :standby this) (get :parked this)) (def this :pixels :nil)))
 		((show-pixels)))
-	(def this :out :nil :took (- (pii-time) (get :began this))
+	(def this :out :nil :lost 0 :lost_at :nil :took (- (pii-time) (get :began this))
 		:how (cond ((= how +drawn_texture) :gpu) ((eql (get :kind this) :gpu) :gpu_copy) (:t :farm)))
 	(if (eql (get :kind this) :gpu) (def this :gpu_ready :t))
 	:t)
@@ -286,6 +288,10 @@
 		;a kind whose GPU stands in for the CPU's farm till its children are
 		;ready, (gpu-standby), and does it now
 		:standbys :nil :standby :nil :standby_out :nil
+		;are the frames the GPU's or none, a 3D app's, (hold-ready): one it does not
+		;give is asked of it again, where the CPU has them for good of any other. How many
+		;it has not given, one after another, and when the last was
+		:gpu_only :nil :lost 0 :lost_at :nil
 		:began 0 :took 0 :last 0 :how :here :ticks 0)
 
 	(defmethod :read (select before)
@@ -338,8 +344,8 @@
 	(defmethod :busy ()
 		; (. render :busy) -> :nil | :t
 		;a frame is out with a farm, or with the GPU that stands in for the
-		;CPU's, the next is not to be given yet
-		(or (get :out this) (get :standby_out this)))
+		;CPU's, the next is not to be given yet, nor just after the GPU gave none
+		(or (get :out this) (get :standby_out this) (and (defq lost_at (get :lost_at this)) (< (- (pii-time) lost_at) +gpu_again))))
 
 	(defmethod :drop ()
 		; (. render :drop) -> render
@@ -364,6 +370,8 @@
 				(> (- (pii-time) (get :began this)) (get :gpu_warm this)))
 			(gpu-park)
 			(. this :frame (get :draws this)))
+		;a frame the GPU did not give is given again, for an app that has given no other
+		(and (get :lost_at this) (not (. this :busy)) (. this :frame (get :draws this) (get :passes this)))
 		(if (defq parked (get :parked this)) (. parked :refresh (get :gpu_patience this)))
 		(setq jobs (get :jobs this))
 		(and jobs (= ticks 0)
@@ -382,14 +390,16 @@
 		;of status. A frame the GPU drew straight into the canvas's texture
 		;has no time said: an app that draws them one after another says
 		;its rate
-		(defq how (get :how this))
-		(if (eql how :gpu) "the GPU"
-			(cat (cond
+		(defq how (get :how this) lost (get :lost this))
+		(cond
+			((> lost 0) (cat "the GPU, which gave none of the last " (str lost)))
+			((eql how :gpu) "the GPU")
+			((cat (cond
 					((eql how :gpu_copy) "the GPU, read back")
 					((eql how :farm) (cat "native code, a " (get :part this) " each by "
 							(str (if (defq jobs (get :jobs this)) (. jobs :size) 0)) " nodes"))
 					(:t "native code, on this node"))
-				", " (tenths (/ (get :took this) 100)) "ms a frame")))
+				", " (tenths (/ (get :took this) 100)) "ms a frame"))))
 
 	(defmethod :stop ()
 		; (. render :stop) -> render
@@ -624,7 +634,7 @@
 			farm (and (not gpu) (not (get :no_farm this)) (/= key 0) (> (length (lisp-nodes :t)) 1)
 				(not (some (lambda ((id vvals pvals &optional pictures &rest _))
 						(and (list? vvals) (some (# (= (if (list?? %0) (buf-key (first %0)) (canvas-key %0)) 0)) (ifn pictures '())))) draws))))
-		(def this :draws draws :began (pii-time) :last (pii-time))
+		(def this :draws draws :passes passes :lost_at :nil :began (pii-time) :last (pii-time))
 		;a farm of the other kind is let go of
 		(and (get :jobs this) (nql (get :kind this) (cond (gpu :gpu) (farm :cpu))) (farm-end))
 		;one whose blocks are made is as a strip takes it, the rest packed by
@@ -736,6 +746,13 @@
 				(defq how (getf msg +strip_reply_drawn) gpu (eql (get :kind this) :gpu)
 					was_out (get :out this) draws (get :draws this))
 				(cond
+					((and gpu (= how +drawn_none) (get :gpu_only this))
+						;the GPU gave none of this one, and the frames are only its: the next is asked
+						;of it too, after a while, (:busy), the app's own or this one again, (:tick)
+						(unless (eql was_out :ready)
+							(def this :lost (inc (get :lost this)) :lost_at (pii-time)))
+						(def this :out :nil)
+						:t)
 					((and gpu (= how +drawn_none) (eql was_out :ready))
 						;no GPU after all: the frames will be the CPU's, and there
 						;is none to draw again yet
