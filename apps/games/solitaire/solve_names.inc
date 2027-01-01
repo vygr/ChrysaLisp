@@ -42,7 +42,6 @@
 (enums +solve_do 0
 	(enum grow keep back))
 
-;what comes of a search: one marble left; that it can not be; or that no way was found, and there may be one. And
-;of who asked, that it waits for that, or has waited long enough
+;what comes of a search: one marble left; that it can not be; or that no way was found, and there may be one
 (enums +solved 0
-	(enum way no_way not_found asked lost))
+	(enum way no_way not_found))

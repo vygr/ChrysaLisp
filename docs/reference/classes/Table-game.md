@@ -235,7 +235,7 @@ what a file says of how a game ended, white's first
 ```code
 (. game :solving :t|:nil)
 
-the button of one that solves itself, in its :solve_bar, lit while it looks for a way and plays it
+it looks for a way to solve itself, or plays that, or stops, one of those that can, ./solve.inc
 ```
 
 ### :stands

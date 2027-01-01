@@ -21,7 +21,7 @@
 		:sides (list +by_person +by_machine) :seats (list +seat_white +seat_black +seat_over)
 		;the sizes of its picture, how many sets it has, how much more light comes from the room, and
 		;from straight over are its lines side by side, 1, as a board is best seen, or as an eye sees it, 0
-		:solve_bar :nil :over_flat 1d :room_more (doubles 0d 0d 0d) :sizes +sizes :sets (length *table_sets*))
+		:over_flat 1d :room_more (doubles 0d 0d 0d) :sizes +sizes :sets (length *table_sets*))
 
 	(defmethod :board ()
 		; (. game :board) -> board
@@ -102,8 +102,8 @@
 
 	(defmethod :solving (on)
 		; (. game :solving :t|:nil)
-		;the button of one that solves itself, in its :solve_bar, lit while it looks for a way and plays it
-		(if (get :solve_bar this) (def (. (first (. (get :solve_bar this) :children)) :dirty) :highlighted on)))
+		;it looks for a way to solve itself, or plays that, or stops, one of those that can, ./solve.inc
+		:nil)
 
 	(defmethod :close ()
 		; (. game :close)

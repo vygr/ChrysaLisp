@@ -15,6 +15,7 @@
 	(enum new undo redo agree give_up)
 	(enum first back auto on last)
 	(enum white black level view smooth rays set day)
+	(enum solve)
 	(enum library famous open item))
 
 ;those of a game's own are after these, as many as it says, and the timer after them

@@ -1054,6 +1054,14 @@ the buttons, *smooth*, connected to event, +event_smooth if none is said, and th
 to the event after it
 ```
 
+### ui-solve-bar
+
+```code
+(ui-solve-bar)
+
+its button, *solve*, one of the tools of its window, (table-window)
+```
+
 ### ui-spinner
 
 ```code

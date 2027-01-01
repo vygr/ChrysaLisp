@@ -2,18 +2,14 @@
 (import "usr/env.inc")
 (import "gui/lisp.inc")
 (import "lib/table/play.inc")
-(import "lib/task/away.inc")
+(import "lib/table/solve.inc")
 (import "service/audio/app.inc")
 (import "./match.inc")
 (import "./board.inc")
 (import "./sets.inc")
 
 (enums +event +event_size
-	(enum kind solve))
-
-;the mailbox of its own: what a solver says
-(enums +select +select_size
-	(enum solver))
+	(enum kind))
 
 ;a turn that is seen: the layer, from what angle to what, the turn it is or :nil for one that goes
 ;back, when it began and how long it takes
@@ -50,8 +46,6 @@
 	;how long a game that plays itself is to take, and the least there is from one turn of it to the next, as a big cube
 	;has many; and how much of that a turn takes
 	+auto_all (* 50 +second) +auto_least 350000 +auto_turning 0.7d
-	;how long a solver is waited for
-	+solve_patience (* 60 +second)
 	;the keys of the faces, by their numbers, a turn back with a shift held
 	*face_keys* (list +sc_u +sc_d +sc_f +sc_b +sc_r +sc_l))
 
@@ -79,7 +73,7 @@
 		(- to (* (if (> to from) 1d -1d) (min +magnet_bounce (* 0.12d (abs (- to from)))) (sin (* k +double_pi)) (- 1d k)))))
 
 (table-window "Twist" :nil
-	((ui-tool-bar *solve* () (ui-buttons (+sym_full_auto) +event_solve)))
+	((ui-solve-bar))
 	((ui-label _ (:text "Kind" :font :font_body :row_start :t))
 		(. (ui-spinner *kind* (:value (inc +kind_first) :minimum 1 :maximum (length *twist_kinds*))) :connect +event_kind))
 	+square_small (length *twist_sets*))
@@ -88,11 +82,11 @@
 
 (setq size +square_small want size)
 
-(defclass Twist () (Table-game "Twist" 101)
+(defclass Twist () (Table-solves "Twist" 101)
 	; (Twist) -> game
 	;a game of one. What is seen is the puzzle as it was mixed and the turns made of it since, :from and :shown, with
 	;the one on its way, (+spun), and those after it, :queue
-	(def this :mboxes (- +select_size +select_solver) :asked :nil :asked_till 0 :said "" :solve_bar *solve* :sides :nil :seats (list +seat_white +seat_over) :ended_texts '("" "" "" "Solved")
+	(def this :ended_texts '("" "" "" "Solved")
 		:over_flat 0d :room_more *room_more* :sizes +square :sets (length *twist_sets*) :spin *spin_first* :from :nil :shown (list) :seen (nums) :queue (list) :spun :nil :held :nil :spinning :nil
 		:sounds (Sounds +recordings) :last_sound 0)
 
@@ -144,48 +138,16 @@
 		(defq made (get :at match))
 		(cat (elem-get (elem-get *twist_kinds* (get :kind match)) +kind_name) "  |  " (str made) (if (= made 1) " turn" " turns")
 			(if (= ended +ended_not) "" (cat "  |  " (elem-get (get :ended_texts this) ended)))
-			(cond
-				((nql (get :asked this) (. this :place)) "")
-				((and (eql (get :said this) "Solving") (> (pii-time) (get :asked_till this))) "  |  No answer")
-				((cat "  |  " (get :said this))))))
+			(. this :looked)))
 
 	(defmethod :auto_time ()
 		; (. game :auto_time) -> us
 		(max +auto_least (min +auto_time (/ +auto_all (max 1 (length (get :moves match)))))))
 
-	(defmethod :place ()
-		; (. game :place) -> str
-		;the puzzle and how it is, where the game is looked at
-		(str (get :kind match) " " (get :mind match)))
-
-	(defmethod :solve ()
-		; (. game :solve)
-		;the turns that solve it from here looked for, by a task of its own and told to a new mailbox, so that what was
-		;asked before is not heard. Or, if it plays itself or is at that already, it stops
-		(defq busy (or auto (and (eql (get :asked this) (. this :place)) (eql (get :said this) "Solving") (<= (pii-time) (get :asked_till this)))) kind (get :kind match))
-		(table-auto :nil)
-		(elem-set select +select_solver (mail-mbox))
-		(def this :asked :nil)
-		(unless (or busy (twist-solved? (get :pieces match) (get :mind match)))
-			(def this :asked (. this :place) :said "Solving" :asked_till (+ (pii-time) +solve_patience))
-			(. this :solving :t)
-			(task-away (cat *app_root* "solve.inc") `(twist-solve ,kind ',(get :mind match)) (elem-get select +select_solver))))
-
-	(defmethod :mail (idx msg)
-		; (. game :mail idx msg)
-		;what was found, if the puzzle is still as it was asked of: the turns are put in the game after this place, and it
-		;plays itself from here, till the player turns it
-		(. this :solving :nil)
-		(when (eql (get :asked this) (. this :place))
-			(defq way (away-value msg))
-			(def this :asked (if way :nil (get :asked this)) :said "No answer")
-			(when (nempty? (ifn way '()))
-				(defq at (get :at match))
-				(each (# (. match :play %0)) way)
-				(. match :show at)
-				(table-show at)
-				(table-auto :t)
-				(. this :solving :t))))
+	(defmethod :solver ()
+		; (. game :solver) -> :nil | form
+		;of the puzzle and how it is
+		(unless (twist-solved? (get :pieces match) (get :mind match)) `(twist-solve ,(get :kind match) ',(get :mind match))))
 
 	(defmethod :turn (at)
 		; (. game :turn num) -> turn
@@ -338,7 +300,7 @@
 	(defmethod :event (id msg)
 		; (. game :event id msg) -> :t | :nil
 		(cond
-			((= id +event_solve) (. this :solve) :t)
+			((.super this :event id msg))
 			((= id +event_kind)
 				(table-auto :nil)
 				(setq used (list 0 0))

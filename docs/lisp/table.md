@@ -83,6 +83,24 @@ set: `(table-window "Solitaire" :nil ((ui-tool-bar ...)) ((ui-label ...) ...))`.
 `(:stands ended black)` is what the line under the board says of it. After those
 may come the least size of its picture and how many sets it has.
 
+### One That Solves Itself
+
+A class of `(Table-solves name version)`, `solve.inc`, is one that can look for a
+way from wherever it is and play that. Its `(ui-solve-bar)` is one of the tools
+of its window. A way is looked for by a task of its own, for a minute at most,
+with the game's own `solve.inc`, and is heard only if the match is still where it
+was asked for. Solitaire and Twist are of it, each with:
+
+*	`(:solver)` the form that finds the way, `(peg-solve which mind)` say, the
+	moves of it in order, or `:nil` if there is nothing to solve. All there is to
+	know of the place is in it.
+
+*	`(:answer value)` what is said of it and the moves, `(said moves)`, if the
+	solver gives more than those.
+
+*	`(:looked)` in its `(:stands)`: that it looks for a way, or that there was
+	none.
+
 ## One With No Men
 
 What is played need not be men on squares. Twist's layers turn, and it has these
@@ -106,9 +124,6 @@ of `(Table-game)` for its own, each of them the table's till it is written again
 
 *	`(:auto_time)` how long there is from one move to the next of a game that
 	plays itself.
-
-*	`(:solving on)` lights the button of its `:solve_bar`, while it looks for a
-	way to solve itself and plays it. What stops that puts it out.
 
 *	`:sizes` of its picture, `:sets` how many, `:room_more` more light from the
 	room, and `:over_flat`, 0 for a view from above that is as an eye sees it.
