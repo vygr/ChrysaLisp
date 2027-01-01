@@ -14,15 +14,29 @@ a GPU.
 *	The buttons after the first are a new game, undo, redo, agree a draw and
 	give up. Undo takes back your move and what the machine said to it.
 
+*	A man who is taken goes to stand on the table behind his own side's edge
+	of the board, in the rank and file he began in, pawns next to the board.
+	He comes back from there if the move is taken back, and as a new game is
+	begun all of them go to their squares.
+
 *	White and Black are each a person's or the machine's, by their two
 	buttons. Three levels say how long the machine thinks.
 
 *	Drag the board to tilt and turn it, and the wheel brings it nearer. The
 	angle you leave it at is kept. The three buttons before `Set` sit you
-	at White, at Black, or straight over the board.
+	at White, at Black, or straight over the board. From straight over, the
+	board is flat as on a page till you drag it, and its button puts it back.
+
+*	The chess clock stands across the board from the lamp, a dial to each
+	side on the half nearer its chair. It shows the time each side has
+	used, and there is no limit to it. The button of the side to move is
+	up, and that side's hands go. It starts at a game's first move, stops
+	at its end and while the game is held, and the line under the board has
+	the same times to the second.
 
 *	`Set` is which men and board are on the table. The slider is the time of
-	day, which goes on as a game is played.
+	day, which goes by the clock: a day and a night take some 66 minutes. It
+	waits while the game is held.
 
 *	Esc holds the machine, or a game that is playing itself, and lets it go
 	on again.

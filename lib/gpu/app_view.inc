@@ -162,8 +162,8 @@
 (defun hold-start (again)
 	; (hold-start again)
 	;the window's own of a hold, what (hold-on?) goes by: when it was first
-	;asked, how many were left and since when
-	(def *window* :hold_again again :hold_from :nil :hold_left :nil :hold_at 0 :hold_what :nil :hold_doing :nil))
+	;asked, how many were left and since when, and what the GPU is building
+	(def *window* :hold_building :nil :hold_again again :hold_from :nil :hold_left :nil :hold_at 0 :hold_what :nil :hold_doing :nil))
 
 (defun hold-canvas ()
 	; (hold-canvas) -> canvas
@@ -382,7 +382,7 @@
 	;it. :nil once it is done, and at once, (to_make) not asked, if nothing
 	;is held. To be asked with the render not busy, and no canvas waiting
 	;to be shown
-	(def *window* :hold_sizes :nil)
+	(def *window* :hold_sizes :nil :hold_building :nil)
 	(when (hold-up?)
 		(bind '(what left) (to_make))
 		(defq now (pii-time) from (ifn (get :hold_from *window*) now))
@@ -392,8 +392,10 @@
 			;the shaders as the farm makes the rest, the one no wait for the
 			;other
 			((nempty? (defq pairs (ifn (get :hold_pairs *window*) '())))
-				(if (> (- now from) +hold_quiet) (hold-say (cat "the shaders, " (str (length pairs)) " to go")))
-				(def *window* :hold_pairs (. render :ready pairs))
+				(defq said (cat "the shaders, " (str (length pairs)) " to go"))
+				(if (> (- now from) +hold_quiet) (hold-say said))
+				;the render is busy till those are built, so nothing asks here: (hold-wait) says it
+				(def *window* :hold_building said :hold_pairs (. render :ready pairs))
 				:t)
 			((and (> left 0) (< (- now (get :hold_at *window*)) +hold_stuck))
 				(if (> (- now from) +hold_quiet)
@@ -403,6 +405,14 @@
 				:t)
 			((and (getf *canvas* +canvas_pixmap 0) (< (- now (get :opened_at *canvas*)) +hold_name_least)) (hold-made) :t)
 			(:t (hold-done) :nil))))
+
+(defun hold-wait ()
+	; (hold-wait)
+	;the GPU is building the shaders (hold-on?) asked for, and a big one it has not met
+	;is many seconds: said, once they are not soon here
+	(and (defq said (get :hold_building *window*)) (nql said (get :hold_what *window*))
+		(> (- (pii-time) (get :hold_from *window*)) +hold_quiet)
+		(hold-say said)))
 
 (defun app-frame-pace (took cpu)
 	; (app-frame-pace took cpu) -> us
@@ -433,9 +443,12 @@
 (defun app-frame-rate (waiting)
 	; (app-frame-rate waiting) -> :nil | rate
 	;how many frames were given a second, once a second, else :nil. None are
-	;counted while waiting, as the app's name is up, (hold-up?)
+	;counted while waiting, as the app's name is up, (hold-up?), and what the GPU is
+	;building then is said, (hold-wait)
 	(defq now (pii-time))
-	(if waiting (setq frames 0 since now))
+	(when waiting
+		(setq frames 0 since now)
+		(hold-wait))
 	(when (>= (- now since) +rate_every)
 		(defq rate (/ (* frames +second) (- now since)))
 		(setq frames 0 since now)
@@ -556,6 +569,6 @@
 
 ;module
 (export-symbols '(+app_timer_rate app-canvas ui-app-view ui-app-music app-size-set app-zoom-set app-canvas-new app-canvas-show
-	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-spot hold-up? hold-fold hold-lines hold-start hold-canvas hold-events hold-show hold-resize hold-say hold-open hold-again hold-done hold-ready hold-culled hold-on?
+	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-spot hold-up? hold-fold hold-lines hold-start hold-canvas hold-events hold-show hold-resize hold-say hold-open hold-again hold-done hold-ready hold-culled hold-on? hold-wait
 	app-frame-pace app-frame-due? app-frame-tick app-frame-rate app-frame-clock +app_awake app_awake app-wake app-still? +app_keep_every app-place-keep app-common app-key? app-key-held app-held? app-on-view? app-stick app-run-show app-music-status app-music-show app-music-flip))
 (env-pop)

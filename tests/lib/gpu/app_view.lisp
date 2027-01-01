@@ -87,8 +87,6 @@
 (setq since (- (pii-time) (* 2 +second)))
 (assert-true "30 in two seconds, 15 a second" (<= 14 (app-frame-rate :nil) 15))
 (assert-list-eq "and counted from none again" '(0 :t) (list frames (< (- (pii-time) since) +second)))
-(setq frames 30 since (- (pii-time) (* 2 +second)))
-(assert-list-eq "none counted while waiting" '(:nil 0) (list (app-frame-rate :t) frames))
 
 ;the clock of what is drawn
 (defun av-ms (seconds) (n2i (* seconds (const (n2d 1000)))))
@@ -316,7 +314,13 @@
 		(assert-list-eq "no shaders were listed, none asked for" '() (get :got render))
 		(hold-ready '(("a" "b") ("c" "d" :none)))
 		(assert-list-eq "a pair with the cull it is drawn with" '(("a" "b" :none)) (hold-culled :none '("a" "b")))
-		(assert-true "held for its shaders" (and (hold-on? (const av-making)) (hold-on? (const av-making))))
+		(defq av_held (hold-on? (const av-making)))
+		;the render busy with them, the timer alone still runs
+		(def *window* :hold_from (- (pii-time) +hold_quiet 1))
+		(setq frames 30 since (- (pii-time) (* 2 +second)))
+		(assert-list-eq "none counted while waiting" '(:nil 0) (list (app-frame-rate (hold-up?)) frames))
+		(assert-eq "what the GPU is building is said while it builds it" "the shaders, 4 to go" (get :hold_what *window*))
+		(assert-true "held for its shaders" (and av_held (hold-on? (const av-making))))
 		(assert-list-eq "all asked for, with the render's own and the mean's, some at a time" '(4 2) (get :got render))
 		(def render :last (- (pii-time) +second 1))
 		(def *window* :hold_at (pii-time))

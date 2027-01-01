@@ -102,6 +102,10 @@
 ;what this pass draws, a +vox_drawn, and of one held still how many rays a pixel has had
 (definput :int drawing still_had)
 
+;of how many rays at the most a picture held still is the mean, each more then in place of some of what it has
+;had, so a light that moves slowly is followed as long as more are drawn
+(defconst still_most 31.0)
+
 (defvarying :vec2 screen)
 
 ;the most rays a pixel has, how far each but the first is from the middle of a pixel, of the half of
@@ -783,7 +787,7 @@
 		(if (= drawing +vox_drawn_shown) (return (vec4 had 1.0)))
 		(setq seen (seen-at (+ screen (* pixel (- (* 2.0 (pixel-evenly rays_had (pixel-chance frag))) 1.0))) meets_deep))
 		;a little to each side by chance, so that what is less than a step of a byte is not lost
-		(return (vec4 (+ (mix had seen (/ 1.0 (+ rays_had 1.0))) (* 0.0039 (- (pixel-chance (+ frag rays_had)) 0.5))) 1.0)))
+		(return (vec4 (+ (mix had seen (/ 1.0 (+ (min rays_had still_most) 1.0))) (* 0.0039 (- (pixel-chance (+ frag rays_had)) 0.5))) 1.0)))
 	(when (> edge_rays 0)
 		;the place in a picture of the place on the screen, y down in a picture. What is no
 		;edge is as it was

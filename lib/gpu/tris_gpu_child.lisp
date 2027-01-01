@@ -167,10 +167,28 @@
 ;Pi's does not
 (defq flight_was (list (list) (list)) flight_now (list (list) (list)) in_order (= (gpu-format) +gpu_code_msl))
 
+;the GUI is drawn by the same GPU, behind all it has been given, and its node
+;stands still till it is shown. So a frame that keeps the GPU long is given
+;some at a time, each waited for by its ticket, and the GUI has its turn
+;between: of a flat one the rows that take about a tick of the GUI, of one
+;with a depth buffer a pass. How long this child has waited for the GPU in
+;this frame, and if it is a slow one, as the last of so many passes was, an
+;app held still giving short ones between its long; and how many rows of
+;each pass by its name, of the frame itself by none, are given at a time
+(defq waited 0 slow :nil slows (Fmap 3) paces (Fmap 3) +piece_time 12000 +piece_least 500 +piece_rows 4
+	+slow_from 25000 +slow_till 16000)
+
+(defun wait-for (ticket)
+	; (wait-for ticket) -> ticket
+	(defq began (pii-time))
+	(gpu-wait ticket)
+	(setq waited (+ waited (- (pii-time) began)))
+	ticket)
+
 (defun settle (flight)
 	; (settle flight)
 	;all of a frame out waited for, if any, and let go of
-	(each (# (gpu-take (gpu-wait %0))) (first flight))
+	(each (# (gpu-take (wait-for %0))) (first flight))
 	(each (const gpu-mesh-free) (second flight))
 	(clear (first flight) (second flight)))
 
@@ -206,21 +224,42 @@
 	;picture in shared memory, with its copies each half the size if mips
 	(if (starts-with "p " named) (kept-picture (slice named 2 -1)) (shared-picture named mips)))
 
-(defun drawn (handle frame gui main)
-	; (drawn handle frame gui main) -> :nil | :gone | ticket
-	;the frame given to the GPU, tried again while a pair is being built
+(defun drawn (handle frame gui main &optional y y1)
+	; (drawn handle frame gui main [y y1]) -> :nil | :gone | ticket
+	;the frame, or the rows y to y1 of it, given to the GPU, tried again while a pair is being built
 	;or the GUI's texture is not yet to be drawn into. :gone if the child
 	;is told to go meanwhile, it stops waiting. Told by the host when the
 	;pair that kept it is built, (gpu-notify) of +gpu_tell_pair, waiting on that
 	;and on main together; the GUI's texture is asked again in a while
 	(defq out 0)
-	(while (eql 0 (setq out (gpu-draw handle frame gui)))
+	(while (eql 0 (setq out (gpu-draw handle frame gui y y1)))
 		(cond
 			((mail-poll (list main)) (setq out :gone))
 			((gpu-notify 0 +gpu_tell_pair (defq mbox (mail-mbox)))
 				(if (= (mail-select (list main mbox)) 0) (setq out :gone) (mail-read mbox)))
 			((task-sleep 500))))
 	out)
+
+(defun given (handle frame gui main name height flat)
+	; (given handle frame gui main name height flat) -> :nil | :gone | ticket
+	;the frame given to the GPU, all of it, or if they are slow a piece at a
+	;time, the last of them over too, its ticket the one to let go of
+	(cond
+		(slow
+			(settle flight_was) (settle flight_now)
+			(defq rows (if flat (ifn (. paces :find name) (max 1 (/ height +piece_rows))) height) y 0 out :nil)
+			(while (< y height)
+				(defq y1 (min height (+ y rows)) before waited)
+				(if out (gpu-take out))
+				(setq out (if flat (drawn handle frame gui main y y1) (drawn handle frame gui main)))
+				(cond
+					((or (not out) (eql out :gone)) (setq y height))
+					(:t (wait-for out)
+						(setq rows (max +piece_rows (min height (* rows 4) (/ (* (- y1 y) +piece_time) (max +piece_least (- waited before)))))
+							y y1))))
+			(if flat (. paces :insert name rows))
+			out)
+		(:t (in-turn) (drawn handle frame gui main))))
 
 ;n draws of a job from at, each its pair, its mesh and its pictures on
 ;the GPU, (frame at gone), those it carries from carry: one whose pair or mesh is not there is left
@@ -331,8 +370,7 @@
 				(defq frame (if same was (setq was (gpu-draw-frame (first got)))))
 				;of each, one of none too: it is the frame of the pass before
 				(gpu-frame-jitter frame jx jy)
-				(in-turn)
-				(defq ticket (drawn pt frame :keep main))
+				(defq ticket (given pt frame :keep main name h (= cull +cull_flat)))
 				(cond
 					((eql ticket :gone) (setq gone :t))
 					(ticket (push (first flight_now) ticket))))))
@@ -349,7 +387,7 @@
 		(getf-> msg +job_key +job_reply +strip_ask +strip_shared +strip_target +strip_width +strip_height
 			+strip_y +strip_y1 +strip_cull +strip_vfile_length +strip_pfile_length +strip_draws +strip_passes +strip_carried))
 	;the time of the job, which each mesh it draws is noted as drawn at
-	(setq job_time (pii-time) no_pair :nil)
+	(setq job_time (pii-time) no_pair :nil waited 0 slow (. slows :find passes))
 	;the meshes of the instances it carries, by where they are, (draw-list)
 	(defq carry (+ +strip_files vfile_length pfile_length) at (+ carry carrying) carried (Fmap 31) how +drawn_none
 		;the pair of the strip, what a draw with none of its own is drawn with
@@ -363,11 +401,11 @@
 	(if no_pair (setq pair :nil))
 	(when (and pair (> y1 y) (not gone))
 		(setq frame (gpu-draw-frame frame))
-		(settle flight_was) (in-turn)
+		(settle flight_was)
 		;straight into the texture of the app's canvas, if this is the node
 		;that has it: the GPU of this node is then the GUI's own
 		(when (and (/= handle 0) (eql (slice ask +mailbox_id_size -1) (task-nodeid)))
-			(defq out (drawn handle frame :t main))
+			(defq out (given handle frame :t main "" height (= cull +cull_flat)))
 			(cond
 				((eql out :gone) (setq gone :t))
 				;said once given, the GPU drawing it as the app makes its
@@ -380,6 +418,7 @@
 				(if target (gpu-target-free target))
 				(setq target (gpu-target width height) target_size (list width height)))
 			(when target
+				(in-turn)
 				(defq ticket (drawn target frame :nil main))
 				(cond
 					((eql ticket :gone) (setq gone :t))
@@ -392,6 +431,7 @@
 	(if (= how +drawn_texture) (setq flight_was flight) (settle flight))
 	(setq flight_now (list (list) (list)))
 	(setq temps (list))
+	(. slows :insert passes (> waited (if slow +slow_till +slow_from)))
 	(sweep)
 	;a strip of no rows is answered as drawn if there is a GPU to draw the
 	;next with

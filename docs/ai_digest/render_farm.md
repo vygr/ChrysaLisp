@@ -124,7 +124,8 @@ driver has built it, tenths of a second for one it has not met: a halt in
 the middle of play if that is the first shot, or the look of the next level.
 So an app lists every pair it will ever draw with, once its render is made,
 and they are built while its name is up, by `(hold-on?)`, as its farm makes
-the rest:
+the rest. How many are to go is said under the name, by the app's timer
+while the render is busy with them, `(app-frame-rate)`:
 
 ```vdu
 (hold-ready (cat (list rock_files buoy_files +bolt_files)
@@ -474,6 +475,14 @@ the app makes its next as the GPU draws this one, and that is given only
 once this is over: no more than one frame is out. A frame read back is
 answered once its pixels are. On the M4, Drive at its top rungs, 70 frames
 a second with no cap became 86.
+
+A frame that keeps the GPU long is the exception. The GUI is drawn by the same
+GPU, behind all it has been given, and its node stands still in the host till
+it is shown. So once the child has waited over 25 ms for the GPU in a frame,
+the next of as many passes is given a piece at a time, each waited for by its
+ticket: the rows of a flat pass that take some 12 ms, or a pass with a depth
+buffer whole. Chess, four passes of 12 ms, held the GUI's node over 8 ms 291
+times in 22 seconds on the M4, and 7 so.
 
 An app has none of this in it. It holds a `(Render-tris canvas vfile
 pfile)`, `lib/gpu/render_farm.inc`, tells it its meshes, and gives it a

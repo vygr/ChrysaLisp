@@ -103,7 +103,8 @@
 	(defmethod :draw_still (vals reads &optional anew space)
 		; (. lit :draw_still vals reads [anew pictures]) -> num
 		;a frame of what does not move. The first after one that did, or if it is another, anew, is smoothed all
-		;over, and each after is that and a ray more to every pixel, the mean of them all: how many it has now.
+		;over, and each after is that and a ray more to every pixel, the mean of them all, or of the last still_most of
+		;./lit.shader, so what moves slowly, the sun, may go on with no start anew: how many it has now.
 		;It is on the GPU alone
 		(defq render (get :render this) had (if anew 0 (get :still this)) now (if (= had 0) (length +still_passes) (inc had))
 			by_turn (# (elem-get %0 (% %1 (length %0)))))

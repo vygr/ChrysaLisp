@@ -706,6 +706,13 @@ Key points:
 		and waits a few times as long as the last took: it never has
 		more than a share of a slow GPU.
 
+	*	A mouse that halts is not always a task with no `(task-slice)`: the
+		GUI's own flush waits in the host, `SDL_RenderPresent`, behind all
+		the GPU has been given. Time the node by a pinned task that sleeps
+		a millisecond, then `sample <pid>` the hidden desktop's process. The
+		GPU's child gives a slow frame a piece at a time for it,
+		`(given)` of `lib/gpu/tris_gpu_child.lisp`, 2027-01-01.
+
 	*	Till the GPU has its shader ready the frames are the CPU's, by
 		the render itself: its first frame out past `:gpu_warm`, a
 		second, the GPU is set aside and goes on building, 20 s on the

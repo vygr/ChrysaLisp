@@ -107,6 +107,32 @@
 (. cg_match :start "8/P6k/8/8/8/8/8/K7 w - - 0 1" (list))
 (assert-eq "a pawn may be made four men" 4 (length (. cg_match :to (square-of "a7") (square-of "a8"))))
 
+;who is where: one taken is off the board, one taken in passing too, a rook goes as he castles, a pawn is what
+;he is made, and each is still the man he began as
+(defun cg-men (fen at &rest texts)
+	; (cg-men fen at text ...) -> ((began man now) ...)
+	;of the men there are after so many of the moves, those who are not as they began
+	(. cg_match :start fen (list))
+	(apply (const cg-go) texts)
+	(. cg_match :show at)
+	(defq began (mind-set (mind-new) fen))
+	(map (lambda ((own man at &ignore)) (list (square-text own) man (if at (square-text at))))
+		(filter (lambda ((own man at &ignore)) (nand (eql own at) (= man (get-ubyte began (+ +mind_board own))))) (. cg_match :men))))
+(defq cg_passing '("e4" "a6" "e5" "d5" "exd6" "h6" "Nf3" "h5" "Be2" "h4" "O-O"))
+(assert-list-eq "taken in passing, and castled" '(("e1" 6 "g1") ("f1" 3 "e2") ("g1" 2 "f3") ("h1" 4 "f1") ("e2" 1 "d6") ("a7" 9 "a6") ("d7" 9 :nil) ("h7" 9 "h4"))
+	(apply (const cg-men) (cat (list +fen_start 11) cg_passing)))
+(assert-list-eq "and back on the board as it is looked at before that" '(("e2" 1 "e5") ("a7" 9 "a6") ("d7" 9 "d5"))
+	(apply (const cg-men) (cat (list +fen_start 4) cg_passing)))
+(assert-list-eq "a pawn that is a queen, and is taken" '(("g7" 5 :nil) ("h8" 12 "g8"))
+	(cg-men "4k2r/6P1/8/8/8/8/8/K7 w - - 0 1" 2 "g8=Q+" "Rxg8"))
+;each has a place of his own behind the board, whatever a game starts from
+(defun cg-slots (fen)
+	(. cg_match :start fen (list))
+	(sort (map (lambda ((own man & slot)) (+ (* (logand man +man_black) 2) slot)) (. cg_match :men)) (const -)))
+(assert-list-eq "no two men have the one place behind the board" '(32 32 17)
+	(map (# (length (reduce (lambda (out slot) (if (find slot out) out (push out slot))) (cg-slots %0) (list))))
+		(list +fen_start "qqqqkqqq/qqqqqqqq/8/8/8/8/PPPPPPPP/RNBQKBNR w KQ - 0 1" "4k3/8/8/8/8/8/PPPPPPQQ/QQQQKQQQ w - - 0 1")))
+
 ;it is thought of by a farm, as the app has it
 (defq cg_select (list (mail-mbox) (mail-mbox) (mail-mbox)) cg_think (Think (first cg_select) (second cg_select) 3))
 (defun cg-thought (fen)

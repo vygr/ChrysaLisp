@@ -17,6 +17,7 @@
 		;a game from there of those moves, looked at where it has got to
 		(def this :fen fen :moves (list) :texts (list) :undone (list) :said :nil)
 		(. this :show 0)
+		(def this :began (map! (# (. this :man (!))) (list) 0 +squares))
 		(each (# (. this :play %0)) moves)
 		this)
 
@@ -94,6 +95,37 @@
 		; (. match :man at) -> man
 		;the man on a square, 0 for none
 		(get-ubyte (get :mind this) (+ +mind_board at)))
+
+	(defmethod :men ()
+		; (. match :men) -> ((own man at slot) ...)
+		;every man the game began with, as it stands where it is looked at: own, the square he began on, that he is
+		;known by wherever he goes; what he is, a pawn made another is that; the square he is on, :nil if he is
+		;taken; and his number among his side's, its pieces from 0 and its pawns from 8, those of a game from
+		;some other start that are more than 8 pieces from 15 down
+		(defq men (slice (get :began this) 0 -1) on (map (# (if (= %0 0) :nil (!))) men) places (slice on 0 -1)
+			go (lambda (from to)
+				(defq own (elem-get on from))
+				(elem-set on from :nil)
+				(elem-set on to own)
+				(elem-set places own to)))
+		(each! (lambda (move)
+				(defq from (move-from move) to (move-to move) made (move-made move)
+					gone (if (bits? move +step_passing) (logior (logand from 0x70) (logand to 7)) to))
+				(when (defq own (elem-get on gone))
+					(elem-set on gone :nil)
+					(elem-set places own :nil))
+				(go from to)
+				(if (bits? move +step_castled) (if (> to from) (go (inc to) (dec to)) (go (- to 2) (inc to))))
+				(if (/= made 0) (elem-set men (elem-get on to) (logior made (logand (elem-get men (elem-get on to)) +man_black)))))
+			(list (get :moves this)) 0 (get :at this))
+		(defq counts (list 0 0 0 0))
+		(reduce! (lambda (out began man at)
+				(cond
+					((= began 0) out)
+					(:t (defq pawn (= (logand began 7) +man_pawn) which (+ (if pawn 1 0) (if (bits? began +man_black) 2 0)) num (elem-get counts which))
+						(elem-set counts which (inc num))
+						(push out (list (!) man at (cond (pawn (+ num 8)) ((< num 8) num) ((- 23 num))))))))
+			(list (get :began this) men places) (list)))
 
 	(defmethod :write ()
 		; (. match :write) -> str

@@ -22,13 +22,26 @@
 	+inlay_down 0.3 +frame_down 0.6 +tile_thick 1.5 +frame_round 1.5
 	+half_turn (quat-axis-angle (doubles +double_0 +double_1 +double_0) +double_pi)
 	;a length of wood is turned so that its grain, that goes up y, is along x
-	+along_x (quat-axis-angle (doubles +double_0 +double_0 +double_1) +double_hpi))
+	+along_x (quat-axis-angle (doubles +double_0 +double_0 +double_1) +double_hpi)
+	;the clock leans well back, its face to the board, so both chairs see it and so does one over the board; and a
+	;dial's own up is out of it, with 12 along its x
+	+clock_lean (quat-axis-angle (doubles +double_0 +double_0 +double_1) (n2d -0.95))
+	+clock_dial (quat-mul +clock_lean +along_x)
+	;what a dial shows, seconds to a turn of each hand, the hour's and the minute's
+	+clock_hour (n2d 43200) +clock_minute (n2d 3600))
 
 (defun square-at (file rank &optional up)
 	; (square-at num num [num]) -> doubles
 	;the middle of a square, a1 0 0, so far up. White sits at the low z, with a on the left of
 	;one that looks to z, that is the high x
 	(doubles (* (- (const (n2d 3.5)) (n2d file)) (const (n2d +set_square))) (n2d (ifn up 0)) (* (- (n2d rank) (const (n2d 3.5))) (const (n2d +set_square)))))
+
+(defun aside-at (black slot)
+	; (aside-at :t|:nil num) -> doubles
+	;where a side's man who is taken stands, on the table behind his own edge of the board: 0 to 7 the rank
+	;further off, the a file first, and 8 to 15 the one next to the board, as the ranks they began in are
+	(defq z (n2d (+ +set_aside (if (< slot 8) +set_aside_next 0))))
+	(doubles (first (square-at (logand slot 7) 0)) (const (n2d (neg +set_table_down))) (if black z (neg z))))
 
 (defun lamp-made (kit)
 	; (lamp-made scenery)
@@ -39,6 +52,34 @@
 				(list :stuff +part_lamp_shade) '(:step 54) '(:bead 3 1) '(:ease 30 14 -0.2 -2.5) (list :stuff +part_lamp_brass) '(:bead 4 2) '(:dome 7))))
 		at :own 75)
 	(. kit :put (. kit :shape (nest-shape (nest-part +nest_kind_rod +part_lamp_light '(44 1.5)))) (nums-add at (doubles +double_0 (n2d (+ +set_table_down +set_lamp_high)) +double_0)) :own 76))
+
+(defun clock-at (in up along)
+	; (clock-at in up along) -> doubles
+	;a place of the clock, so far in from its face, up that from its foot, and along it
+	(nums-add (const (doubles (n2d +set_clock_x) (n2d (- +set_clock_up +set_table_down)) +double_0))
+		(quat-vec3-rot +clock_lean (doubles (n2d in) (n2d up) (n2d along)))))
+
+(defun clock-side (black in up)
+	; (clock-side :t|:nil in up) -> doubles
+	;the same, in the middle of a side's half, that is the one nearer its chair
+	(clock-at in up (if black +set_clock_dial (neg +set_clock_dial))))
+
+(defun clock-made (kit)
+	; (clock-made scenery)
+	;the clock, all that stands still of it: its case, a wedge, as the rest of it is in the table, and each side's
+	;dial, with a mark to an hour, every third a big one
+	(. kit :put (. kit :shape (nest-shape (nest-block +part_frame (list +set_clock_thick +set_clock_high +set_clock_long) 3)))
+		(clock-at +set_clock_thick +set_clock_high 0) :turn +clock_lean :own 77)
+	(defq face (. kit :shape (nest-turned +part_lamp_brass 32 (list '(:bead 3 1.5) '(:step 29) (list :stuff +part_clock_face) '(:dome 1))))
+		marks (map (lambda (from)
+				(. kit :shape (apply (const nest-shape) (map! (lambda ()
+					(defq hour (+ from (!)) big (= (% hour 3) 0) turn (* (n2d hour) (const (/ +double_pi (n2d 6)))) out (if big 23.5 25.0))
+					(nest-part +nest_kind_box +part_clock_hand (if big '(3.5 0.6 1.0) '(1.8 0.6 0.5))
+						(list (* (n2q (cos turn)) out) 3.7 (* (n2q (sin turn)) out)) :nil :nil (quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) (neg turn))))
+					(list) 0 6)))) '(0 6)))
+	(each (lambda (black)
+			(each (# (. kit :put %0 (clock-side black 0 +set_clock_high) :turn +clock_dial :own 78)) (cat (list face) marks)))
+		'(:nil :t)))
 
 (defun board-made (kit)
 	; (board-made scenery)
@@ -56,7 +97,8 @@
 	(times 64
 		(defq file (logand (!) 7) rank (>> (!) 3) pale (= (logand (+ file rank) 1) 1))
 		(. kit :put (. kit :shape (if pale light dark)) (square-at file rank deep) :turn +along_x :own (+ (!) 11)))
-	(lamp-made kit))
+	(lamp-made kit)
+	(clock-made kit))
 
 (defclass Board (design) :nil
 	; (Board design) -> board
@@ -79,6 +121,10 @@
 		(piece-sides design))
 	(board-made kit)
 	(def this :mark (map (# (. kit :shape (nest-shape (nest-part +nest_kind_rod +part_may (list %0 +mark_high))))) (list +mark_small +mark_big))
+		;the clock's hands, the hour's and the minute's, each from the middle of its dial to 12, and a button
+		:hands (map (# (. kit :shape (nest-shape %0))) (list (nest-part +nest_kind_box +part_clock_hand '(8.5 0.4 1.3) '(6.5 5.2 0))
+			(nest-part +nest_kind_box +part_clock_hand '(13 0.4 0.8) '(10 6.2 0))))
+		:button (. kit :shape (nest-shape (nest-part +nest_kind_rod +part_lamp_brass '(7 6))))
 		:kit kit :kinds kinds :gen 0 :men (Scenery))
 	(. this :clear)
 	(. this :room)
@@ -114,6 +160,20 @@
 		; (. board :show +part at :t|:nil) -> board
 		;a mark on a square, of what a part is, small or about a man
 		(. (get :men this) :put (elem-get (get :mark this) (if big 1 0)) (nums-add at (const (doubles +double_0 (n2d +mark_high) +double_0))) :stuff part :own 1)
+		this)
+
+	(defmethod :clock (used black)
+		; (. board :clock (secs secs) :t|:nil) -> board
+		;the clock as it is when white and then black have used so long, and one of them is to move, whose button
+		;is up, and the other's down
+		(defq men (get :men this) up (const (doubles +double_0 +double_1 +double_0)))
+		(each (lambda (secs mine)
+				(each (lambda (hand turn)
+						(. men :put hand (clock-side mine 0 +set_clock_high) :own 78
+							:turn (quat-mul +clock_dial (quat-axis-angle up (/ (* (n2d secs) (const (neg +double_2pi))) turn)))))
+					(get :hands this) (list +clock_hour +clock_minute))
+				(. men :put (get :button this) (clock-side mine 12 (+ (* 2 +set_clock_high) (if (eql mine black) 4 -2))) :turn +clock_lean :own 79))
+			used '(:nil :t))
 		this)
 
 	(defmethod :send ()

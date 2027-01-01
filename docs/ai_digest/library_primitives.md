@@ -4030,7 +4030,8 @@ events those apps share, of `lib/gui/` and `lib/gpu/app_view.inc`.
 	*	`(hold-on? to_make) -> :t | :nil`, `(hold-up?) -> :t | :nil`: for an app
 		whose farm makes what it draws, its loop running: asked by its
 		`(next-frame)`, the name stays up while `(to_make) -> (what left)`
-		has any left, and says which and how many
+		has any left, and says which and how many; the shaders the GPU is
+		building are said as it builds them
 
 	*	`(hold-events)`: what is done to the window while the app is busy and its
 		loop does not run, dragged, sized, closed, the rest left for the app;
