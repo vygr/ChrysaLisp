@@ -118,6 +118,14 @@ the lamp that comes on as it gets dark: where it shines from, which way, and how
 shadows are
 ```
 
+### :lately
+
+```code
+(. game :lately (str ...) at) -> str
+
+the last moves before a place in the match, as the line of status has them
+```
+
 ### :lay
 
 ```code
@@ -140,6 +148,14 @@ what came to a mailbox of its own
 (. game :making) -> (what left)
 
 what the first frame waits for, and how much of it is left, (hold-on?)
+```
+
+### :man_box
+
+```code
+(. game :man_box at man) -> (lo hi)
+
+the box about a man on a square, or all there are of them, that he is picked by where he is seen
 ```
 
 ### :materials
@@ -182,12 +198,28 @@ the window is there, and what there is to play at, but nothing of how it was lef
 the pointer on the picture, if it does what the game says and not what it does to men and a board
 ```
 
+### :pressed
+
+```code
+(. game :pressed at) -> :t | :nil
+
+a square is clicked by a person whose move it is: is that something of the game's own, which is then done
+```
+
 ### :put
 
 ```code
 (. game :put) -> :t | :nil
 
 all that moves put where it is now, if it is the game that moves it, (table-put), glide :nil once it is there
+```
+
+### :redo
+
+```code
+(. game :redo) -> :t | :nil
+
+the same of what is made again
 ```
 
 ### :result_as
@@ -245,6 +277,15 @@ who thinks of the machine's moves: has :deep and :best, and (:begin mind) (:stop
 (. game :timed text) -> :nil | ((us us) ...)
 
 what each side had used of its time at each place of the match, just read of that text, if it tells
+```
+
+### :undo
+
+```code
+(. game :undo) -> :t | :nil
+
+what was done last taken back, if the game says how much that is: else it is a move, and the machine's
+answer to it, one after the other
 ```
 
 ### :warns

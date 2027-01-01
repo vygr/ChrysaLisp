@@ -88,6 +88,8 @@ Featured videos include:
 
 * **Draughts**: The English game at the same table, with over 22,000 games from 1841 on to look up by player. See `docs/apps/draughts.md`.
 
+* **Backgammon**: At that table too, on a board of its own, with dice that are thrown and roll. The machine plays by a small network that taught itself, in games with itself. See `docs/apps/backgammon.md`.
+
 * **Solitaire**: The marble game for one at that table, on a round board of four shapes, with a groove the marbles taken roll into. See `docs/apps/solitaire.md`.
 
 * **Twist**: The puzzle cube, 2x2x2 to 5x5x5, the Pyraminx and the Skewb, their layers dragged by hand and held by magnets, with a solver that plays out any of them a turn at a time. See `docs/apps/twist.md`.

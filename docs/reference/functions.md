@@ -14112,6 +14112,28 @@ the last layer's activation, not softmax, and a layer at a time,
 (nn-back)
 ```
 
+### nn-batch-back
+
+```code
+(nn-batch-back net xs many acts errors) -> gradients
+
+of them all together, of errors, how the loss of each grows with what came out, as that is laid, written over
+```
+
+### nn-batch-forward
+
+```code
+(nn-batch-forward net xs many) -> (acts ...)
+
+what each layer gives of them
+```
+
+### nn-batch-net
+
+```code
+(nn-batch-net model params) -> net
+```
+
 ### nn-bytes-of
 
 ```code
