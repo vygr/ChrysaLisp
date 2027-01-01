@@ -64,7 +64,7 @@
 				(elem-set places own to)))
 		(each! (lambda (move)
 				(defq from (table-move-from move) to (table-move-to move) made (move-made move)
-					gone (if (bits? move +step_passing) (logior (logand from 0x70) (logand to 7)) to))
+					gone (if (bits? move +step_passing) (logior (logand from +square_rank) (logand to +square_file)) to))
 				(when (defq own (elem-get on gone))
 					(elem-set on gone :nil)
 					(elem-set places own :nil))
@@ -76,7 +76,7 @@
 		(reduce! (lambda (out began man at)
 				(cond
 					((= began 0) out)
-					(:t (defq pawn (= (logand began 7) +man_pawn) which (+ (if pawn 1 0) (if (bits? began +man_black) 2 0)) num (elem-get counts which))
+					(:t (defq pawn (= (logand began +man_kind) +man_pawn) which (+ (if pawn 1 0) (if (bits? began +man_black) 2 0)) num (elem-get counts which))
 						(elem-set counts which (inc num))
 						(push out (list (!) man at (cond (pawn (+ num 8)) ((< num 8) num) ((- 23 num))))))))
 			(list (get :began this) men places) (list)))

@@ -30,6 +30,21 @@
 (enums +seat 0
 	(enum white black over))
 
+;an eye on its way to a view: when it began, and where it was and is to be, each how far round, how far up
+;and how flat; and one that leaves the view from straight over, how flat it was
+(enums +swing 0
+	(enum began was to))
+(enums +unflat 0
+	(enum began was))
+
+;a man as he is seen, what he is and where; and one on his way: known by the square he began on, what he is to
+;be, from where to where, when he began and how long he takes, how high he goes, does he go over the others, and
+;the places he comes down at between
+(enums +stand 0
+	(enum man place))
+(enums +go 0
+	(enum own man from to began takes high over between))
+
 ;how far round and how far up the eye is from a chair, till it is dragged to another
 (defq +chair_round 0.45d +chair_up 0.62d)
 
@@ -90,10 +105,10 @@
 	round_off 0d
 	;how many rays a pixel has had, held still, and is it moving
 	still_time 0 moving :t
-	;the picture moves till then, and the men that are on their way, (own man from to began takes high over between) each,
+	;the picture moves till then, and the men that are on their way, a (+go) each,
 	;and what is to be done after that, each a function that sets another going
 	stir_till 0 glide :nil after (list)
-	;each man as he is seen, (man place), by the square he began on, :nil where there was none
+	;each man as he is seen, a (+stand), by the square he began on, :nil where there was none
 	stands (map! (lambda () :nil) (list) 0 +squares)
 	;the game, who plays each side, how hard the machine is, and what it thinks with, and till when it does
 	match :nil sides (list +by_person +by_machine) level 1 think :nil think_till :nil

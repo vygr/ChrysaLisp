@@ -120,7 +120,7 @@
 
 (defun square-text (at)
 	; (square-text at) -> str
-	(cat (elem-get "abcdefgh" (logand at 7)) (elem-get "12345678" (>> at 4))))
+	(cat (elem-get "abcdefgh" (logand at +square_file)) (elem-get "12345678" (>> at +square_rank_bit))))
 
 (defun square-of (text)
 	; (square-of str) -> at
@@ -131,7 +131,7 @@
 	;a game that starts from there, none of the positions before it known. What was thought before is
 	;kept, how good a move has been
 	(bind '(men turn &optional rights passing quiet &ignore) (split fen " "))
-	(defq turn (if (eql turn "b") +man_black 0) at 0x70 worth 0 weight 0
+	(defq turn (if (eql turn "b") +man_black 0) at +square_rank worth 0 weight 0
 		rights (reduce (# (logior %0 (if (defq i (find %1 +fen_rights)) (<< 1 i) 0))) (ifn rights "-") 0)
 		passing (if (or (not passing) (eql passing "-")) 0 (square-of passing)))
 	(each! (lambda () (set-byte mind (+ +mind_board (!)) 0)) '() 0 +squares)
@@ -139,14 +139,14 @@
 			(get-long mind (+ +mind_passing_keys (* passing +long_size)))))
 	(each (lambda (c)
 			(cond
-				((eql c "/") (setq at (- (logand at 0x70) +rank)))
+				((eql c "/") (setq at (- (logand at +square_rank) +rank)))
 				((defq man (find c (slice +fen_men 1 -1)))
 					(++ man)
 					(defq stood (+ +mind_stood (* (+ (* man +squares) at) +stood_size)))
 					(set-byte mind (+ +mind_board at) man)
 					(setq key (logxor key (get-long mind (+ stood +stood_key))) worth (+ worth (get-long mind (+ stood +stood_worth)))
 						weight (+ weight (get-int mind (+ +mind_weights (* man +int_size)))))
-					(if (= (logand man 7) +man_king)
+					(if (= (logand man +man_kind) +man_king)
 						(set-int mind (+ +mind_king (>> (logand man +man_black) 1)) at))
 					(++ at))
 				(:t (setq at (+ at (str-to-num c))))))
@@ -166,7 +166,7 @@
 			(set-int mind (+ +mind_prices (* (+ kind +man_black) +int_size)) (+ middle +price_over))
 			(each (lambda (more more_ending)
 					(defq file (logand (!) 7) row (>> (!) 3)
-						worth (+ middle more (<< (+ ending more_ending) 16)))
+						worth (+ middle more (<< (+ ending more_ending) +worth_bits)))
 					(each (lambda (man rank by)
 							(defq at (+ base (* (+ (* man +squares) (* rank +rank) file) +stood_size)))
 							(set-long mind (+ at +stood_key) (mind-key))
@@ -180,7 +180,7 @@
 	(setf mind +mind_turn_key (mind-key))
 	(each! (lambda () (set-byte mind (+ +mind_left (!)) +rights_all)) '() 0 +squares)
 	(each (# (set-byte mind (+ +mind_left %0) (logand +rights_all (lognot %1))))
-		'(0x04 0x07 0x00 0x74 0x77 0x70)
+		(list +at_e1 +at_h1 +at_a1 +at_e8 +at_h8 +at_a8)
 		(list (bit-mask +right_white_short +right_white_long) +right_white_short +right_white_long
 			(bit-mask +right_black_short +right_black_long) +right_black_short +right_black_long))
 	(mind-set mind +fen_start))
@@ -256,8 +256,8 @@
 (defun move-text (move)
 	; (move-text move) -> str
 	;a move by its squares, e2e4, and what a pawn is made, e7e8q
-	(defq made (logand (>> move +step_made) 7))
-	(cat (square-text (logand move 0x7f)) (square-text (logand (>> move +step_to) 0x7f))
+	(defq made (logand (>> move +step_made) +man_kind))
+	(cat (square-text (logand move +move_square)) (square-text (logand (>> move +step_to) +move_square))
 		(if (= made 0) "" (elem-get +fen_men (+ made +man_black)))))
 
 ;module

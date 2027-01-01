@@ -32,7 +32,9 @@
 (enums +ended 0
 	(enum not resigned agreed))
 
-(defq +move_to 8 +move_square 0x7f)
+;what (:men) says of each man
+(enums +placed 0
+	(enum own man at slot))
 
 (defun table-move-from (move) (logand move +move_square))
 (defun table-move-to (move) (logand (>> move +move_to) +move_square))

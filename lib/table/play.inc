@@ -132,7 +132,7 @@
 (defun table-config-save ()
 	; (table-config-save)
 	;a view on its way is kept as what it was going to, and what an older one had here is not kept on
-	(bind '(round up flat) (if swing (third swing) (list round_by up_by (if unflat 0d flat_by))))
+	(bind '(round up flat) (if swing (elem-get swing +swing_to) (list round_by up_by (if unflat 0d flat_by))))
 	(setq *config* (scatter (table-config) :zoom zoom :spot (hold-spot) :sides sides :level level :set set_on
 		:view from :eye (doubles round up flat near_by) :seat seat :sat (doubles sat_round sat_up) :day (n2i (. day :at)) :used used :times timed_at :game (. match :write) :at (if (. match :last?) :nil (get :at match))
 		:player (get :clear_text *player*)))

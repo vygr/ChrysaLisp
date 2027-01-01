@@ -16,10 +16,13 @@
 (bits +right 0
 	(bit white_short white_long black_short black_long))
 
+;where the kings and the rooks begin
+(defq +at_a1 0x00 +at_e1 0x04 +at_h1 0x07 +at_a8 0x70 +at_e8 0x74 +at_h8 0x77)
+
 ;a move is a number: the square from, the square to a byte up, what a pawn is made on the last rank,
 ;and over that what kind it is: a pawn's two squares, a pawn taken in passing, a castling. In a list
 ;of moves what it is thought to be worth is in the high half
-(defq +step_to 8 +step_made 16 +step_worth 32 +step_all 0x3fffff)
+(defq +step_to +move_to +step_made 16 +step_worth 32 +step_all 0x3fffff)
 (bits +step 19
 	(bit double passing castled))
 
@@ -45,6 +48,8 @@
 (defq +plies_most 120 +keys_most 640 +moves_most 12000
 	;what mate is worth, less how far off it is, and more than anything is. Each is under 16 bits
 	+worth_mate 30000 +worth_mates 29000 +worth_most 32000
+	;so many: a worth in the middle of a game has one at its end over it
+	+worth_bits 16
 	;how much of a game is its middle, by the men there are: the pawns are counted over it
 	+men_most 256 +men_pawn 0x10000)
 
@@ -84,6 +89,6 @@
 ;another is no match, and a move, its worth, how deep, how old, and if it is that, or less, or more
 (structure +seen 0
 	(long key data))
-(defq +seen_worth 32 +seen_depth 48 +seen_bound 56 +seen_age 58)
+(defq +seen_worth 32 +seen_depth 48 +seen_bound 56 +seen_age 58 +seen_depth_mask 0xff +seen_bound_mask 0x3)
 (enums +sure 0
 	(enum none exact over under))

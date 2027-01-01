@@ -39,10 +39,10 @@
 		((>= (game-seen mind) 2) +ended_repeated)
 		(+ended_not)))
 
-(defun move-made (move) (logand (>> move +step_made) 7))
+(defun move-made (move) (logand (>> move +step_made) +man_kind))
 (defun move-man (mind move)
 	;the kind of man that moves
-	(logand (get-ubyte mind (+ +mind_board (table-move-from move))) 7))
+	(logand (get-ubyte mind (+ +mind_board (table-move-from move))) +man_kind))
 
 (defun move-plain (mind moves move)
 	; (move-plain mind moves move) -> str
@@ -60,8 +60,8 @@
 			(cat (elem-get +san_men kind)
 				(cond
 					((empty? others) "")
-					((notany (# (= (logand (table-move-from %0) 7) (logand from 7))) others) (first which))
-					((notany (# (= (>> (table-move-from %0) 4) (>> from 4))) others) (second which))
+					((notany (# (= (logand (table-move-from %0) +square_file) (logand from +square_file))) others) (first which))
+					((notany (# (= (logand (table-move-from %0) +square_rank) (logand from +square_rank))) others) (second which))
 					(which))
 				takes goes))))
 

@@ -18,8 +18,12 @@
 
 (enums +turn 0
 	(enum black white))
+(enums +position 0
+	(enum black white kings turn))
 
-(defq +move_taken 16)
+(defq +move_taken 16
+	;the dark squares, those of a rank, and the men a side begins with
+	+darks 32 +darks_rank 4 +men_side 12)
 
 ;module
 (env-push)
@@ -27,18 +31,18 @@
 (defun square-bits ()
 	; (square-bits) -> (bit ...)
 	;the bit of each of the 32 squares
-	(map! (# (<< 1 (+ (!) (>> (!) 3)))) (list) 0 32))
+	(map! (# (<< 1 (+ (!) (/ (!) (const (* 2 +darks_rank)))))) (list) 0 +darks))
 
 (defun square-codes ()
 	; (square-codes) -> (at ...)
 	;where each of the 32 squares is on a table's board, ./squares.inc there: 1 is b8 and 29 a1
-	(map! (# (defq row (>> (!) 2)) (+ (* (- 7 row) +rank) (* (logand (!) 3) 2) (logand (inc row) 1))) (list) 0 32))
+	(map! (# (defq row (/ (!) +darks_rank)) (+ (* (- 7 row) +rank) (* (% (!) +darks_rank) 2) (logand (inc row) 1))) (list) 0 +darks))
 
 (defq *bits* (square-bits) *codes* (square-codes)
 	+squares_all (reduce (const logior) *bits*)
 	;black's men at the start, and white's, and the far edge of each
-	+black_opens (reduce (const logior) (slice *bits* 0 12)) +white_opens (reduce (const logior) (slice *bits* 20 32))
-	+kings_black (reduce (const logior) (slice *bits* 28 32)) +kings_white (reduce (const logior) (slice *bits* 0 4))
+	+black_opens (reduce (const logior) (slice *bits* 0 +men_side)) +white_opens (reduce (const logior) (slice *bits* (- +darks +men_side) +darks))
+	+kings_black (reduce (const logior) (slice *bits* (- +darks +darks_rank) +darks)) +kings_white (reduce (const logior) (slice *bits* 0 +darks_rank))
 	;no two powers of 2 up to 36 leave the same over 37: a square's code by its bit so
 	+bit_mod 37
 	*bit_codes* (reduce! (lambda (out bit code) (elem-set out (% bit +bit_mod) code)) (list *bits* *codes*) (cap +bit_mod (map! (const (# 0)) (list) 0 +bit_mod)))
@@ -71,7 +75,7 @@
 (defun draughts-takers (position)
 	; (draughts-takers position) -> bits
 	;those of the one to move who can take
-	(bind '(black white kings turn) position)
+	(enum-bind +position position black white kings turn)
 	(defq own (if (= turn +turn_black) black white) other (if (= turn +turn_black) white black) clear (logand +squares_all (lognot (logior black white))) ours (logand own kings) forward (elem-get *ways* turn))
 	(reduce (lambda (out way)
 		(logior out (logand (if (find way forward) own ours) (bits-go (logand other (bits-go clear (neg way))) (neg way)))))
@@ -80,7 +84,7 @@
 (defun taking-paths (position from)
 	; (taking-paths position bit) -> ((taken bit ...) ...)
 	;all the ways one who can take may: who he takes, and each square he is on from first to last
-	(bind '(black white kings turn) position)
+	(enum-bind +position position black white kings turn)
 	(defq other (if (= turn +turn_black) white black) clear (logior from (logand +squares_all (lognot (logior black white))))
 		king (bits? kings from) ways (if king *king_ways* (elem-get *ways* turn)) edge (cond (king 0) ((= turn +turn_black) +kings_black) (+kings_white))
 		out (list) todo (list (list 0 from)))
@@ -98,7 +102,7 @@
 
 (defun draughts-moves (position)
 	; (draughts-moves position) -> (move ...)
-	(bind '(black white kings turn) position)
+	(enum-bind +position position black white kings turn)
 	(defq takers (draughts-takers position) out (list))
 	(cond
 		((/= takers 0)
@@ -122,7 +126,7 @@
 
 (defun draughts-play (position move)
 	; (draughts-play position move) -> position
-	(bind '(black white kings turn) position)
+	(enum-bind +position position black white kings turn)
 	(defq from (code-bit (table-move-from move)) to (code-bit (table-move-to move)) taken (>> move +move_taken) left (lognot taken)
 		king (or (bits? kings from) (bits? to (if (= turn +turn_black) +kings_black +kings_white)))
 		kings (logand kings left (lognot from)) kings (if king (logior kings to) kings))
@@ -146,7 +150,7 @@
 	; (draughts-read position (move ...) text) -> :nil | move
 	;the move a text is, of those there are: 15x22, or with squares between, if more than one way would go there
 	(defq nums (map (const str-to-num) (split text "-x")) best :nil)
-	(when (and (> (length nums) 1) (every (# (<= 1 %0 32)) nums))
+	(when (and (> (length nums) 1) (every (# (<= 1 %0 +darks)) nums))
 		(defq codes (map (# (elem-get *codes* (dec %0))) nums) could (filter (# (and (= (table-move-from %0) (first codes)) (= (table-move-to %0) (last codes)))) moves))
 		(ifn (some (# (if (eql (draughts-text position %0) text) %0)) could) (if (nempty? could) (first could)))))
 

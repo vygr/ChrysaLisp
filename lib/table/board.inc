@@ -43,7 +43,7 @@
 	;where a side's man who is taken stands, on the table behind his own edge of the board: 0 to 7 the rank
 	;further off, the a file first, and 8 to 15 the one next to the board, as the ranks they began in are
 	(defq z (n2d (+ +table_aside (if (< slot 8) +table_aside_next 0))))
-	(doubles (first (table-square (logand slot 7) 0)) (const (n2d (neg +table_top_down))) (if black z (neg z))))
+	(doubles (first (table-square (logand slot +square_file) 0)) (const (n2d (neg +table_top_down))) (if black z (neg z))))
 
 (defun table-lamp-made (kit)
 	; (table-lamp-made scenery)

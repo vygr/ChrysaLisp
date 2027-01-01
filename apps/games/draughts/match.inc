@@ -36,23 +36,25 @@
 	(defmethod :make (move)
 		; (. match :make move) -> match
 		;nothing there was can come again after a man has moved, or is taken
-		(bind '(position past) (get :mind this))
-		(defq king (bits? (third position) (code-bit (table-move-from move))))
+		(defq mind (get :mind this))
+		(enum-bind +mind mind position past)
+		(defq king (bits? (elem-get position +position_kings) (code-bit (table-move-from move))))
 		(def this :mind (list (draughts-play position move)
 			(if (and king (< move (const (<< 1 +move_taken)))) (cat past (list (position-key position))) (list))))
 		this)
 
 	(defmethod :moves ()
 		; (. match :moves) -> (move ...)
-		(draughts-moves (first (get :mind this))))
+		(draughts-moves (elem-get (get :mind this) +mind_position)))
 
 	(defmethod :text (move)
 		; (. match :text move) -> str
-		(draughts-text (first (get :mind this)) move))
+		(draughts-text (elem-get (get :mind this) +mind_position) move))
 
 	(defmethod :how ()
 		; (. match :how) -> +ended
-		(bind '(position past) (get :mind this))
+		(defq mind (get :mind this))
+		(enum-bind +mind mind position past)
 		(cond
 			((empty? (get :legal this)) +ended_beaten)
 			((>= (length past) +kings_most) +ended_forty)
@@ -65,11 +67,12 @@
 
 	(defmethod :black? ()
 		; (. match :black?) -> :t | :nil
-		(= (last (first (get :mind this))) +turn_black))
+		(= (elem-get (elem-get (get :mind this) +mind_position) +position_turn) +turn_black))
 
 	(defmethod :man (at)
 		; (. match :man at) -> man
-		(bind '(black white kings &ignore) (first (get :mind this)))
+		(defq position (elem-get (get :mind this) +mind_position))
+		(enum-bind +position position black white kings)
 		(defq bit (code-bit at) kind (if (bits? kings bit) +man_king +man_plain))
 		(cond ((bits? black bit) (+ kind +man_black)) ((bits? white bit) kind) (+man_none)))
 

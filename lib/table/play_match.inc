@@ -16,7 +16,7 @@
 	;where a man on his way is, and how much of it he has gone. One that slides is off the board by a little as
 	;he goes, one who leaps more, at each of his leaps if he comes down between, and one that goes over the others
 	;is up at once and down at the last
-	(bind '(own man from to began takes high over between) go)
+	(enum-bind +go go from to began takes high over between)
 	(defq part (max 0d (min 1d (/ (n2d (- now began)) (n2d takes)))) stops (cat (list from) between (list to))
 		gone (* part (n2d (dec (length stops)))) leap (min (n2i gone) (length between)) from (elem-get stops leap) to (elem-get stops (inc leap))
 		k (ease-unit (- gone (n2d leap))) off (- (* 2d k) 1d)
@@ -30,7 +30,7 @@
 	;no two are cut from the same of what they are of, and each is from the same wherever he goes
 	(each (lambda (stand)
 			(when stand
-				(bind '(man place) stand)
+				(enum-bind +stand stand man place)
 				(. board :man (dec (logand man +man_kind)) (bits? man +man_black) place (!))))
 		stands)
 	;nothing is marked but while a man is picked, to show where he may go
@@ -48,9 +48,9 @@
 	(when glide
 		(setq glide (filter (lambda (go)
 				(bind '(place part) (table-glide-place go now))
-				(bind '(own man from to &ignore) go)
+				(enum-bind +go go own man to)
 				;he is what he was till he is there, a pawn that is to be another man
-				(elem-set stands own (if (< part 1d) (list (first (elem-get stands own)) place) (list man to)))
+				(elem-set stands own (if (< part 1d) (list (elem-get (elem-get stands own) +stand_man) place) (list man to)))
 				(< part 1d)) glide))
 		(if (empty? glide) (setq glide :nil)))
 	(table-lay)
@@ -68,18 +68,19 @@
 	(setq clock_moved (table-used))
 	(defq now (pii-time) men (. match :men) was stands goes (list) still (list))
 	(setq stands (map! (lambda () :nil) (list) 0 +squares))
-	(each (lambda ((own man at slot))
+	(each (lambda (placed)
+			(enum-bind +placed placed own man at slot)
 			(defq to (if at (table-square-place at) (table-aside (bits? man +man_black) slot)) stand (elem-get was own))
 			(cond
-				((and stand (defq go (some (lambda (go) (bind '(was_own was_man from was_to &ignore) go)
-							(and (= was_own own) (= was_man man) (eql was_to to) go)) (ifn glide '()))))
+				((and stand (defq go (some (# (and (= (elem-get %0 +go_own) own) (= (elem-get %0 +go_man) man) (eql (elem-get %0 +go_to) to) %0))
+							(ifn glide '()))))
 					;on his way there already
 					(elem-set stands own stand)
 					(push still go))
-				((and stand (nql (second stand) to))
+				((and stand (nql (elem-get stand +stand_place) to))
 					(elem-set stands own stand)
 					;one from behind the board, or from up in the air, goes over the others as well
-					(defq from (second stand) over (or (not at) (> (abs (second from)) +glide_high)) leaps (if over :nil (. match :leaps own man at))
+					(defq from (elem-get stand +stand_place) over (or (not at) (> (abs (second from)) +glide_high)) leaps (if over :nil (. match :leaps own man at))
 						between (map (const table-square-place) (ifn leaps '())))
 					(push goes (list own man from to now (if over +glide_over_time (* +glide_time (inc (length between))))
 						(cond (over +glide_over) (leaps +glide_leap) (+glide_high)) over between)))
@@ -87,7 +88,7 @@
 		men)
 	;more than a move has in it, and they all go over, one after the other, but none lands before the last is up
 	(if (> (length goes) +glide_move)
-		(setq goes (map (lambda ((own man from to began &ignore)) (list own man from to (+ began (* (!) +glide_next)) +glide_all_time +glide_over :t '())) goes)))
+		(setq goes (map (lambda (go) (enum-bind +go go own man from to began) (list own man from to (+ began (* (!) +glide_next)) +glide_all_time +glide_over :t '())) goes)))
 	(setq glide (if (nempty? (defq goes (cat still goes))) goes))
 	(table-put))
 

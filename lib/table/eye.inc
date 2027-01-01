@@ -42,7 +42,7 @@
 
 (defun table-square-place (at)
 	; (table-square-place at) -> doubles
-	(table-square (logand at 7) (>> at 4)))
+	(table-square (logand at +square_file) (>> at +square_rank_bit)))
 
 (defun table-ray (msg)
 	; (table-ray msg) -> (from way)
@@ -143,6 +143,7 @@
 	(defq by (table-turn-near (- round round_by))
 		by (if (and (> (abs by) +swing_half) (< (sin (+ round_by (* by 0.5d))) 0d)) (- by (if (> by 0d) +double_2pi (neg +double_2pi))) by)
 		round (+ round_by by))
+	;when it began, where it was and where it goes, (+swing)
 	(setq from to unflat :nil swing (if slow (list (pii-time) (list round_by up_by flat_by) (list round up flat))))
 	(unless slow (setq round_by round up_by up flat_by flat round_off 0d))
 	(. *view* :set_selected to)
@@ -151,8 +152,8 @@
 (defun table-swing ()
 	; (table-swing)
 	;the eye on its way to a view, begun and ended gently
-	(bind '(began_at was to) swing)
-	(defq part (min 1d (/ (n2d (- (pii-time) began_at)) (const (n2d +swing_time)))) k (* part part (- 3d (* 2d part))))
+	(enum-bind +swing swing began was to)
+	(defq part (min 1d (/ (n2d (- (pii-time) began)) (const (n2d +swing_time)))) k (* part part (- 3d (* 2d part))))
 	(bind '(round up flat) (map (# (+ %0 (* k (- %1 %0)))) was to))
 	(setq round_by round up_by up flat_by flat
 		round_off (if (> (abs (- (first to) (first was))) +double_hpi) (ease-unit (/ (min part (- 1d part)) +swing_out)) 0d))
@@ -162,8 +163,8 @@
 (defun table-unflat ()
 	; (table-unflat)
 	;the lines of sight that were side by side, straight over the board, on their way to those of an eye
-	(bind '(began_at was) unflat)
-	(defq part (min 1d (/ (n2d (- (pii-time) began_at)) (const (n2d +unflat_time)))))
+	(enum-bind +unflat unflat began was)
+	(defq part (min 1d (/ (n2d (- (pii-time) began)) (const (n2d +unflat_time)))))
 	(setq flat_by (* was (- 1d (ease-unit part))))
 	(if (= part 1d) (setq unflat :nil flat_by 0d))
 	(table-stir))

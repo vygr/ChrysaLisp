@@ -20,11 +20,21 @@
 	(long key data))
 (enums +sure 0
 	(enum exact over under))
+;a mind is the game: where it is at, and the key of each position there has been that can come again
+(enums +mind 0
+	(enum position past))
+;a ply that is being looked at: its position and its moves, the one thought best, the one that was last
+;tried, how deep is left, the worth it was given to beat and each side has, the best so far and which that
+;is, its key and where in the table it goes
+(enums +frame 0
+	(enum position moves hint tried left was_alpha beta alpha best which key at))
 
 ;module
 (env-push)
 
-(defq +seen_move 0xff +seen_deep 8 +seen_sure 16 +seen_worth 24
+(defq +seen_move 0xff +seen_deep 8 +seen_sure 16 +seen_worth 24 +seen_byte 0xff
+	;no move has been tried, or is hinted at, and the hint is the one to try; and how often it is asked to go on
+	+move_none -1 +move_hint -2 +ask_every 1024
 	;how deep is looked at most, all the taking that there is with it
 	+plies_most 80
 	;the worth of a man on each square as his side sees the board, its own edge first: to keep that edge till
@@ -60,29 +70,29 @@
 	(each (lambda (bit worth) (elem-set by_bit (- 63 (nlz bit)) (+ worth (<< 1 +worth_count)))) *bits* worths)
 	(map (lambda (from)
 		(reduce! (lambda (out worth) (cat out (map (# (+ %0 worth)) out)))
-			(list by_bit) (list 0) from (+ from +part_bits))) '(0 12 24)))
+			(list by_bit) (list 0) from (+ from +part_bits))) (list 0 +part_bits (* 2 +part_bits))))
 
 (defq *man_black* (worth-parts +man_worths) *man_white* (worth-parts (reverse +man_worths))
 	*kings_worth* (worth-parts +king_worths))
 
 (defun parts-worth (parts mask)
 	; (parts-worth parts mask) -> num
-	(+ (elem-get (first parts) (logand mask +part_mask)) (elem-get (second parts) (logand (>> mask 12) +part_mask)) (elem-get (third parts) (>> mask 24))))
+	(+ (elem-get (first parts) (logand mask +part_mask)) (elem-get (second parts) (logand (>> mask +part_bits) +part_mask)) (elem-get (third parts) (>> mask (const (* 2 +part_bits))))))
 
 (defun position-worth (position)
 	; (position-worth position) -> num
 	;how good it is for the one to move, by who is there
-	(bind '(black white kings turn) position)
+	(enum-bind +position position black white kings turn)
 	(defq men (lognot kings) ours (+ (parts-worth *man_black* (logand black men)) (parts-worth *kings_worth* (logand black kings)))
 		theirs (+ (parts-worth *man_white* (logand white men)) (parts-worth *kings_worth* (logand white kings)))
 		many (>> ours +worth_count) against (>> theirs +worth_count) ours (logand ours +worth_mask) theirs (logand theirs +worth_mask)
-		ahead (- ours theirs) fewer (* +worth_fewer (- 24 many against))
+		ahead (- ours theirs) fewer (* +worth_fewer (- (const (* 2 +men_side)) many against))
 		ahead (cond ((> many against) (+ ahead fewer)) ((< many against) (- ahead fewer)) (ahead)))
 	(if (= turn +turn_black) ahead (neg ahead)))
 
 (defun position-key (position)
 	; (position-key position) -> num
-	(bind '(black white kings turn) position)
+	(enum-bind +position position black white kings turn)
 	(defq key (logxor (* black 0x1e3779b97f4a7c15) (* white 0x3f58476d1ce4e5b9) (* kings 0x14d049bb133111eb) turn))
 	(>>> (logxor key (>>> key 29)) 1))
 
@@ -94,14 +104,14 @@
 (defun mind-search (mind deep table mask on)
 	; (mind-search mind deep table mask lambda) -> (done nodes worth move)
 	;looked at so deep, mask the last of the table's positions, (on) asked every so many positions if it is to go on
-	(defq keys (cat (second mind)) stack (list) next (first mind) alpha (neg +worth_most) beta +worth_most left deep worth :nil
+	(defq keys (cat (elem-get mind +mind_past)) stack (list) next (elem-get mind +mind_position) alpha (neg +worth_most) beta +worth_most left deep worth :nil
 		nodes 0 going :t best_move 0 best_worth 0)
 	(while going
 		(when next
 			;into a position: what it is worth is known at once, or its moves are to be gone through
 			(++ nodes)
-			(if (= (logand nodes 0x3ff) 0) (setq going (on)))
-			(defq key (position-key next) ply (length stack) at (* (logand key mask) +seen_size) hint -1)
+			(if (= (% nodes +ask_every) 0) (setq going (on)))
+			(defq key (position-key next) ply (length stack) at (* (logand key mask) +seen_size) hint +move_none)
 			(cond
 				((and (> ply 0) (find key keys)) (setq worth 0))
 				((empty? (defq moves (draughts-moves next))) (setq worth (- ply +worth_mate)))
@@ -109,28 +119,28 @@
 				(:t (defq data (buf-get table (+ at +seen_data) +type_long))
 					(when (= (logxor (buf-get table at +type_long) data) key)
 						(setq hint (logand data +seen_move))
-						(defq sure (logand (>> data +seen_sure) 0xff) was (- (>>> data +seen_worth) +worth_most))
-						(and (> ply 0) (>= (logand (>> data +seen_deep) 0xff) (max left 0))
+						(defq sure (logand (>> data +seen_sure) +seen_byte) was (- (>>> data +seen_worth) +worth_most))
+						(and (> ply 0) (>= (logand (>> data +seen_deep) +seen_byte) (max left 0))
 							(or (= sure +sure_exact) (and (= sure +sure_over) (>= was beta)) (and (= sure +sure_under) (<= was alpha)))
 							(setq worth was)))
 					(unless worth
 						(push keys key)
 						;the one thought best goes first
-						(push stack (list next moves (if (< hint (length moves)) hint -1) -1 left alpha beta alpha (neg +worth_most) 0 key at)))))
+						(push stack (list next moves (if (< hint (length moves)) hint +move_none) +move_none left alpha beta alpha (neg +worth_most) 0 key at)))))
 			(setq next :nil))
 		(cond
 			((empty? stack) (setq going :nil))
 			(:t (defq frame (last stack))
-				(bind '(position moves hint tried left was_alpha beta alpha best which key at) frame)
+				(enum-bind +frame frame position moves hint tried left was_alpha beta alpha best which key at)
 				(when worth
 					;what the move just tried came to
 					(defq got (neg worth))
 					(setq worth :nil)
 					(when (> got best)
-						(elem-set frame 8 (setq best got)) (elem-set frame 9 (setq which (if (>= tried 0) tried hint)))
-						(if (> got alpha) (elem-set frame 7 (setq alpha got)))))
-				;the next to try: -1 is the hint, and it is not tried again
-				(defq todo (if (= tried -1) (if (or (< hint 0) (/= best (neg +worth_most))) 0 -2) (inc tried)))
+						(elem-set frame +frame_best (setq best got)) (elem-set frame +frame_which (setq which (if (>= tried 0) tried hint)))
+						(if (> got alpha) (elem-set frame +frame_alpha (setq alpha got)))))
+				;the next to try: the hint first, and it is not tried again
+				(defq todo (if (= tried +move_none) (if (or (= hint +move_none) (/= best (neg +worth_most))) 0 +move_hint) (inc tried)))
 				(and (>= todo 0) (= todo hint) (++ todo))
 				(cond
 					((or (>= alpha beta) (>= todo (length moves)))
@@ -140,20 +150,20 @@
 							(buf-set (buf-set table (+ at +seen_data) +type_long data) at +type_long (logxor key data)))
 						(setq worth best best_worth best best_move (elem-get moves which))
 						(if (empty? stack) (setq going :nil)))
-					(:t (if (>= todo 0) (elem-set frame 3 todo))
-						(setq next (draughts-play position (elem-get moves (if (= todo -2) hint todo)))
-							left (if (= (length moves) 1) left (dec left)) beta (neg alpha) alpha (neg (elem-get frame 6))))))))
+					(:t (if (>= todo 0) (elem-set frame +frame_tried todo))
+						(setq next (draughts-play position (elem-get moves (if (= todo +move_hint) hint todo)))
+							left (if (= (length moves) 1) left (dec left)) beta (neg alpha) alpha (neg (elem-get frame +frame_beta))))))))
 	(list (and (empty? stack) (nil? next)) nodes best_worth best_move))
 
 (defun mind-state (mind)
 	; (mind-state mind) -> str
 	;to go to another, (mind-of)
-	(join (map (const str) (cat (first mind) (second mind))) " "))
+	(join (map (const str) (cat (elem-get mind +mind_position) (elem-get mind +mind_past))) " "))
 
 (defun mind-of (state)
 	; (mind-of state) -> mind
 	(defq nums (map (const str-to-num) (split state " ")))
-	(list (slice nums 0 4) (slice nums 4 -1)))
+	(list (slice nums 0 +position_size) (slice nums +position_size -1)))
 
 ;module
 (export-symbols '(*man_black* *man_white* *kings_worth* position-worth position-key mind-table mind-search mind-state mind-of))
