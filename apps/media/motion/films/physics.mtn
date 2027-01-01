@@ -677,15 +677,16 @@
 ;;;;;;;;;;;;;;;;
 
 (defun phys-demos (f c)
-	;the three demos that stand on the one world
+	;the demos that stand on such a world, two to a row, one after another
 	(def stage :beat :demos)
 	(phys-clear)
 	(scene-title "One World" +phys_gold 40)
-	(each (lambda (name colour y)
-			(defq word (scene-word name 30 320.0 y colour))
-			(scene-show word 0.5 (* 0.6 (n2q (!)))))
-		'("Flight" "Space" "Water") (list +phys_green +phys_violet +phys_blue) '(160.0 240.0 320.0))
-	(scene-say '("Flight, Space and Water each stand on one such world,"
+	(each (lambda ((name x y))
+			(defq word (scene-word name 30 x y (elem-get +phys_colours (% (!) (length +phys_colours)))))
+			(scene-show word 0.5 (* 0.3 (n2q (!)))))
+		'(("Flight" 200.0 150.0) ("Space" 440.0 150.0) ("Water" 200.0 220.0) ("Armour" 440.0 220.0)
+			("Fleet" 200.0 290.0) ("Robots" 440.0 290.0) ("Voxel" 200.0 360.0) ("Loom" 440.0 360.0)))
+	(scene-say '("Each of these stands on such a world of its own,"
 		"and so does this film: every move in it is the world's") 7.0 phys-end))
 
 (defun phys-end (f c)

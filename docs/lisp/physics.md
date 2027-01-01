@@ -497,7 +497,7 @@ A look with a ball of 40 in the sparse worlds takes under a microsecond.
 
 ## In the Demos
 
-The three demos are worked examples of a world:
+These are worked examples of a world:
 
 *	Flight, `docs/apps/flight.md`: craft that keep apart, by the bounce
 	alone.
@@ -508,6 +508,22 @@ The three demos are worked examples of a world:
 
 *	Water, `docs/apps/water.md`: things of no shape, and a static world of
 	stones in chunks, fixed and let go of together.
+
+*	Armour, `docs/apps/armour.md`: a city that wraps, its tanks and walkers
+	things that keep apart, the player's one as heavy as can be.
+
+*	Fleet, `docs/apps/fleet.md`: squadrons of fighters, the player's among
+	them, a thing moved by hand, `:kinematic`.
+
+*	Robots, `docs/apps/robots.md`: a world of fixed boxes alone, only asked
+	of, what is near a drone and what its way meets.
+
+*	Voxel, `docs/apps/voxel.md`: shapes of many parts that fall, knock each
+	other about and come to rest, on the same boxes and balls that are drawn.
+
+*	Loom, `docs/apps/loom.md`: a level's walls and things fixed, each in a group
+	of its own, so a door's are made again as it moves, and the player a ball
+	that walks among them.
 
 *	Motion's Physics film, `apps/media/motion/films/physics.mtn`: a world on a
 	scene's stage, its things followed by figures, `docs/ai_digest/motion.md`,
