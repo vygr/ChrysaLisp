@@ -23,18 +23,18 @@
 
 (defun piece-foot (big)
 	; (piece-foot num) -> (stroke ...)
-	;what every piece stands on, by how big round it is: a rim, a line of trim, and a round over it
+	;what every piece stands on, by how big round it is: a plain rim, a line of trim, and one curve up from it to
+	;a neck. Each bead or curve more is six or eight bands for a ray to meet, and dear in glass
 	(defq k (/ (n2d big) (const (n2d 3.1))) by (# (* k (n2d %0))))
-	(list (list :to (by 0.3) big) (list :bead (by 0.5) (by 0.1)) (list :step (by 2.88))
+	(list (list :to (by 0.46) (by 3.04)) (list :to (by 0.14) (by 2.9)) (list :step (by 2.86))
 		(list :stuff +part_white_trim) (list :bead (by 0.24) (by 0.12)) (list :stuff +part_white_body)
-		(list :step (by 2.8)) (list :ease (by 0.75) (by 2.05) (by -0.1) (by -2.2))
-		(list :stuff +part_white_trim) (list :bead (by 0.16) (by 0.1)) (list :stuff +part_white_body) (list :step (by 1.95))))
+		(list :step (by 2.75)) (list :ease (by 1.11) (by 1.95) (by -0.1) (by -1.5))))
 
 (defun piece-collar (big small)
 	; (piece-collar num num) -> (stroke ...)
-	;what is round a neck: a ring of trim over a wide thin one of the body, and in to so far
-	(list (list :step (- (n2d big) (const (n2d 0.35)))) (list :bead 0.22 0.12) (list :step big) (list :stuff +part_white_trim) (list :bead 0.24 0.14) (list :stuff +part_white_body)
-		(list :step (- (n2d big) (const (n2d 0.3)))) (list :ease 0.4 small -0.4 -1.2)))
+	;what is round a neck: a ring of trim, and in to so far
+	(list (list :step (- (n2d big) (const (n2d 0.16)))) (list :stuff +part_white_trim) (list :bead 0.36 0.16) (list :stuff +part_white_body)
+		(list :step (- (n2d big) (const (n2d 0.35)))) (list :ease 0.5 small -0.5 -1.2)))
 
 (defun piece-cross ()
 	; (piece-cross) -> shape
@@ -47,15 +47,13 @@
 		(nest-part +nest_kind_ball +part_white_jewel '(0.27))))
 
 ;a horse's head and neck by its parts, that melt into each other: how big each is, where its middle is
-;and how far it leans, nose down: its chest, its neck, low and high, its poll, its cheek, its nose and its lips
+;and how far it leans, nose down: his chest and neck, the crest of it, his head and his nose. In glass each
+;part more is a dear one, as a ray goes through them by steps
 (defq *knight_parts* '(
-	((1.35 1.0 1.5) (0 0.55 -0.1) 0)
-	((0.95 1.7 1.3) (0 1.9 -0.35) -0.3)
-	((0.7 1.75 0.95) (0 3.55 -0.62) 0.28)
-	((0.6 0.72 0.85) (0 5.0 0.0) 0.5)
-	((0.58 0.72 0.72) (0 4.62 0.55) 0.4)
-	((0.4 0.44 1.15) (0 4.3 1.35) 0.72)
-	((0.42 0.36 0.42) (0 3.72 2.05) 0.6)))
+	((1.25 2.1 1.4) (0 1.35 -0.2) -0.22)
+	((0.72 1.9 1.0) (0 3.5 -0.6) 0.25)
+	((0.6 0.85 1.0) (0 4.75 0.25) 0.5)
+	((0.44 0.52 1.1) (0 4.15 1.4) 0.7)))
 
 (defun knight-lean (lean)
 	; (knight-lean num) -> turn
@@ -63,19 +61,10 @@
 
 (defun piece-knight ()
 	; (piece-knight) -> shape
-	;his nose to z, his ears up and his mane down the back of his neck in locks, with the line of his mouth and
-	;his nostrils cut in, and an eye that is a jewel, (knight-eyes)
-	(nest-solid (list
-			(apply (const nest-shape) (cat
-				(map (lambda ((big at lean)) (nest-part +nest_kind_ellipsoid +part_white_body big at +nest_join_melt 0.42 (knight-lean lean))) *knight_parts*)
-				(map (# (nest-part +nest_kind_cone +part_white_body '(0.24 0.4 0.05) (list %0 5.78 -0.35) +nest_join_melt 0.16 (knight-lean -0.2))) '(-0.3 0.3))))
-			(apply (const nest-shape) (map (lambda ((y z big lean)) (nest-part +nest_kind_ellipsoid +part_white_body (list 0.3 (* big 0.55) big) (list 0 y z) +nest_join_melt 0.1 (knight-lean lean)))
-				'((5.45 -0.55 0.62 -0.5) (4.9 -0.98 0.66 -0.35) (4.3 -1.25 0.68 -0.2) (3.65 -1.4 0.68 -0.05) (3.0 -1.42 0.66 0.1) (2.35 -1.4 0.62 0.2)))))
-		(list (nest-shape
-				(nest-part +nest_kind_box +part_white_body '(1 0.035 0.55) '(0 3.74 2.0) :nil :nil (knight-lean 0.95))
-				(nest-part +nest_kind_ball +part_white_body '(0.1) '(0.33 3.95 2.2))
-				(nest-part +nest_kind_ball +part_white_body '(0.1) '(-0.33 3.95 2.2))))
-		0.12 0.05))
+	;his nose to z and his ears up, and an eye that is a jewel, (knight-eyes)
+	(apply (const nest-shape) (cat
+		(map (lambda ((big at lean)) (nest-part +nest_kind_ellipsoid +part_white_body big at +nest_join_melt 0.42 (knight-lean lean))) *knight_parts*)
+		(map (# (nest-part +nest_kind_cone +part_white_body '(0.26 0.5 0.05) (list %0 5.75 -0.25) +nest_join_melt 0.16 (knight-lean -0.2))) '(-0.32 0.32)))))
 
 (defun knight-eyes ()
 	; (knight-eyes) -> shape
