@@ -28,6 +28,11 @@ a GPU.
 	at White, at Black, or straight over the board. From straight over, the
 	board is flat as on a page till you drag it, and its button puts it back.
 
+*	The three after those say what is smoothed, nothing, the edges or all of it, and
+	`A` how many rays a pixel has as the picture moves: as many as keep up, or 2, 3
+	or 4. Held still it always comes to all there is. `Set` is what the men, the
+	board and the table are of, and the bar under the buttons the time of day.
+
 *	The chess clock stands across the board from the lamp, a dial to each
 	side on the half nearer its chair. It shows the time each side has
 	used, and there is no limit to it. The button of the side to move is

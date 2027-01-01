@@ -116,6 +116,12 @@
 	;of a file, (games-split), :nil if it is not there
 	(if (defq text (load file)) (games-split text name limit)))
 
+(defun games-keep (file text)
+	; (games-keep file text)
+	;a file of games kept, whole or not at all, as it may be read meanwhile
+	(save text (defq part (cat file ".part")))
+	(pii-rename part file))
+
 (defun games-one (file game)
 	; (games-one file game) -> :nil | str
 	;the PGN of a game of a file's list, :nil if that is no more as it was
@@ -140,5 +146,5 @@
 		(if (find event '("?" "")) "" (cat ", " event))))
 
 ;module
-(export-symbols '(games-words games-played games-write games-split games-list games-one games-said))
+(export-symbols '(games-words games-played games-write games-split games-list games-keep games-one games-said))
 (env-pop)

@@ -13,9 +13,9 @@
 ;what is said of what came of looking for a way, by +solved
 (defq +solve_says ''("" "It can not be solved from here" "No way to solve it was found"))
 
-(table-window "Solitaire" :nil
-	((ui-solve-bar))
-	((ui-label _ (:text "Board" :font :font_body :row_start :t))
+(table-window "Solitaire"
+	:tools ((ui-solve-bar))
+	:picks ((ui-label _ (:text "Board" :font :font_body :row_start :t))
 		(. (ui-spinner *which* (:value (inc +peg_first) :minimum 1 :maximum (length *peg_boards*))) :connect +event_which)))
 (ui-tool-tips *solve* '("auto play"))
 

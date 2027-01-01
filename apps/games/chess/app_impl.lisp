@@ -25,7 +25,7 @@
 	book :nil book_due :t opening "" opening_of :nil)
 
 (table-window "Chess"
-	((ui-buttons ("Lichess" "Chess.com") +event_lichess)))
+	:sites ((ui-buttons ("Lichess" "Chess.com") +event_lichess)))
 
 (defun made-move (kind)
 	; (made-move kind) -> :nil | move

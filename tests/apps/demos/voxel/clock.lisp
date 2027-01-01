@@ -36,7 +36,7 @@
 (defq vk_panes (rest (get :sets vk_clock)) vk_up? (# (= (elem-get %0 +stood_at) +set_up)))
 (assert-list-eq "twelve lights, a pane in each" '(12 :t) (list (length vk_panes) (every vk_up? vk_panes)))
 ;through the lower light at the back, from in the cabinet
-(. vk_tumble :fire +works_steel (clock-at (neg +light_mid) 60 100) (sk-at 0 0 480))
+(. vk_tumble :fire +works_steel (vec3-of (neg +light_mid) 60 100) (sk-at 0 0 480))
 (sk-on vk_clock vk_tumble 20)
 (assert-true "a pane that is hit is in pieces, and no other is" (and (> (length (. vk_tumble :pieces)) 1) (not (vk_up? (first vk_panes))) (some! vk_up? (list vk_panes) :t 1 -1)))
 (assert-list-eq "it comes down, and goes back up" '(:t :t) (sk-back? vk_clock vk_tumble 1 1500))

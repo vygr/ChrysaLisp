@@ -72,11 +72,11 @@
 		(defq k (/ (- part +magnet_rest) (- 1d +magnet_rest)))
 		(- to (* (if (> to from) 1d -1d) (min +magnet_bounce (* 0.12d (abs (- to from)))) (sin (* k +double_pi)) (- 1d k)))))
 
-(table-window "Twist" :nil
-	((ui-solve-bar))
-	((ui-label _ (:text "Kind" :font :font_body :row_start :t))
+(table-window "Twist"
+	:tools ((ui-solve-bar))
+	:picks ((ui-label _ (:text "Kind" :font :font_body :row_start :t))
 		(. (ui-spinner *kind* (:value (inc +kind_first) :minimum 1 :maximum (length *twist_kinds*))) :connect +event_kind))
-	+square_small (length *twist_sets*))
+	:small +square_small :many (length *twist_sets*))
 (ui-tool-tips *game* '("scramble" "take back" "make again"))
 (ui-tool-tips *solve* '("solve"))
 

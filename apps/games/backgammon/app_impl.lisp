@@ -8,7 +8,7 @@
 (import "./dice.inc")
 (import "./think.inc")
 
-(table-window "Backgammon" :none)
+(table-window "Backgammon" :sites :none)
 
 (defq
 	;the field, the dice and their pips of each set, lib/table/sets.inc

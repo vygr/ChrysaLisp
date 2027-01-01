@@ -18,7 +18,7 @@ An app has three things:
 ```vdu
 (import "lib/table/play.inc")
 
-(table-window "Draughts" [((ui-buttons ("Archive") +event_archive))])
+(table-window "Draughts" :sites ((ui-buttons ("Archive") +event_archive)))
 
 (defclass Draughts () (Table-game "Draughts" 100) ...)
 
@@ -26,7 +26,7 @@ An app has three things:
 	(table-main (Draughts)))
 ```
 
-*	**The window**, `(table-window name [buttons])`, with the buttons of where
+*	**The window**, `(table-window name [:sites buttons])`, with the buttons of where
 	else it has games from, if anywhere, or `:none` for one with no games of
 	others to show, and that can not be drawn.
 
@@ -79,7 +79,7 @@ scenery, ends with `(. this :built)`, and has:
 Its `:sides` is `:nil`, and its `:seats` the chair and the view from above. Its
 window is given tools of its own, which stand where those of the two sides would,
 and then what is picked by a number, a board say, which goes at the end by the
-set: `(table-window "Solitaire" :nil ((ui-tool-bar ...)) ((ui-label ...) ...))`.
+set: `(table-window "Solitaire" :tools ((ui-solve-bar)) :picks ((ui-label ...) ...))`.
 `(:stands ended black)` is what the line under the board says of it. After those
 may come the least size of its picture and how many sets it has.
 

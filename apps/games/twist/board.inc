@@ -66,8 +66,8 @@
 	; (Twist-board match) -> board
 	(defq kit (get :kit this) kind (get :kind match) side (elem-get (elem-get *twist_kinds* kind) +kind_side) unit (twist-unit kind) tall (/ (n2d +table_top_down) 2d))
 	(. kit :put (. kit :shape (nest-shape (nest-part +nest_kind_rod +part_frame (list (- +stand_big +stand_round) (- tall +stand_round)) :nil :nil :nil :nil +stand_round)))
-		(doubles 0d (neg tall) 0d) :own 3)
-	(each (# (. kit :put (. kit :shape (nest-shape (nest-part +nest_kind_ring +part_inlay (list %0 +stand_line)))) (const (doubles 0d (* +stand_line -0.4d) 0d)) :own 9)) +stand_lines)
+		(doubles 0d (neg tall) 0d) :own +own_board)
+	(each (# (. kit :put (. kit :shape (nest-shape (nest-part +nest_kind_ring +part_inlay (list %0 +stand_line)))) (const (doubles 0d (* +stand_line -0.4d) 0d)) :own +own_inlay)) +stand_lines)
 	;across the sight of the eye, all of it a shape laid along x
 	(def this :strip (map (# (. kit :shape %0)) (list
 			(nest-shape (nest-part +nest_kind_rod +part_lamp_light (list +strip_tube +strip_half) :nil :nil :nil +along_x))
@@ -135,7 +135,7 @@
 			(bind '(layer angle) part)
 			(defq turned_one (elem-get layers layer))
 			(setq way (elem-get turned_one +layer_way) low (elem-get turned_one +layer_low) high (elem-get turned_one +layer_high) part_spin (quat-mul spin (quat-axis-angle (vec-norm (nums-convert way (doubles))) angle))))
-		(if (get :middle this) (. men :put (get :middle this) middle :turn spin :own 100))
+		(if (get :middle this) (. men :put (get :middle this) middle :turn spin :own +own_middle))
 		(each (lambda ((home &ignore) block which)
 				(defq at (turned (elem-get *turnings* which) home) by (if (and way (<= low (nums-dot way at) high)) part_spin spin))
 				(. men :put block (nums-add middle (quat-vec3-rot by (nums-scale (nums-convert at (doubles)) unit)))
@@ -147,17 +147,17 @@
 				(defq shades (get :shades this))
 				(if way
 					(progn
-						(each (# (. shades :put %0 middle :turn %1 :own 102)) (elem-get (get :hulls this) (first part)) (list part_spin spin))
+						(each (# (. shades :put %0 middle :turn %1 :own +own_shade)) (elem-get (get :hulls this) (first part)) (list part_spin spin))
 						;round from the nearest step under it, or back from the one over it, which is the other side of the cut on by that
 						(bind '(cut to_way) (elem-get (get :turned_to this) (first part)))
 						(defq step (const (/ +double_2pi 3d)) round (/ (last part) step) round (- round (floor round)) over (> round 0.5d))
 						(. shades :put (elem-get (elem-get (get :joins this) cut) (n2i (floor (* (if over (- 1d round) round) (const (* 2d (n2d (dec +shade_cores)))))))) middle
-							:turn (quat-mul (if over part_spin spin) to_way) :own 102))
-					(. shades :put (get :hull this) middle :turn spin :own 102)))
+							:turn (quat-mul (if over part_spin spin) to_way) :own +own_shade))
+					(. shades :put (get :hull this) middle :turn spin :own +own_shade)))
 			(way
 				;so far round from the nearest quarter, and the biggest that is in all of them
 				(defq off (/ (last part) +double_hpi) off (* 2d (abs (- off (floor (+ off 0.5d))))) size (n2i (floor (* (- 1d off) (const (n2d (dec +shade_cores)))))))
-				(. (get :shades this) :put (elem-get (elem-get (get :cores this) (some (# (if (/= %0 0) (!))) way)) size) middle :turn spin :own 102)
+				(. (get :shades this) :put (elem-get (elem-get (get :cores this) (some (# (if (/= %0 0) (!))) way)) size) middle :turn spin :own +own_shade)
 				(. (. (. this :shade_of way (neg side) (dec low) spin) :shade_of way (dec low) (inc high) part_spin) :shade_of way (inc high) side spin))
 			((. this :shade_of (const (nums 0 1 0)) (neg side) side spin)))
 		this)
@@ -172,13 +172,13 @@
 				middle (* unit (/ (+ (n2d (+ from to)) (- (in low) (in high))) 2d)))
 			(. shades :put (elem-get (elem-get (elem-get slabs (some (# (if (/= %0 0) (!))) way)) (dec (/ (- to from) 2))) (+ (if low 1 0) (if high 1 0)))
 				(nums-add (const (doubles 0d +cube_up 0d)) (quat-vec3-rot by (nums-scale (nums-convert way (doubles)) middle)))
-				:turn by :own 102))
+				:turn by :own +own_shade))
 		this)
 
 	(defmethod :strip_on (at round)
 		; (. board :strip_on at round) -> board
 		;the strip light hung there, across the way of an eye so far round
-		(each (# (. (get :men this) :put %0 at :turn (quat-axis-angle (const (doubles 0d 1d 0d)) (neg round)) :own 101)) (get :strip this))
+		(each (# (. (get :men this) :put %0 at :turn (quat-axis-angle (const (doubles 0d 1d 0d)) (neg round)) :own +own_strip)) (get :strip this))
 		this)
 
 	(defmethod :in_hand (from way spin)

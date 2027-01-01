@@ -338,7 +338,7 @@
 	(defq was scene)
 	(setq scene scene_want)
 	(enum-bind +scene (elem-get *scenes* scene) leaves loose sky round place facing)
-	(setq world_round (if round (apply (const scene-at) round)))
+	(setq world_round (if round (apply (const vec3-of) round)))
 	(defq scenery (. tumble :scenery world_round))
 	(leaves scenery)
 	(bind '(low high) (. scenery :box))
@@ -347,7 +347,7 @@
 	(setq works (if loose (loose tumble)))
 	(if (in-space?) (space-made))
 	(when (or was (every (# (= %0 0d)) eye) (solid-at? eye))
-		(setq eye (apply (const scene-at) place) turn (quat-frame (vec-norm (apply (const scene-at) facing)) (const (doubles 0d 1d 0d)))
+		(setq eye (apply (const vec3-of) place) turn (quat-frame (vec-norm (apply (const vec3-of) facing)) (const (doubles 0d 1d 0d)))
 			spin (doubles 0d 0d 0d) vel (doubles 0d 0d 0d))))
 
 (defun ball-fire ()

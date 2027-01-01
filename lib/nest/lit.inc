@@ -25,7 +25,7 @@
 	;how deep a frame looks into glass and mirrors: how many things a ray meets, and one more of an edge, and how many
 	;times one in solid glass is turned back in by its sides. All there is, ./lit.shader, as for what is held still;
 	;and for what moves till an app says, :glass of its Lit, which looks the same and is half as quick again
-	+lit_glass_all ''(10 10 6) +lit_glass ''(10 2 6)
+	+lit_glass_all `'(,+lit_meets_most ,+lit_meets_most ,+lit_turns_most) +lit_glass ''(10 2 6)
 	;how wide the sun is, for each so far off what is in its way is, till an app says, :sun_wide of its Lit
 	+lit_sun_wide 0.02d
 	;and of the eye's own lamp, how far it reaches, how big it is, and its edge and the full of it, till one says

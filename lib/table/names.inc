@@ -22,7 +22,11 @@
 	;that is; half how thick it is, half how high and half how long, and how far its dials are from its middle
 	+table_clock_x 200 +table_clock_up 6 +table_clock_thick 28 +table_clock_high 40 +table_clock_long 76 +table_clock_dial 37
 	;and how many times as big a man is as a game draws him, where a square is 10
-	+table_scale 4)
+	+table_scale 4
+	;the own numbers of what stands about, by which each is cut from another part of its wood or its stone: a game's
+	;men have those of their squares, or as it says
+	+own_mark 1 +own_board 3 +own_table 5 +own_inlay 9 +own_dice 20 +own_field 21 +own_lamp 75 +own_lamp_light 76 +own_clock 77
+	+own_dial 78 +own_button 79 +own_middle 100 +own_strip 101 +own_shade 102)
 
 ;what each part of all that is on the table is of, a stuff of the app's own, so that it may be picked: of a side's
 ;three, its pieces, their trim and their jewels, white's and then black's; the board's; the table, and the

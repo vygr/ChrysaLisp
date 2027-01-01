@@ -62,9 +62,7 @@
 	(defq games (if text (games-split text) (list)))
 	(cond
 		((nempty? games)
-			;whole or not at all, as it may be read meanwhile
-			(save text (defq part (cat file ".part")))
-			(pii-rename part file)
+			(games-keep file text)
 			(list file games :nil))
 		((list file (ifn (games-list file) (list)) (ifn why "no games")))))
 

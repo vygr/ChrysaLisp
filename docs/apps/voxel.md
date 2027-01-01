@@ -118,7 +118,7 @@ A leaf is a thing that is put in a place, and says:
 * **what it is of**, a material. Each part of a shape has its own, or the leaf
   says one for all of it, so one block does for a wall of many stones.
 
-A shape is up to eight parts, each a box, a ball, an ellipsoid, a rod, a cone, a
+A shape is up to ten parts, each a box, a ball, an ellipsoid, a rod, a cone, a
 ring, a gear or a wedge, put to those before it, cut out of them or melted into
 them. Where that is not enough there is a solid: any number of shapes put
 together, with any number more cut out of all of them. The long wall of the castle's hall is one, a
@@ -242,24 +242,24 @@ render of triangles the same shader took 17.4 ms on that M4, not 3.7.
 
 ## Making More Of It
 
-The files are in `apps/demos/voxel`:
+What is the app's own is in `apps/demos/voxel`:
 
 * `scenes.inc` the scenes, what stands still of each, and the table of them.
 
 * `works.inc`, `castle.inc` and `clock.inc` what is loose in them, and `traffic.inc` a city's
   cars and signals.
 
-* `stuff.inc` the table of materials, and `names.inc` their names.
+* `tumble.inc` what is thrown and what falls, `glass.inc` a pane that breaks and
+  `stander.inc` a figure that stands.
 
 * `heard.inc` what is heard of them.
 
-* `lit.shader` the light, with `space.shader` for the sky of a scene in space
-  and `given.shader`, what is laid on what.
-
 * `app_impl.lisp` the window, the flight and the frame.
 
-The tree, the shapes and what stands still are the library's, `lib/nest`, so
-another app can have scenes of the same kind.
+The rest is the library's, `lib/nest`, as the games at a table have it too: the tree, the
+shapes and what stands still; `stuff.inc` the table of materials, and `lit_names.inc`
+their names; and `lit.shader` the light, with `space.shader` for the sky of a scene in
+space and `given.shader`, what is laid on what.
 
 ### A new scene
 
@@ -270,7 +270,7 @@ another app can have scenes of the same kind.
 (defun scene-yard (scenery)
 	(scene-block scenery +vox_mat_grass '(300 8 300) '(0 -8 0))
 	(defq ball (. scenery :shape (nest-shape (nest-part +nest_kind_ball +vox_mat_gold '(20)))))
-	(each (# (. scenery :put ball (scene-at %0 20 0))) '(-60 0 60))
+	(each (# (. scenery :put ball (vec3-of %0 20 0))) '(-60 0 60))
 	(scene-lamp scenery +vox_mat_lamp_warm 6 '(0 90 0)))
 ```
 
@@ -319,7 +319,7 @@ metal under a clear coat, is Drive's, `lib/gpu/shaders/paint.shader`: name one i
 `coat` of `+vox_mat`. Leaves, rough and mottled, are those of the group `leafy`: the sheet of a
 road's grain, laid on from three sides and a patch of its own to each tree. `water` has ripples, that go on as time does.
 
-The sheets those are read from are in `data/`: `marble.cpm` the veins,
+The sheets those are read from are in `lib/nest/data/`: `marble.cpm` the veins,
 `walls.cpm` the bricks and the slabs, `road.cpm` the tarmac and `wood.cpm` the grain of wood, each by a
 shader, `marble_bake.shader` say. `bake_sheets.lisp` makes them, and is run
 again after a change to one. The panels are Fleet's.
@@ -328,7 +328,7 @@ again after a change to one. The panels are Fleet's.
 
 `(scene-lamp scenery stuff size at)` is a lamp and the ball that is seen of it.
 The material has to be one that lights. One of another shape is `(. scenery
-:lamp at stuff size +vox_lamp_reach)`, and any leaf put there for what is seen.
+:lamp at stuff size)`, and any leaf put there for what is seen.
 
 ## Things That Move
 

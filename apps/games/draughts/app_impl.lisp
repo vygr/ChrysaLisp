@@ -10,7 +10,7 @@
 	(enum archive))
 
 (table-window "Draughts"
-	((ui-buttons ("Archive") +event_archive)))
+	:sites ((ui-buttons ("Archive") +event_archive)))
 
 (defclass Draughts () (Table-game "Draughts" 100)
 	; (Draughts) -> game

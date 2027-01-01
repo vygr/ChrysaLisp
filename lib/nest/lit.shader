@@ -36,9 +36,6 @@
 ;the grain of wood, ./wood_bake.shader
 (deftexture wood_grain :mip)
 
-;how many things a ray meets, glass and mirrors all but the last
-(defconst meets 10)
-
 ;how far off what it is on a ray starts, and that much more for each it has come, as it is
 ;met a hair off
 (defconst clear_of 0.02 clear_more 0.0004
@@ -78,8 +75,8 @@
 (definput :int look)
 ;how many mirrors are seen each in the one before it, the last of them by a glimpse alone
 (definput :int mirrors_deep)
-;how many things a ray meets, of meets, what is after them by a glimpse; the same of a ray more of an
-;edge; and how many times a ray in solid glass is turned back in by its sides, of solid_turns
+;how many things a ray meets, of +lit_meets_most, what is after them by a glimpse; the same of a ray more of an
+;edge; and how many times a ray in solid glass is turned back in by its sides, of +lit_turns_most
 (definput :int meets_deep meets_edge turns_deep)
 ;how dark it is, 0 by day to 1 by night
 (definput :float night)
@@ -104,13 +101,13 @@
 
 ;of how many rays at the most a picture held still is the mean, each more then in place of some of what it has
 ;had, so a light that moves slowly is followed as long as more are drawn
-(defconst still_most 31.0)
+(defconst still_most (- (float +lit_still_most) 1.0))
 
 (defvarying :vec2 screen)
 
-;the most rays a pixel has, how far each but the first is from the middle of a pixel, of the half of
+;how far each ray of a pixel but the first is from the middle of it, of the half of
 ;one, and a whole turn
-(defconst rays_most 4 edge_reach 0.7 edge_turn "6.283185307179586")
+(defconst edge_reach 0.7 edge_turn "6.283185307179586")
 
 ;what is seen a way that nothing is in: the air, and the sun in it, or space
 (defun beyond :vec3 (:vec3 way)
@@ -156,10 +153,9 @@
 (defconst pane_clear 0.92 pane_past 0.02)
 
 ;glass that is solid: how thick a thing as big as its shape is to have all of its colour, one made
-;smaller being as deep a colour, how many times a ray in it is
-;turned back in by its sides at the most, and what of the sun comes through it where it is met
+;smaller being as deep a colour, and what of the sun comes through it where it is met
 ;at a slant, and straight on
-(defconst solid_deep 40.0 solid_turns 6 solid_dim 0.12 solid_bright 1.7
+(defconst solid_deep 40.0 solid_dim 0.12 solid_bright 1.7
 	;and in one that is met by steps, whose every side is felt for, no more than this many
 	solid_turns_felt 2)
 
@@ -624,7 +620,7 @@
 		from (if (/= parallel 0) (+ eye side_on) eye) gone 0.0 seen (vec3 0.0) left (vec3 1.0) mirrored 0)
 	;the ray from the eye, on through any glass, and on from each mirror it
 	;meets: left is how much of what it comes to next is seen
-	(for (b 0 meets)
+	(for (b 0 +lit_meets_most)
 		(when (>= b meets_now)
 			(setq seen (+ seen (* left (glimpse from way (- far gone) gone))) left (vec3 0.0))
 			(break))
@@ -677,7 +673,7 @@
 						;and bent as it comes out
 						(defq in_way (:xyz (bent-into way s (/ 1.0 slow))) in_at p thick 0.0 side s out_side s
 							turned_most (if (= (int (elem-get nest_shapes (+ (int (elem-get nest_rows (+ at +nest_thing_shape))) +nest_shape_by))) +nest_by_steps) (if (< turns_deep solid_turns_felt) turns_deep solid_turns_felt) turns_deep))
-						(for (n 0 solid_turns)
+						(for (n 0 +lit_turns_most)
 							(if (>= n turned_most) (break))
 							(defq inside (nest-leaves in_at in_way at))
 							(setq in_at (+ in_at (* in_way inside)) thick (+ thick inside) out_side (nest-out in_at at) side out_side)
@@ -799,7 +795,7 @@
 		(setq seen (:xyz (texture frame uv)) first 1)
 		(if (< (max (max (unlike (- uv across) seen) (unlike (+ uv across) seen)) (max (unlike (- uv down) seen) (unlike (+ uv down) seen))) edge_least)
 			(return (vec4 seen 1.0))))
-	(for (n 0 rays_most)
+	(for (n 0 +lit_rays_most)
 		(if (> n edge_rays) (break))
 		(when (>= n first)
 			;the first by the middle, the rest evenly round it

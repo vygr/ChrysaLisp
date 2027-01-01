@@ -67,8 +67,8 @@
 			(list (nest-shape (nest-part +nest_kind_rod +part_frame (list (- +disc_big +disc_round) (- half +disc_round)) (list 0 (neg half) 0) :nil :nil :nil +disc_round)))
 			(cat (map (# (cut +nest_kind_ball (list (* ball +hollow_big)) (nums-add %0 (doubles 0d (* ball +hollow_up) 0d)))) places)
 				(list (cut +nest_kind_ring (list +groove_out +groove_big) (const (doubles 0d +groove_up 0d)))))))
-		(const (doubles 0d 0d 0d)) :own 3)
-	(each (# (. kit :put (. kit :shape (nest-shape (nest-part +nest_kind_ring +part_inlay (list %0 +line_thick)))) (const (doubles 0d (* +line_thick -0.5d) 0d)) :own 9)) +lines)
+		(const (doubles 0d 0d 0d)) :own +own_board)
+	(each (# (. kit :put (. kit :shape (nest-shape (nest-part +nest_kind_ring +part_inlay (list %0 +line_thick)))) (const (doubles 0d (* +line_thick -0.5d) 0d)) :own +own_inlay)) +lines)
 	(def this :which which :ball ball :holes holes :places places :late +taken_after :round :t
 		:balls (map (# (. kit :shape (nest-shape (nest-part +nest_kind_ball %0 (list ball))))) (list +part_white_body +part_black_body)))
 	(. this :built)

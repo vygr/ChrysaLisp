@@ -170,9 +170,9 @@
 				(list (fact 1 :nil (const skewb-middle-marks) by) (fact 1 :nil (const no-marks) by) (fact 3 :t (const skewb-corner-marks) by))
 				(list (fact 2 :t (const pyraminx-edge-marks) by) (fact 2 :nil (const no-marks) by) (fact 3 :t (const frame-marks) by))))))
 		((= side 2)
-			(defq by (filter (# (find (/ %0 3) (list +face_up +face_right +face_front))) outer))
+			(defq by (filter (# (find (turn-layer %0) (list +face_up +face_right +face_front))) outer))
 			(list (part-made by turns (list (fact 3 :nil (const corner-marks) by) (fact 3 :nil (const no-marks) by) (fact 3 :t (const corner-side-marks) by)))))
-		(:t (defq by (filter (# (or (< (/ %0 3) +face_front) (= (% %0 3) 2))) outer))
+		(:t (defq by (filter (# (or (< (turn-layer %0) +face_front) (turn-half? %0))) outer))
 			(list (part-made outer turns (list (fact 3 :t (const corner-side-marks) outer) (fact 2 :t (const edge-side-marks) outer) (fact 2 :nil (const middle-marks) outer)))
 				(part-made by turns (list (fact 3 :nil (const corner-marks) by) (fact 2 :nil (const layer-marks) by) (fact 2 :nil (const middle-edge-marks) by)))))))
 

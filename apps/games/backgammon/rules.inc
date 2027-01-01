@@ -10,7 +10,7 @@
 ; can, and if only the one of two, the higher.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(defq +men_off 0 +men_bar 25 +men_size 26 +men_home 6 +men_many 15
+(defq +men_off 0 +men_bar 25 +men_home 6 +men_many 15
 	;so many on a point and the other may not come to it
 	+men_hold 2
 	+die_sides 6)

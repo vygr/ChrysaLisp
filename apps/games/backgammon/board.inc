@@ -28,8 +28,8 @@
 	+men_row 5 +men_bar_row 4 +men_first 14.4d +men_next 28.4d +bar_first 30d +bar_next 29d
 	;a man: how many times as big as he is drawn, half how wide he then is, and how high
 	+man_scale 3.65d +man_half 13.6d +man_high 6.1d
-	;how much of its height a man off the board is stood in of the tray, where the first of them is, and how far on the next
-	+off_up 0.4d +off_first 152d +off_next 6.4d
+	;where the first man off the board is in the tray, and how far on the next
+	+off_first 152d +off_next 6.4d
 	;how high one is carried who goes over others, of what he would be at another board
 	+carry 0.5d)
 
@@ -80,8 +80,8 @@
 (defclass Board () (Table-desk '())
 	; (Board) -> board
 	(defq kit (get :kit this) field (n2d (/ (- +half_out +bar_half) 2)) scaled (nest-scaled (table-disc) +man_scale (# %0)))
-	(. kit :put (. kit :shape (case-made)) (const (doubles 0d 0d 0d)) :own 3)
-	(each (# (. kit :put (. kit :shape (nest-shape (nest-part +nest_kind_box +part_field (list field 0.6d +quarter_deep)))) (doubles (* %0 (+ field (const (n2d +bar_half)))) -0.6d 0d) :own 21)) '(-1d 1d))
+	(. kit :put (. kit :shape (case-made)) (const (doubles 0d 0d 0d)) :own +own_board)
+	(each (# (. kit :put (. kit :shape (nest-shape (nest-part +nest_kind_box +part_field (list field 0.6d +quarter_deep)))) (doubles (* %0 (+ field (const (n2d +bar_half)))) -0.6d 0d) :own +own_field)) '(-1d 1d))
 	(defq line (. kit :shape (point-made +part_inlay +point_line +point_line_up)) light (. kit :shape (point-made +part_light 0d +point_up)) dark (. kit :shape (point-made +part_dark 0d +point_up)) mid (- (n2d +quarter_deep) (* +point_long 0.5d) 0.5d))
 	(each! (lambda ()
 			(defq point (!) near (<= point 12))
@@ -145,5 +145,5 @@
 	(defmethod :send ()
 		; (. board :send) -> board
 		;and the dice
-		(each (lambda ((place turn)) (. (get :men this) :put (get :cube this) place :turn turn :own 20)) (get :dice this))
+		(each (lambda ((place turn)) (. (get :men this) :put (get :cube this) place :turn turn :own +own_dice)) (get :dice this))
 		(.super this :send)))

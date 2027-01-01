@@ -15,10 +15,6 @@
 (enums +scene 0
 	(enum leaves loose sky round place facing))
 
-(defun scene-at (x y z)
-	; (scene-at x y z) -> doubles
-	(doubles (n2d x) (n2d y) (n2d z)))
-
 (defun scene-turn (axis deg)
 	; (scene-turn :x | :y | :z num) -> turn
 	;turned so many degrees about a way
@@ -31,13 +27,13 @@
 (defun scene-block (scenery stuff half at &optional round turn)
 	; (scene-block scenery stuff (x y z) (x y z) [round turn])
 	;a block, there the once
-	(. scenery :put (. scenery :shape (nest-shape (nest-block stuff half round))) (apply (const scene-at) at) :turn (ifn turn (quat-unity)) :also 1))
+	(. scenery :put (. scenery :shape (nest-shape (nest-block stuff half round))) (apply (const vec3-of) at) :turn (ifn turn (quat-unity)) :also 1))
 
 (defun scene-lamp (scenery stuff size at)
 	; (scene-lamp scenery stuff size (x y z))
 	;a lamp and the ball that is seen of it, of the one number, by which it comes on
-	(defq at (apply (const scene-at) at) own (length (get :lamps scenery)))
-	(. scenery :lamp at stuff size +vox_lamp_reach own)
+	(defq at (apply (const vec3-of) at) own (length (get :lamps scenery)))
+	(. scenery :lamp at stuff size own)
 	(. scenery :put (. scenery :shape (nest-shape (nest-part +nest_kind_ball stuff (list size)))) at :own own))
 
 (defun scene-arch (stuff wide high deep at)
@@ -54,7 +50,7 @@
 	;walls with four windows to a side, their glass the castle's, a round one in
 	;each end, buttresses, and a roof on pillars
 	(defq ash +vox_mat_ashlar lime +vox_mat_limestone
-		put (lambda (shape x y z &rest props) (apply (const .) (cat (list scenery :put shape (scene-at x (n2d y) (+ (n2d back) (n2d z)))) props)))
+		put (lambda (shape x y z &rest props) (apply (const .) (cat (list scenery :put shape (vec3-of x (n2d y) (+ (n2d back) (n2d z)))) props)))
 		shape (# (. scenery :shape %0))
 		bays *hall_lights*
 		wall (shape (nest-solid (list (nest-shape (nest-part +nest_kind_box ash '(112 55 4) '(0 53 0))))
@@ -95,10 +91,10 @@
 				(list (nest-shape (nest-part +nest_kind_box lime (list 1.6d 11 50) (list 0 (/ (* top 2) 3) 0)) (nest-part +nest_kind_box lime (list 50 11 1.6d) (list 0 (/ (* top 2) 3) 0)))))))
 		keep (tower 37 +keep_top (+ +keep_teeth 5)) gate (tower 31 +gate_top (+ +gate_teeth 5)))
 	(scene-block scenery +vox_mat_grass '(640 8 640) '(0 -8 0))
-	(each (lambda (x) (each (# (. scenery :put keep (scene-at x 0 %0))) (list (neg +keep_wall) +keep_wall))) (list (neg +keep_wall) +keep_wall))
-	(each (# (. scenery :put gate (scene-at %0 0 +keep_wall)) (scene-lamp scenery +vox_mat_street_lamp 4 (list (/ (* %0 2) 5) 84 (+ +keep_wall 20)))) (list (neg +gate_side) +gate_side))
+	(each (lambda (x) (each (# (. scenery :put keep (vec3-of x 0 %0))) (list (neg +keep_wall) +keep_wall))) (list (neg +keep_wall) +keep_wall))
+	(each (# (. scenery :put gate (vec3-of %0 0 +keep_wall)) (scene-lamp scenery +vox_mat_street_lamp 4 (list (/ (* %0 2) 5) 84 (+ +keep_wall 20)))) (list (neg +gate_side) +gate_side))
 	;what is over the gate, with an arch through it, and its way in
-	(. scenery :put (. scenery :shape (nest-solid (list (nest-shape (nest-part +nest_kind_box ash '(30 54 12) '(0 54 0)))) (list (scene-arch lime 17 29 14 '(0 29 0))))) (scene-at 0 0 +keep_wall) :also 1)
+	(. scenery :put (. scenery :shape (nest-solid (list (nest-shape (nest-part +nest_kind_box ash '(30 54 12) '(0 54 0)))) (list (scene-arch lime 17 29 14 '(0 29 0))))) (vec3-of 0 0 +keep_wall) :also 1)
 	(scene-block scenery +vox_mat_concrete_pale '(16 0.4 100) '(0 0 224))
 	(scene-hall scenery +hall_back))
 
@@ -111,9 +107,9 @@
 	(scene-block scenery +vox_mat_satin_cream '(280 10 250) '(0 -10 0))
 	(scene-block scenery +vox_mat_walnut '(286 9 256) '(0 -11 0))
 	(. scenery :put (. scenery :shape (nest-solid (list (nest-shape (nest-part +nest_kind_box +vox_mat_plaster '(280 112 6) '(0 112 0))))
-		(map (# (scene-arch +vox_mat_limestone 30 58 8 (list %0 70 0))) '(-210 -126 -42 42 126 210)))) (scene-at 0 0 -200) :also 1)
+		(map (# (scene-arch +vox_mat_limestone 30 58 8 (list %0 70 0))) '(-210 -126 -42 42 126 210)))) (vec3-of 0 0 -200) :also 1)
 	(scene-block scenery +vox_mat_limestone '(284 5 12) '(0 228 -200) 1)
-	(each (lambda (x) (. scenery :put pillar (scene-at x 0 200))) '(-240 -80 80 240))
+	(each (lambda (x) (. scenery :put pillar (vec3-of x 0 200))) '(-240 -80 80 240))
 	(scene-block scenery +vox_mat_limestone '(262 8 14) '(0 210 200) 1)
 	(each (# (scene-lamp scenery +vox_mat_lamp_warm 6 (list %0 214 -120))) '(-200 0 200)))
 
@@ -125,18 +121,18 @@
 		mullion (. scenery :shape (nest-shape (nest-block wood (list 6 high 5) 1))) mark (. scenery :shape (nest-shape (nest-part +nest_kind_box +vox_mat_lacquer '(2.4d 9 1) '(0 98 0)))))
 	(scene-block scenery +vox_mat_stone_green '(420 8 420) '(0 -9 0))
 	(scene-block scenery +vox_mat_oak '(196 4 196) '(0 -4 0) 1)
-	(each (lambda (x) (each (# (. scenery :put post (scene-at x high %0))) (list (neg out) out))) (list (neg out) out))
+	(each (lambda (x) (each (# (. scenery :put post (vec3-of x high %0))) (list (neg out) out))) (list (neg out) out))
 	;the back and the sides: a bar between their two rows of lights, one over them, and one up the middle
 	(each (lambda ((x z deg))
 			(defq turn (scene-turn :y deg))
-			(each (# (. scenery :put bar (scene-at x %0 z) :turn turn)) '(176 358))
-			(. scenery :put mullion (scene-at x high z) :turn turn))
+			(each (# (. scenery :put bar (vec3-of x %0 z) :turn turn)) '(176 358))
+			(. scenery :put mullion (vec3-of x high z) :turn turn))
 		(list (list 0 out 0) (list out 0 90) (list (neg out) 0 90)))
 	;the front, a board with a round of the dial's, and an opening under it with a door's bars
 	(. scenery :put (. scenery :shape (nest-solid (list (nest-shape (nest-part +nest_kind_box wood (list out 136 6) '(0 222 0))))
-		(list (nest-shape (nest-part +nest_kind_rod +vox_mat_brass '(114 8) (list 0 +dial_up 0) :nil :nil (scene-turn :x 90)))))) (scene-at 0 0 (neg out)))
-	(. scenery :put (. scenery :shape (nest-shape (nest-part +nest_kind_rod +vox_mat_satin_cream '(113 1.5d)) (nest-part +nest_kind_ring +vox_mat_brass '(113 3)))) (scene-at 0 +dial_up (- 3 out)) :turn (scene-turn :x 90))
-	(times 12 (. scenery :put mark (scene-at 0 +dial_up (- 0 out)) :turn (scene-turn :z (* 30 (!)))))
+		(list (nest-shape (nest-part +nest_kind_rod +vox_mat_brass '(114 8) (list 0 +dial_up 0) :nil :nil (scene-turn :x 90)))))) (vec3-of 0 0 (neg out)))
+	(. scenery :put (. scenery :shape (nest-shape (nest-part +nest_kind_rod +vox_mat_satin_cream '(113 1.5d)) (nest-part +nest_kind_ring +vox_mat_brass '(113 3)))) (vec3-of 0 +dial_up (- 3 out)) :turn (scene-turn :x 90))
+	(times 12 (. scenery :put mark (vec3-of 0 +dial_up (- 0 out)) :turn (scene-turn :z (* 30 (!)))))
 	(scene-block scenery +vox_mat_walnut (list (+ out 18) 7 (+ out 18)) (list 0 (+ (* 2 high) 6) 0) 2)
 	(scene-block scenery +vox_mat_walnut (list out 8 out) (list 0 (+ (* 2 high) 18) 0) 2)
 	(each (# (scene-lamp scenery +vox_mat_lamp_warm 6 (list %0 340 0))) '(-90 90)))
@@ -162,7 +158,7 @@
 	; (shape-off kind at) -> double
 	;how far a place is off one of them, by where it is from its middle
 	(bind '(x y z) at)
-	(defq far (vec-length at) crate (# (defq q (nums-sub (nums-abs at) (scene-at %0 %0 %0)))
+	(defq far (vec-length at) crate (# (defq q (nums-sub (nums-abs at) (vec3-of %0 %0 %0)))
 			(+ (vec-length (nums-max q (const (doubles 0d 0d 0d)))) (min (max (first q) (max (second q) (third q))) 0d)))
 		round (# (- (vec-length (doubles (- (vec-length (doubles x 0d z)) (n2d %1)) (- y (n2d %0)) 0d)) (n2d %2))))
 	(case kind
@@ -170,7 +166,7 @@
 		(+shape_ring (round 0 64 22))
 		(+shape_cube (crate 56))
 		(+shape_cut (max (crate 60) (- 76d far)))
-		(:t (min (- (vec-dist at (const (scene-at 0 28 0))) 44d) (round -28 60 18)))))
+		(:t (min (- (vec-dist at (const (vec3-of 0 28 0))) 44d) (round -28 60 18)))))
 
 (defun scene-shapes (scenery)
 	; (scene-shapes scenery)
@@ -201,7 +197,7 @@
 		(defq i (!) x (% i +shapes_across) y (/ i (* +shapes_across +shapes_across)) z (% (/ i +shapes_across) +shapes_across)
 			kind (kind_at x y z) pick (scene-chance (+ x 13) (+ y 13) (+ z 13)) other (> pick +shape_other)
 			block (and other (= kind +shape_cube) (if (> pick +shape_hollow) hollow bored))
-			at (apply (const scene-at) (map (# (- (+ (* %0 +shape_apart) (/ +shape_apart 2)) half)) (list x y z))))
+			at (apply (const vec3-of) (map (# (- (+ (* %0 +shape_apart) (/ +shape_apart 2)) half)) (list x y z))))
 		(if block (. scenery :put (first shapes) at :big 0.5d))
 		(. scenery :put (cond (block) ((and other (= kind +shape_melt)) links) ((elem-get shapes kind))) at
 			:turn (if (and (/= kind +shape_cut) (lies x y z)) aside (quat-unity))
@@ -219,7 +215,7 @@
 					cell (map (# (/ %0 +shape_apart)) at) from (map (# (- (% %0 +shape_apart) (/ +shape_apart 2))) at))
 				(bind '(cx cy cz) cell)
 				(bind '(fx fy fz) from)
-				(defq off (shape-off (kind_at cx cy cz) (if (lies cx cy cz) (scene-at fx fz fy) (scene-at fx fy fz))))
+				(defq off (shape-off (kind_at cx cy cz) (if (lies cx cy cz) (vec3-of fx fz fy) (vec3-of fx fy fz))))
 				(if (< +shape_near off +shape_far) (setq place (map (# (- %0 half)) at)))
 				(++ n))
 			(if place (scene-lamp scenery (+ +vox_mat_hung_first (min (n2i (* (chance 9) 4d)) (- +vox_mat_hung_last +vox_mat_hung_first))) +vox_lamp_big place)))))
@@ -262,7 +258,7 @@
 		chain (shape (nest-shape (nest-block +vox_mat_gold '(0.5 16 0.5)))) half (/ +pillars_round 2)
 		spots (map (# (- (+ (* %0 +vox_bay_big) +bay_half) (* 2 +vox_bay_big))) '(0 1 2 3)) wells (list (neg (/ +well_apart 2)) (/ +well_apart 2)))
 	(each (lambda (wx) (each (lambda (wz)
-			(defq put (lambda (kind x y z) (. scenery :put kind (scene-at (+ wx x) y (+ wz z)) :also 1)))
+			(defq put (lambda (kind x y z) (. scenery :put kind (vec3-of (+ wx x) y (+ wz z)) :also 1)))
 			(put floor_well 0 (neg +hall_deep) 0)
 			(put open 0 0 0)
 			(put pool 0 (- -2 +water_down) 0)
@@ -343,7 +339,7 @@
 	(defq shape (# (. scenery :shape %0)) dark +vox_mat_dark pale +vox_mat_concrete_pale
 		part (lambda (kind stuff size &optional at turn) (nest-part kind stuff size at :nil :nil turn))
 		half (/ +city_round 2) middle (# (- (+ (* %0 +vox_plot_big) (/ +vox_plot_big 2)) half))
-		put (lambda (id x y z &rest props) (apply (const .) (cat (list scenery :put id (scene-at x y z) :also 1) props)))
+		put (lambda (id x y z &rest props) (apply (const .) (cat (list scenery :put id (vec3-of x y z) :also 1) props)))
 		;what is on the roofs
 		tank (shape (apply (const nest-shape) (cat (map (# (part +nest_kind_box dark '(0.6 5 0.6) (list %0 5 %1))) '(-5 5 -5 5) '(-5 -5 5 5))
 			(list (part +nest_kind_rod +vox_mat_oak '(8 7) '(0 17 0)) (part +nest_kind_cone +vox_mat_slate '(9 3 0.5) '(0 27 0))))))
@@ -457,7 +453,7 @@
 	;on plinths round that, a rope over each way to the next, and a hill where four of them meet
 	(defq shape (lambda (&rest parts) (. scenery :shape (apply (const nest-shape) parts))) solid (# (. scenery :shape %0)) part (const nest-part)
 		aside (scene-turn :x 90) along (scene-turn :z 90) half (/ +garden_round 2) big +garden_big join_both +nest_join_both cut +nest_join_cut
-		put (lambda (id x y z &rest props) (apply (const .) (cat (list scenery :put id (scene-at x y z)) props)))
+		put (lambda (id x y z &rest props) (apply (const .) (cat (list scenery :put id (vec3-of x y z)) props)))
 		floor_pool (solid (nest-solid (list (nest-shape (part +nest_kind_box +vox_mat_tiled (list half 12 half) '(0 -12 0))))
 			(list (nest-shape (part +nest_kind_rod +vox_mat_stone_blue (list +pond_big 30))))))
 		;each by formula, as a ray that goes by eight of them, and in the floor, is a good deal quicker so
@@ -550,7 +546,7 @@
 	;what solid glass does to what is behind it: a ball, a block, a lens, a stone and a ring of it on
 	;plinths, on a floor of chequers, before a wall of columns
 	(defq shape (lambda (&rest parts) (. scenery :shape (apply (const nest-shape) parts))) part (const nest-part) big +glass_big
-		put (lambda (id x y z &rest props) (apply (const .) (cat (list scenery :put id (scene-at x y z)) props)))
+		put (lambda (id x y z &rest props) (apply (const .) (cat (list scenery :put id (vec3-of x y z)) props)))
 		plinth (shape (part +nest_kind_rod +vox_mat_stone_white (list 26 (/ +glass_high 2)))) up (+ +glass_high big)
 		column (map (# (shape (part +nest_kind_rod %0 '(13 80)))) (list +vox_mat_stone_rose +vox_mat_gold +vox_mat_stone_blue +vox_mat_red +vox_mat_stone_green)))
 	;its top is in the middle of a row of chequers, not where one ends
@@ -664,7 +660,7 @@
 	; (scene-gems scenery)
 	;a crown on a cushion of purple velvet, on a table of pale marble, and cut stones strewn over them, and a string of pearls
 	(defq shape (lambda (&rest parts) (. scenery :shape (apply (const nest-shape) parts))) part (const nest-part) gold +vox_mat_gold out +cushion_out flat +cushion_flat
-		put (lambda (id x y z &rest props) (apply (const .) (cat (list scenery :put id (scene-at x y z)) props)))
+		put (lambda (id x y z &rest props) (apply (const .) (cat (list scenery :put id (vec3-of x y z)) props)))
 		cuts (list *cut_round* *cut_steps* *cut_square* *cut_three*) shapes (map (# (shape-of-stone %0 scenery)) cuts) lies (map (const scene-lie) cuts)
 		pearl (shape (part +nest_kind_ball +vox_mat_pearl (list +pearl_big)))
 		string (scene-string (map (lambda ((x z)) (doubles x (cushion-over x z +pearl_big) z)) (curve-through *pearls_way* +pearl_steps)) (* +pearl_big 2d))
@@ -710,8 +706,8 @@
 		flame (shape (part +nest_kind_ellipsoid +vox_mat_flame '(2.5 6 2.5))))
 	(each (lambda ((x z)) (put stick x 0 z)
 			;the flame is of the lamp's own number, by which it comes on
-			(defq at (scene-at x 67 z) own (length (get :lamps scenery)))
-			(. scenery :lamp at +vox_mat_flame 7 +vox_lamp_reach own) (. scenery :put flame at :own own)) candles)
+			(defq at (vec3-of x 67 z) own (length (get :lamps scenery)))
+			(. scenery :lamp at +vox_mat_flame 7 own) (. scenery :put flame at :own own)) candles)
 	(each (lambda ((stuff x y z)) (scene-lamp scenery stuff 5 (list x y z)))
 		(list (list +vox_mat_lamp_warm 0 245 105) (list +vox_mat_lamp_cool -125 190 50) (list +vox_mat_lamp_rose 125 190 50) (list +vox_mat_lamp_warm 0 215 -125))))
 

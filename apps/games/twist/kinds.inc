@@ -44,6 +44,13 @@
 (enums +turn 0
 	(enum text way low high by angle axis layer step back))
 
+;the turns of a layer are next to each other, by the right hand, by the left, and half way round
+(enums +turn_to 0
+	(enum right left half))
+
+(defun turn-layer (turn) (/ turn +turn_to_size))
+(defun turn-half? (turn) (= (% turn +turn_to_size) +turn_to_half))
+
 ;a layer: what a turn of it is written as, the way it is about, from how far along that to how far its pieces are, and
 ;from where to where a side of the puzzle is in it and in no smaller one; and which axis that is
 (enums +layer 0

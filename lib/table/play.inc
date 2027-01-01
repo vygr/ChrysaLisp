@@ -18,14 +18,15 @@
 (import "./play_match.inc")
 (import "./panel.inc")
 
-(defmacro table-window (name &optional sites tools picks small many)
-	; (table-window name [(form ...) (form ...) (form ...) (w h) num])
-	;the window of a game, and the buttons of where else it has games from, in the panel of games, or :none if it has
+(defmacro table-window (name &rest parts)
+	; (table-window name [:sites (form ...) | :none] [:tools (form ...)] [:picks (form ...)] [:small (w h)] [:many num])
+	;the window of a game, and the buttons of where else it has games from, in the panel of games, :none if it has
 	;no games of others to show, nor can be drawn. A game of one
 	;has tools of its own where who plays each side and how hard the machine is would be, and no others' games. What
 	;is picked by a number, a board say, goes by that of the set, at the end. The
 	;least size of its picture, and how many sets it has, if they are its own
-	(defq small (ifn small '+small) picks (ifn picks '()) many (ifn many '(length *table_sets*)) alone (or tools (eql sites :none)) games (if alone '() '((ui-buttons (+sym_open) +event_library)))
+	(defq part (# (if (defq at (find %0 parts)) (elem-get parts (inc at)))) sites (part :sites) tools (part :tools)
+		small (ifn (part :small) '+small) picks (ifn (part :picks) '()) many (ifn (part :many) '(length *table_sets*)) alone (or tools (eql sites :none)) games (if alone '() '((ui-buttons (+sym_open) +event_library)))
 		views (if tools '(+sym_pin +sym_grid) '(+sym_circle +sym_filled_circle +sym_grid))
 		view_tips (if tools '("chair" "above") '("white's chair" "black's chair" "above"))
 		ends (cond (tools '()) (alone '((ui-buttons (+sym_close_file) +event_give_up))) ('((ui-buttons (+sym_done +sym_close_file) +event_agree))))
@@ -61,7 +62,7 @@
 				;the games there are to look at, over the picture, (table-panel-show)
 				(ui-flow *panel* (:flow_flags +flow_down_fill :filled :paper_window :paper :paper_window)
 					(ui-textfield *player* (:font :font_body :hint_text "player's name..." :clear_text ""))
-					(ui-grid *sites* (:grid_height 1 :font :font_body)
+					(ui-grid _ (:grid_height 1 :font :font_body)
 						(ui-buttons ("Famous") +event_famous)
 						~sites
 						(ui-buttons ("File...") +event_open))

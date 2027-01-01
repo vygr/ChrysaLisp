@@ -836,9 +836,9 @@ slot_fields, ((field offset type) ...), for (vp-alloc) to note
 ### table-window
 
 ```code
-(table-window name [(form ...) (form ...) (form ...) (w h) num])
+(table-window name [:sites (form ...) | :none] [:tools (form ...)] [:picks (form ...)] [:small (w h)] [:many num])
 
-the window of a game, and the buttons of where else it has games from, in the panel of games, or :none if it has
+the window of a game, and the buttons of where else it has games from, in the panel of games, :none if it has
 no games of others to show, nor can be drawn. A game of one
 has tools of its own where who plays each side and how hard the machine is would be, and no others' games. What
 is picked by a number, a board say, goes by that of the set, at the end. The

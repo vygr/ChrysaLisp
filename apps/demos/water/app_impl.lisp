@@ -1262,7 +1262,7 @@
 (defun config-default ()
 	;the first time
 	(scatter (Emap) :version +config_version :mode :auto :large :nil :music :t :detail 4 :gpu_rung +sub_frames_rungs
-		:swimming :t :place :nil))
+		:swimming :t))
 
 (defun config-load ()
 	;the defaults with what was kept laid over them,
@@ -1270,11 +1270,9 @@
 	(setq *config* (config-kept +config_file +config_version (config-default))))
 
 (defun config-save ()
-	;the place, where the eye is and the way it faces and its up, in
-	;thousandths, and whether the swim is held, kept to say where a run
-	;was left, each run starting swimming at a place of its own
+	;not where it was left: each run starts at a place of its own
 	(scatter *config* :mode mode :zoom zoom :spot (hold-spot) :music music_on :detail (. (. ladder :cpu) :kept) :gpu_rung (. (. ladder :gpu) :kept)
-		:swimming swimming :place (map (# (n2i (* %0 1000d))) (cat eye forward up)))
+		:swimming swimming)
 	(config-keep +config_file *config*))
 
 (defun making ()

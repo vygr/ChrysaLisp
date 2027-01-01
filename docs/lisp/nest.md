@@ -132,7 +132,7 @@ moved by moving the one, and nothing inside is fitted again.
 ## Things Made Of Shapes
 
 `lib/nest/shape.inc` is for what a ray is to see that is no mesh: a shape of up
-to eight parts, each a box, a ball, an ellipsoid, a rod, a cone, a wedge, a ring, a gear, strands, a band,
+to ten parts, each a box, a ball, an ellipsoid, a rod, a cone, a wedge, a ring, a gear, strands, a band,
 a twist, a sheet or a sponge.
 
 ```lisp
@@ -156,6 +156,19 @@ A part's edges may be rounded, and that is over its size: a box of 4 rounded by 
 is 5 to its faces. For what is stacked or stood on a floor there is `(nest-block
 stuff half round)`, a box that is so big with its round edges, not over them. Two
 of those side by side, half and half apart, touch, and are not in each other.
+
+What is round is best turned, as on a lathe, `lib/nest/turned.inc`: one shape from its
+side, a stroke at a time from its foot up, as smooth as can be however near it is seen.
+It is not one of several parts. The men of the games at a table are.
+
+```vdu
+(nest-turned stuff 12 '((:to 2 12) (:bead 2 1) (:ease 20 5 -1.5 0) (:dome 8)))
+```
+
+That is a rim, a bead round it, a neck that is hollow and a round top. `(:to high out)` is
+straight, `(:step out)` flat, `(:bead high more)` and `(:cove high less)` go out and in
+again, `(:ease high out lean lean2)` is a curve, `(:ball big high)` a ball, `(:dome high)` ends it
+and `(:stuff num)` is what those after it are of.
 
 A gear is as big round as the middle of its teeth, half so thick, with so many
 teeth, `(list big half teeth)`. Two go round in each other if the sizes of both
@@ -262,7 +275,7 @@ shape kept once however often it is put:
 (Scenery [base round]) -> scenery
 (. scenery :shape shape) -> id
 (. scenery :put id at [:turn q :big num :stuff num :own num :also num]) -> scenery
-(. scenery :lamp at stuff size reach [own]) -> scenery
+(. scenery :lamp at stuff size [own]) -> scenery
 (. scenery :box) -> :nil | (lo hi)
 (. scenery :sent) -> floats
 (. scenery :solids step (lambda (region at turn))) -> scenery

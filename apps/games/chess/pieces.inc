@@ -13,9 +13,6 @@
 (import "lib/nest/shape.inc")
 (import "lib/table/names.inc")
 
-(enums +piece 0
-	(enum pawn knight bishop rook queen king))
-
 (defun piece-ring (count big at small &optional stuff)
 	; (piece-ring num num num num [stuff]) -> (part ...)
 	;so many beads round a piece, their middles so far out and so far up
@@ -77,7 +74,7 @@
 
 (defun staunton ()
 	; (staunton) -> (((shape rise) ...) ...)
-	;the one design all know, by +piece, with a jeweller's hand to it
+	;the one design all know, with a jeweller's hand to it
 	(list
 		;a pawn: a neck, a collar, a ball
 		(list (list (piece-turned 2.7 '((:ease 3.1 0.82 -1.5 -0.06)) (piece-collar 1.55 0.8) '((:ball 1.5 2.768))) 0))

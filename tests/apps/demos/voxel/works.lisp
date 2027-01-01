@@ -19,7 +19,7 @@
 (assert-true "and none goes up on the others" (< vw_most 4d))
 (assert-true "some of the marbles are in the wheel's cups" (some (const identity) (get :carried vw_works)))
 (assert-true "and all go down the pipes, none over their sides" (every (lambda (thing)
-	(bind '(x y z) (nums-sub (elem-get thing +tumbled_at) (works-at 0 0 0)))
+	(bind '(x y z) (nums-sub (elem-get thing +tumbled_at) (vec3-of 0 0 0)))
 	(and (< (abs (- z (n2d +pipes_back))) 9d) (> y 2d))) (get :balls vw_works)))
 (assert-list-eq "a while after they stand again, each in its place" '(:t :t) (sk-back? vw_works vw_tumble 0 900))
 (assert-eq "the wall of blocks still stands" 0 (sk-out vw_wall))

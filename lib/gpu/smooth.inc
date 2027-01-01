@@ -13,6 +13,7 @@
 
 (import "./sub_frames.inc")
 (import "./detail.inc")
+(import "././nest/lit_names.inc")
 
 ;what of a frame is smoothed: none of it, its edges, or all of it
 (enums +smooth 0
@@ -25,7 +26,7 @@
 	;how many frames a second are too few, and how many leave room for more rays
 	+smooth_least 50 +smooth_most 58
 	;held still, a ray more to every pixel each frame, on the picture so far, till it has so many
-	+smooth_still 32)
+	+smooth_still +lit_still_most)
 
 (defmacro ui-smooth-bar (&optional e)
 	; (ui-smooth-bar [event])
@@ -64,7 +65,7 @@
 	(defmethod :next ()
 		; (. smooth :next) -> smooth
 		;its button of how many rays pressed: a hunt, then two, as one is none of it smoothed, and on to all there are
-		(. this :force (elem-get '(2 2 3 4 0) (get :forced this))))
+		(. this :force (if (= (get :forced this) +sub_frames_most) 0 (max 2 (inc (get :forced this))))))
 
 	(defmethod :kind ()
 		; (. smooth :kind) -> +smooth

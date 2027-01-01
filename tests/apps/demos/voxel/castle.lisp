@@ -20,7 +20,7 @@
 (assert-eq "a head that is hit is in pieces" +set_down_at (elem-get (first vc_heads) +stood_at))
 (sk-on vc_castle vc_tumble 600)
 ;the back wall, from in the yard
-(times 8 (. vc_tumble :fire +works_steel (castle-at 0 24 -120) (sk-at 0 0 -480)) (sk-on vc_castle vc_tumble 12))
+(times 8 (. vc_tumble :fire +works_steel (vec3-of 0 24 -120) (sk-at 0 0 -480)) (sk-on vc_castle vc_tumble 12))
 (defq vc_down (list) vc_back (sk-back? vc_castle vc_tumble 0 1500))
 (assert-list-eq "a wall comes down, and goes back up" '(:t :t) vc_back)
 (assert-true "and what goes up knocks no other wall down" (= (elem-get (second vc_sets) +stood_at) +set_up))

@@ -61,8 +61,8 @@
 	(. kit :put (. kit :shape (nest-turned +part_lamp_brass 36
 			(list '(:to 2 36) '(:bead 3 1.5) '(:step 31) '(:ease 9 4 -0.6 -0.1) '(:bead 3 2) (list :to (+ +table_top_down +table_lamp_high -17 1) 3)
 				(list :stuff +part_lamp_shade) '(:step 54) '(:bead 3 1) '(:ease 30 14 -0.2 -2.5) (list :stuff +part_lamp_brass) '(:bead 4 2) '(:dome 7))))
-		at :own 75)
-	(. kit :put (. kit :shape (nest-shape (nest-part +nest_kind_rod +part_lamp_light '(44 1.5d)))) (nums-add at (doubles 0d (n2d (+ +table_top_down +table_lamp_high)) 0d)) :own 76))
+		at :own +own_lamp)
+	(. kit :put (. kit :shape (nest-shape (nest-part +nest_kind_rod +part_lamp_light '(44 1.5d)))) (nums-add at (doubles 0d (n2d (+ +table_top_down +table_lamp_high)) 0d)) :own +own_lamp_light))
 
 (defun table-clock-at (in up along)
 	; (table-clock-at in up along) -> doubles
@@ -80,7 +80,7 @@
 	;the clock, all that stands still of it: its case, a wedge, as the rest of it is in the table, and each side's
 	;dial, with a mark to an hour, every third a big one
 	(. kit :put (. kit :shape (nest-shape (nest-block +part_frame (list +table_clock_thick +table_clock_high +table_clock_long) 3)))
-		(table-clock-at +table_clock_thick +table_clock_high 0) :turn +clock_lean :own 77)
+		(table-clock-at +table_clock_thick +table_clock_high 0) :turn +clock_lean :own +own_clock)
 	(defq face (. kit :shape (nest-turned +part_lamp_brass 32 (list '(:bead 3 1.5) '(:step 29) (list :stuff +part_clock_face) '(:dome 1))))
 		marks (map (lambda (from)
 				(. kit :shape (apply (const nest-shape) (map! (lambda ()
@@ -89,7 +89,7 @@
 						(list (* (n2q (cos turn)) out) 3.7d (* (n2q (sin turn)) out)) :nil :nil (quat-axis-angle (const (doubles 0d 1d 0d)) (neg turn))))
 					(list) 0 6)))) '(0 6)))
 	(each (lambda (black)
-			(each (# (. kit :put %0 (table-clock-side black 0 +table_clock_high) :turn +clock_dial :own 78)) (cat (list face) marks)))
+			(each (# (. kit :put %0 (table-clock-side black 0 +table_clock_high) :turn +clock_dial :own +own_dial)) (cat (list face) marks)))
 		'(:nil :t)))
 
 (defun table-board-made (kit light_a1)
@@ -128,7 +128,7 @@
 				side)
 			(push kinds men))
 		sides)
-	(. kit :put (. kit :shape (nest-shape (nest-part +nest_kind_rod +part_table (list +table_big +table_thick)))) (const (doubles 0d (n2d (- (neg +table_top_down) +table_thick)) 0d)) :own 5)
+	(. kit :put (. kit :shape (nest-shape (nest-part +nest_kind_rod +part_table (list +table_big +table_thick)))) (const (doubles 0d (n2d (- (neg +table_top_down) +table_thick)) 0d)) :own +own_table)
 	(unless no_lamp (table-lamp-made kit))
 	(def this :mark (map (# (. kit :shape (nest-shape (nest-part +nest_kind_rod +part_may (list %0 +mark_high))))) (list +mark_small +mark_big))
 		;how long after what took him a man who is taken goes, us
@@ -181,7 +181,7 @@
 	(defmethod :show (part at big)
 		; (. board :show +part at :t|:nil) -> board
 		;a mark on a square, of what a part is, small or about a man
-		(. (get :men this) :put (elem-get (get :mark this) (if big 1 0)) (nums-add at (const (doubles 0d (n2d +mark_high) 0d))) :stuff part :own 1)
+		(. (get :men this) :put (elem-get (get :mark this) (if big 1 0)) (nums-add at (const (doubles 0d (n2d +mark_high) 0d))) :stuff part :own +own_mark)
 		this)
 
 	(defmethod :clock (used moved black)
@@ -240,9 +240,9 @@
 		(defq men (get :men this) up (const (doubles 0d 1d 0d)))
 		(each (lambda (secs then mine)
 				(each (lambda (hand turn secs)
-						(. men :put hand (table-clock-side mine 0 +table_clock_high) :own 78
+						(. men :put hand (table-clock-side mine 0 +table_clock_high) :own +own_dial
 							:turn (quat-mul +clock_dial (quat-axis-angle up (/ (* (n2d secs) (const (neg +double_2pi))) turn)))))
 					(get :hands this) (list +clock_hour +clock_minute +clock_second) (list secs secs then))
-				(. men :put (get :button this) (table-clock-side mine 12 (+ (* 2 +table_clock_high) (if (eql mine black) 4 -2))) :turn +clock_lean :own 79))
+				(. men :put (get :button this) (table-clock-side mine 12 (+ (* 2 +table_clock_high) (if (eql mine black) 4 -2))) :turn +clock_lean :own +own_button))
 			used moved '(:nil :t))
 		this))

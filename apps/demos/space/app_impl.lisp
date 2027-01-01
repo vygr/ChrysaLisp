@@ -1290,8 +1290,7 @@
 		(bind '(idx msg) (. render :read select +select_timer))
 		(cond
 			((not idx)
-				;a frame that was out is whole: the next at once if it took a
-				;tick or more, and +pace times what this task takes over one
+				;a frame that was out is whole: the next if it is due
 				(if (app-frame-due?) (next-frame)))
 			;the music's
 			((. music :mail idx msg))

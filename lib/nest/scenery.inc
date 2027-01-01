@@ -5,7 +5,7 @@
 ;
 ;	(defq scenery (Scenery) stone (. scenery :shape (nest-shape ...)))
 ;	(. scenery :put stone at :turn turn :stuff marble)
-;	(. scenery :lamp at stuff size reach)
+;	(. scenery :lamp at stuff size)
 ;	(. scenery :sent)
 ;
 ; What moves is its author's, a run of its own after these, (nest-run),
@@ -14,6 +14,8 @@
 ; within half of that either way, and what is over a side comes in by the other.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "././math/vector.inc")
+(import "./lit_names.inc")
 (import "./solids.inc")
 
 ;how far a world goes on, either way, that goes round
@@ -90,11 +92,11 @@
 			(scenery-images (get :round this) lo hi))
 		this)
 
-	(defmethod :lamp (at stuff size reach &optional own)
-		; (. scenery :lamp at stuff size reach [own]) -> scenery
-		;a lamp of a stuff, so big round, that lights so far. What is seen of it is put
+	(defmethod :lamp (at stuff size &optional own)
+		; (. scenery :lamp at stuff size [own]) -> scenery
+		;a lamp of a stuff, so big round, that lights as far as they all do, +vox_lamp_reach. What is seen of it is put
 		;by its author
-		(defq reach (n2d reach) reach (doubles reach reach reach) own (ifn own (length (get :lamps this))))
+		(defq reach (const (vec3-of +vox_lamp_reach +vox_lamp_reach +vox_lamp_reach)) own (ifn own (length (get :lamps this))))
 		(. this :among (get :lamp_spans this) (get :lamps this) (nums-sub at reach) (nums-add at reach) at (# (nest-thing %0 (quat-unity) stuff size own))))
 
 	(defmethod :box ()

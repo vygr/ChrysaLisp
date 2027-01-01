@@ -30,6 +30,7 @@
 (defq bar (Bar) button (Bar) smooth (Smooth (Asked) (list bar button)))
 (assert-list-eq "its button goes from a hunt through how many, and back" '(("2" 2) ("3" 3) ("4" 4) ("A" 4)) (map (lambda (&ignore) (. smooth :next) (list (get :text button) (. smooth :rays))) '(1 2 3 4)))
 (assert-list-eq "what is kept of it makes another like it" (list +smooth_edges 0 0) (. (Smooth (Asked) (list (Bar) (Bar)) (. smooth :kept)) :kept))
+(assert-eq "the shader has a ray for each there may be" +sub_frames_most +lit_rays_most)
 (defq drawn 0)
 (until (. smooth :done?) (. smooth :draw '() '() :nil) (++ drawn))
 (assert-eq "frames till it is done" (- +smooth_still 3) drawn)

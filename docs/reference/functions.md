@@ -8127,6 +8127,14 @@ for a vibrato and down for a tremolo, square, or random
 (func? form) -> :t | :nil
 ```
 
+### games-keep
+
+```code
+(games-keep file text)
+
+a file of games kept, whole or not at all, as it may be read meanwhile
+```
+
 ### games-list
 
 ```code
@@ -10428,6 +10436,36 @@ child is told to go, an empty message, or has had nothing for
 timeout. Going of its own accord, a child tells its farm, which it
 knows by the last job it had, or by its hello, +job_hello, so a job
 sent to it as it went is not lost
+```
+
+### job-tree
+
+```code
+(job-tree tree) -> job
+```
+
+### job-tree-answer
+
+```code
+(job-tree-answer job tree)
+
+a child's answer to a job, sent
+```
+
+### job-tree-heard
+
+```code
+(job-tree-heard msg) -> :nil | tree
+
+what came to the reply mailbox, :nil for a child that says only that it is going
+```
+
+### job-tree-of
+
+```code
+(job-tree-of job) -> tree
+
+what a child was given
 ```
 
 ### jobs-end

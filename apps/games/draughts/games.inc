@@ -23,10 +23,7 @@
 	(unless why
 		(defq data (http-body-str resp) entry (zip-find (ifn (zip-list data) (list)) +archive_name) out (string-stream (cat "")))
 		(if (and entry (zip-read data entry out))
-			(progn
-				;whole or not at all, as it may be read meanwhile
-				(save (str out) (defq part (cat +archive_file ".part")))
-				(pii-rename part +archive_file))
+			(games-keep +archive_file (str out))
 			(setq why "the archive is not as it was")))
 	why)
 

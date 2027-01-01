@@ -69,14 +69,14 @@
 (defun turns-joined (way turns)
 	; (turns-joined (turn ...) (turn ...)) -> (turn ...)
 	;two of the one layer made one or none, those about the one axis between them or not, as they may be made in any order
-	(defq quarters (# (elem-get '(1 3 2) (% %0 3))) axis (# (elem-get (elem-get turns %0) +turn_axis)))
+	(defq quarters (# (elem-get '(1 3 2) (% %0 +turn_to_size))) axis (# (elem-get (elem-get turns %0) +turn_axis)))
 	(reduce (lambda (out turn)
 			(defq at (dec (length out)))
-			(while (and (>= at 0) (= (axis (elem-get out at)) (axis turn)) (/= (/ (elem-get out at) 3) (/ turn 3))) (-- at))
+			(while (and (>= at 0) (= (axis (elem-get out at)) (axis turn)) (/= (turn-layer (elem-get out at)) (turn-layer turn))) (-- at))
 			(cond
-				((and (>= at 0) (= (/ (elem-get out at) 3) (/ turn 3)))
+				((and (>= at 0) (= (turn-layer (elem-get out at)) (turn-layer turn)))
 					(defq many (logand (+ (quarters (elem-get out at)) (quarters turn)) 3) out (cat (slice out 0 at) (slice out (inc at) -1)))
-					(if (= many 0) out (push out (+ (* (/ turn 3) 3) (elem-get '(0 0 2 1) many)))))
+					(if (= many 0) out (push out (+ (* (turn-layer turn) +turn_to_size) (elem-get `(0 ,+turn_to_right ,+turn_to_half ,+turn_to_left) many)))))
 				((push out turn))))
 		way (list)))
 

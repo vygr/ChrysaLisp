@@ -30,9 +30,9 @@ the box round all of it, with no end a way that it goes round
 ### :lamp
 
 ```code
-(. scenery :lamp at stuff size reach [own]) -> scenery
+(. scenery :lamp at stuff size [own]) -> scenery
 
-a lamp of a stuff, so big round, that lights so far. What is seen of it is put
+a lamp of a stuff, so big round, that lights as far as they all do, +vox_lamp_reach. What is seen of it is put
 by its author
 ```
 

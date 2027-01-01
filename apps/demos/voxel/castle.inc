@@ -55,16 +55,11 @@
 	;the first shape after those of it, the glass's among them
 	+castle_shapes (+ +works_size (length *castle_shapes*)))
 
-(defun castle-at (x y z)
-	; (castle-at x y z) -> doubles
-	;a place from the middle of its yard
-	(doubles (n2d x) (n2d y) (n2d z)))
-
 (defclass Castle (tumble) (Stander tumble)
 	; (Castle tumble) -> castle
 	;all of it that is loose put among the things of a world, new
-	(each (# (. this :rampart %0 +rampart_stones)) (list (castle-at 0 0 (neg +rampart_out)) (castle-at (neg +rampart_out) 0 0) (castle-at +rampart_out 0 0)))
-	(each (# (. this :rampart (castle-at %0 0 +rampart_out) +rampart_front_stones)) (list (neg +rampart_front) +rampart_front))
+	(each (# (. this :rampart %0 +rampart_stones)) (list (vec3-of 0 0 (neg +rampart_out)) (vec3-of (neg +rampart_out) 0 0) (vec3-of +rampart_out 0 0)))
+	(each (# (. this :rampart (vec3-of %0 0 +rampart_out) +rampart_front_stones)) (list (neg +rampart_front) +rampart_front))
 	(. this :tower)
 	(each (lambda (x) (each (# (. this :teeth x %0 +keep_top +keep_teeth +castle_tooth)) (list (neg +keep_wall) +keep_wall))) (list (neg +keep_wall) +keep_wall))
 	(each (# (. this :teeth %0 +keep_wall +gate_top +gate_teeth +castle_tooth_small)) (list (neg +gate_side) +gate_side))
@@ -103,9 +98,9 @@
 			(times +tower_round
 				(defq a (* (/ (+ (n2d (!)) (if (= (logand up 1) 0) 0d 0.5d)) (const (n2d +tower_round))) +double_2pi))
 				(push things (. tumble :put (if (= (% (+ (!) up) 4) 0) +castle_wedge_dark +castle_wedge)
-					(nums-add (castle-at +tower_x 0 +tower_z) (doubles (* +tower_out (cos a)) (* high (n2d (inc (* 2 up)))) (* +tower_out (sin a))))
+					(nums-add (vec3-of +tower_x 0 +tower_z) (doubles (* +tower_out (cos a)) (* high (n2d (inc (* 2 up)))) (* +tower_out (sin a))))
 					(works-facing (doubles (neg (sin a)) 0d (cos a))) :nil :t))))
-		(push things (. tumble :put +castle_roof (castle-at +tower_x (+ (* 2 +tower_high (second *wedge_half*)) +tower_roof_half) +tower_z) :nil :nil :t))
+		(push things (. tumble :put +castle_roof (vec3-of +tower_x (+ (* 2 +tower_high (second *wedge_half*)) +tower_roof_half) +tower_z) :nil :nil :t))
 		(. this :set_of things))
 
 	(defmethod :teeth (x z top out which)
@@ -116,7 +111,7 @@
 		(. this :set_of (map! (lambda ()
 				(defq a (* (/ (n2d (!)) (const (n2d +teeth_round))) +double_2pi))
 				(. tumble :put (if (= (% (+ (!) out) 5) 2) (inc which) which)
-					(nums-add (castle-at x (+ top (second *tooth_half*)) z) (doubles (* far (cos a)) 0d (* far (sin a))))
+					(nums-add (vec3-of x (+ top (second *tooth_half*)) z) (doubles (* far (cos a)) 0d (* far (sin a))))
 					(works-facing (doubles (neg (sin a)) 0d (cos a))) :nil :t)) '() 0 +teeth_round)))
 
 	(defmethod :glass ()
@@ -129,7 +124,7 @@
 				(list (. (get :tumble this) :glaze kit which) which))
 			*castle_kits*) over (quat-axis-angle (const (doubles 0d 0d 1d)) +double_pi)
 			along (quat-axis-angle (const (doubles 0d 1d 0d)) (const (/ +double_pi 2d)))
-			pane (lambda ((d which) x y z turn) (. this :pane_of d which (castle-at x y z) turn)))
+			pane (lambda ((d which) x y z turn) (. this :pane_of d which (vec3-of x y z) turn)))
 		(each (lambda (x)
 				(each (lambda (z)
 						(defq kit (elem-get kits (if (eql (> x 0) (> z +hall_back)) 0 1)))

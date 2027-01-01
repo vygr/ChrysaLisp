@@ -4,8 +4,8 @@
 (import "./set_kit.inc")
 
 (defq +vt_dt (recip 30d) +vt_near 0.01d vt_shapes (cat *works_shapes* *castle_shapes* *clock_shapes* *traffic_shapes*)
-	vt_tumble (Tumble vt_shapes) vt_city (. vt_tumble :scenery (scene-at +city_round 0 +city_round)))
-(. vt_city :put (. vt_city :shape (nest-shape (nest-part +nest_kind_box 1 (list 640 20 640)))) (scene-at 0 -20 0))
+	vt_tumble (Tumble vt_shapes) vt_city (. vt_tumble :scenery (vec3-of +city_round 0 +city_round)))
+(. vt_city :put (. vt_city :shape (nest-shape (nest-part +nest_kind_box 1 (list 640 20 640)))) (vec3-of 0 -20 0))
 (. vt_tumble :world vt_city :t)
 (defq vt_traffic (Traffic vt_tumble) vt_cars (get :cars vt_traffic))
 (assert-eq "so many cars to a lane" (* +road_lanes +lane_cars) (length vt_cars))
@@ -78,7 +78,7 @@
 		(and (> (elem-get %0 +car_speed) 30d) (< +cross_over since 110d) (not (elem-get %0 +car_left)) %0)) vt_cars))
 (assert-true "one is going well between crossings" vt_car)
 (when vt_car
-	(defq vt_way (vec-norm (cat (elem-get vt_car +car_vel))) vt_from (nums-add (elem-get (first vt_car) +tumbled_at) (nums-add (nums-scale vt_way 24d) (scene-at 0 6 0)))
-		vt_ball (. vt_tumble :put +works_steel (cat vt_from) :nil (scene-at 0 0 0)))
+	(defq vt_way (vec-norm (cat (elem-get vt_car +car_vel))) vt_from (nums-add (elem-get (first vt_car) +tumbled_at) (nums-add (nums-scale vt_way 24d) (vec3-of 0 6 0)))
+		vt_ball (. vt_tumble :put +works_steel (cat vt_from) :nil (vec3-of 0 0 0)))
 	(times 45 (. vt_traffic :step +vt_dt) (. vt_tumble :step +vt_dt))
 	(assert-true "what is on the road is knocked along it" (> (nums-dot vt_way (nums-sub (elem-get vt_ball +tumbled_at) vt_from)) 5d)))
