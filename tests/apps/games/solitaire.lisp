@@ -1,7 +1,8 @@
 (import "apps/games/solitaire/match.inc")
 (import "apps/games/solitaire/board.inc")
+(import "apps/games/solitaire/solve.inc")
 
-(report-header "Solitaire: its boards, a game kept as text, and the way to the groove")
+(report-header "Solitaire: its boards, a game kept as text, the way to the groove, and its solver")
 
 (defun so-after (position which)
 	; (so-after bits which) -> (bits ...)
@@ -51,3 +52,30 @@
 ;a click is of the hole it is nearest, and of none out by the groove
 (assert-list-eq "the hole a place is at" '(0x52 :nil)
 	(list (. so_board :at (nums-add so_hole (doubles 9d 0d -9d))) (. so_board :at so_slot)))
+
+;a way from the start of each board, its jumps those the game lets be made, to one marble, and that in the hole that
+;was empty where there is a way to that
+(assert-list-eq "solved from the start" (list +ended_home +ended_home +ended_one)
+	(map! (lambda ()
+		(. so_match :start (!) (list))
+		(each (lambda (move) (if (find move (get :legal so_match)) (. so_match :play move)))
+			(second (peg-solve (!) (get :mind so_match))))
+		(. so_match :ended)) '() 0 (length *peg_boards*)))
+
+;of the triangle some positions eight jumps on, a third of them such as can be solved, by looking at all that comes
+;of each: the solver is right of every one
+(defun so-solved? (position)
+	; (so-solved? bits) -> :t | :nil
+	(defq level (list position))
+	(while (and (nempty? level) (> (bitcnt (first level)) 1))
+		(defq seen (Fset 101))
+		(each (lambda (position) (each (# (. seen :insert %0)) (so-after position 0))) level)
+		(setq level (list))
+		(. seen :each (# (push level %0))))
+	(nempty? level))
+
+(defq so_level (list (peg-start 0)))
+(times 8 (setq so_level (reduce! (lambda (out position)
+		(each (# (unless (find %0 out) (push out %0))) (so-after position 0)) out) (list so_level) (list) 0 (min 12 (length so_level)))))
+(assert-list-eq "what can be solved, and what can not" (map (# (if (so-solved? %0) +solved_way +solved_no_way)) so_level)
+	(map (# (first (peg-solve 0 %0))) so_level))
