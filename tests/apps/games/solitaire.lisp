@@ -78,3 +78,9 @@
 		(each (# (unless (find %0 out) (push out %0))) (so-after position 0)) out) (list so_level) (list) 0 (min 12 (length so_level)))))
 (assert-list-eq "what can be solved, and what can not" (map (# (if (so-solved? %0) +solved_way +solved_no_way)) so_level)
 	(map (# (first (peg-solve 0 %0))) so_level))
+
+;a game that was kept is of its own board, and so is a new one after it: what is on the table is that board
+(defq kept_match (Match))
+(. kept_match :read "Triangle c3-a1")
+(. kept_match :start (get :opens kept_match) (list))
+(assert-eq "a new game is on the board of the one before" "Triangle" (. kept_match :write))

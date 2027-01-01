@@ -26,9 +26,9 @@
 
 	(defmethod :set_up (from)
 		; (. match :set_up which) -> match
-		;a game is from a board, all of its holes full but one
+		;a game is from a board, all of its holes full but one, and a new one after it is on that board too
 		(unless (eql from (get :which this))
-			(def this :which from :holes (peg-holes from) :jumps (peg-jumps from)))
+			(def this :which from :opens from :holes (peg-holes from) :jumps (peg-jumps from)))
 		(def this :mind (peg-start from))
 		this)
 
