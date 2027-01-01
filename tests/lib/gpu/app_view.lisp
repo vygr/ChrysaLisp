@@ -68,6 +68,14 @@
 	(list (app-on-view? (av-event +ev_type_mouse 77) +ev_type_mouse) (app-on-view? (av-event +ev_type_mouse 78) +ev_type_mouse)
 		(app-on-view? (av-event +ev_type_exit 77) +ev_type_mouse)))
 
+;a hand on the picture: pressed, held as it moves, another button too, and off it
+(defclass Av-window () :nil (defmethod :event (msg) this))
+(defq *window* (Av-window) stick :nil pressed 0 av_hand (lambda (type buttons)
+	(defq handed (app-pointer (setf-> (av-event type 77) (+ev_msg_mouse_buttons buttons) (+ev_msg_mouse_rx 320) (+ev_msg_mouse_ry 240))))
+	(cat handed (list (if stick :t) pressed))))
+(assert-list-eq "what is newly pressed and what is held, where it is, and off the picture none of it" '((1 1 :t 1) (0 1 :t 1) (4 5 :t 5) (0 0 :nil 0))
+	(list (av_hand +ev_type_mouse +button_left) (av_hand +ev_type_mouse +button_left) (av_hand +ev_type_mouse (+ +button_left +button_right)) (av_hand +ev_type_exit 0)))
+
 ;the keys held
 (defun av-key (type key) (setf-> (str-alloc +ev_msg_key_size) (+ev_msg_type type) (+ev_msg_key_scode key)))
 (assert-list-eq "key-event?: a key down, a key up, the pointer" '(:t :t :nil)

@@ -567,7 +567,7 @@
 		(. (ui-radio-bar *mode* (+sym_full_auto +sym_semi_auto +sym_manual)) :connect +event_mode)
 		(ui-app-music))
 	;the time, which goes on, and is dragged to another
-	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
+	(ui-app-day)
 	(ui-app-view +small))
 
 (ui-tool-tips *mode* '("autopilot" "assisted" "manual"))
@@ -3443,13 +3443,6 @@
 	(fighters-new)
 	(. *name* :set_text name))
 
-(defun detail-set ()
-	; (detail-set)
-	;what the GPU's rung says: the sub-frames first, then the shade's
-	(defq rung (. (. ladder :gpu) :rung))
-	(setq sub_frames (sub-frames-rung rung))
-	(. shadows :rung (sub-frames-past rung)))
-
 (defun config-default ()
 	(scatter (Emap) :version +config_version :name name :mode mode :flying :t :music :t :day 0
 		:gpu_rung +sub_frames_rungs :place :nil))
@@ -3581,7 +3574,7 @@
 	(setq ladder (Details 0 (+ +sub_frames_rungs (. shadows :rungs)) 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
 		mode (if (find (. *config* :find :mode) modes) (. *config* :find :mode) :manual)
 		flying (. *config* :find :flying) day (Day *day* (/ (n2d (. *config* :find :day)) +thousand) +day_slow 1d))
-	(detail-set)
+	(app-detail-set)
 	(. *mode* :set_selected (find mode modes))
 	(app-run-show *fly* flying)
 	(name-set (. *config* :find :name))
@@ -3657,16 +3650,12 @@
 							(+sc_b (setq bomb_asked :t)))
 						(. *window* :event msg))
 					;the pointer over the picture is the stick, and off it, none
-					((app-on-view? msg +ev_type_mouse)
-						(setq stick (app-stick msg) pointed stick)
+					((defq handed (app-pointer msg))
 						;the left fires the guns, a press of the right a missile
-						(defq buttons (getf msg +ev_msg_mouse_buttons))
-						(and (bits? buttons +button_right) (not (bits? pressed +button_right)) (setq missile_asked :t))
-						(setq pressed buttons firing (bits? buttons +button_left))
-						(. *window* :event msg))
-					((app-on-view? msg +ev_type_exit)
-						(setq stick :nil firing :nil pressed 0)
-						(. *window* :event msg))
+						(bind '(fresh buttons) handed)
+						(if stick (setq pointed stick))
+						(if (bits? fresh +button_right) (setq missile_asked :t))
+						(setq firing (bits? buttons +button_left)))
 					((. *window* :event msg))))
 			(:t ;the timer, a frame a tick, if the last frame is not still out
 				(defq start (pii-time))
@@ -3674,9 +3663,9 @@
 				;a child of the farm that has died or is too slow is
 				;started again, its job given out again
 				(if jobs (. jobs :refresh (const (* 30 +second))))
-				(when (defq rate (app-tick flying ladder start (if jobs :nil "held") (const detail-set)))
+				(when (defq rate (app-tick flying ladder start (if jobs :nil "held") (const app-detail-set)))
 					(setq seen_rate rate)
-					(if (eql (. ladder :fit rate) :gpu) (detail-set))
+					(if (eql (. ladder :fit rate) :gpu) (app-detail-set))
 					(unless jobs (. *status* :set_text (cat (str rate) " frames a second, "
 							(str (n2i (vec-length vel))) " m/s, day " (str (n2i (* (. day :at) 100d))) "%, orbit "
 							(str (n2i (/ (* (- planet_far 1d) +planet_radius) +thousand))) " km, " (. render :how)

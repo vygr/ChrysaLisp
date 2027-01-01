@@ -244,7 +244,7 @@
 		(. (ui-radio-bar *eye* (+sym_find +sym_full_auto +sym_manual)) :connect +event_eye)
 		(ui-app-music))
 	;the time of day, which goes on, and is dragged to another
-	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
+	(ui-app-day)
 	;the board of the race or of the battle, a button for each of them, (board-lay),
 	;with less room round the words than the theme gives bigger ones
 	(ui-grid *board* (:grid_width 1 :grid_height 0 :font :font_small :ink +argb_black
@@ -826,12 +826,6 @@
 		(watch-poll watched)
 		(app-frame (const making) running (const game-frame))))
 
-(defun detail-set ()
-	;what the GPU's rung says: the sub-frames first, then the shade's
-	(defq rung (. (. ladder :gpu) :rung))
-	(setq sub_frames (sub-frames-rung rung))
-	(. shadows :rung (sub-frames-past rung)))
-
 (defun status-text (rate)
 	; (status-text rate) -> str
 	;what is on show, what the farm has yet to make, and how it is drawn
@@ -880,7 +874,7 @@
 		who (. *config* :find :who) drones_many (. *config* :find :drones)
 		music (Music select +select_music) music_on (. *config* :find :music))
 	(setq watched (watch-mine "Robots race") cast (Cast watched (hex-encode (random-bytes 4))))
-	(detail-set)
+	(app-detail-set)
 	(eye-set (. *config* :find :eye))
 	(. *told* :set_selected +told_walk)
 	(. *mode* :set_selected mode)
@@ -956,8 +950,8 @@
 				(next-frame)
 				;a child that has died or is too slow is started again
 				(. jobs :refresh +patience)
-				(when (defq rate (app-tick running ladder start (cat "held" (if (> (defq out (. jobs :out)) 0) (cat ", " (str out) " being made") "")) (const detail-set)))
-					(if (. ladder :fit rate) (detail-set))
+				(when (defq rate (app-tick running ladder start (cat "held" (if (> (defq out (. jobs :out)) 0) (cat ", " (str out) " being made") "")) (const app-detail-set)))
+					(if (. ladder :fit rate) (app-detail-set))
 					(. *status* :set_text (status-text rate))))))
 	(config-save)
 	(each (const sfx-stop) buzz_voices)

@@ -129,7 +129,7 @@
 	height +altitude rising 0d turning 0d middle (doubles 0d 0d)
 	;where the pointer is over the picture, -1 to 1 across and up, or :nil
 	;when it is not
-	stick :nil
+	stick :nil pressed 0
 	;the lean and the pitch, as eased to what the way of flying wants, and
 	;how long yet the flight is coming onto the eight, and how long it takes
 	lean 0d pitch 0d
@@ -202,7 +202,7 @@
 		(. (ui-radio-bar *path* (+sym_infinity +sym_full_auto +sym_manual)) :connect +event_path)
 		(ui-app-music))
 	;the time of day, which goes on, and is dragged to another
-	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
+	(ui-app-day)
 	(ui-app-view +small))
 
 (ui-tool-tips *path* '("eight" "valleys" "mouse"))
@@ -715,12 +715,7 @@
 					;the day dragged to another time of it
 					((= id +event_day) (. day :drag) (app-wake))
 					;the pointer over the picture is the stick, and off it, none
-					((app-on-view? msg +ev_type_mouse)
-						(setq stick (app-stick msg))
-						(. *window* :event msg))
-					((app-on-view? msg +ev_type_exit)
-						(setq stick :nil)
-						(. *window* :event msg))
+					((app-pointer msg))
 					((. *window* :event msg))))
 			(:t ;the timer, a frame a tick, if the last frame is not still out
 				;with a farm

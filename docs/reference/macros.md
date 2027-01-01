@@ -887,6 +887,14 @@ the bars of tools of such an app, *bars*, side by side in one row, or in as many
 wider than its picture is to be, (app-bars-fold), so that they never hold that wider than its shape
 ```
 
+### ui-app-day
+
+```code
+(ui-app-day [event])
+
+the slider of a (Day)'s, *day*, lib/gpu/day.inc, with its event, +event_day if not said
+```
+
 ### ui-app-music
 
 ```code

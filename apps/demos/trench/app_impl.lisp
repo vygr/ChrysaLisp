@@ -2583,12 +2583,6 @@
 	;the next frame, (app-frame), the flight gone on
 	(and (app-frame (const making) flying (const draw-frame)) frame_log (. frame_log :add :cpu frame_took)))
 
-(defun detail-set ()
-	;what the GPU's rung says: the sub-frames first, then the shade's
-	(defq rung (. (. ladder :gpu) :rung))
-	(setq sub_frames (sub-frames-rung rung))
-	(. shadows :rung (sub-frames-past rung)))
-
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
 	(defq service (mail-declare (mail-mbox) "@Trench" "Trench 1.0"))
@@ -2621,7 +2615,7 @@
 		panel_paint (shader-picture (cat *app_root* "data/panel_paint.cpm")))
 	(setq ladder (Details 0 (+ +sub_frames_rungs (. shadows :rungs)) 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
 		mode (if (eql (defq kept_mode (. *config* :find :mode)) :hand) :aim kept_mode) level (ifn (. *config* :find :level) 1))
-	(detail-set)
+	(app-detail-set)
 	(. *mode* :set_selected (ifn (find mode modes) 0))
 	(setq level_picked (ifn (. *config* :find :level_picked) level))
 	(. *level* :set_selected level_picked)
@@ -2729,16 +2723,11 @@
 						;the wheel up faster, down slower
 						(speed-to (+ speed (* (n2d (getf msg +ev_msg_wheel_y)) +wheel_step))))
 					;the pointer over the picture is the stick, and off it, none
-					((app-on-view? msg +ev_type_mouse)
-						(setq stick (app-stick msg))
+					((defq handed (app-pointer msg))
 						;the left fires the guns, a press of the right a bomb
-						(defq buttons (getf msg +ev_msg_mouse_buttons))
-						(and (bits? buttons +button_right) (not (bits? pressed +button_right)) (setq bomb_asked :t))
-						(setq pressed buttons firing (bits? buttons +button_left))
-						(. *window* :event msg))
-					((app-on-view? msg +ev_type_exit)
-						(setq stick :nil firing :nil pressed 0)
-						(. *window* :event msg))
+						(bind '(fresh buttons) handed)
+						(if (bits? fresh +button_right) (setq bomb_asked :t))
+						(setq firing (bits? buttons +button_left)))
 					((. *window* :event msg))))
 			(:t ;the timer, a frame a tick, if the last frame is not still out
 				(defq start (pii-time))
@@ -2746,9 +2735,9 @@
 				;a child of the farm that has died or is too slow is
 				;started again, its job given out again
 				(if jobs (. jobs :refresh (const (* 30 +second))))
-				(when (defq rate (app-tick flying ladder start "held" (const detail-set)))
+				(when (defq rate (app-tick flying ladder start "held" (const app-detail-set)))
 					(defq made (reduce (# (if %1 (inc %0) %0)) had 0))
-					(if (. ladder :fit rate) (detail-set))
+					(if (. ladder :fit rate) (app-detail-set))
 					(if frame_log (frame-log rate since))
 					(. *status* :set_text (cat (str rate) " frames a second, " (str (n2i speed)) " m/s, ports hit " (str ports_hit)
 							(if (and (not port_done) (< (port-ahead) +port_warn)) (cat ", PORT " (str (n2i (port-ahead))) " m") "") ", " (. render :how)

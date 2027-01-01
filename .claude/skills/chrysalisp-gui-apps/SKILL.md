@@ -169,7 +169,10 @@ Key points:
 *	What the loops of such apps do alike is `lib/gpu/app_view.inc`'s, by the
 	app's own vars, never written again: `((app-common id +sizes))` in the
 	`(cond)` of its events, `(app-key? msg)` with `(app-key-held msg)`, the key
-	if it is one just pressed, `(app-on-view? msg +ev_type_mouse)`,
+	if it is one just pressed, `((defq handed (app-pointer msg)) (bind '(fresh
+	buttons) handed) ...)` for a hand on the picture, `stick` and `pressed` kept,
+	`(ui-app-day)` for the day's slider, `(const app-detail-set)` where the ladder
+	moves the sub-frames and the shade alone,
 	`(bind '(dt seconds) (app-frame-clock going))` at the head of a frame, and
 	`(app-run-show *bar* going)`. A picture for a shader is `(shader-picture
 	file)`. A name an app's `(cond)` made in one clause, `type` say, is seen

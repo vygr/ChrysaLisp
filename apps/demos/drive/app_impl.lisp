@@ -381,7 +381,7 @@
 		(. (ui-radio-bar *mode* (+sym_full_auto +sym_manual +sym_media_live) (:paper :paper_toolbar2)) :connect +event_mode)
 		(ui-app-music (:paper :paper_toolbar)))
 	;the time of day, which goes on, and is dragged to another
-	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
+	(ui-app-day)
 	(ui-app-view +small
 		;the map goes in the top right over the picture, (map-place); the
 		;hands in the top left, the wheel and the foot, driven by hand

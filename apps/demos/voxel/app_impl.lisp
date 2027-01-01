@@ -128,7 +128,7 @@
 		(ui-label _ (:text "Mirrors" :font :font_body))
 		(. (ui-spinner *mirrors* (:value +mirrors_first :minimum 1 :maximum 3)) :connect +event_mirrors))
 	;the time of day, which goes on, and is dragged to another
-	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
+	(ui-app-day)
 	(ui-app-view +small))
 
 (ui-tool-tips *look* '("everything" "no shadows" "no occlusion" "plain"))
@@ -488,16 +488,12 @@
 						;none of it for a sweep to the side
 						(when (/= (defq turns (getf msg +ev_msg_wheel_y)) 0)
 							(lens-by (if (> turns 0) 1 -1))))
-					((app-on-view? msg +ev_type_mouse)
-						(setq stick (app-stick msg))
+					((defq handed (app-pointer msg))
 						;the left button a ball, once a press
-						(defq buttons (getf msg +ev_msg_mouse_buttons))
-						(and (bits? buttons +button_left) (not (bits? pressed +button_left)) (app-wake) (ball-fire))
-						(setq pressed buttons)
-						(. *window* :event msg))
-					((app-on-view? msg +ev_type_exit)
-						(setq stick :nil)
-						(. *window* :event msg))
+						(bind '(fresh buttons) handed)
+						(when (bits? fresh +button_left)
+							(app-wake)
+							(ball-fire)))
 					((. *window* :event msg)))
 				;its tools change what is seen, held or not
 				(and id (within id +event_seen) (app-wake)))

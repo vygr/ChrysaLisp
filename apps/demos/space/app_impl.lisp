@@ -1351,19 +1351,12 @@
 					((= id +event_mode)
 						(setq mode (elem-get '(:auto :mouse) (. *mode* :get_selected))))
 					;the pointer over the picture is the stick, and off it, none
-					((app-on-view? msg +ev_type_mouse)
-						(setq stick (app-stick msg))
+					((defq handed (app-pointer msg))
 						;a click of the left button fires a bomb through where it
-						;is, the right held is a boost. A first press says which
-						;button by its number, 3 the right, and a move with them
-						;down says them as bits, as the window takes them
-						(defq buttons (getf msg +ev_msg_mouse_buttons))
-						(and flying (bits? buttons +button_left) (not (bits? pressed +button_left)) (apply (const bomb-fire) stick))
-						(setq pressed buttons boosting (bits? buttons +button_right))
-						(. *window* :event msg))
-					((app-on-view? msg +ev_type_exit)
-						(setq stick :nil pressed 0 boosting :nil)
-						(. *window* :event msg))
+						;is, the right held is a boost
+						(bind '(fresh buttons) handed)
+						(and flying (bits? fresh +button_left) (apply (const bomb-fire) stick))
+						(setq boosting (bits? buttons +button_right)))
 					((. *window* :event msg))))
 			(:t ;the timer, a frame a tick, if the last frame is not still out
 				(defq start (pii-time))

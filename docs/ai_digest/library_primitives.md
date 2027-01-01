@@ -3990,7 +3990,10 @@ events those apps share, of `lib/gui/` and `lib/gpu/app_view.inc`.
 	*	`(app-key? msg)`, `(app-key-held msg) -> :nil | key`, the key if it is
 		one just pressed, `(app-held? key ...)`, by the app's `held`, a list
 
-	*	`(app-on-view? msg type)`, `(app-stick msg) -> (x y)`
+	*	`(app-on-view? msg type)`, `(app-stick msg) -> (x y)`, `(app-pointer msg)
+		-> :nil | (fresh buttons)`, a hand on the picture, where it is and what it
+		presses; `(ui-app-day)`, the slider of a `(Day)`; `(app-detail-set)`, the
+		sub-frames and the shade of the ladder's rung
 
 	*	`(app-run-show bar on)`, `(app-music-show)`, `(app-music-flip)`,
 		`(app-music-status) -> str`

@@ -1304,6 +1304,15 @@ the GUI resized, when the size it is set to is fitted again,
 (view-room), and the music's buttons. :nil if it is none of these
 ```
 
+### app-detail-set
+
+```code
+(app-detail-set)
+
+what the GPU's rung of the ladder says, of an app with shadows of its own and no more to
+draw less of: the sub-frames first, then the shade's
+```
+
 ### app-frame
 
 ```code
@@ -1446,6 +1455,16 @@ is an event of this type, +ev_type_mouse say, and of the picture
 (saved) called if the place is not the one kept, +app_keep_every after that
 was, so where one is and what is seen are kept as it goes, and not only
 as the app quits. (saved) sets kept and kept_at
+```
+
+### app-pointer
+
+```code
+(app-pointer msg) -> :nil | (fresh buttons)
+
+an event of the pointer over the picture: where it is, stick, and off it none, its
+buttons held, pressed, as it is then none of them. What is newly pressed, and
+what is held, for the app to do what those do. :nil if it is no such event
 ```
 
 ### app-run-show

@@ -23,6 +23,10 @@
 ;	*music* music music_on	its music's buttons, back, play and on, made by
 ;				(ui-app-music); its (Music),
 ;				apps/media/jukebox/music.inc; and is it to play
+;	stick pressed	where the pointer is over the picture, or :nil, and its
+;				buttons held, (app-pointer)
+;	ladder sub_frames shadows	its (Details), how many sub-frames a frame
+;				is the mean of, and its (Shadows), (app-detail-set)
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "././math/random.inc")
@@ -35,6 +39,7 @@
 
 (import "gui/lisp.inc")
 (import "././consts/numbers.inc")
+(import "./day.inc")
 
 ;a frame a tick at most, 60 a second, the rate said each second, and how
 ;often a place that has changed is kept
@@ -94,6 +99,12 @@
 	(static-qqp (ui-grid *music* ,p
 		(ui-buttons (+sym_media_start +sym_media_play +sym_media_end) ,e
 			(:tip_text (elem-get '("prev" "play" "next") (!)))))))
+
+(defmacro ui-app-day (&optional e)
+	; (ui-app-day [event])
+	;the slider of a (Day)'s, *day*, lib/gpu/day.inc, with its event, +event_day if not said
+	(setq e (ifn e '+event_day))
+	(static-qqp (. (ui-slider *day* (:value 0 :maximum (const (n2i +day_steps)) :portion 1 :min_height 12)) :connect ,e)))
 
 (defun app-canvas-new ()
 	; (app-canvas-new)
@@ -668,6 +679,25 @@
 	(list (- (/ (n2d (* 2 (getf msg +ev_msg_mouse_rx))) (n2d w)) 1d)
 		(- 1d (/ (n2d (* 2 (getf msg +ev_msg_mouse_ry))) (n2d h)))))
 
+(defun app-pointer (msg)
+	; (app-pointer msg) -> :nil | (fresh buttons)
+	;an event of the pointer over the picture: where it is, stick, and off it none, its
+	;buttons held, pressed, as it is then none of them. What is newly pressed, and
+	;what is held, for the app to do what those do. :nil if it is no such event
+	(when (or (defq over (app-on-view? msg +ev_type_mouse)) (app-on-view? msg +ev_type_exit))
+		(defq buttons (if over (getf msg +ev_msg_mouse_buttons) 0) fresh (logand buttons (lognot pressed)))
+		(setq stick (if over (app-stick msg)) pressed buttons)
+		(. *window* :event msg)
+		(list fresh buttons)))
+
+(defun app-detail-set ()
+	; (app-detail-set)
+	;what the GPU's rung of the ladder says, of an app with shadows of its own and no more to
+	;draw less of: the sub-frames first, then the shade's
+	(defq rung (. (. ladder :gpu) :rung))
+	(setq sub_frames (sub-frames-rung rung))
+	(. shadows :rung (sub-frames-past rung)))
+
 (defun app-run-show (bar on)
 	; (app-run-show bar on)
 	;the first button of a bar an arrow stopped at a wall while what the app
@@ -719,7 +749,7 @@
 		((= id +event_music) (app-music-flip) :t)))
 
 ;module
-(export-symbols '(+app_timer_rate app-canvas ui-app-view ui-app-bars ui-app-music app-bars-fold app-size-set app-zoom-set app-canvas-new app-canvas-show
+(export-symbols '(+app_timer_rate app-canvas ui-app-view ui-app-bars ui-app-music ui-app-day app-bars-fold app-size-set app-zoom-set app-canvas-new app-canvas-show
 	+hold_bold +hold_plain +hold_shown +hold_least +hold_name_least +hold_quiet +hold_stuck +hold_long +hold_no_gpu *hold_chrome* *hold_edge* hold-line hold-fit hold-chrome hold-spot hold-up? hold-fold hold-lines hold-start hold-canvas hold-events hold-show hold-resize hold-say hold-open hold-again hold-done hold-ready hold-culled hold-on? hold-wait
-	+app_nodes_pace app-frame-pace app-frame-due? app-frame-whole? app-frame app-tick-next app-tick app-loop-open app-loop-close app-frame-rate app-frame-clock +app_awake app_awake app-wake app-still? +app_keep_every app-place-keep app-common app-key? app-key-held app-held? app-on-view? app-stick app-run-show app-music-status app-music-show app-music-flip))
+	+app_nodes_pace app-frame-pace app-frame-due? app-frame-whole? app-frame app-tick-next app-tick app-loop-open app-loop-close app-frame-rate app-frame-clock +app_awake app_awake app-wake app-still? +app_keep_every app-place-keep app-common app-key? app-key-held app-held? app-on-view? app-stick app-pointer app-detail-set app-run-show app-music-status app-music-show app-music-flip))
 (env-pop)

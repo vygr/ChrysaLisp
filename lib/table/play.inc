@@ -56,7 +56,7 @@
 				(ui-label _ (:text "Set" :font :font_body))
 				(. (ui-spinner *set* (:value 1 :minimum 1 :maximum ,many)) :connect +event_set))
 			;the time of day, which goes on as the game does, and is dragged to another
-			(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
+			(ui-app-day)
 			(ui-app-view ,small
 				;the games there are to look at, over the picture, (table-panel-show)
 				(ui-flow *panel* (:flow_flags +flow_down_fill :filled :paper_window :paper :paper_window)

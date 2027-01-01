@@ -143,7 +143,7 @@
 	view 90d murk 0.05d +murk_gone 4.6d
 	;the diver: where the eye is, the way it looks and its up, the pointer,
 	;how fast it turns at most and how fast it swims
-	eye :nil forward :nil up :nil stick :nil
+	eye :nil forward :nil up :nil stick :nil pressed 0
 	+turn_most 0.3d +swim 2d
 	;the auto pilot, a Nav, lib/nav: the stiffness of its turn over the
 	;reef and in the caves, a spring, and how much it is damped, more than
@@ -1383,15 +1383,10 @@
 						;the auto pilot taken on finds its way from where the eye is,
 						;out of the caves if it is in them
 						(if (eql mode :auto) (head-out)))
-					((app-on-view? msg +ev_type_mouse)
-						(setq stick (app-stick msg))
+					((defq handed (app-pointer msg))
 						;the right button held is a sprint
-						(defq buttons (getf msg +ev_msg_mouse_buttons))
-						(setq sprinting (bits? buttons +button_right))
-						(. *window* :event msg))
-					((app-on-view? msg +ev_type_exit)
-						(setq stick :nil sprinting :nil)
-						(. *window* :event msg))
+						(bind '(fresh buttons) handed)
+						(setq sprinting (bits? buttons +button_right)))
 					((. *window* :event msg))))
 			(:t ;the timer, a frame a tick, if the last frame is not still out
 				(defq start (pii-time))

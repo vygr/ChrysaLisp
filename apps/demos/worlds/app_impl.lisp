@@ -1383,12 +1383,6 @@
 		(stack-begin)
 		(app-frame (const making) running (const level-frame))))
 
-(defun detail-set ()
-	;the sub-frames of the GPU's rung
-	(defq rung (. (. ladder :gpu) :rung))
-	(setq sub_frames (sub-frames-rung rung))
-	(. shadows :rung (sub-frames-past rung)))
-
 (defun press-use (x y)
 	; (press-use x y) -> :t | :nil
 	;what a press of a pixel of the view uses, if anything: a power on the panel, or the other world, by the ball
@@ -1444,7 +1438,7 @@
 		light_at (/ (n2d (. *config* :find :light)) (const (n2d +light_steps)))
 		mode (. *config* :find :mode))
 	(if (> (defq kept (. *config* :find :seen)) 0) (setq seen_want (max +seen_least (/ (n2d kept) 10d))))
-	(detail-set)
+	(app-detail-set)
 	(. *mode* :set_selected mode)
 	(stack-kept)
 	(app-run-show *run* (setq running (. *config* :find :running)))
@@ -1538,8 +1532,8 @@
 				;a child that has died or is too slow is started again
 				(. jobs :refresh +patience_level)
 				(. ways :refresh +patience_way)
-				(when (defq rate (app-tick running ladder start "held" (const detail-set)))
-					(if (. ladder :fit rate) (detail-set))
+				(when (defq rate (app-tick running ladder start "held" (const app-detail-set)))
+					(if (. ladder :fit rate) (app-detail-set))
 					(if level (. *status* :set_text (status-text rate)))))))
 	(config-save)
 	(happen-end)

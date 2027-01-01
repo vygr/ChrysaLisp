@@ -483,7 +483,7 @@
 		(. (ui-radio-bar *mode* (+sym_full_auto +sym_semi_auto +sym_manual)) :connect +event_mode)
 		(ui-app-music))
 	;the time of day, which goes on, and is dragged to another
-	(. (ui-slider *day* (:value 0 :maximum 1000 :portion 1 :min_height 12)) :connect +event_day)
+	(ui-app-day)
 	(ui-app-view +small))
 
 (ui-tool-tips *mode* '("autopilot" "you aim" "manual"))
@@ -1058,13 +1058,6 @@
 		built)
 	(unless whole (setq out (cat out (leaf-draws vals '() '() leaf_sun_files :nil :nil near) (. units :draws vals '() '() unit_sun_files))))
 	(cat out (tree-draws vals '() '() leaf_sun_files :nil :nil near)))
-
-(defun detail-set ()
-	; (detail-set)
-	;what the GPU's rung says: the sub-frames first, then the shade's
-	(defq rung (. (. ladder :gpu) :rung))
-	(setq sub_frames (sub-frames-rung rung))
-	(. shadows :rung (sub-frames-past rung)))
 
 (defun aim-at (eye way &optional past far)
 	; (aim-at eye way [past far]) -> :nil | (along whole)
@@ -2148,7 +2141,7 @@
 		day (Day *day* (/ (n2d (. *config* :find :day)) +thousand) +day_slow)
 		mode (if (find (. *config* :find :mode) modes) (. *config* :find :mode) :auto))
 	(effects-set)
-	(detail-set)
+	(app-detail-set)
 	(. *mode* :set_selected (find mode modes))
 	(city-set (. *config* :find :name))
 	(place-start)
@@ -2252,18 +2245,13 @@
 						(. *window* :event msg))
 					;the pointer over the picture is where the body turns to, and
 					;off it, none
-					((app-on-view? msg +ev_type_mouse)
-						(setq stick (app-stick msg))
+					((defq handed (app-pointer msg))
 						;the left button fires at the pointer as long as it is held,
 						;the right a missile a click, the left held or not
-						(defq buttons (getf msg +ev_msg_mouse_buttons) fresh (logand buttons (lognot pressed)))
+						(bind '(fresh buttons) handed)
 						(if (bits? fresh +button_left) (setq fire_asked :t))
 						(if (bits? fresh +button_right) (fire :t))
-						(setq pressed buttons firing (bits? buttons +button_left))
-						(. *window* :event msg))
-					((app-on-view? msg +ev_type_exit)
-						(setq stick :nil firing :nil pressed 0)
-						(. *window* :event msg))
+						(setq firing (bits? buttons +button_left)))
 					((. *window* :event msg))))
 			(:t ;the timer, a frame a tick, if the last frame is not still out
 				(defq start (pii-time))
@@ -2277,13 +2265,13 @@
 						(jobs-idle)
 						(if jobs (. jobs :refresh (const (* 30 +second))))
 						(if way_jobs (. way_jobs :refresh (const (* 3 +second))))))
-				(when (defq rate (app-tick walking ladder start "held" (# (effects-set) (detail-set))))
+				(when (defq rate (app-tick walking ladder start "held" (# (effects-set) (app-detail-set))))
 					(defq made (+ (reduce (# (if %1 (inc %0) %0)) had 0) (reduce (# (if %1 (inc %0) %0)) built 0))
 						clock (n2i (day-clock (. day :at))))
 					;fewer sub-frames for a fall are not the ladder's to count on
 					(and (< smooth_most +sub_frames_most) (>= rate +rate_least) (. ladder :hold))
 					(case (. ladder :fit rate)
-						(:gpu (detail-set))
+						(:gpu (app-detail-set))
 						(:cpu (effects-set)))
 					(. *status* :set_text (cat (str rate) " frames a second, "
 							(pad (str (/ clock 60)) 2 "0") ":" (pad (str (% clock 60)) 2 "0") ", "
