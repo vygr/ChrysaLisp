@@ -93,6 +93,9 @@ of `(Table-game)` for its own, each of them the table's till it is written again
 *	`(:keep)` and `(:keep_back kept)` what it has of its own to be found again,
 	and `(:close)` what it lets go of.
 
+*	`(:auto_time)` how long there is from one move to the next of a game that
+	plays itself.
+
 *	`(:solving on)` lights the button of its `:solve_bar`, while it looks for a
 	way to solve itself and plays it. What stops that puts it out.
 

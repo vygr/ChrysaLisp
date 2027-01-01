@@ -45,6 +45,9 @@
 	;how long after it begins a sound clicks, us
 	+click_in 100000
 	+recordings ''((:turn "clicks/turn_1" "clicks/turn_2" "clicks/turn_3" "clicks/turn_4" "clicks/turn_5" "clicks/turn_6"))
+	;how long a game that plays itself is to take, and the least there is from one turn of it to the next, as a big cube
+	;has many; and how much of that a turn takes
+	+auto_all (* 50 +second) +auto_least 350000 +auto_turning 0.7d
 	;how long a solver is waited for
 	+solve_patience (* 30 +second)
 	;the keys of the faces, by their numbers, a turn back with a shift held
@@ -135,6 +138,10 @@
 				((and (eql (get :said this) "Solving") (> (pii-time) (get :asked_till this))) "  |  No answer")
 				((cat "  |  " (get :said this))))))
 
+	(defmethod :auto_time ()
+		; (. game :auto_time) -> us
+		(max +auto_least (min +auto_time (/ +auto_all (max 1 (length (get :moves match)))))))
+
 	(defmethod :place ()
 		; (. game :place) -> str
 		;the puzzle and how it is, where the game is looked at
@@ -210,7 +217,7 @@
 			((empty? queue) (def this :spun :nil))
 			(:t (enum-bind +turn (. this :turn (first queue)) way low high angle)
 				(defq quick (> (length queue) 1) begin (ifn from 0d) part (/ (abs (- angle begin)) +double_hpi)
-					takes (n2i (* (n2d (cond (quick +turn_quick) (from +turn_pulled) (auto +turn_slow) (+turn_time))) (if (> part 1d) +turn_half (max 0.6d (sqrt part))))))
+					takes (n2i (* (n2d (cond (quick +turn_quick) (from +turn_pulled) (auto (min +turn_slow (n2i (* (n2d (. this :auto_time)) +auto_turning)))) (+turn_time))) (if (> part 1d) +turn_half (max 0.6d (sqrt part))))))
 				(def this :spun (list way low high begin angle (first queue) (pii-time) takes) :queue (rest queue))
 				(. this :click takes quick)))
 		(setq glide (if (get :spun this) (list 0))))

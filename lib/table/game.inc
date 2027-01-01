@@ -95,6 +95,11 @@
 		;what it kept so, had back
 		:nil)
 
+	(defmethod :auto_time ()
+		; (. game :auto_time) -> us
+		;how long there is from one move to the next of a game that plays itself
+		+auto_time)
+
 	(defmethod :solving (on)
 		; (. game :solving :t|:nil)
 		;the button of one that solves itself, in its :solve_bar, lit while it looks for a way and plays it

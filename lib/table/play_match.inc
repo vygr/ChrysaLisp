@@ -123,7 +123,7 @@
 (defun table-auto (on)
 	; (table-auto :t | :nil)
 	;a game that is there made to play itself, from its start if it is at its end, or to stop
-	(setq auto on auto_due (+ (pii-time) +auto_time))
+	(setq auto on auto_due (+ (pii-time) (. game :auto_time)))
 	(def (. (table-auto-button) :dirty) :highlighted on)
 	(unless on (. game :solving :nil)))
 
@@ -146,7 +146,7 @@
 	;one of others is timed again from its start
 	(and (table-shown?) (= (get :at match) 0) (setq used (list 0 0)))
 	;a game that plays itself goes on from there
-	(setq auto_due (+ (pii-time) +auto_time))
+	(setq auto_due (+ (pii-time) (. game :auto_time)))
 	(table-go))
 
 (defun table-new ()

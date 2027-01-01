@@ -30,7 +30,8 @@ and when it is solved.
 ## Solving It
 
 The button with two arrows by `Kind` has the puzzle solve itself from however it
-is now, a turn every two seconds. It goes by that alone, and not by how it was
+is now, a turn every two seconds, or quicker if there are many, so that none takes
+much over 50. It goes by that alone, and not by how it was
 scrambled. Turn a layer and it stops, and is yours from there, or press the button
 again. `Esc` holds it.
 
@@ -38,7 +39,9 @@ again. `Esc` holds it.
 
 *	A 3x3x3 takes some 20 turns, and about a second and a half to find them.
 
-*	There is no solver yet of a 4x4x4 or a 5x5x5.
+*	A 4x4x4 takes some 60 turns, and two seconds to find them, and a 5x5x5 some
+	115, and six. Each is done as people do them: the middles of its sides, then
+	the parts of each edge put together, and then it is a 3x3x3.
 
 The turns it found are in the game, so the player's buttons step through them.
 
@@ -63,5 +66,13 @@ you left it.
 	each. The search goes by those and by how far off solved each two of them are
 	together. A 3x3x3 is done in two parts, H. Kociemba's way. The tables take
 	0.4 seconds on an M4, each time it is asked, in a task of its own.
+
+*	`big.inc` makes a 4x4x4 or a 5x5x5 into a 3x3x3. There are too many ways
+	to go for a table of how far off it is, so the best few thousand positions are
+	kept after each turn, by how far off each side, or each two parts of an edge,
+	is. The edges are put together by an inner layer turned, some of the faces, and
+	that layer back, which leaves the sides as they were. Two edges may be left one
+	for the other on a 4x4x4, which no 3x3x3 can have, and seven turns mend that.
+	`facts.inc` is what both solvers stand on.
 
 *	All else is the table, [table.md](../lisp/table.md).

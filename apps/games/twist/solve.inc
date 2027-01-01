@@ -23,18 +23,14 @@
 (import "class/buf/lisp.inc")
 (import "./kinds.inc")
 (import "./solve_names.inc")
+(import "./facts.inc")
+(import "./big.inc")
 
 ;module
 (env-push)
 
 (ffi (cat (path-to-file) "solve") find-do)
 ; (find-do find do mem) -> num
-
-;a fact of a puzzle: its places, ((place way) ...), way :nil for all of a place; what a mark on each is worth, so that
-;all of them together are one num; the num of every way it can be, by its number; and what each turn makes of each, way
-;after way
-(enums +fact 0
-	(enum places worths keys table))
 
 ;one part of a search: its turns, the three facts it goes by, the search, and its memory
 (enums +part 0
@@ -48,41 +44,6 @@
 	+solve_first_most 12 +solve_second_most 18
 	;the solvers made already, by kind
 	*solvers* (Fmap 7))
-
-(defun turning-back (which)
-	; (turning-back num) -> num
-	;the one of *turnings* that undoes another
-	(some (# (if (= (turning-then which %0) 0) %0)) (map! (const !) '() 0 +turnings)))
-
-(defun fact-made (places marks turns all_turns)
-	; (fact-made ((place way) ...) nums (turn ...) (turn ...)) -> fact
-	;by the turns that may be made, by their numbers
-	(defq orders (map (lambda (at)
-			;where what is at each place after a turn was before it
-			(defq turn (elem-get all_turns at) back (turning-back (elem-get turn +turn_by)))
-			(reduce (lambda (out (place way))
-					(defq from (!))
-					(when (<= (elem-get turn +turn_low) (nums-dot (elem-get turn +turn_way) place) (elem-get turn +turn_high))
-						(defq m (elem-get *turnings* back) was (str (list (turned m place) (if way (turned m way)))) from (some (# (if (eql (str %0) was) (!))) places)))
-					(push out from (inc from) 0 0))
-				places (nums)))
-			turns)
-		base (inc (reduce (const max) marks 0)) worth 1 worths (reduce (lambda (out &ignore) (push out worth) (setq worth (* worth base)) out) marks (nums))
-		;a map goes by the one num of them, which is quicker to find than they are
-		numbers (Fmap 16384) ways (list marks) keys (nums (nums-dot marks worths)) table (nums) none (nums) at 0)
-	(. numbers :insert (first keys) 0)
-	(while (< at (length ways))
-		(defq way (elem-get ways at))
-		(each (lambda (order)
-				(defq to (splice way none order) key (nums-dot to worths) number (. numbers :find key))
-				(unless number
-					(. numbers :insert key (setq number (length ways)))
-					(push ways to)
-					(push keys key))
-				(push table number))
-			orders)
-		(if (= (logand (++ at) 0x3ff) 0) (task-slice)))
-	(list places worths keys table))
 
 (defun fact-now (fact pieces position marked)
 	; (fact-now fact (piece ...) nums (lambda (piece num)) -> ((place way mark) ...)) -> num
@@ -155,18 +116,6 @@
 	(if (= said +found_way)
 		(map! (# (elem-get turns (dec (get-long find (+ +find_levels (* (!) +find_level_size) +find_level_turn))))) '() 0 (getf find +find_long_as))))
 
-(defun turns-joined (way)
-	; (turns-joined (turn ...)) -> (turn ...)
-	;two of the one layer made one or none, those of the layer across from it between them or not
-	(reduce (lambda (out turn)
-			(defq quarters (# (elem-get '(1 3 2) (% %0 3))) at (some! (# (if (= (/ %0 3) (/ turn 3)) (!))) (list out) :nil (length out) (max 0 (- (length out) 2))))
-			(cond
-				((and at (or (= at (dec (length out))) (= (logxor (/ (last out) 3) 1) (/ turn 3))))
-					(defq many (logand (+ (quarters (elem-get out at)) (quarters turn)) 3) out (cat (slice out 0 at) (slice out (inc at) -1)))
-					(if (= many 0) out (push out (+ (* (/ turn 3) 3) (elem-get '(0 0 2 1) many)))))
-				((push out turn))))
-		way (list)))
-
 (defun solve-places (pieces many sides)
 	; (solve-places (piece ...) num :t|:nil) -> ((place way) ...)
 	;the homes of those pieces that have so many stickers, or each side of each
@@ -216,7 +165,7 @@
 (defun solve-held (pieces position)
 	; (solve-held (piece ...) nums) -> turning
 	;how the whole of it is turned: by where its up and front middles face, or by its corner that is down, back and left
-	(defq way_of (lambda (colour) (some (lambda ((& stickers) which) (and (= (length stickers) 1) (= (second (first stickers)) colour) (turned (elem-get *turnings* which) (first (first stickers))))) pieces position))
+	(defq way_of (lambda (colour) (some (lambda ((home stickers) which) (and (= (length stickers) 1) (= (second (first stickers)) colour) (= (length (filter (# (= %0 0)) home)) 2) (turned (elem-get *turnings* which) (first (first stickers))))) pieces position))
 		up (way_of +face_up))
 	(if up
 		(progn
@@ -246,7 +195,7 @@
 				(part-begin second_part at long_as)
 				(setq found (part-next second_part (if best +solve_second)))
 				(++ long_as))
-			(and found (or (not best) (< (length (defq all (turns-joined (cat way found)))) (length best))) (setq best (turns-joined (cat way found))))))
+			(and found (< (length (defq all (turns-joined (cat way found) turns))) (if best (length best) (inc (length all)))) (setq best all))))
 	(when (= far 0) (try '()) (setq far 1))
 	(while (and (<= far +solve_first_most) (or (not best) (and (< far (length best)) (< (pii-time) till))))
 		(part-begin first_part places far)
@@ -254,18 +203,32 @@
 		(++ far))
 	best)
 
+(defun solver-of (kind)
+	; (solver-of kind) -> (part ...)
+	;made the once
+	(or (. *solvers* :find kind) (progn (. *solvers* :insert kind (defq made (solver-made kind))) made)))
+
+(defun solve-big (pieces turns position looked_for)
+	; (solve-big (piece ...) (turn ...) nums us) -> :nil | (turn ...)
+	;a cube of four or five made one of three, and that solved
+	(bind '(three three_turns) (twist-made +kind_first))
+	(when (defq got (big-reduced pieces turns three position))
+		(bind '(way after) got)
+		(defq parts (solver-of +kind_first) then (solve-two (first parts) (second parts) three three_turns (as-three pieces after three) looked_for))
+		(turns-joined (cat way (map (lambda (at) (defq text (first (elem-get three_turns at))) (some (# (if (eql (first %0) text) (!))) turns)) then)) turns)))
+
 (defun twist-solve (kind position &optional looked_for)
-	; (twist-solve kind (turning ...) [us]) -> (turn ...)
+	; (twist-solve kind (turning ...) [us]) -> :nil | (turn ...)
 	;the turns that solve it from there, a shorter way than the first looked for that long
 	(bind '(pieces turns) (twist-made kind))
-	(defq parts (or (. *solvers* :find kind) (progn (. *solvers* :insert kind (defq made (solver-made kind))) made))
-		held (solve-held pieces position) back (turning-back held) home (reduce (# (push %0 (turning-then %1 back))) position (nums))
-		way (if (> (length parts) 1) (solve-two (first parts) (second parts) pieces turns home (ifn looked_for +solve_time)) (solve-first (first parts) pieces home)))
+	(defq looked_for (ifn looked_for +solve_time) held (solve-held pieces position) back (turning-back held)
+		home (reduce (# (push %0 (turning-then %1 back))) position (nums)) side (elem-get (elem-get *twist_kinds* kind) +kind_side)
+		way (cond
+			((= side 2) (solve-first (first (solver-of kind)) pieces home))
+			((= side 3) (bind '(first_part second_part) (solver-of kind)) (solve-two first_part second_part pieces turns home looked_for))
+			((solve-big pieces turns home looked_for))))
 	;each turn as it is of the puzzle as it is held
-	(map (lambda (at)
-			(defq turn (elem-get turns at) out (turned (elem-get *turnings* held) (elem-get turn +turn_way)) kind_of (% at 3))
-			(some (lambda ((& way low &ignore)) (and (= (% (!) 3) kind_of) (= low (elem-get turn +turn_low)) (eql way out) (!))) turns))
-		way))
+	(if way (map (# (turn-held turns %0 held)) way)))
 
 ;module
 (export-symbols '(*solvers* twist-solve solver-made))

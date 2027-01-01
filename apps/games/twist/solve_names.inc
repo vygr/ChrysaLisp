@@ -37,3 +37,38 @@
 	(enum fill search))
 (enums +found 0
 	(enum more way none))
+
+;a wider search, of a puzzle with more to it than three numbers say: all the best positions so many turns on are kept, and
+;what each turn makes of each is looked at. The most facts a position is of, how many scores are told apart, and how
+;many ways to the end are noted
+(defq +sift_facts_most 24 +sift_scores_most 1024 +sift_ends_most 64
+	;what the place a position is looked for at is stirred by, among those that are there
+	+sift_stir 0x5bd1e995)
+
+;a position: which of its ways each fact is; the one it came from, by its number in the level before; the turn it came by;
+;what the turns to it cost; how far off it is, and that and the cost together
+(structure +sift_at 0
+	(struct ways (* +sift_facts_most +short_size))
+	(uint from)
+	(ushort turn cost far score)
+	(uint spare))
+(defq +sift_at_bit 6)
+
+;a fact as it is gone by, each by where it is in the memory: its table, of a ushort for each way and then turn, where how far off each way is, a
+;ubyte, and where which column of the table each turn is for it, a ushort
+(structure +sift_fact 0
+	(long table far columns))
+
+;a search: how many facts and turns; where the cost of each turn is, a ubyte; the level it is at and how many that is, and
+;the next, how many of that there are, and may be; the worst score that is kept, and of how many yet; the set of what is in the next
+;level, by its number and one more, and the mask of that; how many are at the end, and which
+(structure +sift 0
+	(long facts turns costs_at from_at from_count to_at to_count to_most worst left set_at set_mask ends)
+	(struct end (* +sift_ends_most +long_size))
+	(struct scores (* +sift_scores_most +int_size))
+	(struct fact (* +sift_facts_most +sift_fact_size))
+	(struct next +sift_at_size))
+
+;what it is asked: how many there are of each score, or those that are good enough put in the next level
+(enums +sift_do 0
+	(enum count keep))

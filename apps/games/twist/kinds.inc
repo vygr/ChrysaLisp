@@ -183,7 +183,7 @@
 (defun twist-solver? (kind)
 	; (twist-solver? kind) -> :t | :nil
 	;is there a solver of it, ./solve.inc
-	(<= 2 (elem-get (elem-get *twist_kinds* kind) +kind_side) 3))
+	(<= 2 (elem-get (elem-get *twist_kinds* kind) +kind_side) 5))
 
 ;module
 (export-symbols '(*twist_kinds* +kind_first *face_ways* *face_names* *turnings* *turnings_by* *turning_quats* +turnings turned turning-then
