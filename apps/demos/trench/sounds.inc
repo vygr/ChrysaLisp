@@ -11,7 +11,6 @@
 ; (sounds-boom).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
 (import "lib/math/vector.inc")
 (import "lib/math/random.inc")
 (import "service/audio/app.inc")
@@ -41,7 +40,7 @@
 	;a sound heard from at by the eye, (sounds-heard), one of its files at
 	;random
 	(bind '(loud pan) (sounds-heard at eye right fade))
-	(if (> loud +double_0) (. sounds :play what :pan pan :volume loud)))
+	(if (> loud 0d) (. sounds :play what :pan pan :volume loud)))
 
 (defun sounds-boom (sounds what at eye right half)
 	; (sounds-boom sounds what at eye right half) -> :nil | voice

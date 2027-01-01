@@ -83,7 +83,7 @@
 	;near and what is far are much of a size, a board seen from its corner,
 	;with a little perspective; and how near it sees, of how far off what is
 	;looked at is, and how far
-	+spread_y +double_1/5 +near +double_1/10 +far 1600d
+	+spread_y 0.2d +near 0.1d +far 1600d
 	;the light's map: its texels, how wide the ground it is of for how far off
 	;the eye is, and the least, how deep it is for how wide, and how far out of
 	;its face a place is looked up, in its texels
@@ -91,9 +91,9 @@
 	;how much the light is lifted, over the day's own, that is never far up: a
 	;board is seen better by a high one, and the light's map is laid on the
 	;floor, where a low one draws it out, (sun-lens-floor)
-	+sun_lift (doubles +double_0 0.6d +double_0)
+	+sun_lift (doubles 0d 0.6d 0d)
 	;the ground, half how wide and how thick
-	+ground_half 900d +ground_thick +double_1/2
+	+ground_half 900d +ground_thick 0.5d
 	;the squares of it by the course, that its lamps light, are a hair over it
 	+ground_under 0.02d
 	;how much night it is as the lamps come on, and how much more as they are
@@ -101,8 +101,8 @@
 	+lamps_from 0.3d +lamps_over 0.4d
 	;the lights of a robot: the one in its head, its colour and how far off it
 	;is half as bright, on by night; and its beacon, that is on by day a little
-	+head_tone (doubles 1.5d 2.3d 2.6d) +head_reach +double_5
-	+beacon_tone (doubles +double_1 +double_1/2 0.08d) +beacon_reach 1.8d +beacon_bright 1.4d +beacon_day +double_1/5
+	+head_tone (doubles 1.5d 2.3d 2.6d) +head_reach 5d
+	+beacon_tone (doubles 1d 0.5d 0.08d) +beacon_reach 1.8d +beacon_bright 1.4d +beacon_day 0.2d
 	;the shaders' names for those of a squad, two each
 	+ray_names `',(ray-names)
 	;the eye: how far off what it looks at it may be, how much of that a turn
@@ -110,8 +110,8 @@
 	;drag over all of the view turns it, how high what it looks at is, and how
 	;fast the keys move it, of how far off it is, a second; and how little it
 	;moves in a frame and be still
-	+eye_least +double_2 +eye_most 600d +eye_step 1.12d +eye_low 0.12d +eye_high 1.5d +eye_rest 0.001d
-	+eye_drag +double_3 +eye_up +double_1/2 +eye_speed 0.35d
+	+eye_least 2d +eye_most 600d +eye_step 1.12d +eye_low 0.12d +eye_high 1.5d +eye_rest 0.001d
+	+eye_drag 3d +eye_up 0.5d +eye_speed 0.35d
 	;how far the pointer may go, of the view, and it be a click; and how near a
 	;robot that is to be, of how far off it is
 	+click_least 0.012d +click_slack 0.006d
@@ -122,15 +122,15 @@
 	;how loud each noise is by the eye, and half as loud how far
 	;off; which of them each +weapon makes, and how much its pitch is not always
 	;the same
-	+noise_loud (doubles 0.16d 0.13d 0.24d 0.2d 0.12d 0.4d 0.25d) +noise_half +double_6 +noise_vary 0.12d
+	+noise_loud (doubles 0.16d 0.13d 0.24d 0.2d 0.12d 0.4d 0.25d) +noise_half 6d +noise_vary 0.12d
 	+weapon_noise (nums +noise_laser +noise_laser +noise_launch +noise_low +noise_low +noise_launch +noise_zap)
 	;how big a drone is to a blast of lib/gpu/blasts.inc's, whose own is of a
 	;thing five metres long; how big
 	;the fire on one is and how long it lasts; and how big a missile's burst is
-	+blast_scale 0.17d +burn_big 0.55d +burn_long +double_6 +missile_big 0.45d
+	+blast_scale 0.17d +burn_big 0.55d +burn_long 6d +missile_big 0.45d
 	;how hurt one of the squad is, 0 to 1, as it smokes and as it burns, where on
 	;it, how big the puffs are and how big the fire
-	+hurt_smokes 0.4d +hurt_burns 0.7d +hurt_at (doubles +double_0 0.15d +double_0) +hurt_puff 0.2d +hurt_burn 0.4d
+	+hurt_smokes 0.4d +hurt_burns 0.7d +hurt_at (doubles 0d 0.15d 0d) +hurt_puff 0.2d +hurt_burn 0.4d
 	;how far in front of the eye the gauge is, of how far off what is looked at is,
 	;just past where it sees from
 	+bar_at 0.12d
@@ -138,29 +138,29 @@
 	+light_far 0.9d
 	;a core, a rod of light that turns: how wide and how long, how fast it turns,
 	;radians a second, and how bright a light it is
-	+core_wide 0.3d +core_long 0.55d +core_turns +double_2 +core_shines +double_4
+	+core_wide 0.3d +core_long 0.55d +core_turns 2d +core_shines 4d
 	;a charge pack: how fast it turns, how far it goes up and down, metres, and how
 	;fast that; and its light, how bright and its colour, and it on the map
-	+pack_turns 1.4d +pack_rides 0.06d +pack_rate +double_2 +pack_shines +double_1 +pack_tone (doubles 0.15d +double_1 0.3d) +pack_argb 0xff40ff60
+	+pack_turns 1.4d +pack_rides 0.06d +pack_rate 2d +pack_shines 1d +pack_tone (doubles 0.15d 1d 0.3d) +pack_argb 0xff40ff60
 	;how far down a fire looks for what to burn on
-	+burn_under +double_1/4
+	+burn_under 0.25d
 	;how fast the tour goes along the course, metres a second, and how much of
 	;the way to where it is the eye has come in a second, and to a robot
-	+tour_speed +double_3 +tour_ease +double_2 +follow_ease +double_4
+	+tour_speed 3d +tour_ease 2d +follow_ease 4d
 	;how hard a shove is, newton seconds a kilogram, and how much of that is up
-	+shove 0.87d +shove_up +double_1/5
+	+shove 0.87d +shove_up 0.2d
 	;how often round the course a race is, and how often the board of it is looked
 	;at, us
 	+race_laps 3 +board_rate 250000 +board_wide 6
 	;how much slower the day goes round than (day-state)'s
-	+day_slow +double_2
+	+day_slow 2d
 	;how long a child may be over a piece, to start with, in us
 	+patience (* 5 +second)
 	;the rates the ladder of detail goes by, frames a second
 	+rate_least 28 +rate_most 50
 	;the most nodes the squad's bodies are worked out on, (Bodies), and the least of a
 	;second that is asked for at once
-	+keepers_most 8 +ahead_least (const (/ +double_1 120d))
+	+keepers_most 8 +ahead_least (const (/ 1d 120d))
 	+box_files `'(,(cat *app_root* "robot_vertex.shader") ,(cat *app_root* "robot_lit.shader"))
 	+droid_files `'(,(cat *app_root* "droid_vertex.shader") ,(cat *app_root* "droid_lit.shader"))
 	+droid_cast_files `'(,(cat *app_root* "droid_sun.shader") "lib/gpu/shaders/sun_depth.shader")
@@ -185,19 +185,19 @@
 	things (list) tiles (list) lamps (list) pack_lamps :nil
 	;that being made: its number, so a piece of one that has been left is
 	;known, its pieces, their corners as they come, and how many are to come
-	jobs :nil keepers :nil owed +double_0 coming_num 0 coming (list) coming_verts (list) coming_left 0 arms_asked (list)
+	jobs :nil keepers :nil owed 0d coming_num 0 coming (list) coming_verts (list) coming_left 0 arms_asked (list)
 	;the play, on or held, and for how long it has gone; when the last frame was
 	;drawn, and when the frames began, (app-frame-clock)
-	running :t clock +double_0 frame_last (pii-time) began (pii-time)
+	running :t clock 0d frame_last (pii-time) began (pii-time)
 	;the eye: who moves it, what it looks at, how it is turned round that and
 	;up over it, from a corner of the squares at first, how far off it is, and
 	;how far along the course the tour is and which way it goes; and how fast it
 	;goes with a robot
-	eye_by +eye_robot eye_look (doubles +double_0 +eye_up +double_0) eye_round -2.36d eye_over 0.62d eye_off +double_10 tour_at +double_0 tour_way +double_1 eye_pace (doubles +double_0 +double_0 +double_0)
+	eye_by +eye_robot eye_look (doubles 0d +eye_up 0d) eye_round -2.36d eye_over 0.62d eye_off 10d tour_at 0d tour_way 1d eye_pace (doubles 0d 0d 0d)
 	;the robots on the course, which of them the eye goes with, and which side
 	;it was shoved from last
 	;and which of the crew are in the user's squad
-	fielded (list) squad :nil who +crew_worker shove_way +double_1
+	fielded (list) squad :nil who +crew_worker shove_way 1d
 	;their race, or their battle, that is the squad as well, whichever is on, and
 	;when its board was last looked at
 	race :nil battle :nil board_at 0 race_was 0
@@ -313,7 +313,7 @@
 (defun eye-place (far)
 	; (eye-place far) -> doubles
 	;what the eye looks at so far along the course, a little over its floor
-	(nums-add (course-at tour far) (const (doubles +double_0 +eye_up +double_0))))
+	(nums-add (course-at tour far) (const (doubles 0d +eye_up 0d))))
 
 (defun course-light (from)
 	; (course-light from)
@@ -331,11 +331,11 @@
 		course)
 	(setq from (+ at_from (length course)))
 	(when (nempty? posts)
-		(defq lit (map (lambda ((foot high &ignore)) (lamps-row lamps (nums-add foot (doubles +double_0 high +double_0)))) posts))
+		(defq lit (map (lambda ((foot high &ignore)) (lamps-row lamps (nums-add foot (doubles 0d high 0d)))) posts))
 		(laid (+ from +laid_all_poles) (map (lambda ((foot high turn) by) (boxes-row foot high turn by)) posts lit))
-		(laid (+ from +laid_all_heads) (map (lambda ((foot high turn) by) (boxes-row (nums-add foot (doubles +double_0 high +double_0)) +double_1 turn by)) posts lit))
+		(laid (+ from +laid_all_heads) (map (lambda ((foot high turn) by) (boxes-row (nums-add foot (doubles 0d high 0d)) 1d turn by)) posts lit))
 		(push run +mesh_pole (+ from +laid_all_poles) +mesh_head_of (+ from +laid_all_heads)))
-	(laid (+ from +laid_all_tiles) (map (lambda ((x z)) (boxes-row (doubles x +double_0 z) +double_1 +double_0 (lamps-row lamps (doubles x (neg +ground_down) z)))) (course-around course)))
+	(laid (+ from +laid_all_tiles) (map (lambda ((x z)) (boxes-row (doubles x 0d z) 1d 0d (lamps-row lamps (doubles x (neg +ground_down) z)))) (course-around course)))
 	(setq things (list (list (first run) (second run) (slice run 2 -1))) tiles (list (list +mesh_tile (+ from +laid_all_tiles)))))
 
 (defun pack-row (at)
@@ -343,7 +343,7 @@
 	;a pack's instance, turning and riding up and down, by the lamps that are by it
 	(defq key (str at) lit (. pack_lamps :find key))
 	(unless lit (. pack_lamps :insert key (setq lit (lamps-row lamps at))))
-	(boxes-row (nums-add at (doubles +double_0 (* +pack_rides (sin (* clock +pack_rate))) +double_0)) +double_1 (* clock +pack_turns) lit))
+	(boxes-row (nums-add at (doubles 0d (* +pack_rides (sin (* clock +pack_rate))) 0d)) 1d (* clock +pack_turns) lit))
 
 (defun race-tell ()
 	; (race-tell)
@@ -428,18 +428,18 @@
 	;between frames
 	(when (and (nempty? coming) (= coming_left 0) (empty? (arms-wanted (members))))
 		(each! (lambda () (. render :unmesh (+ course_mesh (!)))) '() 0 (ground-meshes course))
-		(setq course coming course_mesh mesh_next mesh_next (+ mesh_next (ground-meshes coming)) tour_at +double_0 tour_way +double_1)
+		(setq course coming course_mesh mesh_next mesh_next (+ mesh_next (ground-meshes coming)) tour_at 0d tour_way 1d)
 		(cond
 			((= mode +mode_battle)
 				(defq arena (Arena name grade))
 				;the tour is from the one base to the other
 				(setq battle (Battle arena (teams-draft name grade (members))) squad battle race :nil drones (Swarm arena (rnd-name-seed name))
-					tour (first (. arena :route (. battle :pad +side_ours) (const (doubles +double_0 +double_0 +double_1)) (. battle :pad +side_theirs)))))
+					tour (first (. arena :route (. battle :pad +side_ours) (const (doubles 0d 0d 1d)) (. battle :pad +side_theirs)))))
 			(:t (setq battle :nil squad (Squad course (members)) race (Race squad +race_laps) drones (Drones course (rnd-name-seed name)) tour course)))
 		;most of what there is to do is its bodies, on other nodes if there are any
 		(def squad :bodies (Bodies keepers))
-		(setq owed +double_0 packs (Packs course) eye_look (eye-place +double_0) judges (and battle threat_mind (map (const (lambda (&ignore) (Threats battle drones threat_mind))) (list +side_ours +side_theirs)))
-			fight (. (Fight squad drones packs (if battle +bout_colours) judges) :many drones_many +double_0))
+		(setq owed 0d packs (Packs course) eye_look (eye-place 0d) judges (and battle threat_mind (map (const (lambda (&ignore) (Threats battle drones threat_mind))) (list +side_ours +side_theirs)))
+			fight (. (Fight squad drones packs (if battle +bout_colours) judges) :many drones_many 0d))
 		(if battle (def battle :packs packs))
 		(setq who (% who (length (get :runners squad))))
 		(board-lay (length (get :runners squad)))
@@ -486,7 +486,7 @@
 	; (eye-ways) -> (forward right up)
 	;the ways of the eye, from how it is turned round what it looks at
 	(defq c (cos eye_over) forward (doubles (neg (* c (sin eye_round))) (neg (sin eye_over)) (neg (* c (cos eye_round))))
-		right (vec-norm (vec-cross-3d forward (const (doubles +double_0 +double_1 +double_0)))))
+		right (vec-norm (vec-cross-3d forward (const (doubles 0d 1d 0d)))))
 	(list forward right (vec-cross-3d right forward)))
 
 (defun eye-set (by)
@@ -498,7 +498,7 @@
 (defun held-way (more less)
 	; (held-way more less) -> double
 	;which way the keys held ask for, 1, -1 or 0 for none or both
-	(defq any (lambda (keys) (if (some (# (find %0 held)) keys) +double_1 +double_0)))
+	(defq any (lambda (keys) (if (some (# (find %0 held)) keys) 1d 0d)))
 	(- (any more) (any less)))
 
 (defun followed ()
@@ -520,14 +520,14 @@
 		(defq runner (followed) hard (* +shove (crew-weight (get :kind runner))))
 		(setq shove_way (neg shove_way))
 		(. runner :shove (nums-add (nums-scale (first (quat-axes (. (get :world runner) :turn 0))) (* shove_way hard))
-			(doubles +double_0 (* hard +shove_up) +double_0)))))
+			(doubles 0d (* hard +shove_up) 0d)))))
 
 (defun robot-middle (runner)
 	; (robot-middle runner) -> doubles
 	;where the eye looks to have all of one in the middle of the view, its feet too,
 	;(view-middle)
 	(defq plan (elem-get (get :mind runner) +mind_plan) part (# (n2d (elem-get plan %0))))
-	(nums-add (. runner :place) (doubles +double_0 (- (view-middle (part +plan_tall) (max (part +plan_wide) (part +plan_long)) eye_over eye_off) (part +plan_up)) +double_0)))
+	(nums-add (. runner :place) (doubles 0d (- (view-middle (part +plan_tall) (max (part +plan_wide) (part +plan_long)) eye_over eye_off) (part +plan_up)) 0d)))
 
 (defun eye-move (dt)
 	; (eye-move dt)
@@ -536,21 +536,21 @@
 	(defq on (held-way (list +sc_w +sc_up) (list +sc_s +sc_down))
 		side (held-way (list +sc_d +sc_right) (list +sc_a +sc_left)) long (course-long tour))
 	(cond
-		((or (/= on +double_0) (/= side +double_0))
+		((or (/= on 0d) (/= side 0d))
 			(if (/= eye_by +eye_hand) (eye-set +eye_hand))
 			(defq far (* eye_off +eye_speed dt) s (sin eye_round) c (cos eye_round))
-			(setq eye_look (nums-add eye_look (doubles (* far (- (* side c) (* on s))) +double_0 (* far (- +double_0 (* side s) (* on c)))))))
+			(setq eye_look (nums-add eye_look (doubles (* far (- (* side c) (* on s))) 0d (* far (- 0d (* side s) (* on c)))))))
 		((= eye_by +eye_robot)
-			(defq runner (followed) vel (if running (. (get :world runner) :vel 0) (const (doubles +double_0 +double_0 +double_0))))
+			(defq runner (followed) vel (if running (. (get :world runner) :vel 0) (const (doubles 0d 0d 0d))))
 			(bind '(look pace) (view-follow eye_look eye_pace (robot-middle runner) vel dt +follow_ease))
 			(setq eye_look look eye_pace pace))
 		((and running (= eye_by +eye_tour))
 			(setq tour_at (+ tour_at (* tour_way dt +tour_speed)))
 			(cond
-				((> tour_at long) (setq tour_way +double_-1))
-				((< tour_at +double_0) (setq tour_way +double_1)))
+				((> tour_at long) (setq tour_way -1d))
+				((< tour_at 0d) (setq tour_way 1d)))
 			;brought back over its middle, if a hand had moved it off
-			(setq eye_look (vec-lerp eye_look (eye-place tour_at) (min +double_1 (* dt +tour_ease))))))
+			(setq eye_look (vec-lerp eye_look (eye-place tour_at) (min 1d (* dt +tour_ease))))))
 	;never further from its start than the course is long
 	(setq eye_look (doubles (max (neg long) (min long (first eye_look))) (second eye_look) (max (neg long) (min long (third eye_look))))))
 
@@ -602,8 +602,8 @@
 			(setq clicked :nil)
 			(eye-click x y clicked_right)))
 	(when dragged
-		(setq eye_round (angle-round (- eye_round (* +double_1/2 +eye_drag (- x (first dragged)))))
-			eye_over (max +eye_low (min +eye_high (- eye_over (* +double_1/2 +eye_drag (- y (second dragged))))))))
+		(setq eye_round (angle-round (- eye_round (* 0.5d +eye_drag (- x (first dragged)))))
+			eye_over (max +eye_low (min +eye_high (- eye_over (* 0.5d +eye_drag (- y (second dragged))))))))
 	(setq dragged (if down (list x y))))
 
 (defun eye-zoom (ratio)
@@ -625,7 +625,7 @@
 	(beacons-as (apply (const cat) (map (lambda (rig)
 			(bind '((head_at head_way) (beacon_at beacon_way)) (droid-lights rig))
 			(list (push (light-of eye head_at dark (nums-scale head_way +head_reach)) +head_tone)
-				(push (light-of eye beacon_at (* +beacon_bright (+ +beacon_day (* dark (const (- +double_1 +beacon_day))))) (nums-scale beacon_way +beacon_reach)) +beacon_tone))) rigs))
+				(push (light-of eye beacon_at (* +beacon_bright (+ +beacon_day (* dark (const (- 1d +beacon_day))))) (nums-scale beacon_way +beacon_reach)) +beacon_tone))) rigs))
 		+ray_names))
 
 (defun droid-draws (kinds rigs tails)
@@ -653,13 +653,13 @@
 		view (view-matrix (view-lens spread_x +spread_y (* eye_off +near) +far) (view-look right up forward) eye)
 		sun_size (max +sun_least (* eye_off +sun_wide)) sun_deep (* sun_size +sun_deep) sun_lens (sun-lens-floor eye_look sun_way sun_size sun_deep +sun_texels)
 		;how much the lamps are lit, 0 by day to 1
-		lit (max +double_0 (min +double_1 (/ (- night +lamps_from) +lamps_over)))
+		lit (max 0d (min 1d (/ (- night +lamps_from) +lamps_over)))
 		;the map is a pass, and only the GPU draws those
 		gpu (. render :gpu?)
 		view_in (list (list 'lens view) (list 'sun_lens sun_lens) (sun-push "sun" +sun_texels sun_size +sun_push))
 		lit_in (cat (list (list 'sun sun) (list 'daylight daylight) (list 'haze haze) (list 'above above) (list 'eye eye)
-			(list 'sun_on (if gpu +double_1 +double_0))) (sun-vals "sun" +sun_texels sun_size sun_deep)
-			(list (list 'eye_off eye_off) (list 'pixel (/ (* +double_2 +spread_y eye_off) (n2d (second size))))
+			(list 'sun_on (if gpu 1d 0d))) (sun-vals "sun" +sun_texels sun_size sun_deep)
+			(list (list 'eye_off eye_off) (list 'pixel (/ (* 2d +spread_y eye_off) (n2d (second size))))
 			(list 'lamps_on lit)))
 		maps (list (if gpu "p sun" sun_blank)) cast_in (list (list 'sun_lens sun_lens))
 		cores (if battle (. battle :spots) '()) spots (. packs :spots)
@@ -675,22 +675,22 @@
 	;the charge of the guns of the one that is followed, the least of its bolts' from
 	;the left and of its missiles' from the right, and how whole it is in the middle
 	(defq gunners (get :gunners (followed)) left_of (lambda (them) (if (nempty? them) (reduce min (map (# (get :level (get :charge %0))) them))))
-		missile? (# (gun-homes? (get :weapon %0))) wide_1 (/ (* +double_2 +spread_y) (n2d (second size))))
+		missile? (# (gun-homes? (get :weapon %0))) wide_1 (/ (* 2d +spread_y) (n2d (second size))))
 	(bind '(bolts going coming) (. (get :shots fight) :draws +mesh_bolt view eye))
 	;the cores are as bolts that stand and turn
 	(each (lambda (at tone)
-			(defq up (const (doubles +double_0 +double_1 +double_0)) at (nums-add at (const (doubles +double_0 +core_long +double_0))))
-			(push bolts (bolt-draw +mesh_bolt view eye at up +core_wide +core_long tone +bolt_files (* clock +core_turns) +double_0))
+			(defq up (const (doubles 0d 1d 0d)) at (nums-add at (const (doubles 0d +core_long 0d))))
+			(push bolts (bolt-draw +mesh_bolt view eye at up +core_wide +core_long tone +bolt_files (* clock +core_turns) 0d))
 			(push going (bolt-glow +mesh_glow view eye at up +core_wide +core_long tone +glow_files)))
 		cores +shot_colours)
 	(sub-frames-frame render
 		(cat (drawn parts +droid_files) (drawn things +box_files) (drawn tiles +box_files) bolts
-			(charge-bars (list (left_of (filter (# (not (missile? %0))) gunners)) (left_of (filter missile? gunners)) (max +double_0 (- +double_1 (. (followed) :hurt)))) +mesh_bar +bar_files view eye right up forward wide_1 spread_x +spread_y (* eye_off +bar_at))
+			(charge-bars (list (left_of (filter (# (not (missile? %0))) gunners)) (left_of (filter missile? gunners)) (max 0d (- 1d (. (followed) :hurt)))) +mesh_bar +bar_files view eye right up forward wide_1 spread_x +spread_y (* eye_off +bar_at))
 			(drawn (list (list +mesh_ground +mesh_still)) +box_files)
 			(list (list +mesh_sky '()
 				(list (list 'forward forward) (list 'right right) (list 'up up) (list 'spread (doubles spread_x +spread_y))
 					(list 'sun sun_at) (list 'haze haze) (list 'above above) (list 'moon moon_way) (list 'night night)
-					(list 'time clock) (list 'starry +double_1))
+					(list 'time clock) (list 'starry 1d))
 				'() +sky_files))
 			;what is seen through, after all that is not
 			(. blasts :draws clock view eye right up wide_1 sun daylight above) going (. trails :draws clock view eye right up wide_1) coming)
@@ -709,7 +709,7 @@
 	(setq *config* (config-kept +config_file +config_version (config-default))))
 
 (defun config-save ()
-	(scatter *config* :mode mode :name name :grade grade :eye eye_by :who who :drones drones_many :off (n2i (* eye_off +double_10)) :zoom zoom :spot (hold-spot) :music music_on
+	(scatter *config* :mode mode :name name :grade grade :eye eye_by :who who :drones drones_many :off (n2i (* eye_off 10d)) :zoom zoom :spot (hold-spot) :music music_on
 		:day (n2i (. day :at)) :gpu_rung (. (. ladder :gpu) :rung))
 	(config-keep +config_file *config*))
 
@@ -725,7 +725,7 @@
 	;one too far off to hear takes none, and one that is gone is let go
 	(bind '(forward right &ignore) (eye-ways))
 	(setq buzz_voices (map (lambda ((loud side pitch))
-			(sfx-hold (if (< (!) (length buzz_voices)) (elem-get buzz_voices (!))) (. sounds :pick :buzz) :volume (if (> loud +buzz_least) loud +double_0) :pan side :pitch pitch :adsr +buzz_shape))
+			(sfx-hold (if (< (!) (length buzz_voices)) (elem-get buzz_voices (!))) (. sounds :pick :buzz) :volume (if (> loud +buzz_least) loud 0d) :pan side :pitch pitch :adsr +buzz_shape))
 		(. drones :heard (nums-sub eye_look (nums-scale forward eye_off)) right))))
 
 (defun noise-heard (noise at)
@@ -733,7 +733,7 @@
 	;a noise made at a place, heard from where the eye is
 	(bind '(forward right &ignore) (eye-ways))
 	(bind '(near side) (sfx-heard (nums-sub at (nums-sub eye_look (nums-scale forward eye_off))) right +noise_half))
-	(sfx-play (. sounds :pick :noise noise) :volume (* near (elem-get +noise_loud noise)) :pan side :pitch (+ +double_1 (* +noise_vary (- (rnd-unit) +double_1/2)))))
+	(sfx-play (. sounds :pick :noise noise) :volume (* near (elem-get +noise_loud noise)) :pan side :pitch (+ 1d (* +noise_vary (- (rnd-unit) 0.5d)))))
 
 (defun fight-show (dt)
 	; (fight-show dt)
@@ -746,25 +746,25 @@
 			(case deed
 				(+deed_fires (noise-heard (elem-get +weapon_noise of) at))
 				(+deed_strikes
-					(. blasts :spark at clock (nums-scale way +double_-1))
+					(. blasts :spark at clock (nums-scale way -1d))
 					(when (gun-homes? of)
 						(. blasts :blow +shard_tone at clock +missile_big)
 						(noise-heard +noise_burst at)))
 				(+deed_downed
-					(. blasts :spark at clock (nums-scale way +double_-1))
+					(. blasts :spark at clock (nums-scale way -1d))
 					(noise-heard +noise_clang at))
 				(+deed_charges (noise-heard +noise_charge at)
 					(times +mend_sparks (. blasts :spark (nums-add at +hurt_at) clock way)))
 				(+deed_mends (times +mend_sparks (. blasts :spark (nums-add at +hurt_at) clock way)))
 				(+deed_lies (. blasts :burn at +burn_big +burn_long clock of))
 				(+deed_blows
-					(. blasts :blow (paint of) at clock (if (find of runners) (elem-get +crew_blast (get :kind of)) +double_1))
+					(. blasts :blow (paint of) at clock (if (find of runners) (elem-get +crew_blast (get :kind of)) 1d))
 					(noise-heard +noise_burst at))))
 		(. fight :deeds))
 	(each (lambda (runner)
 			(defq hurt (. runner :hurt) at (nums-add (. runner :place) +hurt_at))
 			;none of it once it has blown up, the fire left on the ground
-			(if (. runner :gone?) (setq hurt +double_0))
+			(if (. runner :gone?) (setq hurt 0d))
 			(if (> hurt +hurt_smokes) (. blasts :fume at +hurt_puff clock dt hurt))
 			(and (> hurt +hurt_burns) (not (. blasts :burning? runner)) (. blasts :burn at +hurt_burn +burn_long clock runner))) runners)
 	(. (get :shots fight) :trails trails clock dt)
@@ -772,7 +772,7 @@
 		(# (cond
 			((find %0 runners) (unless (. %0 :gone?) (list (nums-add (. %0 :place) +hurt_at) (> (. %0 :hurt) +hurt_burns))))
 			((find %0 seen) (list (elem-get %0 +flier_at) (elem-get %0 +flier_burning)))))
-		(# (if (. (get :world drones) :cast %0 (const (doubles +double_0 +double_-1 +double_0)) +burn_under) (list %0 :ground)))))
+		(# (if (. (get :world drones) :cast %0 (const (doubles 0d -1d 0d)) +burn_under) (list %0 :ground)))))
 
 (defun game-settle ()
 	; (game-settle)
@@ -793,7 +793,7 @@
 	;slow frame in short steps, for they think as often as they learnt to and their feet
 	;are not put through the ground; and as much again is asked for, that the other nodes
 	;are at while this frame is drawn
-	(setq owed (min +double_1/10 (+ owed dt)))
+	(setq owed (min 0.1d (+ owed dt)))
 	(game-settle)
 	(when (> owed +ahead_least)
 		(defq cuts (n2i (+ (/ owed +robot_dt) 0.99d)) cut (/ owed (n2d cuts)))
@@ -836,7 +836,7 @@
 	; (status-text rate) -> str
 	;what is on show, what the farm has yet to make, and how it is drawn
 	(cat (if battle (. battle :text) (cat (str (length course)) " pieces, ")) (if race (race-text) "")
-		(if squad (cat "the " (first (elem-get +crew_frames (get :kind (followed)))) ", " (str (n2i (* (- +double_1 (. (followed) :hurt)) 100d))) "% whole, " (str (get :falls (followed))) " falls, " (str (get :helped (followed))) " helped, ") "")
+		(if squad (cat "the " (first (elem-get +crew_frames (get :kind (followed)))) ", " (str (n2i (* (- 1d (. (followed) :hurt)) 100d))) "% whole, " (str (get :falls (followed))) " falls, " (str (get :helped (followed))) " helped, ") "")
 		(if (> (defq out (. jobs :out)) 0) (cat (str out) " being made, ") "")
 		(str rate) " frames a second, " (. render :how) (sub-frames-status render sub_frames)
 		(app-music-status)))
@@ -854,7 +854,7 @@
 	(.-> render (:mesh +mesh_sky (sky-verts) (first +sky_files))
 		(:mesh +mesh_ground (boxes-mesh (list (box-between (neg +ground_half) +ground_half (neg (+ +ground_down +ground_thick)) (neg (+ +ground_down +ground_under))
 			(neg +ground_half) +ground_half +skin_ground))))
-		(:mesh +mesh_still (nums-convert (boxes-row (const (doubles +double_0 +double_0 +double_0)) +double_1 +double_0 (lamps-row '() (const (doubles +double_0 +double_0 +double_0)))) (floats)) (first +box_files)))
+		(:mesh +mesh_still (nums-convert (boxes-row (const (doubles 0d 0d 0d)) 1d 0d (lamps-row '() (const (doubles 0d 0d 0d)))) (floats)) (first +box_files)))
 	;each of the crew, its arms and the drones, a tenth of a second's work in all, so
 	;nothing is said of it: what takes long is the farm's, (making)
 	(times +crew_size
@@ -876,7 +876,7 @@
 		keepers (Keepers (cat *app_root* "body.lisp") (min +keepers_most (dec (length (lisp-nodes :t)))))
 		ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
 		day (Day *day* (n2d (. *config* :find :day)) +day_slow)
-		eye_off (/ (n2d (. *config* :find :off)) +double_10) mode (. *config* :find :mode)
+		eye_off (/ (n2d (. *config* :find :off)) 10d) mode (. *config* :find :mode)
 		who (. *config* :find :who) drones_many (. *config* :find :drones)
 		music (Music select +select_music) music_on (. *config* :find :music))
 	(setq watched (watch-mine "Robots race") cast (Cast watched (hex-encode (random-bytes 4))))

@@ -22,7 +22,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./sqlite.inc")
-(import "././consts/numbers.inc")
 
 ;module
 (env-push)
@@ -126,7 +125,7 @@
 				(:t (setq a (n2d a) b (n2d b))
 					(case name
 						("+" (+ a b)) ("-" (- a b)) ("*" (* a b))
-						(:t (if (= b +double_0) :nil (/ a b)))))))))
+						(:t (if (= b 0d) :nil (/ a b)))))))))
 
 (defun sql-op (stack name n)
 	; (sql-op stack name n)
@@ -508,14 +507,14 @@
 			(map (lambda ((rowid row)) (sql-eval steps rowid row params)) rows)))
 		(cond
 			((eql name "COUNT") (length vals))
-			((eql name "TOTAL") (reduce (# (+ %0 (n2d (sql-number %1)))) vals +double_0))
+			((eql name "TOTAL") (reduce (# (+ %0 (n2d (sql-number %1)))) vals 0d))
 			((empty? vals) :nil)
 			((eql name "SUM")
 				(defq nums (map (const sql-number) vals))
 				(if (every (const num??) nums) (reduce (const +) nums 0)
-					(reduce (# (+ %0 (n2d %1))) nums +double_0)))
+					(reduce (# (+ %0 (n2d %1))) nums 0d)))
 			((eql name "AVG")
-				(/ (reduce (# (+ %0 (n2d (sql-number %1)))) vals +double_0) (n2d (length vals))))
+				(/ (reduce (# (+ %0 (n2d (sql-number %1)))) vals 0d) (n2d (length vals))))
 			((eql name "MIN") (reduce (# (if (< (sqlite-compare %1 %0) 0) %1 %0)) vals))
 			(:t (reduce (# (if (> (sqlite-compare %1 %0) 0) %1 %0)) vals)))))
 

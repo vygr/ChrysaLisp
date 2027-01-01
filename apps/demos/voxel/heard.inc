@@ -7,7 +7,6 @@
 
 (import "lib/nest/lit_names.inc")
 (import "lib/nest/names.inc")
-(import "lib/consts/numbers.inc")
 (import "lib/math/random.inc")
 (import "service/audio/app.inc")
 
@@ -41,12 +40,12 @@
 (defun heard-stuff (shape)
 	; (heard-stuff shape) -> num
 	;what a shape is of, by its first part, none for a solid
-	(if (> (elem-get shape +nest_shape_parts) +float_0) (n2i (elem-get shape (+ +nest_shape_size +nest_part_stuff))) +vox_mat_none))
+	(if (> (elem-get shape +nest_shape_parts) 0f) (n2i (elem-get shape (+ +nest_shape_size +nest_part_stuff))) +vox_mat_none))
 
 (defun heard-pitch (big)
 	; (heard-pitch big) -> double
 	;how high one so big sounds, of its recording
-	(max +heard_low (min +heard_high (sqrt (/ +heard_big (max big +double_1))))))
+	(max +heard_low (min +heard_high (sqrt (/ +heard_big (max big 1d))))))
 
 (defun heard-knocks (knocks eye right)
 	; (heard-knocks ((hard at kind big) ...) eye right) -> ((kind loud side pitch) ...)
@@ -54,14 +53,14 @@
 	;loudest first
 	(defq out (filter (# (>= (second %0) +heard_least)) (map (lambda ((hard at kind big))
 			(bind '(near side) (sfx-heard (nums-sub at eye) right +heard_half))
-			(list kind (* near (min +double_1 (/ hard +heard_hard))) side (heard-pitch big))) knocks)))
+			(list kind (* near (min 1d (/ hard +heard_hard))) side (heard-pitch big))) knocks)))
 	(setq out (sort out (# (cond ((> (second %0) (second %1)) -1) ((< (second %0) (second %1)) 1) (0)))))
 	(slice out 0 (min +heard_most (length out))))
 
 (defun heard-play (sounds heard)
 	; (heard-play sounds ((kind loud side pitch) ...))
 	;all of those played, no two of them quite alike
-	(each (lambda ((kind loud side pitch)) (. sounds :play kind :volume loud :pan side :pitch (* pitch (+ +double_1 (* +heard_unlike (- (rnd-unit) +double_1/2)))))) heard))
+	(each (lambda ((kind loud side pitch)) (. sounds :play kind :volume loud :pan side :pitch (* pitch (+ 1d (* +heard_unlike (- (rnd-unit) 0.5d)))))) heard))
 
 ;module
 (export-symbols '(heard-kind heard-stuff heard-pitch heard-knocks heard-play))

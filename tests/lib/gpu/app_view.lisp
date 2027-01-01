@@ -2,7 +2,6 @@
 
 (import "usr/env.inc")
 (import "gui/lisp.inc")
-(import "lib/consts/numbers.inc")
 (import "lib/consts/scodes.inc")
 (import "lib/gpu/app_view.inc")
 
@@ -55,7 +54,7 @@
 ;the pointer as a stick
 (defun av-stick (x y)
 	(app-stick (setf-> (str-alloc +ev_msg_mouse_size) (+ev_msg_mouse_rx x) (+ev_msg_mouse_ry y))))
-(assert-list-eq "the middle is none, the top left is -1 1" (list (list +double_0 +double_0) (list +double_-1 +double_1)) (list
+(assert-list-eq "the middle is none, the top left is -1 1" (list (list 0d 0d) (list -1d 1d)) (list
 	(av-stick 320 240)
 	(av-stick 0 0)))
 
@@ -94,11 +93,11 @@
 (bind '(av_dt av_now) (app-frame-clock :t))
 (assert-true "how long since the last frame, and the clock" (and (<= 50 (av-ms av_dt) 100) (<= 4990 (av-ms av_now) 6000)))
 (setq frame_last (- (pii-time) (* 3 +second)))
-(assert-eq "a tenth of a second at the most" +double_1/10 (first (app-frame-clock :t)))
+(assert-eq "a tenth of a second at the most" 0.1d (first (app-frame-clock :t)))
 (defq av_was (second (app-frame-clock :t)))
 (setq frame_last (- frame_last 1000000) began (- began 1000000))
 (bind '(av_dt av_now) (app-frame-clock :nil))
-(assert-list-eq "held, nothing moves, and the clock waits" (list +double_0 :t) (list
+(assert-list-eq "held, nothing moves, and the clock waits" (list 0d :t) (list
 	av_dt
 	(< (abs (- (av-ms av_now) (av-ms av_was))) 10)))
 

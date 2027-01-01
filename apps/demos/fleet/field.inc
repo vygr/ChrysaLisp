@@ -18,7 +18,7 @@
 	;what of a drum about z, so wide each way, from lo to hi along it, is
 	;nearest a place
 	(bind '(x y z) p)
-	(defq off (sqrt (+ (* x x) (* y y))) in (if (> off r) (/ r off) +double_1))
+	(defq off (sqrt (+ (* x x) (* y y))) in (if (> off r) (/ r off) 1d))
 	(doubles (* x in) (* y in) (max lo (min hi z))))
 
 (defun field-nearest (p ats)
@@ -27,12 +27,12 @@
 	;any way if it is there
 	(defq far :nil by :nil)
 	;none left at all, from the middle
-	(if (empty? ats) (setq ats (const `'(,(doubles +double_0 +double_0 +double_0)))))
+	(if (empty? ats) (setq ats (const `'(,(doubles 0d 0d 0d)))))
 	(each (lambda (at)
 			(defq off (nums-sub p at) d (vec-length off))
 			(if (or (not far) (< d far)) (setq far d by off)))
 		ats)
-	(list far (if (> far 0.001d) (nums-scale by (/ +double_1 far)) (const (doubles +double_0 +double_0 +double_1)))))
+	(list far (if (> far 0.001d) (nums-scale by (/ 1d far)) (const (doubles 0d 0d 1d)))))
 
 ;module
 (export-symbols '(near-drum field-nearest))

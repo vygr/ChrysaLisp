@@ -8,6 +8,7 @@
 ; (piece-sides), which makes it as big as the board has it.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/consts/numbers.inc")
 (import "lib/nest/turned.inc")
 (import "lib/nest/shape.inc")
 (import "lib/table/names.inc")
@@ -42,8 +43,8 @@
 	(nest-shape
 		(nest-part +nest_kind_cone +part_white_trim '(0.16 0.4 0.42) '(0 0.42 0))
 		(nest-part +nest_kind_cone +part_white_trim '(0.36 0.45 0.16) '(0 -0.45 0))
-		(nest-part +nest_kind_cone +part_white_trim '(0.16 0.36 0.38) '(0.4 0 0) :nil :nil (quat-axis-angle (const (doubles +double_0 +double_0 +double_1)) (neg +double_hpi)))
-		(nest-part +nest_kind_cone +part_white_trim '(0.16 0.36 0.38) '(-0.4 0 0) :nil :nil (quat-axis-angle (const (doubles +double_0 +double_0 +double_1)) +double_hpi))
+		(nest-part +nest_kind_cone +part_white_trim '(0.16 0.36 0.38) '(0.4 0 0) :nil :nil (quat-axis-angle (const (doubles 0d 0d 1d)) (neg +double_hpi)))
+		(nest-part +nest_kind_cone +part_white_trim '(0.16 0.36 0.38) '(-0.4 0 0) :nil :nil (quat-axis-angle (const (doubles 0d 0d 1d)) +double_hpi))
 		(nest-part +nest_kind_ball +part_white_jewel '(0.27))))
 
 ;a horse's head and neck by its parts, that melt into each other: how big each is, where its middle is
@@ -57,7 +58,7 @@
 
 (defun knight-lean (lean)
 	; (knight-lean num) -> turn
-	(quat-axis-angle (const (doubles +double_1 +double_0 +double_0)) (n2d lean)))
+	(quat-axis-angle (const (doubles 1d 0d 0d)) (n2d lean)))
 
 (defun piece-knight ()
 	; (piece-knight) -> shape
@@ -86,14 +87,14 @@
 		;a bishop: his mitre with its cut, and a pearl on it
 		(list (list (piece-turned 3.1 '((:ease 4.6 0.88 -1.3 -0.03)) (piece-collar 1.75 0.95) '((:ease 0.35 0.75 -0.9 0) (:to 0.1 0.75))) 0)
 			(list (nest-solid (list (nest-shape (nest-part +nest_kind_ellipsoid +part_white_body '(1.42 1.95 1.42))))
-				(list (nest-shape (nest-part +nest_kind_box +part_white_body '(1 0.13 2) '(1.15 0.75 0) :nil :nil (quat-axis-angle (const (doubles +double_0 +double_0 +double_1)) 0.95d))))) 1.65)
+				(list (nest-shape (nest-part +nest_kind_box +part_white_body '(1 0.13 2) '(1.15 0.75 0) :nil :nil (quat-axis-angle (const (doubles 0d 0d 1d)) 0.95d))))) 1.65)
 			(list (nest-shape (nest-part +nest_kind_ball +part_white_jewel '(0.42))) 3.8))
 		;a rook: a tower, and its top in one with the floor in it, its wall cut: with the floor the tower's,
 		;light would come by in its shade where the two meet
 		(list (list (piece-turned 3.2 '((:ease 3.5 1.5 -1.1 -0.05)) (piece-collar 1.95 1.45) '((:ease 0.6 2.05 0.1 0.9) (:step 0))) 0)
 			(list (nest-solid (list (nest-shape (nest-part +nest_kind_rod +part_white_body '(2.1 0.695))))
 				(cat (list (nest-shape (nest-part +nest_kind_rod +part_white_body '(1.45 0.6) '(0 0.455 0))))
-					(map! (# (nest-shape (nest-part +nest_kind_box +part_white_body '(3 0.5 0.27) '(0 0.395 0) :nil :nil (quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) (* (n2d (!)) (const (/ +double_pi 3d))))))) '() 0 3))) 0.695))
+					(map! (# (nest-shape (nest-part +nest_kind_box +part_white_body '(3 0.5 0.27) '(0 0.395 0) :nil :nil (quat-axis-angle (const (doubles 0d 1d 0d)) (* (n2d (!)) (const (/ +double_pi 3d))))))) '() 0 3))) 0.695))
 		;a queen: a crown that opens, pearls round it, and one over all
 		(list (list (piece-turned 3.6 '((:ease 6.3 1.0 -1.5 -0.03)) (piece-collar 2.05 1.05) `((:ease 2.0 2.0 0.05 0.95) (:stuff ,+part_white_trim) (:bead 0.22 0.1) (:stuff ,+part_white_body) (:step 1.75) (:dome 0.95))) 0)
 			(list (apply (const nest-shape) (piece-ring 10 1.86 0 0.3)) -0.78)

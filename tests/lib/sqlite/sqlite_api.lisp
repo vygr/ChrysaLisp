@@ -2,7 +2,6 @@
 ;writing them and new ones, affinity, constraints, transactions, the commit
 ;in place and its journal, the commit's copy and its mark, and what it refuses
 (import "lib/sqlite/sqlite.inc")
-(import "lib/consts/numbers.inc")
 
 (defq tmp (str "tests/tmp_sqlite_api_" (pii-pid) ".db"))
 
@@ -26,7 +25,7 @@
 (assert-error "no such table" (sql-select db "nope") "SQLite no such table: nope")
 (assert-error "no such column" (sql-select db "p" :columns '("nope")) "SQLite no such column: nope")
 (defq db (sql-open "tests/db/data/kinds.db"))
-(assert-list-eq "REAL whole numbers as doubles" (list +double_0 +double_3)
+(assert-list-eq "REAL whole numbers as doubles" (list 0d 3d)
 	(map (const third) (sql-select db "t" :where (# (find (first %0) '(3 6))))))
 (assert-list-eq "row of every kind" (list 1 0 1.5d "hello" (push (bytes) (hex-decode "00ff10")) :nil)
 	(sql-rowid db "t" 1))
@@ -47,7 +46,7 @@
 (assert-eq "rowid after the last" 11 (sql-insert db "a" (list :nil 2 "y" :nil 2.5 "abc")))
 (assert-list-eq "affinities applied" (list
 		(list 1 12 "12" "12" 12d 12)
-		(list 2 1.5d "none" :nil +double_3 :nil)
+		(list 2 1.5d "none" :nil 3d :nil)
 		(list 10 :nil "x" (bytes) :nil 1000)
 		(list 11 2 "y" :nil 2.5d "abc"))
 	(sql-select db "a"))

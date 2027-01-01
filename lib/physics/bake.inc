@@ -37,7 +37,7 @@
 ;how small a moment is as none; and how many times round the turns of
 ;the spread's axes are made
 (defq +bake_thin 0.001d +bake_spread_win 0.97d
-	+bake_tiny (/ +double_1 1000000000000d) +bake_sweeps 16
+	+bake_tiny (/ 1d 1000000000000d) +bake_sweeps 16
 	+bake_ball (* 4d (/ +double_pi 3d)))
 
 (defun bake-mul (a b)
@@ -55,7 +55,7 @@
 
 (defun bake-one ()
 	; (bake-one) -> mat3
-	(map (# (if (= (% %0 4) 0) +double_1 +double_0)) '(0 1 2 3 4 5 6 7 8)))
+	(map (# (if (= (% %0 4) 0) 1d 0d)) '(0 1 2 3 4 5 6 7 8)))
 
 (defun bake-axes (m)
 	; (bake-axes m) -> (x y z)
@@ -68,10 +68,10 @@
 		(each (lambda ((p q))
 				(defq apq (elem-get m (+ (* p 3) q)))
 				(when (> (abs apq) +bake_tiny)
-					(defq theta (/ (- (elem-get m (* q 4)) (elem-get m (* p 4))) (* +double_2 apq))
-						tn (/ (if (< theta +double_0) +double_-1 +double_1)
-							(+ (abs theta) (sqrt (+ (* theta theta) +double_1))))
-						c (recip (sqrt (+ (* tn tn) +double_1))) s (* tn c) j (bake-one))
+					(defq theta (/ (- (elem-get m (* q 4)) (elem-get m (* p 4))) (* 2d apq))
+						tn (/ (if (< theta 0d) -1d 1d)
+							(+ (abs theta) (sqrt (+ (* theta theta) 1d))))
+						c (recip (sqrt (+ (* tn tn) 1d))) s (* tn c) j (bake-one))
 					(elem-set j (* p 4) c)
 					(elem-set j (* q 4) c)
 					(elem-set j (+ (* p 3) q) s)
@@ -88,14 +88,14 @@
 	;sizes, none less than +bake_thin of the most, and its volume. Their
 	;least and most along the axes, (vec-extents)
 	(bind '(x y z) axes)
-	(defq ext (vec-extents verts stride (cat x y z) (fill (doubles) 6 +double_0))
+	(defq ext (vec-extents verts stride (cat x y z) (fill (doubles) 6 0d))
 		lo (slice ext 0 3) hi (slice ext 3 6)
-		mid (nums-scale (nums-add lo hi) +double_1/2) half (nums-scale (nums-sub hi lo) +double_1/2)
-		least (* (reduce max half +double_0) +bake_thin)
+		mid (nums-scale (nums-add lo hi) 0.5d) half (nums-scale (nums-sub hi lo) 0.5d)
+		least (* (reduce max half 0d) +bake_thin)
 		half (map (# (max %0 least)) half)
 		centre (nums-add (nums-add (nums-scale x (first mid)) (nums-scale y (second mid)))
 			(nums-scale z (third mid))))
-	(list centre half (* +double_8 (first half) (second half) (third half))))
+	(list centre half (* 8d (first half) (second half) (third half))))
 
 (defun bake-ball (verts stride)
 	; (bake-ball verts stride) -> (centre radius volume)
@@ -118,11 +118,11 @@
 	;baking one may be on a desktop's node
 	(setd stride 3)
 	(if (floats?? verts) (setq verts (nums-convert verts (doubles))))
-	(defq own (bake-box verts stride (list (doubles +double_1 +double_0 +double_0)
-			(doubles +double_0 +double_1 +double_0) (doubles +double_0 +double_0 +double_1))))
+	(defq own (bake-box verts stride (list (doubles 1d 0d 0d)
+			(doubles 0d 1d 0d) (doubles 0d 0d 1d))))
 	(task-slice)
 	;the moments of the spread round its mean, (vec-moments)
-	(defq moments (vec-moments verts stride (fill (doubles) 12 +double_0))
+	(defq moments (vec-moments verts stride (fill (doubles) 12 0d))
 		cov (map (# (elem-get moments (+ 3 %0))) '(0 1 2 3 4 5 6 7 8))
 		axes (bake-axes cov) spread (bake-box verts stride axes))
 	(task-slice)
@@ -161,11 +161,11 @@
 	;from its middle, 0 if not said, (bake-of)
 	(bind '(mid turn bound) shape)
 	(defq v (cat mid
-		(if turn (cat (const (doubles +double_1)) turn)
-			(const (doubles +double_0 +double_1 +double_0 +double_0 +double_0)))
-		(if (eql (first bound) :sphere) (doubles +double_0 (second bound) +double_0 +double_0)
-			(doubles +double_1 (second bound) (third bound) (elem-get bound 3)))
-		(doubles (ifn reach +double_0))))
+		(if turn (cat (const (doubles 1d)) turn)
+			(const (doubles 0d 1d 0d 0d 0d)))
+		(if (eql (first bound) :sphere) (doubles 0d (second bound) 0d 0d)
+			(doubles 1d (second bound) (third bound) (elem-get bound 3)))
+		(doubles (ifn reach 0d))))
 	(obj-set (str-alloc +bake_bytes) +str_data +bake_bytes v))
 
 (defun bake-of (data)
@@ -173,8 +173,8 @@
 	;the shape of the bytes of (bake-str), and how far its mesh reaches
 	(defq v (push (doubles) data))
 	(list (list (slice v +baked_mid_first (inc +baked_mid_last))
-			(if (/= (elem-get v +baked_turned) +double_0) (slice v +baked_turn_first (inc +baked_turn_last)))
-			(if (= (elem-get v +baked_box) +double_0) (list :sphere (elem-get v +baked_hx))
+			(if (/= (elem-get v +baked_turned) 0d) (slice v +baked_turn_first (inc +baked_turn_last)))
+			(if (= (elem-get v +baked_box) 0d) (list :sphere (elem-get v +baked_hx))
 				(list :box (elem-get v +baked_hx) (elem-get v +baked_hy) (elem-get v +baked_hz))))
 		(elem-get v +baked_reach)))
 
@@ -199,7 +199,7 @@
 				(elem-set verts (inc i) (n2f (- (elem-get d (inc i)) my)))
 				(elem-set verts (+ i 2) (n2f (- (elem-get d (+ i 2)) mz))))
 			'() 0 (/ (length verts) stride)))
-	(bake-str (if centred (list (doubles +double_0 +double_0 +double_0) turn bound) shape) (sqrt far)))
+	(bake-str (if centred (list (doubles 0d 0d 0d) turn bound) shape) (sqrt far)))
 
 ;module
 (export-symbols '(bound-bake bake-place bake-str bake-of bake-mesh +bake_bytes))

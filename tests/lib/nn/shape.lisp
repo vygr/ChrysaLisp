@@ -1,16 +1,15 @@
 (report-header "Neural networks: a network's shape changed, what it learnt kept")
 
 (import "lib/nn/shape.inc")
-(import "lib/consts/numbers.inc")
 
 ;a network of two hidden layers, its biases not 0, so its ReLUs are not
 ;all at their corners, and what it gives of an input
 (defq ns_model (nn-model '((:input 6) (:dense 8 :relu) (:dense 8 :relu) (:dense 3 :tanh) (:loss :mse)))
 	ns_params (nn-init ns_model)
-	ns_x (doubles +double_1/2 +double_-1/4 0.75d +double_1/10 -0.6d 0.3d)
+	ns_x (doubles 0.5d -0.25d 0.75d 0.1d -0.6d 0.3d)
 	ns_close 1e-12)
 (each (lambda ((& & outs & & & b &ignore))
-		(each! (lambda () (elem-set ns_params (+ b (!)) (* +double_1/20 (n2d (inc (!)))))) '() 0 outs))
+		(each! (lambda () (elem-set ns_params (+ b (!)) (* 0.05d (n2d (inc (!)))))) '() 0 outs))
 	(nn-layers ns_model))
 
 (defun ns-out (description params)
@@ -38,7 +37,7 @@
 	(if (ns-same? ns_was (apply ns-out ns_deep)) :t)))
 
 ;a layer widened, each copy and its first sharing what they pass on
-(defq ns_wide (ns-of (nn-widen ns_layers 1 (list +double_1/10 +double_1/2 +double_1/2))))
+(defq ns_wide (ns-of (nn-widen ns_layers 1 (list 0.1d 0.5d 0.5d))))
 (assert-list-eq "widened by three, widened, as it was" '((11 3) :t) (list
 	(map! (const second) (list (first ns_wide)) 2 4)
 	(if (ns-same? ns_was (apply ns-out ns_wide)) :t)))
@@ -46,7 +45,7 @@
 ;more inputs, whatever they are, till it learns of them
 (bind '(ns_descr ns_more) (nn-dense-net 8 (nn-more-ins ns_layers 2) :mse))
 (defq ns_model_more (nn-model ns_descr))
-(assert-true "of more inputs, as it was" (ns-same? ns_was (cat (nn-forward ns_model_more (nn-net ns_model_more ns_more) (cat ns_x (doubles +double_3 +double_-1)) (nn-scratch ns_model_more)))))
+(assert-true "of more inputs, as it was" (ns-same? ns_was (cat (nn-forward ns_model_more (nn-net ns_model_more ns_more) (cat ns_x (doubles 3d -1d)) (nn-scratch ns_model_more)))))
 
 ;narrowed and taken out, of the shape asked, and still a network
 (defq ns_thin (ns-of (nn-narrow ns_layers 0 2)) ns_flat (ns-of (nn-shallow ns_layers 0)))

@@ -16,7 +16,7 @@
 ;the picture again as it is marked, in seconds; a blast's burn, how far
 ;out, its crater, its share of that, and its grit; a piece's grit, how far
 ;out at least, a share of its size, and how much
-(defq +damage_side 1024 +damage_per (/ 1024d (* +city_half +double_2)) +damage_every +double_1/4
+(defq +damage_side 1024 +damage_per (/ 1024d (* +city_half 2d)) +damage_every 0.25d
 	+burn_reach 6d +burn_most 200d +dent_share 0.4d +dent_most 255d +blast_grit 70d
 	+grit_least 1.25d +grit_share 0.6d +grit_most 90d)
 
@@ -40,9 +40,9 @@
 		i0 (max 0 (n2i (floor (* (- x r) +damage_per)))) i1 (min (dec n) (n2i (floor (* (+ x r) +damage_per))))
 		j (max 0 (n2i (floor (* (- z r) +damage_per)))) j1 (min (dec n) (n2i (floor (* (+ z r) +damage_per)))))
 	(while (<= j j1)
-		(defq i i0 dz (- (/ (+ (n2d j) +double_1/2) +damage_per) z))
+		(defq i i0 dz (- (/ (+ (n2d j) 0.5d) +damage_per) z))
 		(while (<= i i1)
-			(defq dx (- (/ (+ (n2d i) +double_1/2) +damage_per) x) d (sqrt (+ (* dx dx) (* dz dz))))
+			(defq dx (- (/ (+ (n2d i) 0.5d) +damage_per) x) d (sqrt (+ (* dx dx) (* dz dz))))
 			(when (< d r)
 				(defq k (+ i (* j n)) old (elem-get marks k) new (f (/ d r) old))
 				(when (/= new old)
@@ -58,25 +58,25 @@
 	(defq c (Canvas +damage_side +damage_side 1))
 	(.-> c (:set_color 0xff000000) (:fbox 0 0 +damage_side +damage_side))
 	(def this :canvas (shader-strip-picture c) :marks (fill (nums) (* +damage_side +damage_side) 0)
-		:dirty :nil :gen 0 :sent +double_0)
+		:dirty :nil :gen 0 :sent 0d)
 
 	(defmethod :blast (x z strength &optional far)
 		; (. damage :blast x z strength [far]) -> damage
 		;a blast near the ground at x z, strength 1 on it to 0 as far above
 		;it as it reaches: the ground burnt, grit thrown, a crater dug; half
 		;as far round as far, a missile's reach, if given
-		(defq r (* (if far (* far +double_1/2) +burn_reach) (+ +double_1/2 (* +double_1/2 strength))))
+		(defq r (* (if far (* far 0.5d) +burn_reach) (+ 0.5d (* 0.5d strength))))
 		(damage-stamp this x z r (lambda (d old)
-			(defq out (- +double_1 d) dd (/ d +dent_share))
+			(defq out (- 1d d) dd (/ d +dent_share))
 			(setq old (damage-add (damage-add old 16 (n2i (* strength out +burn_most))) 8 (n2i (* out +blast_grit))))
-			(if (< dd +double_1) (damage-deeper old (n2i (* strength (- +double_1 (* dd dd)) +dent_most))) old)))
+			(if (< dd 1d) (damage-deeper old (n2i (* strength (- 1d (* dd dd)) +dent_most))) old)))
 		this)
 
 	(defmethod :grit (x z size)
 		; (. damage :grit x z size) -> damage
 		;a piece of rubble's grit where it lay, so big
 		(damage-stamp this x z (max +grit_least (* size +grit_share))
-			(# (damage-add %1 8 (n2i (* (- +double_1 %0) +grit_most)))))
+			(# (damage-add %1 8 (n2i (* (- 1d %0) +grit_most)))))
 		this)
 
 	(defmethod :picture (seconds)

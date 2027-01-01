@@ -1,7 +1,6 @@
 (report-header "GPU: a model trained on the GPU, against the Lisp model")
 
 (import "lib/nn/gpu.inc")
-(import "lib/consts/numbers.inc")
 
 ;how near a loss and a parameter are near enough
 (defq +loss_near 0.001d +param_near 0.0001d)
@@ -14,7 +13,7 @@
 	;a batch of 11, its labels 3 of each and 2 of the last: of 12, 3 of each,
 	;a model whose guesses are all but even has gradients that sum to all
 	;but nothing, and a step that moves no number far enough to be seen
-	ng_batch (map! (# (% (* (!) 3) ng_n)) '() 0 11) ng_k (/ +double_1 255d))
+	ng_batch (map! (# (% (* (!) 3) ng_n)) '() 0 11) ng_k (/ 1d 255d))
 
 (defun ng-near (a b tol) (<= (abs (- a b)) tol))
 
@@ -24,16 +23,16 @@
 	(cond
 		((not (defq gpu (nn-gpu model 64)))
 			(test-skip (cat name " on the GPU") "this node has no GPU"))
-		(:t (defq params (nn-init model) scratch (nn-scratch model) x (fill (doubles) 16 +double_0))
+		(:t (defq params (nn-init model) scratch (nn-scratch model) x (fill (doubles) 16 0d))
 			;biases not 0, so a ReLU is not at its corner for every unit
 			(each (lambda (layer)
 					(defq b (elem-get layer +nn_layer_biases))
-					(each! (lambda () (elem-set params (+ b (!)) +double_1/20)) '() 0 (third (nn-layer-sizes layer))))
+					(each! (lambda () (elem-set params (+ b (!)) 0.05d)) '() 0 (third (nn-layer-sizes layer))))
 				(nn-layers model))
 			(nn-gpu-data gpu ng_data)
 			(nn-gpu-params gpu params)
 			;forward, the loss and the guesses as the Lisp model has them
-			(defq net (nn-net model params) loss +double_0 guesses (list) grads (nn-zeros model))
+			(defq net (nn-net model params) loss 0d guesses (list) grads (nn-zeros model))
 			(each (lambda (s)
 					(nn-scale-bytes (slice ng_data (* s 16) (* (inc s) 16)) ng_k x)
 					(defq p (nn-forward model net x scratch) label (code ng_data 1 (+ ng_labels s)))
@@ -42,7 +41,7 @@
 				ng_batch)
 			(bind '(gl gg gy) (nn-gpu-forward gpu ng_batch 0 ng_labels))
 			;a step, the params as the Lisp model's moved down their gradients
-			(defq rate +double_1/2)
+			(defq rate 0.5d)
 			(bind '(sl &ignore) (nn-gpu-step gpu ng_batch 0 ng_labels rate))
 			(defq want (nums-add params (nums-scale (nn-flat grads) (/ (neg rate) (n2d (length ng_batch))))))
 			;those moved down their gradients are the ones sent, so the params there and back too
@@ -68,7 +67,7 @@
 (cond
 	((not (defq ng_gpu (nn-gpu ng_cap 64)))
 		(test-skip "the loss of no chance on the GPU" "this node has no GPU"))
-	(:t (defq ng_p (fill (floats) (nn-params ng_cap) +float_0) ng_x (fill (floats) 16 +float_0))
+	(:t (defq ng_p (fill (floats) (nn-params ng_cap) 0f) ng_x (fill (floats) 16 0f))
 		(elem-set ng_p (elem-get (first (nn-layers ng_cap)) +nn_layer_biases) 200f)
 		(nn-gpu-data ng_gpu ng_data)
 		(nn-gpu-params ng_gpu ng_p)

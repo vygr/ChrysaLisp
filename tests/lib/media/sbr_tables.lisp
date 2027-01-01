@@ -1,7 +1,6 @@
 (report-header "Streams: the tables of SBR, held to what a book and a filter bank are")
 (import "lib/media/sbr_tables.inc")
 
-(import "lib/consts/numbers.inc")
 (import "./huff.inc")
 
 (defq st_scale (const (recip (n2d (<< 1 31)))))
@@ -19,10 +18,10 @@
 (assert-true "ten of 64, the same backwards but for the signs" (and (= 640 (length *sbr_window*))
 	(some! (# (= (abs %0) (abs (elem-get *sbr_window* (- 640 (!)))))) (list *sbr_window*) :t 1 320)))
 (assert-true "the squares of each 64th come to 1" (some! (lambda ()
-		(defq at (!) sum +double_0)
+		(defq at (!) sum 0d)
 		(each! (# (defq w (* (n2d (elem-get *sbr_window* (+ at (* 64 (!))))) st_scale)) (setq sum (+ sum (* w w)))) '() 0 10)
-		(< (abs (- sum +double_1)) (const (recip 50000d)))) '() :t 0 64))
+		(< (abs (- sum 1d)) (const (recip 50000d)))) '() :t 0 64))
 
 (assert-true "512 of noise, each two numbers, its power 1, to a hundredth" (and (= 1024 (length *sbr_noise*))
 	(< (abs (- (reduce (lambda (sum v) (defq x (* (n2d v) st_scale)) (+ sum (* x x)))
-		*sbr_noise* +double_0) 512d)) +double_5)))
+		*sbr_noise* 0d) 512d)) 5d)))

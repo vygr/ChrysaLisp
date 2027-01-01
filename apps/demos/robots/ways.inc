@@ -16,7 +16,7 @@
 (env-push)
 
 ;what a link costs over how long it is, the harder, and to turn round for one
-(defq +cost_hard +double_1 +cost_turn 10d
+(defq +cost_hard 1d +cost_turn 10d
 	;and one that it could not get over, metres more
 	+cost_shut 150d
 	;more than any ground has squares across, for each to be known by one number
@@ -35,7 +35,7 @@
 (defun way-doubles (way)
 	; (way-doubles way) -> doubles
 	(bind '(x z) (elem-get +way_steps way))
-	(doubles (n2d x) +double_0 (n2d z)))
+	(doubles (n2d x) 0d (n2d z)))
 ;module
 
 (defclass Arena (name grade) :nil
@@ -75,7 +75,7 @@
 	(defmethod :square (at)
 		; (. arena :square at) -> (east north)
 		;the square a place is over, there or not
-		(map (lambda (v nodes) (max 0 (min (- (* 2 nodes) 2) (n2i (floor (+ (/ v +piece_long) +double_1/2)))))) (list (first at) (third at)) (list (get :across this) (get :along this))))
+		(map (lambda (v nodes) (max 0 (min (- (* 2 nodes) 2) (n2i (floor (+ (/ v +piece_long) 0.5d)))))) (list (first at) (third at)) (list (get :across this) (get :along this))))
 
 	(defmethod :piece (east north)
 		; (. arena :piece east north) -> :nil | piece
@@ -122,9 +122,9 @@
 		(defq nodes (get :nodes this) across (get :across this) from_ends (. this :ends at) to_ends (. this :ends to) best :nil least :nil
 			cost (lambda (g a b)
 				(defq piece (. this :link a b))
-				(+ (if (and shut (or (find (. this :key piece) shut) (find (. this :key (. this :at b)) shut))) +cost_shut +double_0) (* (vec-dist (graph-place g a) (graph-place g b)) (+ +double_1 (* +cost_hard (elem-get piece +piece_hard)))
-					(if (and likes (= (% a across) (% b across))) (elem-get likes (% a across)) +double_1))))
-			cost-of (lambda (route) (reduce! (lambda (sum node) (+ sum (cost nodes (elem-get route (dec (!))) node))) (list route) +double_0 1))
+				(+ (if (and shut (or (find (. this :key piece) shut) (find (. this :key (. this :at b)) shut))) +cost_shut 0d) (* (vec-dist (graph-place g a) (graph-place g b)) (+ 1d (* +cost_hard (elem-get piece +piece_hard)))
+					(if (and likes (= (% a across) (% b across))) (elem-get likes (% a across)) 1d))))
+			cost-of (lambda (route) (reduce! (lambda (sum node) (+ sum (cost nodes (elem-get route (dec (!))) node))) (list route) 0d 1))
 			;the way one goes to an end of the link it is on, or from an end of
 			;that it is to go to
 			toward (lambda (ends node) (way-between (elem-get ends (- 1 (find node ends))) node)))
@@ -135,7 +135,7 @@
 				(defq piece (ifn (. this :piece east north) (first (. this :path from_ends))) off (nums-sub to at)
 					way (if (= (length from_ends) 2) (elem-get piece +piece_way)
 						(if (> (abs (first off)) (abs (third off))) +way_east +way_north)))
-				(if (< (nums-dot off (way-doubles way)) +double_0) (setq way (way-back way)))
+				(if (< (nums-dot off (way-doubles way)) 0d) (setq way (way-back way)))
 				(setq best (list (piece-turned piece way))))
 			(:t (each (lambda (from)
 					(each (lambda (end)
@@ -143,7 +143,7 @@
 								(defq sum (+ (cost-of route) (vec-dist at (graph-place nodes from)) (vec-dist to (graph-place nodes end)))
 									pre (if (= (length from_ends) 2) (toward from_ends from)) post (if (= (length to_ends) 2) (way-back (toward to_ends end)))
 									out (. this :path route) first_way (ifn pre (if (> (length out) 1) (elem-get (second out) +piece_way) post)))
-								(and first_way (< (nums-dot look (way-doubles first_way)) +double_0) (setq sum (+ sum +cost_turn)))
+								(and first_way (< (nums-dot look (way-doubles first_way)) 0d) (setq sum (+ sum +cost_turn)))
 								(when (or (not best) (< sum least))
 									(when pre
 										(elem-set (first out) +piece_way pre)
@@ -159,7 +159,7 @@
 		;how far along a route one in the first square of it is: into it to its middle,
 		;and out of that the way of the next
 		(defq off (nums-sub at (piece-middle (first route))) into (nums-dot off (way-doubles (elem-get (first route) +piece_way))) out (nums-dot off (way-doubles (elem-get (if (> (length route) 1) (second route) (first route)) +piece_way))))
-		(+ +piece_half (if (> out +double_0) (min out (* +piece_half 0.98d)) (max (const (* +piece_half -0.98d)) (min +double_0 into)))))
+		(+ +piece_half (if (> out 0d) (min out (* +piece_half 0.98d)) (max (const (* +piece_half -0.98d)) (min 0d into)))))
 
 	(defmethod :rows (route)
 		; (. arena :rows route) -> (rows solids)

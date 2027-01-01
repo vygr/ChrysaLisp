@@ -50,4 +50,4 @@
 
 (defun rl-ints (pcm) (map (# (map (const n2i) %0)) pcm))
 (assert-list-eq "one channel is both, and the first two of three, twice as loud" '(((1 -2 3) (1 -2 3)) ((2 4) (-6 8)))
-	(map (const rl-ints) (list (reel-pcm (list (nums 1 -2 3))) (reel-pcm (list (nums 1 2) (nums -3 4) (nums 5 6)) +double_2))))
+	(map (const rl-ints) (list (reel-pcm (list (nums 1 -2 3))) (reel-pcm (list (nums 1 2) (nums -3 4) (nums 5 6)) 2d))))

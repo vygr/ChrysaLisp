@@ -3,11 +3,10 @@
 (import "lib/mesh/morph.inc")
 (import "lib/mesh/mesh.inc")
 (import "lib/math/scene.inc")
-(import "lib/consts/numbers.inc")
 
 ;a square of two triangles, 0 to 2 across x and y at z 0, facing up; and
 ;how many thousandths an answer is given to
-(defq +tm_k 1000d +tm_tiny (/ +double_1 1000000d)
+(defq +tm_k 1000d +tm_tiny (/ 1d 1000000d)
 	square (apply (const floats) (map (const n2f) (map (const n2d) '(
 		0 0 0 1 0 0 1  2 0 0 1 0 0 1  2 2 0 1 0 0 1
 		0 0 0 1 0 0 1  2 2 0 1 0 0 1  0 2 0 1 0 0 1)))))
@@ -16,7 +15,7 @@
 	; (tm-corners points) -> floats
 	;points as corners of a mesh, seven floats, w 1 and facing up
 	(apply (const floats) (map (const n2f) (reduce (lambda (out (x y z))
-		(push out (n2d x) (n2d y) (n2d z) +double_1 +double_0 +double_0 +double_1)) points (list)))))
+		(push out (n2d x) (n2d y) (n2d z) 1d 0d 0d 1d)) points (list)))))
 
 (defun tm-targets (morphed)
 	; (tm-targets morphed) -> ((x y z nx ny nz) ...)
@@ -42,7 +41,7 @@
 	(tm-targets (mesh-morph (tm-corners '((3 1 1) (-1 -1 0) (3 1 1) (-1 -1 0) (3 1 1))) square)))
 (assert-list-eq "a 0 of either sign"
 	(tm-targets (mesh-morph (tm-corners '((0 1 1))) square))
-	(slice (tm-targets (mesh-morph (tm-corners (list '(0 1 1) (list (neg +double_0) 1 1))) square)) 1 2))
+	(slice (tm-targets (mesh-morph (tm-corners (list '(0 1 1) (list (neg 0d) 1 1))) square)) 1 2))
 
 ;the coarsest, no coarser: its own place and normal
 (assert-list-eq "the coarsest morphs to itself"
@@ -53,7 +52,7 @@
 ;nearest place being its own corner, the grid round it of a mesh's
 ;triangles of many sizes; and its own normal, but for the rounding of
 ;making one already whole whole again
-(defq ball (mesh-corners-smooth (Mesh-sphere +double_1 12)) on_itself (mesh-morph ball ball))
+(defq ball (mesh-corners-smooth (Mesh-sphere 1d 12)) on_itself (mesh-morph ball ball))
 (assert-true "a mesh morphed onto itself, each corner its own place and normal"
 	(not (some! (lambda ()
 			(defq at (* (!) 13))
@@ -81,7 +80,7 @@
 (defq tm_ball_own (floats))
 (each! (lambda ()
 		(defq at (* (!) 7))
-		(push tm_ball_own (slice ball at (+ at 3)) (slice ball (+ at 4) (+ at 7)) (floats +float_0)))
+		(push tm_ball_own (slice ball at (+ at 3)) (slice ball (+ at 4) (+ at 7)) (floats 0f)))
 	'() 0 (/ (length ball) 7))
 (defq tm_got (mesh-morph tm_own tm_ball_own 7 3))
 (assert-true "each corner as it was given, its part too, then the six of the mesh as x y z w and its normal"

@@ -1211,7 +1211,7 @@ new trap there with its test. Others to know:
 	every app: one that defines a name of it does not load, `Function
 	override !`, and `check` says so. A sensible library
 	name stays and the app's is changed; one with no prefix is changed. The
-	library's numbers, `+double_1`, `+double_1/4`, `+float_2`, `+double_pi`,
+	library's numbers, `+double_pi`, `+double_second`,
 	are `lib/consts/numbers.inc`: a file that names one imports that, or
 	`lib/math/vector.inc`, which does, else it runs only where something
 	else happened to. A module run

@@ -29,7 +29,7 @@
 ;there may be either way of 0
 (defq +parts_vert 12 +parts_quad 72 +parts_near 0.002d +parts_axis 0.99d +slab_pieces 2
 	+parts_far 1000000000d +parts_mm 1000d +skin_most 4d
-	+meet_cell +double_2 +meet_half 8192 +meet_span 16384 +top_near 0.05d)
+	+meet_cell 2d +meet_half 8192 +meet_span 16384 +top_near 0.05d)
 
 ;the library of leaves, each leaf a shape of it and an instance
 (import "./leaves.inc")
@@ -61,8 +61,8 @@
 				(defq a (elem-get v (+ q at ua)) b (elem-get v (+ q at ub)))
 				(setq a0 (min a0 a) a1 (max a1 a) b0 (min b0 b) b1 (max b1 b)))
 			'(0 12 24 60))
-		(list (+ (* (n2i (floor (+ (* (elem-get v (+ q axis)) +parts_mm) +double_1/2))) 3) axis)
-			(if (> (elem-get v (+ q 4 axis)) +double_0) 1 0) a0 a1 b0 b1 axis (elem-get v (+ q axis)))))
+		(list (+ (* (n2i (floor (+ (* (elem-get v (+ q axis)) +parts_mm) 0.5d))) 3) axis)
+			(if (> (elem-get v (+ q 4 axis)) 0d) 1 0) a0 a1 b0 b1 axis (elem-get v (+ q axis)))))
 
 (defun parts-proof (v key inst)
 	; (parts-proof v key inst)
@@ -79,7 +79,7 @@
 	;a leaf of what was put in the solid s, its vertices let go nowhere,
 	;and its shape of the library and its instance
 	(defq v (solid-verts s) i 11 n (length v))
-	(while (< i n) (elem-set v i +double_2) (setq i (+ i +parts_vert)))
+	(while (< i n) (elem-set v i 2d) (setq i (+ i +parts_vert)))
 	(bind '(lo hi) (parts-bounds v))
 	(defq fs (list) q 0 n (length v))
 	(while (< q n) (push fs (parts-face v q)) (setq q (+ q +parts_quad)))
@@ -90,7 +90,7 @@
 	; (parts-face-turn fc) -> quaternion
 	;the turn of a wall's face, (face-of): along it, up, and out
 	(enum-bind +face fc tx tz nx nz)
-	(quat-axes-turn (doubles tx +double_0 tz) (const (doubles +double_0 +double_1 +double_0)) (doubles nx +double_0 nz)))
+	(quat-axes-turn (doubles tx 0d tz) (const (doubles 0d 1d 0d)) (doubles nx 0d nz)))
 
 (defun parts-box-made (name x0 y0 z0 x1 y1 z1 kind id)
 	; (parts-box-made name x0 y0 z0 x1 y1 z1 kind id) -> node
@@ -101,14 +101,14 @@
 	(setq *leaf_box* hook *leaf_face* face *live_cut* cut)
 	(defq lo (doubles x0 y0 z0))
 	(parts-leaf name s "box" (wreck-inst lo (quat-unity) (doubles (- x1 x0) (- y1 y0) (- z1 z0)) kind id lo
-		+double_0 +double_0 +double_0 +double_0)))
+		0d 0d 0d 0d)))
 
 (defun parts-box-gather ()
 	; (parts-box-gather) -> nums
 	;where each field of a box leaf's vertices is in (x0 y0 z0 x1 y1 z1 kind
 	;id 0 1 -1 2), as (splice) gathers them: found of one made of numbers
 	;all different, so it is as (trim-box) has it, whatever that does
-	(defq from (const (doubles 11d 12d 13d 14d 15d 16d 17d 18d +double_0 +double_1 +double_-1 +double_2))
+	(defq from (const (doubles 11d 12d 13d 14d 15d 16d 17d 18d 0d 1d -1d 2d))
 		v (second (apply (const parts-box-made) (cat '(:slab) (map! (const identity) (list from) 0 8)))) out (nums))
 	(each (lambda (x)
 			(defq i (some (# (if (= %0 x) (!))) from))
@@ -124,14 +124,14 @@
 	(cond
 		((and (< x0 x1) (< y0 y1) (< z0 z1) (not *leaf_proof*))
 			(unless *parts_box* (setq *parts_box* (parts-box-gather)))
-			(defq lo (doubles x0 y0 z0) at (# (+ (* (n2i (floor (+ (* %0 +parts_mm) +double_1/2))) 3) %1)))
-			(list name (splice (doubles x0 y0 z0 x1 y1 z1 kind id +double_0 +double_1 +double_-1 +double_2) (doubles) *parts_box*)
+			(defq lo (doubles x0 y0 z0) at (# (+ (* (n2i (floor (+ (* %0 +parts_mm) 0.5d))) 3) %1)))
+			(list name (splice (doubles x0 y0 z0 x1 y1 z1 kind id 0d 1d -1d 2d) (doubles) *parts_box*)
 				0 lo (doubles x1 y1 z1) '()
 				(list (list (at y1 1) 1 x0 x1 z0 z1 1 y1) (list (at y0 1) 0 x0 x1 z0 z1 1 y0)
 					(list (at x1 0) 1 y0 y1 z0 z1 0 x1) (list (at x0 0) 0 y0 y1 z0 z1 0 x0)
 					(list (at z1 2) 1 x0 x1 y0 y1 2 z1) (list (at z0 2) 0 x0 x1 y0 y1 2 z0))
 				(list "box" (wreck-inst lo (quat-unity) (doubles (- x1 x0) (- y1 y0) (- z1 z0)) kind id lo
-					+double_0 +double_0 +double_0 +double_0))))
+					0d 0d 0d 0d))))
 		((parts-box-made name x0 y0 z0 x1 y1 z1 kind id))))
 
 (defun parts-spans (a b lines)
@@ -155,7 +155,7 @@
 	(each (lambda ((a0 a1))
 			(each (lambda ((b0 b1))
 					(each (lambda ((c0 c1))
-							(bind '(which c) (live-part (doubles (* (+ a0 a1) +double_1/2) (* (+ b0 b1) +double_1/2) (* (+ c0 c1) +double_1/2)) frame))
+							(bind '(which c) (live-part (doubles (* (+ a0 a1) 0.5d) (* (+ b0 b1) 0.5d) (* (+ c0 c1) 0.5d)) frame))
 							(push (elem-get (elem-get sections which) c) (parts-box-leaf (n2i kind) a0 b0 c0 a1 b1 c1 kind id)))
 						(parts-spans z0 z1 zs)))
 				(parts-spans y0 y1 ys)))
@@ -167,13 +167,13 @@
 	;face, its back the other way round, and a side at each edge, facing
 	;out, marked as a box's are in the plane its way is nearest
 	;its corners going round as it faces, so its sides face out
-	(if (< (vec-dot (vec-cross-3d (nums-sub (third ps) (first ps)) (nums-sub (last ps) (second ps))) n) +double_0)
+	(if (< (vec-dot (vec-cross-3d (nums-sub (third ps) (first ps)) (nums-sub (last ps) (second ps))) n) 0d)
 		(setq ps (reverse ps)))
 	(defq s (solid-make) back (nums-scale n (neg +skin_thick)) bs (map (# (nums-add %0 back)) ps)
 		hook *leaf_face* cut *live_cut*)
 	(setq *leaf_face* :nil *live_cut* :nil)
 	(trim-face s ps n plane kind id)
-	(trim-face s (reverse bs) (nums-scale n +double_-1) plane kind id)
+	(trim-face s (reverse bs) (nums-scale n -1d) plane kind id)
 	(each (lambda (p q bp bq)
 			(defq e (nums-sub q p))
 			(when (> (vec-length e) +cut_tiny)
@@ -184,7 +184,7 @@
 	(setq *leaf_face* hook *live_cut* cut)
 	(bind '(lo hi) (parts-bounds (solid-verts s)))
 	(parts-leaf (n2i kind) s (leaf-sheet (solid-verts s) lo hi)
-		(wreck-inst lo (quat-unity) (nums-sub hi lo) kind id lo +double_0 +double_0 +double_0 +double_0)))
+		(wreck-inst lo (quat-unity) (nums-sub hi lo) kind id lo 0d 0d 0d 0d)))
 
 (defun parts-sheet-cuts (p e r f cuts)
 	; (parts-sheet-cuts p e r f cuts) -> :nil | (0 ... 1)
@@ -213,7 +213,7 @@
 	;A face not square, half a gable, is cut by shares of its edges
 	(bind '(cuts frame sections) *parts_making*)
 	(bind '(p0 p1 p2 p3) ps)
-	(defq e1 (nums-sub p1 p0) e2 (nums-sub p3 p0) e3 (nums-sub p2 p3) e4 (nums-sub p2 p1) whole (list +double_0 +double_1)
+	(defq e1 (nums-sub p1 p0) e2 (nums-sub p3 p0) e3 (nums-sub p2 p3) e4 (nums-sub p2 p1) whole (list 0d 1d)
 		square (< (vec-dist (nums-add p1 e2) p2) +cut_square)
 		ss (ifn (parts-sheet-cuts p0 e1 p3 e3 cuts) whole) ts (ifn (parts-sheet-cuts p0 e2 p1 e4 cuts) whole)
 		at (if square
@@ -224,7 +224,7 @@
 	(each! (lambda (b0 b1)
 			(each! (lambda (a0 a1)
 					(defq q (if (and (eql ss whole) (eql ts whole)) ps (list (at a0 b0) (at a1 b0) (at a1 b1) (at a0 b1))))
-					(bind '(which c) (live-part (nums-scale (reduce nums-add q) +double_1/4) frame))
+					(bind '(which c) (live-part (nums-scale (reduce nums-add q) 0.25d) frame))
 					(push (elem-get (elem-get sections which) c) (parts-sheet-leaf q n plane kind id)))
 				(list ss (slice ss 1 -1))))
 		(list ts (slice ts 1 -1))))
@@ -233,10 +233,10 @@
 	; (parts-turned mid dims turn kind off id) -> node
 	;a leaf of a box turned, a sign or an awning, marked across and up each
 	;face from off as box_vertex.shader marks a part, so it looks the same
-	(defq s (solid-make) h +double_1/2
-		x (const (doubles +double_1 +double_0 +double_0)) y (const (doubles +double_0 +double_1 +double_0))
-		z (const (doubles +double_0 +double_0 +double_1))
-		corners (list (doubles +double_0 +double_0) (doubles +double_1 +double_0) (doubles +double_1 +double_1) (doubles +double_0 +double_1)))
+	(defq s (solid-make) h 0.5d
+		x (const (doubles 1d 0d 0d)) y (const (doubles 0d 1d 0d))
+		z (const (doubles 0d 0d 1d))
+		corners (list (doubles 0d 0d) (doubles 1d 0d) (doubles 1d 1d) (doubles 0d 1d)))
 	(each (lambda ((n u v))
 			(defq wn (quat-vec3-rot turn n))
 			(city-quad s
@@ -246,14 +246,14 @@
 					corners)
 				(list wn wn wn wn)
 				(map (lambda ((a b))
-						(doubles kind (+ (first off) (* a (vec-dot dims u))) (+ (second off) (* b (vec-dot dims v))) id +double_2))
+						(doubles kind (+ (first off) (* a (vec-dot dims u))) (+ (second off) (* b (vec-dot dims v))) id 2d))
 					corners)
 				wn))
-		(list (list z x y) (list (nums-scale z +double_-1) x y) (list x z y) (list (nums-scale x +double_-1) z y)
-			(list y x z) (list (nums-scale y +double_-1) x z)))
+		(list (list z x y) (list (nums-scale z -1d) x y) (list x z y) (list (nums-scale x -1d) z y)
+			(list y x z) (list (nums-scale y -1d) x z)))
 	(parts-leaf (if (< kind +kind_canvas) :sign :awning) s "turned"
-		(wreck-inst (nums-sub mid (quat-vec3-rot turn (nums-scale dims +double_1/2))) turn dims kind id
-			(const (doubles +double_0 +double_0 +double_0)) (first off) (second off) +double_0 +double_0)))
+		(wreck-inst (nums-sub mid (quat-vec3-rot turn (nums-scale dims 0.5d))) turn dims kind id
+			(const (doubles 0d 0d 0d)) (first off) (second off) 0d 0d)))
 
 (defun parts-walls (m frame cells sections)
 	; (parts-walls m frame cells sections)
@@ -283,23 +283,23 @@
 					(setq s1 (min s1 end))
 					(when (< (+ s0 +cut_near) s1)
 						(defq s (solid-make))
-						(f-part s fc s0 s1 b0 b1 ir +double_0 wall id all)
+						(f-part s fc s0 s1 b0 b1 ir 0d wall id all)
 						(push leaves (parts-leaf :brick s "face all"
 							(wreck-inst (fp fc s0 b0 ir) turn (doubles (- s1 s0) (- b1 b0) r) wall id (doubles s0 b0 ir)
-								+double_0 +double_0 +double_0 +double_0)))))
+								0d 0d 0d 0d)))))
 				in (lambda (name a0 a1 b0 b1 deep side front)
 					(defq s (solid-make) o (+ ir deep))
 					(f-part s fc a0 a1 b0 b1 ir o side id inner)
 					(f-pane s fc a0 a1 b0 b1 o front ci cj id)
 					(push leaves (parts-leaf name s (cat "open " (str (n2i front)))
 						(wreck-inst (fp fc a0 b0 ir) turn (doubles (- a1 a0) (- b1 b0) deep) side id (doubles a0 b0 ir)
-							+double_0 +double_0 ci cj))))
+							0d 0d ci cj))))
 				band (lambda (b0 b1)
 					(defq s (solid-make) s1 (min cs1 end))
 					(f-part s fc cs0 s1 b0 b1 ir +transom_out +kind_metal id all)
 					(push leaves (parts-leaf :band s "face all"
 						(wreck-inst (fp fc cs0 b0 ir) turn (doubles (- s1 cs0) (- b1 b0) (+ r +transom_out)) +kind_metal id
-							(doubles cs0 b0 ir) +double_0 +double_0 +double_0 +double_0)))))
+							(doubles cs0 b0 ir) 0d 0d 0d 0d)))))
 			(cond
 				((= k +facade_glass)
 					;a glass tower: its pane, flush, and its half of the transom
@@ -337,8 +337,8 @@
 			(task-slice)
 			(defq kind (if (>= (!) roof) +kind_roof +kind_trim)
 				wx (/ (first dims) (n2d +slab_pieces)) wz (/ (third dims) (n2d +slab_pieces))
-				lx (- (first mid) (* (first dims) +double_1/2)) lz (- (third mid) (* (third dims) +double_1/2))
-				ly (- (second mid) (* (second dims) +double_1/2)) hy (+ ly (second dims)))
+				lx (- (first mid) (* (first dims) 0.5d)) lz (- (third mid) (* (third dims) 0.5d))
+				ly (- (second mid) (* (second dims) 0.5d)) hy (+ ly (second dims)))
 			(times +slab_pieces
 				(defq a (!))
 				(times +slab_pieces
@@ -387,7 +387,7 @@
 						((not f) -1)
 						(:t (bind '(plane sign a0 a1 b0 b1 &ignore) f)
 							(defq l (. cells :find (parts-cell plane (- 1 sign)
-								(n2i (floor (/ (* (+ a0 a1) +double_1/2) +meet_cell))) (n2i (floor (/ (* (+ b0 b1) +double_1/2) +meet_cell))))))
+								(n2i (floor (/ (* (+ a0 a1) 0.5d) +meet_cell))) (n2i (floor (/ (* (+ b0 b1) 0.5d) +meet_cell))))))
 							(ifn (and l (some (lambda ((p c0 c1 d0 d1))
 									(and (/= p part)
 										(<= c0 (+ a0 +parts_near)) (>= c1 (- a1 +parts_near))
@@ -440,11 +440,11 @@
 			(parts-floors m frame slabs sections)
 			;its details, each box a leaf, (parts-detail); a sign's and an
 			;awning's turned, the face of any other loose
-			(setq *plan_making* plan *far_mark* +double_2 *parts_making* (list cuts frame sections)
+			(setq *plan_making* plan *far_mark* 2d *parts_making* (list cuts frame sections)
 				*leaf_box* (const parts-detail) *leaf_face* (const parts-sheet) *live_cut* awnings)
 			(box-details s m capped)
 			(wall-furniture s m capped)
-			(setq *far_mark* +double_0 *parts_making* :nil *leaf_box* :nil *leaf_face* :nil *live_cut* :nil
+			(setq *far_mark* 0d *parts_making* :nil *leaf_box* :nil *leaf_face* :nil *live_cut* :nil
 				loose (+ loose (/ (length (solid-verts s)) +parts_vert)))
 			(each (lambda ((fi i mid dims turn kind off))
 					(defq c (+ (elem-get (elem-get frame +frame_offs) fi) i))
@@ -482,20 +482,20 @@
 	;whose roof is no box
 	(enum-bind +live walls cells slabs ni nj)
 	(enum-bind +box m kind id)
-	(defq none (const (doubles +double_0 +double_0 +double_0)) roof (- (length slabs) (* ni nj)) deep (* (abs (second (live-depth (n2i kind)))) +double_2)
+	(defq none (const (doubles 0d 0d 0d)) roof (- (length slabs) (* ni nj)) deep (* (abs (second (live-depth (n2i kind)))) 2d)
 		here (lambda (p size) (if (> (elem-get secs (+ (* p +sec_size) +sec_leaves)) 0) size none)))
 	(if (= (n2i kind) +facade_shed) (floats)
 		(nums-convert (apply (const cat) (cat
 			(map (lambda (cell)
 					(enum-bind +cell cell part storey mid turn at)
 					(defq size (doubles part storey deep))
-					(wreck-inst (nums-sub mid (quat-vec3-rot turn (nums-scale size +double_1/2))) turn
-						(here (!) size) kind id none +double_0 +double_0 (elem-get at +cell_at_ci) (elem-get at +cell_at_cj)))
+					(wreck-inst (nums-sub mid (quat-vec3-rot turn (nums-scale size 0.5d))) turn
+						(here (!) size) kind id none 0d 0d (elem-get at +cell_at_ci) (elem-get at +cell_at_cj)))
 				cells)
 			(map (lambda (bay)
 					(enum-bind +bay bay mid dims)
-					(wreck-inst (nums-sub mid (nums-scale dims +double_1/2)) (const (doubles +double_1 +double_0 +double_0 +double_0))
-						(here (+ (length cells) (!)) dims) (if (>= (!) roof) +kind_roof +kind_trim) id none +double_0 +double_0 +double_0 +double_0))
+					(wreck-inst (nums-sub mid (nums-scale dims 0.5d)) (const (doubles 1d 0d 0d 0d))
+						(here (+ (length cells) (!)) dims) (if (>= (!) roof) +kind_roof +kind_trim) id none 0d 0d 0d 0d))
 				slabs))) (floats))))
 
 (defun parts-tree (plan ms tree)
@@ -533,9 +533,9 @@
 	; (parts-seen? boxes v q) -> :t | :nil
 	;may the face at q of a mesh be seen from outside: its front, a little
 	;off its middle, in none of the insides, (parts-inner)
-	(defq x (+ (* (+ (elem-get v q) (elem-get v (+ q 12)) (elem-get v (+ q 24)) (elem-get v (+ q 60))) +double_1/4) (* (elem-get v (+ q 4)) +top_near))
-		y (+ (* (+ (elem-get v (inc q)) (elem-get v (+ q 13)) (elem-get v (+ q 25)) (elem-get v (+ q 61))) +double_1/4) (* (elem-get v (+ q 5)) +top_near))
-		z (+ (* (+ (elem-get v (+ q 2)) (elem-get v (+ q 14)) (elem-get v (+ q 26)) (elem-get v (+ q 62))) +double_1/4) (* (elem-get v (+ q 6)) +top_near)))
+	(defq x (+ (* (+ (elem-get v q) (elem-get v (+ q 12)) (elem-get v (+ q 24)) (elem-get v (+ q 60))) 0.25d) (* (elem-get v (+ q 4)) +top_near))
+		y (+ (* (+ (elem-get v (inc q)) (elem-get v (+ q 13)) (elem-get v (+ q 25)) (elem-get v (+ q 61))) 0.25d) (* (elem-get v (+ q 5)) +top_near))
+		z (+ (* (+ (elem-get v (+ q 2)) (elem-get v (+ q 14)) (elem-get v (+ q 26)) (elem-get v (+ q 62))) 0.25d) (* (elem-get v (+ q 6)) +top_near)))
 	(not (some (lambda ((x0 x1 y0 y1 z0 z1)) (and (< x0 x x1) (< y0 y y1) (< z0 z z1))) boxes)))
 
 (defun parts-buried? (boxes sec)

@@ -11,7 +11,7 @@
 (defun ch-slopes (error_of)
 	; (ch-slopes error_of) -> num
 	;the furthest any of the slopes (error_of net) leaves is from that measured, one in 23
-	(defq net (chooser-net ch_models (cat ch_params)) worst +double_0)
+	(defq net (chooser-net ch_models (cat ch_params)) worst 0d)
 	(error_of net)
 	(defq slopes (apply (const cat) (map (const nn-flat) (elem-get net +chooser_grads))))
 	(times (/ (length ch_params) 23)
@@ -19,17 +19,17 @@
 			(defq moved (cat ch_params))
 			(elem-set moved i (+ was by))
 			(error_of (chooser-net ch_models moved))) (list ch_eps (neg ch_eps))))
-		(setq worst (max worst (abs (- (/ (- (first errors) (second errors)) (* +double_2 ch_eps)) (elem-get slopes i))))))
+		(setq worst (max worst (abs (- (/ (- (first errors) (second errors)) (* 2d ch_eps)) (elem-get slopes i))))))
 	worst)
 
 (assert-true "to do as another did" (< (ch-slopes (# (chooser-copy-error %0 ch_rows '(2 -1)))) +ch_near))
-(defq ch_choice (first (chooser-choose ch_net ch_rows '(:t :t) (const (lambda () +double_1/2)))))
+(defq ch_choice (first (chooser-choose ch_net ch_rows '(:t :t) (const (lambda () 0.5d)))))
 ;the chance it had then a little off what it is, so that is part of it
-(elem-set ch_choice +choice_logp (- (elem-get ch_choice +choice_logp) +double_1/20))
+(elem-set ch_choice +choice_logp (- (elem-get ch_choice +choice_logp) 0.05d))
 (assert-true "and to choose better" (< (ch-slopes (# (chooser-choice-error %0 ch_choice 0.7d 0.4d))) +ch_near))
 
 ;what it may choose
-(defq ch_all (map (lambda (chance) (elem-get (first (chooser-choose ch_net ch_rows '(:t :nil) (lambda () chance))) +choice_picks)) (list +double_0 +double_1/4 +double_1/2 0.75d 0.999d)))
+(defq ch_all (map (lambda (chance) (elem-get (first (chooser-choose ch_net ch_rows '(:t :nil) (lambda () chance))) +choice_picks)) (list 0d 0.25d 0.5d 0.75d 0.999d)))
 (assert-list-eq "one that is not to be chosen is not, nor is it none, the other is a row, or none, -1" '(:t :t) (list
 	(if (every (# (eql (second %0) :nil)) ch_all) :t)
 	(if (every (# (<= -1 (first %0) 3)) ch_all) :t)))
@@ -39,21 +39,21 @@
 	ch_said (reverse (first (chooser-outs ch_net (reverse ch_rows))))))
 
 ;what two choose and earn, as they are at it
-(defq ch_two (Choices 2) ch-made (# (list :nil '(0) +double_0 +double_0 +double_0 '(:t))) ch-earned (lambda (run) (map (# (if %0 (elem-get %0 +choice_earned))) run)))
-(. ch_two :pay 0 +double_5)
-(. (. (. ch_two :add 0 (ch-made)) :pay 0 +double_1) :pay 0 +double_2)
-(. (. ch_two :add 0 (ch-made)) :pay 0 +double_-1)
-(. (. (. ch_two :end 0) :pay 0 +double_4) :end 0)
-(. (. ch_two :add 0 (ch-made)) :pay 0 +double_1/2)
+(defq ch_two (Choices 2) ch-made (# (list :nil '(0) 0d 0d 0d '(:t))) ch-earned (lambda (run) (map (# (if %0 (elem-get %0 +choice_earned))) run)))
+(. ch_two :pay 0 5d)
+(. (. (. ch_two :add 0 (ch-made)) :pay 0 1d) :pay 0 2d)
+(. (. ch_two :add 0 (ch-made)) :pay 0 -1d)
+(. (. (. ch_two :end 0) :pay 0 4d) :end 0)
+(. (. ch_two :add 0 (ch-made)) :pay 0 0.5d)
 (defq ch_told (. ch_two :told))
 (assert-eq "one that chose nothing has no run" 1 (length ch_told))
-(assert-list-eq "each choice has what came after it, and nothing goes past an end" (list +double_3 +double_-1 :nil +double_1/2) (ch-earned (first ch_told)))
+(assert-list-eq "each choice has what came after it, and nothing goes past an end" (list 3d -1d :nil 0.5d) (ch-earned (first ch_told)))
 
 ;of some of them only
-(defq ch_some (map (lambda (chance) (first (elem-get (first (chooser-choose ch_net ch_rows '((:nil :t :nil :t) :nil) (lambda () chance))) +choice_picks))) (list +double_0 +double_1/4 +double_1/2 0.75d 0.999d)))
+(defq ch_some (map (lambda (chance) (first (elem-get (first (chooser-choose ch_net ch_rows '((:nil :t :nil :t) :nil) (lambda () chance))) +choice_picks))) (list 0d 0.25d 0.5d 0.75d 0.999d)))
 (assert-true "one that may not be is not chosen, by any chance" (and (every (# (find %0 '(-1 1 3))) ch_some) (find 3 ch_some)))
-(defq ch_choice (first (chooser-choose ch_net ch_rows '((:nil :t :nil :t) :t) (const (lambda () +double_1/2)))))
-(elem-set ch_choice +choice_logp (- (elem-get ch_choice +choice_logp) +double_1/20))
+(defq ch_choice (first (chooser-choose ch_net ch_rows '((:nil :t :nil :t) :t) (const (lambda () 0.5d)))))
+(elem-set ch_choice +choice_logp (- (elem-get ch_choice +choice_logp) 0.05d))
 (assert-true "and that is learnt by its slope too" (< (ch-slopes (# (chooser-choice-error %0 ch_choice 0.7d 0.4d))) +ch_near))
 
 ;learning to do as is shown
@@ -61,7 +61,7 @@
 (times 40
 	(setq ch_net (chooser-step ch_net ch_adam 0.01d 1))
 	(ch-error))
-(assert-true "what it is shown it comes to do" (< (ch-error) (* +double_1/4 ch_was)))
+(assert-true "what it is shown it comes to do" (< (ch-error) (* 0.25d ch_was)))
 
 ;a game of one choice: of three, one is marked, and only that one pays
 (defq ch_seed (rnd-picks 5 5000) ch_at 0 ch-rnd (# (elem-get ch_seed (setq ch_at (% (inc ch_at) (length ch_seed))))))
@@ -71,13 +71,13 @@
 	(defq right 0)
 	(list (map! (lambda ()
 		(defq who (% (!) 3) rows (ch-rows (n2i (* (ch-rnd) 100000d)) 3))
-		(each (# (elem-set %0 0 (if (= (!) who) +double_1 +double_0))) rows)
+		(each (# (elem-set %0 0 (if (= (!) who) 1d 0d))) rows)
 		(defq choice (first (chooser-choose net rows '(:t :nil) (const ch-rnd))))
 		(when (eql (first (elem-get choice +choice_picks)) who)
 			(++ right)
-			(elem-set choice +choice_earned +double_1))
+			(elem-set choice +choice_earned 1d))
 		(list choice :nil)) '() 0 many) right))
-(defq ch_net (chooser-net ch_models (nums-scale ch_params +double_1/4)) ch_first (second (ch-played ch_net 100)) ch_many 0)
+(defq ch_net (chooser-net ch_models (nums-scale ch_params 0.25d)) ch_first (second (ch-played ch_net 100)) ch_many 0)
 (times 14
 	(bind '(net & many) (chooser-learn ch_net (first (ch-played ch_net 60)) 0.015d 3))
 	(setq ch_net net ch_many many))

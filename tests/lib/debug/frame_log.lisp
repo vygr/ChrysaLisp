@@ -1,7 +1,6 @@
 (report-header "Frame log")
 
 (import "lib/debug/frame_log.inc")
-(import "lib/consts/numbers.inc")
 
 ;a log to a file of this run's own, its parts timed, its counts, how the
 ;view turned, a line a second, its counts let go after
@@ -13,12 +12,12 @@
 (. fl_log :add :rocks)
 (assert-eq "a count added to" 6 (. fl_log :got :rocks))
 (assert-eq "a count not added to" 0 (. fl_log :got :stucks))
-(defq fl_up (doubles +double_0 +double_1 +double_0))
-(. fl_log :turn (doubles +double_0 +double_0 +double_-1) fl_up)
-(. fl_log :turn (doubles +double_0 +double_1/10 +double_-1) fl_up)
-(. fl_log :turn (doubles +double_0 +double_-1/10 +double_-1) fl_up)
+(defq fl_up (doubles 0d 1d 0d))
+(. fl_log :turn (doubles 0d 0d -1d) fl_up)
+(. fl_log :turn (doubles 0d 0.1d -1d) fl_up)
+(. fl_log :turn (doubles 0d -0.1d -1d) fl_up)
 (assert-eq "a nod, up then down" 1 (. fl_log :got :nods))
-(. fl_log :turn (doubles +double_0 +double_0 +double_-1) (doubles +double_0 +double_-1 +double_0))
+(. fl_log :turn (doubles 0d 0d -1d) (doubles 0d -1d 0d))
 (assert-eq "upside down" 1 (. fl_log :got :upsides))
 (assert-eq "milliseconds a frame" "1.0" (. fl_log :ms 3000))
 (. fl_log :line 0 60 (list (list "detail" 2)) (list (list "rocks" (. fl_log :got :rocks)) "|" (list "nods" 1)))

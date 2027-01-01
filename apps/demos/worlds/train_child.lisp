@@ -52,13 +52,13 @@
 		(setq secs (+ secs took))
 		(and (eql what :learn) (nql how :done) (push not_won (list drill 0)))
 		(case how (:done (++ done)) (:lost (++ lost)) (:t (++ slow))))
-	(defq earned (if (eql what :learn) (reduce (# (if (> (length %1) 1) (+ %0 (last %1)) %0)) (elem-get agent +rl_told) +double_0) +double_0)
+	(defq earned (if (eql what :learn) (reduce (# (if (> (length %1) 1) (+ %0 (last %1)) %0)) (elem-get agent +rl_told) 0d) 0d)
 		played (list done lost slow secs (/ earned (n2d (+ count (length hard))))))
 	(cond
 		((eql what :learn)
 			(bind '(loss acts) (rl-learn agent))
 			(list played (elem-get agent +rl_params) (elem-get agent +rl_spreads) loss acts not_won))
-		((list played :nil :nil +double_0 0 not_won))))
+		((list played :nil :nil 0d 0 not_won))))
 
 (defun main ()
 	(job-child (const (* 30 +second)) (lambda (msg mbox)

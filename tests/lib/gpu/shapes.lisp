@@ -1,5 +1,6 @@
 (report-header "GPU: shapes to draw, a sky's square, a globe and a tube")
 
+(import "lib/consts/numbers.inc")
 (import "lib/gpu/shapes.inc")
 
 (defq +sp_near 0.0001d)
@@ -25,13 +26,13 @@
 (assert-list-eq "a sky is two halves of the frame, facing us, from corner to corner" '(:t 4) (list
 	(and (= (length sp_sky) 2)
 	(every (lambda (((ax ay) (bx by) (cx cy)))
-		(= (- (* (- bx ax) (- cy ay)) (* (- cx ax) (- by ay))) +double_4)) sp_sky) :t)
+		(= (- (* (- bx ax) (- cy ay)) (* (- cx ax) (- by ay))) 4d)) sp_sky) :t)
 	(length (unique (sort (map (const str) (apply (const cat) sp_sky)) (const cmp))))))
 
 ;a globe of 8 round and 4 down: a quad is two triangles, one at a pole
 (defq sp_globe (sp-triangles (globe-verts 8 4) 5))
 (assert-true "every corner is a unit from its middle" (every (lambda (tri)
-	(every (# (sp-near? (vec-length (sp-place %0)) +double_1)) tri)) sp_globe))
+	(every (# (sp-near? (vec-length (sp-place %0)) 1d)) tri)) sp_globe))
 (assert-true "each has some area, and faces out" (every (# (> (nums-dot (sp-normal %0) (sp-place (first %0))) +sp_near)) sp_globe))
 (assert-true "where on the map is the way round and down from the north" (every (lambda (tri)
 	(every (lambda ((x y z u v))
@@ -40,17 +41,17 @@
 		tri)) sp_globe))
 (assert-true "the map is all of it, and no more" (every (lambda (at)
 	(defq all (reduce (# (cat %0 (map (# (elem-get %0 at)) %1))) sp_globe (list)))
-	(and (= (reduce (const min) all) +double_0) (= (reduce (const max) all) +double_1))) '(3 4)))
+	(and (= (reduce (const min) all) 0d) (= (reduce (const max) all) 1d))) '(3 4)))
 ;a sixth of each corner by its triangle's normal: a ball's is 4 thirds of pi
-(assert-true "closed, a little under a ball's volume" (< +double_4
-	(/ (reduce (# (+ %0 (nums-dot (sp-normal %1) (sp-place (first %1))))) (sp-triangles (globe-verts 32 16) 5) +double_0) +double_6)
-	(/ (* +double_4 +double_pi) +double_3)))
+(assert-true "closed, a little under a ball's volume" (< 4d
+	(/ (reduce (# (+ %0 (nums-dot (sp-normal %1) (sp-place (first %1))))) (sp-triangles (globe-verts 32 16) 5) 0d) 6d)
+	(/ (* 4d +double_pi) 3d)))
 
 ;a tube of 6 sides, half as wide at its foot
-(defq sp_tube (sp-triangles (tube-verts 6 +double_1/2) 3))
+(defq sp_tube (sp-triangles (tube-verts 6 0.5d) 3))
 (assert-true "a unit wide at its top and as said at its foot, 1 down" (every (lambda (tri)
 	(every (lambda ((x y z))
-		(sp-near? (sqrt (+ (* x x) (* z z))) (cond ((= y +double_0) +double_1) ((= y +double_-1) +double_1/2) (:t +double_0)))) tri)) sp_tube))
+		(sp-near? (sqrt (+ (* x x) (* z z))) (cond ((= y 0d) 1d) ((= y -1d) 0.5d) (:t 0d)))) tri)) sp_tube))
 (assert-true "each faces out" (every (lambda (tri)
 	(defq mid (reduce (const nums-add) (map (const sp-place) tri)))
-	(> (nums-dot (sp-normal tri) (doubles (first mid) +double_0 (third mid))) +sp_near)) sp_tube))
+	(> (nums-dot (sp-normal tri) (doubles (first mid) 0d (third mid))) +sp_near)) sp_tube))

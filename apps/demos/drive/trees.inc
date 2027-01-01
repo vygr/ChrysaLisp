@@ -66,14 +66,14 @@
 	;every level
 	(defq crown (mesh-morph (crown-corners kind fine)
 			(if (< fine (dec (length (first +tree_sizes)))) (crown-corners kind (inc fine))))
-		out (floats) top (n2f (elem-get +trunk_tops kind)) r (n2f (elem-get +trunk_wide kind)) part (floats +float_0 +float_0))
+		out (floats) top (n2f (elem-get +trunk_tops kind)) r (n2f (elem-get +trunk_wide kind)) part (floats 0f 0f))
 	;the crown's corners, lib/mesh/morph.inc, x y z w, a normal and their
 	;place and normal on the coarser crown, w left out
 	(each! (lambda ()
 			(defq at (* (!) 13))
 			(push out (slice crown at (+ at 3)) (slice crown (+ at 4) (+ at 7)) part (slice crown (+ at 7) (+ at 13))))
 		'() 0 (/ (length crown) 13))
-	(when (> r +float_0)
+	(when (> r 0f)
 		(defq foot +trunk_foot sides (map! (lambda ()
 				(defq a (/ (* +double_2pi (n2d (!))) (n2d (elem-get +trunk_sides fine))))
 				(list (n2f (cos a)) (n2f (sin a)))) '() 0 (elem-get +trunk_sides fine)))
@@ -81,7 +81,7 @@
 				(defq nx (+ ca cb) nz (+ sa sb) k (n2f (recip (sqrt (n2d (+ (* nx nx) (* nz nz))))))
 					nx (* nx k) nz (* nz k))
 				(each (lambda ((c s y))
-						(push out (* c r) y (* s r) nx +float_0 nz +float_1 +float_0 (* c r) y (* s r) nx +float_0 nz))
+						(push out (* c r) y (* s r) nx 0f nz 1f 0f (* c r) y (* s r) nx 0f nz))
 					(list (list ca sa foot) (list cb sb foot) (list cb sb top)
 						(list ca sa foot) (list cb sb top) (list ca sa top))))
 			sides (cat (rest sides) (list (first sides)))))

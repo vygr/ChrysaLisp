@@ -18,13 +18,12 @@
 ; always the right ones. No function here calls itself.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 
 ;module
 (env-push)
 
 ;how far inside a hole the place is that says which ring it is in
-(defq +tri_in (/ +double_1 1024d))
+(defq +tri_in (/ 1d 1024d))
 
 (defun tri-turn (xs ys a b c)
 	; (tri-turn xs ys a b c) -> double
@@ -37,7 +36,7 @@
 (defun tri-area (xs ys ring)
 	; (tri-area xs ys ring) -> double
 	;twice the area of a ring, more than 0 if it goes counter clockwise
-	(defq n (length ring) sum +double_0)
+	(defq n (length ring) sum 0d)
 	(each! (lambda (a)
 			(defq b (elem-get ring (% (inc (!)) n)))
 			(setq sum (+ sum (- (* (elem-get xs a) (elem-get ys b)) (* (elem-get xs b) (elem-get ys a))))))
@@ -52,24 +51,24 @@
 (defun tri-in? (xs ys p a b c)
 	; (tri-in? xs ys p a b c) -> :t | :nil
 	;is point p in the counter clockwise triangle a b c, or on its edge
-	(and (>= (tri-turn xs ys a b p) +double_0) (>= (tri-turn xs ys b c p) +double_0)
-		(>= (tri-turn xs ys c a p) +double_0)))
+	(and (>= (tri-turn xs ys a b p) 0d) (>= (tri-turn xs ys b c p) 0d)
+		(>= (tri-turn xs ys c a p) 0d)))
 
 (defun tri-wedge? (xs ys a b c p)
 	; (tri-wedge? xs ys a b c p) -> :t | :nil
 	;is point p inside the corner at b of a counter clockwise ring, its
 	;edges a to b and b to c: left of both if it turns left, of either if
 	;it turns right
-	(defq l1 (>= (tri-turn xs ys a b p) +double_0) l2 (>= (tri-turn xs ys b c p) +double_0))
-	(if (>= (tri-turn xs ys a b c) +double_0) (and l1 l2) (or l1 l2)))
+	(defq l1 (>= (tri-turn xs ys a b p) 0d) l2 (>= (tri-turn xs ys b c p) 0d))
+	(if (>= (tri-turn xs ys a b c) 0d) (and l1 l2) (or l1 l2)))
 
 (defun tri-in-at? (tri x y)
 	; (tri-in-at? (ax ay bx by cx cy) x y) -> :t | :nil
 	;is a place in a counter clockwise triangle of places, or on its edge
 	(bind '(ax ay bx by cx cy) tri)
-	(and (>= (- (* (- bx ax) (- y ay)) (* (- by ay) (- x ax))) +double_0)
-		(>= (- (* (- cx bx) (- y by)) (* (- cy by) (- x bx))) +double_0)
-		(>= (- (* (- ax cx) (- y cy)) (* (- ay cy) (- x cx))) +double_0)))
+	(and (>= (- (* (- bx ax) (- y ay)) (* (- by ay) (- x ax))) 0d)
+		(>= (- (* (- cx bx) (- y by)) (* (- cy by) (- x bx))) 0d)
+		(>= (- (* (- ax cx) (- y cy)) (* (- ay cy) (- x cx))) 0d)))
 
 (defun tri-holds? (xs ys ring x y)
 	; (tri-holds? xs ys ring x y) -> :t | :nil
@@ -101,7 +100,7 @@
 	;one nearest the line right; the ring goes to p, to m, round the hole,
 	;back to m and to p again. The ring as it was if no edge is met
 	(defq h (tri-right xs hole) m (elem-get hole h) mx (elem-get xs m) my (elem-get ys m)
-		n (length outer) best :nil best_x +double_0 hn (length hole) touch :nil)
+		n (length outer) best :nil best_x 0d hn (length hole) touch :nil)
 	;a hole touching the ring at a corner of both is joined there, no
 	;bridge: where the corner is in the ring more than once, at the one
 	;whose corner the hole's next point is inside
@@ -146,10 +145,10 @@
 			(defq tri (if (< py my) (list mx my px py best_x my) (list mx my best_x my px py)))
 			(each! (lambda (c)
 					(when (and (not corner) (/= (!) at) (not (tri-same? xs ys c p)) (> (elem-get xs c) mx)
-							(< (tri-turn xs ys (elem-get outer (% (+ (!) n -1) n)) c (elem-get outer (% (inc (!)) n))) +double_0)
+							(< (tri-turn xs ys (elem-get outer (% (+ (!) n -1) n)) c (elem-get outer (% (inc (!)) n))) 0d)
 							(tri-in-at? tri (elem-get xs c) (elem-get ys c)))
 						(defq dx (- (elem-get xs c) mx) dy (abs (- (elem-get ys c) my))
-							turn (if (> dx +double_0) (/ dy dx) 1000000000d))
+							turn (if (> dx 0d) (/ dy dx) 1000000000d))
 						(when (or (not near_turn) (< turn near_turn))
 							(setq near_turn turn at (!)))))
 				(list outer))
@@ -173,8 +172,8 @@
 			(defq q (elem-get ring (% (inc (!)) n)))
 			(and (not (tri-same? xs ys p a)) (not (tri-same? xs ys p c))
 				(not (tri-same? xs ys q a)) (not (tri-same? xs ys q c))
-				(< (* (tri-turn xs ys a c p) (tri-turn xs ys a c q)) +double_0)
-				(< (* (tri-turn xs ys p q a) (tri-turn xs ys p q c)) +double_0)))
+				(< (* (tri-turn xs ys a c p) (tri-turn xs ys a c q)) 0d)
+				(< (* (tri-turn xs ys p q a) (tri-turn xs ys p q c)) 0d)))
 		(list ring) :nil))
 
 (defun tri-ears (xs ys ring out)
@@ -188,7 +187,7 @@
 		(defq m (length left) cut :nil k 0)
 		(while (and (not cut) (< k m))
 			(defq a (elem-get left (% (+ k m -1) m)) b (elem-get left k) c (elem-get left (% (inc k) m)))
-			(when (> (tri-turn xs ys a b c) +double_0)
+			(when (> (tri-turn xs ys a b c) 0d)
 				(and (notany (lambda (p)
 						(and (not (tri-same? xs ys p a)) (not (tri-same? xs ys p b)) (not (tri-same? xs ys p c))
 							(tri-in? xs ys p a b c))) left)
@@ -200,12 +199,12 @@
 			(defq most :nil k 0)
 			(while (< k m)
 				(defq turn (tri-turn xs ys (elem-get left (% (+ k m -1) m)) (elem-get left k) (elem-get left (% (inc k) m))))
-				(if (or (not most) (> turn most) (= turn +double_0)) (setq most turn cut k))
-				(setq k (if (= turn +double_0) m (inc k)))))
+				(if (or (not most) (> turn most) (= turn 0d)) (setq most turn cut k))
+				(setq k (if (= turn 0d) m (inc k)))))
 		(defq a (elem-get left (% (+ cut m -1) m)) b (elem-get left cut) c (elem-get left (% (inc cut) m)))
-		(if (> (tri-turn xs ys a b c) +double_0) (push out a b c))
+		(if (> (tri-turn xs ys a b c) 0d) (push out a b c))
 		(setq left (erase left cut (inc cut))))
-	(and (= (length left) 3) (> (tri-turn xs ys (first left) (second left) (third left)) +double_0)
+	(and (= (length left) 3) (> (tri-turn xs ys (first left) (second left) (third left)) 0d)
 		(push out (first left) (second left) (third left)))
 	out)
 
@@ -213,13 +212,13 @@
 	; (tri-inside xs ys hole) -> (x y)
 	;a place just inside a hole, clockwise: off the middle of its longest
 	;edge to its right, never on the ring it is in, as a corner of it may be
-	(defq n (length hole) best +double_0 at (list +double_0 +double_0))
+	(defq n (length hole) best 0d at (list 0d 0d))
 	(each! (lambda (a)
 			(defq b (elem-get hole (% (inc (!)) n)) ax (elem-get xs a) ay (elem-get ys a)
 				dx (- (elem-get xs b) ax) dy (- (elem-get ys b) ay) len (sqrt (+ (* dx dx) (* dy dy))))
 			(when (> len best)
-				(setq best len at (list (+ ax (* dx +double_1/2) (* (/ dy len) +tri_in))
-					(- (+ ay (* dy +double_1/2)) (* (/ dx len) +tri_in))))))
+				(setq best len at (list (+ ax (* dx 0.5d) (* (/ dy len) +tri_in))
+					(- (+ ay (* dy 0.5d)) (* (/ dx len) +tri_in))))))
 		(list hole))
 	at)
 
@@ -231,8 +230,8 @@
 	;outer then cut by its ears, (tri-ears). A hole in no outer is left out
 	(defq outers (list) holes (list) out (nums))
 	(each (lambda (ring)
-			(if (> (tri-area xs ys ring) +double_0) (push outers (list (cat ring) (tri-area xs ys ring)))
-				(if (< (tri-area xs ys ring) +double_0) (push holes ring))))
+			(if (> (tri-area xs ys ring) 0d) (push outers (list (cat ring) (tri-area xs ys ring)))
+				(if (< (tri-area xs ys ring) 0d) (push holes ring))))
 		rings)
 	;the holes rightmost first, each to the least outer it is in
 	(sort holes (lambda (a b)

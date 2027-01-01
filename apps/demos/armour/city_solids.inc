@@ -16,7 +16,7 @@
 (env-push)
 
 ;how far out of its block a building may go, metres
-(defq +solids_out +double_10)
+(defq +solids_out 10d)
 
 (defclass City-block (b buildings_of) (Hulls)
 	; (City-block b (lambda (b) ...)) -> block
@@ -28,8 +28,8 @@
 		; (. block :shape) -> (centre :nil bound)
 		;all of the block up to the tallest there is, whatever is on it
 		(bind '(x z) (city-block-at (% (get :b this) +blocks) (/ (get :b this) +blocks)))
-		(defq half (const (* +block +double_1/2)) wide (const (+ (* +block +double_1/2) +solids_out)) high (const (* (+ +tallest +wave_high +solids_out) +double_1/2)))
-		(list (doubles (+ x half) (const (- (* (+ +tallest +wave_high +solids_out) +double_1/2) +wave_high +solids_out)) (+ z half)) :nil (list :box wide high wide)))
+		(defq half (const (* +block 0.5d)) wide (const (+ (* +block 0.5d) +solids_out)) high (const (* (+ +tallest +wave_high +solids_out) 0.5d)))
+		(list (doubles (+ x half) (const (- (* (+ +tallest +wave_high +solids_out) 0.5d) +wave_high +solids_out)) (+ z half)) :nil (list :box wide high wide)))
 
 	(defmethod :open ()
 		; (. block :open) -> block

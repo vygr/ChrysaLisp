@@ -131,7 +131,7 @@ activation, `:none`, and its loss `:mse`.
 	(defq obs (see) acted (rl-act agent obs))
 	(do (first acted))
 	(rl-keep agent obs acted (earned)))
-(rl-end agent +double_0)
+(rl-end agent 0d)
 (rl-learn agent)
 ```
 

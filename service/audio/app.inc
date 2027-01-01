@@ -205,7 +205,7 @@
 	;1, both doubles; and how far off it is. One nearer than 1 is brought to
 	;the middle the nearer it is, not flung from side to side as it passes
 	(defq far (sqrt (nums-dot off off)))
-	(list (/ (nums-dot off right) (max +double_1 far)) far))
+	(list (/ (nums-dot off right) (max 1d far)) far))
 
 (defun sfx-heard (off right half)
 	; (sfx-heard off right half) -> (heard side)
@@ -220,7 +220,7 @@
 	;much each step, till it is gone fade further off; and which side it is
 	;on, (sfx-side)
 	(bind '(side far) (sfx-side off right))
-	(list (max +double_0 (min +double_1 (- +double_1 (/ (- far near) fade)))) side))
+	(list (max 0d (min 1d (- 1d (/ (- far near) fade)))) side))
 
 (defun audio-listen-rpc (who)
 	; (audio-listen-rpc who) -> :t | :nil

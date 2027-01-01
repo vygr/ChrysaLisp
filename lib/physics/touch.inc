@@ -16,7 +16,6 @@
 ; came in, so a slide along it into a wall of it is heard.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 
 ;module
 (env-push)

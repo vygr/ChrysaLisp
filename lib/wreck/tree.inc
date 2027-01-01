@@ -30,7 +30,7 @@
 	;shaders', where it starts on each axis, its own start of each mark,
 	;and its bay and storey
 	(doubles (first at) (second at) (third at) id (second turn) (third turn) (elem-get turn 3) (first turn)
-		(first size) (second size) (third size) kind (first start) (second start) (third start) +double_0 u0 v0 ci cj))
+		(first size) (second size) (third size) kind (first start) (second start) (third start) 0d u0 v0 ci cj))
 
 (defun wreck-mask (inst shown)
 	; (wreck-mask inst shown) -> doubles
@@ -52,7 +52,7 @@
 			(defq rows (Fmap 101) order (list) out (list) across (filter (# (/= %0 axis)) '(0 1 2)))
 			(each (lambda (inst)
 					(defq p (quat-vec3-rot (quat-conj (wreck-inst-turn inst)) (slice inst +inst_at_first (const (inc +inst_at_last)))) size (slice inst +inst_dims_first (const (inc +inst_dims_last)))
-						key (str (list (map (# (n2i (floor (+ (* (elem-get p %0) +join_near) +double_1/2)))) across) (map (# (elem-get size %0)) across)
+						key (str (list (map (# (n2i (floor (+ (* (elem-get p %0) +join_near) 0.5d)))) across) (map (# (elem-get size %0)) across)
 							(slice inst +inst_id +inst_sx) (slice inst +inst_kind (const (inc +inst_kind))) (slice inst +inst_hide -1)))
 						row (. rows :find key))
 					(unless row (. rows :insert key (setq row (list))) (push order row))
@@ -62,7 +62,7 @@
 					(defq end :nil)
 					(each (lambda ((from long inst))
 							(cond
-								((and end (< (* (abs (- from end)) +join_near) +double_1))
+								((and end (< (* (abs (- from end)) +join_near) 1d))
 									(defq one (last out) i (+ +inst_sx axis))
 									(elem-set one i (+ (elem-get one i) long)))
 								((push out (cat inst))))
@@ -115,7 +115,7 @@
 			i))
 	(defq masses (map (lambda (node (floors perim bays ni nj))
 			(defq n (* ni nj) walls (* perim floors) total (+ walls (* n floors)) bufs (list) hidden (list) boxes (list)
-				secs (fill (nums) (* total +sec_size) 0) sl (nums) lohi (fill (doubles) (* total +lohi_size) +double_0)
+				secs (fill (nums) (* total +sec_size) 0) sl (nums) lohi (fill (doubles) (* total +lohi_size) 0d)
 				lkeys (nums) lplaces (nums) count 0)
 			(each (lambda (storey)
 					(defq j (!))
@@ -179,7 +179,7 @@
 			(times total (push shown (if (> (elem-get secs (+ (* (!) +sec_size) +sec_leaves)) 0) 1 0)))
 			(defq row (lambda (out p n) (times n (if (= (elem-get shown p) 1) (push out p)) (++ p)) out)
 				rows (map! (# (row (row (nums) (* (!) perim) perim) (+ walls (* (!) n)) n)) '() 0 floors)
-				half (# (nums-scale (second %0) +double_1/2)) first_bay (first bays))
+				half (# (nums-scale (second %0) 0.5d)) first_bay (first bays))
 			(list (map (# (nums-convert (if (nempty? %0) (apply (const cat) %0) (doubles)) (floats))) bufs)
 				(nums-convert (if (nempty? hidden) (apply (const cat) hidden) (doubles)) (floats)) secs sl lohi
 				(nums-convert (if (nempty? boxes) (apply (const cat) boxes) (doubles)) (floats)) lkeys lplaces
@@ -199,7 +199,7 @@
 	;stood, and id to its number; or step, a floats an instance long, if an
 	;app keeps other things in one
 	(bind '(bufs hidden secs sl lohi boxes lkeys lplaces (floors perim ni nj square slabs) runs shown srows sboxes &rest seen) flat)
-	(defq twice (cat by by) on (ifn step (fill (floats) +inst_size +float_0))
+	(defq twice (cat by by) on (ifn step (fill (floats) +inst_size 0f))
 		over (lambda (v step)
 			;step added to each run of its length
 			(if (empty? v) v
@@ -210,7 +210,7 @@
 		(each (lambda (at i) (elem-set on at (n2f (elem-get by i)))) (list +inst_x +inst_y +inst_z +inst_ux +inst_uy +inst_uz) '(0 1 2 0 1 2))
 		(elem-set on +inst_id (n2f id)))
 	(cat (list (map (# (over %0 on)) bufs) (over hidden on) secs sl (over lohi twice) (over boxes (nums-convert twice (floats))) lkeys lplaces
-			(list floors perim ni nj (nums-add square (doubles (first by) (third by) +double_0 +double_0)) (over slabs twice))
+			(list floors perim ni nj (nums-add square (doubles (first by) (third by) 0d 0d)) (over slabs twice))
 			runs (cat shown) srows (map (lambda (box) (if box (map (# (nums-add %0 by)) box))) sboxes))
 		(map (lambda (far) (if (list? far) (map (lambda ((key insts)) (list key (over insts on))) far) (over far on))) seen)))
 

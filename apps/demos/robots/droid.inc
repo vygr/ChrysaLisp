@@ -32,13 +32,13 @@
 (defq +droid_shapes `',(cat (list +droid_body +droid_head +droid_beacon) (apply (const cat) (map! (lambda () (list +droid_upper +droid_lower +droid_barrel +droid_rod +droid_foot)) '() 0 +legs_most)))
 	;where the light in a head is, by its neck, and in a beacon, by its foot; and
 	;how far down that looks, of how far ahead
-	+head_shine (doubles +double_0 +double_0 +double_1/5) +beacon_shine (doubles +double_0 0.036d 0.024d) +beacon_down (doubles +double_0 -0.45d +double_0))
+	+head_shine (doubles 0d 0d 0.2d) +beacon_shine (doubles 0d 0.036d 0.024d) +beacon_down (doubles 0d -0.45d 0d))
 
 (defun foot-drop (kind)
 	; (foot-drop kind) -> doubles
 	;from the middle of a foot to the ball in it, or to its axle
 	(defq frame (elem-get +crew_frames kind))
-	(doubles +double_0 (- (n2d (first (elem-get frame +frame_lengths))) (n2d (last (elem-get frame +frame_highs)))) +double_0))
+	(doubles 0d (- (n2d (first (elem-get frame +frame_lengths))) (n2d (last (elem-get frame +frame_highs)))) 0d))
 
 (defun track-wheels (rig robot side)
 	; (track-wheels rig robot side) -> (num ...)
@@ -56,7 +56,7 @@
 		x (/ (nums-sum (apply (const doubles) (map (const first) wheels))) (n2d (length wheels))) insts (doubles))
 	(each (lambda ((z y az ay))
 			(defq place (nums-add at (quat-vec3-rot turn (doubles x y z))) way (quat-mul turn (quat-axis-angle +rig_right (atan2 (neg ay) az))))
-			(part-push insts place +double_1 way))
+			(part-push insts place 1d way))
 		(track-links (track-path (map (# (slice (reverse %0) 0 2)) wheels) (n2d out)) many (elem-get (get :rolled rig) side)))
 	insts)
 ;module
@@ -65,7 +65,7 @@
 	; (droid-rig kind arms) -> rig
 	;the bones of one of the crew, with those guns, (crew-fitted)
 	(bind '(& neck piston_top piston_foot & beacon &ignore) (map (const doubles-of) (elem-get +crew_looks kind)))
-	(defq none (doubles +double_0 +double_0 +double_0))
+	(defq none (doubles 0d 0d 0d))
 	;and how far the track of each side has gone, if it has them
 	(def (defq rig (Rig (bones-make (cat (list (list +bone_body :nil none) (list +bone_head +bone_body neck) (list +bone_beacon +bone_body beacon))
 			(apply (const cat) (map! (lambda ()
@@ -78,7 +78,7 @@
 				(list (list (+ mount +mount_house) +bone_body at) (list (+ mount +mount_gun) (+ mount +mount_house) high))) arms)))))) :foot_drop (foot-drop kind) :kind kind
 		;the mesh of each of its bones, and how many of those are its guns'
 		:shapes (cat +droid_shapes (apply (const cat) (map (lambda ((weapon &ignore)) (list (arm-shape weapon +mount_house) (arm-shape weapon +mount_gun))) arms)))
-		:mounts (map (lambda (&ignore) :nil) (str-alloc (* (length arms) +mount_size))) :rolled (doubles +double_0 +double_0) :links (doubles))
+		:mounts (map (lambda (&ignore) :nil) (str-alloc (* (length arms) +mount_size))) :rolled (doubles 0d 0d) :links (doubles))
 	(defq track (elem-get (elem-get +crew_looks kind) +look_track))
 	;those before a track are on tyres
 	(if (nempty? track) (times (* 2 (third track))
@@ -122,7 +122,7 @@
 			way (vec-norm (nums-sub (. rig :place rod) (. rig :place barrel))) side (. rig :way (+ leg +leg_upper))
 			across (vec-norm (vec-cross-3d side way)) up (vec-cross-3d way across))
 		(. rig :put barrel (quat-axes-turn across up way))
-		(. rig :put rod (quat-axes-turn across (nums-scale up +double_-1) (nums-scale way +double_-1))))
+		(. rig :put rod (quat-axes-turn across (nums-scale up -1d) (nums-scale way -1d))))
 	(if (nempty? (elem-get (elem-get +crew_looks (get :kind rig)) +look_track))
 		(def rig :links (cat (track-side rig world robot 0) (track-side rig world robot 1))))
 	rig)
@@ -138,7 +138,7 @@
 (defun droid-lights (rig)
 	; (droid-lights rig) -> ((at way) ...)
 	;where each of its lights is, in the order of +shine, and the way it shines
-	(list (list (. rig :place +bone_head +head_shine) (nums-scale (. rig :way +bone_head) +double_-1))
+	(list (list (. rig :place +bone_head +head_shine) (nums-scale (. rig :way +bone_head) -1d))
 		(list (. rig :place +bone_beacon +beacon_shine) (vec-norm (nums-sub +beacon_down (. rig :way +bone_beacon))))))
 
 (defun droid-instances (rigs &optional tails)
@@ -156,7 +156,7 @@
 				(defq shape (elem-get shapes bone))
 				(elem-set all shape (cat (part-push (elem-get all shape) at
 					;a rod is as long as is left over the barrel
-					(if (= shape +droid_rod) (max +piston_least (- (vec-dist at (. rig :place (dec bone))) +piston_long)) +double_1)
+					(if (= shape +droid_rod) (max +piston_least (- (vec-dist at (. rig :place (dec bone))) +piston_long)) 1d)
 					turn) tail))))
 			(when (nempty? (defq links (ifn (get :links rig) '())))
 				(elem-set all +droid_link (cat (elem-get all +droid_link) (if (empty? tail) links (apply (const cat) (reduce (# (push %0 %1 tail)) (partition links +part_at_size) (list))))))))

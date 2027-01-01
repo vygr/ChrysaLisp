@@ -41,9 +41,9 @@
 	;It is *fit_places* that are to be in it, or others, *fit_round*
 	(bind '(xs ys fars) (map (lambda (way) (map (# (vec-dot %0 way)) (ifn places *fit_places*))) (list right up forward)))
 	(bind '(left most_right) (table-fit-ends xs)) (bind '(low top) (table-fit-ends ys))
-	(defq across (* +double_1/2 (+ left most_right)) high (* +double_1/2 (+ low top)) wide (* spread +fit_part) tall (* lens +fit_part))
+	(defq across (* 0.5d (+ left most_right)) high (* 0.5d (+ low top)) wide (* spread +fit_part) tall (* lens +fit_part))
 	(cond
-		(flat (list across high (max (/ (* +double_1/2 (- top low)) +fit_part) (/ (* +double_1/2 (- most_right left) lens) wide))))
+		(flat (list across high (max (/ (* 0.5d (- top low)) +fit_part) (/ (* 0.5d (- most_right left) lens) wide))))
 		(:t (defq back (lambda ()
 				(reduce (const max) (map (# (- (max (/ (abs (- %0 across)) wide) (/ (abs (- %1 high)) tall)) %2)) xs ys fars)))
 				off (back))

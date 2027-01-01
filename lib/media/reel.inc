@@ -21,7 +21,6 @@
 
 (defq *reel_kinds* (list))
 
-(import "././consts/numbers.inc")
 
 ;module
 (env-push)
@@ -43,8 +42,8 @@
 	; (reel-pcm chans [scale]) -> (left right)
 	;the native taken as it is used: a system not yet built with it can
 	;still import this, the kinds are of a desktop's shared root
-	(defq flac_ints (ffi "lib/media/media_flac_ints") scale (ifn scale +double_1)
-		pcm (map! (lambda (ch) (flac_ints (fill (doubles) (length ch) +double_0) ch scale)) (list chans) 0 (min 2 (length chans))))
+	(defq flac_ints (ffi "lib/media/media_flac_ints") scale (ifn scale 1d)
+		pcm (map! (lambda (ch) (flac_ints (fill (doubles) (length ch) 0d) ch scale)) (list chans) 0 (min 2 (length chans))))
 	(if (= (length pcm) 1) (list (first pcm) (first pcm)) pcm))
 
 (defun reel-kind (ext open packet codec frame &optional close)

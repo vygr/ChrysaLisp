@@ -6,7 +6,6 @@
 ; circuit, child.lisp, as the app waits on neither.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
 (import "lib/gpu/shader.inc")
 (import "lib/gpu/vp.inc")
 
@@ -46,7 +45,7 @@
 	;how hard the car speeds up at a speed, its throttle down, m/s each
 	;second: as hard as its tyres can at first, then as its power gives,
 	;less the air's drag, nothing at its top
-	(- (min +car_traction (/ +car_power (max v +double_1))) (* +car_drag v v)))
+	(- (min +car_traction (/ +car_power (max v 1d))) (* +car_drag v v)))
 
 (defun speed-plan (c ks)
 	; (speed-plan c ks) -> doubles
@@ -57,18 +56,18 @@
 	;in time for each by how hard it brakes, back round the circuit; and
 	;no faster than it pulls away, on round it. Twice round each way, so
 	;the end of the loop is right
-	(defq n (length ks) step (. c :find :step) out (fill (doubles) n +double_0))
+	(defq n (length ks) step (. c :find :step) out (fill (doubles) n 0d))
 	(times n
 		(elem-set out (!) (min +car_top (sqrt (/ +car_grip (max (abs (elem-get ks (% (+ (!) +bend_early) n))) +k_least))))))
 	(times 2 (defq i n)
 		(while (>= (setq i (dec i)) 0)
-			(elem-set out i (min (elem-get out i) (sqrt (+ (* (defq v (elem-get out (% (inc i) n))) v) (* +double_2 +car_brake step)))))))
+			(elem-set out i (min (elem-get out i) (sqrt (+ (* (defq v (elem-get out (% (inc i) n))) v) (* 2d +car_brake step)))))))
 	(task-slice)
 	(times 2 (defq i -1)
 		(while (< (setq i (inc i)) n)
 			(defq v (elem-get out (% (+ i n -1) n)))
 			(elem-set out i (min (elem-get out i)
-				(sqrt (+ (* v v) (* +double_2 step (max +double_1/2 (car-pull v)))))))))
+				(sqrt (+ (* v v) (* 2d step (max 0.5d (car-pull v)))))))))
 	out)
 
 (defun line-plan (c)
@@ -80,11 +79,11 @@
 	;middle where nothing bends. Each pass of a span a run of its kernel,
 	;and the line smoothed after
 	(bind '(xs zs txs tzs) (map (# (. c :find %0)) '(:xs :zs :txs :tzs)))
-	(defq n (length xs) reach (- (* (. c :find :width) +double_1/2) +line_edge)
+	(defq n (length xs) reach (- (* (. c :find :width) 0.5d) +line_edge)
 		prog (shader-load +line_file) native (shader-vp-kernel prog)
 		bufs (list (nums-convert xs (floats)) (nums-convert zs (floats))
-			(nums-convert (nums-scale tzs +double_-1) (floats)) (nums-convert txs (floats))
-			(defq across (fill (floats) n +float_0))))
+			(nums-convert (nums-scale tzs -1d) (floats)) (nums-convert txs (floats))
+			(defq across (fill (floats) n 0f))))
 	(each (lambda ((apart passes))
 			(defq frame (shader-vp-frame prog native
 				(list (list 'apart apart) (list 'places n) (list 'reach (n2f reach)) (list 'pull (n2f +line_pull)))))
@@ -94,7 +93,7 @@
 		+line_passes)
 	;smoothed, the flicker of its bending from sample to sample taken out
 	(defq raw (nums-convert across (doubles)) out (doubles) span (n2d (inc (* 2 +line_ease))))
-	(times n (defq i (!) sum +double_0)
+	(times n (defq i (!) sum 0d)
 		(each! (lambda () (setq sum (+ sum (elem-get raw (% (+ (!) n n) n))))) '() (- i +line_ease) (inc (+ i +line_ease)))
 		(push out (/ sum span)))
 	out)
@@ -107,14 +106,14 @@
 	(bind '(xs zs txs tzs) (map (# (. c :find %0)) '(:xs :zs :txs :tzs)))
 	(defq n (length xs) out (doubles) at (lambda (i)
 			(defq i (% (+ i n) n) d (elem-get line i))
-			(doubles (- (elem-get xs i) (* (elem-get tzs i) d)) +double_0 (+ (elem-get zs i) (* (elem-get txs i) d)))))
+			(doubles (- (elem-get xs i) (* (elem-get tzs i) d)) 0d (+ (elem-get zs i) (* (elem-get txs i) d)))))
 	(times n (defq i (!) a (nums-sub (at i) (at (dec i))) b (nums-sub (at (inc i)) (at i))
 			la (sqrt (nums-dot a a)) lb (sqrt (nums-dot b b)))
-		(push out (/ (- (* (first a) (third b)) (* (third a) (first b))) (max +k_least (* la lb (* +double_1/2 (+ la lb))))))
+		(push out (/ (- (* (first a) (third b)) (* (third a) (first b))) (max +k_least (* la lb (* 0.5d (+ la lb))))))
 		(if (= (logand i 255) 0) (task-slice)))
 	;smoothed a little, the line's places a step apart
 	(defq ks (doubles) span (n2d (inc (* 2 +line_sharp))))
-	(times n (defq i (!) sum +double_0)
+	(times n (defq i (!) sum 0d)
 		(each! (lambda () (setq sum (+ sum (elem-get out (% (+ (!) n n) n))))) '() (- i +line_sharp) (inc (+ i +line_sharp)))
 		(push ks (/ sum span)))
 	ks)

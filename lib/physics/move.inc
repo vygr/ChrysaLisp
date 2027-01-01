@@ -24,7 +24,6 @@
 ; by the app alone and moving others as if it were too heavy to move.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "./consts.inc")
 
 ;the step, in VP, lib/physics/lisp.vp
@@ -46,11 +45,11 @@
 ;module
 (env-push)
 
-(defq +move_none (doubles +double_0 +double_0 +double_0)
+(defq +move_none (doubles 0d 0d 0d)
 	;a body's numbers when not said: as heavy as 1, no drag, no top speed,
 	;a shove eased in at 10 a second, a little bounce, no grind nor grip,
 	;no top spin
-	+move_rate 10d +move_bounce +double_1/10)
+	+move_rate 10d +move_bounce 0.1d)
 
 (defun move-add-to (v dv k)
 	; (move-add-to v dv k)
@@ -88,8 +87,8 @@
 				(if (< id (length vs)) (elem-set vs id v) (push vs v)))
 			'(:places :vels :shoves :kicks :spins :faces :accels :flows :inv_mass :drag :top :cruise :rate :take :bounce
 				:grind :grip :spin_top :gyre :align :follows :follow_rate :kinematic :live :pull :pulls_back :settle :lift)
-			(list place vel shove (cat +move_none) spin :nil :nil :nil +double_1 +double_0 +double_0 +double_0 +move_rate +double_0
-				+move_bounce +double_0 +double_0 +double_0 +double_0 +double_0 -1 +double_0 0 1 +double_0 0 +double_0 +double_0))
+			(list place vel shove (cat +move_none) spin :nil :nil :nil 1d 0d 0d 0d +move_rate 0d
+				+move_bounce 0d 0d 0d 0d 0d -1 0d 0 1 0d 0 0d 0d))
 		id)
 
 	(defmethod :remove (id)
@@ -126,7 +125,7 @@
 		;are not all put up out of that, a heap that grows, 0 never
 		(each (lambda ((key val))
 				(case key
-					(:mass (elem-set (get :inv_mass this) id (if (> val +double_0) (recip val) +double_0)))
+					(:mass (elem-set (get :inv_mass this) id (if (> val 0d) (recip val) 0d)))
 					(:kinematic (elem-set (get :kinematic this) id (if val 1 0)))
 					(:pulls_back (elem-set (get :pulls_back this) id (if val 1 0)))
 					(:accel (elem-set (get :accels this) id val))
@@ -152,7 +151,7 @@
 		; (. mover :mass id) -> double
 		;0 for a kinematic body, as heavy as can be
 		(defq im (elem-get (get :inv_mass this) id))
-		(if (or (= im +double_0) (= (elem-get (get :kinematic this) id) 1)) +double_0 (recip im)))
+		(if (or (= im 0d) (= (elem-get (get :kinematic this) id) 1)) 0d (recip im)))
 
 	(defmethod :face (id way)
 		; (. mover :face id way) -> mover
@@ -171,8 +170,8 @@
 		;its velocity to change by k of dv, 1 if not said, whatever its
 		;mass: at once, or as a kick taken up as fast as its :take
 		(when (= (elem-get (get :kinematic this) id) 0)
-			(move-add-to (elem-get (get (if (> (elem-get (get :take this) id) +double_0) :kicks :vels) this) id)
-				dv (ifn k +double_1)))
+			(move-add-to (elem-get (get (if (> (elem-get (get :take this) id) 0d) :kicks :vels) this) id)
+				dv (ifn k 1d)))
 		this)
 
 	(defmethod :shove (id d &optional as_now)
@@ -181,7 +180,7 @@
 		;or as_now, d all it is still to change, a correction measured afresh
 		;each step, so it does not add up while it is easing in
 		(defq s (elem-get (get :shoves this) id))
-		(if as_now (nums-scale d +double_1 s) (move-add-to s d +double_1))
+		(if as_now (nums-scale d 1d s) (move-add-to s d 1d))
 		this)
 
 	(defmethod :spin (id dw)
@@ -191,7 +190,7 @@
 		(when (defq spin (elem-get (get :spins this) id))
 			(defq wx (+ (first spin) (first dw)) wy (+ (second spin) (second dw))
 				wz (+ (third spin) (third dw)) w (sqrt (+ (* wx wx) (* wy wy) (* wz wz)))
-				most (elem-get (get :spin_top this) id) k (if (and (> most +double_0) (> w most)) (/ most w) +double_1))
+				most (elem-get (get :spin_top this) id) k (if (and (> most 0d) (> w most)) (/ most w) 1d))
 			(elem-set spin +whirl_x (* wx k))
 			(elem-set spin +whirl_y (* wy k))
 			(elem-set spin +whirl_z (* wz k)))
@@ -261,7 +260,7 @@
 		(when flow_fn
 			(defq ids (list) places (list))
 			(each (lambda (at flow drag alive moved)
-					(when (and (not flow) (= alive 1) (= moved 0) (> drag +double_0)) (push ids (!)) (push places at)))
+					(when (and (not flow) (= alive 1) (= moved 0) (> drag 0d)) (push ids (!)) (push places at)))
 				(get :places this) flows (get :drag this) (get :live this) (get :kinematic this))
 			(setd caller (penv))
 			(defq asked (list places))

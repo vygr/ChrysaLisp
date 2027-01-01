@@ -1,4 +1,3 @@
-(import "lib/consts/numbers.inc")
 (import "lib/collections/tree.inc")
 
 (report-header "Tree Edges: empty collections and awkward values through save and load")
@@ -145,7 +144,7 @@
 ;with :nil there
 (assert-error "a binary cut short in a number" (tree-load (string-stream (most (te-bin (list 1 "a" 3))))) {Tree cut short !})
 (assert-error "in a double" (tree-load (string-stream (most (te-bin (list 1 +te_third))))) {Tree cut short !})
-(assert-error "in a float, none of it left" (tree-load (string-stream (slice (te-bin (list 1 +float_3)) 0 (dec (neg +int_size))))) {Tree cut short !})
+(assert-error "in a float, none of it left" (tree-load (string-stream (slice (te-bin (list 1 3f)) 0 (dec (neg +int_size))))) {Tree cut short !})
 (assert-error "in a str" (tree-load (string-stream (most (te-bin (list 1 "abc"))))) {Tree cut short !})
 (assert-error "in an array" (tree-load (string-stream (most (te-bin (nums 1 2))))) {Tree cut short !})
 

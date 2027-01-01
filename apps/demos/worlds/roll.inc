@@ -30,9 +30,9 @@
 (enums +feels 0
 	(enum wood water gravel wet moon jelly))
 ;what a wall that is not of jelly gives back
-(defq +feel_off_wall +double_1/10
-	*feels* (list (list +double_4 +double_2 +double_0 +feel_off_wall) (list +double_4 2.6d +double_1 +feel_off_wall) (list +double_4 2.6d +double_0 +feel_off_wall) (list +double_4 1.2d +double_0 +feel_off_wall) (list 2.7d 1.3d +double_0 +feel_off_wall)
-		(list +double_4 +double_2 +double_0 0.7d))
+(defq +feel_off_wall 0.1d
+	*feels* (list (list 4d 2d 0d +feel_off_wall) (list 4d 2.6d 1d +feel_off_wall) (list 4d 2.6d 0d +feel_off_wall) (list 4d 1.2d 0d +feel_off_wall) (list 2.7d 1.3d 0d +feel_off_wall)
+		(list 4d 2d 0d 0.7d))
 	;how big the ball is, half how thick a wall is and how high
 	+ball_radius 0.22d +roll_hole 0.34d +wall_half 0.06d +wall_up 0.25d
 	;a crusher: how long it is from one time it shuts to the next, seconds,
@@ -57,12 +57,12 @@
 	;slowly; and how hard it pulls what runs down it, as that begins to, and
 	;less the faster it goes, to 1 at the speed a whole tilt takes it to, that
 	;it so comes to with no tilt at all
-	+chute_high 0.34d +chute_rise 0.375d +chute_climb 0.75d +chute_run +double_2
+	+chute_high 0.34d +chute_rise 0.375d +chute_climb 0.75d +chute_run 2d
 	;how far it rolls on from the foot of one at that speed, with no tilt, at
 	;least, cells: over the edge of what is past the next cell
 	+chute_on 1.3d
 	;how many steps a second it goes in, and the longest, a second's part
-	+roll_rate 120 +roll_dt (/ +double_1 (n2d +roll_rate)))
+	+roll_rate 120 +roll_dt (/ 1d (n2d +roll_rate)))
 
 (bits +type 0
 	(bit ball light dark foe))
@@ -95,8 +95,8 @@
 	;takes it and glue holds it; its mass, for the black ball that shoves it;
 	;and how fast it gets hot, and cools
 	*weighs* (list (list 1.4d 0.45d 0.45d 1.6d 0.6d 0.4d 1.3d)
-		(list +double_1 +slope_pull +chute_climb +double_1 +double_1 +double_1 +double_1)
-		(list 0.65d 0.9d 1.15d +double_1/4 1.1d +double_4 +double_1/2))
+		(list 1d +slope_pull +chute_climb 1d 1d 1d 1d)
+		(list 0.65d 0.9d 1.15d 0.25d 1.1d 4d 0.5d))
 	;how far along its passage, each way from its middle, a crusher has a
 	;ball as it shuts, and holds one off that comes to it shut
 	+crush_reach 0.38d +crush_off 0.44d
@@ -153,18 +153,18 @@
 	;hard it comes back and slows, how much of what lies is shaken up by how
 	;fast it goes, squared, how much of what flies comes down, each a
 	;second, and how fast it goes round, at rest and when all of it flies
-	+flurry_push +double_3 +flurry_back +double_2 +flurry_calm +double_2
-	+flurry_shake 0.8d +flurry_fall 0.24d +flurry_round +double_1/2 +flurry_whirl 2.2d
+	+flurry_push 3d +flurry_back 2d +flurry_calm 2d
+	+flurry_shake 0.8d +flurry_fall 0.24d +flurry_round 0.5d +flurry_whirl 2.2d
 	;how much more it drags on a ball where it has heaped up, for each of
 	;(:deep): a bit, the ball does not drown
-	+roll_deep +double_1/2
+	+roll_deep 0.5d
 	;how high it heaps up at the ends of a run for each cell that is long,
 	;and the most: its top leans as much in a short one as in a long, so what
 	;is in a cell shut all round only leans, and is not dry by a full one
 	+roll_heap_cell 0.35d +roll_heap_most 1.3d
 	;how hard what heaps up is shared with the cells it is open to, and
 	;how many times over
-	+roll_share +double_3 +roll_shares 16
+	+roll_share 3d +roll_shares 16
 	;how much of its most speed a knock takes from it, the least that is one:
 	;more than a tilt does in a step, or a wall it rolls along
 	+roll_knock 0.12d
@@ -177,7 +177,7 @@
 	; (timed-at cell seconds every) -> double
 	;how far a crusher or a laser on a cell is into its round, of so many
 	;seconds, that long into a try: not all at the one time
-	(defq at (+ seconds (* every (/ (n2d (% (* cell 7) 10)) +double_10))))
+	(defq at (+ seconds (* every (/ (n2d (% (* cell 7) 10)) 10d))))
 	(- at (* every (n2d (n2i (/ at every))))))
 
 (defun crush-shut (cell seconds)
@@ -186,20 +186,20 @@
 	;then all at once, and slowly open
 	(defq at (- (timed-at cell seconds +crush_every) +crush_open))
 	(cond
-		((< at -0.45d) +double_0)
-		((< at +double_0) (* 0.12d (- +double_1 (/ (abs (+ at 0.225d)) 0.225d))))
+		((< at -0.45d) 0d)
+		((< at 0d) (* 0.12d (- 1d (/ (abs (+ at 0.225d)) 0.225d))))
 		((< at +crush_shuts) (/ at +crush_shuts))
-		((< at (const (+ +crush_shuts +crush_shut))) +double_1)
-		((max +double_0 (- +double_1 (/ (- at (const (+ +crush_shuts +crush_shut))) (const (- +crush_every +crush_open +crush_shuts +crush_shut))))))))
+		((< at (const (+ +crush_shuts +crush_shut))) 1d)
+		((max 0d (- 1d (/ (- at (const (+ +crush_shuts +crush_shut))) (const (- +crush_every +crush_open +crush_shuts +crush_shut))))))))
 
 (defun laser-lit (cell seconds)
 	; (laser-lit cell seconds) -> double
 	;how bright a laser is, 0 out to 1: a flicker for a while before it is lit
 	(defq at (- (timed-at cell seconds +laser_every) +laser_out))
 	(cond
-		((>= at +double_0) +double_1)
-		((< at -0.45d) +double_0)
-		((* 0.15d (+ +double_1 (sin (* at 60d)))))))
+		((>= at 0d) 1d)
+		((< at -0.45d) 0d)
+		((* 0.15d (+ 1d (sin (* at 60d)))))))
 
 (defun timed-left (trick cell seconds)
 	; (timed-left trick cell seconds) -> double
@@ -212,17 +212,17 @@
 (defun roll-at (w cell)
 	; (roll-at w cell) -> doubles
 	;the middle of a cell, where the ball's is on it
-	(doubles (+ (n2d (% cell w)) +double_1/2) +ball_radius (+ (n2d (/ cell w)) +double_1/2)))
+	(doubles (+ (n2d (% cell w)) 0.5d) +ball_radius (+ (n2d (/ cell w)) 0.5d)))
 
 (defun roll-edge (w cell way)
 	; (roll-edge w cell way) -> doubles
 	;the middle of a side of a cell
 	(defq at (roll-at w cell))
 	(case way
-		(+go_north (elem-set at 2 (- (third at) +double_1/2)))
-		(+go_east (elem-set at 0 (+ (first at) +double_1/2)))
-		(+go_south (elem-set at 2 (+ (third at) +double_1/2)))
-		(:t (elem-set at 0 (- (first at) +double_1/2))))
+		(+go_north (elem-set at 2 (- (third at) 0.5d)))
+		(+go_east (elem-set at 0 (+ (first at) 0.5d)))
+		(+go_south (elem-set at 2 (+ (third at) 0.5d)))
+		(:t (elem-set at 0 (- (first at) 0.5d))))
 	at)
 
 (defun water-stops? (walls cell way world)
@@ -249,7 +249,7 @@
 	(bind '(west east north south) run)
 	(map (lambda (from to at)
 			(defq long (n2d (- to from -1)))
-			(* (min +roll_heap_most (* +roll_heap_cell long)) (- (/ (* +double_2 (- at (n2d from))) long) +double_1)))
+			(* (min +roll_heap_most (* +roll_heap_cell long)) (- (/ (* 2d (- at (n2d from))) long) 1d)))
 		(list west north) (list east south) (list x z)))
 
 (defun roll-share (walls w h world)
@@ -259,18 +259,18 @@
 	;to one at its side that is higher there, or lower, some of it goes over,
 	;to some cells along, so none is dry by one that is full. What one has
 	;more others have less, there is as much of it as there was, or all but
-	(defq cells (map! (const !) '() 0 (* w h)) middles (map (# (roll-heap (roll-run walls w %0 world) (+ (n2d (% %0 w)) +double_1/2) (+ (n2d (/ %0 w)) +double_1/2))) cells)
+	(defq cells (map! (const !) '() 0 (* w h)) middles (map (# (roll-heap (roll-run walls w %0 world) (+ (n2d (% %0 w)) 0.5d) (+ (n2d (/ %0 w)) 0.5d))) cells)
 		;the cells each is open to, and is it one east or west of it
 		nears (map (lambda (cell) (reduce! (lambda (out way step)
 			(if (water-stops? walls cell way world) out (push out (list (+ cell step) (= (abs step) 1)))))
 			(list (list +go_west +go_east +go_north +go_south) (list -1 1 (neg w) w)) (list))) cells))
 	(bind '(east south) (map (lambda (axis)
-			(defq mids (map (# (elem-get %0 axis)) middles) more (map (lambda (&ignore) +double_0) cells)
+			(defq mids (map (# (elem-get %0 axis)) middles) more (map (lambda (&ignore) 0d) cells)
 				;what comes over the sides, once, and what each is over all of them
-				step_in (map (lambda (cell near) (reduce (lambda (sum (by along)) (if (eql along (= axis 0)) sum (+ sum (- (elem-get mids by) (elem-get mids cell))))) near +double_0)) cells nears)
-				part (map (# (/ +roll_share (+ +double_1 (* +roll_share (n2d (length %0)))))) nears))
+				step_in (map (lambda (cell near) (reduce (lambda (sum (by along)) (if (eql along (= axis 0)) sum (+ sum (- (elem-get mids by) (elem-get mids cell))))) near 0d)) cells nears)
+				part (map (# (/ +roll_share (+ 1d (* +roll_share (n2d (length %0)))))) nears))
 			(times +roll_shares (setq more (map (lambda (near in k)
-				(* k (+ in (reduce (# (+ %0 (elem-get more (first %1)))) near +double_0)))) nears step_in part)))
+				(* k (+ in (reduce (# (+ %0 (elem-get more (first %1)))) near 0d)))) nears step_in part)))
 			more) '(0 1)))
 	(map (const list) east south))
 
@@ -292,14 +292,14 @@
 	;at its middle, (roll-edge), or anywhere along it
 	(defq x (abs (- (first place) (first at))) z (abs (- (third place) (third at))))
 	(if (or (= way +go_north) (= way +go_south))
-		(and (< z +roll_touch) (< x +double_1/2))
-		(and (< x +roll_touch) (< z +double_1/2))))
+		(and (< z +roll_touch) (< x 0.5d))
+		(and (< x +roll_touch) (< z 0.5d))))
 
 (defun roll-fix (world w cell way group side)
 	; (roll-fix world w cell way group side)
 	;a wall on a side of a cell, a fixed box as long as the cell and its
 	;ends, of the worlds of side
-	(defq long (+ +double_1/2 +wall_half) across (or (= way +go_north) (= way +go_south)))
+	(defq long (+ 0.5d +wall_half) across (or (= way +go_north) (= way +go_south)))
 	(. world :fix group :wall (roll-edge w cell way)
 		(list :box (if across long +wall_half) +wall_up (if across +wall_half long)) :type (roll-meets side)))
 
@@ -321,7 +321,7 @@
 	;at a tilt, and down again in its own time
 	(roll-spring at dt leans +flurry_push +flurry_back +flurry_calm)
 	(bind '(& & east south up round) at)
-	(elem-set at +snow_up (max +double_0 (min +double_1 (+ up (* dt (- (* +flurry_shake (+ (* east east) (* south south)) (- +double_1 up)) (* up +flurry_fall)))))))
+	(elem-set at +snow_up (max 0d (min 1d (+ up (* dt (- (* +flurry_shake (+ (* east east) (* south south)) (- 1d up)) (* up +flurry_fall)))))))
 	(elem-set at +snow_round (+ round (* dt (+ +flurry_round (* up +flurry_whirl))))))
 
 (defun roll-far (a b)
@@ -334,7 +334,7 @@
 	; (slope-high much over) -> y
 	;how high the floor of a slope is so far over to its low side from the
 	;middle, there being so much of it, 0 where it begins to 1
-	(* much +slope_high (max +double_0 (min +double_1 (/ (- +slope_wall over) (const (* +double_2 +slope_wall)))))))
+	(* much +slope_high (max 0d (min 1d (/ (- +slope_wall over) (const (* 2d +slope_wall)))))))
 
 (defun slope-runs (w on cell world way)
 	; (slope-runs w on cell world way) -> num
@@ -350,15 +350,15 @@
 	;how much of a slope there is so far along a cell of it from the middle:
 	;it comes up over the half of a cell at either end
 	(defq way (elem-get (play-slope on cell world) +item_way))
-	(max +double_0 (min +double_1
-		(if (= (slope-runs w on cell world (way-left way)) 0) (+ +double_1 (* +double_2 along)) +double_1)
-		(if (= (slope-runs w on cell world (way-right way)) 0) (- +double_1 (* +double_2 along)) +double_1))))
+	(max 0d (min 1d
+		(if (= (slope-runs w on cell world (way-left way)) 0) (+ 1d (* 2d along)) 1d)
+		(if (= (slope-runs w on cell world (way-right way)) 0) (- 1d (* 2d along)) 1d))))
 
 (defun chute-high (s long)
 	; (chute-high s long) -> y
 	;how high a chute so many cells long is so far along it
-	(if (< s +chute_rise) (* +chute_high (/ (max +double_0 s) +chute_rise))
-		(* +chute_high (/ (max +double_0 (- long s)) (- long +chute_rise)))))
+	(if (< s +chute_rise) (* +chute_high (/ (max 0d s) +chute_rise))
+		(* +chute_high (/ (max 0d (- long s)) (- long +chute_rise)))))
 
 (defun slope-at (w on place world)
 	; (slope-at w on place world) -> :nil | (way high hard)
@@ -373,7 +373,7 @@
 			((= (first item) +trick_slope)
 				(defq much (slope-much w on cell world (by (way-right way))))
 				(list way (slope-high much over) (* +slope_pull much)))
-			(:t (defq back (slope-runs w on cell world (way-back way)) s (+ (n2d back) over +double_1/2))
+			(:t (defq back (slope-runs w on cell world (way-back way)) s (+ (n2d back) over 0.5d))
 				(list way (chute-high s (n2d (+ back 1 (slope-runs w on cell world way)))) (if (< s +chute_rise) (neg +chute_climb) +chute_climb))))))
 
 (defun slope-up (place slope)
@@ -389,7 +389,7 @@
 	;had by a try before it, each to be had the once
 	(enum-bind +board board w h start walls)
 	(enum-bind +feel feel pull drag wash bounce)
-	(defq physics (Physics (doubles +double_0 +double_0 +double_0) +double_1) place (roll-at w start) vel (doubles +double_0 +double_0 +double_0)
+	(defq physics (Physics (doubles 0d 0d 0d) 1d) place (roll-at w start) vel (doubles 0d 0d 0d)
 		weaks (list) gates (list))
 	;every wall the once, a weak one and a gate a group of its own, to be
 	;taken away
@@ -409,14 +409,14 @@
 				(cat (list +go_north +go_west) (if (= (% (inc cell) w) 0) (list +go_east) '()) (if (>= cell (* w (dec h))) (list +go_south) '()))))
 		'() 0 (* w h))
 	(. physics :ground :bounce bounce)
-	(def this :clock +double_0 :crushed -1 :braced -1 :dropped -1 :sent :nil :batted '(-1) :board board :physics physics :place place :vel vel :on (board-on board) :weaks weaks
+	(def this :clock 0d :crushed -1 :braced -1 :dropped -1 :sent :nil :batted '(-1) :board board :physics physics :place place :vel vel :on (board-on board) :weaks weaks
 		;the crushers and the lasers, things of the board
 		:timed (filter (# (item-is? %0 +trait_timed)) (elem-get board +board_items))
 		;each gate, a +gate, and each weak wall, a +weak
 		:gates gates :play (board-start board) :pull pull :drag drag :top (/ pull drag)
 		;the speed that is running, seconds left, how long till a switch, and
 		;the cells of the pads that are spent
-		:fast +double_0 :rest +double_0 :spent (list)
+		:fast 0d :rest 0d :spent (list)
 		;the cell whose thing has been had, till the ball is off it, is it
 		;over a gap, has it come against a wind, and how far off the middle
 		;of its cell it was
@@ -424,26 +424,26 @@
 		;the cell of what would end the try, had it been rolled onto, and is
 		;asleep till the ball is off it, -1 none
 		:spared -1
-		:aloft :nil :slowed :nil :far +double_1
+		:aloft :nil :slowed :nil :far 1d
 		;the way of the chute it ran down last, and the cell at its foot, -1
 		;while it is on it yet
 		:foot_way :nil :foot -1
 		;the water: how far it has gone east and south and how fast it goes,
 		;and how hard it takes the ball along in the one world and the other
-		:wash (doubles +double_0 +double_0 +double_0 +double_0) :washes (list wash wash) :run_key :nil :run :nil :shared_of :nil :shared :nil
+		:wash (doubles 0d 0d 0d 0d) :washes (list wash wash) :run_key :nil :run :nil :shared_of :nil :shared :nil
 		;is it on a cell that throws it over the gap next to it, or over that
 		;gap from there
 		:thrown :nil
 		;the tops of walls of jelly: how far they lean east and south and how
 		;fast they go; and the last knock, where it was, which way it went
 		;and how hard, 0 to 1, and when
-		:wobble (doubles +double_0 +double_0 +double_0 +double_0) :jolt (doubles +double_0 +double_0 +double_0 +double_0) :jolted +double_0
+		:wobble (doubles 0d 0d 0d 0d) :jolt (doubles 0d 0d 0d 0d) :jolted 0d
 		;the snow of a globe: how far what flies has gone east and south, how
 		;fast it goes, how much of it flies, 0 to 1, most of it as a try
 		;begins, and how far round it has gone
-		:flurry (doubles +double_0 +double_0 +double_0 +double_0 0.9d +double_0)
+		:flurry (doubles 0d 0d 0d 0d 0.9d 0d)
 		;how hot it is, 0 cold to 1 melted
-		:heat +double_0
+		:heat 0d
 		;the hardest knock since it was last asked, (:knocked), and is it in
 		;a wind, in glue, or held by a magnet
 		:knock :nil :blown :nil :glued :nil :held :nil
@@ -466,7 +466,7 @@
 		;runs out; a ball is all of heavy, or light, or none of it
 		(case trick
 			(+trick_speed (/ (get :fast this) (/ +roll_runs (get :top this))))
-			(:t (if (= (. this :weight) (if (= trick +trick_heavy) 1 -1)) +double_1 +double_0))))
+			(:t (if (= (. this :weight) (if (= trick +trick_heavy) 1 -1)) 1d 0d))))
 	(defmethod :weight ()
 		; (. roll :weight) -> num
 		;1 heavy, 0 as it is, -1 light
@@ -484,7 +484,7 @@
 		; (. roll :weigh field) -> double
 		;how a ball of its weight goes, a +weigh
 		(elem-get (elem-get *weighs* (inc (. this :weight))) field))
-	(defmethod :ready? () (<= (get :rest this) +double_0))
+	(defmethod :ready? () (<= (get :rest this) 0d))
 
 	(defmethod :blown? () (get :blown this))
 	(defmethod :glued? () (get :glued this))
@@ -516,7 +516,7 @@
 		;the black ball against it is no wall
 		(when (and (> hard +roll_knock) (get :foe this) (. (get :foe this) :touches? this))
 			(. (get :foe this) :shoved)
-			(setq hard +double_0))
+			(setq hard 0d))
 		(when (> hard +roll_knock)
 			(defq place (get :place this) wobble (get :wobble this) top (get :top this))
 			(set this :jolt (doubles (first place) (third place) (neg (/ x top)) (neg (/ z top))) :jolted (get :clock this))
@@ -525,7 +525,7 @@
 		(and (> hard +roll_knock) (or (not last_one) (> hard (first last_one)))
 			;the wall is the other way from where it was sent
 			(set this :knock (list hard (wall-at (elem-get (get :board this) +board_walls) (. this :cell)
-				(if (> (abs x) (abs z)) (if (> x +double_0) +go_west +go_east) (if (> z +double_0) +go_north +go_south)))))))
+				(if (> (abs x) (abs z)) (if (> x 0d) +go_west +go_east) (if (> z 0d) +go_north +go_south)))))))
 
 	(defmethod :cell ()
 		; (. roll :cell) -> cell
@@ -539,7 +539,7 @@
 		;is the weight that broke a wall till the ball is through it
 		(defq cell (. this :cell) play (elem-set (cat (get :play this)) +play_cell cell) speed (play-power +trick_speed))
 		(if (some (# (eql (elem-get %0 +weak_gone) cell)) (get :weaks this)) (elem-set play +play_weight 1))
-		(if (> (get :fast this) +double_0) (elem-set play speed (inc (elem-get play speed))))
+		(if (> (get :fast this) 0d) (elem-set play speed (inc (elem-get play speed))))
 		play)
 
 	(defmethod :had? ()
@@ -574,7 +574,7 @@
 				(. this :spend (filter! (# (< -1 %0 (* w h))) kept (+ +play_size 2) -1))
 				(set this :play play :had (if had cell -1) :spared (if (play-spared? (get :on this) play) cell -1))
 				(. this :meet)
-				(. this :unlock +double_1)
+				(. this :unlock 1d)
 				:t)))
 
 	(defmethod :use (trick)
@@ -583,7 +583,7 @@
 		;speed that is running already. One of a weight takes hold, though the
 		;ball is no more than heavy nor less than light: it may be wasted
 		(defq left (. this :uses trick))
-		(when (and (> left 0) (or (/= trick +trick_speed) (<= (get :fast this) +double_0)))
+		(when (and (> left 0) (or (/= trick +trick_speed) (<= (get :fast this) 0d)))
 			(elem-set (get :play this) (play-power trick) (dec left))
 			(if (= trick +trick_speed)
 				(set this :fast (/ +roll_runs (get :top this)))
@@ -650,7 +650,7 @@
 		(defq w (first (get :board this)) walls (elem-get (get :board this) +board_walls))
 		(when (item-is? (elem-get (get :on this) from) +trait_straight)
 			(setq x (n2d (- (% to w) (% from w))) z (n2d (- (/ to w) (/ from w)))))
-		(defq way (if (> (abs x) (abs z)) (if (> x +double_0) +go_east +go_west) (if (> z +double_0) +go_south +go_north)))
+		(defq way (if (> (abs x) (abs z)) (if (> x 0d) +go_east +go_west) (if (> z 0d) +go_south +go_north)))
 		(unless (or (wall-stops? walls to way (. this :world))
 				(and (defq item (elem-get (get :on this) (cell-by w way to))) (or (= (first item) +trick_gap) (item-is? item +trait_ends)))
 				(trick-at? +trick_magnet (get :on this) (cell-by w way to) (. this :world)))
@@ -667,7 +667,7 @@
 		(if (eql said +said_refused) (nums-scale (get :vel this) +roll_refused (get :vel this)))
 		(when (eql said +said_helped)
 			(if (find cell (get :helped this)) (setq said :nil) (push (get :helped this) cell)))
-		(. this :unlock +double_0)
+		(. this :unlock 0d)
 		(when (eql said +said_jumped)
 			(set this :sent (first (elem-get (get :on this) cell)))
 			(defq to (first play) at (roll-at (first (get :board this)) to) place (get :place this) vel (get :vel this))
@@ -690,7 +690,7 @@
 		;middle of its cell it is if it is, else a cell's length at most towards those
 		;next to it with no wall between, 0 0 if none
 		(defq board (get :board this) w (first board) walls (elem-get board +board_walls) on (get :on this) place (get :place this)
-			cell (. this :cell) world (. this :world) x +double_0 z +double_0
+			cell (. this :cell) world (. this :world) x 0d z 0d
 			to (# (defq mid (roll-at w %0)) (list (- (first mid) (first place)) (- (third mid) (third place)))))
 		(set this :held (and (trick-at? +trick_magnet on cell world) (< (roll-far place (roll-at w cell)) +roll_hold)))
 		(cond
@@ -699,7 +699,7 @@
 						(unless (wall-stops? walls cell way world)
 							(when (trick-at? +trick_magnet on (defq by (cell-by w way cell)) world)
 								(bind '(dx dz) (to by))
-								(setq x (+ x (max +double_-1 (min +double_1 dx))) z (+ z (max +double_-1 (min +double_1 dz)))))))
+								(setq x (+ x (max -1d (min 1d dx))) z (+ z (max -1d (min 1d dz)))))))
 					(list +go_north +go_east +go_south +go_west))
 				(list x z))))
 
@@ -708,7 +708,7 @@
 		;how far shut the crusher on a cell is, 0 one that is asleep, and no
 		;further than the ball that stopped it
 		(cond
-			((= cell (get :spared this)) +double_0)
+			((= cell (get :spared this)) 0d)
 			((defq shut (crush-shut cell (get :clock this)))
 				(if (= cell (get :braced this)) (min shut +crush_braced) shut))))
 
@@ -720,14 +720,14 @@
 		(defq cell (. this :cell) was (get :clock this) now (+ was dt))
 		(set this :clock now)
 		;opened again, it is a crusher like any other
-		(and (/= (defq braced (get :braced this)) -1) (= (crush-shut braced now) +double_0) (set this :braced -1))
+		(and (/= (defq braced (get :braced this)) -1) (= (crush-shut braced now) 0d) (set this :braced -1))
 		(when (and (/= cell (get :spared this)) (/= cell (get :braced this)) (not (get :aloft this)) (eql (play-timed? (get :on this) cell (. this :world)) +trick_crusher)
-				(> (crush-shut cell now) +double_1/2))
+				(> (crush-shut cell now) 0.5d))
 			(defq place (get :place this) vel (get :vel this) i (if (= (elem-get (elem-get (get :on this) cell) +item_way) +go_north) 2 0)
-				mid (elem-get (roll-at (first (get :board this)) cell) i) off (- (elem-get place i) mid) side (if (< off +double_0) +double_-1 +double_1))
+				mid (elem-get (roll-at (first (get :board this)) cell) i) off (- (elem-get place i) mid) side (if (< off 0d) -1d 1d))
 			(cond
 				((< (abs off) +crush_reach)
-					(when (<= (crush-shut cell was) +double_1/2)
+					(when (<= (crush-shut cell was) 0.5d)
 						(cond
 							((> (. this :weight) 0)
 								(elem-set (get :play this) +play_weight 0)
@@ -738,7 +738,7 @@
 				((< (abs off) +crush_off)
 					(elem-set place i (+ mid (* side +crush_off)))
 					(defq fast (* side (elem-get vel i)))
-					(when (< fast +double_0)
+					(when (< fast 0d)
 						(set this :knock (list (/ (abs fast) (get :top this)) +side_steel))
 						(elem-set vel i (* side (abs fast) +roll_bounce)))
 					:nil))))
@@ -746,7 +746,7 @@
 	(defmethod :lit (cell)
 		; (. roll :lit cell) -> double
 		;how bright the laser on a cell is, 0 one that is asleep
-		(if (= cell (get :spared this)) +double_0 (laser-lit cell (get :clock this))))
+		(if (= cell (get :spared this)) 0d (laser-lit cell (get :clock this))))
 
 	(defmethod :burn ()
 		; (. roll :burn) -> :nil | said
@@ -756,7 +756,7 @@
 		(when (and (eql (play-timed? (get :on this) cell (. this :world)) +trick_laser)
 				(not (get :aloft this)) (/= cell (get :spared this)))
 			(defq place (get :place this) mid (roll-at (first (get :board this)) cell) x (- (first place) (first mid)) z (- (third place) (third mid)))
-			(and (> (. this :lit cell) +double_1/2) (< (* (min (abs (- x z)) (abs (+ x z))) (const (sqrt +double_1/2))) +laser_touch)
+			(and (> (. this :lit cell) 0.5d) (< (* (min (abs (- x z)) (abs (+ x z))) (const (sqrt 0.5d))) +laser_touch)
 				+said_lost)))
 
 	(defmethod :slope ()
@@ -780,13 +780,13 @@
 				(bind '(way & hard) slope)
 				(bind '(x z) (map (const n2d) (elem-get *roll_ways* way)))
 				(defq vel (get :vel this) down (/ (+ (* x (first vel)) (* z (third vel))) (get :top this)))
-				(and (= (first (play-slope (get :on this) cell (. this :world))) +trick_chute) (> hard +double_0) (> down +double_0)
-					(progn (setq hard (- +chute_run (* down (const (- +chute_run +double_1)))))
+				(and (= (first (play-slope (get :on this) cell (. this :world))) +trick_chute) (> hard 0d) (> down 0d)
+					(progn (setq hard (- +chute_run (* down (const (- +chute_run 1d)))))
 						(set this :foot_way way :foot -1)))
 				(cond
 					((= (first (play-slope (get :on this) cell (. this :world))) +trick_slope)
 						(setq hard (* hard (/ (. this :weigh +weigh_slope) +slope_pull) (. this :weigh +weigh_quick))))
-					((setq hard (* hard (. this :weigh +weigh_quick) (if (> down +double_0) +double_1 (/ (. this :weigh +weigh_climb) +chute_climb))))))
+					((setq hard (* hard (. this :weigh +weigh_quick) (if (> down 0d) 1d (/ (. this :weigh +weigh_climb) +chute_climb))))))
 				(setq hard (* (get :pull this) hard))
 				(list (* hard x) (* hard z)))
 			((. this :lip?)
@@ -799,11 +799,11 @@
 			((and (defq way (get :foot_way this)) (find (get :foot this) (list -1 cell)))
 				(set this :foot cell)
 				(bind '(x z) (map (const n2d) (elem-get *roll_ways* way)))
-				(defq vel (get :vel this) down (max +double_0 (+ (* x (first vel)) (* z (third vel)))) drag (* (get :drag this) (. this :weigh +weigh_quick))
-					hard (* down (max +double_0 (- drag (* (. this :weigh +weigh_quick) (/ (get :top this) +chute_on))))))
+				(defq vel (get :vel this) down (max 0d (+ (* x (first vel)) (* z (third vel)))) drag (* (get :drag this) (. this :weigh +weigh_quick))
+					hard (* down (max 0d (- drag (* (. this :weigh +weigh_quick) (/ (get :top this) +chute_on))))))
 				(list (* hard x) (* hard z)))
 			(:t (set this :foot_way :nil)
-				(list +double_0 +double_0))))
+				(list 0d 0d))))
 
 	(defmethod :warm (dt)
 		; (. roll :warm dt) -> :nil | said
@@ -814,9 +814,9 @@
 			by (/ rate +heat_up))
 		(and hot (not (play-fits? (get :play this) (elem-get (get :on this) (. this :cell))))
 			(setq by (max by (/ (* dt (vec-length (get :vel this))) +heat_far))))
-		(defq heat (if (and hot (not (get :aloft this))) (+ (get :heat this) by) (max +double_0 (- (get :heat this) (/ rate +heat_down)))))
+		(defq heat (if (and hot (not (get :aloft this))) (+ (get :heat this) by) (max 0d (- (get :heat this) (/ rate +heat_down)))))
 		(set this :heat heat)
-		(if (>= heat +double_1) +said_lost))
+		(if (>= heat 1d) +said_lost))
 
 	(defmethod :slosh (dt lean_x lean_z)
 		; (. roll :slosh dt lean_x lean_z)
@@ -824,12 +824,12 @@
 		;that way, no more than all the way however hard it is asked to: the
 		;water, the walls if they are of jelly, the snow, a gate that is open
 		;going down, and a black ball that is lost
-		(defq most (max +double_1 (sqrt (+ (* lean_x lean_x) (* lean_z lean_z)))) leans (list (/ lean_x most) (/ lean_z most)))
+		(defq most (max 1d (sqrt (+ (* lean_x lean_x) (* lean_z lean_z)))) leans (list (/ lean_x most) (/ lean_z most)))
 		(roll-spring (get :wash this) dt leans +roll_swell +roll_ebb +roll_calm)
 		(roll-spring (get :wobble this) dt leans +roll_push +roll_back +roll_settle)
 		(roll-flurry (get :flurry this) dt leans)
 		(and (defq foe (get :foe this)) (. foe :gone) (set foe :gone_for (+ (get :gone_for foe) dt)))
-		(each (# (if (defq down (elem-get %0 +gate_down)) (elem-set %0 +gate_down (min +double_1 (+ down (/ dt +roll_sink)))))) (get :gates this)))
+		(each (# (if (defq down (elem-get %0 +gate_down)) (elem-set %0 +gate_down (min 1d (+ down (/ dt +roll_sink)))))) (get :gates this)))
 
 	(defmethod :deep ()
 		; (. roll :deep) -> double
@@ -838,7 +838,7 @@
 		(bind '(east south &ignore) (get :wash this))
 		(defq at (get :place this) world (. this :world) cell (. this :cell))
 		(cond
-			((= (elem-get (get :washes this) (if (= world +side_dark) 1 0)) +double_0) +double_0)
+			((= (elem-get (get :washes this) (if (= world +side_dark) 1 0)) 0d) 0d)
 			(:t ;the run it is in is found again as it comes to another cell
 				(bind '(w h start hole walls &ignore) (get :board this))
 				(unless (eql (defq key (+ (* cell 4) world)) (get :run_key this))
@@ -856,10 +856,10 @@
 		;what a tilt does to it, than on any
 		(defq hard (* (. this :weigh +weigh_quick) (elem-get (get :washes this) (if (= (. this :world) +side_dark) 1 0))))
 		(cond
-			((= hard +double_0) (list +double_0 +double_0))
+			((= hard 0d) (list 0d 0d))
 			(:t (bind '(& & east south) (get :wash this))
 				(defq open (roll-open (elem-get (get :board this) +board_walls) (. this :cell) (. this :world)))
-				(list (if (bits? open +open_across) (* hard east) +double_0) (if (bits? open +open_down) (* hard south) +double_0)))))
+				(list (if (bits? open +open_across) (* hard east) 0d) (if (bits? open +open_down) (* hard south) 0d)))))
 
 	(defmethod :lean (lean_x lean_z)
 		; (. roll :lean lean_x lean_z)
@@ -867,30 +867,30 @@
 		;faster along it, and slower against it, with no boost; and glue holds
 		;it back whichever way it goes, with none either; and a magnet draws
 		;it, and lets it lean no more than a little off once it has it
-		(defq far (max +double_1 (sqrt (+ (* lean_x lean_x) (* lean_z lean_z)))) pull (/ (. this :pull) far)
+		(defq far (max 1d (sqrt (+ (* lean_x lean_x) (* lean_z lean_z)))) pull (/ (. this :pull) far)
 			ax (* lean_x pull) az (* lean_z pull) vel (get :vel this) cell (. this :cell) world (. this :world) w (first (get :board this)) on (get :on this) item (elem-get on cell)
-			boost (if (> (get :fast this) +double_0) +roll_boost +double_1) push +double_0 wx push wz push stuck push)
+			boost (if (> (get :fast this) 0d) +roll_boost 1d) push 0d wx push wz push stuck push)
 		(set this :blown :nil)
 		(when (and item (= (first item) +trick_wind) (bits? (elem-get item +item_world) world))
 			(bind '(x z) (elem-get *roll_ways* (elem-get item +item_way)))
 			(setq wx (n2d x) wz (n2d z))
 			(when (< (roll-far (get :place this) (roll-at w cell)) +roll_blow)
-				(defq against (< (+ (* ax wx) (* az wz)) +double_0))
+				(defq against (< (+ (* ax wx) (* az wz)) 0d))
 				(setq push (* (get :pull this) (. this :weigh +weigh_wind) (if against +roll_against +roll_wind)))
 				(set this :blown :t)
-				(if against (setq boost +double_1))
+				(if against (setq boost 1d))
 				;thrown, straight and to the middle, whichever way it leans
 				(when (and (play-throws? w on cell world) (<= (. this :weight) 0))
-					(defq place (get :place this) mid (roll-at w cell) hurl (* (get :top this) +roll_hurl) side (* hurl +double_2))
+					(defq place (get :place this) mid (roll-at w cell) hurl (* (get :top this) +roll_hurl) side (* hurl 2d))
 					(elem-set vel 0 (+ (* hurl wx) (* side (abs wz) (- (first mid) (first place)))))
 					(elem-set vel 2 (+ (* hurl wz) (* side (abs wx) (- (third mid) (third place))))))))
 		;against one it has no run at a gap that is next, as the solver has it
 		(unless (and item (= (first item) +trick_gap))
 			(set this :thrown (if (<= (. this :weight) 0) (play-throws? w on cell world)))
-			(set this :slowed (< (+ (* (first vel) wx) (* (third vel) wz)) +double_0)))
+			(set this :slowed (< (+ (* (first vel) wx) (* (third vel) wz)) 0d)))
 		(set this :glued (and (trick-at? +trick_glue on cell world)
 			(< (roll-far (get :place this) (roll-at w cell)) +roll_glue)))
-		(if (get :glued this) (setq boost +double_1 stuck (* +roll_stuck (. this :weigh +weigh_glue)) ax (- ax (* stuck (first vel))) az (- az (* stuck (third vel)))))
+		(if (get :glued this) (setq boost 1d stuck (* +roll_stuck (. this :weigh +weigh_glue)) ax (- ax (* stuck (first vel))) az (- az (* stuck (third vel)))))
 		(setq ax (+ (* ax boost) (* wx push)) az (+ (* az boost) (* wz push)))
 		;the water takes it along, only the ways its cell is open
 		(bind '(east south) (. this :taken))
@@ -901,7 +901,7 @@
 		(if (get :held this)
 			(setq ax (- (+ (* lean_x pull) (* dx +roll_draw)) (* +roll_damp (first vel))) az (- (+ (* lean_z pull) (* dz +roll_draw)) (* +roll_damp (third vel))))
 			(setq ax (+ ax (* pull +roll_near_by dx)) az (+ az (* pull +roll_near_by dz))))
-		(. (. (get :physics this) :mover) :set (get :ball this) :accel (doubles ax +double_0 az)))
+		(. (. (get :physics this) :mover) :set (get :ball this) :accel (doubles ax 0d az)))
 
 	(defmethod :weak ()
 		; (. roll :weak) -> :nil | said
@@ -945,21 +945,21 @@
 				(elem-set vel 2 (* (get :top this) +roll_hurl (n2d z)))
 				(set this :aloft :t :thrown :nil)
 				+said_leapt)
-			((and (> (get :fast this) +double_0) (<= (. this :weight) 0) (not (get :slowed this)) (>= speed (* (get :top this) +roll_leap)))
-				(set this :aloft :t :fast +double_0)
+			((and (> (get :fast this) 0d) (<= (. this :weight) 0) (not (get :slowed this)) (>= speed (* (get :top this) +roll_leap)))
+				(set this :aloft :t :fast 0d)
 				+said_leapt)
 			;the edge holds it a little way in
-			((< (max (abs (- (first place) (first mid))) (abs (- (third place) (third mid)))) (- +double_1/2 +roll_edge)) +said_lost)))
+			((< (max (abs (- (first place) (first mid))) (abs (- (third place) (third mid)))) (- 0.5d +roll_edge)) +said_lost)))
 
 	(defmethod :step (dt lean_x lean_z)
 		; (. roll :step dt lean_x lean_z) -> (said ...)
 		;the ball rolled on dt seconds, no more than +roll_dt, with the board
 		;tilted that way, and what came to be
 		(defq said (list) place (get :place this) physics (get :physics this) board (get :board this) w (first board))
-		(each (# (set this %0 (max +double_0 (- (get %0 this) dt)))) '(:fast :rest))
+		(each (# (set this %0 (max 0d (- (get %0 this) dt)))) '(:fast :rest))
 		(. this :slosh dt lean_x lean_z)
 		;in the air it goes on as it was
-		(. (. physics :mover) :set (get :ball this) :mass (. this :weigh +weigh_mass) :drag (if (get :aloft this) +double_0 (* (get :drag this) (. this :weigh +weigh_quick) (+ +double_1 (* +roll_deep (max +double_0 (. this :deep)))))))
+		(. (. physics :mover) :set (get :ball this) :mass (. this :weigh +weigh_mass) :drag (if (get :aloft this) 0d (* (get :drag this) (. this :weigh +weigh_quick) (+ 1d (* +roll_deep (max 0d (. this :deep)))))))
 		(if (get :aloft this) (. (. physics :mover) :set (get :ball this) :accel :nil) (. this :lean lean_x lean_z))
 		(defq was (cat (get :vel this)) foe (get :foe this))
 		(cond
@@ -969,7 +969,7 @@
 		(. physics :step dt)
 		(if foe (. foe :on this dt))
 		(elem-set place 1 +ball_radius)
-		(elem-set (get :vel this) 1 +double_0)
+		(elem-set (get :vel this) 1 0d)
 		(. this :hit was)
 		(if (defq one (. this :weak)) (push said one))
 		(if (defq one (. this :over)) (push said one))

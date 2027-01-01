@@ -27,7 +27,6 @@
 ; is lib/gpu/shaders/noise.shader's, a function of the place.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "././gpu/vp.inc")
 (import "././gpu/kernel.inc")
 (import "./surface.inc")
@@ -77,7 +76,7 @@
 ;on the GPU of the node, or with none on the CPU a row of the grid at
 	;a time, the node's other tasks given a turn between, (shader-run)
 	(bind '(program native kernel) field)
-	(defq n (* side side side) grid (fill (floats) n +float_0))
+	(defq n (* side side side) grid (fill (floats) n 0f))
 	(shader-run program native kernel
 		(cat (list (list 'field_x x) (list 'field_y y) (list 'field_z z) (list 'field_stride stride)
 			(list 'field_side side) (list 'field_step step)) (ifn vals '()))

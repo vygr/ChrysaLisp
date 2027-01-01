@@ -34,8 +34,7 @@
 	+opt_num_slices 128
 	; divisor for target optical gap from total height
 	+opt_target_gap_divisor 12.0
-	+opt_threshold_divisor 80.0
-	+double_8192 8192d)
+	+opt_threshold_divisor 80.0)
 
 ;the scale of a CFF 16.16
 (defq +cff_fixed 65536d)
@@ -188,16 +187,16 @@
 	;0 to 1, a k k + 2 b k + c, being 0
 	(defq slopes (map (# (- %1 %0)) (most places) (rest places))
 		c (first slopes) to (last slopes)
-		mid (if (= (length slopes) 2) (* (+ c to) +double_1/2) (second slopes))
-		a (+ (- c (* mid +double_2)) to) b (- mid c)
+		mid (if (= (length slopes) 2) (* (+ c to) 0.5d) (second slopes))
+		a (+ (- c (* mid 2d)) to) b (- mid c)
 		disc (- (* b b) (* a c)) ks (list))
-	(when (>= disc +double_0)
+	(when (>= disc 0d)
 		;the one root by a sum of two of a sign, the other by it, neither the
 		;little that is left of two near the same
-		(defq q (if (< b +double_0) (- (sqrt disc) b) (- (neg b) (sqrt disc))))
-		(if (/= a +double_0) (push ks (/ q a)))
-		(if (/= q +double_0) (push ks (/ c q))))
-	(filter (# (< +double_0 %0 +double_1)) ks))
+		(defq q (if (< b 0d) (- (sqrt disc) b) (- (neg b) (sqrt disc))))
+		(if (/= a 0d) (push ks (/ q a)))
+		(if (/= q 0d) (push ks (/ c q))))
+	(filter (# (< 0d %0 1d)) ks))
 
 (defun bezier-range (places)
 	; (bezier-range places) -> (least most)
@@ -215,7 +214,7 @@
 	; (commands-bounds commands) -> (min_x min_y max_x max_y)
 	;the box round all that is drawn, not round what bends the curves, nor a
 	;move with nothing drawn from it. All 0 if nothing is
-	(defq x +double_0 y +double_0 xs (list) ys (list))
+	(defq x 0d y 0d xs (list) ys (list))
 	(each (lambda ((type &rest args))
 			(defq points (partition args 2) x_places (cat (list x) (map (const first) points))
 				y_places (cat (list y) (map (const second) points)))
@@ -226,7 +225,7 @@
 				(push ys least most_far))
 			(setq x (last x_places) y (last y_places)))
 		commands)
-	(if (empty? xs) (list +double_0 +double_0 +double_0 +double_0)
+	(if (empty? xs) (list 0d 0d 0d 0d)
 		(list (reduce (const min) xs) (reduce (const min) ys)
 			(reduce (const max) xs) (reduce (const max) ys))))
 
@@ -531,7 +530,7 @@
 				(times repeat_count
 					(set-byte flags fi f)
 					(++ fi))))
-		(defq coords_x (doubles) curr_x +double_0 fi 0)
+		(defq coords_x (doubles) curr_x 0d fi 0)
 		(times num_points
 			(defq f (get-ubyte flags fi))
 			(cond
@@ -546,7 +545,7 @@
 					(setq curr_x (+ curr_x dx))))
 			(push coords_x curr_x)
 			(++ fi))
-		(defq coords_y (doubles) curr_y +double_0 fi 0)
+		(defq coords_y (doubles) curr_y 0d fi 0)
 		(times num_points
 			(defq f (get-ubyte flags fi))
 			(cond
@@ -593,9 +592,9 @@
 				(0))))
 	(list flags index arg1 arg2
 		(case (length held)
-			(0 (list +double_1 +double_0 +double_0 +double_1))
-			(1 (list (first held) +double_0 +double_0 (first held)))
-			(2 (list (first held) +double_0 +double_0 (second held)))
+			(0 (list 1d 0d 0d 1d))
+			(1 (list (first held) 0d 0d (first held)))
+			(2 (list (first held) 0d 0d (second held)))
 			(:t held))
 		(+ idx (* (length held) +short_size))))
 
@@ -608,7 +607,7 @@
 						(list (+ (* x xx) (* y xy)) (+ (* x yx) (* y yy)) on_curve))
 					points))
 			contours)
-		dx +double_0 dy +double_0)
+		dx 0d dy 0d)
 	(cond
 		((bits? flags +sfnt_placed_xy)
 			(setq dx (n2d arg1) dy (n2d arg2))
@@ -670,8 +669,8 @@
 					(defq p0 (last c_points) pi 0)
 					(times c_num_points
 						(defq p1 (elem-get c_points pi)
-							mx (* (+ (first p0) (first p1)) +double_1/2)
-							my (* (+ (second p0) (second p1)) +double_1/2))
+							mx (* (+ (first p0) (first p1)) 0.5d)
+							my (* (+ (second p0) (second p1)) 0.5d))
 						(push resolved_points (list mx my :t) p1)
 						(setq p0 p1)
 						(++ pi))))
@@ -694,7 +693,7 @@
 							(if (third p2)
 								(++ ri 2))
 							(unless (third p2)
-								(setq p2 (list (* (+ (first p1) (first p2)) +double_1/2) (* (+ (second p1) (second p2)) +double_1/2) :t))
+								(setq p2 (list (* (+ (first p1) (first p2)) 0.5d) (* (+ (second p1) (second p2)) 0.5d) :t))
 								(++ ri))
 							(defq p0x (* (- (first p0) min_x) scale_factor)
 								p0y (* (second p0) neg_scale_factor)
@@ -710,7 +709,7 @@
 			(ttf-parts byte_data glyf_offset tables loc_format)
 			(ttf-contours byte_data glyf_offset)))
 	;y is the other way up here, the most of it the least
-	(scatter (Lmap) :advance +double_0 :min_x +double_0 :max_x (* (- max_x min_x) scale_factor)
+	(scatter (Lmap) :advance 0d :min_x 0d :max_x (* (- max_x min_x) scale_factor)
 		:min_y (* max_y neg_scale_factor) :max_y (* min_y neg_scale_factor) :commands commands))
 
 ;;;;;;;;;;;;;;;;;;
@@ -808,8 +807,8 @@
 	(case op
 		(+cff_escape_hflex
 			(bind '(dx1 dx2 dy2 dx3 dx4 dx5 dx6) stack)
-			(cff-curves (list dx1 +double_0 dx2 dy2 dx3 +double_0
-				dx4 +double_0 dx5 (neg dy2) dx6 +double_0))
+			(cff-curves (list dx1 0d dx2 dy2 dx3 0d
+				dx4 0d dx5 (neg dy2) dx6 0d))
 			(clear stack))
 		(+cff_escape_flex
 			;the last is the depth it may be drawn flat at
@@ -817,8 +816,8 @@
 			(clear stack))
 		(+cff_escape_hflex1
 			(bind '(dx1 dy1 dx2 dy2 dx3 dx4 dx5 dy5 dx6) stack)
-			(cff-curves (list dx1 dy1 dx2 dy2 dx3 +double_0
-				dx4 +double_0 dx5 dy5 dx6 (neg (+ dy1 dy2 dy5))))
+			(cff-curves (list dx1 dy1 dx2 dy2 dx3 0d
+				dx4 0d dx5 dy5 dx6 (neg (+ dy1 dy2 dy5))))
 			(clear stack))
 		(+cff_escape_flex1
 			;the last is how far on it goes the way it has gone the most, and
@@ -840,25 +839,25 @@
 			(defq n2 (pop stack) n1 (pop stack))
 			(push stack (/ n1 n2)))
 		(+cff_escape_eq
-			(push stack (if (= (pop stack) (pop stack)) +double_1 +double_0)))
+			(push stack (if (= (pop stack) (pop stack)) 1d 0d)))
 		(+cff_escape_not
-			(push stack (if (= (pop stack) +double_0) +double_1 +double_0)))
+			(push stack (if (= (pop stack) 0d) 1d 0d)))
 		(+cff_escape_and
 			(defq n2 (pop stack) n1 (pop stack))
-			(push stack (if (or (= n1 +double_0) (= n2 +double_0)) +double_0 +double_1)))
+			(push stack (if (or (= n1 0d) (= n2 0d)) 0d 1d)))
 		(+cff_escape_or
 			(defq n2 (pop stack) n1 (pop stack))
-			(push stack (if (= n1 n2 +double_0) +double_0 +double_1)))
+			(push stack (if (= n1 n2 0d) 0d 1d)))
 		(+cff_escape_ifelse
 			(defq v2 (pop stack) v1 (pop stack) s2 (pop stack) s1 (pop stack))
 			(push stack (if (<= v1 v2) s1 s2)))
 		;over 0 and up to 1, and the same each time the font is made
-		(+cff_escape_random (push stack +double_1))
+		(+cff_escape_random (push stack 1d))
 		(+cff_escape_put
 			(defq i (n2i (pop stack)))
 			(pinsert store i (pop stack)))
 		(+cff_escape_get
-			(push stack (ifn (pfind store (n2i (pop stack))) +double_0)))
+			(push stack (ifn (pfind store (n2i (pop stack))) 0d)))
 		(+cff_escape_drop (pop stack))
 		(+cff_escape_dup (push stack (last stack)))
 		(+cff_escape_exch
@@ -879,7 +878,7 @@
 
 (defun parse-cff-glyph (byte_data g_offset len scale_factor)
 	(defq idx g_offset end (+ g_offset len)
-		cx +double_0 cy +double_0 commands (list) stack (list)
+		cx 0d cy 0d commands (list) stack (list)
 		r_scale (n2d scale_factor) num_stems 0 store (pmap))
 	(while (< idx end)
 		(defq b (get-ubyte byte_data idx))
@@ -928,18 +927,18 @@
 					((+cff_op_vvcurveto +cff_op_hhcurveto)
 						;each starts and ends the one way, but the first may be
 						;given how far it starts the other
-						(defq odd_one (odd? (length stack)) other (if odd_one (first stack) +double_0))
+						(defq odd_one (odd? (length stack)) other (if odd_one (first stack) 0d))
 						(each (lambda ((da dxb dyb dc))
 								(cff-curves (if (= b +cff_op_hhcurveto)
-									(list da other dxb dyb dc +double_0)
-									(list other da dxb dyb +double_0 dc)))
-								(setq other +double_0))
+									(list da other dxb dyb dc 0d)
+									(list other da dxb dyb 0d dc)))
+								(setq other 0d))
 							(partition (if odd_one (rest stack) stack) 4)))
 					((+cff_op_vhcurveto +cff_op_hvcurveto)
 						(defq h (= b +cff_op_hvcurveto) i 0 sp (length stack))
 						(while (< (+ i 3) sp)
-							(defq x1 +double_0 y1 +double_0 x2 +double_0 y2 +double_0 x3 +double_0 y3 +double_0
-								extra (if (= (- sp i) 5) (elem-get stack (+ i 4)) +double_0))
+							(defq x1 0d y1 0d x2 0d y2 0d x3 0d y3 0d
+								extra (if (= (- sp i) 5) (elem-get stack (+ i 4)) 0d))
 							(cond
 								(h	(setq x1 (+ cx (elem-get stack i))
 										y1 cy
@@ -980,8 +979,8 @@
 						(elem-set cmd +command_x1 (- (elem-get cmd +command_x1) min_x))
 						(elem-set cmd +command_x2 (- (elem-get cmd +command_x2) min_x)))
 					(:t (elem-set cmd +command_x1 (- (elem-get cmd +command_x1) min_x))))) commands)
-		(setq max_x (- max_x min_x) min_x +double_0))
-	(scatter (Lmap) :advance +double_0 :min_x min_x :max_x max_x
+		(setq max_x (- max_x min_x) min_x 0d))
+	(scatter (Lmap) :advance 0d :min_x min_x :max_x max_x
 		:min_y min_y :max_y max_y :commands commands))
 
 (defun build-page (pstart pend)
@@ -1002,12 +1001,12 @@
 							(setq glyph_db (parse-ttf-glyph byte_data g_offset g_len scale_factor tables index_to_loc_format)))))
 				(unless glyph_db
 					(setq glyph_db (scatter (Lmap)
-							:min_x +double_0 :max_x +double_0 :min_y +double_0 :max_y +double_0 :commands (list))))
+							:min_x 0d :max_x 0d :min_y 0d :max_y 0d :commands (list))))
 				(. glyph_db :insert :char_code c)
 				(. glyph_db :insert :advance (- (. glyph_db :find :max_x) (. glyph_db :find :min_x)))
 				(push glyphs glyph_db))
-			(:t (push glyphs (scatter (Lmap) :char_code c :offset 0 :advance +double_0
-						:min_x +double_0 :max_x +double_0 :min_y +double_0 :max_y +double_0 :commands (list)))))
+			(:t (push glyphs (scatter (Lmap) :char_code c :offset 0 :advance 0d
+						:min_x 0d :max_x 0d :min_y 0d :max_y 0d :commands (list)))))
 		(++ c))
 	(scatter (Lmap) :start pstart :end pend :glyphs glyphs))
 
@@ -1020,10 +1019,10 @@
 	(defq units_per_em (n2d (get-otf-head byte_data tables)))
 	(bind '(ascender descender num_h_metrics) (get-otf-hhea byte_data tables))
 	(defq num_glyphs (get-otf-maxp byte_data tables)
-		scale_factor (/ +double_1 units_per_em)
+		scale_factor (/ 1d units_per_em)
 		ascent (* (n2d ascender) scale_factor)
 		descent (neg (* (n2d descender) scale_factor))
-		xkern (* (+ ascent descent) +double_1/16)
+		xkern (* (+ ascent descent) 0.0625d)
 		is_cff (eql version +sfnt_cff)
 		index_to_loc_format (if is_cff +sfnt_loca_short (get-ushort-be byte_data (+ (if head_tbl (first head_tbl) 0) +sfnt_head_loca_format))))
 	; if cff, locate the charstrings index
@@ -1089,9 +1088,9 @@
 ;;;;;;;;;;;;
 
 (defun load-ctf-buf (byte_data)
-	(defq ascent (/ (n2d (get-short byte_data +font_data_ascent)) +double_8192)
-		descent (/ (n2d (get-short byte_data +font_data_descent)) +double_8192)
-		xkern (/ (n2d (get-short byte_data +font_data_xkern)) +double_8192)
+	(defq ascent (/ (n2d (get-short byte_data +font_data_ascent)) 8192d)
+		descent (/ (n2d (get-short byte_data +font_data_descent)) 8192d)
+		xkern (/ (n2d (get-short byte_data +font_data_xkern)) 8192d)
 		pages (list) pages_info (list)
 		ofset +font_data_size)
 	(defq font_db (scatter (Lmap) :file :nil :type "CTF"
@@ -1117,7 +1116,7 @@
 			(defq c start)
 			(each (lambda (glyph_offset)
 					(when (or (empty? opt_r) (some (lambda ((s e)) (<= s c e)) opt_r))
-						(defq width (/ (n2d (get-short byte_data (+ glyph_offset +font_path_width))) +double_8192)
+						(defq width (/ (n2d (get-short byte_data (+ glyph_offset +font_path_width))) 8192d)
 							len (get-uint byte_data (+ glyph_offset +font_path_plen))
 							klen (get-uint byte_data (+ glyph_offset +font_path_klen))
 							commands (list)
@@ -1126,7 +1125,7 @@
 							k_offset (+ glyph_offset +font_path_size len))
 						(times klen
 							(push kerns (list (get-ushort byte_data (+ k_offset +font_kern_code))
-									(/ (n2d (get-short byte_data (+ k_offset +font_kern_xkern))) +double_8192)))
+									(/ (n2d (get-short byte_data (+ k_offset +font_kern_xkern))) 8192d)))
 							(++ k_offset +font_kern_size))
 						(when (> len 0)
 							(defq end_g_offset (+ g_offset len))
@@ -1134,24 +1133,24 @@
 								(defq type (get-short byte_data (+ g_offset +font_path_element_type)))
 								(cond
 									((or (= type +font_element_move) (= type +font_element_line))
-										(defq rx (/ (n2d (get-short byte_data (+ g_offset +font_line_element_x))) +double_8192)
-											ry (/ (n2d (get-short byte_data (+ g_offset +font_line_element_y))) +double_8192))
+										(defq rx (/ (n2d (get-short byte_data (+ g_offset +font_line_element_x))) 8192d)
+											ry (/ (n2d (get-short byte_data (+ g_offset +font_line_element_y))) 8192d))
 										(++ g_offset +font_line_element_size)
 										(push commands (list type rx ry)))
 									((= type +font_element_curve)
-										(defq rx1 (/ (n2d (get-short byte_data (+ g_offset +font_line_element_x))) +double_8192)
-											ry1 (/ (n2d (get-short byte_data (+ g_offset +font_line_element_y))) +double_8192)
-											rx2 (/ (n2d (get-short byte_data (+ g_offset +font_quad_element_x1))) +double_8192)
-											ry2 (/ (n2d (get-short byte_data (+ g_offset +font_quad_element_y1))) +double_8192)
-											rx (/ (n2d (get-short byte_data (+ g_offset +font_curve_element_x2))) +double_8192)
-											ry (/ (n2d (get-short byte_data (+ g_offset +font_curve_element_y2))) +double_8192))
+										(defq rx1 (/ (n2d (get-short byte_data (+ g_offset +font_line_element_x))) 8192d)
+											ry1 (/ (n2d (get-short byte_data (+ g_offset +font_line_element_y))) 8192d)
+											rx2 (/ (n2d (get-short byte_data (+ g_offset +font_quad_element_x1))) 8192d)
+											ry2 (/ (n2d (get-short byte_data (+ g_offset +font_quad_element_y1))) 8192d)
+											rx (/ (n2d (get-short byte_data (+ g_offset +font_curve_element_x2))) 8192d)
+											ry (/ (n2d (get-short byte_data (+ g_offset +font_curve_element_y2))) 8192d))
 										(++ g_offset +font_curve_element_size)
 										(push commands (list type rx1 ry1 rx2 ry2 rx ry)))
 									((= type +font_element_quad)
-										(defq rx1 (/ (n2d (get-short byte_data (+ g_offset +font_line_element_x))) +double_8192)
-											ry1 (/ (n2d (get-short byte_data (+ g_offset +font_line_element_y))) +double_8192)
-											rx (/ (n2d (get-short byte_data (+ g_offset +font_quad_element_x1))) +double_8192)
-											ry (/ (n2d (get-short byte_data (+ g_offset +font_quad_element_y1))) +double_8192))
+										(defq rx1 (/ (n2d (get-short byte_data (+ g_offset +font_line_element_x))) 8192d)
+											ry1 (/ (n2d (get-short byte_data (+ g_offset +font_line_element_y))) 8192d)
+											rx (/ (n2d (get-short byte_data (+ g_offset +font_quad_element_x1))) 8192d)
+											ry (/ (n2d (get-short byte_data (+ g_offset +font_quad_element_y1))) 8192d))
 										(++ g_offset +font_quad_element_size)
 										(push commands (list type rx1 ry1 rx ry)))
 									;what no element is, of a file that is damaged, passed over
@@ -1199,9 +1198,9 @@
 			pages (. font_db :find :pages))
 		(sort pages (# (- (. %0 :find :start) (. %1 :find :start))))
 		; write header (3.13 format shorts + dynamic padding to align to +font_data_size boundary)
-		(write-char stream (n2i (* ascent +double_8192)) +short_size)
-		(write-char stream (n2i (* descent +double_8192)) +short_size)
-		(write-char stream (n2i (* xkern +double_8192)) +short_size)
+		(write-char stream (n2i (* ascent 8192d)) +short_size)
+		(write-char stream (n2i (* descent 8192d)) +short_size)
+		(write-char stream (n2i (* xkern 8192d)) +short_size)
 		(times (- +font_data_size (+ +font_data_xkern +short_size))
 			(write-char stream 0 +byte_size))
 		; calculate glyph offsets with natural 4-byte alignment padding
@@ -1253,7 +1252,7 @@
 									((++ plen +font_line_element_size))))
 							commands)
 						(write-char stream c +short_size)
-						(write-char stream (n2i (* width +double_8192)) +short_size)
+						(write-char stream (n2i (* width 8192d)) +short_size)
 						(write-char stream plen +int_size)
 						(write-char stream klen +int_size)
 						(each (lambda ((type &rest args))
@@ -1261,25 +1260,25 @@
 								(cond
 									((= type +font_element_curve)
 										(bind '(x1 y1 x2 y2 x3 y3) args)
-										(write-char stream (n2i (* x1 +double_8192)) +short_size)
-										(write-char stream (n2i (* y1 +double_8192)) +short_size)
-										(write-char stream (n2i (* x2 +double_8192)) +short_size)
-										(write-char stream (n2i (* y2 +double_8192)) +short_size)
-										(write-char stream (n2i (* x3 +double_8192)) +short_size)
-										(write-char stream (n2i (* y3 +double_8192)) +short_size))
+										(write-char stream (n2i (* x1 8192d)) +short_size)
+										(write-char stream (n2i (* y1 8192d)) +short_size)
+										(write-char stream (n2i (* x2 8192d)) +short_size)
+										(write-char stream (n2i (* y2 8192d)) +short_size)
+										(write-char stream (n2i (* x3 8192d)) +short_size)
+										(write-char stream (n2i (* y3 8192d)) +short_size))
 									((= type +font_element_quad)
 										(bind '(x1 y1 x2 y2) args)
-										(write-char stream (n2i (* x1 +double_8192)) +short_size)
-										(write-char stream (n2i (* y1 +double_8192)) +short_size)
-										(write-char stream (n2i (* x2 +double_8192)) +short_size)
-										(write-char stream (n2i (* y2 +double_8192)) +short_size))
+										(write-char stream (n2i (* x1 8192d)) +short_size)
+										(write-char stream (n2i (* y1 8192d)) +short_size)
+										(write-char stream (n2i (* x2 8192d)) +short_size)
+										(write-char stream (n2i (* y2 8192d)) +short_size))
 									(:t (bind '(x y) args)
-										(write-char stream (n2i (* x +double_8192)) +short_size)
-										(write-char stream (n2i (* y +double_8192)) +short_size))))
+										(write-char stream (n2i (* x 8192d)) +short_size)
+										(write-char stream (n2i (* y 8192d)) +short_size))))
 							commands)
 						(each (lambda ((c2 adj))
 								(write-char stream c2 +short_size)
-								(write-char stream (n2i (* adj +double_8192)) +short_size))
+								(write-char stream (n2i (* adj 8192d)) +short_size))
 							kerns)
 						; pad this glyph to ensure the next glyph begins on a 4-byte boundary
 						(defq written_size (+ +font_path_size plen (* klen +font_kern_size))
@@ -1380,7 +1379,7 @@
 			(defq units_per_em (n2d (get-otf-head byte_data tables)))
 			(bind '(ascender descender num_h_metrics) (get-otf-hhea byte_data tables))
 			(defq num_glyphs (get-otf-maxp byte_data tables)
-				scale_factor (/ +double_1 units_per_em)
+				scale_factor (/ 1d units_per_em)
 				ascent (* (n2d ascender) scale_factor)
 				descent (neg (* (n2d descender) scale_factor)))
 			(print "\tUnitsPerEm: " (format-double units_per_em))

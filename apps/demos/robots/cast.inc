@@ -22,7 +22,7 @@
 (defq ;how often the squad are said, seconds; the thousandths of one, the
 	;decimetres of a metre, km/h of a metre a second; and the least speed a gap
 	;is by, metres a second
-	+cast_every +double_1/4 +cast_milli 1000d +cast_dm +double_10 +cast_kmh 3.6d +cast_least +double_1
+	+cast_every 0.25d +cast_milli 1000d +cast_dm 10d +cast_kmh 3.6d +cast_least 1d
 	;what a robot has that a car has not, and what is graphed of one: its head to
 	;the left or right of its way, how whole it is, and how far off the middle
 	+cast_terms ''(:own ("whole" "falls" "downs" "shots" "landed" "wrecks" "helped") :traces ("head x" "whole y" "across") :marks "down" :kmh 10 :off 20)
@@ -30,7 +30,7 @@
 	;the squares of the course from above, how far in from its edge each is, of
 	;half its size, how far out from them the picture goes, metres; the colour of each +kind,
 	;and how much of it is there at the ground, and more of it each level up
-	+square_in 0.94d +square_out +double_2 +map_low 0.55d +map_more 0.13d
+	+square_in 0.94d +square_out 2d +map_low 0.55d +map_more 0.13d
 	+map_tones ''(0xe0c040 0x9aa4b4 0xc89858 0x9aa4b4 0x78b0d0 0x78b088 0xb0a088 0xb06860 0xc0a870 0xd06048 0xc890c0 0x70a0a0 0x8888c8 0xe0c040 0x606870))
 
 (defun course-map (course)
@@ -41,7 +41,7 @@
 		x0 (- (reduce (const min) xs) out) z0 (- (reduce (const min) zs) out) half (* +piece_half +square_in))
 	(list (list :plan_turned (n2i (- (+ (reduce (const max) xs) out) x0)) (n2i (- (+ (reduce (const max) zs) out) z0))
 		(map (lambda (piece (x high z))
-				(defq bright (min +double_1 (+ +map_low (* +map_more (/ high +level_high)))) tone (elem-get +map_tones (elem-get piece +piece_kind)))
+				(defq bright (min 1d (+ +map_low (* +map_more (/ high +level_high)))) tone (elem-get +map_tones (elem-get piece +piece_kind)))
 				(bind '(left right top foot) (map (const n2q) (list (- x half x0) (- (+ x half) x0) (- z half z0) (- (+ z half) z0))))
 				(list :fill (reduce (# (+ (* %0 256) (n2i (* bright (n2d (logand (>> tone %1) 0xff)))))) '(16 8 0) 0xff)
 					(path left top right top right foot left foot)))
@@ -53,7 +53,7 @@
 	; (Cast watch code) -> cast
 	;what is said of the races of a game to those that watch it, its code told
 	;from every other game's
-	(def this :watch watch :code code :races 0 :race :nil :number 0 :stage +heat_ready :wait +double_0 :corner (list) :laps (list) :leads (list))
+	(def this :watch watch :code code :races 0 :race :nil :number 0 :stage +heat_ready :wait 0d :corner (list) :laps (list) :leads (list))
 
 	(defmethod :begin (name course race look)
 		; (. cast :begin name course race look) -> cast
@@ -64,7 +64,7 @@
 		(watch-say watch (list :race_start name (get :laps race) (n2i (course-long course)) plan
 			(map (# (defq kind (get :kind %0)) (list (first (elem-get +crew_frames kind)) (look-argb kind))) runners)
 			look (cat code "-" (str (++ races))) +cast_terms))
-		(def this :races races :race race :number (get :number race) :stage (get :stage race) :wait +double_0 :corner corner
+		(def this :races races :race race :number (get :number race) :stage (get :stage race) :wait 0d :corner corner
 			:laps (map (const (lambda (&ignore) 0)) runners) :leads (list))
 		this)
 
@@ -83,7 +83,7 @@
 					(if (> done (length leads)) (push leads now))
 					(watch-say watch (list :lap (!) done (n2i (* (get :lap_last runner) +cast_milli)) (- now (elem-get leads (dec done)))))))
 			runners (cat laps))
-		(when (<= (setq wait (- wait dt)) +double_0)
+		(when (<= (setq wait (- wait dt)) 0d)
 			(setq wait +cast_every)
 			(watch-say watch (list :race now (. this :racers course race) minutes (. this :others spots))))
 		(when (/= stage (setq stage (get :stage race)))
@@ -111,10 +111,10 @@
 		(bind '(x0 z0) (get :corner this))
 		(each (# (elem-set places %0 (inc (!)))) order)
 		(map (lambda (runner place)
-				(defq far (get :far runner) world (get :world runner) at (. runner :place) mid (course-at course far) on (nums-sub (course-at course (+ far +double_1/10)) mid)
-					vel (. world :vel 0) pace (vec-length vel) took (. race :time_of (!)) whole (- +double_1 (. runner :hurt)) tally (get :tally runner)
+				(defq far (get :far runner) world (get :world runner) at (. runner :place) mid (course-at course far) on (nums-sub (course-at course (+ far 0.1d)) mid)
+					vel (. world :vel 0) pace (vec-length vel) took (. race :time_of (!)) whole (- 1d (. runner :hurt)) tally (get :tally runner)
 					;to its left, along the course
-					turn (atan2 (first on) (third on)) left (doubles (cos turn) +double_0 (neg (sin turn))))
+					turn (atan2 (first on) (third on)) left (doubles (cos turn) 0d (neg (sin turn))))
 				(list place (min round (inc (get :laps runner))) (n2i (* (/ far long) +cast_milli)) (n2i (* (- (first at) x0) +cast_dm)) (n2i (* (- (third at) z0) +cast_dm))
 					(n2i (* (/ turn +double_2pi) +cast_milli)) (n2i (* pace +cast_kmh))
 					(cond
@@ -123,8 +123,8 @@
 						((n2i (* (/ (- (gone ahead) (gone runner)) (max pace +cast_least)) +cast_milli))))
 					(n2i (* (get :lap_last runner) +cast_milli)) (n2i (* (get :lap_best runner) +cast_milli)) (elem-get tally +tally_struck)
 					(n2i (* (vec-dot (nums-sub at mid) left) +cast_dm))
-					(n2i (* (/ (get :look runner) +cast_head) +cast_milli)) (n2i (* (- (* whole +double_2) +double_1) +cast_milli))
-					(if (or (> (get :down runner) +double_0) (> (get :wreck runner) +double_0)) 1 0) (n2i (gone runner)) (n2i (* far +cast_dm))
+					(n2i (* (/ (get :look runner) +cast_head) +cast_milli)) (n2i (* (- (* whole 2d) 1d) +cast_milli))
+					(if (or (> (get :down runner) 0d) (> (get :wreck runner) 0d)) 1 0) (n2i (gone runner)) (n2i (* far +cast_dm))
 					;in the order of :own of +cast_terms
 					(cat (list (cat (str (n2i (* whole 100d))) "%") (get :falls runner))
 						(map (# (elem-get tally %0)) (list +tally_downs +tally_shots +tally_landed +tally_wrecks)) (list (get :helped runner)))))

@@ -14,7 +14,6 @@
 
 (import "././math/vector.inc")
 (import "././math/random.inc")
-(import "././consts/numbers.inc")
 
 (defun sky-way (x y z)
 	; (sky-way x y z) -> doubles
@@ -27,7 +26,7 @@
 ;they fill, 51 degrees up and Hubble's picture's shape across, 6780 by
 ;7071, whatever size the texture made of it is
 (defq pillars_at (sky-way 0.25 0.12 -1.0)
-	pillars_across (vec-norm (vec-cross-3d pillars_at (doubles +double_0 +double_1 +double_0)))
+	pillars_across (vec-norm (vec-cross-3d pillars_at (doubles 0d 1d 0d)))
 	pillars_up (vec-cross-3d pillars_across pillars_at)
 	+pillars_tall 0.4770d
 	pillars_size (doubles (* +pillars_tall (/ 6780d 7071d)) +pillars_tall)
@@ -42,5 +41,5 @@
 	;white, and the Pillars' nebula's, from their way, its teal and blue,
 	;nearly half the sun's. A nebula is a great glow of the sky, not a
 	;point: its light wraps round a rock further than the sun's
-	sun_light (doubles +double_1 0.94d 0.84d)
-	pillars_light (nums-scale (doubles 0.55d 0.85d +double_1) 0.45d))
+	sun_light (doubles 1d 0.94d 0.84d)
+	pillars_light (nums-scale (doubles 0.55d 0.85d 1d) 0.45d))

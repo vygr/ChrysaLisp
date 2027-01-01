@@ -7,7 +7,6 @@
 ;writes 16 bit mono. The head of one being written is put first with no
 ;length, and the length put in once the sound has ended
 
-(import "././consts/numbers.inc")
 (import "./sound.inc")
 
 ;module

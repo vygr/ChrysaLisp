@@ -232,8 +232,8 @@
 (defclass Iso (width height depth) :nil
 	; (Iso) -> iso
 	(def this :width width :height height :depth depth
-		:center (vec-scale (Vec3-d (n2d (dec width)) (n2d (dec height)) (n2d (dec depth))) +double_1/2)
-		:scale (vec-div (Vec3-d +double_2 +double_2 +double_2) (Vec3-d (n2d width) (n2d height) (n2d depth))))
+		:center (vec-scale (Vec3-d (n2d (dec width)) (n2d (dec height)) (n2d (dec depth))) 0.5d)
+		:scale (vec-div (Vec3-d 2d 2d 2d) (Vec3-d (n2d width) (n2d height) (n2d depth))))
 
 	(defabstractmethod :get_scalar (this x y z))
 	; (. iso :get_scalar x y z) -> scalar
@@ -292,7 +292,7 @@
 	; (Iso-field size) -> iso
 	;a field of size cubed samples, each the place it is at in the cube -1
 	;to 1, which the field of a shape is had of, (:field x y z)
-	(defq k (/ +double_2 (n2d size)) c (* (n2d (dec size)) +double_1/2))
+	(defq k (/ 2d (n2d size)) c (* (n2d (dec size)) 0.5d))
 	(def this :points (map! (# (* (- (n2d (!)) c) k)) '() 0 size))
 
 	(defabstractmethod :field (this x y z))
@@ -310,14 +310,14 @@
 (defun iso-smooth-min (a b k)
 	; (iso-smooth-min a b k) -> double
 	;the least of two distances, a and b, blended over k where they meet
-	(defq h (max +double_0 (min +double_1 (+ +double_1/2 (/ (* +double_1/2 (- b a)) k)))))
-	(- (+ b (* (- a b) h)) (* k h (- +double_1 h))))
+	(defq h (max 0d (min 1d (+ 0.5d (/ (* 0.5d (- b a)) k)))))
+	(- (+ b (* (- a b) h)) (* k h (- 1d h))))
 
 (defun iso-segment (x y z ax ay az bx by bz)
 	; (iso-segment x y z ax ay az bx by bz) -> double
 	;how far a place is from the line from a to b
 	(defq ux (- bx ax) uy (- by ay) uz (- bz az) px (- x ax) py (- y ay) pz (- z az)
-		t (max +double_0 (min +double_1 (/ (+ (* px ux) (* py uy) (* pz uz)) (+ (* ux ux) (* uy uy) (* uz uz))))))
+		t (max 0d (min 1d (/ (+ (* px ux) (* py uy) (* pz uz)) (+ (* ux ux) (* uy uy) (* uz uz))))))
 	(iso-len3 (- px (* ux t)) (- py (* uy t)) (- pz (* uz t))))
 
 (defun iso-picks (seed n)
@@ -328,7 +328,7 @@
 (defun iso-way (a b &optional r)
 	; (iso-way a b [r]) -> (x y z)
 	;a way out of two numbers from 0 to 1, of length 1, or r
-	(defq a (* a +double_2pi) b (- (* b +double_2) +double_1) c (sqrt (- +double_1 (* b b))))
+	(defq a (* a +double_2pi) b (- (* b 2d) 1d) c (sqrt (- 1d (* b b))))
 	(if r (list (* r c (cos a)) (* r b) (* r c (sin a)))
 		(list (* c (cos a)) b (* c (sin a)))))
 

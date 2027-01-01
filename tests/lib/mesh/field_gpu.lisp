@@ -12,7 +12,7 @@
 	((= (gpu-format) +gpu_code_none)
 		(test-skip "a field on the GPU" "this node has no GPU"))
 	(:t
-		(bind '(fg_vals fg_bufs) (rock-form (doubles +double_1 +double_2 +double_3) (list +double_1 +double_1 +double_1) '() '()))
+		(bind '(fg_vals fg_bufs) (rock-form (doubles 1d 2d 3d) (list 1d 1d 1d) '() '()))
 		(defq fg_field (field-load "lib/mesh/rock.shader") fg_step (const (recip 32d)))
 		(assert-true "a field the GPU's kernel was made for" (num? (third fg_field)))
 		;its trial on this machine's GPU, (shader-gpu-kernel-tried): what it
@@ -42,6 +42,6 @@
 			'() 0 (* 34 34))
 		(assert-true "two grids that share a face the same on it" (every (const =) fg_face_a fg_face_c))
 		;a rock's mesh made twice the same bytes
-		(defq fg_rock (# (rock-corners 40 (doubles +double_1 +double_2 +double_3) (list +double_1 +double_1 +double_1) '() '())))
+		(defq fg_rock (# (rock-corners 40 (doubles 1d 2d 3d) (list 1d 1d 1d) '() '())))
 		(assert-true "a rock's mesh the same each time" (every (const =) (fg_rock) (fg_rock)))
 		(undef (env) 'fg_ways 'fg_t0 'fg_vals 'fg_bufs 'fg_field 'fg_step 'fg_a 'fg_b 'fg_c 'fg_face_a 'fg_face_c 'fg_rock)))

@@ -1,4 +1,5 @@
 (defq *app_root* (path-to-file))
+(import "lib/consts/numbers.inc")
 (import "usr/env.inc")
 (import "gui/lisp.inc")
 (import "lib/files/config.inc")

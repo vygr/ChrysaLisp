@@ -40,7 +40,7 @@
 	;what comes after the place of a vertex, a 1, or nothing if it is bare
 	(list (doubles) (doubles +solid_far +solid_far +solid_far)
 		(doubles (neg +solid_far) (neg +solid_far) (neg +solid_far))
-		(if bare (doubles) (doubles +double_1))))
+		(if bare (doubles) (doubles 1d))))
 
 (defun solid-verts (s)
 	; (solid-verts s) -> doubles
@@ -63,7 +63,7 @@
 	;points, by the cross of their diagonals, so a face with a corner of
 	;its own twice, a triangle, is known as well
 	(defq e (nums-sub c a) g (nums-sub d b))
-	(>= (vec-dot out (vec-cross-3d e g)) +double_0))
+	(>= (vec-dot out (vec-cross-3d e g)) 0d))
 
 (defun solid-face (s a b c d n0 n1 attrs_a attrs_b attrs_c attrs_d &optional out)
 	; (solid-face s a b c d n0 n1 attrs_a attrs_b attrs_c attrs_d [out])
@@ -85,13 +85,13 @@
 	;corners, each (x z), from height lo to hi: its sides, its top and its
 	;bottom, each face turned out of its middle, every vertex drawn with
 	;attrs, a doubles
-	(defq m (length corners) mid (doubles +double_0 +double_0 +double_0)
-		up (const (doubles +double_0 +double_1 +double_0)) down (const (doubles +double_0 +double_-1 +double_0))
+	(defq m (length corners) mid (doubles 0d 0d 0d)
+		up (const (doubles 0d 1d 0d)) down (const (doubles 0d -1d 0d))
 		at (lambda ((x z) y) (doubles x y z)))
-	(each (lambda ((x z)) (setq mid (nums-add mid (doubles (/ x (n2d m)) +double_0 (/ z (n2d m)))))) corners)
+	(each (lambda ((x z)) (setq mid (nums-add mid (doubles (/ x (n2d m)) 0d (/ z (n2d m)))))) corners)
 	(each (lambda (a)
 			(defq b (elem-get corners (% (inc (!)) m))
-				out (vec-norm (nums-sub (nums-scale (nums-add (at a +double_0) (at b +double_0)) +double_1/2) mid)))
+				out (vec-norm (nums-sub (nums-scale (nums-add (at a 0d) (at b 0d)) 0.5d) mid)))
 			(solid-face s (at a hi) (at b hi) (at b lo) (at a lo) out out attrs attrs attrs attrs))
 		corners)
 	(each! (lambda (b)
@@ -110,13 +110,13 @@
 	;of places, every other face round it from the second, and all those of
 	;its first length and its last, are drawn with that: its bevels
 	(bind '(verts lo hi w) s)
-	(defq middle (lambda (ring) (nums-scale (reduce! (const nums-add) (list ring) (first ring) 1 -1) (/ +double_1 (n2d (length ring)))))
+	(defq middle (lambda (ring) (nums-scale (reduce! (const nums-add) (list ring) (first ring) 1 -1) (/ 1d (n2d (length ring)))))
 		ring (first rings) m (middle ring) n (length ring)
 		area (reduce (const nums-add) (map (lambda (p)
 			(vec-cross-3d (nums-sub p m) (nums-sub (elem-get ring (% (inc (!)) n)) m))) ring))
-		rings (if (< (nums-dot area (nums-sub (middle (second rings)) m)) +double_0) (map (# (reverse %0)) rings) rings)
+		rings (if (< (nums-dot area (nums-sub (middle (second rings)) m)) 0d) (map (# (reverse %0)) rings) rings)
 		lengths (dec (length rings)) face (lambda (a b c d attrs)
-			(defq out (vec-unit (vec-cross-3d (nums-sub c a) (nums-sub d b)) (const (doubles +double_0 +double_1 +double_0))))
+			(defq out (vec-unit (vec-cross-3d (nums-sub c a) (nums-sub d b)) (const (doubles 0d 1d 0d))))
 			(mesh-put verts lo hi a w out attrs) (mesh-put verts lo hi b w out attrs) (mesh-put verts lo hi c w out attrs)
 			(unless (eql c d)
 				(mesh-put verts lo hi a w out attrs) (mesh-put verts lo hi c w out attrs) (mesh-put verts lo hi d w out attrs))))
@@ -141,12 +141,12 @@
 	;never this one's, so no name here hides one of its own, (callback)
 	(bind '(verts lo hi w) s)
 	(defq caller (penv) n (length rings) m (length (first rings))
-		mids (map (# (nums-scale (reduce (const nums-add) %0 (doubles +double_0 +double_0 +double_0)) (recip (n2d m)))) rings)
-		none (const (doubles +double_0 +double_1 +double_0))
+		mids (map (# (nums-scale (reduce (const nums-add) %0 (doubles 0d 0d 0d)) (recip (n2d m)))) rings)
+		none (const (doubles 0d 1d 0d))
 		;do the rings go round counter clockwise seen from the first's end
 		ring (first rings) mid (first mids)
 		way (reduce (const nums-add) (map (# (vec-cross-3d (nums-sub %0 mid) (nums-sub (elem-get ring (% (inc (!)) m)) mid))) ring))
-		seen (< (nums-dot way (nums-sub (second mids) mid)) +double_0)
+		seen (< (nums-dot way (nums-sub (second mids) mid)) 0d)
 		norms (map! (lambda (r)
 				(defq i (!) ra (elem-get rings (max 0 (dec i))) rb (elem-get rings (min (dec n) (inc i))))
 				(map! (lambda ()
@@ -165,7 +165,7 @@
 	(each (lambda (r0 r1 n0 n1)
 			(times m
 				(defq j (!) k (% (inc j) m) a (elem-get r0 j) c (elem-get r1 k) na (elem-get n0 j) nc (elem-get n1 k)
-					attrs (callback attrs_of caller (nums-scale (nums-add na nc) +double_1/2) a))
+					attrs (callback attrs_of caller (nums-scale (nums-add na nc) 0.5d) a))
 				(tri a (elem-get r1 j) c na (elem-get n1 j) nc attrs)
 				(tri a c (elem-get r0 k) na nc (elem-get n0 k) attrs)))
 		(most rings) (rest rings) (most norms) (rest norms))
@@ -179,12 +179,12 @@
 	;high, and so far to a side. Its upper half is as square as the power top
 	;and its lower as bottom, 2 an ellipse, more squarer. (put x h along)
 	;gives the place of a corner, as of (solid-hull), in the caller's scope
-	(setd side +double_0)
-	(defq caller (penv) mid (* (+ low high) +double_1/2) tall (* (- high low) +double_1/2)
-		curved (lambda (v e) (if (< v +double_0) (neg (pow (neg v) e)) (pow v e))))
+	(setd side 0d)
+	(defq caller (penv) mid (* (+ low high) 0.5d) tall (* (- high low) 0.5d)
+		curved (lambda (v e) (if (< v 0d) (neg (pow (neg v) e)) (pow v e))))
 	(map! (lambda ()
 			(defq a (* (n2d (!)) (/ +double_2pi (n2d many))) c (cos a) s (sin a)
-				e (/ +double_2 (if (>= c +double_0) top bottom)))
+				e (/ 2d (if (>= c 0d) top bottom)))
 			(callback put caller (+ side (* wide (curved s e))) (+ mid (* tall (curved c e))) along))
 		'() 0 many))
 
@@ -214,7 +214,7 @@
 	;instead it is seen from inside, a bore, and with along the same out
 	;to the axis or from it, a disc
 	(bind '(verts lo hi w) s)
-	(defq many (length profile) unit (lambda (n) (defq v (doubles +double_0 +double_0 +double_0)) (elem-set v (% (+ axis n) 3) +double_1) v)
+	(defq many (length profile) unit (lambda (n) (defq v (doubles 0d 0d 0d)) (elem-set v (% (+ axis n) 3) 1d) v)
 		;the way along the axis, and that out from it at each side, the first
 		;again after the last
 		along_way (unit 0) across (unit 1) up (unit 2)
@@ -230,7 +230,7 @@
 			(bind '(r0 a0 &ignore) (elem-get profile from))
 			(bind '(r1 a1 &ignore) (elem-get profile to))
 			(defq dr (- r1 r0) da (- a1 a0) long (sqrt (+ (* dr dr) (* da da))))
-			(if (> long +double_0) (list (/ da long) (/ (neg dr) long)) (list +double_1 +double_0)))
+			(if (> long 0d) (list (/ da long) (/ (neg dr) long)) (list 1d 0d)))
 		;at a ring, for the length from here
 		out-at (lambda (ring here)
 			(if soft (out-of (max 0 (dec ring)) (min (dec many) (inc ring))) (out-of here (inc here)))))
@@ -240,8 +240,8 @@
 				outs0 (apply round (out-at here here)) outs1 (if soft (apply round (out-at (inc here) here)) outs0))
 			;each face of four, a b round the lower ring and d c the upper
 			(each (lambda (a b c d na nb nc nd)
-					(when (> r0 +double_0) (mesh-put verts lo hi a w na what) (mesh-put verts lo hi b w nb what) (mesh-put verts lo hi c w nc what))
-					(when (> r1 +double_0) (mesh-put verts lo hi a w na what) (mesh-put verts lo hi c w nc what) (mesh-put verts lo hi d w nd what)))
+					(when (> r0 0d) (mesh-put verts lo hi a w na what) (mesh-put verts lo hi b w nb what) (mesh-put verts lo hi c w nc what))
+					(when (> r1 0d) (mesh-put verts lo hi a w na what) (mesh-put verts lo hi c w nc what) (mesh-put verts lo hi d w nd what)))
 				(most low) (rest low) (rest high) (most high) (most outs0) (rest outs0) (rest outs1) (most outs1)))
 		(list profile (rest profile)) 0 (dec many)))
 

@@ -34,12 +34,12 @@
 (cond
 	((not tf_canvas) (test-skip "triangles by a farm" "this host has no shared memory"))
 	(:t (defq tf_pixmap (getf tf_canvas +canvas_pixmap 0)
-			tf_meshes (list (tf-corners (Mesh-sphere +double_1/2 8)) (tf-corners (Mesh-torus +double_1 +double_1/3 8)))
+			tf_meshes (list (tf-corners (Mesh-sphere 0.5d 8)) (tf-corners (Mesh-torus 1d +double_1/3 8)))
 			tf_packed (map (const shader-verts-str) tf_meshes)
-			tf_lens (mat4x4-frustum +double_-1/2 +double_1/2 +double_1/2 +double_-1/2 +double_1 +double_6)
+			tf_lens (mat4x4-frustum -0.5d 0.5d 0.5d -0.5d 1d 6d)
 			tf_vvals (map (# (list (list 'model %0) (list 'lens tf_lens)))
-				(list (mat4x4-mul (mat4x4-translate 0.3d +double_0 -2.2d) (mat4x4-rotx 0.4d))
-					(mat4x4-mul (mat4x4-translate +double_-1/5 +double_1/10 +double_-3) (mat4x4-rotx 1.1d))))
+				(list (mat4x4-mul (mat4x4-translate 0.3d 0d -2.2d) (mat4x4-rotx 0.4d))
+					(mat4x4-mul (mat4x4-translate -0.2d 0.1d -3d) (mat4x4-rotx 1.1d))))
 			tf_pvals (map (# (list (list 'color %0))) '((1.0 0.2 0.2 1.0) (0.2 1.0 0.3 0.5)))
 			tf_draws (map (# (list (!) (shader-pack tf_vertex %0) (shader-pack tf_pixel %1))) tf_vvals tf_pvals)
 			;three children, whatever the nodes, so the frame is three strips

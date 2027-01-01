@@ -50,7 +50,7 @@
 ;lines, the kerb's height and the pavement's width, and how far from a
 ;junction its approach is marked
 (defq +blocks 10 +block 128d +city_half 640d +tile_blocks 5 +tiles 2
-	+lane 3.5d +avenue_every 4 +kerb 0.15d +pavement +double_4 +approach 12d)
+	+lane 3.5d +avenue_every 4 +kerb 0.15d +pavement 4d +approach 12d)
 
 ;the rim of the city, outside the middle of the road round it, which has two
 ;lanes: its kerb, and where its pavement ends and the badlands begin
@@ -74,7 +74,7 @@
 ;are eased from level, how far apart the cuts of a block's faces are at
 ;most, the step either way its slope is found by, and more than the
 ;steepest it is: its waves', 0.041, and how steep it is eased, 0.015
-(defq +wave_high +double_3 +wave_in 320d +cut_most 32d +slope_step +double_1
+(defq +wave_high 3d +wave_in 320d +cut_most 32d +slope_step 1d
 	+wave_steep 0.06d +three_tenths 0.3d)
 
 ;the kinds of place, and the share of names each is, all those before
@@ -144,9 +144,9 @@
 	; (city-middle seed spread) -> (x z)
 	;where a place's middle is, twice in blocks, so the square's middle is
 	;+blocks - 1 each way, wandering so far either way
-	(defq h (rnd-hash seed 107 109) w (* spread +double_2))
-	(list (+ (const (n2d (dec +blocks))) (* w (- (* (rnd-hash-unit h) +double_2) +double_1)))
-		(+ (const (n2d (dec +blocks))) (* w (- (* (rnd-hash-unit (rnd-hash-next h)) +double_2) +double_1)))))
+	(defq h (rnd-hash seed 107 109) w (* spread 2d))
+	(list (+ (const (n2d (dec +blocks))) (* w (- (* (rnd-hash-unit h) 2d) 1d)))
+		(+ (const (n2d (dec +blocks))) (* w (- (* (rnd-hash-unit (rnd-hash-next h)) 2d) 1d)))))
 
 (defun city-out (seed spread bi bj)
 	; (city-out seed spread bi bj) -> double
@@ -178,7 +178,7 @@
 			(defq bi (% (!) +blocks) bj (/ (!) +blocks)
 				;how far out from the place's middle, wavering by the seed
 				h (rnd-hash seed bi bj) r (rnd-hash-unit h)
-				out (max +double_0 (+ (city-out seed spread bi bj) (* (- r +double_1/2) 0.18d)))
+				out (max 0d (+ (city-out seed spread bi bj) (* (- r 0.5d) 0.18d)))
 				district (cond
 					((or (= bi 0) (= bj 0) (= bi (dec +blocks)) (= bj (dec +blocks))) +district_ruins)
 					((< out core) +district_core)
@@ -203,12 +203,12 @@
 	;+wave_in inside the city's edge to it, and 0 outside
 	(defq in (/ (- +city_half (max (abs x) (abs z))) +wave_in))
 	(cond
-		((<= in +double_0) +double_0)
+		((<= in 0d) 0d)
 		(:t (bind '(p0 p1 p2 p3) (elem-get plan +plan_waves))
 			(defq k0 (const (/ +double_2pi 900d)) k1 (const (/ +double_2pi 1100d))
 				k2 (const (/ +double_2pi 520d)) k3 (const (/ +double_2pi 330d)))
-			(defq in (min in +double_1))
-			(* +wave_high in in (- +double_3 (* +double_2 in))
+			(defq in (min in 1d))
+			(* +wave_high in in (- 3d (* 2d in))
 				(+ (* 0.55d (sin (+ (* x k0) p0)) (cos (+ (* z k1) p1)))
 					(* +three_tenths (sin (+ (* (+ (* x 0.8d) (* z 0.6d)) k2) p2)))
 					(* 0.15d (cos (+ (* (- (* x 0.6d) (* z 0.8d)) k3) p3))))))))
@@ -220,7 +220,7 @@
 	(defq hx (- (city-height plan (+ x +slope_step) z) (city-height plan (- x +slope_step) z))
 		hz (- (city-height plan x (+ z +slope_step)) (city-height plan x (- z +slope_step))))
 	(list (doubles x (+ (city-height plan x z) off) z)
-		(vec-norm (doubles (neg hx) (* +double_2 +slope_step) (neg hz)))))
+		(vec-norm (doubles (neg hx) (* 2d +slope_step) (neg hz)))))
 
 (defun city-block-at (bi bj)
 	; (city-block-at bi bj) -> (x z)
@@ -230,7 +230,7 @@
 (defun city-half-road (lanes)
 	; (city-half-road lanes) -> double
 	;half the width of a road of so many lanes
-	(* (n2d lanes) +lane +double_1/2))
+	(* (n2d lanes) +lane 0.5d))
 
 (defun city-cuts (lo w e)
 	; (city-cuts lo w e) -> (cut ...)
@@ -257,7 +257,7 @@
 	;a face of the ground from x0 z0 to x1 z1, off above it, cut at the xs
 	;and zs within it, each corner marked by (marks x z)
 	(defq cx (filter (# (and (>= %0 x0) (<= %0 x1))) xs) cz (filter (# (and (>= %0 z0) (<= %0 z1))) zs)
-		nx (length cx) grid (list) up (const (doubles +double_0 +double_1 +double_0)))
+		nx (length cx) grid (list) up (const (doubles 0d 1d 0d)))
 	(each (lambda (gz) (each (lambda (gx) (push grid (cat (city-ground plan gx gz off) (list (marks gx gz))))) cx)) cz)
 	(each! (lambda ()
 			(defq gi (% (!) (dec nx)) gj (/ (!) (dec nx)) at (+ gi (* gj nx))
@@ -271,12 +271,12 @@
 	;at z at, along z if 1 at x at, from a0 to a1, cut at the cuts within,
 	;out the way it faces
 	(defq cs (filter (# (and (>= %0 a0) (<= %0 a1))) cuts)
-		low (map (# (first (if (= along 0) (city-ground plan %0 at +double_0) (city-ground plan at %0 +double_0)))) cs))
+		low (map (# (first (if (= along 0) (city-ground plan %0 at 0d) (city-ground plan at %0 0d)))) cs))
 	(each (lambda (l0 l1)
-			(defq t0 (nums-add l0 (const (doubles +double_0 +kerb +double_0))) t1 (nums-add l1 (const (doubles +double_0 +kerb +double_0))))
+			(defq t0 (nums-add l0 (const (doubles 0d +kerb 0d))) t1 (nums-add l1 (const (doubles 0d +kerb 0d))))
 			(city-quad s (list t0 t1 l1 l0) (list out out out out)
-				(list (doubles +kind_kerb (first t0) (third t0) +kerb +double_0) (doubles +kind_kerb (first t1) (third t1) +kerb +double_0)
-					(doubles +kind_kerb (first l1) (third l1) +double_0 +double_0) (doubles +kind_kerb (first l0) (third l0) +double_0 +double_0))
+				(list (doubles +kind_kerb (first t0) (third t0) +kerb 0d) (doubles +kind_kerb (first t1) (third t1) +kerb 0d)
+					(doubles +kind_kerb (first l1) (third l1) 0d 0d) (doubles +kind_kerb (first l0) (third l0) 0d 0d))
 				out))
 		low (slice low 1 -1)))
 
@@ -297,9 +297,9 @@
 		xs (city-cuts x0 lw le) zs (city-cuts z0 ln ls)
 		ground (elem-get grounds (+ bi (* bj +blocks))) kind +kind_junction)
 	;a corner's marks, of its kind, where it is
-	(defq marks (lambda (x z) (doubles kind x z +double_0 +double_0)))
+	(defq marks (lambda (x z) (doubles kind x z 0d 0d)))
 	;the junctions' quarters
-	(each (lambda ((a0 c0 a1 c1)) (city-drape s plan xs zs a0 c0 a1 c1 +double_0 marks))
+	(each (lambda ((a0 c0 a1 c1)) (city-drape s plan xs zs a0 c0 a1 c1 0d marks))
 		(list (list x0 z0 x1 z1) (list x2 z0 x3 z1) (list x0 z2 x1 z3) (list x2 z2 x3 z3)))
 	;the roads' halves, west and east along z, north and south along x,
 	;each corner marked its way along, across from the middle, the lanes
@@ -308,18 +308,18 @@
 	(defq road-marks (lambda (x z)
 		(defq a (if (= along 0) x z))
 		(doubles +kind_road a (- (if (= along 0) z x) mid) (n2d lanes) (min (- a r0) (- r1 a)))))
-	(city-drape s plan xs zs x0 z1 x1 z2 +double_0 road-marks)
+	(city-drape s plan xs zs x0 z1 x1 z2 0d road-marks)
 	(setq mid x3 lanes le)
-	(city-drape s plan xs zs x2 z1 x3 z2 +double_0 road-marks)
+	(city-drape s plan xs zs x2 z1 x3 z2 0d road-marks)
 	(setq along 0 mid z0 lanes ln r0 x1 r1 x2)
-	(city-drape s plan xs zs x1 z0 x2 z1 +double_0 road-marks)
+	(city-drape s plan xs zs x1 z0 x2 z1 0d road-marks)
 	(setq mid z3 lanes ls)
-	(city-drape s plan xs zs x1 z2 x2 z3 +double_0 road-marks)
+	(city-drape s plan xs zs x1 z2 x2 z3 0d road-marks)
 	;the kerbs, each facing its road
-	(city-kerb s plan zs 1 x1 z1 z2 (const (doubles +double_-1 +double_0 +double_0)))
-	(city-kerb s plan zs 1 x2 z1 z2 (const (doubles +double_1 +double_0 +double_0)))
-	(city-kerb s plan xs 0 z1 x1 x2 (const (doubles +double_0 +double_0 +double_-1)))
-	(city-kerb s plan xs 0 z2 x1 x2 (const (doubles +double_0 +double_0 +double_1)))
+	(city-kerb s plan zs 1 x1 z1 z2 (const (doubles -1d 0d 0d)))
+	(city-kerb s plan zs 1 x2 z1 z2 (const (doubles 1d 0d 0d)))
+	(city-kerb s plan xs 0 z1 x1 x2 (const (doubles 0d 0d -1d)))
+	(city-kerb s plan xs 0 z2 x1 x2 (const (doubles 0d 0d 1d)))
 	;the pavement round, its four sides each to the corners
 	(setq kind +kind_pave)
 	(city-drape s plan xs zs x1 z1 x2 pz1 +kerb marks)
@@ -353,10 +353,10 @@
 	;the badlands' height at x z, so far out of the city, 0 at its edge:
 	;low hills of the seed's, eased in from the edge, and its craters
 	(bind '(a b c d e f) (rnd-picks seed 6))
-	(defq ease (min +double_1 (* out 12d))
+	(defq ease (min 1d (* out 12d))
 		hills (* +bad_hills ease (+ (* (sin (+ (* x 0.0011d) (* a +double_2pi))) (cos (+ (* z 0.0013d) (* b +double_2pi))))
-			(* +double_1/2 (sin (+ (* (+ x z) 0.0031d) (* c +double_2pi))))
-			(* +double_1/4 (cos (+ (* (- x z) 0.0057d) (* d +double_2pi)))))))
+			(* 0.5d (sin (+ (* (+ x z) 0.0031d) (* c +double_2pi))))
+			(* 0.25d (cos (+ (* (- x z) 0.0057d) (* d +double_2pi)))))))
 	;the craters, each a bowl with a lip, of hashes of their cell
 	(defq cell 600d ci (n2i (floor (/ x cell))) cj (n2i (floor (/ z cell)))
 		h (rnd-hash seed ci cj) cx (* (+ (n2d ci) (rnd-hash-unit h)) cell)
@@ -364,9 +364,9 @@
 		h (rnd-hash-next h) cr (+ 20d (* 60d (rnd-hash-unit h)))
 		dx (- x cx) dz (- z cz) r (/ (sqrt (+ (* dx dx) (* dz dz))) cr))
 	(+ hills (* ease +bad_crater_deep (cond
-		((< r +double_1) (- (* r r) +double_1))
-		((< r +double_2) (* +three_tenths (sin (* (- r +double_1) +double_pi))))
-		(+double_0)))))
+		((< r 1d) (- (* r r) 1d))
+		((< r 2d) (* +three_tenths (sin (* (- r 1d) +double_pi))))
+		(0d)))))
 
 (defun city-rim (s plan)
 	; (city-rim s plan)
@@ -375,11 +375,11 @@
 	;the drop from that to the badlands, cut as the blocks inside are; and
 	;the four corners
 	(bind '(lanes_x lanes_z &ignore) plan)
-	(defq kind :nil marks (lambda (x z) (doubles kind x z +double_0 +double_0))
-		way (lambda (along out) (if (= along 0) (doubles +double_0 +double_0 out) (doubles out +double_0 +double_0))))
+	(defq kind :nil marks (lambda (x z) (doubles kind x z 0d 0d))
+		way (lambda (along out) (if (= along 0) (doubles 0d 0d out) (doubles out 0d 0d))))
 	(each (lambda ((along side))
 			(defq lines (if (= along 0) lanes_x lanes_z) mid (* side +city_half) lanes 2
-				across (map (# (* side %0)) (if (> side +double_0) (list +city_half +rim_kerb +rim_out) (list +rim_out +rim_kerb +city_half)))
+				across (map (# (* side %0)) (if (> side 0d) (list +city_half +rim_kerb +rim_out) (list +rim_out +rim_kerb +city_half)))
 				;a face from a0 to a1 along it, and from c0 to c1 out
 				strip (lambda (a0 a1 c0 c1 rise mark)
 					(defq lo (min (* side c0) (* side c1)) hi (max (* side c0) (* side c1)))
@@ -392,15 +392,15 @@
 					(defq b0 (first (city-block-at (!) 0)) b1 (+ b0 +block)
 						cuts (city-cuts b0 w e) r0 (+ b0 (city-half-road w)) r1 (- b1 (city-half-road e)))
 					(setq kind +kind_junction)
-					(strip b0 r0 +city_half +rim_kerb +double_0 marks)
-					(strip r1 b1 +city_half +rim_kerb +double_0 marks)
-					(strip r0 r1 +city_half +rim_kerb +double_0 road-marks)
+					(strip b0 r0 +city_half +rim_kerb 0d marks)
+					(strip r1 b1 +city_half +rim_kerb 0d marks)
+					(strip r0 r1 +city_half +rim_kerb 0d road-marks)
 					(setq kind +kind_pave)
 					(strip b0 b1 +rim_kerb +rim_out +kerb marks)
 					(city-kerb s plan cuts along (* side +rim_kerb) b0 b1 (way along (neg side)))
 					(city-kerb s plan cuts along (* side +rim_out) b0 b1 (way along side)))
 				(list lines (rest lines)) 0 +blocks))
-		(list (list 0 +double_-1) (list 0 +double_1) (list 1 +double_-1) (list 1 +double_1)))
+		(list (list 0 -1d) (list 0 1d) (list 1 -1d) (list 1 1d)))
 	;a corner: the junction's quarter outside, the pavement round it, its
 	;kerb in, and the drop out
 	(each (lambda ((sx sz))
@@ -414,13 +414,13 @@
 					(bind '(lo hi) (span a b))
 					(city-kerb s plan (list lo hi) along at lo hi (way along out))))
 			(setq kind +kind_junction)
-			(patch in_x in_z kerb_x kerb_z +double_0)
+			(patch in_x in_z kerb_x kerb_z 0d)
 			(setq kind +kind_pave)
 			(patch kerb_x in_z out_x kerb_z +kerb)
 			(patch in_x kerb_z out_x out_z +kerb)
 			(edge 1 kerb_x in_z kerb_z (neg sx)) (edge 0 kerb_z in_x kerb_x (neg sz))
 			(edge 1 out_x in_z out_z sx) (edge 0 out_z in_x out_x sz))
-		(list (list +double_-1 +double_-1) (list +double_1 +double_-1) (list +double_-1 +double_1) (list +double_1 +double_1))))
+		(list (list -1d -1d) (list 1d -1d) (list -1d 1d) (list 1d 1d))))
 
 (defun city-badlands (plan)
 	; (city-badlands plan) -> floats
@@ -441,24 +441,24 @@
 			(bind '(x z) (at side s r))
 			(doubles x (city-bad-height seed x z r) z))
 		put (lambda (p n r)
-			(push out (first p) (second p) (third p) +double_1 (first n) (second n) (third n) +kind_bad (first p) (third p) r +double_0))
-		step +double_4)
+			(push out (first p) (second p) (third p) 1d (first n) (second n) (third n) +kind_bad (first p) (third p) r 0d))
+		step 4d)
 	(each! (lambda ()
 			(defq side (% (!) 4) k (/ (!) 4) ia (% k +bad_along) ir (/ k +bad_along)
-				s0 (- (/ (* +double_2 (n2d ia)) (const (n2d +bad_along))) +double_1) s1 (- (/ (* +double_2 (n2d (inc ia))) (const (n2d +bad_along))) +double_1)
+				s0 (- (/ (* 2d (n2d ia)) (const (n2d +bad_along))) 1d) s1 (- (/ (* 2d (n2d (inc ia))) (const (n2d +bad_along))) 1d)
 				r0 (/ (n2d ir) (const (n2d +bad_out))) r1 (/ (n2d (inc ir)) (const (n2d +bad_out)))
 				corners (map (lambda ((s r))
 						(defq p (place side s r))
 						;the normal of the heights a step either way
 						(defq hx (- (city-bad-height seed (+ (first p) step) (third p) r) (city-bad-height seed (- (first p) step) (third p) r))
 							hz (- (city-bad-height seed (first p) (+ (third p) step) r) (city-bad-height seed (first p) (- (third p) step) r)))
-						(list p (vec-norm (doubles (neg hx) (* +double_2 step) (neg hz))) r))
+						(list p (vec-norm (doubles (neg hx) (* 2d step) (neg hz))) r))
 					(list (list s0 r0) (list s1 r0) (list s1 r1) (list s0 r1))))
 			;two triangles, each going round counter clockwise seen from above
 			(each (lambda ((i j k))
 					(bind '(a b c) (map (# (elem-get corners %0)) (list i j k)))
 					(each (lambda ((p n r)) (put p n r))
-						(if (> (second (vec-cross-3d (nums-sub (first b) (first a)) (nums-sub (first c) (first a)))) +double_0)
+						(if (> (second (vec-cross-3d (nums-sub (first b) (first a)) (nums-sub (first c) (first a)))) 0d)
 							(list a b c) (list a c b))))
 				'((0 1 2) (0 2 3))))
 		'() 0 (* 4 +bad_along +bad_out))

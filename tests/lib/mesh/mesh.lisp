@@ -1,9 +1,8 @@
 (report-header "Meshes: the balls, rings and cylinders are closed, faced out and of the size they are said to be")
 (import "lib/mesh/mesh.inc")
 (import "lib/mesh/check.inc")
-(import "lib/consts/numbers.inc")
 
-(defq +mm_stride 7 +mm_near (/ +double_1 10000d))
+(defq +mm_stride 7 +mm_near (/ 1d 10000d))
 (defun mm-corners (mesh)
 	; (mm-corners mesh) -> doubles
 	;each corner of its triangles, its vertex, 1, and the normal of the face
@@ -19,7 +18,7 @@
 	(/ (reduce (lambda (sum tri)
 			(bind '(a b c) (map (# (slice %0 0 3)) (partition tri +mm_stride)))
 			(+ sum (nums-dot a (vec-cross-3d b c))))
-		(partition corners (* 3 +mm_stride)) +double_0) +double_6))
+		(partition corners (* 3 +mm_stride)) 0d) 6d))
 (defun mm-counts (mesh)
 	(list (/ (length (. mesh :get_verts)) +vec4_size) (/ (length (. mesh :get_tris)) +tri_size)))
 (defun mm-closed (name mesh)
@@ -29,7 +28,7 @@
 
 ;of n rings of 2n and two ends, Euler's V - E + F is 2 of a ball, and 0 of
 ;a ring, E three halves of F
-(defq mm_ball (Mesh-sphere +double_2 8) mm_ring (Mesh-torus +double_2 +double_1/2 8) mm_can (Mesh-cylinder +double_1 +double_2 4))
+(defq mm_ball (Mesh-sphere 2d 8) mm_ring (Mesh-torus 2d 0.5d 8) mm_can (Mesh-cylinder 1d 2d 4))
 (assert-list-eq "a ball of 8, 7 rings of 16 and two ends, a ring of 8 by 16, a cylinder of 4 sides" '((114 224) (128 256) (10 16)) (list
 	(mm-counts mm_ball)
 	(mm-counts mm_ring)
@@ -38,18 +37,18 @@
 (mm-closed "a ring" mm_ring)
 (mm-closed "a cylinder" mm_can)
 (assert-true "each of a ball's vertices is its radius out"
-	(every (# (< (abs (- (vec-length (nums-convert (slice %0 0 3) (doubles))) +double_2)) +mm_near)) (partition (. mm_ball :get_verts) +vec4_size)))
+	(every (# (< (abs (- (vec-length (nums-convert (slice %0 0 3) (doubles))) 2d)) +mm_near)) (partition (. mm_ball :get_verts) +vec4_size)))
 ;a cylinder of 4 sides, a square 2 across its corners, is 2 by 2 high
 ;2 pi^2 R r^2 is 9.87 and 4/3 pi r^3 is 33.5, what is cut across is less
 (assert-list-eq "a cylinder of four sides holds 4, a ball and a ring hold something under what they are of, faced out" '(:t :t) (list
-	(< (abs (- (mm-volume (mm-corners mm_can)) +double_4)) +mm_near)
+	(< (abs (- (mm-volume (mm-corners mm_can)) 4d)) +mm_near)
 	(and (< 30d (mm-volume (mm-corners mm_ball)) 33.5d)
-		(< +double_8 (mm-volume (mm-corners mm_ring)) 9.87d) :t)))
+		(< 8d (mm-volume (mm-corners mm_ring)) 9.87d) :t)))
 
 ;a field's surface, closed too, its vertices welded
 (defclass Mm-ball (size) (Iso-field size)
 	(defmethod :field (x y z) (- (iso-len3 x y z) 0.7d)))
-(mm-closed "a ball of a field" (Mesh-iso (Mm-ball 6) +double_0))
+(mm-closed "a ball of a field" (Mesh-iso (Mm-ball 6) 0d))
 
 ;two triangles of a square, each its own corners: normals worked out, then
 ;the four places and the one normal kept, each triangle where it was

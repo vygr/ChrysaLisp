@@ -15,10 +15,10 @@ touch does are the app's.
 ```lisp
 (import "lib/physics/collide.inc")
 (bits +type 0 (bit rock crate))
-(defq world (Collide +double_4)
-	rock (. world :add (doubles +double_0 +double_0 +double_0) (list :sphere +double_1) +type_rock)
-	crate (. world :add (doubles +double_3 +double_0 +double_0) (list :box +double_1 +double_1 +double_1) +type_crate))
-(. world :move crate (doubles +double_2 +double_0 +double_0))
+(defq world (Collide 4d)
+	rock (. world :add (doubles 0d 0d 0d) (list :sphere 1d) +type_rock)
+	crate (. world :add (doubles 3d 0d 0d) (list :box 1d 1d 1d) +type_crate))
+(. world :move crate (doubles 2d 0d 0d))
 (length (. world :pairs))
 ```
 

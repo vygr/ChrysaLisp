@@ -16,6 +16,7 @@
 ; the two, apps/demos/drive/circuit.inc.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "././consts/numbers.inc")
 (import "./curve.inc")
 
 ;module
@@ -23,13 +24,13 @@
 
 ;the least height a profile is scaled by, and the least pivot of the
 ;elimination its bumps are found by
-(defq +profile_height_least 0.001d +profile_pivot_least (/ +double_1 1000000d))
+(defq +profile_height_least 0.001d +profile_pivot_least (/ 1d 1000000d))
 
 (defun profile-box (hs w)
 	; (profile-box hs w) -> doubles
 	;each the mean of those w either way of it, round the loop, by a sum
 	;that runs along it
-	(defq n (length hs) out (doubles) sum +double_0 span (n2d (inc (* 2 w))))
+	(defq n (length hs) out (doubles) sum 0d span (n2d (inc (* 2 w))))
 	(each! (lambda () (setq sum (+ sum (elem-get hs (% (+ (!) n) n))))) '() (neg w) (inc w))
 	(times n
 		(push out (/ sum span))
@@ -39,18 +40,18 @@
 (defun profile-steepest (hs step)
 	; (profile-steepest hs step) -> grade
 	;the steepest grade of a profile
-	(defq n (length hs) widest +double_0)
+	(defq n (length hs) widest 0d)
 	(times n
-		(setq widest (max widest (abs (/ (- (elem-get hs (% (inc (!)) n)) (elem-get hs (% (+ (!) n -1) n))) (* +double_2 step))))))
+		(setq widest (max widest (abs (/ (- (elem-get hs (% (inc (!)) n)) (elem-get hs (% (+ (!) n -1) n))) (* 2d step))))))
 	widest)
 
 (defun profile-sharpest (hs step)
 	; (profile-sharpest hs step) -> 1 over radius
 	;the sharpest crest or dip of a profile
-	(defq n (length hs) widest +double_0)
+	(defq n (length hs) widest 0d)
 	(times n
 		(setq widest (max widest (abs (/ (- (+ (elem-get hs (% (inc (!)) n)) (elem-get hs (% (+ (!) n -1) n)))
-			(* +double_2 (elem-get hs (!)))) (* step step))))))
+			(* 2d (elem-get hs (!)))) (* step step))))))
 	widest)
 
 (defun profile-solve (rows wants)
@@ -76,12 +77,12 @@
 					(setq k (inc k)))
 				(setq r (inc r))))
 		(setq c (inc c)))
-	(defq x (fill (doubles) n +double_0) r (dec n))
+	(defq x (fill (doubles) n 0d) r (dec n))
 	(while (>= r 0)
 		(defq row (elem-get m r) pv (elem-get row r) v (elem-get row n) k (inc r))
 		(while (< k n)
 			(setq v (- v (* (elem-get row k) (elem-get x k))) k (inc k)))
-		(elem-set x r (if (< (abs pv) +profile_pivot_least) +double_0 (/ v pv)))
+		(elem-set x r (if (< (abs pv) +profile_pivot_least) 0d (/ v pv)))
 		(setq r (dec r)))
 	x)
 
@@ -99,13 +100,13 @@
 	;them laid along it
 	(defq n (length hs) hs (apply (const doubles) hs)
 		pairs (map (lambda ((i j)) (if (>= (elem-get hs i) (elem-get hs j)) (list i j) (list j i))) crosses)
-		widest (reduce (const max) clears +double_0))
+		widest (reduce (const max) clears 0d))
 	(each (lambda ((over under) clear)
 			(setq widest (max widest clear (abs (- (elem-get hs over) (elem-get hs under) clear)))))
 		pairs clears)
-	(defq w (/ (* slope widest +double_1/2) (* grade share))
+	(defq w (/ (* slope widest 0.5d) (* grade share))
 		bump (lambda (k at) (defq d (/ (* step (n2d (curve-apart k at n))) w)) (exp (neg (* d d))))
-		amps (fill (doubles) (length pairs) +double_0)
+		amps (fill (doubles) (length pairs) 0d)
 		;how much the gap at crossing c grows of a bump pair of crossing d
 		reach (map (lambda ((over under))
 				(map (lambda ((o u)) (- (+ (bump over o) (bump under u)) (bump over u) (bump under o))) pairs))
@@ -138,8 +139,8 @@
 	;its width
 	(bind '(waves_most shortest radius crest less tries room share slope) shape)
 	(defq len (* step (n2d n)) waves (max 1 (min waves_most (n2i (/ len shortest))))
-		hs (fill (doubles) n +double_0)
-		base_grade (* grade (- +double_1 (if (nempty? crosses) share +double_0))))
+		hs (fill (doubles) n 0d)
+		base_grade (* grade (- 1d (if (nempty? crosses) share 0d))))
 	(times waves
 		(defq k (inc (!)) a (/ (elem-get picks (* 2 (!))) (n2d (* k k)))
 			phase (* +double_2pi (elem-get picks (inc (* 2 (!))))) turn (/ (* +double_2pi (n2d k)) (n2d n)))
@@ -147,7 +148,7 @@
 	(task-slice)
 	;as high as asked, then no steeper and no sharper than it may be
 	(defq lo (reduce (const min) hs (first hs)) hi (reduce (const max) hs (first hs))
-		f (/ high (max +profile_height_least (- hi lo))) gentlest (/ +double_1 radius) sharpest (/ +double_1 crest))
+		f (/ high (max +profile_height_least (- hi lo))) gentlest (/ 1d radius) sharpest (/ 1d crest))
 	(if (> (defq steep (* f (profile-steepest hs step))) base_grade) (setq f (* f (/ base_grade steep))))
 	(if (> (defq sharp (* f (profile-sharpest hs step))) gentlest)
 		(setq f (* f (/ gentlest sharp))))

@@ -37,7 +37,7 @@
 	;what is past the plane and in the ball taken away, no more than 16,
 	;none if not said
 	(defq chips (ifn chips '())
-		flat_of (# (if (empty? %0) (floats +float_0)
+		flat_of (# (if (empty? %0) (floats 0f)
 			(nums-convert (apply (const cat) (map (# (apply (const doubles) %0)) %0)) (floats)))))
 	(if (or (> (length cuts) 8) (> (length bites) 8) (> (length chips) 16))
 		(throw "rock-form: more cuts, bites or chips than its field takes" (list (length cuts) (length bites) (length chips))))

@@ -55,9 +55,9 @@
 ;barrel, short, a laser's, how long and its radius, and its lens
 ;collar's; and a single gun's yoke, its arms' thickness and how far over
 ;its house its axle is
-(defq +tub_radius 4.5d +tub_high 2.5d +tub_deep +double_1 +tub_thick 0.4d +house_wide 6d +house_high +double_3
+(defq +tub_radius 4.5d +tub_high 2.5d +tub_deep 1d +tub_thick 0.4d +house_wide 6d +house_high 3d
 	+house_long 7d +house_cut 0.8d +plate_thick 0.3d +axle_radius 0.5d +axle_long 2.4d +axle_ahead 1.2d
-	+cradle_wide 1.4d +cradle_high 1.6d +cradle_long +double_4 +cradle_ahead 2.5d
+	+cradle_wide 1.4d +cradle_high 1.6d +cradle_long 4d +cradle_ahead 2.5d
 	+emitter_long 3.5d +emitter_radius 0.6d +lens_radius 0.85d +lens_long 0.7d
 	+arm_thick 0.5d +yoke_up 1.8d
 	;how far round a gun its stripe takes it to be, four times stripe_at of
@@ -65,8 +65,8 @@
 	+gun_round 3.6d)
 
 ;half a turn about each of a turret's frames' ways, lib/physics/battery.inc's
-(defq +turned_no (doubles +double_1 +double_0 +double_0 +double_0) +turned_x (doubles +double_0 +double_1 +double_0 +double_0)
-	+turned_y (doubles +double_0 +double_0 +double_1 +double_0) +turned_z (doubles +double_0 +double_0 +double_0 +double_1))
+(defq +turned_no (doubles 1d 0d 0d 0d) +turned_x (doubles 0d 1d 0d 0d)
+	+turned_y (doubles 0d 0d 1d 0d) +turned_z (doubles 0d 0d 0d 1d))
 
 (defun battery-axle (type)
 	; (battery-axle type) -> doubles
@@ -74,8 +74,8 @@
 	(enum-bind +gun_type (elem-get +gun_types type) scale guns)
 	(defq high (* +house_high scale))
 	(if (= guns 2)
-		(doubles +double_0 (* high +double_1/2) (neg (* +axle_ahead scale)))
-		(doubles +double_0 (+ high (* +yoke_up scale)) +double_0)))
+		(doubles 0d (* high 0.5d) (neg (* +axle_ahead scale)))
+		(doubles 0d (+ high (* +yoke_up scale)) 0d)))
 
 (defun battery-out (type)
 	; (battery-out type) -> double
@@ -83,8 +83,8 @@
 	;two guns outboard of its house, or one in its yoke, between its arms
 	(enum-bind +gun_type (elem-get +gun_types type) scale gun guns)
 	(if (= guns 2)
-		(+ (* +house_wide scale +double_1/2) (* (+ +cradle_wide +double_1/2) gun))
-		(+ (* +cradle_wide gun +double_1/2) (* +arm_thick scale))))
+		(+ (* +house_wide scale 0.5d) (* (+ +cradle_wide 0.5d) gun))
+		(+ (* +cradle_wide gun 0.5d) (* +arm_thick scale))))
 
 (defun turret-slab (from to up kind pts)
 	; (turret-slab from to up kind pts) -> doubles
@@ -102,11 +102,11 @@
 (defun turret-round (radius from to)
 	; (turret-round radius from to) -> ((across up) ...)
 	;corners from to to of the eight round a circle
-	(map! (lambda () (defq a (/ (* +double_pi (n2d (!))) +double_4)) (list (* radius (cos a)) (* radius (sin a)))) '() from to))
+	(map! (lambda () (defq a (/ (* +double_pi (n2d (!))) 4d)) (list (* radius (cos a)) (* radius (sin a)))) '() from to))
 
 (defun turret-along (z)
 	; (turret-along z) -> doubles
-	(doubles +double_0 +double_0 z))
+	(doubles 0d 0d z))
 
 (defun turret-parts ()
 	; (turret-parts) -> ((key doubles) ...)
@@ -115,8 +115,8 @@
 	;ring and its turntable; of the house about its middle, a side, a
 	;chamfer, its roof and an end; an arm from its foot; and of a gun, about its axle's middle, the axle, and about its own, its
 	;cradle, its barrel and its lens
-	(defq up +battery_y z +station_z w (* +house_wide +double_1/2) h (* +house_high +double_1/2) c +house_cut t +plate_thick
-		l (* +house_long +double_1/2) wc (- w c) hc (- h c) wi (- w t) hi (- h t) in (- +tub_radius +tub_thick)
+	(defq up +battery_y z +station_z w (* +house_wide 0.5d) h (* +house_high 0.5d) c +house_cut t +plate_thick
+		l (* +house_long 0.5d) wc (- w c) hc (- h c) wi (- w t) hi (- h t) in (- +tub_radius +tub_thick)
 		back (turret-along (- l t)) front (turret-along (- t l)) muzzle (neg (+ +cradle_ahead +emitter_long))
 		foot (nums-scale up (neg +tub_deep)) top (nums-scale up +tub_high)
 		box (# (list (list %0 %1) (list (neg %0) %1) (list (neg %0) (neg %1)) (list %0 (neg %1)))))
@@ -128,12 +128,12 @@
 		(list :roof (turret-slab back front up +kind_hull (list (list wc h) (list (neg wc) h) (list (neg wc) hi) (list wc hi))))
 		(list :end (turret-slab front (turret-along (neg l)) up +kind_hull
 			(list (list w (neg hc)) (list w hc) (list wc h) (list (neg wc) h) (list (neg w) hc) (list (neg w) (neg hc)) (list (neg wc) (neg h)) (list wc (neg h)))))
-		(list :arm (turret-slab (const (doubles +double_0 +double_0 +double_0)) (nums-scale up (+ +yoke_up (* +cradle_high +double_1/2))) +battery_ahead +kind_hull
-			(box (* +arm_thick +double_1/2) (* +cradle_long +double_1/4))))
-		(list :axle (turret-slab (nums-scale +battery_x (* +axle_long +double_-1/2)) (nums-scale +battery_x (* +axle_long +double_1/2)) +battery_ahead +kind_hull
-			(map! (lambda () (defq a (/ (* +double_pi (n2d (!))) +double_3)) (list (* +axle_radius (cos a)) (* +axle_radius (sin a)))) '() 0 6)))
+		(list :arm (turret-slab (const (doubles 0d 0d 0d)) (nums-scale up (+ +yoke_up (* +cradle_high 0.5d))) +battery_ahead +kind_hull
+			(box (* +arm_thick 0.5d) (* +cradle_long 0.25d))))
+		(list :axle (turret-slab (nums-scale +battery_x (* +axle_long -0.5d)) (nums-scale +battery_x (* +axle_long 0.5d)) +battery_ahead +kind_hull
+			(map! (lambda () (defq a (/ (* +double_pi (n2d (!))) 3d)) (list (* +axle_radius (cos a)) (* +axle_radius (sin a)))) '() 0 6)))
 		(list :cradle (turret-slab (turret-along (- +cradle_long +cradle_ahead)) (turret-along (neg +cradle_ahead)) up +kind_hull
-			(box (* +cradle_wide +double_1/2) (* +cradle_high +double_1/2))))
+			(box (* +cradle_wide 0.5d) (* +cradle_high 0.5d))))
 		(list :barrel (turret-slab (turret-along (neg +cradle_ahead)) (turret-along muzzle) up +kind_gun (turret-round +emitter_radius 0 8)))
 		(list :lens (turret-slab (turret-along (+ muzzle +lens_long)) (turret-along muzzle) up +kind_gun (turret-round +lens_radius 0 8)))))
 
@@ -157,10 +157,10 @@
 	;axle across its yoke; or of two the one to the right, and the axle from
 	;the middle of the turret out to it, as many of them end to end
 	(enum-bind +gun_type (elem-get +gun_types type) scale gun guns)
-	(defq zero (const (doubles +double_0 +double_0 +double_0)) long (* +axle_long gun) half (* long +double_1/2) axles (list)
-		x (if (= guns 1) +double_0 (- (battery-out type) (* +cradle_wide gun +double_1/2))))
+	(defq zero (const (doubles 0d 0d 0d)) long (* +axle_long gun) half (* long 0.5d) axles (list)
+		x (if (= guns 1) 0d (- (battery-out type) (* +cradle_wide gun 0.5d))))
 	(cond
-		((= guns 1) (push axles +double_0))
+		((= guns 1) (push axles 0d))
 		(:t (defq a (- (battery-out type) half))
 			(while (> a half) (push axles a) (setq a (- a long)))
 			(push axles half)))
@@ -174,19 +174,19 @@
 	;guns' about their axle, lifting. Of each a list of parts, each (key at
 	;turn size)
 	(enum-bind +gun_type (elem-get +gun_types type) scale gun guns)
-	(defq zero (const (doubles +double_0 +double_0 +double_0)) mid (nums-scale +battery_y (* +house_high scale +double_1/2))
+	(defq zero (const (doubles 0d 0d 0d)) mid (nums-scale +battery_y (* +house_high scale 0.5d))
 		;a part of the base or the house, turned
 		plate (lambda (key turn) (list key (if (find key '(:ring :table)) zero mid) turn scale))
 		ring (lambda (k)
-			(defq a (/ (* (n2d k) +double_pi) (const +double_8)))
-			(plate :ring (doubles (cos a) +double_0 (sin a) +double_0)))
+			(defq a (/ (* (n2d k) +double_pi) 8d))
+			(plate :ring (doubles (cos a) 0d (sin a) 0d)))
 		out (battery-out type) one (turret-gun type)
 		;a side of the house and its chamfers, with its arm of a yoke
 		side (lambda (right)
 			(cat (map (# (plate %0 %1)) '(:side :chamfer :chamfer)
 					(if right (const `'(,+turned_no ,+turned_no ,+turned_x)) (const `'(,+turned_z ,+turned_z ,+turned_y))))
 				(if (= guns 1)
-					(list (list :arm (doubles (* (if right +double_1 +double_-1) (- out (* +arm_thick scale +double_1/2))) (* +house_high scale) +double_0) +turned_no scale))
+					(list (list :arm (doubles (* (if right 1d -1d) (- out (* +arm_thick scale 0.5d))) (* +house_high scale) 0d) +turned_no scale))
 					'()))))
 	(list
 		(cat (map! (lambda () (ring (!))) '() 0 8)
@@ -251,12 +251,12 @@
 	;what has come off what it was on as a tree of its own, a mass of one
 	;storey, its walls its leaves, each one a wall, no more than there are
 	;round it, +turret_walls, numbered id
-	(defq zero (const (doubles +double_0 +double_0 +double_0)) none (lambda (name) (list name '() 0 zero zero '() '() '()))
+	(defq zero (const (doubles 0d 0d 0d)) none (lambda (name) (list name '() 0 zero zero '() '() '()))
 		secs (map (lambda (leaf) (list :wall '() 0 (elem-get leaf +built_lo) (elem-get leaf +built_hi) (list leaf) '() (list (nums -1 -1 -1 -1 -1 -1)))) leaves)
 		box (vec-box-round (map (# (list (elem-get %0 +built_lo) (elem-get %0 +built_hi))) leaves))
 		secs (cat secs (map! (lambda () (none :wall)) '() (length secs) +turret_walls)))
 	(bind '(keys names flat snames) (wreck-tree (list (list :mass '() 0 :nil :nil (list (list :storey '() 0 :nil :nil (cat secs (list (none :floor)))))))
-		(list (list 1 +turret_walls (list (list zero zero (doubles +double_0 +double_0))) 1 1))))
+		(list (list 1 +turret_walls (list (list zero zero (doubles 0d 0d))) 1 1))))
 	(push (first flat) (floats))
 	(bind '(lo hi) box)
 	(list (list (list (first lo) (third lo) (first hi) (third hi) (second lo) (second hi) kind id)) (list keys names '() flat snames)))
@@ -266,11 +266,11 @@
 	;a turret as a tree of its own, a mass of one storey, its walls its
 	;base, its house and each of its guns, each one leaf where its place has
 	;it, (at turn), the second gun the first turned half round, numbered id
-	(defq size (const (doubles +double_1 +double_1 +double_1)) shapes (turret-leaves type))
+	(defq size (const (doubles 1d 1d 1d)) shapes (turret-leaves type))
 	(loose-tree (map (lambda (k (at turn))
 			(defq key (elem-get +turret_leaves k))
 			(bind '(lo hi) (vec-bounds-box (quat-vec3-rot turn (elem-get *turret_mesh_corners* k)) 3))
-			(list key '() 0 (nums-add lo at) (nums-add hi at) '() '() (list key (wreck-inst at turn size +double_0 id at +double_0 +double_0 +double_0 +double_0))))
+			(list key '() 0 (nums-add lo at) (nums-add hi at) '() '() (list key (wreck-inst at turn size 0d id at 0d 0d 0d 0d))))
 		shapes
 		;a second gun the first's, turned half round
 		(if (= (length shapes) (length places)) places

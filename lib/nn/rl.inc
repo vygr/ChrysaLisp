@@ -38,12 +38,12 @@
 	;acts a batch, and Adam's rate; a spread's log at the start, its least
 	;and most
 	+rl_gamma 0.996d +rl_lambda 0.95d +rl_clip 0.2d
-	+rl_value +double_1/2 +rl_entropy 0.01d
+	+rl_value 0.5d +rl_entropy 0.01d
 	+rl_passes 4 +rl_batch 64 +rl_rate 0.0003d
-	+rl_spread +double_-1/2 +rl_spread_least +double_-3 +rl_spread_most +double_0
+	+rl_spread -0.5d +rl_spread_least -3d +rl_spread_most 0d
 	;half the log of 2 pi, of a bell's chance, and the least chance a log is
 	;taken of
-	+rl_half_log_2pi (* +double_1/2 (log +double_2pi)) +rl_least 1e-12)
+	+rl_half_log_2pi (* 0.5d (log +double_2pi)) +rl_least 1e-12)
 
 ;an agent: its model, params, net and scratch, (nn-net) (nn-scratch); its
 ;gradients, (nn-zeros); its heads; the logs of its spreads; its Adam's
@@ -75,7 +75,7 @@
 (defun rl-normal (agent)
 	; (rl-normal agent) -> double
 	;a number spread as a bell is, mean 0 and spread 1, Box and Muller's
-	(* (sqrt (* +double_-2 (log (max (rl-uniform agent) +rnd_least)))) (cos (* +double_2pi (rl-uniform agent)))))
+	(* (sqrt (* -2d (log (max (rl-uniform agent) +rnd_least)))) (cos (* +double_2pi (rl-uniform agent)))))
 
 (defun rl-noise-fresh (agent)
 	; (rl-noise-fresh agent) -> agent
@@ -95,8 +95,8 @@
 	(if (/= (nn-outs model) (inc (rl-heads-size heads))) (throw "Outputs not the heads' and a value !" heads))
 	(unless spreads (setq spreads (fill (doubles) (rl-spreads-size heads) +rl_spread)))
 	(defq agent (list model params (nn-net model params) (nn-scratch model) (nn-zeros model) heads spreads
-		(adam-make params) (adam-make spreads) seed (list) (fill (doubles) (length spreads) +double_0)
-		(ifn keep +double_0) (ifn rate +rl_rate)))
+		(adam-make params) (adam-make spreads) seed (list) (fill (doubles) (length spreads) 0d)
+		(ifn keep 0d) (ifn rate +rl_rate)))
 	(rl-noise-fresh agent)
 	agent)
 
@@ -116,9 +116,9 @@
 	;spread of 1, so a bell is drawn as its chances have it every act, but
 	;a try lasts
 	(bind '(model & net scratch & heads spreads &ignore) agent)
-	(defq out (nn-forward model net obs scratch) at 0 g 0 logp +double_0)
+	(defq out (nn-forward model net obs scratch) at 0 g 0 logp 0d)
 	(enum-bind +rl agent noise keep)
-	(defq fresh (sqrt (- +double_1 (* keep keep))))
+	(defq fresh (sqrt (- 1d (* keep keep))))
 	(list (map (lambda ((kind n))
 				(case kind
 					(:gauss
@@ -128,11 +128,11 @@
 								z (+ (* keep (elem-get noise g)) (* fresh (rl-normal agent))))
 							(elem-set noise g z)
 							(push xs (+ (tanh (elem-get out at)) (* (exp log_sd) z)))
-							(setq logp (- logp (* +double_1/2 z z) log_sd +rl_half_log_2pi) at (inc at) g (inc g)))
+							(setq logp (- logp (* 0.5d z z) log_sd +rl_half_log_2pi) at (inc at) g (inc g)))
 						xs)
 					(:choice
 						(defq ps (rl-chances out at n) r (rl-uniform agent) pick (dec n))
-						(some (# (if (< (setq r (- r %0)) +double_0) (setq pick (!)))) ps)
+						(some (# (if (< (setq r (- r %0)) 0d) (setq pick (!)))) ps)
 						(setq logp (+ logp (log (max (elem-get ps pick) +rl_least))) at (+ at n))
 						pick)))
 			heads)
@@ -179,10 +179,10 @@
 	;each act told and how much more it earned than its value expected,
 	;GAE, and what it earned, the return, its value's target: from the last
 	;back, each run from its end, a run not ended as one ended for good
-	(defq out (list) next +double_0 gae +double_0)
+	(defq out (list) next 0d gae 0d)
 	(each! (lambda (thing)
 			(cond
-				((= (length thing) 1) (setq next (first thing) gae +double_0))
+				((= (length thing) 1) (setq next (first thing) gae 0d))
 				(:t (bind '(obs action logp value earned) thing)
 					(setq gae (+ (- (+ earned (* +rl_gamma next)) value) (* +rl_gamma +rl_lambda gae)) next value)
 					(push out (list obs action logp gae (+ gae value))))))
@@ -196,8 +196,8 @@
 	;clipped part, less its chance's change if that is past +rl_clip the
 	;way its advantage pushes; its value's error; less its entropy
 	(bind '(& & & & & heads spreads &ignore) agent)
-	(defq n (nn-outs (elem-get agent +rl_model)) e (fill (doubles) n +double_0)
-		spreads_e (fill (doubles) (length spreads) +double_0) logp +double_0 entropy +double_0
+	(defq n (nn-outs (elem-get agent +rl_model)) e (fill (doubles) n 0d)
+		spreads_e (fill (doubles) (length spreads) 0d) logp 0d entropy 0d
 		at 0 g 0)
 	;its chance now, and each output's slope of its log, kept in e for now
 	(each (lambda ((kind k) act)
@@ -206,27 +206,27 @@
 					(each (lambda (x)
 							(defq mean (tanh (elem-get out at)) log_sd (elem-get spreads g)
 								sd (exp log_sd) z (/ (- x mean) sd))
-							(setq logp (- logp (* +double_1/2 z z) log_sd +rl_half_log_2pi)
-								entropy (+ entropy log_sd +rl_half_log_2pi +double_1/2))
-							(elem-set e at (* (/ z sd) (- +double_1 (* mean mean))))
-							(elem-set spreads_e g (- (* z z) +double_1))
+							(setq logp (- logp (* 0.5d z z) log_sd +rl_half_log_2pi)
+								entropy (+ entropy log_sd +rl_half_log_2pi 0.5d))
+							(elem-set e at (* (/ z sd) (- 1d (* mean mean))))
+							(elem-set spreads_e g (- (* z z) 1d))
 							(setq at (inc at) g (inc g)))
 						act))
 				(:choice
-					(defq ps (rl-chances out at k) h +double_0)
+					(defq ps (rl-chances out at k) h 0d)
 					(each (# (setq h (- h (* %0 (log (max %0 +rl_least)))))) ps)
 					(setq logp (+ logp (log (max (elem-get ps act) +rl_least))) entropy (+ entropy h))
 					(each (lambda (p)
-							(elem-set e (+ at (!)) (- (if (= (!) act) +double_1 +double_0) p)))
+							(elem-set e (+ at (!)) (- (if (= (!) act) 1d 0d) p)))
 						ps)
 					(setq at (+ at k)))))
 		heads action)
 	(defq ratio (exp (- logp logp_was)) gain (* ratio advantage)
-		clipped (* (max (- +double_1 +rl_clip) (min (+ +double_1 +rl_clip) ratio)) advantage)
+		clipped (* (max (- 1d +rl_clip) (min (+ 1d +rl_clip) ratio)) advantage)
 		;the slope of the loss by the log of the chance: none where clipped
-		by (if (< clipped gain) +double_0 (neg gain))
+		by (if (< clipped gain) 0d (neg gain))
 		value (elem-get out at) off (- value return)
-		loss (+ (neg (min gain clipped)) (* +rl_value +double_1/2 off off) (neg (* +rl_entropy entropy))))
+		loss (+ (neg (min gain clipped)) (* +rl_value 0.5d off off) (neg (* +rl_entropy entropy))))
 	;the act's part, then the entropy's, by each output and spread
 	(setq at 0 g 0)
 	(each (lambda ((kind k))
@@ -237,7 +237,7 @@
 						(elem-set spreads_e g (- (* by (elem-get spreads_e g)) +rl_entropy))
 						(setq at (inc at) g (inc g))))
 				(:choice
-					(defq ps (rl-chances out at k) h +double_0)
+					(defq ps (rl-chances out at k) h 0d)
 					(each (# (setq h (- h (* %0 (log (max %0 +rl_least)))))) ps)
 					(each (lambda (p)
 							(elem-set e (+ at (!)) (+ (* by (elem-get e (+ at (!))))
@@ -255,21 +255,21 @@
 	;seed, a batch at a time, the batch's mean gradient a step of Adam; its
 	;mean loss over all and how many acts, (0 0) if it was told of none
 	(bind '(model params & scratch grads & spreads adam adam_spreads & told &ignore) agent)
-	(defq samples (rl-advantages told) n (length samples) total +double_0 steps 0)
+	(defq samples (rl-advantages told) n (length samples) total 0d steps 0)
 	(elem-set agent +rl_told (list))
 	(cond
-		((= n 0) (list +double_0 0))
+		((= n 0) (list 0d 0))
 		(:t ;the advantages of all of them as many spreads from their mean as they are
-			(defq mean (/ (reduce (lambda (s (& & & a &ignore)) (+ s a)) samples +double_0) (n2d n))
+			(defq mean (/ (reduce (lambda (s (& & & a &ignore)) (+ s a)) samples 0d) (n2d n))
 				spread (sqrt (+ (/ (reduce (lambda (s (& & & a &ignore))
-						(+ s (* (- a mean) (- a mean)))) samples +double_0) (n2d n)) +rl_least)))
+						(+ s (* (- a mean) (- a mean)))) samples 0d) (n2d n)) +rl_least)))
 			(each (# (elem-set %0 3 (/ (- (elem-get %0 3) mean) spread))) samples)
 			(times +rl_passes
 				(defq order (map! (const !) '() 0 n) picks (map! (# (rl-uniform agent)) '() 0 n))
 				(setq order (sort order (lambda (a b) (if (< (elem-get picks a) (elem-get picks b)) -1 1))))
 				(defq from 0)
 				(while (< from n)
-					(defq to (min n (+ from +rl_batch)) spreads_g (fill (doubles) (length spreads) +double_0)
+					(defq to (min n (+ from +rl_batch)) spreads_g (fill (doubles) (length spreads) 0d)
 						net (elem-get agent +rl_net))
 					(nn-clear grads)
 					(each! (lambda (i)

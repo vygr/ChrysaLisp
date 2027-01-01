@@ -71,7 +71,7 @@
 	;the shark and the ray, how seldom one comes, one frame in so many, how
 	;near the shark the others flee, how far over the floor a ray keeps and
 	;how hard it makes for it
-	+shark_seldom 1200 +shark_near 9d +ray_over +double_2 +ray_dive 0.6d
+	+shark_seldom 1200 +shark_near 9d +ray_over 2d +ray_dive 0.6d
 	;a ray's mesh: steps along and across it, how broad it is at most, how
 	;far back its broadest, how high its back, its tail, a thin blade, and
 	;how far its wings flap, of its length
@@ -105,11 +105,11 @@
 	;how fast a tail beats, of how fast it swims a length, and how far it
 	;swings, of its length, a shark's
 	+beat 4.5d +swing 0.1d +shark_swing 0.07d
-	+fish_ahead (doubles +double_1 +double_0 +double_0) +spot_spread 12d +spot_clear 6d +goal_clear 5d +level_by 0.7d
+	+fish_ahead (doubles 1d 0d 0d) +spot_spread 12d +spot_clear 6d +goal_clear 5d +level_by 0.7d
 	;how far a fish looks for others, of its length, how near is too near,
 	;and how much each pull counts: apart, the same way, to the middle, to
 	;where the school goes, from the rock, from the diver
-	+sees 6d +too_near 1.6d +apart +double_2 +same 0.6d +middle 0.4d +goal 0.5d
+	+sees 6d +too_near 1.6d +apart 2d +same 0.6d +middle 0.4d +goal 0.5d
 	+from_rock 4d +from_diver 6d
 	;the ball a fish's body is, of its length, which a sense of its kind's
 	;finds, (fish-type), its own bit, never a stone's
@@ -130,13 +130,13 @@
 	;a share a second, how far round its middle a
 	;school's fish are looked for stones, of their length, and how often,
 	;microseconds
-	+stone_sees +double_2 +from_stone 4d +stone_body +double_1/2 +stone_rate 8d +school_spread 6d +stones_look 400000
+	+stone_sees 2d +from_stone 4d +stone_body 0.5d +stone_rate 8d +school_spread 6d +stones_look 400000
 	;how much further off they flee the diver's scooter at its loudest
 	+noise_shy 1.5d
 	;a shark's curiosity: how far off it notices the diver, how much further
 	;at the scooter's loudest, how near it comes, how hard it is drawn and
 	;how hard it circles there
-	+shark_curious 35d +noise_curious +double_2 +shark_keep 9d +curious_pull 3d
+	+shark_curious 35d +noise_curious 2d +shark_keep 9d +curious_pull 3d
 	+curious_round 1.5d
 	;how long a school scared stays apart, microseconds, neither joining
 	;another nor kept whole, and how many fish a group of it is at least to
@@ -153,9 +153,9 @@
 	; (fish-axes way) -> (up side)
 	;a fish's up and its side, swimming a way of length 1: level across,
 	;its up the world's side of it, so way, up and side are its x, y and z
-	(defq side (vec-unit (doubles (neg (third way)) +double_0 (first way)) +fish_ahead)
+	(defq side (vec-unit (doubles (neg (third way)) 0d (first way)) +fish_ahead)
 		up (vec-unit (vec-cross-3d side way) +fish_ahead))
-	(if (< (second up) +double_0) (list (nums-scale up +double_-1) (nums-scale side +double_-1)) (list up side)))
+	(if (< (second up) 0d) (list (nums-scale up -1d) (nums-scale side -1d)) (list up side)))
 
 (defun fish-turn (turn way)
 	; (fish-turn turn way) -> turn
@@ -168,7 +168,7 @@
 (defun fish-corner (p n &optional paint)
 	; (fish-corner p n [paint]) -> doubles
 	;a corner, where it is, its normal, and 1 if of an eye
-	(cat p (const (doubles +double_1)) n (doubles (ifn paint +double_0))))
+	(cat p (const (doubles 1d)) n (doubles (ifn paint 0d))))
 
 (defun fish-eye (out c r &optional least_y)
 	; (fish-eye out c r [least_y]) -> out
@@ -180,7 +180,7 @@
 					(defq ph (* +double_2pi (/ (n2d (!)) (n2d +eye_round))) d (doubles (* w (cos ph)) y (* w (sin ph)))
 						p (nums-add c (nums-scale d r)))
 					(and least_y (< (second p) least_y) (elem-set p 1 least_y))
-					(fish-corner p d +double_1))
+					(fish-corner p d 1d))
 				'() 0 +eye_round))
 		'() 0 (inc +eye_rows)))
 	(each (lambda (r0 r1)
@@ -198,7 +198,7 @@
 	;their normal n, each counter clockwise seen from the side n faces;
 	;both, a fin of a closed body, seen from either side: each again,
 	;the other way round, its normal turned
-	(defq back (nums-scale n +double_-1))
+	(defq back (nums-scale n -1d))
 	(each (lambda (tri)
 			(bind '(a b c) (map (lambda ((x y z)) (doubles (n2d x) (* (n2d y) deep) (* (n2d z) wide))) tri))
 			(push out (fish-corner a n) (fish-corner b n) (fish-corner c n))
@@ -210,15 +210,15 @@
 	; (ray-at s t) -> doubles
 	;a place on a ray, s nose to rear, t one wing tip to the other, a
 	;diamond, broadest well back, its back raised along the middle
-	(defq along (- +double_1/2 (* s +ray_chord)) broad (* +ray_span (sin (* +double_pi (pow s +ray_broadest)))))
-	(doubles along (* +ray_back (- +double_1 (* t t)) (- +double_1 s)) (* t broad)))
+	(defq along (- 0.5d (* s +ray_chord)) broad (* +ray_span (sin (* +double_pi (pow s +ray_broadest)))))
+	(doubles along (* +ray_back (- 1d (* t t)) (- 1d s)) (* t broad)))
 
 (defun ray-corner (s t e)
 	; (ray-corner s t e) -> doubles
 	;a corner of a ray's sheet, its normal of the slope there
 	(defq p (ray-at s t) a (nums-sub (ray-at (+ s e) t) p) b (nums-sub (ray-at s (+ t e)) p))
 	(defq n (vec-unit (vec-cross-3d a b) +fish_ahead))
-	(if (< (second n) +double_0) (setq n (nums-scale n +double_-1)))
+	(if (< (second n) 0d) (setq n (nums-scale n -1d)))
 	(fish-corner p n))
 
 (defun ray-mesh ()
@@ -229,13 +229,13 @@
 	(each! (lambda ()
 			(defq i (!) s0 (/ (n2d i) (n2d +ray_along)) s1 (/ (n2d (inc i)) (n2d +ray_along)))
 			(each! (lambda ()
-					(defq j (!) t0 (- (/ (* +double_2 (n2d j)) (n2d +ray_across)) +double_1)
-						t1 (- (/ (* +double_2 (n2d (inc j))) (n2d +ray_across)) +double_1))
+					(defq j (!) t0 (- (/ (* 2d (n2d j)) (n2d +ray_across)) 1d)
+						t1 (- (/ (* 2d (n2d (inc j))) (n2d +ray_across)) 1d))
 					(push out (ray-corner s0 t0 e) (ray-corner s1 t1 e) (ray-corner s0 t1 e)
 						(ray-corner s0 t0 e) (ray-corner s1 t0 e) (ray-corner s1 t1 e)))
 				'() 0 +ray_across))
 		'() 0 +ray_along)
-	(fish-fins out +ray_tail +double_1 +double_1 (const (doubles +double_0 +double_1 +double_0)))
+	(fish-fins out +ray_tail 1d 1d (const (doubles 0d 1d 0d)))
 	;its eyes on top of its head
 	(each (lambda (t)
 			(defq at (ray-at +ray_eye_s t) back (+ (second at) +ray_eye_clear))
@@ -249,13 +249,13 @@
 	(enum-bind +kind (elem-get +kinds kind) deep wide)
 	(defq deep (n2d deep) wide (n2d wide) out (list) shark (= kind +fish_kind_shark)
 		rings (map! (lambda ()
-				(defq t (/ (n2d (!)) (n2d +rings)) x (- +double_1/2 (* t +body_long))
+				(defq t (/ (n2d (!)) (n2d +rings)) x (- 0.5d (* t +body_long))
 					;how thick here, nose to the narrow before the tail
-					k (* (sin (* +deepest (sqrt t))) (- +double_1 (* +taper t t))))
+					k (* (sin (* +deepest (sqrt t))) (- 1d (* +taper t t))))
 				(map! (lambda ()
 						(defq a (* (n2d (!)) (const (/ +double_2pi (n2d +sides)))) cy (cos a) sz (sin a))
-						(list (doubles x (* cy deep k +double_1/2) (* sz wide k +double_1/2))
-							(vec-unit (doubles (* (- +double_1/2 t) +nose_lean) (/ cy deep) (/ sz wide)) +fish_ahead)))
+						(list (doubles x (* cy deep k 0.5d) (* sz wide k 0.5d))
+							(vec-unit (doubles (* (- 0.5d t) +nose_lean) (/ cy deep) (/ sz wide)) +fish_ahead)))
 					'() 0 +sides))
 			'() 0 (inc +rings)))
 	(each (lambda (r0 r1)
@@ -270,21 +270,21 @@
 				'() 0 +sides))
 		(slice rings 0 -2) (slice rings 1 -1))
 	;the body closed where the tail's root is, its last ring, facing back
-	(defq root (last rings) end (doubles (first (first (first root))) +double_0 +double_0)
-		aft (const (doubles +double_-1 +double_0 +double_0)))
+	(defq root (last rings) end (doubles (first (first (first root))) 0d 0d)
+		aft (const (doubles -1d 0d 0d)))
 	(each (lambda ((p &ignore) (q &ignore))
 			(push out (fish-corner end aft) (fish-corner q aft) (fish-corner p aft)))
 		root (cat (rest root) (list (first root))))
 	;the fins, seen from either side of the body
-	(defq side (const (doubles +double_0 +double_0 +double_1)))
+	(defq side (const (doubles 0d 0d 1d)))
 	(fish-fins out (if shark +shark_tail +tail) deep wide side :t)
 	(fish-fins out (if shark +shark_fin +fin) deep wide side :t)
-	(if shark (fish-fins out +pectorals deep wide (const (doubles +double_0 +double_1 +double_0)) :t))
+	(if shark (fish-fins out +pectorals deep wide (const (doubles 0d 1d 0d)) :t))
 	;its eyes, each side of its head, set into it; a shark's small
-	(defq t (/ (- +double_1/2 +eye_x) +body_long) k (* (sin (* +deepest (sqrt t))) (- +double_1 (* +taper t t)))
+	(defq t (/ (- 0.5d +eye_x) +body_long) k (* (sin (* +deepest (sqrt t))) (- 1d (* +taper t t)))
 		r (* deep (if shark +shark_eye +eye_size)) y (* deep k +eye_up)
 		;the side of the head at that height, and the eye a little in it
-		z (- (* wide k +double_1/2 (sqrt (- +double_1 (* +double_4 +eye_up +eye_up)))) (* r +eye_in)))
+		z (- (* wide k 0.5d (sqrt (- 1d (* 4d +eye_up +eye_up)))) (* r +eye_in)))
 	(fish-eye out (doubles +eye_x y z) r)
 	(fish-eye out (doubles +eye_x y (neg z)) r)
 	(shader-verts-str (nums-convert (apply (const cat) out) (floats))))
@@ -303,11 +303,11 @@
 	(defq at :nil)
 	(times 8
 		(unless at
-			(defq a (* (- (rnd-unit) +double_1/2) +double_pi) c (cos a) s (sin a)
+			(defq a (* (- (rnd-unit) 0.5d) +double_pi) c (cos a) s (sin a)
 				fx (first forward) fz (third forward) fl (sqrt (+ (* fx fx) (* fz fz))))
-			(if (> fl +double_0) (setq fx (/ fx fl) fz (/ fz fl)) (setq fx +double_1 fz +double_0))
+			(if (> fl 0d) (setq fx (/ fx fl) fz (/ fz fl)) (setq fx 1d fz 0d))
 			(defq p (doubles (+ (first eye) (* far (- (* fx c) (* fz s))))
-					(+ (second eye) (* (- (rnd-unit) +double_1/2) +spot_spread))
+					(+ (second eye) (* (- (rnd-unit) 0.5d) +spot_spread))
 					(+ (third eye) (* far (+ (* fx s) (* fz c))))))
 			(if (> (water p) +spot_clear) (setq at p))))
 	at)
@@ -326,8 +326,8 @@
 	; (fish-box kind) -> shape
 	;the box a shark's or a ray's body is in the world, of its length
 	(if (= kind +fish_kind_shark)
-		(list (doubles +double_0 +double_0 +double_0) :nil (list :box +double_1/2 +shark_deep +shark_wide))
-		(list (doubles +ray_mid +ray_mid_up +double_0) :nil (list :box +ray_half +ray_deep +ray_span))))
+		(list (doubles 0d 0d 0d) :nil (list :box 0.5d +shark_deep +shark_wide))
+		(list (doubles +ray_mid +ray_mid_up 0d) :nil (list :box +ray_half +ray_deep +ray_span))))
 
 (defun school-new (water eye forward far kind world now)
 	; (school-new water eye forward far kind world now) -> :nil | school
@@ -339,14 +339,14 @@
 	(when (defq at (fish-spot water eye forward far))
 		(enum-bind +kind (elem-get +kinds kind) fish more long slow fast)
 		(defq long (n2d long) type (fish-type kind) solid (within kind +fish_kind_lone)
-			ball (list (doubles +double_0 +double_0 +double_0) :nil (list :sphere (* long +body_part))))
-		(defq heading (vec-unit (doubles (- (rnd-unit) +double_1/2) +double_0 (- (rnd-unit) +double_1/2)) +fish_ahead))
+			ball (list (doubles 0d 0d 0d) :nil (list :sphere (* long +body_part))))
+		(defq heading (vec-unit (doubles (- (rnd-unit) 0.5d) 0d (- (rnd-unit) 0.5d)) +fish_ahead))
 		(list kind at now
 			(map! (lambda ()
-					(defq p (nums-add at (doubles (* (- (rnd-unit) +double_1/2) +double_4) (* (- (rnd-unit) +double_1/2) +double_2)
-							(* (- (rnd-unit) +double_1/2) +double_4)))
+					(defq p (nums-add at (doubles (* (- (rnd-unit) 0.5d) 4d) (* (- (rnd-unit) 0.5d) 2d)
+							(* (- (rnd-unit) 0.5d) 4d)))
 						speed (+ (n2d slow) (* (rnd-unit) (- (n2d fast) (n2d slow))))
-						turn (if solid (fish-turn (doubles +double_1 +double_0 +double_0 +double_0) heading))
+						turn (if solid (fish-turn (doubles 1d 0d 0d 0d) heading))
 						body (if solid
 							;solid to the diver, the sub's thing of the world met with it
 							(. world :add :fish p (fish-box kind) :scale long :follow turn
@@ -366,7 +366,7 @@
 	;each (centre reach), goal where its school goes, surface how high the
 	;water is; :t if the diver or a shark scared it
 	(enum-bind +fish fish at way speed body kept turn)
-	(defq mover (. world :mover) want (nums-scale way +double_1) scared :nil)
+	(defq mover (. world :mover) want (nums-scale way 1d) scared :nil)
 	(when (defq flock (. world :flock body kept (* +too_near long)))
 		(bind '(n mid vel push) flock)
 		(setq want (nums-add want (nums-add (nums-scale push +apart)
@@ -375,43 +375,43 @@
 	(setq want (nums-add want (nums-scale (vec-unit (nums-sub goal at) +fish_ahead) +goal)))
 	;a ray down to keep near the floor
 	(defq h (water at))
-	(and low (> h +ray_over) (setq want (nums-add want (doubles +double_0 (neg +ray_dive) +double_0))))
+	(and low (> h +ray_over) (setq want (nums-add want (doubles 0d (neg +ray_dive) 0d))))
 	;from the rock, along the slope of the field, and from the surface
 	(when (< h +rock_near)
-		(defq e +double_1/2 g (doubles (- (water (nums-add at (doubles e +double_0 +double_0))) h)
-				(- (water (nums-add at (doubles +double_0 e +double_0))) h)
-				(- (water (nums-add at (doubles +double_0 +double_0 e))) h)))
-		(setq want (nums-add want (nums-scale (vec-unit g +fish_ahead) (* +from_rock (- +double_1 (/ h +rock_near)))))))
+		(defq e 0.5d g (doubles (- (water (nums-add at (doubles e 0d 0d))) h)
+				(- (water (nums-add at (doubles 0d e 0d))) h)
+				(- (water (nums-add at (doubles 0d 0d e))) h)))
+		(setq want (nums-add want (nums-scale (vec-unit g +fish_ahead) (* +from_rock (- 1d (/ h +rock_near)))))))
 	;from the diver, shy as far as shy, and from a shark
 	(when (< (defq dd (nums-dot (defq d (nums-sub at eye)) d)) (* shy shy))
 		(setq want (nums-add want (nums-scale (vec-unit d +fish_ahead) +from_diver)) scared :t))
 	;a shark curious of the diver as far off as curious: drawn in to as near
 	;as it keeps, pushed off nearer, and circling there
 	(when (and curious (< dd (* curious curious)))
-		(defq dist (sqrt dd) to (nums-scale d (recip (max dist +double_1)))
-			by (max +double_-1 (min +double_1 (/ (- dist +shark_keep) +shark_keep))))
+		(defq dist (sqrt dd) to (nums-scale d (recip (max dist 1d)))
+			by (max -1d (min 1d (/ (- dist +shark_keep) +shark_keep))))
 		(setq want (nums-add want (nums-add (nums-scale to (* (neg by) +curious_pull))
-			(nums-scale (vec-unit (doubles (neg (third d)) +double_0 (first d)) +fish_ahead) +curious_round)))))
+			(nums-scale (vec-unit (doubles (neg (third d)) 0d (first d)) +fish_ahead) +curious_round)))))
 	(each (lambda (shark_at)
 			(when (< (nums-dot (defq d (nums-sub at shark_at)) d) (* +shark_near +shark_near))
 				(setq want (nums-add want (nums-scale (vec-unit d +fish_ahead) +from_diver)) scared :t)))
 		sharks)
 	;from the stones near it, the harder the nearer, and the way out of
 	;those its body is in
-	(defq sees_stone (* +stone_sees long) out_of (doubles +double_0 +double_0 +double_0)
+	(defq sees_stone (* +stone_sees long) out_of (doubles 0d 0d 0d)
 		keep (- sees_stone (* +stone_body long)))
 	(each (lambda ((c reach))
 			(defq d (nums-sub at c) far (sqrt (nums-dot d d)) depth (- (+ sees_stone reach) far))
-			(when (and (> depth +double_0) (> far +double_0))
+			(when (and (> depth 0d) (> far 0d))
 				(setq d (nums-scale d (recip far)) want (nums-add want (nums-scale d (* +from_stone (/ depth sees_stone)))))
 				(if (> depth keep) (setq out_of (nums-add out_of (nums-scale d (- depth keep)))))))
 		stones)
 	(setq want (vec-unit want +fish_ahead))
 	;turned toward it no faster than it can, level the more, and on
-	(defq k (min +double_1 (* dt +turn_rate)) way (vec-unit (vec-lerp way want k) +fish_ahead))
+	(defq k (min 1d (* dt +turn_rate)) way (vec-unit (vec-lerp way want k) +fish_ahead))
 	;never steeper than a fish swims, and down again from the surface
 	(elem-set way 1 (max (neg +steep_most) (min +steep_most (* (second way) +level_by))))
-	(if (> (second at) (- surface +surface_near +double_1)) (elem-set way 1 (min (second way) (neg +double_1/4))))
+	(if (> (second at) (- surface +surface_near 1d)) (elem-set way 1 (min (second way) (neg 0.25d))))
 	(setq way (vec-unit way +fish_ahead))
 	(elem-set fish +fish_way way)
 	(if turn (fish-turn turn way))
@@ -458,7 +458,7 @@
 				(each! (lambda (group)
 						(if (< (length group) least)
 							(setq keep (cat keep group))
-							(push out (list kind (nums-scale (elem-get (first group) +fish_at) +double_1) 0 group (list) 0 scared_at))))
+							(push out (list kind (nums-scale (elem-get (first group) +fish_at) 1d) 0 group (list) 0 scared_at))))
 					(list groups) 1 -1)
 				(elem-set school +school_fish keep)))
 		schools)
@@ -500,14 +500,14 @@
 	;far off let go of and new ones come in their place ahead, as many fish
 	;of each kind as there should be, now the time of the clock they go by. The
 	;louder the diver's scooter, noise 0 to 1, the further off they flee it
-	(defq out (list) sharks (list) shy (* +diver_near (+ +double_1 (* noise +noise_shy))))
+	(defq out (list) sharks (list) shy (* +diver_near (+ 1d (* noise +noise_shy))))
 	(each (lambda (school)
 			(enum-bind +school school kind fish)
 			(if (= kind +fish_kind_shark) (push sharks (elem-get (first fish) +fish_at))))
 		schools)
 	(each (lambda (school)
 			(enum-bind +school school kind goal goal_at fish near_stones stones_at)
-			(defq long (n2d (elem-get (elem-get +kinds kind) +kind_long)) mid (doubles +double_0 +double_0 +double_0))
+			(defq long (n2d (elem-get (elem-get +kinds kind) +kind_long)) mid (doubles 0d 0d 0d))
 			(each (# (setq mid (nums-add mid (elem-get %0 +fish_at)))) fish)
 			(setq mid (nums-scale mid (recip (n2d (length fish)))))
 			(when (< (sqrt (nums-dot (defq d (nums-sub mid eye)) d)) (* view +goes))
@@ -518,11 +518,11 @@
 					(elem-set school +school_near_stones near_stones)
 					(elem-set school +school_stones_at now))
 				;a new place to wander to now and then
-				(when (or (> (- now goal_at) +wander_long) (< (nums-dot (defq g (nums-sub goal mid)) g) +double_4))
+				(when (or (> (- now goal_at) +wander_long) (< (nums-dot (defq g (nums-sub goal mid)) g) 4d))
 					;somewhere ahead of the diver, so schools cross its way
 					(defq to (nums-add (nums-add eye (nums-scale forward +ahead_goal))
-						(doubles (* (- (rnd-unit) +double_1/2) +double_2 +wander_most)
-							(* (- (rnd-unit) +double_1/2) +double_4) (* (- (rnd-unit) +double_1/2) +double_2 +wander_most))))
+						(doubles (* (- (rnd-unit) 0.5d) 2d +wander_most)
+							(* (- (rnd-unit) 0.5d) 4d) (* (- (rnd-unit) 0.5d) 2d +wander_most))))
 					(elem-set to 1 (min (second to) (- surface +surface_near)))
 					(if (> (water to) +goal_clear) (setq goal to goal_at now))
 					(elem-set school +school_goal goal)
@@ -531,8 +531,8 @@
 						;a shark curious of the diver, more of a louder scooter, a ray
 						;minding it not at all, the rest shy of it
 						(if (fish-steer water eye f world long dt (if (= kind +fish_kind_shark) '() sharks) (= kind +fish_kind_ray)
-								(if (within kind +fish_kind_lone) +double_0 shy)
-								(if (= kind +fish_kind_shark) (* +shark_curious (+ +double_1 (* noise +noise_curious)))) near_stones
+								(if (within kind +fish_kind_lone) 0d shy)
+								(if (= kind +fish_kind_shark) (* +shark_curious (+ 1d (* noise +noise_curious)))) near_stones
 								goal surface)
 							(elem-set school +school_scared_at now))
 						(defq at (elem-get f +fish_at))

@@ -4,7 +4,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/gpu/vp.inc")
-(import "lib/consts/numbers.inc")
 
 ;how near a float a kernel gave is to be to what it should be
 (defq +nk_near 0.0001d

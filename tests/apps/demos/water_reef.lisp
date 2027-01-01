@@ -2,11 +2,10 @@
 ;makes the native code of the reef's kernels the first time a CPU meets them
 
 (import "apps/demos/water/chunk.inc")
-(import "lib/consts/numbers.inc")
 
 ;a chunk with the surface through it, 8 cubes each way: its grid 13
 (defq wr_k (chunk-kernels) +wr_d 17d wr_cubes 8 wr_side 13 wr_step (/ +wr_d (n2d wr_cubes))
-	wr_lo (# (- (* (n2d %0) +wr_d) (* +double_2 wr_step))) wr_hi (# (+ (* (n2d (inc %0)) +wr_d) (* +double_3 wr_step))))
+	wr_lo (# (- (* (n2d %0) +wr_d) (* 2d wr_step))) wr_hi (# (+ (* (n2d (inc %0)) +wr_d) (* 3d wr_step))))
 (enum-bind +kernels wr_k grid_prog grid_native light_prog light_native cells)
 (bind '(wr_table wr_x0 wr_z0 wr_nx wr_nz) (reef-table cells (wr_lo 4) (wr_hi 4) (wr_lo 11) (wr_hi 11)))
 (assert-true "a table of the cells round a chunk, 27 numbers a cell and level"
@@ -15,7 +14,7 @@
 (defun wr-grid (nx nz)
 	;the field at each place of the chunk's grid, its cells read from the
 	;table, or, of a table of none, each worked out of its hash
-	(defq n (* wr_side wr_side wr_side) grid (fill (floats) n +float_0))
+	(defq n (* wr_side wr_side wr_side) grid (fill (floats) n 0f))
 	(shader-vp-run grid_prog grid_native (shader-vp-frame grid_prog grid_native (list
 			(list 'origin (doubles (wr_lo 4) (wr_lo -1) (wr_lo 11))) (list 'step wr_step) (list 'side wr_side)
 			(list 'reef_x0 wr_x0) (list 'reef_z0 wr_z0) (list 'reef_nx nx) (list 'reef_nz nz)))
@@ -23,10 +22,10 @@
 	grid)
 
 (defun wr-light (nx nz)
-	(defq side 5 n (* side side side) light (fill (floats) (* 2 n) +float_0))
+	(defq side 5 n (* side side side) light (fill (floats) (* 2 n) 0f))
 	(shader-vp-run light_prog light_native (shader-vp-frame light_prog light_native (list
-			(list 'origin (doubles (* +double_4 +wr_d) (neg +wr_d) (* 11d +wr_d)))
-			(list 'step (/ +wr_d +double_4)) (list 'side side)
+			(list 'origin (doubles (* 4d +wr_d) (neg +wr_d) (* 11d +wr_d)))
+			(list 'step (/ +wr_d 4d)) (list 'side side)
 			(list 'reef_x0 wr_x0) (list 'reef_z0 wr_z0) (list 'reef_nx nx) (list 'reef_nz nz)))
 		0 n (list wr_table light))
 	light)
@@ -36,7 +35,7 @@
 ;whose rays run past the chunk
 (defq wr_by_table (wr-grid wr_nx wr_nz) wr_by_hash (wr-grid 0 0))
 (assert-true "the grid has the surface in it, places in the rock and places in the water"
-	(and (some (# (< %0 +float_0)) wr_by_table) (some (# (> %0 +float_0)) wr_by_table)))
+	(and (some (# (< %0 0f)) wr_by_table) (some (# (> %0 0f)) wr_by_table)))
 (assert-true "the field by the table is the field by the hash, to the bit" (eql wr_by_table wr_by_hash))
 (assert-true "and the light" (eql (wr-light wr_nx wr_nz) (wr-light 0 0)))
 ;a table of some of the cells only: those not in it worked out, the same

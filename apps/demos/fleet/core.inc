@@ -25,7 +25,7 @@
 ;spindle, and end, past where the spokes start, half as wide as one is
 ;there, its bays and the height of its decks
 (defq +core_form ''(42 42 7) +core_deck 12
-	+wedge_in 42d +wedge_out 122d +wedge_half (* +wedge_out (- (sqrt +double_2) +double_1)) +wedge_ni 5 +wedge_nj 7 +wedge_deck 14d)
+	+wedge_in 42d +wedge_out 122d +wedge_half (* +wedge_out (- (sqrt 2d) 1d)) +wedge_ni 5 +wedge_nj 7 +wedge_deck 14d)
 
 (defun core-run (from to n rooms seed)
 	; (core-run from to n rooms seed) -> (section ...)
@@ -50,38 +50,38 @@
 (defun wedge-sections (seed)
 	; (wedge-sections seed) -> (section)
 	;a wedge of the hub, narrower in toward the spindle
-	(defq long (- +wedge_out +wedge_in) cut (/ (* +wedge_half +double_2) (n2d +wedge_nj)) tall (- (* +hub_half +double_2) (* cut +double_2))
+	(defq long (- +wedge_out +wedge_in) cut (/ (* +wedge_half 2d) (n2d +wedge_nj)) tall (- (* +hub_half 2d) (* cut 2d))
 		n (n2i (floor (/ tall +wedge_deck))))
 	(list (vessel-section
 		(block-make +wedge_ni +wedge_nj +wedge_half +hub_half long 0.4d (map! (# (+ cut (* tall (/ (n2d (!)) (n2d n))))) '() 1 n)
-			0.4d +double_0 +kind_windows '(1 1 1) '(1 1 1)
+			0.4d 0d +kind_windows '(1 1 1) '(1 1 1)
 			(fit-rooms '(:waiting :stores :desks :lounge) seed) (const fit-strip) (const fit-deck) +kind_windows)
-		(doubles +wedge_in +double_0 +double_0)
-		(list (list +double_0 +double_1 (/ +wedge_in +wedge_out)) (list long +double_1 +double_1)))))
+		(doubles +wedge_in 0d 0d)
+		(list (list 0d 1d (/ +wedge_in +wedge_out)) (list long 1d 1d)))))
 
 (defun core-held ()
 	; (core-held) -> ((lo hi))
 	;the box in the spindle's frame of where its two halves meet, in the
 	;hub, which holds each
 	(defq wide 60d)
-	(list (list (doubles +double_-1/2 (neg wide) (neg wide)) (doubles +double_1/2 wide wide))))
+	(list (list (doubles -0.5d (neg wide) (neg wide)) (doubles 0.5d wide wide))))
 
 (defun wedge-held ()
 	; (wedge-held) -> ((lo hi))
 	;the box in a wedge's frame of the spindle, which holds it
-	(list (list (doubles +double_0 (neg +hub_half) (neg +wedge_half)) (doubles (+ +wedge_in +double_2) +hub_half +wedge_half))))
+	(list (list (doubles 0d (neg +hub_half) (neg +wedge_half)) (doubles (+ +wedge_in 2d) +hub_half +wedge_half))))
 
 (defun core-place ((x y z))
 	; (core-place frame) -> (at turn)
 	;where the spindle is and how it is turned, as a ship is,
 	;(vessel-frame), (x y z) the station's frame
-	(list (doubles +double_0 +double_0 +double_0) (quat-frame (nums-scale z +double_-1) (nums-scale y +double_-1))))
+	(list (doubles 0d 0d 0d) (quat-frame (nums-scale z -1d) (nums-scale y -1d))))
 
 (defun wedge-place ((x y z) k)
 	; (wedge-place frame k) -> (at turn)
 	;where wedge k of the hub is, as (dock-place)
 	(defq a (* +double_2pi (/ (n2d k) (const (n2d +wedges)))) way (nums-add (nums-scale x (cos a)) (nums-scale y (sin a))))
-	(list (doubles +double_0 +double_0 +double_0) (quat-frame (nums-scale way +double_-1) z)))
+	(list (doubles 0d 0d 0d) (quat-frame (nums-scale way -1d) z)))
 
 ;module
 (export-symbols '(core-low-sections core-top-sections wedge-sections core-held wedge-held core-place wedge-place))

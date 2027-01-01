@@ -63,7 +63,7 @@
 	;squares of the grid they are found by, the offsets round a place
 	;looked in, how near an edge a corner is on it, how near a whole number
 	;one is, and a square's x and y made one number
-	+bake_weld_snap 1.5d +bake_weld_cell 64d +bake_weld_round (doubles -64d +double_0 64d)
+	+bake_weld_snap 1.5d +bake_weld_cell 64d +bake_weld_round (doubles -64d 0d 64d)
 	+bake_weld_near 1.5d +bake_weld_whole 0.001d +bake_weld_half 1048576 +bake_weld_span 4194304
 	;how far round a thing that stands about may be, things.inc, one
 	;further a thing that moves
@@ -89,7 +89,7 @@
 	+bake_effects (pmap 1 +effect_flicker 2 +effect_quick 3 +effect_slow 4 +effect_quick
 		8 +effect_glow 12 +effect_slow 13 +effect_quick 17 +effect_flicker))
 
-(defq +bake_light_scale (/ +double_1 (n2d +bake_light_most)))
+(defq +bake_light_scale (/ 1d (n2d +bake_light_most)))
 
 (defun bake-sky-name (level_name)
 	; (bake-sky-name level_name) -> str
@@ -262,7 +262,7 @@
 	(bind '(px py pw ph &optional pn) place)
 	(bind '(lit dark how) look)
 	(push out x z (neg y) u v (n2d px) (n2d py) (n2d pw) (n2d ph) lit kind
-		(n2d (ifn pn 1)) dark how (ifn slide +double_0)))
+		(n2d (ifn pn 1)) dark how (ifn slide 0d)))
 
 (defun bake-light (light)
 	; (bake-light light) -> double
@@ -323,7 +323,7 @@
 	;the walls that run along x are darker, along y lighter
 	(defq contrast (cond ((= ay by) (neg +bake_contrast)) ((= ax bx) +bake_contrast) (0))
 		light (list (+ light contrast) (+ dark contrast) how)
-		slide (if (= special +bake_slides) +bake_slide +double_0))
+		slide (if (= special +bake_slides) +bake_slide 0d))
 	(defq lower_unpegged (bits? flags +lineflag_lower_unpegged)
 		upper_unpegged (bits? flags +lineflag_upper_unpegged))
 	(ifn back
@@ -385,7 +385,7 @@
 (defun bake-area (poly)
 	; (bake-area poly) -> double
 	;twice the area of a polygon of corners x y, counter clockwise above 0
-	(defq n (/ (length poly) 2) sum +double_0)
+	(defq n (/ (length poly) 2) sum 0d)
 	(each! (lambda ()
 			(defq i (* (!) 2) j (* (% (inc (!)) n) 2))
 			(setq sum (+ sum (- (* (elem-get poly i) (elem-get poly (inc j)))
@@ -429,7 +429,7 @@
 (defun bake-weld-whole? (x)
 	; (bake-weld-whole? x) -> :t | :nil
 	;a whole number of the map's units, as the WAD's own corners are
-	(< (abs (- x (floor (+ x +double_1/2)))) +bake_weld_whole))
+	(< (abs (- x (floor (+ x 0.5d)))) +bake_weld_whole))
 
 (defun bake-weld-find (grid x y far)
 	; (bake-weld-find grid x y far) -> :nil | doubles
@@ -481,7 +481,7 @@
 					(defq b (elem-get pts (% (inc (!)) n)) ax (first a) ay (second a)
 						dx (- (first b) ax) dy (- (second b) ay) ll (+ (* dx dx) (* dy dy)) on (list) keys (Fset 31))
 					(push out a)
-					(when (> ll +double_0)
+					(when (> ll 0d)
 						;the squares of the grid along it, and round each
 						(defq len (sqrt ll) steps (inc (n2i (/ len +bake_weld_cell))))
 						(each! (lambda ()
@@ -498,7 +498,7 @@
 									(unless (or (eql p a) (eql p b))
 										(defq px (- (first p) ax) py (- (second p) ay)
 											f (/ (+ (* px dx) (* py dy)) ll))
-										(and (> f +double_0) (< f +double_1)
+										(and (> f 0d) (< f 1d)
 											(< (/ (abs (- (* px dy) (* py dx))) len) +bake_weld_near)
 											(push on (list f p)))))
 								(ifn (. grid :find k) '()))))
@@ -555,7 +555,7 @@
 							(push ring a)
 							(defq ax (elem-get corners (* 2 a)) ay (elem-get corners (inc (* 2 a)))
 								bx (elem-get corners (* 2 b)) by (elem-get corners (inc (* 2 b)))
-								way (atan2 (- by ay) (- bx ax)) next :nil least +double_0)
+								way (atan2 (- by ay) (- bx ax)) next :nil least 0d)
 							;on from b, the edge that turns most to the right
 							(each (lambda (f)
 									(unless (. used :find f)
@@ -588,7 +588,7 @@
 	;than its cells by more than +bake_flat_short of them, a floor its
 	;lines do not go round, a line of it both sides
 	(defq corners (. level :find :corners) xs (doubles) ys (doubles)
-		cell_area (map (lambda (&ignore) +double_0) (. level :find :sectors)))
+		cell_area (map (lambda (&ignore) 0d) (. level :find :sectors)))
 	(each! (lambda () (push xs (elem-get corners (* 2 (!)))) (push ys (elem-get corners (inc (* 2 (!))))))
 		'() 0 (/ (length corners) 2))
 	(each (lambda (cell sector)
@@ -596,9 +596,9 @@
 		cells leaf_sectors)
 	(list xs ys (map (lambda (rings area)
 			(cond
-				((<= area +double_0) (nums))
+				((<= area 0d) (nums))
 				((not rings) :nil)
-				(:t (defq tris (tri-rings xs ys rings) got +double_0)
+				(:t (defq tris (tri-rings xs ys rings) got 0d)
 					(each! (lambda () (setq got (+ got (tri-turn xs ys (elem-get tris (* 3 (!)))
 						(elem-get tris (inc (* 3 (!)))) (elem-get tris (+ 2 (* 3 (!))))))))
 						'() 0 (/ (length tris) 3))
@@ -797,7 +797,7 @@
 				(bind '(w h left top &ignore) pic)
 				(bind '(bx by bw bh) (. places :find pname))
 				(. out :insert name (doubles (n2d left) (n2d top) (n2d w) (n2d h)
-					(n2d bx) (n2d by) (n2d bw) (n2d bh) +double_0))))
+					(n2d bx) (n2d by) (n2d bw) (n2d bh) 0d))))
 		(bake-hud-names))
 	out)
 
@@ -885,7 +885,7 @@
 					(bind '(w h left top &ignore) (. pictures :find (defq pname (cat "S:" name))))
 					(bind '(bx by bw bh) (. places :find pname))
 					(doubles (n2d left) (n2d top) (n2d w) (n2d h)
-						(n2d bx) (n2d by) (n2d bw) (n2d bh) (if flip +double_1 +double_0))))
+						(n2d bx) (n2d by) (n2d bw) (n2d bh) (if flip 1d 0d))))
 			rots))))
 	out)
 

@@ -17,7 +17,6 @@
 ; (note instrument effect number effect number), and its :instruments
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "./mod.inc")
 
 ;a step of a track, so many numbers
@@ -325,8 +324,8 @@
 	;the 256 of each side's share of a pan, a quarter of a sine, as the
 	;replayer works them out
 	(defq step (/ +ahx_pi +ahx_pan_steps)
-		aa (/ (n2d (n2f +ahx_pi)) +double_2)
-		ab +double_0 left (list) right (list))
+		aa (/ (n2d (n2f +ahx_pi)) 2d)
+		ab 0d left (list) right (list))
 	(times 256
 		(push left (n2i (* (sin aa) +ahx_pan_most)))
 		(push right (n2i (* (sin ab) +ahx_pan_most)))

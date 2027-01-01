@@ -31,10 +31,10 @@
 	;a dome's material, and of one that can be shot down now,
 	;./kinds.inc's as doubles; how far out of the hull its
 	;middle is, of its size, and how wide its collar
-	+kind_shield (n2d +face_shield) +kind_ready (n2d +face_ready) +dome_up +double_1/4 +dome_collar 1.35d
+	+kind_shield (n2d +face_shield) +kind_ready (n2d +face_ready) +dome_up 0.25d +dome_collar 1.35d
 	;the collar from its foot up and in, across and up, of a dome of 1; how
 	;many sides it has, and rows of the dome
-	+dome_ring `'((,+dome_collar ,+double_-1/2) (,+dome_collar 0.3d) (1.15d 0.45d) (0.9d 0.45d))
+	+dome_ring `'((,+dome_collar -0.5d) (,+dome_collar 0.3d) (1.15d 0.45d) (0.9d 0.45d))
 	+dome_sides 24 +dome_rows 6)
 
 (defun shield-turned (row kind smooth)
@@ -46,16 +46,16 @@
 	(times (dec (length row))
 		(defq p0 (elem-get row (!)) p1 (elem-get row (inc (!))))
 		(times +dome_sides
-			(defq a (* (n2d (!)) step) b (+ a step) mid (* (+ a b) +double_1/2)
+			(defq a (* (n2d (!)) step) b (+ a step) mid (* (+ a b) 0.5d)
 				quad (list (ring p0 a) (ring p1 a) (ring p1 b) (ring p0 b))
 				flat (vec-norm (doubles (* (- (second p1) (second p0)) (cos mid)) (- (first p0) (first p1)) (* (- (second p1) (second p0)) (sin mid)))))
 			(each (lambda (tri)
 					(bind '(p q r) (map (# (elem-get quad %0)) tri))
 					;the corners the way round that faces out
-					(if (< (nums-dot (vec-cross-3d (nums-sub q p) (nums-sub r p)) flat) +double_0) (setq q r r (elem-get quad (second tri))))
+					(if (< (nums-dot (vec-cross-3d (nums-sub q p) (nums-sub r p)) flat) 0d) (setq q r r (elem-get quad (second tri))))
 					(each (lambda (v)
-							(push out v (doubles +double_1) (if smooth (vec-norm (nums-sub v (const (doubles +double_0 +dome_up +double_0)))) flat)
-								(doubles mid (second v) kind) (doubles (neg (sin mid)) +double_0 (cos mid))))
+							(push out v (doubles 1d) (if smooth (vec-norm (nums-sub v (const (doubles 0d +dome_up 0d)))) flat)
+								(doubles mid (second v) kind) (doubles (neg (sin mid)) 0d (cos mid))))
 						(list p q r)))
 				'((0 1 2) (0 2 3)))))
 	(nums-convert (apply (const cat) out) (floats)))
@@ -76,10 +76,10 @@
 	;of one in it, the way of the face it is nearest
 	(defq off (nums-sub p (vec-clamp p lo hi)))
 	(cond
-		((> (nums-dot off off) +double_0) (vec-norm off))
+		((> (nums-dot off off) 0d) (vec-norm off))
 		(:t (defq ins (cat (map (const identity) (nums-sub p lo)) (map (const identity) (nums-sub hi p))) k (find (reduce (const min) ins) ins)
-				out (list +double_0 +double_0 +double_0))
-			(elem-set out (% k 3) (if (< k 3) +double_-1 +double_1))
+				out (list 0d 0d 0d))
+			(elem-set out (% k 3) (if (< k 3) -1d 1d))
 			(apply (const doubles) out))))
 
 (defun shield-throws (vel out)
@@ -87,7 +87,7 @@
 	;how the bomb goes once it has met a shield, the way out of it there: as
 	;fast off it as it came, or as it goes if that is off it already
 	(defq in (nums-dot vel out))
-	(if (< in +double_0) (nums-sub vel (nums-scale out (* in +double_2))) vel))
+	(if (< in 0d) (nums-sub vel (nums-scale out (* in 2d))) vel))
 
 (defun domes-near (domes p most)
 	; (domes-near domes p most) -> domes
@@ -99,7 +99,7 @@
 (defclass Shields (n) :nil
 	; (Shields n) -> shields
 	;so many zones, each shield up
-	(def this :power (map! (const (lambda () +double_1)) '() 0 n) :from (map! (const (lambda () 0)) '() 0 n))
+	(def this :power (map! (const (lambda () 1d)) '() 0 n) :from (map! (const (lambda () 0)) '() 0 n))
 
 	(defmethod :due (z left parts)
 		; (. shields :due z left parts) -> (left from)
@@ -114,12 +114,12 @@
 	(defmethod :up? (z)
 		; (. shields :up? z) -> :t | :nil
 		;does the shield of a zone hold
-		(> (elem-get (get :power this) z) +double_0))
+		(> (elem-get (get :power this) z) 0d))
 
 	(defmethod :raise (z)
 		; (. shields :raise z) -> shields
 		;the shield of a zone up again, as at first
-		(elem-set (get :power this) z +double_1)
+		(elem-set (get :power this) z 1d)
 		(elem-set (get :from this) z 0)
 		this)
 
@@ -130,8 +130,8 @@
 		(when (. this :up? z)
 			(defq power (get :power this) left (- (elem-get power z) harm))
 			(cond
-				((and (<= left +double_0) room)
-					(elem-set power z +double_0)
+				((and (<= left 0d) room)
+					(elem-set power z 0d)
 					:falls)
 				(:t (elem-set power z (max left +shield_least)) :holds))))
 
@@ -139,7 +139,7 @@
 		; (. shields :step dt) -> shields
 		;each generator that still holds gets some of its strength back
 		(defq power (get :power this))
-		(each (lambda (p) (if (> p +double_0) (elem-set power (!) (min +double_1 (+ p (* +shield_mend dt)))))) power)
+		(each (lambda (p) (if (> p 0d) (elem-set power (!) (min 1d (+ p (* +shield_mend dt)))))) power)
 		this)
 	)
 

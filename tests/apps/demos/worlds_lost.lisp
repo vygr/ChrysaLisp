@@ -7,11 +7,11 @@
 ;through yet among them, but not again as it rolls on over a bare floor with
 ;nothing changed, each time as long to answer as the last
 (defun ws-lost (board route)
-	(defq try (Roll board (first *feels*)) bot (Bot board try route +double_1) out :nil was "" lost (list) on (board-on board))
+	(defq try (Roll board (first *feels*)) bot (Bot board try route 1d) out :nil was "" lost (list) on (board-on board))
 	(until out
 		(bind '(x z) (. bot :lean))
 		(setq out (. bot :on (. try :step +roll_dt x z) +roll_dt))
-		(when (and (not out) (not (. try :aloft?)) (<= (max (. try :running +trick_speed) (. try :running +trick_heavy)) +double_0)
+		(when (and (not out) (not (. try :aloft?)) (<= (max (. try :running +trick_speed) (. try :running +trick_heavy)) 0d)
 				(nql was (defq play (. try :play) state (if (elem-get on (. try :cell)) (str play) (str (rest (reduce (const push) play (list))))))))
 			(setq was state)
 			(if (board-lost? board play (. try :had?)) (push lost (str play)))))

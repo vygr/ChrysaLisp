@@ -22,7 +22,7 @@
 (defq
 	;how long a set is up before it is started, how long down before it goes back, as built,
 	;how long one takes to, and how much later the last goes than the first
-	+set_wait +double_4 +set_down 15d +set_rise 0.9d +set_after +double_2 +set_moved +double_2)
+	+set_wait 4d +set_down 15d +set_rise 0.9d +set_after 2d +set_moved 2d)
 
 (defun stand-put (to from)
 	; (stand-put to from)
@@ -44,13 +44,13 @@
 		; (. stander :set_of things)
 		;things that stand themselves up again, asleep till they are knocked
 		(each (# (. (get :tumble this) :rest %0)) things)
-		(push (get :sets this) (list things (map (# (list (cat (elem-get %0 +tumbled_at)) (slice (elem-get %0 +tumbled_spin) +whirl_turn_first +whirl_size))) things) +set_up +double_0 0 :nil)))
+		(push (get :sets this) (list things (map (# (list (cat (elem-get %0 +tumbled_at)) (slice (elem-get %0 +tumbled_spin) +whirl_turn_first +whirl_size))) things) +set_up 0d 0 :nil)))
 
 	(defmethod :pane_of (d which at turn)
 		; (. stander :pane_of d which at turn)
 		;a pane of glass at a place, whole again a while after it is broken
 		(defq id (length (get :sets this)) pane (list d which at turn id))
-		(push (get :sets this) (list (list (. this :pane pane)) '() +set_up +double_0 0 pane)))
+		(push (get :sets this) (list (list (. this :pane pane)) '() +set_up 0d 0 pane)))
 
 	(defmethod :pane (pane)
 		; (. stander :pane pane) -> thing
@@ -66,7 +66,7 @@
 		(defq tumble (get :tumble this))
 		(enum-bind +stood set things homes at since moved pane)
 		(elem-set set +stood_since (setq since (+ since dt)))
-		(defq go (lambda (to) (elem-set set +stood_at to) (elem-set set +stood_since +double_0)))
+		(defq go (lambda (to) (elem-set set +stood_at to) (elem-set set +stood_since 0d)))
 		(unless (= at +set_rising)
 			(defq out (if pane (if (= (elem-get (first things) +tumbled_quiet) +tumble_broken) 1 0) (length (filter (const identity) (map (# (> (vec-dist (elem-get %0 +tumbled_at) (first %1)) +set_moved)) things homes))))))
 		(case at
@@ -75,7 +75,7 @@
 				(if (> out 0) (go +set_down_at)))
 			(+set_down_at
 				(cond
-					((> out moved) (elem-set set +stood_moved out) (elem-set set +stood_since +double_0))
+					((> out moved) (elem-set set +stood_moved out) (elem-set set +stood_since 0d))
 					((not (. this :still? set)))
 					(pane
 						(bind '(& & home turn id) pane)
@@ -92,10 +92,10 @@
 				(defq n (n2d (length things)))
 				(each (lambda (thing (home turn from was))
 						(when (or pane (= (elem-get thing +tumbled_quiet) +tumble_held))
-							(defq k (ease-unit (/ (- since (* +set_after (/ (n2d (!)) n))) +set_rise)) up (* +double_8 (sin (* k +double_pi))))
-							(stand-put (elem-get thing +tumbled_at) (nums-add (nums-add from (nums-scale (nums-sub home from) k)) (doubles +double_0 up +double_0)))
+							(defq k (ease-unit (/ (- since (* +set_after (/ (n2d (!)) n))) +set_rise)) up (* 8d (sin (* k +double_pi))))
+							(stand-put (elem-get thing +tumbled_at) (nums-add (nums-add from (nums-scale (nums-sub home from) k)) (doubles 0d up 0d)))
 							(stand-turn (elem-get thing +tumbled_spin) (quat-slerp was turn k))
-							(when (and (not pane) (>= k +double_1) (. tumble :clear? thing))
+							(when (and (not pane) (>= k 1d) (. tumble :clear? thing))
 								(. tumble :hold thing :nil)
 								(. tumble :rest thing))))
 					things homes)
@@ -124,5 +124,5 @@
 	(defmethod :step (dt)
 		; (. stander :step dt) -> stander
 		;all that moves itself on by dt, a double, before the physics is
-		(if (> dt +double_0) (. this :stand_all dt))
+		(if (> dt 0d) (. this :stand_all dt))
 		this))

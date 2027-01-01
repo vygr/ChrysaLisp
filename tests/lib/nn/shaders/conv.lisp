@@ -17,7 +17,7 @@
 ;activation, as the net of the CPU gives them
 (assert-list-eq "as the CPU's net, those activations that are not" '() (filter (lambda ((act code))
 		(defq model (nn-model (list '(:input 2 5 4) (list :conv 3 3 act :stride 2 :pad 1) '(:loss :mse)) :floats)
-			params (nums-scale (nk-seeded 5 (nn-params model)) +float_1/8) layer (first (nn-layers model))
+			params (nums-scale (nk-seeded 5 (nn-params model)) 0.125f) layer (first (nn-layers model))
 			net (nn-net model params) work (nn-scratch model) x (nk-seeded 2 (* 2 (nn-ins model)))
 			want (cat (nn-forward model net (slice x 0 (nn-ins model)) work)))
 		(bind '(planes rows cols k stride pad filters oh ow) (elem-get layer +nn_layer_shape))

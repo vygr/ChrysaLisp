@@ -30,7 +30,7 @@
 (defq
 	;the seats of a race, the grid; how fast a car breathes; a step of the
 	;race, seconds; what a touch costs, seconds
-	+trial_cars 8 +trial_rate 0.3d +trial_dt (/ +double_1 30d) +trial_touch +double_1/2
+	+trial_cars 8 +trial_rate 0.3d +trial_dt (/ 1d 30d) +trial_touch 0.5d
 	;the circuits made, kept by seed, the most kept; the slowest a car may
 	;average, m/s, past which its race is called off, its time the time it
 	;would take at that
@@ -40,9 +40,9 @@
 	;time as if called off there, so no race waits on one that has stopped;
 	;long enough that one crawling round a hairpin is not, measured: 3 s
 	;took good drivers out of a race they then went on to finish
-	+trial_still +double_1 +trial_still_time +double_10 +trial_still_after +double_5
+	+trial_still 1d +trial_still_time 10d +trial_still_after 5d
 	;how far past the kerb a car out of a race is parked, metres
-	+trial_parked +double_4
+	+trial_parked 4d
 	;the words circuits are named of, the least and most letters of one
 	+trial_words "lib/text/english.txt" +trial_least 4 +trial_most 8
 	;a driver learning, (trial-learn): how many steps of the race each of
@@ -55,9 +55,9 @@
 	;the line at the end of each lap, first +learn_lap times the lap's
 	;number, last none, so a place held counts all race and the later laps
 	;most; and its place at the finish, first all of +learn_win, last none
-	+learn_lap +double_1/2 +learn_hold +race_hold +learn_metres 100d +learn_place 0.5d
+	+learn_lap 0.5d +learn_hold +race_hold +learn_metres 100d +learn_place 0.5d
 	+learn_touch 0.0d +learn_tick 0.005d
-	+learn_limits 0.05d +learn_off +double_1 +learn_win +double_1
+	+learn_limits 0.05d +learn_off 1d +learn_win 1d
 	;how much of a learner's try at its wheel and foot is kept from one act
 	;to the next, so a try lasts a second or so, a brake tried a brake; and
 	;its rate of learning at first, faster than the library's, measured:
@@ -71,7 +71,7 @@
 (defun learn-rate (laps)
 	; (learn-rate laps) -> rate
 	;the rate a driver learns at, laps learnt already
-	(/ +learn_rate (+ +double_1 (/ (n2d laps) +learn_decay))))
+	(/ +learn_rate (+ 1d (/ (n2d laps) +learn_decay))))
 
 (defq *trial_circuits* (list) *trial_dict* :nil)
 
@@ -99,7 +99,7 @@
 		start (- (* (n2d (. c :find :start)) step) +grid_front (* (n2d n) +grid_gap)))
 	(race-field race (map! (lambda ()
 			(defq k (!) side (if (= (logand k 1) 0) (race-grid-side race) (neg (race-grid-side race))))
-			(car-make (+ start (* (n2d k) +grid_gap)) side (floats) +double_1 +trial_rate))
+			(car-make (+ start (* (n2d k) +grid_gap)) side (floats) 1d +trial_rate))
 		'() 0 n)))
 
 (defun trial-still (car time still)
@@ -107,16 +107,16 @@
 	;how long a car has stood still, still the seconds it had a step before:
 	;on, a step more, if it is slower than +trial_still once the race is
 	;+trial_still_after old, else none
-	(if (and (> time +trial_still_after) (< (elem-get car +car_v) +trial_still)) (+ still +trial_dt) +double_0))
+	(if (and (> time +trial_still_after) (< (elem-get car +car_v) +trial_still)) (+ still +trial_dt) 0d))
 
 (defun trial-out (race car)
 	; (trial-out race car) -> car
 	;a car out of the race parked off the road beside where it stopped, as a
 	;car retired is, +trial_parked past the kerb on its side, in no one's
 	;way, and driven no more
-	(defq side (if (< (elem-get car +car_across) +double_0) +double_-1 +double_1))
+	(defq side (if (< (elem-get car +car_across) 0d) -1d 1d))
 	(elem-set car +car_across (* side (+ (race-edge race) +kerb_wide +trial_parked)))
-	(elem-set car +car_v +double_0)
+	(elem-set car +car_v 0d)
 	car)
 
 (defun trial-race (seed brains laps &optional until record)
@@ -131,8 +131,8 @@
 	;of the name, each car's name and colour, to the recorder, (cast-recorder)
 	(defq c (trial-circuit seed) race (race-make c) cars (trial-field race (length brains))
 		finish (+ (* (n2d (. c :find :start)) (. c :find :step)) (* (n2d laps) (. c :find :length)))
-		most (/ (- finish (elem-get (first cars) +car_s)) +trial_slowest) time +double_0
-		homes (fill (list) (length cars) :nil) stills (fill (list) (length cars) +double_0)
+		most (/ (- finish (elem-get (first cars) +car_s)) +trial_slowest) time 0d
+		homes (fill (list) (length cars) :nil) stills (fill (list) (length cars) 0d)
 		outs (fill (list) (length cars) :nil) cast :nil)
 	(when record
 		(bind '(name names argbs recorder) record)
@@ -189,7 +189,7 @@
 	(elem-set was +owed_place place)
 	(elem-set was +owed_touch touch)
 	(elem-set was +owed_past 0)
-	(elem-set was +owed_laps +double_0)
+	(elem-set was +owed_laps 0d)
 	(elem-set was +owed_off 0)
 	(- (+ (/ (- s was_s) +learn_metres) (* +learn_place (n2d (- was_place place))) laps)
 		(* +learn_touch (n2d (- touch was_touch))) +learn_tick
@@ -218,10 +218,10 @@
 	;(trial-race) has it
 	(defq c (trial-circuit seed) race (race-make c) cars (trial-field race (length brains))
 		finish (+ (* (n2d (. c :find :start)) (. c :find :step)) (* (n2d laps) (. c :find :length)))
-		most (/ (- finish (elem-get (first cars) +car_s)) +trial_slowest) time +double_0
-		me (elem-get cars at) home :nil ticks 0 acted :nil obs :nil xy (list +double_0 +double_0)
-		edge (race-edge race) stills (fill (list) (length cars) +double_0) outs (fill (list) (length cars) :nil))
-	(defq was (list (elem-get me +car_s) (trial-place cars me) 0 0 +double_0 0)
+		most (/ (- finish (elem-get (first cars) +car_s)) +trial_slowest) time 0d
+		me (elem-get cars at) home :nil ticks 0 acted :nil obs :nil xy (list 0d 0d)
+		edge (race-edge race) stills (fill (list) (length cars) 0d) outs (fill (list) (length cars) :nil))
+	(defq was (list (elem-get me +car_s) (trial-place cars me) 0 0 0d 0)
 		lap_length (. c :find :length) lap 1 line (+ (* (n2d (. c :find :start)) (. c :find :step)) lap_length))
 	(while (and (< time most) (not home) (not (elem-get outs at)))
 		(task-slice)
@@ -252,10 +252,10 @@
 		(home
 			(rl-keep agent obs acted (+ (learn-earned cars me was)
 				(/ (* +learn_win (n2d (- (length cars) place))) (n2d (max 1 (dec (length cars)))))))
-			(rl-end agent +double_0))
+			(rl-end agent 0d))
 		((elem-get outs at)
 			(rl-keep agent obs acted (learn-earned cars me was))
-			(rl-end agent +double_0))
+			(rl-end agent 0d))
 		(:t (rl-keep agent obs acted (learn-earned cars me was))
 			(rl-end agent (third (rl-act agent (car-sight race me))))))
 	(list (if home time (+ time (/ (- finish (elem-get me +car_s)) +trial_slowest)))

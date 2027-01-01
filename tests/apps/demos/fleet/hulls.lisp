@@ -6,15 +6,15 @@
 (defq +tfh_700 700d tfh_at (lambda (x y z) (doubles (n2d x) (n2d y) (n2d z))) tfh_skins (vessel-skins (corvette-sections 0))
 	tfh_ship (lambda (x) (list tfh_skins (list (tfh_at x 0 0) (quat-unity)) :nil :nil)) *tfh_boxes* (map (const section-box) (corvette-sections 0))
 	;two ships, no station, and no stalk
-	tfh_hulls (Station-hulls '() (section-solids (section-look)) (list (tfh_ship 0) (tfh_ship 700)) +double_0 1000d)
+	tfh_hulls (Station-hulls '() (section-solids (section-look)) (list (tfh_ship 0) (tfh_ship 700)) 0d 1000d)
 	;the middle of a section of one, in the station's frame
 	tfh_mid (lambda (n k)
 		(bind '(lo hi) (elem-get *tfh_boxes* k))
-		(frame-out (nums-scale (nums-add lo hi) +double_1/2) (vessel-frame (list (tfh_at (* n 700) 0 0) (quat-unity))))))
+		(frame-out (nums-scale (nums-add lo hi) 0.5d) (vessel-frame (list (tfh_at (* n 700) 0 0) (quat-unity))))))
 (defun tfh-is (n k)
 	; (tfh-is n k) -> :t | :nil
 	;is what is met in the middle of a section that section
-	(if (defq got (. tfh_hulls :skin_at (tfh_mid n k) +double_4 +double_0)) (eql (str (slice got 0 2)) (str (list n k)))))
+	(if (defq got (. tfh_hulls :skin_at (tfh_mid n k) 4d 0d)) (eql (str (slice got 0 2)) (str (list n k)))))
 (assert-list-eq "a section of each of two ships as it was, one hit, its ship whole again, hit, and all whole again" '((:t :t) (:t :nil) (:t :t) (:t :nil) (:t :t))
 	(map (lambda (does)
 			(does)
@@ -22,7 +22,7 @@
 		(list (const progn) (# (. tfh_hulls :hit_ship 1 1)) (# (. tfh_hulls :whole_ship 1)) (# (. tfh_hulls :hit_ship 1 1)) (# (. tfh_hulls :whole)))))
 ;looked for down a line through where it was, and where it goes
 (defun tfh-met ()
-	(map (# (if (. tfh_hulls :meet (nums-add (tfh_mid 1 1) (tfh_at %0 0 300)) (tfh_at 0 0 -600) +double_0) :t)) '(0 4300)))
+	(map (# (if (. tfh_hulls :meet (nums-add (tfh_mid 1 1) (tfh_at %0 0 300)) (tfh_at 0 0 -600) 0d) :t)) '(0 4300)))
 (defq tfh_there (tfh-met))
 (. tfh_hulls :moved 1 (list (tfh_at 5000 0 0) (quat-unity)))
 (assert-list-eq "met by a line, and moved met there and not where it was" '((:t :nil) (:nil :t)) (list tfh_there (tfh-met)))

@@ -11,7 +11,7 @@
 	; (child-threat what params name grade drones secs side other rate passes) -> (marks params loss many)
 	(defq net (chooser-net *threat_models* params))
 	(cond
-		((eql what :measure) (list (bout-played name grade drones secs side (threat-played net) (threat-other other)) :nil +double_0 0))
+		((eql what :measure) (list (bout-played name grade drones secs side (threat-played net) (threat-other other)) :nil 0d 0))
 		(:t (bind '(marks runs) (threat-runs net name grade drones secs side other (if (eql what :copy) (threat-other :rule))))
 			(bind '(net loss many) (threat-learn net runs rate passes (eql what :copy)))
 			(list marks (first net) loss many))))

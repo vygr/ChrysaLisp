@@ -1,6 +1,5 @@
 (report-header "Mesh checks: what is open, turned wrong or fights, of meshes made by hand; slopes, folds, hairs and horns are in lib/mesh/sweep")
 (import "lib/mesh/check.inc")
-(import "lib/consts/numbers.inc")
 
 ;a vertex its place, 1, its normal and a kind
 (defq +mc_kind 7 +mc_stride 8 +mc_up ''(0 1 0) +mc_down ''(0 -1 0))
@@ -32,16 +31,16 @@
 	(mesh-slope mc_line 0 +mc_stride)))
 
 ;places the one within a tenth of a millimetre, a hair over 0 or under
-(defun mc-at (x) (mesh-place (doubles +double_1 x +double_3) 0 3))
-(assert-list-eq "a place a hundredth of a millimetre off is the one, a millimetre off is another" (list (mc-at +double_0) :t) (list
-	(mc-at (/ +double_-1 100000d))
-	(nql (mc-at +double_0) (mc-at (/ +double_1 1000d)))))
+(defun mc-at (x) (mesh-place (doubles 1d x 3d) 0 3))
+(assert-list-eq "a place a hundredth of a millimetre off is the one, a millimetre off is another" (list (mc-at 0d) :t) (list
+	(mc-at (/ -1d 100000d))
+	(nql (mc-at 0d) (mc-at (/ 1d 1000d)))))
 
 ;a square of four round its middle, and with one of them out: two edges
 ;have an end inside its border and nothing over them
 (defq mc_fan '(((0 0 0) (0 0 2) (1 0 1)) ((0 0 2) (2 0 2) (1 0 1)) ((2 0 2) (2 0 0) (1 0 1)) ((2 0 0) (0 0 0) (1 0 1)))
 	mc_gap (mc-mesh (rest mc_fan)))
-(defun mc-inside (verts &optional hole) (mesh-open-inside verts +mc_stride +double_0 +double_0 +double_2 +double_2 hole))
+(defun mc-inside (verts &optional hole) (mesh-open-inside verts +mc_stride 0d 0d 2d 2d hole))
 (assert-list-eq "a square's border is not open inside it, a triangle out of it is, but not where the surface has a hole" '(0 2 0) (list
 	(mc-inside (mc-mesh mc_fan))
 	(mc-inside mc_gap)

@@ -33,20 +33,20 @@
 ;there; how long one that fell lies; how long it may get no further, before it is
 ;helped, (:recover); and how often that is at one square of a course before it is put
 ;over it, on the next
-(defq +firm_rate +double_1 +firm_least 0.08d
+(defq +firm_rate 1d +firm_least 0.08d
 	;how quickly one that stood goes over to its trot, so it steps off and does not leap
-	+going_rate +double_2
+	+going_rate 2d
 	;and in how much of a second it slows to a halt, which its net does
-	+halt_rate +double_1
+	+halt_rate 1d
 	;where there is room for one at a time, on a beam, one waits for a mate ahead of
 	;it: how near that is, middle to middle, and how far to a side it is not in the
 	;way; and how far on it looks for a beam
-	+wait_far 2.2d +wait_side +double_1 +wait_on 3d
+	+wait_far 2.2d +wait_side 1d +wait_on 3d
 	+off_deep 0.3d +off_near +double_1/3 +fallen_most 1.2d +stuck_most 7d +tries_most 3
 	;where one stood well: how far apart those places are, how many are kept, how
 	;long it had been getting on there, seconds, and how far from where it is in
 	;trouble one is to be that it is put back at
-	+spot_apart +double_1 +spots_most 12 +spot_sure 0.5d +back_least 1.5d
+	+spot_apart 1d +spots_most 12 +spot_sure 0.5d +back_least 1.5d
 	;from how far over where one lies, and how far down from there, there is to be a
 	;floor for it to stand on, and how level that is, 1 flat
 	+rise_from 0.1d +rise_down 2.5d +rise_level 0.75d
@@ -80,14 +80,14 @@
 	;(crew-fitted), for a course, a list of ./course.inc's pieces, to be put on it; of
 	;a +side, the crew's if not said, among some solids, those of the course if not
 	(defq fitted (crew-fitted kind weapons))
-	(def this :course course :kind kind :side (ifn side +side_ours) :rig (droid-rig kind fitted) :gunners (map (const Gunner) (crew-batteries kind fitted)) :full (elem-get +crew_armour kind) :away +gone_long :armour (elem-get +crew_armour kind) :wreck +double_0 :blown :nil :off :nil :crashed :nil :world (. (Jointed) :solids (ifn solids (cat (course-solids course) (list +ground_box)))) :mind (mind-make kind course (robot-net kind)) :robot :nil :told +told_walk
-		:far +double_0 :best +double_0 :clock +double_0 :firm +double_1 :going +double_0 :pace +double_1 :waits :nil :down +double_0 :stuck +double_0 :falls 0 :troubles (pmap) :spots (list) :helped 0 :look +double_0 :nod +double_0 :tally (tally-new)
+	(def this :course course :kind kind :side (ifn side +side_ours) :rig (droid-rig kind fitted) :gunners (map (const Gunner) (crew-batteries kind fitted)) :full (elem-get +crew_armour kind) :away +gone_long :armour (elem-get +crew_armour kind) :wreck 0d :blown :nil :off :nil :crashed :nil :world (. (Jointed) :solids (ifn solids (cat (course-solids course) (list +ground_box)))) :mind (mind-make kind course (robot-net kind)) :robot :nil :told +told_walk
+		:far 0d :best 0d :clock 0d :firm 1d :going 0d :pace 1d :waits :nil :down 0d :stuck 0d :falls 0 :troubles (pmap) :spots (list) :helped 0 :look 0d :nod 0d :tally (tally-new)
 		;how many steps its body has had, and one more each time it is put down, so who
 		;does that knows if it did the last, and which of them it is, (Bodies)
 		:beat 0 :kept :nil :order :nil
 		;how often it has been round, how long it has been on this one, and what the
 		;last and the best took, seconds, 0 for none yet
-		:laps 0 :lap_time +double_0 :lap_last +double_0 :lap_best +double_0)
+		:laps 0 :lap_time 0d :lap_last 0d :lap_best 0d)
 
 	(defmethod :put (far &optional side mates)
 		; (. runner :put far [side mates]) -> runner
@@ -95,14 +95,14 @@
 		;or so far to its left, or where it is clear of mates, their places; before
 		;a bridge it is too tall for, at the foot of one of the ramps
 		(raise :course :mind)
-		(defq over (mind-over? mind far) sides (if over +put_overs +put_sides) at (course-at course far) ahead (nums-sub (course-at course (+ far +double_1/10)) at)
+		(defq over (mind-over? mind far) sides (if over +put_overs +put_sides) at (course-at course far) ahead (nums-sub (course-at course (+ far 0.1d)) at)
 			round (atan2 (first ahead) (third ahead)))
 		(if mates (setq side (last (reduce (lambda (best side)
-				(defq side (n2d side) to (nums-add at (doubles (* side (cos round)) +double_0 (neg (* side (sin round)))))
+				(defq side (n2d side) to (nums-add at (doubles (* side (cos round)) 0d (neg (* side (sin round)))))
 					off (reduce (# (min %0 (vec-dist to %1))) mates +put_clear))
-				(if (> off (first best)) (list off side) best)) sides (list +double_-1 +double_0)))))
+				(if (> off (first best)) (list off side) best)) sides (list -1d 0d)))))
 		(and over (not side) (setq side (n2d (first sides))))
-		(if side (setq at (nums-add at (doubles (* side (cos round)) +double_0 (neg (* side (sin round)))))))
+		(if side (setq at (nums-add at (doubles (* side (cos round)) 0d (neg (* side (sin round)))))))
 		(def this :spots (list))
 		(. this :set at round far (if over side)))
 
@@ -113,9 +113,9 @@
 		(raise :kind :world :mind)
 		(mind-put mind far lane)
 		(. world :clear)
-		(def this :robot (robot-make world kind (nums-add at (const (doubles +double_0 +put_up +double_0)))
-				(quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) round))
-			:far far :best far :down +double_0 :stuck +double_0 :firm +double_1 :off :nil :going +double_0 :pace +double_1)
+		(def this :robot (robot-make world kind (nums-add at (const (doubles 0d +put_up 0d)))
+				(quat-axis-angle (const (doubles 0d 1d 0d)) round))
+			:far far :best far :down 0d :stuck 0d :firm 1d :off :nil :going 0d :pace 1d)
 		(robot-mate world)
 		(def this :beat (inc (get :beat this)))
 		this)
@@ -126,7 +126,7 @@
 		;not too steep to stand on, to go on in the lane it was in
 		(bind '(x y z) place)
 		(defq hit (. (get :world this) :under (doubles x (+ y +rise_from) z) +rise_down))
-		(when (and hit (> (first hit) +double_0) (> (second (second hit)) +rise_level))
+		(when (and hit (> (first hit) 0d) (> (second (second hit)) +rise_level))
 			(. this :set (doubles x (- (+ y +rise_from) (first hit)) z) round far (mind-keep (get :mind this) +keep_lane))
 			:t))
 
@@ -174,12 +174,12 @@
 		(pinsert troubles square many)
 		(unless (or (and fell (= many 1) (rise)) (. this :back) (rise))
 			;nowhere it stood, and no floor: the start of the square it is on
-			(. this :put (+ (* +piece_long (n2d (n2i (/ far +piece_long)))) +double_1/4)))
+			(. this :put (+ (* +piece_long (n2d (n2i (/ far +piece_long)))) 0.25d)))
 		many)
 
 	(defmethod :tell (told)
 		; (. runner :tell told) -> runner
-		(def this :told told :stuck +double_0)
+		(def this :told told :stuck 0d)
 		this)
 
 	(defmethod :shove (push)
@@ -202,7 +202,7 @@
 		; (. runner :target) -> :nil | (at vel radius)
 		;as what shoots at it has it, and nothing does at one that is done for
 		(defq world (get :world this))
-		(if (= (get :wreck this) +double_0) (list (. world :place 0) (. world :vel 0) +robot_struck)))
+		(if (= (get :wreck this) 0d) (list (. world :place 0) (. world :vel 0) +robot_struck)))
 
 	(defmethod :hit (at push harm)
 		; (. runner :hit at push harm) -> :t | :nil
@@ -210,7 +210,7 @@
 		;is that the end of it: it goes limp, burns, and blows up, (:step)
 		(raise :armour :wreck)
 		(. (get :world this) :kick 0 push at)
-		(defq ends (and (= wreck +double_0) (<= (setq armour (max +double_0 (- armour harm))) +double_0)))
+		(defq ends (and (= wreck 0d) (<= (setq armour (max 0d (- armour harm))) 0d)))
 		(if ends (setq wreck (+ +wreck_long (get :away this))))
 		(lower :armour :wreck)
 		ends)
@@ -220,8 +220,8 @@
 		;whole again, one that burns as well, and was it hurt; none of it is there
 		;to be mended once it has blown up. One down on the ground is put back on the
 		;course, the next step the end of its wreck
-		(when (and (not (. this :gone?)) (> (. this :hurt) +double_0))
-			(def this :armour (get :full this) :wreck (if (get :off this) 0.0001d +double_0))
+		(when (and (not (. this :gone?)) (> (. this :hurt) 0d))
+			(def this :armour (get :full this) :wreck (if (get :off this) 0.0001d 0d))
 			:t))
 
 	(defmethod :packs (spots)
@@ -255,20 +255,20 @@
 	(defmethod :fresh ()
 		; (. runner :fresh) -> runner
 		;whole, as for a new race: all it had done forgotten. It is still to be put
-		(def this :armour (get :full this) :wreck +double_0 :blown :nil :falls 0 :troubles (pmap) :helped 0 :tally (tally-new)
-			:laps 0 :lap_time +double_0 :lap_last +double_0 :lap_best +double_0)
+		(def this :armour (get :full this) :wreck 0d :blown :nil :falls 0 :troubles (pmap) :helped 0 :tally (tally-new)
+			:laps 0 :lap_time 0d :lap_last 0d :lap_best 0d)
 		this)
 
 	(defmethod :gone? ()
 		; (. runner :gone?) -> :t | :nil
 		;has it blown up, and is not back yet: it is not to be seen or met, and its
 		;place is where it did
-		(< +double_0 (get :wreck this) (get :away this)))
+		(< 0d (get :wreck this) (get :away this)))
 
 	(defmethod :hurt ()
 		; (. runner :hurt) -> double
 		;how much of what it can take it has, 0 whole to 1 done for
-		(- +double_1 (/ (get :armour this) (get :full this))))
+		(- 1d (/ (get :armour this) (get :full this))))
 
 	(defmethod :shoot (dt targets world &optional worths)
 		; (. runner :shoot dt targets world [worths]) -> ((weapon ((at way mark) ...)) ...)
@@ -276,7 +276,7 @@
 		;while it is limp, or done for. worths are what each of the targets is worth
 		;to its bolts, and to its missiles
 		(defq own (get :world this))
-		(if (or (= (get :told this) +told_limp) (/= (get :wreck this) +double_0)) (list)
+		(if (or (= (get :told this) +told_limp) (/= (get :wreck this) 0d)) (list)
 			(map (lambda (gunner)
 					(defq weapon (get :weapon gunner) kick (elem-get (elem-get +weapons weapon) +gun_kick)
 						fired (. gunner :step dt (. own :place 0) (. own :turn 0) targets world :nil (if worths (elem-get worths (if (gun-homes? weapon) 1 0)))))
@@ -295,10 +295,10 @@
 		; (. runner :before dt) -> runner
 		;what is asked of its body in a step; :blown is where it blew up in this
 		;step, or :nil, and :crashed where it came down on the ground
-		(defq away (get :away this) was (get :wreck this) wreck (max +double_0 (- was dt)))
+		(defq away (get :away this) was (get :wreck this) wreck (max 0d (- was dt)))
 		(def this :lap_time (+ (get :lap_time this) dt) :wreck wreck :crashed :nil :blown (and (>= was away) (< wreck away) (. this :place)))
 		(def this :order :nil)
-		(unless (. this :gone?) (. this :bid dt (and (> was +double_0) (= wreck +double_0))))
+		(unless (. this :gone?) (. this :bid dt (and (> was 0d) (= wreck 0d))))
 		this)
 
 	(defmethod :body (dt)
@@ -340,16 +340,16 @@
 			(bind '(x & z) (. this :ahead))
 			(some (lambda (mate)
 				(defq off (nums-sub (. mate :place) at) on (+ (* x (first off)) (* z (third off))))
-				(and (nql mate this) (= (get :side mate) side) (= (get :told mate) +told_walk) (< +double_0 on +wait_far)
+				(and (nql mate this) (= (get :side mate) side) (= (get :told mate) +told_walk) (< 0d on +wait_far)
 					(< (abs (- (* z (first off)) (* x (third off)))) +wait_side)
-					(> (nums-dot (. mate :ahead) (doubles x +double_0 z)) +double_0))) mates)))
+					(> (nums-dot (. mate :ahead) (doubles x 0d z)) 0d))) mates)))
 		this)
 
 	(defmethod :ahead ()
 		; (. runner :ahead) -> doubles
 		;the way its course goes where it is
 		(raise :course :far)
-		(vec-norm (nums-sub (course-at course (+ far +double_1/2)) (course-at course far))))
+		(vec-norm (nums-sub (course-at course (+ far 0.5d)) (course-at course far))))
 
 	(defmethod :bid (dt ends)
 		; (. runner :bid dt ends) -> runner
@@ -358,22 +358,22 @@
 		;had yet to burn, and was it mended as it did
 		(raise :wreck :world :mind :told :clock :firm :going :pace :waits)
 		(setq clock (+ clock dt))
-		(if (or ends (> wreck +double_0)) (setq told +told_limp))
-		(setq firm (if (= told +told_limp) +double_0 (min +double_1 (+ firm (* dt +firm_rate)))))
+		(if (or ends (> wreck 0d)) (setq told +told_limp))
+		(setq firm (if (= told +told_limp) 0d (min 1d (+ firm (* dt +firm_rate)))))
 		;one that has been going and is to stand is asked to slow and hold where it is,
 		;the way it looks: it keeps its feet by its net, that has learnt to. One that is
 		;put down to stand has not begun, and only stands. One that waits does as well
 		(defq was pace)
-		(if (= told +told_walk) (setq going (min +double_1 (+ going (* dt +going_rate)))))
+		(if (= told +told_walk) (setq going (min 1d (+ going (* dt +going_rate)))))
 		(cond
-			((= told +told_limp) (setq going +double_0 pace +double_1))
-			((or waits (= told +told_stand)) (setq pace (max +double_0 (- pace (* dt +halt_rate)))))
-			((setq pace +double_1)))
+			((= told +told_limp) (setq going 0d pace 1d))
+			((or waits (= told +told_stand)) (setq pace (max 0d (- pace (* dt +halt_rate)))))
+			((setq pace 1d)))
 		(when (/= pace was)
 			(defq on (third (quat-axes (. world :turn 0))))
-			(mind-ask mind pace (if (= was +double_1) (atan2 (first on) (third on)))))
+			(mind-ask mind pace (if (= was 1d) (atan2 (first on) (third on)))))
 		(lower :clock :firm :going :pace)
-		(def this :order (list going (if (/= told +told_limp) (max +firm_least firm)) ends told wreck (and ends (get :off this) (= (. this :hurt) +double_0))))
+		(def this :order (list going (if (/= told +told_limp) (max +firm_least firm)) ends told wreck (and ends (get :off this) (= (. this :hurt) 0d))))
 		this)
 
 	(defmethod :moved (dt)
@@ -384,16 +384,16 @@
 		(bind '(& & ends told wreck &ignore) (get :order this))
 		;where it is on the course, and how far off its way it looks, by its mind
 		(defq far (mind-keep mind +keep_far) at (. world :place 0) axes (quat-axes (. world :turn 0)) astray (mind-keep mind +keep_astray))
-		(setq look (+ look (* (- (max (neg +look_most) (min +look_most astray)) look) (min +double_1 (* dt +look_rate))))
-			nod (+ nod (* (- (if (or (> down +double_0) (= told +told_limp)) +nod_down (* +nod_most (sin (* clock +nod_rate)))) nod) (min +double_1 (* dt +look_rate)))))
+		(setq look (+ look (* (- (max (neg +look_most) (min +look_most astray)) look) (min 1d (* dt +look_rate))))
+			nod (+ nod (* (- (if (or (> down 0d) (= told +told_limp)) +nod_down (* +nod_most (sin (* clock +nod_rate)))) nod) (min 1d (* dt +look_rate)))))
 		(droid-roll (get :rig this) world robot dt)
 		;down on the ground, that is the end of it
 		(def this :far far)
-		(when (and (= wreck +double_0) (not ends) (. this :aground?))
+		(when (and (= wreck 0d) (not ends) (. this :aground?))
 			(++ falls)
-			(def this :off :t :crashed at :armour +double_0 :wreck (+ +wreck_long (get :away this))))
+			(def this :off :t :crashed at :armour 0d :wreck (+ +wreck_long (get :away this))))
 		(defq fallen (< (second (second axes)) (crew-upright kind)))
-		(setq down (if (and fallen (/= told +told_limp)) (+ down dt) +double_0))
+		(setq down (if (and fallen (/= told +told_limp)) (+ down dt) 0d))
 		(lower :down :falls :look :nod)
 		this)
 
@@ -408,33 +408,33 @@
 		(raise :laps :lap_time :lap_last :lap_best :course :far :best :waits :down :stuck :falls :troubles :helped)
 		;fallen, or no further on
 		(defq long (course-long course)
-			stuck (if (or waits (/= told +told_walk) (> far (+ best +double_1/4))) +double_0 (+ stuck dt)) best (if (= stuck +double_0) far best) to :nil
+			stuck (if (or waits (/= told +told_walk) (> far (+ best 0.25d))) 0d (+ stuck dt)) best (if (= stuck 0d) far best) to :nil
 			;where the square it is on starts
 			on (n2i (/ far +piece_long)) square (* +piece_long (n2d on)) fell (> down +fallen_most) again :nil)
 		(cond
 			(mended (setq to square))
 			;over the line, and round again, but not one that burns
-			((and (= wreck +double_0) (>= (+ far +double_1) long)) (setq to long ends :t))
+			((and (= wreck 0d) (>= (+ far 1d) long)) (setq to long ends :t))
 			((or fell (> stuck +stuck_most))
 				(if fell (++ falls))
 				(if (>= (ifn (pfind troubles on) 0) +tries_most)
 					(setq helped (inc helped) to (+ square +piece_long))
 					(setq again :t))))
-		(if to (setq to (+ to +double_1/4)))
+		(if to (setq to (+ to 0.25d)))
 		;over the line, or helped over it, that is once round
-		(when (and to (>= to (- long +double_1)))
-			(setq lap_last lap_time lap_best (if (= laps 0) lap_time (min lap_best lap_time)) lap_time +double_0 troubles (pmap))
+		(when (and to (>= to (- long 1d)))
+			(setq lap_last lap_time lap_best (if (= laps 0) lap_time (min lap_best lap_time)) lap_time 0d troubles (pmap))
 			(++ laps))
 		;back to the start, whole again, as it blew up or came to the end
 		(when ends
-			(unless mended (setq to +double_1))
+			(unless mended (setq to 1d))
 			(def this :off :nil)
 			(. this :mend))
 		(lower :laps :lap_time :lap_last :lap_best :best :stuck :falls :troubles :helped)
 		(cond
-			(to (. this :put (if (< to (- long +double_1)) to +double_1) :nil (. this :others mates)))
+			(to (. this :put (if (< to (- long 1d)) to 1d) :nil (. this :others mates)))
 			(again (. this :recover fell on))
-			((and (= down +double_0) (< stuck +spot_sure) (= told +told_walk) (= wreck +double_0)) (. this :note)))
+			((and (= down 0d) (< stuck +spot_sure) (= told +told_walk) (= wreck 0d)) (. this :note)))
 		this)
 )
 
@@ -477,7 +477,7 @@
 		;order by their numbers, the first of it at the front
 		(defq runners (get :runners this))
 		(each (# (defq back (- (length order) (!) 1))
-				(. (. (elem-get runners %0) :fresh) :put (+ +double_1 (/ (* +squad_apart (n2d back)) (const (n2d +squad_abreast)))) (* +squad_side (n2d (- (% back +squad_abreast) (/ +squad_abreast 2))))))
+				(. (. (elem-get runners %0) :fresh) :put (+ 1d (/ (* +squad_apart (n2d back)) (const (n2d +squad_abreast)))) (* +squad_side (n2d (- (% back +squad_abreast) (/ +squad_abreast 2))))))
 			order)
 		this)
 

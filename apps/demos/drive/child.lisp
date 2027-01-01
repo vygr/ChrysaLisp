@@ -23,7 +23,7 @@
 ;them, chunk.inc
 
 (defq +circuits_kept 8 circuits (list) units (Fmap 11)
-	+no_box (doubles +double_0 +double_0 +double_0 +double_0 +double_0 +double_0))
+	+no_box (doubles 0d 0d 0d 0d 0d 0d))
 
 (defun child-sources ()
 	; (child-sources) -> paths

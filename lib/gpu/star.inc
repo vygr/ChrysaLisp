@@ -21,16 +21,16 @@
 ;ring, its spikes' width and their brightness
 (defq +faint_least 0.4d +faint_bright 0.75d +middling_glow 0.12d
 	+middling_glow_size 2.6d +middling_least 0.6d +middling_spread 0.4d
-	+middling_size 1.1d +spike_least +double_8 +spike_spread 34d
-	+spike_least_part 0.35d +spike_spread_part 0.65d +bright_halo +double_9
-	+bright_glow +double_5 +bright_ring 2.6d +bright_ring_least 0.6d
+	+middling_size 1.1d +spike_least 8d +spike_spread 34d
+	+spike_least_part 0.35d +spike_spread_part 0.65d +bright_halo 9d
+	+bright_glow 5d +bright_ring 2.6d +bright_ring_least 0.6d
 	+bright_core 1.4d +spike_wide 0.7d +spike_bright 0.45d)
 
 
 ;the colours a faint, a middling and a bright star are between
-(defq star_faint_hues (list (list 0.72d 0.82d +double_1) (list +double_1 0.86d 0.68d))
-	star_middling_hues (list (list 0.8d 0.87d +double_1) (list +double_1 0.84d 0.66d))
-	star_bright_hues (list (list +double_1 0.93d 0.82d) (list +double_1 0.72d 0.55d)))
+(defq star_faint_hues (list (list 0.72d 0.82d 1d) (list 1d 0.86d 0.68d))
+	star_middling_hues (list (list 0.8d 0.87d 1d) (list 1d 0.84d 0.66d))
+	star_bright_hues (list (list 1d 0.93d 0.82d) (list 1d 0.72d 0.55d)))
 
 ;a flat view's stars, how many pixels of it to each, the sky's map's own,
 ;and its spikes' ways, across and down
@@ -38,7 +38,7 @@
 	star_spikes (map (lambda ((x y)) (list (n2d x) (n2d y))) '((0.6 0.8) (0.8 -0.6) (-0.6 -0.8) (-0.8 0.6))))
 
 ;the corners of an eight sided ellipse of radius 1, sine and cosine
-(defq star_corners (map (lambda (i) (defq a (/ (* +double_2pi (n2d i)) +double_8)) (list (sin a) (cos a)))
+(defq star_corners (map (lambda (i) (defq a (/ (* +double_2pi (n2d i)) 8d)) (list (sin a) (cos a)))
 	'(0 1 2 3 4 5 6 7)))
 
 (defun star-shape (cx cy rx ry)
@@ -60,8 +60,8 @@
 (defun star-faint (canvas x y stretch k warm)
 	; (star-faint canvas x y stretch k warm)
 	;a pixel or so, k 0 to 1 how bright, warm 0 to 1 how warm
-	(star-dot canvas x y stretch (+ +faint_least (* +double_1/2 k))
-		(rgb-argb (star-mix (first star_faint_hues) (second star_faint_hues) warm) (+ +double_1/4 (* +faint_bright k k)))))
+	(star-dot canvas x y stretch (+ +faint_least (* 0.5d k))
+		(rgb-argb (star-mix (first star_faint_hues) (second star_faint_hues) warm) (+ 0.25d (* +faint_bright k k)))))
 
 (defun star-middling (canvas x y stretch k warm)
 	; (star-middling canvas x y stretch k warm)
@@ -81,16 +81,16 @@
 	;its way across and down, (dx dy), a pixel of sky long
 	(defq colour (star-mix (first star_bright_hues) (second star_bright_hues) warm))
 	(each (lambda ((r a)) (star-dot canvas x y stretch r (rgb-argb colour a)))
-		(list (list (* +bright_halo (+ +double_1/2 k)) +double_1/20)
-			(list (* +bright_glow (+ +double_1/2 k)) +double_1/10)
-			(list (* +bright_ring (+ +bright_ring_least k)) +double_1/4)
-			(list +bright_core +double_1)))
+		(list (list (* +bright_halo (+ 0.5d k)) 0.05d)
+			(list (* +bright_glow (+ 0.5d k)) 0.1d)
+			(list (* +bright_ring (+ +bright_ring_least k)) 0.25d)
+			(list +bright_core 1d)))
 	(each (lambda ((dx dy))
 			(defq tx (+ x (* dx long)) ty (+ y (* dy long))
-				wide +spike_wide nx (* (neg dy) wide) ny (* dx wide (/ +double_1 stretch)))
+				wide +spike_wide nx (* (neg dy) wide) ny (* dx wide (/ 1d stretch)))
 			(. canvas :set_linear (n2q x) (n2q y) (n2q tx) (n2q ty)
-				(list (list 0.0 (rgb-argb colour (+ +spike_bright (* +double_1/2 k))))
-					(list 1.0 (rgb-argb colour +double_0))))
+				(list (list 0.0 (rgb-argb colour (+ +spike_bright (* 0.5d k))))
+					(list 1.0 (rgb-argb colour 0d))))
 			(. canvas :fpoly 0.0 0.0 +winding_none_zero (list (path (n2q (+ x nx)) (n2q (+ y ny))
 				(n2q tx) (n2q ty) (n2q (- x nx)) (n2q (- y ny))))))
 		spikes))
@@ -102,11 +102,11 @@
 	;them where they were
 	(defq area (* w h) wide (n2d w) tall (n2d h)
 		pick (lambda () (bind '(r s) (rnd-next seed)) (setq seed s) r))
-	(times (/ area +view_faint) (star-faint canvas (* wide (pick)) (* tall (pick)) +double_1 (pick) (pick)))
-	(times (/ area +view_middling) (star-middling canvas (* wide (pick)) (* tall (pick)) +double_1 (pick) (pick)))
+	(times (/ area +view_faint) (star-faint canvas (* wide (pick)) (* tall (pick)) 1d (pick) (pick)))
+	(times (/ area +view_middling) (star-middling canvas (* wide (pick)) (* tall (pick)) 1d (pick) (pick)))
 	(times (/ area +view_bright)
 		(defq k (pick))
-		(star-bright canvas (* wide (pick)) (* tall (pick)) +double_1 k (pick) (star-spike k (pick)) star_spikes)))
+		(star-bright canvas (* wide (pick)) (* tall (pick)) 1d k (pick) (star-spike k (pick)) star_spikes)))
 
 ;module
 (export-symbols '(star_corners star_faint_hues star_middling_hues star_bright_hues star_spikes

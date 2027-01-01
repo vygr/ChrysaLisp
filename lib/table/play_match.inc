@@ -17,11 +17,11 @@
 	;he goes, one who leaps more, at each of his leaps if he comes down between, and one that goes over the others
 	;is up at once and down at the last
 	(bind '(own man from to began takes high over between) go)
-	(defq part (max +double_0 (min +double_1 (/ (n2d (- now began)) (n2d takes)))) stops (cat (list from) between (list to))
+	(defq part (max 0d (min 1d (/ (n2d (- now began)) (n2d takes)))) stops (cat (list from) between (list to))
 		gone (* part (n2d (dec (length stops)))) leap (min (n2i gone) (length between)) from (elem-get stops leap) to (elem-get stops (inc leap))
-		k (ease-unit (- gone (n2d leap))) off (- (* +double_2 k) +double_1)
+		k (ease-unit (- gone (n2d leap))) off (- (* 2d k) 1d)
 		off (* off off) off (if over (* off off) off))
-	(list (nums-add (nums-add (nums-scale from (- +double_1 k)) (nums-scale to k)) (doubles +double_0 (* high (- +double_1 off)) +double_0)) part))
+	(list (nums-add (nums-add (nums-scale from (- 1d k)) (nums-scale to k)) (doubles 0d (* high (- 1d off)) 0d)) part))
 
 (defun table-lay ()
 	; (table-lay)
@@ -50,8 +50,8 @@
 				(bind '(place part) (table-glide-place go now))
 				(bind '(own man from to &ignore) go)
 				;he is what he was till he is there, a pawn that is to be another man
-				(elem-set stands own (if (< part +double_1) (list (first (elem-get stands own)) place) (list man to)))
-				(< part +double_1)) glide))
+				(elem-set stands own (if (< part 1d) (list (first (elem-get stands own)) place) (list man to)))
+				(< part 1d)) glide))
 		(if (empty? glide) (setq glide :nil)))
 	(table-lay)
 	(cond

@@ -9,7 +9,7 @@
 
 ;the range of (rnd-next), and the least a number from it is taken as for a
 ;log, so none is of 0
-(defq +rnd_range 8388608d +rnd_least (/ +double_1 8388608d))
+(defq +rnd_range 8388608d +rnd_least (/ 1d 8388608d))
 
 ;the steps of (rnd-unit), and the range of a hash, (rnd-hash-unit)
 (defq +rnd_unit_steps 1000000 +rnd_unit_range 1000000d +rnd_hash_range 16777216d)
@@ -27,7 +27,7 @@
 (defun rnd-way ()
 	; (rnd-way) -> doubles
 	;a way at random, of length 1, as likely any way
-	(defq y (- (* +double_2 (rnd-unit)) +double_1) c (sqrt (- +double_1 (* y y))) a (* +double_2pi (rnd-unit)))
+	(defq y (- (* 2d (rnd-unit)) 1d) c (sqrt (- 1d (* y y))) a (* +double_2pi (rnd-unit)))
 	(doubles (* c (cos a)) y (* c (sin a))))
 
 (defun rnd-hash-next (h)
@@ -68,7 +68,7 @@
 		(bind '(u s) (rnd-next state))
 		(bind '(v s) (rnd-next s))
 		(setq state s)
-		(defq r (sqrt (* +double_-2 (log (max u +rnd_least)))) a (* +double_2pi v))
+		(defq r (sqrt (* -2d (log (max u +rnd_least)))) a (* +double_2pi v))
 		(push out (* r (cos a)))
 		(if (< (length out) n) (push out (* r (sin a)))))
 	out)

@@ -28,12 +28,12 @@
 (defclass Tm_render () :nil
 	(def this :ids (list))
 	(defmethod :mesh (id verts vfile) (push (get :ids this) id) this))
-(defq tm_render (Tm_render) tm_units (Units tm_render 100 "") tm_stand (lambda (seed) (. tm_units :add :mech seed +double_0 +double_0 +double_0 +design_brawler))
+(defq tm_render (Tm_render) tm_units (Units tm_render 100 "") tm_stand (lambda (seed) (. tm_units :add :mech seed 0d 0d 0d +design_brawler))
 	tm_many (# (length (get :ids tm_render))))
 ;a brawler is eight meshes, its like no more, one of other legs two more, a
 ;tank three and its tracks' phases, and the next city's are those
 (assert-list-eq "a render is given each mesh the once" (list 8 8 10 (+ 13 +tank_phases) (+ 13 +tank_phases)) (map (lambda (does) (does) (tm_many))
-	(list (# (tm_stand 1)) (# (tm_stand 1)) (# (tm_stand 2)) (# (. tm_units :add :tank 1 +double_0 +double_0 +double_0)) (# (. tm_units :empty) (tm_stand 1)))))
+	(list (# (tm_stand 1)) (# (tm_stand 1)) (# (tm_stand 2)) (# (. tm_units :add :tank 1 0d 0d 0d)) (# (. tm_units :empty) (tm_stand 1)))))
 (assert-list-eq "no number is given twice" (map! (# (+ 100 (!))) '() 0 (tm_many)) (get :ids tm_render))
 ;its shots, guns.inc, leave by its own barrels and tubes: at each place one
 ;is from there is a barrel's glow, or a missile's nose
@@ -47,16 +47,16 @@
 	; (tm-out made places kind near) -> (many off)
 	(list (length places) (length (filter (# (>= (tm_seen made (n2d kind) %0) near)) places))))
 (assert-list-eq "each machine's barrels and tubes, and how many of each a shot does not come out of" '((2 0 0 0) (4 0 6 0) (12 0 8 0)) (map (lambda (design made)
-		(cat (tm-out made (elem-get *gun_muzzles* design) +mech_of_glow +double_1/8) (tm-out made (elem-get *gun_racks* design) +mech_of_nose +double_1/4)))
+		(cat (tm-out made (elem-get *gun_muzzles* design) +mech_of_glow 0.125d) (tm-out made (elem-get *gun_racks* design) +mech_of_nose 0.25d)))
 	tm_designs tm_mechs))
 
 ;and it goes round them all, each once before the first again, a walker's
 ;two barrels of an arm together
 (assert-list-eq "from how many each machine's bolts leave, and its missiles, and is it the same round again" '((2 :t) (4 :t 6 :t) (12 :t 8 :t)) (map (lambda (design shots missiles)
-		(defq unit (. tm_units :add :mech 1 +double_0 +double_0 +double_0 design) round (lambda (what n)
+		(defq unit (. tm_units :add :mech 1 0d 0d 0d design) round (lambda (what n)
 			(apply (const cat) (map! (lambda () (map (# (str (map (# (n2i (* %0 1000d))) (first %0)))) (gun-shot unit what))) '() 0 n)))
 			twice (lambda (what n) (defq all (round what n)) (list (length (unique (sort (cat all) (const cmp)))) (eql (str all) (str (round what n))))))
-		(. unit :step +double_1/10 +double_0 +double_0 +double_0 +double_0 (lambda (x z) +double_0))
-		(def unit :gun_mark (doubles +double_0 +double_5 -200d))
+		(. unit :step 0.1d 0d 0d 0d 0d (lambda (x z) 0d))
+		(def unit :gun_mark (doubles 0d 5d -200d))
 		(cat (twice :bolt shots) (if (> missiles 0) (twice :missile missiles) '())))
 	tm_designs '(2 2 12) '(0 6 8)))

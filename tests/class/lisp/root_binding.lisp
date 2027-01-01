@@ -1,11 +1,10 @@
 (report-header "Binding: apply of any seq, export, and what bind skips")
-(import "lib/consts/numbers.inc")
 
 ; --- apply ---
 ;a native function is given a seq that is not a list as a list of its
 ;elements, a lambda binds from any seq
 (assert-eq "apply nums of a nums" (nums 1 2 3) (apply (const nums) (nums 1 2 3)))
-(assert-eq "apply + of a doubles" 3.0 (n2q (apply (const +) (doubles +double_1 +double_2))))
+(assert-eq "apply + of a doubles" 3.0 (n2q (apply (const +) (doubles 1d 2d))))
 (assert-eq "apply cat of a str, its chars" "abc" (apply (const cat) "abc"))
 (assert-eq "apply a lambda of a str" "b" (apply (lambda (a b) b) "ab"))
 

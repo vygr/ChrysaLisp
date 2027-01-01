@@ -38,7 +38,7 @@
 	;how near the bottom a cup takes a ball, how near to it that is, how far past
 	;the top it is thrown, to where, how long that takes, and how soon one
 	;settles in its cup
-	+cup_near 0.2d +cup_reach 13d +cup_throw 0.35d *throw_to* '(-30 153) +throw_time 0.7d +cup_settle +double_5
+	+cup_near 0.2d +cup_reach 13d +cup_throw 0.35d *throw_to* '(-30 153) +throw_time 0.7d +cup_settle 5d
 	+marbles 16
 	;how far under the floor one that fell off it is brought back from
 	+works_under -100d
@@ -55,29 +55,29 @@
 		(list (nest-shape (nest-part +nest_kind_ball +vox_mat_chrome '(5))) :ball)
 		;a pipe is a bar of walnut, lined with brass
 		(list (nest-shape (nest-part +nest_kind_box +vox_mat_walnut (list +pipe_long +pipe_deep +pipe_wide) '(0 0 0) :nil :nil :nil 0.5)
-			(nest-part +nest_kind_rod +vox_mat_brass (list +pipe_big (+ +pipe_long 4)) (list 0 +pipe_deep 0) +nest_join_cut 0 (quat-axis-angle (doubles +double_0 +double_0 +double_1) (/ +double_pi +double_2)))) :thing)
+			(nest-part +nest_kind_rod +vox_mat_brass (list +pipe_big (+ +pipe_long 4)) (list 0 +pipe_deep 0) +nest_join_cut 0 (quat-axis-angle (doubles 0d 0d 1d) (/ +double_pi 2d)))) :thing)
 		(list (nest-shape (nest-part +nest_kind_box +vox_mat_walnut (list +trough_long +pipe_deep +pipe_wide) '(0 0 0) :nil :nil :nil 0.5)
-			(nest-part +nest_kind_rod +vox_mat_brass (list +pipe_big (- +trough_long 4)) (list 0 +pipe_deep 0) +nest_join_cut 0 (quat-axis-angle (doubles +double_0 +double_0 +double_1) (/ +double_pi +double_2)))) :thing)
+			(nest-part +nest_kind_rod +vox_mat_brass (list +pipe_big (- +trough_long 4)) (list 0 +pipe_deep 0) +nest_join_cut 0 (quat-axis-angle (doubles 0d 0d 1d) (/ +double_pi 2d)))) :thing)
 		;where two meet, a box with no front, no top and no floor, and a round window to each side
 		(list (nest-shape (nest-part +nest_kind_box +vox_mat_lacquer '(11 19 12) '(0 0 0) :nil :nil :nil 1)
 			(nest-part +nest_kind_box +vox_mat_brass '(11 30 9.5) '(3 0 0) +nest_join_cut)
-			(nest-part +nest_kind_rod +vox_mat_brass '(7 30) '(1 0 0) +nest_join_cut 0 (quat-axis-angle (doubles +double_1 +double_0 +double_0) (/ +double_pi +double_2)))) :thing)
+			(nest-part +nest_kind_rod +vox_mat_brass '(7 30) '(1 0 0) +nest_join_cut 0 (quat-axis-angle (doubles 1d 0d 0d) (/ +double_pi 2d)))) :thing)
 		(list (nest-shape (nest-part +nest_kind_rod +vox_mat_brass (list 1.5 +post_high)) (nest-part +nest_kind_ball +vox_mat_brass '(3.5) (list 0 +post_high 0) +nest_join_melt 2)
 			(nest-part +nest_kind_cone +vox_mat_brass '(5 3 1.5) (list 0 (- 3 +post_high) 0) +nest_join_melt 2)) :thing)
 		;a side of the wheel, its rim, its hub, and five rods through that
 		(list (apply (const nest-shape) (cat
-			(list (nest-part +nest_kind_ring +vox_mat_brass (list +wheel_big 2) '(0 0 0) :nil :nil (quat-axis-angle (doubles +double_1 +double_0 +double_0) (/ +double_pi +double_2)))
+			(list (nest-part +nest_kind_ring +vox_mat_brass (list +wheel_big 2) '(0 0 0) :nil :nil (quat-axis-angle (doubles 1d 0d 0d) (/ +double_pi 2d)))
 				(nest-part +nest_kind_ellipsoid +vox_mat_copper '(9 9 4) '(0 0 0) +nest_join_melt 3))
-			(map (# (nest-part +nest_kind_rod +vox_mat_brass (list 1 (- +wheel_big 1)) '(0 0 0) :nil :nil (quat-axis-angle (doubles +double_0 +double_0 +double_1) (* (n2d %0) (/ +double_pi +double_5))))) '(0 1 2 3 4)))) :thing)
+			(map (# (nest-part +nest_kind_rod +vox_mat_brass (list 1 (- +wheel_big 1)) '(0 0 0) :nil :nil (quat-axis-angle (doubles 0d 0d 1d) (* (n2d %0) (/ +double_pi 5d))))) '(0 1 2 3 4)))) :thing)
 		(list (nest-shape (nest-part +nest_kind_ball +vox_mat_copper '(6.5)) (nest-part +nest_kind_ball +vox_mat_brass '(5.2) '(0 0 0) +nest_join_cut)
 			(nest-part +nest_kind_box +vox_mat_brass '(9 5 9) '(0 5.5 0) +nest_join_cut)
-			(nest-part +nest_kind_rod +vox_mat_brass (list 0.8 (- +wheel_side 6)) (list 0 -2 (- 0 +wheel_side -4)) :nil :nil (quat-axis-angle (doubles +double_1 +double_0 +double_0) (/ +double_pi +double_2)))
-			(nest-part +nest_kind_rod +vox_mat_brass (list 0.8 (- +wheel_side 6)) (list 0 -2 (- +wheel_side 4)) :nil :nil (quat-axis-angle (doubles +double_1 +double_0 +double_0) (/ +double_pi +double_2)))) :thing)
+			(nest-part +nest_kind_rod +vox_mat_brass (list 0.8 (- +wheel_side 6)) (list 0 -2 (- 0 +wheel_side -4)) :nil :nil (quat-axis-angle (doubles 1d 0d 0d) (/ +double_pi 2d)))
+			(nest-part +nest_kind_rod +vox_mat_brass (list 0.8 (- +wheel_side 6)) (list 0 -2 (- +wheel_side 4)) :nil :nil (quat-axis-angle (doubles 1d 0d 0d) (/ +double_pi 2d)))) :thing)
 		;what holds the wheel up
 		(list (nest-shape (nest-part +nest_kind_cone +vox_mat_walnut (list 7 (/ +wheel_y 2) 3)) (nest-part +nest_kind_ball +vox_mat_walnut '(8) (list 0 (/ +wheel_y 2) 0) +nest_join_melt 4)
 			(nest-part +nest_kind_box +vox_mat_walnut '(16 3 7) (list 0 (- 3 (/ +wheel_y 2)) 0) +nest_join_melt 6 :nil 1)) :thing)
 		;what they are thrown through
-		(list (nest-shape (nest-part +nest_kind_ring +vox_mat_gold '(14 1.8) '(0 0 0) :nil :nil (quat-axis-angle (doubles +double_0 +double_0 +double_1) (/ +double_pi +double_2)))) :thing)
+		(list (nest-shape (nest-part +nest_kind_ring +vox_mat_gold '(14 1.8) '(0 0 0) :nil :nil (quat-axis-angle (doubles 0d 0d 1d) (/ +double_pi 2d)))) :thing)
 		(list (nest-shape (nest-block +vox_mat_satin_white (list +block +block +block) 0.6)) :thing)
 		(list (nest-shape (nest-block +vox_mat_satin_green (list +block +block +block) 0.6)
 			(nest-part +nest_kind_ball +vox_mat_gold '(4.5) '(0 0 9.5) +nest_join_cut) (nest-part +nest_kind_ball +vox_mat_gold '(4.5) '(0 0 -9.5) +nest_join_cut)) :thing))
@@ -93,35 +93,35 @@
 (defun works-roll (angle)
 	; (works-roll angle) -> doubles
 	;turned so far about the way that is deep
-	(quat-axis-angle (const (doubles +double_0 +double_0 +double_1)) angle))
+	(quat-axis-angle (const (doubles 0d 0d 1d)) angle))
 
 (defun works-facing (way)
 	; (works-facing way) -> doubles
 	;turned about up so that x goes a way, flat
-	(quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) (atan2 (neg (third way)) (first way))))
+	(quat-axis-angle (const (doubles 0d 1d 0d)) (atan2 (neg (third way)) (first way))))
 
 (defclass Works (tumble) (Stander tumble)
 	; (Works tumble) -> works
 	;all of it put among the things of a world, new. Its dominoes and its wall are
 	;far from each other, and the dominoes are never long still
-	(def this :together :nil :wheel (list) :cups (list) :angle +double_0 :carried (fill (list) +wheel_cups :nil) :balls (list) :start :nil)
+	(def this :together :nil :wheel (list) :cups (list) :angle 0d :carried (fill (list) +wheel_cups :nil) :balls (list) :start :nil)
 	(. this :pipe +works_trough +trough_mid +trough_long +trough_fall)
 	(each (# (. this :pipe +works_pipe %0 +pipe_long +pipe_fall)) *pipes*)
 	;the trough's end, and those the pipes turn at, a box each
-	(. tumble :wall (works-at (+ (first +trough_mid) +trough_long) 12 +pipes_back) (doubles +double_4 +double_10 +double_8))
+	(. tumble :wall (works-at (+ (first +trough_mid) +trough_long) 12 +pipes_back) (doubles 4d 10d 8d))
 	(each (lambda ((x y left))
-			(. tumble :show +works_shaft (works-at x y +pipes_back) (if left (quat-axis-angle (doubles +double_0 +double_1 +double_0) +double_pi)))
-			(. tumble :wall (works-at (if left (+ x 11) (- x 11)) y +pipes_back) (doubles +double_3 +shaft_high +double_10))
-			(each (# (. tumble :wall (works-at x y (+ +pipes_back %0)) (doubles +shaft_wide +shaft_high +double_2))) '(-8 8)))
+			(. tumble :show +works_shaft (works-at x y +pipes_back) (if left (quat-axis-angle (doubles 0d 1d 0d) +double_pi)))
+			(. tumble :wall (works-at (if left (+ x 11) (- x 11)) y +pipes_back) (doubles 3d +shaft_high 10d))
+			(each (# (. tumble :wall (works-at x y (+ +pipes_back %0)) (doubles +shaft_wide +shaft_high 2d))) '(-8 8)))
 		*shafts*)
 	(each (lambda (x)
 			(each (# (. tumble :show +works_post (works-at x +post_high (+ +pipes_back %0)))
-				(. tumble :wall (works-at x +post_high (+ +pipes_back %0)) (doubles +double_2 (n2d +post_high) +double_2))) (list (neg +post_out) +post_out)))
+				(. tumble :wall (works-at x +post_high (+ +pipes_back %0)) (doubles 2d (n2d +post_high) 2d))) (list (neg +post_out) +post_out)))
 		*posts*)
 	(def this :wheel (map (# (. tumble :show +works_wheel (works-at +wheel_x +wheel_y (+ +pipes_back %0)))) (list (neg +wheel_side) +wheel_side))
 		:cups (map (lambda (_) (. tumble :show +works_cup (works-at 0 0 +pipes_back))) (get :carried this)))
 	(each (# (. tumble :show +works_stand (works-at +wheel_x (/ +wheel_y 2) (+ +pipes_back %0)))
-		(. tumble :wall (works-at +wheel_x (/ +wheel_y 2) (+ +pipes_back %0)) (doubles +double_6 (n2d (/ +wheel_y 2)) +double_4))) (list (- 0 +wheel_side 9) (+ +wheel_side 9)))
+		(. tumble :wall (works-at +wheel_x (/ +wheel_y 2) (+ +pipes_back %0)) (doubles 6d (n2d (/ +wheel_y 2)) 4d))) (list (- 0 +wheel_side 9) (+ +wheel_side 9)))
 	(. tumble :show +works_hoop (works-at 35 191 +pipes_back))
 	;the balls, along the pipes to begin with
 	(times +marbles
@@ -141,28 +141,28 @@
 		(each (lambda (ball)
 				(when (< (second (elem-get ball +tumbled_at)) +works_under)
 					(stand-put (elem-get ball +tumbled_at) (. this :ball_home (!)))
-					(stand-put (. (get :tumble this) :vel ball) (const (doubles +double_0 +double_0 +double_0)))))
+					(stand-put (. (get :tumble this) :vel ball) (const (doubles 0d 0d 0d)))))
 			(get :balls this)))
 
 	(defmethod :pipe (which (x y down) long fall)
 		; (. works :pipe which (x y down) long fall)
 		;a pipe, or the trough, its floor and its two sides boxes
 		(defq tumble (get :tumble this) turn (works-roll (if down (neg (atan (n2d fall))) (atan (n2d fall)))) at (works-at x y +pipes_back) length_of (n2d long)
-			box_at (lambda (up out) (nums-add at (quat-vec3-rot turn (doubles +double_0 (n2d up) (n2d out))))))
+			box_at (lambda (up out) (nums-add at (quat-vec3-rot turn (doubles 0d (n2d up) (n2d out))))))
 		(. tumble :show which at turn)
-		(. tumble :wall (box_at +pipe_floor 0) (doubles length_of +double_2 +double_8) turn)
-		(each (# (. tumble :wall (box_at (+ +pipe_deep 1) %0) (doubles length_of +double_6 +double_2) turn)) '(-7 7)))
+		(. tumble :wall (box_at +pipe_floor 0) (doubles length_of 2d 8d) turn)
+		(each (# (. tumble :wall (box_at (+ +pipe_deep 1) %0) (doubles length_of 6d 2d) turn)) '(-7 7)))
 
 	(defmethod :curl ()
 		; (. works :curl)
 		;the dominoes, each so far along from the last, and the ball that starts them
-		(defq tumble (get :tumble this) round +double_0 at :nil things (list)
+		(defq tumble (get :tumble this) round 0d at :nil things (list)
 			place (lambda (a) (defq out (+ +curl_out (* (- +curl_in +curl_out) (/ a +curl_round))) b (+ a +curl_from))
-				(nums-add (works-at +curl_x (second *tile_half*) +curl_z) (doubles (* out (cos b)) +double_0 (* out (sin b))))))
+				(nums-add (works-at +curl_x (second *tile_half*) +curl_z) (doubles (* out (cos b)) 0d (* out (sin b))))))
 		(while (< round +curl_round)
 			(defq at (place round) way (vec-norm (nums-sub (place (+ round 0.01d)) at)))
 			(if (empty? things)
-				(def this :start (. tumble :put +works_steel (nums-sub (nums-sub at (nums-scale way +start_back)) (doubles +double_0 (- (n2d (second *tile_half*)) +double_5) +double_0)) :nil :nil :t) :start_way way))
+				(def this :start (. tumble :put +works_steel (nums-sub (nums-sub at (nums-scale way +start_back)) (doubles 0d (- (n2d (second *tile_half*)) 5d) 0d)) :nil :nil :t) :start_way way))
 			(push things (. tumble :put (+ +works_tile_first (% (/ (length things) 6) (- +works_tile_last +works_tile_first -1))) at (works-facing way) :nil :t))
 			(setq round (+ round (/ +curl_apart (+ +curl_out (* (- +curl_in +curl_out) (/ round +curl_round)))))))
 		(. this :set_of (push things (get :start this))))
@@ -175,20 +175,20 @@
 			(defq row (!) many (- +wall_row row))
 			(times many
 				(push things (. tumble :put (if (= (% (+ (!) row) 2) 0) +works_block +works_block_dark)
-					(nums-add (works-at +wall_x (+ +block (* 2 +block row)) +wall_z) (doubles (* (/ (n2d (- (* 2 (!)) many -1)) +double_2) +block_apart) +double_0 +double_0)) :nil :nil :t))))
+					(nums-add (works-at +wall_x (+ +block (* 2 +block row)) +wall_z) (doubles (* (/ (n2d (- (* 2 (!)) many -1)) 2d) +block_apart) 0d 0d)) :nil :nil :t))))
 		(. this :set_of things))
 
 	(defmethod :cup_at (i)
 		; (. works :cup_at i) -> (angle at)
 		;how far round from the bottom a cup is, 0 to once round, and where
 		(defq a (angle-round (+ (get :angle this) (* (n2d i) (const (/ +double_2pi (n2d +wheel_cups)))))))
-		(list a (nums-add (works-at +wheel_x +wheel_y +pipes_back) (nums-scale (doubles (sin a) (neg (cos a)) +double_0) (const (n2d +wheel_big))))))
+		(list a (nums-add (works-at +wheel_x +wheel_y +pipes_back) (nums-scale (doubles (sin a) (neg (cos a)) 0d) (const (n2d +wheel_big))))))
 
 	(defmethod :lift (dt)
 		; (. works :lift dt)
 		;the wheel on, its cups upright, each with the ball it has, that it took
 		;at the bottom and throws once it is over the top
-		(defq tumble (get :tumble this) carried (get :carried this) ease_by (max +double_0 (- +double_1 (* dt +cup_settle))))
+		(defq tumble (get :tumble this) carried (get :carried this) ease_by (max 0d (- 1d (* dt +cup_settle))))
 		(def this :angle (+ (get :angle this) (* dt +wheel_speed)))
 		(each (# (stand-turn (elem-get %0 +tumbled_spin) (works-roll (get :angle this)))) (get :wheel this))
 		(each (lambda (cup ride)
@@ -203,7 +203,7 @@
 							(elem-set carried (!) :nil)
 							(. tumble :hold ball :nil)
 							(defq way (nums-sub (works-at (first *throw_to*) (second *throw_to*) +pipes_back) (elem-get ball +tumbled_at)))
-							(stand-put (. tumble :vel ball) (nums-add (nums-scale way (const (/ +double_1 +throw_time))) (nums-scale *tumble_falls* (const (/ +throw_time -2d)))))))
+							(stand-put (. tumble :vel ball) (nums-add (nums-scale way (const (/ 1d +throw_time))) (nums-scale *tumble_falls* (const (/ +throw_time -2d)))))))
 					((< a +cup_near)
 						(when (defq ball (some (# (and (/= (elem-get %0 +tumbled_quiet) +tumble_held) (< (vec-dist (elem-get %0 +tumbled_at) at) +cup_reach) %0)) (get :balls this)))
 							(. tumble :hold ball :t)
@@ -213,14 +213,14 @@
 	(defmethod :step (dt)
 		; (. works :step dt) -> works
 		;all that moves itself on by dt, a double, before the physics is
-		(when (> dt +double_0)
+		(when (> dt 0d)
 			(. this :lift dt)
 			(. this :bring_back)
 			(. this :stand_all dt)
 			(enum-bind +stood (first (get :sets this)) at since)
 			(when (and (= at +set_up) (> since +set_wait))
 				(defq ball (get :start this))
-				(elem-set (first (get :sets this)) +stood_since +double_0)
+				(elem-set (first (get :sets this)) +stood_since 0d)
 				(. (get :tumble this) :rouse ball)
 				(stand-put (. (get :tumble this) :vel ball) (nums-scale (get :start_way this) +start_speed))))
 		this))

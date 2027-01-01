@@ -34,7 +34,7 @@
 ;and its normal, no kind of its own; the least a size is divided by, the
 ;sides of a wall's piece, of an opening's
 (defq +leaf_face (* 6 +leaf_at_size) +leaf_place_end (inc +leaf_at_place_last) +leaf_normal_end (inc +leaf_at_normal_last)
-	+kind_none (n2d +skin_none) +leaf_tiny (/ +double_1 1000000d)
+	+kind_none (n2d +skin_none) +leaf_tiny (/ 1d 1000000d)
 	+leaf_all ''(:front :back :left :right :top :bottom) +leaf_inner ''(:back :left :right :top :bottom))
 
 (defun leaf-code (mode axis)
@@ -59,8 +59,8 @@
 		(elem-set v (+ i +leaf_at_kind) k)
 		(elem-set v (+ i +leaf_at_u) (leaf-code m ua))
 		(elem-set v (+ i +leaf_at_v) (leaf-code m va))
-		(elem-set v (+ i +leaf_at_hash) +double_0)
-		(elem-set v (+ i +leaf_at_away) +double_2)
+		(elem-set v (+ i +leaf_at_hash) 0d)
+		(elem-set v (+ i +leaf_at_away) 2d)
 		(elem-set v (+ i +leaf_at_face) (n2d (<< 1 (/ i +leaf_face))))
 		(setq i (+ i +leaf_at_size)))
 	v)
@@ -69,17 +69,17 @@
 	; (leaf-turned-faces s)
 	;a unit box's six faces, each marked across and up it as a sign's or an
 	;awning's are, from 0
-	(defq x (const (doubles +double_1 +double_0 +double_0)) y (const (doubles +double_0 +double_1 +double_0))
-		z (const (doubles +double_0 +double_0 +double_1)) h +double_1/2 mid (const (doubles +double_1/2 +double_1/2 +double_1/2))
-		corners (list (doubles +double_0 +double_0) (doubles +double_1 +double_0) (doubles +double_1 +double_1) (doubles +double_0 +double_1)))
+	(defq x (const (doubles 1d 0d 0d)) y (const (doubles 0d 1d 0d))
+		z (const (doubles 0d 0d 1d)) h 0.5d mid (const (doubles 0.5d 0.5d 0.5d))
+		corners (list (doubles 0d 0d) (doubles 1d 0d) (doubles 1d 1d) (doubles 0d 1d)))
 	(each (lambda ((n u v))
 			(city-quad s
 				(map (lambda ((a b)) (nums-add mid (nums-add (nums-scale n h) (nums-add (nums-scale u (- a h)) (nums-scale v (- b h)))))) corners)
 				(list n n n n)
-				(map (lambda ((a b)) (doubles +kind_none a b +double_0 +double_2)) corners)
+				(map (lambda ((a b)) (doubles +kind_none a b 0d 2d)) corners)
 				n))
-		(list (list z x y) (list (nums-scale z +double_-1) x y) (list x z y) (list (nums-scale x +double_-1) z y)
-			(list y x z) (list (nums-scale y +double_-1) x z))))
+		(list (list z x y) (list (nums-scale z -1d) x y) (list x z y) (list (nums-scale x -1d) z y)
+			(list y x z) (list (nums-scale y -1d) x z))))
 
 ;a tree's trunk: its sides, how wide its top is of its foot; a clump of
 ;its crown: how far in its lumps come of its middle, and the faces of a
@@ -95,8 +95,8 @@
 	; (leaf-tri s a b c na nb nc)
 	;a triangle, its corners and their normals, going round counter
 	;clockwise seen from the way they face
-	(defq m (const (doubles +kind_none +double_0 +double_0 +double_0 +double_2)))
-	(if (>= (vec-dot (vec-cross-3d (nums-sub b a) (nums-sub c a)) (nums-add na (nums-add nb nc))) +double_0)
+	(defq m (const (doubles +kind_none 0d 0d 0d 2d)))
+	(if (>= (vec-dot (vec-cross-3d (nums-sub b a) (nums-sub c a)) (nums-add na (nums-add nb nc))) 0d)
 		(each (# (solid-put s %0 %1 m)) (list a b c) (list na nb nc))
 		(each (# (solid-put s %0 %1 m)) (list a c b) (list na nc nb))))
 
@@ -104,14 +104,14 @@
 	; (leaf-trunk-faces s)
 	;a tree's trunk at unit size, its sides narrowing to its top, open at
 	;each end, its normals out from its middle
-	(defq mid (const (doubles +double_1/2 +double_0 +double_1/2)) up (const (doubles +double_0 +double_1 +double_0))
-		m (const (doubles +kind_none +double_0 +double_0 +double_0 +double_2))
-		ways (map! (lambda () (defq a (/ (* (n2d (!)) +double_2pi) (n2d +trunk_sides))) (doubles (sin a) +double_0 (cos a)))
+	(defq mid (const (doubles 0.5d 0d 0.5d)) up (const (doubles 0d 1d 0d))
+		m (const (doubles +kind_none 0d 0d 0d 2d))
+		ways (map! (lambda () (defq a (/ (* (n2d (!)) +double_2pi) (n2d +trunk_sides))) (doubles (sin a) 0d (cos a)))
 			'() 0 (inc +trunk_sides)))
 	(each (lambda (a b)
-			(defq foot_a (nums-add mid (nums-scale a +double_1/2)) foot_b (nums-add mid (nums-scale b +double_1/2))
-				top_a (nums-add (nums-add mid up) (nums-scale a (* +double_1/2 +trunk_top)))
-				top_b (nums-add (nums-add mid up) (nums-scale b (* +double_1/2 +trunk_top))))
+			(defq foot_a (nums-add mid (nums-scale a 0.5d)) foot_b (nums-add mid (nums-scale b 0.5d))
+				top_a (nums-add (nums-add mid up) (nums-scale a (* 0.5d +trunk_top)))
+				top_b (nums-add (nums-add mid up) (nums-scale b (* 0.5d +trunk_top))))
 			(city-quad s (list foot_a foot_b top_b top_a) (list a b b a) (list m m m m) (nums-add a b)))
 		(slice ways 0 -2) (rest ways)))
 
@@ -121,16 +121,16 @@
 	;faces each cut in four, each corner in from the round by how lumpy it
 	;is there, of its way, so the corners it shares are the same; its
 	;normals out from its middle
-	(defq mid (const (doubles +double_1/2 +double_1/2 +double_1/2))
-		g (/ (+ +double_1 (sqrt +double_5)) +double_2) o +double_1 z +double_0
+	(defq mid (const (doubles 0.5d 0.5d 0.5d))
+		g (/ (+ 1d (sqrt 5d)) 2d) o 1d z 0d
 		corners (map (# (vec-norm (apply (const doubles) %0)))
 			(list (list (neg o) g z) (list o g z) (list (neg o) (neg g) z) (list o (neg g) z)
 				(list z (neg o) g) (list z o g) (list z (neg o) (neg g)) (list z o (neg g))
 				(list g z (neg o)) (list g z o) (list (neg g) z (neg o)) (list (neg g) z o)))
 		at (lambda (d)
-			(defq lump (* (sin (+ (* (first d) +double_3) +double_1)) (sin (+ (* (second d) +double_2) +double_2))
-					(cos (* (third d) +double_3))))
-			(nums-add mid (nums-scale d (* +double_1/2 (- +double_1 (* +crown_lump (+ +double_1/2 (* lump +double_1/2)))))))))
+			(defq lump (* (sin (+ (* (first d) 3d) 1d)) (sin (+ (* (second d) 2d) 2d))
+					(cos (* (third d) 3d))))
+			(nums-add mid (nums-scale d (* 0.5d (- 1d (* +crown_lump (+ 0.5d (* lump 0.5d)))))))))
 	(each (lambda ((i j k))
 			(defq a (elem-get corners i) b (elem-get corners j) c (elem-get corners k)
 				ab (vec-norm (nums-add a b)) bc (vec-norm (nums-add b c)) ca (vec-norm (nums-add c a)))
@@ -143,10 +143,10 @@
 	;a conifer's skirt of boughs at unit size: from its point down to a
 	;rim out and in by turns, those in the higher, and up again under it,
 	;its normals up and out, and down
-	(defq top (const (doubles +double_1/2 +double_1 +double_1/2)) under (doubles +double_1/2 +tier_under +double_1/2) down (const (doubles +double_0 +double_-1 +double_0))
+	(defq top (const (doubles 0.5d 1d 0.5d)) under (doubles 0.5d +tier_under 0.5d) down (const (doubles 0d -1d 0d))
 		rim (map! (lambda ()
-				(defq a (/ (* (n2d (!)) +double_2pi) (n2d +tier_rim)) in (= (% (!) 2) 1) r (* +double_1/2 (if in +tier_in +double_1)))
-				(list (doubles (+ +double_1/2 (* r (sin a))) (if in +tier_up +double_0) (+ +double_1/2 (* r (cos a))))
+				(defq a (/ (* (n2d (!)) +double_2pi) (n2d +tier_rim)) in (= (% (!) 2) 1) r (* 0.5d (if in +tier_in 1d)))
+				(list (doubles (+ 0.5d (* r (sin a))) (if in +tier_up 0d) (+ 0.5d (* r (cos a))))
 					(vec-norm (doubles (sin a) 0.6d (cos a)))))
 			'() 0 (inc +tier_rim)))
 	(each (lambda ((a na) (b nb))
@@ -163,14 +163,14 @@
 	(setq *leaf_box* :nil *leaf_face* :nil *live_cut* :nil)
 	(defq words (split key " ") what (first words))
 	(cond
-		((eql what "box") (trim-box s +double_0 +double_0 +double_0 +double_1 +double_1 +double_1 +kind_none +double_0 :t))
-		((eql what "face") (f-part s *leaf_frame* +double_0 +double_1 +double_0 +double_1 +double_0 +double_1 +kind_none +double_0
+		((eql what "box") (trim-box s 0d 0d 0d 1d 1d 1d +kind_none 0d :t))
+		((eql what "face") (f-part s *leaf_frame* 0d 1d 0d 1d 0d 1d +kind_none 0d
 			(if (eql (second words) "all") +leaf_all +leaf_inner)))
 		((eql what "open")
-			(f-part s *leaf_frame* +double_0 +double_1 +double_0 +double_1 +double_0 +double_1 +kind_none +double_0 +leaf_inner)
-			(f-pane s *leaf_frame* +double_0 +double_1 +double_0 +double_1 +double_1 (n2d (str-to-num (second words))) +double_0 +double_0 +double_0))
+			(f-part s *leaf_frame* 0d 1d 0d 1d 0d 1d +kind_none 0d +leaf_inner)
+			(f-pane s *leaf_frame* 0d 1d 0d 1d 1d (n2d (str-to-num (second words))) 0d 0d 0d))
 		((eql what "turned") (setq mode +leaf_mode_own) (leaf-turned-faces s))
-		((eql what "far") (setq mode +leaf_mode_pane) (trim-box s +double_0 +double_0 +double_0 +double_1 +double_1 +double_1 +kind_none +double_0 :t))
+		((eql what "far") (setq mode +leaf_mode_pane) (trim-box s 0d 0d 0d 1d 1d 1d +kind_none 0d :t))
 		((eql what "trunk") (leaf-trunk-faces s))
 		((eql what "crown") (leaf-crown-faces s))
 		((eql what "tier") (leaf-tier-faces s)))
@@ -216,7 +216,7 @@
 		(elem-set out (+ i +leaf_at_x) (first p)) (elem-set out (+ i +leaf_at_y) (second p)) (elem-set out (+ i +leaf_at_z) (third p))
 		(elem-set out (+ i +leaf_at_face) (n2d (<< 1 (/ i +leaf_face))))
 		(elem-set out (+ i +leaf_at_nx) (first m)) (elem-set out (+ i +leaf_at_ny) (second m)) (elem-set out (+ i +leaf_at_nz) (third m))
-		(elem-set out (+ i +leaf_at_kind) +kind_none) (elem-set out (+ i +leaf_at_hash) +double_0) (elem-set out (+ i +leaf_at_away) +double_2)
+		(elem-set out (+ i +leaf_at_kind) +kind_none) (elem-set out (+ i +leaf_at_hash) 0d) (elem-set out (+ i +leaf_at_away) 2d)
 		(setq i (+ i +leaf_at_size)))
 	;each face's marks, six vertices, by the axis they run along
 	(setq i 0)
@@ -231,7 +231,7 @@
 				(while (and (< j (+ i 72)) (< j n)) (elem-set out (+ j f) (leaf-code +leaf_mode_start (ifn a +leaf_axis_x))) (setq j (+ j +leaf_at_size))))
 			(list +leaf_at_u +leaf_at_v))
 		(setq i (+ i 72)))
-	(defq key (cat "sheet " (str (map (# (n2i (floor (+ (* %0 100000d) +double_1/2)))) out))))
+	(defq key (cat "sheet " (str (map (# (n2i (floor (+ (* %0 100000d) 0.5d)))) out))))
 	(unless (. *leaf_shapes* :find key) (. *leaf_shapes* :insert key out))
 	key)
 
@@ -264,7 +264,7 @@
 			(elem-set out (+ i +leaf_at_kind) (if (> k +kind_none) k kind))
 			(elem-set out (+ i +leaf_at_u) (leaf-mark (n2i (elem-get v (+ i +leaf_at_u))) l p start u0 ci))
 			(elem-set out (+ i +leaf_at_v) (leaf-mark (n2i (elem-get v (+ i +leaf_at_v))) l p start v0 cj))
-			(elem-set out (+ i +leaf_at_face) +double_1)
+			(elem-set out (+ i +leaf_at_face) 1d)
 			(elem-set out (+ i +leaf_at_hash) id)
 			(setq i (+ i +leaf_at_size)))
 		ps wps wns)

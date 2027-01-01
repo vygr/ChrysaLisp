@@ -15,11 +15,11 @@ then moves, takes a knock and is kept out of what it meets is the Mover's.
 
 ```lisp
 (import "lib/physics/move.inc")
-(defq mover (Mover (doubles (n2d 100) (n2d 100) (n2d 100)))
-	rock (. mover :add (doubles (n2d 10) (n2d 10) (n2d 10)) (doubles (n2d 2) +double_0 +double_0)))
-(. mover :set rock :mass (n2d 8) :drag +double_1/10)
-(. mover :impulse rock (doubles +double_0 (n2d 8) +double_0))
-(. mover :step (/ +double_1 (n2d 60)))
+(defq mover (Mover (doubles 100d 100d 100d))
+	rock (. mover :add (doubles 10d 10d 10d) (doubles 2d 0d 0d)))
+(. mover :set rock :mass 8d :drag 0.1d)
+(. mover :impulse rock (doubles 0d 8d 0d))
+(. mover :step (/ 1d 60d))
 (. mover :vel rock)
 ```
 

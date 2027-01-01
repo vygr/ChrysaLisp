@@ -15,9 +15,9 @@ heavy and the same in every app, in VP, and the app scripts what happens.
 ```vdu
 (import "lib/physics/world.inc")
 (bits +type 0 (bit rock ship))
-(defq world (Physics (doubles (n2d 1000) (n2d 1000) (n2d 1000)) (n2d 62.5)))
+(defq world (Physics (doubles 1000d 1000d 1000d) 62.5d))
 (defq rock_shape (. world :bake verts 7))
-(defq rock (. world :add :rock place rock_shape :type +type_rock :scale +double_3 :vel vel :tumble :t :mass (n2d 27)))
+(defq rock (. world :add :rock place rock_shape :type +type_rock :scale 3d :vel vel :tumble :t :mass 27d))
 (. world :on :rock :ship (lambda (rock ship way depth stands) ...))
 (. world :step dt)
 ```

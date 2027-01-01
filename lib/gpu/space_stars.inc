@@ -27,7 +27,7 @@
 	;fn draws a star at x across the map, and again a map's width over if it
 	;reaches past an edge
 	(fn x)
-	(if (< (- x reach) +double_0) (fn (+ x (n2d +stars_w))))
+	(if (< (- x reach) 0d) (fn (+ x (n2d +stars_w))))
 	(if (> (+ x reach) (n2d +stars_w)) (fn (- x (n2d +stars_w)))))
 
 (defun star-at (pu pv bright_band)
@@ -37,15 +37,15 @@
 	;pixels to a radian, and how much the map stretches the sky across there
 	(defq found :nil)
 	(until found
-		(defq y (- (* +double_2 (rnd-unit)) +double_1) cl (sqrt (- +double_1 (* y y)))
-			lon (* +double_2pi (- (rnd-unit) +double_1/2))
+		(defq y (- (* 2d (rnd-unit)) 1d) cl (sqrt (- 1d (* y y)))
+			lon (* +double_2pi (- (rnd-unit) 0.5d))
 			way (doubles (* cl (sin lon)) y (* (neg cl) (cos lon)))
-			band (- +double_1 (min +double_1 (/ (abs (nums-dot way band_pole)) +band_wide))))
+			band (- 1d (min 1d (/ (abs (nums-dot way band_pole)) +band_wide))))
 		(if (or (not bright_band) (< (rnd-unit) (+ +off_band (* +in_band band))))
 			(setq found (list (n2d (path-angle (n2q cl) (n2q y))) lon way cl))))
 	(bind '(lat lon way cl) found)
 	(list (* pu (+ lon +double_pi)) (* pv (- +double_hpi lat))
-		(/ +double_1 (max cl +double_1/20)) way lon lat))
+		(/ 1d (max cl 0.05d)) way lon lat))
 
 (defun stars-draw ()
 	; (stars-draw) -> canvas
@@ -57,7 +57,7 @@
 	(times +stars_faint
 		(bind '(x y stretch &ignore) (star-at pu pv :t))
 		(defq k (rnd-unit) warm (rnd-unit))
-		(star-draw (lambda (x) (star-faint canvas x y stretch k warm)) x (* (+ +faint_least +double_1/2) stretch)))
+		(star-draw (lambda (x) (star-faint canvas x y stretch k warm)) x (* (+ +faint_least 0.5d) stretch)))
 	;the middling, a little bigger and a glow round them
 	(times +stars_middling
 		(bind '(x y stretch &ignore) (star-at pu pv :t))
@@ -70,10 +70,10 @@
 		(defq k (rnd-unit) warm (rnd-unit) long (star-spike k (rnd-unit))
 			t1 (vec-norm (nums-sub diagonal (nums-scale way (nums-dot diagonal way))))
 			t2 (vec-cross-3d way t1)
-			east (doubles (cos lon) +double_0 (sin lon))
+			east (doubles (cos lon) 0d (sin lon))
 			north (doubles (* (neg (sin lat)) (sin lon)) (cos lat) (* (sin lat) (cos lon)))
 			;each spike's way across and down the map, a pixel of sky long
 			spikes (map (lambda (t) (list (* (nums-dot t east) stretch) (neg (nums-dot t north))))
-				(list t1 t2 (nums-scale t1 +double_-1) (nums-scale t2 +double_-1))))
+				(list t1 t2 (nums-scale t1 -1d) (nums-scale t2 -1d))))
 		(star-draw (lambda (x) (star-bright canvas x y stretch k warm long spikes)) x (* long stretch)))
 	canvas)

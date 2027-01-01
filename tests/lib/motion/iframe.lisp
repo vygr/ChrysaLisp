@@ -14,7 +14,7 @@
 	(map (const iframe-lambda?) (list mi-named (list 1 2) (list) 3 (env 1))))
 (assert-list-eq "each kind of array is its own"
 	(list +iframe_array_path +iframe_array_fixeds +iframe_array_nums +iframe_array_doubles +iframe_array_floats)
-	(map (const iframe-array-kind) (list (path 1.0 2.0) (fixeds 1.0) (nums 1) (doubles +double_1) (floats))))
+	(map (const iframe-array-kind) (list (path 1.0 2.0) (fixeds 1.0) (nums 1) (doubles 1d) (floats))))
 
 ;outlines that are the same lines
 (defq mi_a (list (list :t (path 0.0 0.0 1.0 2.0)) (list :nil (path 3.0 4.0)))

@@ -1,5 +1,4 @@
 (report-header "Sound's natives: what each refuses, and the plain ones' answers")
-(import "lib/consts/numbers.inc")
 (import "lib/text/charclass.inc")
 
 ;the sums of the decoders are tested by the decoders, aac, ac3, flac, mp3,
@@ -36,7 +35,7 @@
 	(ml-both (nums 3 6) (nums 2 -4) 9) (list (nums 5 2) (nums 2 -4))
 	(ml-both (nums 3 -1) (nums 3 6) 10) (list (nums 5 2) (nums 2 -4)))
 (assert-list-eq "nums made doubles, by a scale, and a column of rows" (list (ml-d 6 -4 0) (ml-d 2 4))
-	(list ((ffi "lib/media/media_flac_ints") (ml-d 0 0 0) (nums 3 -2 0) +double_2) ((ffi "lib/media/media_gather") (ml-d 0 0) (list (ml-d 1 2) (ml-d 3 4)) 1)))
+	(list ((ffi "lib/media/media_flac_ints") (ml-d 0 0 0) (nums 3 -2 0) 2d) ((ffi "lib/media/media_gather") (ml-d 0 0) (list (ml-d 1 2) (ml-d 3 4)) 1)))
 (assert-eq "samples to 16 bits, a frame at a time from the second, held to what fits"
 	(apply (const cat) (map (# (char %0 +short_size)) '(2 -3 32767 -32768)))
 	((ffi "lib/media/media_s16") (str-alloc 8) (list (ml-d 9 2 40000) (ml-d 9 -3 -40000)) 1))

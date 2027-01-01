@@ -6,43 +6,43 @@
 (import "gui/path/lisp.inc")
 
 (defun mat4x4-unity ()
-	(doubles +double_1 +double_0 +double_0 +double_0
-		+double_0 +double_1 +double_0 +double_0
-		+double_0 +double_0 +double_1 +double_0
-		+double_0 +double_0 +double_0 +double_1))
+	(doubles 1d 0d 0d 0d
+		0d 1d 0d 0d
+		0d 0d 1d 0d
+		0d 0d 0d 1d))
 
 (defun mat4x4-rotx (a)
 	(defq s (sin a) c (cos a))
-	(doubles +double_1 +double_0 +double_0 +double_0
-		+double_0 c (neg s) +double_0
-		+double_0 s c +double_0
-		+double_0 +double_0 +double_0 +double_1))
+	(doubles 1d 0d 0d 0d
+		0d c (neg s) 0d
+		0d s c 0d
+		0d 0d 0d 1d))
 
 (defun mat4x4-roty (a)
 	(defq s (sin a) c (cos a))
-	(doubles c +double_0 s +double_0
-		+double_0 +double_1 +double_0 +double_0
-		(neg s) +double_0 c +double_0
-		+double_0 +double_0 +double_0 +double_1))
+	(doubles c 0d s 0d
+		0d 1d 0d 0d
+		(neg s) 0d c 0d
+		0d 0d 0d 1d))
 
 (defun mat4x4-rotz (a)
 	(defq s (sin a) c (cos a))
-	(doubles c (neg s) +double_0 +double_0
-		s c +double_0 +double_0
-		+double_0 +double_0 +double_1 +double_0
-		+double_0 +double_0 +double_0 +double_1))
+	(doubles c (neg s) 0d 0d
+		s c 0d 0d
+		0d 0d 1d 0d
+		0d 0d 0d 1d))
 
 (defun mat4x4-translate (x y z)
-	(doubles +double_1 +double_0 +double_0 x
-		+double_0 +double_1 +double_0 y
-		+double_0 +double_0 +double_1 z
-		+double_0 +double_0 +double_0 +double_1))
+	(doubles 1d 0d 0d x
+		0d 1d 0d y
+		0d 0d 1d z
+		0d 0d 0d 1d))
 
 (defun mat4x4-scale (x y z)
-	(doubles x +double_0 +double_0 +double_0
-		+double_0 y +double_0 +double_0
-		+double_0 +double_0 z +double_0
-		+double_0 +double_0 +double_0 +double_1))
+	(doubles x 0d 0d 0d
+		0d y 0d 0d
+		0d 0d z 0d
+		0d 0d 0d 1d))
 
 (defun mat4x4-axes (x y z at)
 	; (mat4x4-axes x y z at) -> matrix
@@ -52,16 +52,16 @@
 	(bind '(yx yy yz) y)
 	(bind '(zx zy zz) z)
 	(bind '(px py pz) at)
-	(doubles xx yx zx px xy yy zy py xz yz zz pz +double_0 +double_0 +double_0 +double_1))
+	(doubles xx yx zx px xy yy zy py xz yz zz pz 0d 0d 0d 1d))
 
 (defun mat4x4-frustum (left right top bottom near far)
 	(defq rl (recip (- right left))
 		tb (recip (- top bottom))
 		nf (recip (- near far)))
-	(doubles (* (* +double_2 near) rl) +double_0 (* (+ left right) rl) +double_0
-		+double_0 (* (* +double_2 near) tb) (* (+ top bottom) tb) +double_0
-		+double_0 +double_0 (* (+ near far) nf) (* (* (* +double_2 near) far) nf)
-		+double_0 +double_0 +double_-1 +double_0))
+	(doubles (* (* 2d near) rl) 0d (* (+ left right) rl) 0d
+		0d (* (* 2d near) tb) (* (+ top bottom) tb) 0d
+		0d 0d (* (+ near far) nf) (* (* (* 2d near) far) nf)
+		0d 0d -1d 0d))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; the 3x2 matrix of the plane, six fixeds, a b tx c d ty:

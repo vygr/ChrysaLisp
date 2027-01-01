@@ -207,8 +207,8 @@
 	(* count (if (eql (nn-kind model) :floats) +int_size +long_size)))
 
 ;the 0, the 1, and the least chance a log is taken of, of a vector's kind
-(defq *nn_doubles_consts* (list +double_0 +double_1 1e-300)
-	*nn_floats_consts* (list +float_0 +float_1 1e-37f))
+(defq *nn_doubles_consts* (list 0d 1d 1e-300)
+	*nn_floats_consts* (list 0f 1f 1e-37f))
 (defmacro nn-consts (v)
 	`(if (floats? ,v) *nn_floats_consts* *nn_doubles_consts*))
 
@@ -223,7 +223,7 @@
 	;half the sum of the squares of how far each output is from its
 	;target's, a double whatever the kind, to be summed
 	(defq d (nums-sub p target (cat p)))
-	(* +double_1/2 (n2d (nums-dot d d))))
+	(* 0.5d (n2d (nums-dot d d))))
 
 (defun nn-layers (model)
 	; (nn-layers model) -> ((kind ins outs act name weights biases shape) ...)
@@ -249,9 +249,9 @@
 	(defq params (cap (nn-params model) (nn-vector model)) zero (nn-num model 0))
 	(each (lambda (layer)
 			(bind '(rows row biases) (nn-layer-sizes layer))
-			(defq l (sqrt (/ (if (eql (elem-get layer +nn_layer_act) :relu) +double_6 +double_3)
+			(defq l (sqrt (/ (if (eql (elem-get layer +nn_layer_act) :relu) 6d 3d)
 					(n2d (nn-fan-in layer)))))
-			(times (* rows row) (push params (nn-num model (* (- (random +double_2) +double_1) l))))
+			(times (* rows row) (push params (nn-num model (* (- (random 2d) 1d) l))))
 			(times biases (push params zero)))
 		(nn-layers model))
 	params)

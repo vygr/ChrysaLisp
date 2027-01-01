@@ -59,23 +59,23 @@
 	+to_ahead ''(-3.0 9.0) +to_side ''(2.5 6.0) +to_high ''(1.6 3.6) +circle_far 5.5d +circle_rate 0.55d
 	;how long it flies one way, seconds, how long one that is
 	;shot down has at most, and how long it burns, once it lies still
-	+fly_long ''(3.0 7.0) +down_long +double_5 +down_burns 2.4d
+	+fly_long ''(3.0 7.0) +down_long 5d +down_burns 2.4d
 	;how fast its fans go round and its beacon, how it bobs and how often, and
 	;how fast it turns to what it looks at
 	+fan_rate 37d +blink_rate 5d +bob_high 0.05d +bob_rate 2.1d +look_ease 3d
 	;how many shots of a light
 	;gun it takes to bring it down; and how long one falls before it can be said
 	;to lie there, of what is left of its time
-	+drone_armour +double_6 +drone_falls 4.3d
+	+drone_armour 6d +drone_falls 4.3d
 	;how far from its middle one is to be pointed at; what it falls as: half its sizes, its weight and how hard it is hit
 	+drone_big 0.4d +drone_half (doubles 0.34d 0.07d 0.28d) +drone_weight 5d +drone_spin 7d
 	;a lamp post's arm, from its top, and how it is turned
-	+arm_at (doubles 0.6d -0.07d +double_0) +arm_half (doubles 0.7d 0.12d 0.2d)
+	+arm_at (doubles 0.6d -0.07d 0d) +arm_half (doubles 0.7d 0.12d 0.2d)
 	;how near what stands may be, how hard it keeps from that, how far ahead of
 	;itself it looks for it, seconds, how wide the way it takes is to be, and how
 	;many places it thinks of to find one that is clear, with a clear way to it
 	+fly_clear 1.1d +fly_off 26d +fly_ahead 0.45d +fly_wide 0.5d +fly_tries 5
-	+drone_up (doubles +double_0 +double_1 +double_0) +drone_still (doubles +double_0 +double_0 +double_0) +pull_down 9.81d)
+	+drone_up (doubles 0d 1d 0d) +drone_still (doubles 0d 0d 0d) +pull_down 9.81d)
 
 (defun lamps-boxes (lamps)
 	; (lamps-boxes ((lamp post) ...)) -> ((at half turn) ...)
@@ -85,15 +85,15 @@
 			(when post
 				(bind '(foot high turn) post)
 				(defq turn (quat-axis-angle +drone_up turn))
-				(push out (list (nums-add foot (doubles +double_0 (* high +double_1/2) +double_0)) (doubles +double_1/10 (* high +double_1/2) +double_1/10) turn)
-					(list (nums-add (nums-add foot (doubles +double_0 high +double_0)) (quat-vec3-rot turn +arm_at)) +arm_half turn)))
+				(push out (list (nums-add foot (doubles 0d (* high 0.5d) 0d)) (doubles 0.1d (* high 0.5d) 0.1d) turn)
+					(list (nums-add (nums-add foot (doubles 0d high 0d)) (quat-vec3-rot turn +arm_at)) +arm_half turn)))
 			out) lamps (list)))
 
 (defun course-world (boxes)
 	; (course-world boxes) -> physics
 	;what is not to be flown into, some boxes, (at half turn) each, that never
 	;move, to be asked of: what is near a place, and what a way meets
-	(defq world (Physics (doubles +double_0 +double_0 +double_0) +double_8))
+	(defq world (Physics (doubles 0d 0d 0d) 8d))
 	(each (lambda ((at half turn))
 			(. world :fix :course :box at (list :box (first half) (second half) (third half)) :type 1 :turn (ifn turn (quat-unity)))) boxes)
 	world)
@@ -101,7 +101,7 @@
 (defun bobbed (at clock which)
 	; (bobbed at clock which) -> doubles
 	;where one of them is seen, and shoots from: a little up and down
-	(nums-add at (doubles +double_0 (* +bob_high (sin (+ (* clock +bob_rate) (n2d which)))) +double_0)))
+	(nums-add at (doubles 0d (* +bob_high (sin (+ (* clock +bob_rate) (n2d which)))) 0d)))
 
 (defun limit-to (v most)
 	; (limit-to v most) -> doubles
@@ -112,13 +112,13 @@
 	; (fans-run left) -> double
 	;how fast the fans of one that falls still go, so long before another comes
 	;for it: they stop well before that
-	(max +double_0 (- (/ left +down_long) 0.7d)))
+	(max 0d (- (/ left +down_long) 0.7d)))
 
 (defun lean-turn (push look)
 	; (lean-turn push look) -> quat
 	;turned as it is pushed, up along that and what holds it up, and ahead as
 	;near the way it looks as that lets it
-	(defq up (vec-norm (nums-add push (doubles +double_0 +pull_down +double_0))) across (vec-norm (vec-cross-3d up look)))
+	(defq up (vec-norm (nums-add push (doubles 0d +pull_down 0d))) across (vec-norm (vec-cross-3d up look)))
 	(quat-axes-turn across up (vec-cross-3d across up)))
 ;module
 
@@ -128,7 +128,7 @@
 	;by the numbers of a seed; a +side's, theirs if not said, and lit by its lamps, or
 	;those said
 	(defq stands (cat (course-solids course) (lamps-boxes (ifn lamps (course-lamps course))) (list +ground_box)))
-	(def this :course course :state seed :world (course-world stands) :side (ifn side +side_theirs) :wanted 0 :fates (list) :fliers (list) :clock +double_0
+	(def this :course course :state seed :world (course-world stands) :side (ifn side +side_theirs) :wanted 0 :fates (list) :fliers (list) :clock 0d
 		;what a fallen one meets
 		:stands stands)
 
@@ -161,7 +161,7 @@
 		;one that comes in from far off, from any side
 		(defq round (. this :chance '(0.0 6.2832)) to (. this :somewhere far)
 			at (nums-add to (doubles (* +enter_far (sin round)) +enter_high (* +enter_far (cos round)))) way (vec-norm (nums-sub to at)))
-		(list at (nums-scale way +fly_enter) +drone_still (quat-unity) way +flight_enter +double_0 to (. this :chance '(0.0 6.2832)) (. this :chance '(0.0 6.2832)) (Gunner (drone-battery)) +drone_armour :nil :nil))
+		(list at (nums-scale way +fly_enter) +drone_still (quat-unity) way +flight_enter 0d to (. this :chance '(0.0 6.2832)) (. this :chance '(0.0 6.2832)) (Gunner (drone-battery)) +drone_armour :nil :nil))
 
 	(defmethod :somewhere (far &optional from)
 		; (. drones :somewhere far [from]) -> doubles
@@ -173,7 +173,7 @@
 					(setq at (. this :place far))
 					(and (empty? (. world :near at +fly_clear))
 						(or (not from) (progn
-							(defq way (nums-sub at from) long (max +double_1/10 (vec-length way)))
+							(defq way (nums-sub at from) long (max 0.1d (vec-length way)))
 							(not (. world :cast from (nums-scale way (recip long)) long +fly_wide))))))))
 		at)
 
@@ -181,7 +181,7 @@
 		; (. drones :place far) -> doubles
 		;a place over the course near so far along it, to the one side or the
 		;other
-		(defq course (get :course this) at (course-at course (max +double_0 (+ far (. this :chance +to_ahead)))) round (. this :chance '(0.0 6.2832)) off (. this :chance +to_side))
+		(defq course (get :course this) at (course-at course (max 0d (+ far (. this :chance +to_ahead)))) round (. this :chance '(0.0 6.2832)) off (. this :chance +to_side))
 		(nums-add at (doubles (* off (sin round)) (. this :chance +to_high) (* off (cos round)))))
 
 	(defmethod :hit (which push &optional harm)
@@ -192,7 +192,7 @@
 		(enum-bind +flier flier at vel turn armour)
 		(elem-set flier +flier_armour (- armour (ifn harm armour)))
 		(elem-set flier +flier_vel (nums-add vel (nums-scale push (recip +drone_weight))))
-		(defq falls (and (. this :flying? which) (<= (elem-get flier +flier_armour) +double_0)))
+		(defq falls (and (. this :flying? which) (<= (elem-get flier +flier_armour) 0d)))
 		(when falls
 			(defq world (. (Jointed) :solids (get :stands this)) spin (map! (# (. this :chance '(-1.0 1.0))) '() 0 3))
 			(. world :part at +drone_half +drone_weight turn)
@@ -258,11 +258,11 @@
 		(elem-set flier +flier_fans (+ fans (* dt +fan_rate (fans-run left))))
 		;down and still, it burns, and then blows up, and there is another for it,
 		;if there are to be as many
-		(when (and (not burning) (< left +drone_falls) (< (vec-length vel) +double_1/2))
+		(when (and (not burning) (< left +drone_falls) (< (vec-length vel) 0.5d))
 			(elem-set flier +flier_burning :t)
 			(elem-set flier +flier_left (min left +down_burns))
 			(push (get :fates this) (list +fate_lies flier)))
-		(when (<= left +double_0)
+		(when (<= left 0d)
 			(push (get :fates this) (list +fate_blows flier))
 			(defq fliers (get :fliers this))
 			(elem-set fliers which (if (<= (length (filter (# %0) fliers)) (get :wanted this)) (. this :new far)))))
@@ -275,7 +275,7 @@
 		(setq left (- left dt))
 		(cond
 			((= flight +flight_enter) (if (< (vec-dist at to) +enter_near) (setq flight +flight_hold left (. this :chance +fly_long))))
-			((<= left +double_0)
+			((<= left 0d)
 				(setq flight (elem-get (const (nums +flight_hold +flight_drift +flight_drift +flight_circle)) (n2i (. this :chance '(0.0 3.999))))
 					left (. this :chance +fly_long) to (. this :somewhere far at))))
 		(when (= flight +flight_circle)
@@ -284,8 +284,8 @@
 		(defq fast (if (= flight +flight_enter) +fly_enter +fly_fast) wants (limit-to (nums-scale (nums-sub to at) +fly_ease) fast)
 			off (lambda (out other near)
 				(defq way (nums-sub at other) long (max 0.01d (vec-length way)))
-				(if (< long near) (nums-add out (nums-scale way (/ (* +fly_away (- +double_1 (/ long near))) long))) out))
-			asks (nums-scale (nums-sub wants vel) +double_3))
+				(if (< long near) (nums-add out (nums-scale way (/ (* +fly_away (- 1d (/ long near))) long))) out))
+			asks (nums-scale (nums-sub wants vel) 3d))
 		(each (lambda (other) (and other (/= (!) which) (setq asks (off asks (first other) +fly_apart)))) fliers)
 		(each (lambda (mate) (setq asks (off asks mate +fly_shy))) mates)
 		;off what stands where it is, and where it will be soon
@@ -294,14 +294,14 @@
 				(each (lambda ((& deep way)) (setq asks (nums-sub asks (nums-scale way (* +fly_off (/ deep +fly_clear))))))
 					(. (get :world this) :near from +fly_clear))) (list at (nums-add at (nums-scale vel +fly_ahead))))
 		;never down on to the course
-		(defq floor_at (+ (second middle) +double_1))
-		(if (< (second at) floor_at) (setq asks (nums-add asks (doubles +double_0 (* +fly_away (- floor_at (second at))) +double_0))))
-		(setq push (vec-lerp push (limit-to asks +fly_push) (min +double_1 (* dt +double_8))) vel (nums-add vel (nums-scale push dt)) at (nums-add at (nums-scale vel dt)))
+		(defq floor_at (+ (second middle) 1d))
+		(if (< (second at) floor_at) (setq asks (nums-add asks (doubles 0d (* +fly_away (- floor_at (second at))) 0d))))
+		(setq push (vec-lerp push (limit-to asks +fly_push) (min 1d (* dt 8d))) vel (nums-add vel (nums-scale push dt)) at (nums-add at (nums-scale vel dt)))
 		;it looks at the robot nearest it, level, its lean its own
 		(defq near (reduce (lambda (best mate) (if (< (vec-dist mate at) (vec-dist best at)) mate best)) mates middle) way (nums-sub near at))
-		(if (> (vec-length (doubles (first way) +double_0 (third way))) +double_1/2)
-			(setq look (vec-norm (vec-lerp look (vec-norm way) (min +double_1 (* dt +look_ease))))))
-		(setq turn (lean-turn (nums-add-scaled push vel +fly_drag) (doubles (first look) +double_0 (third look))))
+		(if (> (vec-length (doubles (first way) 0d (third way))) 0.5d)
+			(setq look (vec-norm (vec-lerp look (vec-norm way) (min 1d (* dt +look_ease))))))
+		(setq turn (lean-turn (nums-add-scaled push vel +fly_drag) (doubles (first look) 0d (third look))))
 		(each (# (elem-set flier %0 %1)) (const (nums +flier_at +flier_vel +flier_push +flier_turn +flier_look +flier_flight +flier_left +flier_to +flier_fans +flier_beacon))
 			(list at vel push turn look flight left to (+ fans (* dt +fan_rate)) (+ beacon (* dt +blink_rate)))))
 
@@ -313,11 +313,11 @@
 		(map (lambda (flier)
 				(enum-bind +flier flier at vel push turn look flight left)
 				(bind '(near side) (sfx-heard (nums-sub at eye) right +buzz_half))
-				(defq runs (if (= flight +flight_fall) (fans-run left) +double_1)
-					power (sqrt (/ (vec-length (nums-add push (doubles +double_0 +pull_down +double_0))) +pull_down))
-					pitch (* (+ +double_1 (* +buzz_apart (n2d (- (% (* (!) 3) 8) 3)))) power))
-				(if (= flight +flight_fall) (setq power +double_1 pitch (+ +double_1/4 (* +double_2 runs))))
-				(list (* +buzz_loud near near power power (min +double_1 (* +double_4 runs))) side (max +double_1/4 pitch)))
+				(defq runs (if (= flight +flight_fall) (fans-run left) 1d)
+					power (sqrt (/ (vec-length (nums-add push (doubles 0d +pull_down 0d))) +pull_down))
+					pitch (* (+ 1d (* +buzz_apart (n2d (- (% (* (!) 3) 8) 3)))) power))
+				(if (= flight +flight_fall) (setq power 1d pitch (+ 0.25d (* 2d runs))))
+				(list (* +buzz_loud near near power power (min 1d (* 4d runs))) side (max 0.25d pitch)))
 			(get :fliers this)))
 
 	(defmethod :instances (tail)
@@ -332,12 +332,12 @@
 					(setq at (bobbed at clock (!))))
 				(defq put (lambda (shape own own_turn)
 					(defq place (nums-add at (quat-vec3-rot turn own)) way (quat-mul turn own_turn))
-					(push (elem-get all shape) (part-push (doubles) place +double_1 way) tail)))
+					(push (elem-get all shape) (part-push (doubles) place 1d way) tail)))
 				(put +drone_pod +drone_still (quat-unity))
 				;its eye nods to what it looks at, or hangs
 				(defq own (quat-vec3-rot (quat-conj turn) look))
-				(put +drone_eye (doubles-of +drone_eye_at) (quat-axis-angle (const (doubles +double_1 +double_0 +double_0))
-					(if (= flight +flight_fall) 0.7d (max -0.6d (min 1.2d (atan2 (neg (second own)) (max +double_1/10 (third own))))))))
+				(put +drone_eye (doubles-of +drone_eye_at) (quat-axis-angle (const (doubles 1d 0d 0d))
+					(if (= flight +flight_fall) 0.7d (max -0.6d (min 1.2d (atan2 (neg (second own)) (max 0.1d (third own))))))))
 				(each (lambda (fan) (put +drone_fan (doubles-of fan) (quat-axis-angle +drone_up (if (even? (!)) fans (neg fans))))) +drone_fans)
 				(bind '(house gun) (battery-turns (get :battery gunner)))
 				(bind '(stands gun_hangs) (fitted-base +drone_arm))

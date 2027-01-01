@@ -17,7 +17,6 @@
 ; walk.inc; a light too.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
 (import "./level.inc")
 
 ;module
@@ -95,7 +94,7 @@
 ;far under the ceiling round it a door opens, how far a use reaches, the
 ;least room under a door the player fits in, how near its floor a crusher
 ;comes, the light of full and of dark
-(defq +movers_tics 35d +movers_door_speed 70d +movers_door_wait 4.3d +movers_lift_wait +double_3
+(defq +movers_tics 35d +movers_door_speed 70d +movers_door_wait 4.3d +movers_lift_wait 3d
 	+movers_shut_wait 30d +movers_door_gap 4 +movers_reach 64d +movers_room 56 +movers_crush_gap 8
 	+movers_light_full 255 +movers_light_dark 35
 	;the doors of a key and its switches, by their specials, and its colour
@@ -231,7 +230,7 @@
 (defun movers-move (movers sector part goal speed back top pos kind &optional wait after)
 	; (movers-move movers sector part goal speed back top pos kind [wait after])
 	(. (elem-get movers +mover_state_moves) :insert (movers-key sector part)
-		(list part (if wait :waiting :going) goal speed (ifn wait +double_0) back top pos kind sector after)))
+		(list part (if wait :waiting :going) goal speed (ifn wait 0d) back top pos kind sector after)))
 
 (defun movers-start (movers level sector what speed line)
 	; (movers-start movers level sector what speed line)
@@ -239,7 +238,7 @@
 	;quarter of the map's units a tic
 	(defq sectors (. level :find :sectors) moves (elem-get movers +mover_state_moves)
 		round (map (# (elem-get sectors %0)) (movers-round level sector))
-		speed (/ (* (n2d speed) +movers_tics) +double_4) fast (> speed +movers_door_speed)
+		speed (/ (* (n2d speed) +movers_tics) 4d) fast (> speed +movers_door_speed)
 		s (elem-get sectors sector))
 	(bind '(floor ceiling &ignore) s)
 	(defq top (- (reduce (lambda (most r) (min most (elem-get r +sectordef_ceiling))) round 32767) +movers_door_gap)
@@ -368,7 +367,7 @@
 	(defq dx (- bx ax) dy (- by ay) ex (- qx px) ey (- qy py)
 		s0 (- (* dx (- py ay)) (* dy (- px ax))) s1 (- (* dx (- qy ay)) (* dy (- qx ax)))
 		t0 (- (* ex (- ay py)) (* ey (- ax px))) t1 (- (* ex (- by py)) (* ey (- bx px))))
-	(and (< (* s0 s1) +double_0) (<= (* t0 t1) +double_0)))
+	(and (< (* s0 s1) 0d) (<= (* t0 t1) 0d)))
 
 (defun movers-along (lines corners at x y qx qy)
 	; (movers-along lines corners at x y qx qy) -> :nil | double
@@ -390,7 +389,7 @@
 	;switch of one, opens only if its colour is of colours, the keys held,
 	;else :locked is heard
 	(bind '(lines corners) (gather level :lines :corners))
-	(defq qx (+ x (* way_x +movers_reach)) qy (+ y (* way_y +movers_reach)) best :nil near +double_2)
+	(defq qx (+ x (* way_x +movers_reach)) qy (+ y (* way_y +movers_reach)) best :nil near 2d)
 	(each! (lambda ()
 			(defq at (* (!) +linedef_size))
 			(and (/= 0 (elem-get lines (+ at +linedef_special)))
@@ -414,7 +413,7 @@
 	;a shot from x y of the map its way, of length 1, no further than far:
 	;a line of a shot it meets before any wall of one side set going
 	(bind '(lines sides corners) (gather level :lines :sides :corners))
-	(defq qx (+ x (* way_x far)) qy (+ y (* way_y far)) best :nil near +double_2 wall +double_2)
+	(defq qx (+ x (* way_x far)) qy (+ y (* way_y far)) best :nil near 2d wall 2d)
 	(each! (lambda ()
 			(defq at (* (!) +linedef_size) special (movers-special (elem-get lines (+ at +linedef_special))))
 			(when (or (>= (elem-get lines (+ at +linedef_left)) (length sides)) (and special (find (elem-get special +special_how) '(:shoot :shoot1))))
@@ -443,7 +442,7 @@
 				(movers-cross? ax ay bx by px py qx qy)
 				(cond
 					((eql (elem-get special +special_what) :teleport)
-						(when (< (- (* (- bx ax) (- py ay)) (* (- by ay) (- px ax))) +double_0)
+						(when (< (- (* (- bx ax) (- py ay)) (* (- by ay) (- px ax))) 0d)
 							(setq to (elem-get lines (+ at +linedef_tag)))
 							(if (eql (elem-get special +special_how) :walk1) (elem-set lines (+ at +linedef_special) 0))))
 					((movers-line movers level (!))))))
@@ -454,7 +453,7 @@
 	; (movers-far ax ay bx by x y) -> double
 	;how far a place is from the line from a to b, its nearest point
 	(defq dx (- bx ax) dy (- by ay) ll (+ (* dx dx) (* dy dy))
-		t (if (> ll +double_0) (max +double_0 (min +double_1 (/ (+ (* (- x ax) dx) (* (- y ay) dy)) ll))) +double_0)
+		t (if (> ll 0d) (max 0d (min 1d (/ (+ (* (- x ax) dx) (* (- y ay) dy)) ll))) 0d)
 		ex (- x (+ ax (* t dx))) ey (- y (+ ay (* t dy))))
 	(sqrt (+ (* ex ex) (* ey ey))))
 
@@ -473,7 +472,7 @@
 				(defq v1 (* 2 (elem-get lines (+ at +linedef_v1))) v2 (* 2 (elem-get lines (+ at +linedef_v2)))
 					ax (elem-get corners v1) ay (elem-get corners (inc v1))
 					bx (elem-get corners v2) by (elem-get corners (inc v2)))
-				(< (- (* (- bx ax) (- py ay)) (* (- by ay) (- px ax))) +double_0)
+				(< (- (* (- bx ax) (- py ay)) (* (- by ay) (- px ax))) 0d)
 				(or (movers-cross? ax ay bx by px py qx qy)
 					(and (< (defq dq (movers-far ax ay bx by qx qy)) reach) (< dq (movers-far ax ay bx by px py))))
 				(setq to (elem-get lines (+ at +linedef_tag)))
@@ -496,7 +495,7 @@
 		(defq s (elem-get sectors sector) at (elem-get s part))
 		(cond
 			((eql state :waiting)
-				(when (<= (setq wait (- wait dt)) +double_0)
+				(when (<= (setq wait (- wait dt)) 0d)
 					(movers-hear movers (cond ((or (= part +sectordef_floor) (eql kind :crush)) :lift_start)
 						((> speed +movers_door_speed) :fast_shut) (:door_shut)) sector)
 					(elem-set move +sector_move_state :going)
@@ -524,7 +523,7 @@
 					(cond
 						(back (elem-set move +sector_move_state :waiting)
 							(elem-set move +sector_move_wait (case kind
-								(:crush +double_0)
+								(:crush 0d)
 								(:perpetual +movers_lift_wait)
 								(:t (cond
 									;a door shut to open again, long; one open to shut

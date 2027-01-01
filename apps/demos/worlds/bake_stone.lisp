@@ -10,5 +10,5 @@
 
 (each (lambda ((file size flags))
 		(time-it (cat file " baked") (sheet-bake (cat "apps/demos/worlds/data/" file ".cpm") size size "apps/demos/worlds/stone_bake.shader"
-			(list (list 'many +double_7) (list 'flags (n2d flags))))))
+			(list (list 'many 7d) (list 'flags (n2d flags))))))
 	'(("flags" 1024 1) ("granite" 512 0)))

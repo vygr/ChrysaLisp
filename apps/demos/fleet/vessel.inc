@@ -42,21 +42,21 @@
 ;turned; and the red collar at a joint, half of it on
 ;each side, how long that is, how far proud of the hull it is and how much
 ;further in it goes
-(defq +way_check (doubles +double_1 1.7d 2.3d) +scale_steps 2048d +scale_pack 4096d
+(defq +way_check (doubles 1d 1.7d 2.3d) +scale_steps 2048d +scale_pack 4096d
 	;a section as boxes, (section-parts): how many times as long as it is wide a
 	;pole is, how much of a box may be waste, how short a length is no
 	;length, metres, and how many at most
-	+part_pole +double_8 +part_waste +double_1/5 +part_least +double_1/2 +parts_most 8
+	+part_pole 8d +part_waste 0.2d +part_least 0.5d +parts_most 8
 	+join_reach 0.3d +taper_keys `'(,+block_key :gusset :doorway :decking) +turned_keys `'(,+block_key :gusset)
-	+vessel_kind +double_1
-	+collar_half 1.5d +collar_proud 1.5d +collar_in +double_1/5
+	+vessel_kind 1d
+	+collar_half 1.5d +collar_proud 1.5d +collar_in 0.2d
 	;an octagon's chamfer, of its half width
-	+octagon_cut (- +double_2 (sqrt +double_2)))
+	+octagon_cut (- 2d (sqrt 2d)))
 
 (defun vessel-pack ((up across))
 	; (vessel-pack (up across)) -> double
 	;two scales as one number, exact in a float
-	(+ (* (floor (+ (* up +scale_steps) +double_1/2)) +scale_pack) (floor (+ (* across +scale_steps) +double_1/2))))
+	(+ (* (floor (+ (* up +scale_steps) 0.5d)) +scale_pack) (floor (+ (* across +scale_steps) 0.5d))))
 
 (defun vessel-section (block at &optional knots extras)
 	; (vessel-section block at [knots extras]) -> section
@@ -67,7 +67,7 @@
 		(if knots (map! (lambda ()
 				(defq x (* long (/ (n2d (!)) (n2d ni))) to (ifn (some (# (if (<= x (first %0)) (!))) knots) (dec (length knots))) from (max 0 (dec to)))
 				(defq x0 (first (elem-get knots from)) x1 (first (elem-get knots to)))
-				(defq t (if (= from to) +double_0 (max +double_0 (min +double_1 (/ (- x x0) (- x1 x0))))))
+				(defq t (if (= from to) 0d (max 0d (min 1d (/ (- x x0) (- x1 x0))))))
 				(map! (# (+ %0 (* t (- %1 %0)))) (list (elem-get knots from) (elem-get knots to)) 1 -1))
 			'() 0 (inc ni)))
 		(ifn extras '())))
@@ -79,9 +79,9 @@
 	(cond
 		(scales
 			(enum-bind +block block ni long)
-			(defq f (max +double_0 (min (n2d ni) (/ (* x (n2d ni)) long))) i (min (dec ni) (n2i (floor (+ f 0.0001d)))) t (max +double_0 (- f (n2d i))))
+			(defq f (max 0d (min (n2d ni) (/ (* x (n2d ni)) long))) i (min (dec ni) (n2i (floor (+ f 0.0001d)))) t (max 0d (- f (n2d i))))
 			(map (# (+ %0 (* t (- %1 %0)))) (elem-get scales i) (elem-get scales (inc i))))
-		(`(,+double_1 ,+double_1))))
+		(`(1d 1d))))
 
 (defun section-taper (section p)
 	; (section-taper section p) -> doubles
@@ -105,22 +105,22 @@
 	(enum-bind +sect section at scales)
 	(enum-bind +built leaf name lo hi)
 	(bind '(key inst) (elem-get leaf +built_leaf_link))
-	(defq down (doubles +double_0 (neg mid) +double_0) stood (nums-add (slice inst +inst_at_first (const (inc +inst_at_last))) down)
+	(defq down (doubles 0d (neg mid) 0d) stood (nums-add (slice inst +inst_at_first (const (inc +inst_at_last))) down)
 		turn (wreck-inst-turn inst) size (slice inst +inst_dims_first (const (inc +inst_dims_last))) check (nums-dot at +way_check)
-		own (doubles +double_0 check (const (vessel-pack (list +double_1 +double_1))) (const (vessel-pack (list +double_1 +double_1))))
+		own (doubles 0d check (const (vessel-pack (list 1d 1d))) (const (vessel-pack (list 1d 1d))))
 		lo (nums-add lo down) hi (nums-add hi down) place stood)
 	(cond
 		;what stands on the outside of it is as it was made
 		((or (eql name :extra) (not scales))
-			(if (find key +turned_keys) (elem-set own 0 (* +double_2 (atan2 (second turn) (first turn))))))
+			(if (find key +turned_keys) (elem-set own 0 (* 2d (atan2 (second turn) (first turn))))))
 		((find key +taper_keys)
 			;as it stood not tapered, and the scales at its ends
 			(defq x0 (first stood) s0 (section-scales section x0) s1 (section-scales section (+ x0 (first size)))
-				corners (map (# (section-taper section %0)) (leaf-corners stood turn size)) mean (* (reduce (const +) (cat s0 s1)) +double_1/4))
+				corners (map (# (section-taper section %0)) (leaf-corners stood turn size)) mean (* (reduce (const +) (cat s0 s1)) 0.25d))
 			(bind '(lo_now hi_now) (vec-box-of corners))
-			(setq lo lo_now hi hi_now place (section-taper section stood) size (nums-mul size (doubles +double_1 mean mean))
-				own (doubles (* +double_2 (atan2 (second turn) (first turn))) check (vessel-pack s0) (vessel-pack s1))))
-		(:t (defq foot (nums-scale (nums-add lo hi) +double_1/2))
+			(setq lo lo_now hi hi_now place (section-taper section stood) size (nums-mul size (doubles 1d mean mean))
+				own (doubles (* 2d (atan2 (second turn) (first turn))) check (vessel-pack s0) (vessel-pack s1))))
+		(:t (defq foot (nums-scale (nums-add lo hi) 0.5d))
 			(elem-set foot 1 (second lo))
 			(defq by (nums-sub (section-taper section foot) foot))
 			(setq lo (nums-add lo by) hi (nums-add hi by) stood (nums-add stood by) place stood)))
@@ -142,7 +142,7 @@
 						(push cells (defq cell (list (elem-get sec +built_name) parts :nil :nil)))
 						cell)
 					(elem-get storey +built_parts)))
-			(block-storeys block +double_0 id))
+			(block-storeys block 0d id))
 		box (lambda (cell)
 			(defq parts (second cell))
 			(elem-set cell 2 (reduce (# (nums-min %0 (elem-get %1 +built_lo))) parts (elem-get (first parts) +built_lo)))
@@ -152,9 +152,9 @@
 	(each (lambda ((cell leaf)) (push (second cell) leaf) (box cell))
 		(map (lambda (extra)
 				(task-slice)
-				(defq leaf (section-leaf section extra +double_0 id))
+				(defq leaf (section-leaf section extra 0d id))
 				(enum-bind +built leaf lo hi)
-				(defq at (nums-scale (nums-add lo hi) +double_1/2) best :nil least +double_0)
+				(defq at (nums-scale (nums-add lo hi) 0.5d) best :nil least 0d)
 				(each (lambda (cell)
 						(bind '(name parts lo hi) cell)
 						;the wider of two as near it, the hull's, not a rod in it
@@ -172,12 +172,12 @@
 	; (section-cuts section) -> cuts
 	;how a section is cut into storeys and bays, (block-cuts), where it is
 	(enum-bind +sect section block at)
-	(bind '(floors perim bays ni nj) (block-cuts block +double_0))
-	(defq down (doubles +double_0 (neg (elem-get block +block_deep)) +double_0))
+	(bind '(floors perim bays ni nj) (block-cuts block 0d))
+	(defq down (doubles 0d (neg (elem-get block +block_deep)) 0d))
 	(list floors perim (map (lambda ((mid dims start))
-			(defq half (nums-scale dims +double_1/2) mid (nums-add mid down))
+			(defq half (nums-scale dims 0.5d) mid (nums-add mid down))
 			(bind '(lo hi) (vec-box-of (map (# (section-taper section %0)) (leaf-corners (nums-sub mid half) (const `',(quat-unity)) dims))))
-			(list (nums-add at (nums-scale (nums-add lo hi) +double_1/2)) (nums-sub hi lo)
+			(list (nums-add at (nums-scale (nums-add lo hi) 0.5d)) (nums-sub hi lo)
 				(doubles (+ (first at) (first start)) (+ (third at) (second start)))))
 		bays) ni nj))
 
@@ -185,8 +185,8 @@
 	; (section-box section) -> (lo hi)
 	;the box of a section's hull, but for its extras
 	(enum-bind +sect section block at)
-	(bind '(lo hi) (block-box block +double_0))
-	(defq mid (doubles +double_0 (elem-get block +block_deep) +double_0))
+	(bind '(lo hi) (block-box block 0d))
+	(defq mid (doubles 0d (elem-get block +block_deep) 0d))
 	(list (nums-add at (nums-sub lo mid)) (nums-add at (nums-sub hi mid))))
 
 (defun hull-solid (rings)
@@ -209,7 +209,7 @@
 	(if scales
 		(each! (lambda ()
 				(defq i (!))
-				(if (some (# (> (abs (- (+ (elem-get (elem-get scales (dec i)) %0) (elem-get (elem-get scales (inc i)) %0)) (* +double_2 (elem-get (elem-get scales i) %0)))) 0.001d)) '(0 1))
+				(if (some (# (> (abs (- (+ (elem-get (elem-get scales (dec i)) %0) (elem-get (elem-get scales (inc i)) %0)) (* 2d (elem-get (elem-get scales i) %0)))) 0.001d)) '(0 1))
 					(push ends i)))
 			'() 1 ni))
 	(push ends ni)
@@ -237,7 +237,7 @@
 	(setq ends (reduce (# (if (or (empty? %0) (> (- %1 (last %0)) +part_least)) (push %0 %1) %0)) (sort ends (const -)) (list)))
 	(defq slabs (list))
 	(each (lambda (x0 x1)
-			(defq mid (* (+ x0 x1) +double_1/2) in (filter (# (< (first (first %0)) mid (first (second %0)))) all))
+			(defq mid (* (+ x0 x1) 0.5d) in (filter (# (< (first (first %0)) mid (first (second %0)))) all))
 			(when (nempty? in)
 				(bind '((lx ly lz) (hx hy hz)) (vec-box-round in))
 				(push slabs (list (defq lo (doubles x0 ly lz)) (defq hi (doubles x1 hy hz)) (volume (list lo hi))))))
@@ -251,7 +251,7 @@
 			(progn
 				(defq ones (map (lambda (a b) (push (both a b) (+ (third a) (third b)))) (most slabs) (rest slabs))
 					full (map (# (/ (third %0) (volume %0))) ones) most_full (reduce (const max) full) i (find most_full full))
-				(or (> (length slabs) +parts_most) (> most_full (const (- +double_1 +part_waste))))))
+				(or (> (length slabs) +parts_most) (> most_full (const (- 1d +part_waste))))))
 		(setq slabs (cat (slice slabs 0 i) (list (elem-get ones i)) (slice slabs (+ i 2) -1))))
 	(map (# (slice %0 0 2)) slabs))
 
@@ -270,10 +270,10 @@
 	(if scales
 		;a bay as wide as it is half way along
 		(each (lambda (s0 s1)
-				(bind '(up across) (nums-scale (nums-add (apply (const doubles) s0) (apply (const doubles) s1)) +double_1/2))
+				(bind '(up across) (nums-scale (nums-add (apply (const doubles) s0) (apply (const doubles) s1)) 0.5d))
 				(wall (* bay (n2d (!))) (* bay (n2d (inc (!)))) up across))
 			(most scales) (rest scales))
-		(wall +double_0 long +double_1 +double_1))
+		(wall 0d long 1d 1d))
 	(each (lambda (solid)
 			(defq box (vec-bounds-box solid 3) dims (sort (map (const identity) (nums-sub (second box) (first box))) (const -)))
 			(if (< (third dims) (* (second dims) +part_pole)) (push all box)))
@@ -288,13 +288,13 @@
 	(enum-bind +sect section block at scales)
 	(enum-bind +block block ni wide deep long)
 	(defq bay (/ long (n2d ni)) wall (lambda (x half up across)
-			(list (nums-add at (doubles x +double_0 +double_0)) :nil (list :box half (* deep up) (* wide across)))))
+			(list (nums-add at (doubles x 0d 0d)) :nil (list :box half (* deep up) (* wide across)))))
 	(if scales
 		(map (lambda (s0 s1)
 				(bind '(up across) (nums-min (apply (const doubles) s0) (apply (const doubles) s1)))
-				(wall (* bay (+ (n2d (!)) +double_1/2)) (* bay +double_1/2) up across))
+				(wall (* bay (+ (n2d (!)) 0.5d)) (* bay 0.5d) up across))
 			(most scales) (rest scales))
-		(list (wall (* long +double_1/2) (* long +double_1/2) +double_1 +double_1))))
+		(list (wall (* long 0.5d) (* long 0.5d) 1d 1d))))
 
 (defun vessel-skins (sections)
 	; (vessel-skins sections) -> ((runs extras walls) ...)
@@ -318,7 +318,7 @@
 	; (section-moved flat by id) -> flat
 	;a section's tree so far over and so many sections on: each leaf where
 	;it is, its section's number and place, where it stood in it the same
-	(defq step (fill (floats) +inst_size +float_0))
+	(defq step (fill (floats) +inst_size 0f))
 	(each (lambda (at v) (elem-set step at (n2f v))) (list +inst_x +inst_y +inst_z +inst_id +inst_v0)
 		(cat by (doubles id (nums-dot by +way_check))))
 	(wreck-tree-moved flat by id step))
@@ -423,16 +423,16 @@
 	;a vessel's tree, (vessel-tree), for another alike, what neither
 	;changes shared, (wreck-tree-moved)
 	(bind '(masses (keys names sheets flat snames) joints) tree)
-	(list masses (list keys names sheets (map (# (wreck-tree-moved %0 (const (doubles +double_0 +double_0 +double_0)) +double_0)) flat) snames) joints))
+	(list masses (list keys names sheets (map (# (wreck-tree-moved %0 (const (doubles 0d 0d 0d)) 0d)) flat) snames) joints))
 
 (defun vessel-frame (place)
 	; (vessel-frame place) -> (at turn)
 	;the frame of a vessel's sections, as it is at its place, (at turn), in
 	;which z is aft and x across
-	(frame-on place (const `'(,(doubles +double_0 +double_0 +double_0) ,(quat-axis-angle (doubles +double_0 +double_1 +double_0) (neg +double_hpi))))))
+	(frame-on place (const `'(,(doubles 0d 0d 0d) ,(quat-axis-angle (doubles 0d 1d 0d) (neg +double_hpi))))))
 
 ;that of one where its own frame starts, not turned
-(defq *vessel_own* (vessel-frame (list (doubles +double_0 +double_0 +double_0) (quat-unity))))
+(defq *vessel_own* (vessel-frame (list (doubles 0d 0d 0d) (quat-unity))))
 
 ;what stands on the outside of a section, its extras, each about the
 ;section's axis from its front end
@@ -440,7 +440,7 @@
 (defun vessel-box (x0 x1 y0 y1 z0 z1 kind)
 	; (vessel-box x0 x1 y0 y1 z0 z1 kind) -> leaf
 	;a box of a kind of the station's pixel shader's
-	(block-leaf :extra (doubles x0 y0 z0) (doubles x1 y1 z1) kind +double_0 +double_0 +double_0))
+	(block-leaf :extra (doubles x0 y0 z0) (doubles x1 y1 z1) kind 0d 0d 0d))
 
 (defun vessel-ring (x0 x1 half deep cut thick kind)
 	; (vessel-ring x0 x1 half deep cut thick kind) -> (leaf ...)
@@ -448,7 +448,7 @@
 	;deep outside and so chamfered, so thick in from there
 	(defq h (- deep cut) w (- half cut)
 		around (list (list deep (neg w)) (list deep w) (list h half) (list (neg h) half) (list (neg deep) w) (list (neg deep) (neg w)) (list (neg h) (neg half)) (list h (neg half)) (list deep (neg w))))
-	(map (# (block-plate :extra x0 x1 %0 %1 thick kind +double_0 +double_0 +double_0 +double_0)) (most around) (rest around)))
+	(map (# (block-plate :extra x0 x1 %0 %1 thick kind 0d 0d 0d 0d)) (most around) (rest around)))
 
 (defun vessel-tube (x0 x1 radius thick kind)
 	; (vessel-tube x0 x1 radius thick kind) -> (leaf ...)
@@ -467,22 +467,22 @@
 	; (vessel-piece key at size [angle]) -> leaf
 	;a shape of ./fittings.inc of a size, its first corner at at, turned so
 	;far about x
-	(defq turn (quat-axis-angle (const (doubles +double_1 +double_0 +double_0)) (ifn angle +double_0)))
+	(defq turn (quat-axis-angle (const (doubles 1d 0d 0d)) (ifn angle 0d)))
 	(bind '(lo hi) (vec-box-of (leaf-corners at turn size)))
-	(list :extra '() 0 lo hi '() '() (list key (wreck-inst at turn size +double_0 +double_0 at +double_0 +double_0 +double_0 +double_0))))
+	(list :extra '() 0 lo hi '() '() (list key (wreck-inst at turn size 0d 0d at 0d 0d 0d 0d))))
 
 (defun vessel-plate (x0 x1 p1 p2 thick n kind)
 	; (vessel-plate x0 x1 p1 p2 thick n kind) -> (leaf ...)
 	;a wing or a pylon from p1 to p2, each (y z), n pieces along it
 	(bind '(y1 z1) p1)
 	(bind '(y2 z2) p2)
-	(defq dy (- y2 y1) dz (- z2 z1) wide (sqrt (+ (* dy dy) (* dz dz))) half (* thick +double_1/2)
+	(defq dy (- y2 y1) dz (- z2 z1) wide (sqrt (+ (* dy dy) (* dz dz))) half (* thick 0.5d)
 		angle (atan2 (neg dy) dz) at (doubles x0 (+ y1 (* (/ dz wide) (neg half))) (- z1 (* (/ dy wide) (neg half)))) long (/ (- x1 x0) (n2d n))
-		turn (quat-axis-angle (const (doubles +double_1 +double_0 +double_0)) angle))
+		turn (quat-axis-angle (const (doubles 1d 0d 0d)) angle))
 	(map! (lambda ()
-			(defq at (nums-add at (doubles (* long (n2d (!))) +double_0 +double_0)) size (doubles long thick wide))
+			(defq at (nums-add at (doubles (* long (n2d (!))) 0d 0d)) size (doubles long thick wide))
 			(bind '(lo hi) (vec-box-of (leaf-corners at turn size)))
-			(list :extra '() 0 lo hi '() '() (list +block_key (wreck-inst at turn size kind +double_0 at +double_0 +double_0 +double_0 +double_0))))
+			(list :extra '() 0 lo hi '() '() (list +block_key (wreck-inst at turn size kind 0d at 0d 0d 0d 0d))))
 		'() 0 n))
 
 ;module

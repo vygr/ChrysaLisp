@@ -30,7 +30,7 @@
 	;across up to half across; alongs a doubles, how far along each is; loop
 	;how far round it is if it is a loop, so a sample past its end is that
 	;much further along, else none
-	(list origins acrosses unders ways ups banks half alongs (length origins) (ifn loop +double_0)))
+	(list origins acrosses unders ways ups banks half alongs (length origins) (ifn loop 0d)))
 
 (defun path-make (xs zs hs txs tzs banks step half)
 	; (path-make xs zs hs txs tzs banks step half) -> spine
@@ -42,12 +42,12 @@
 	(defq n (length xs) origins (list) acrosses (list) unders (list) ways (list) ups (list) alongs (doubles))
 	(times n
 		(defq i (!) tx (elem-get txs i) tz (elem-get tzs i) bank (elem-get banks i)
-			grade (/ (- (elem-get hs (% (inc i) n)) (elem-get hs (% (+ i n -1) n))) (* +double_2 step)))
+			grade (/ (- (elem-get hs (% (inc i) n)) (elem-get hs (% (+ i n -1) n))) (* 2d step)))
 		(push origins (doubles (elem-get xs i) (elem-get hs i) (elem-get zs i)))
-		(push acrosses (doubles (neg tz) +double_0 tx))
-		(push unders (const (doubles +double_0 +double_-1 +double_0)))
-		(push ways (doubles tx +double_0 tz))
-		(push ups (vec-norm (doubles (+ (* bank tz) (neg (* grade tx))) +double_1 (- (neg (* bank tx)) (* grade tz)))))
+		(push acrosses (doubles (neg tz) 0d tx))
+		(push unders (const (doubles 0d -1d 0d)))
+		(push ways (doubles tx 0d tz))
+		(push ups (vec-norm (doubles (+ (* bank tz) (neg (* grade tx))) 1d (- (neg (* bank tx)) (* grade tz)))))
 		(push alongs (* (n2d i) step)))
 	(path-frames origins acrosses unders ways ups banks half alongs (* (n2d n) step)))
 
@@ -99,7 +99,7 @@
 	(defq alongs (elem-get spine +spine_alongs) n (path-n spine)
 		at (lambda (i) (defq k (path-index spine i)) (+ (elem-get alongs k) (* (n2d (/ (- i k) n)) (elem-get spine +spine_loop))))
 		a (at i))
-	(if (= t +double_0) a (+ a (* t (- (at (inc i)) a)))))
+	(if (= t 0d) a (+ a (* t (- (at (inc i)) a)))))
 
 ;module
 (export-symbols '(path-frames path-make path-n path-index path-at path-lift path-level path-way path-out path-along ))

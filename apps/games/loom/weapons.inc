@@ -9,7 +9,6 @@
 ; takes a part of each hurt, off itself, as long as there is any.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
 
 ;a weapon, by its number in +weapons, fires what it fires that flies and
 ;digit its number key; what flies, a row of +weapons_flights, and of what

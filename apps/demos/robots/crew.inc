@@ -167,7 +167,7 @@
 	;what each part meets the world by, as (. jointed :shapes) has it
 	(map (lambda (boxes grip)
 			(map (lambda ((at half &optional turn))
-				(list (doubles-of at) (doubles-of half) (if turn (quat-axis-angle (doubles +double_1 +double_0 +double_0) (n2d turn))) (n2d grip))) boxes))
+				(list (doubles-of at) (doubles-of half) (if turn (quat-axis-angle (doubles 1d 0d 0d) (n2d turn))) (n2d grip))) boxes))
 		(elem-get frame +frame_boxes) (elem-get frame +frame_grips)))
 
 (defun part-shapes (frame)
@@ -181,7 +181,7 @@
 (defun gone-part (world)
 	; (gone-part world) -> id
 	;one that meets nothing, far under it all, that nothing moves
-	(defq part (. world :part (doubles +double_0 +robot_gone +double_0) (doubles +double_1 +double_1 +double_1) +double_0))
+	(defq part (. world :part (doubles 0d +robot_gone 0d) (doubles 1d 1d 1d) 0d))
 	(. world :shapes part (list))
 	part)
 ;module
@@ -205,8 +205,8 @@
 	; (robot-make world kind at turn) -> robot
 	;one of the crew in a Jointed, its feet at a place, turned, its legs straight
 	(defq frame (elem-get +crew_frames kind) put (lambda (x y z) (frame-out (doubles x y z) (list at turn)))
-		across (quat-vec3-rot turn (doubles +double_1 +double_0 +double_0)) up (quat-vec3-rot turn (doubles +double_0 +double_1 +double_0))
-		wheels (/= (n2d (last (elem-get frame +frame_gait))) +double_0))
+		across (quat-vec3-rot turn (doubles 1d 0d 0d)) up (quat-vec3-rot turn (doubles 0d 1d 0d))
+		wheels (/= (n2d (last (elem-get frame +frame_gait))) 0d))
 	(bind '(body_high upper_high lower_high foot_high) (doubles-of (elem-get frame +frame_highs)))
 	(bind '(ankle_high upper_long lower_long) (doubles-of (elem-get frame +frame_lengths)))
 	(bind '(body_weight upper_weight lower_weight foot_weight) (doubles-of (elem-get frame +frame_weights)))
@@ -217,7 +217,7 @@
 			(defq part (. world :part (put x high z) (second (first shapes)) weight turn))
 			(. world :shapes part shapes)
 			part)
-		body (part-put +double_0 body_high +double_0 body_weight body_shapes) uppers (nums) lowers (nums) feet (nums) hips (nums) knees (nums) ankles (nums))
+		body (part-put 0d body_high 0d body_weight body_shapes) uppers (nums) lowers (nums) feet (nums) hips (nums) knees (nums) ankles (nums))
 	(each (lambda ((x z &))
 			(defq x (n2d x) z (n2d z) upper (part-put x upper_high z upper_weight upper_shapes) lower (part-put x lower_high z lower_weight lower_shapes)
 				foot (part-put x foot_high z foot_weight foot_shapes))
@@ -226,7 +226,7 @@
 			(push feet foot)
 			(push ankles (if wheels (. world :hinge lower foot (put x ankle_high z) across) (. world :ball lower foot (put x ankle_high z) up across +ankle_far (if (= (crew-legs kind) 2) +ankle_twist))))
 			(push hips (. world :hinge body upper (put x hip_high z) across (neg +hip_far) +hip_far))
-			(push knees (. world :hinge upper lower (put x knee_high z) across +double_0 +knee_far)))
+			(push knees (. world :hinge upper lower (put x knee_high z) across 0d +knee_far)))
 		(elem-get frame +frame_legs))
 	(list body uppers lowers feet hips knees ankles))
 
@@ -251,18 +251,18 @@
 (defun crew-plan (kind)
 	; (crew-plan kind) -> doubles
 	;a kind as the kernels have it, a +plan
-	(defq frame (elem-get +crew_frames kind) out (fill (cap +plan_size (doubles)) +plan_size +double_0) world (Jointed)
+	(defq frame (elem-get +crew_frames kind) out (fill (cap +plan_size (doubles)) +plan_size 0d) world (Jointed)
 		put (lambda (from vals) (each (# (elem-set out (+ from (!)) %0)) vals)))
-	(robot-make world kind (doubles +double_0 +double_0 +double_0) (quat-unity))
+	(robot-make world kind (doubles 0d 0d 0d) (quat-unity))
 	(robot-mate world)
 	(bind '(& upper lower) (doubles-of (elem-get frame +frame_lengths)))
 	(put 0 (doubles (n2d (crew-legs kind)) (n2d (first (elem-get frame +frame_highs))) upper lower (* +leg_reach (+ upper lower)) (* +leg_fold (+ upper lower)) (/ +press_weight (crew-weight kind))
 		;its top, that of the highest of its body's boxes
-		(+ (n2d (first (elem-get frame +frame_highs))) (reduce (lambda (top (at half &ignore)) (max top (+ (second at) (second half)))) (first (crew-shapes frame)) +double_0))))
+		(+ (n2d (first (elem-get frame +frame_highs))) (reduce (lambda (top (at half &ignore)) (max top (+ (second at) (second half)))) (first (crew-shapes frame)) 0d))))
 	;how fast its trot goes: a foot back all of its stride in half of it, or its
 	;wheels round
 	(bind '(& step_far strides & & roll) (rest (doubles-of (elem-get frame +frame_gait))))
-	(elem-set out +plan_quick (if (> roll +double_0) (* roll (last (doubles-of (elem-get frame +frame_highs)))) (* +double_4 step_far strides)))
+	(elem-set out +plan_quick (if (> roll 0d) (* roll (last (doubles-of (elem-get frame +frame_highs)))) (* 4d step_far strides)))
 	(elem-set out +plan_upright (crew-upright kind))
 	(put +plan_leg_most (doubles-of (elem-get frame +frame_leg_motor)))
 	(put +plan_foot_most (doubles-of (elem-get frame +frame_foot_motor)))

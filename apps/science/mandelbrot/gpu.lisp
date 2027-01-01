@@ -47,7 +47,7 @@
 	(and out_buf
 		(shader-gpu-run-paced program kernel
 			(shader-pack program (list (list 'cx cx) (list 'cy cy)
-				(list 'step (/ (* z +double_2) (n2d h)))
+				(list 'step (/ (* z 2d) (n2d h)))
 				(list 'w w) (list 'h h) (list 'ox x) (list 'oy y) (list 'ow (- x1 x))
 				(list 'top top) (list 'base +mandel_pal_base) (list 'rate +mandel_pal_rate)
 				(list 'pal_mask (dec +mandel_pal_size))

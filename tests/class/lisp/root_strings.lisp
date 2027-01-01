@@ -1,5 +1,4 @@
 (report-header "String Utilities")
-(import "lib/consts/numbers.inc")
 
 ; Trimming
 (assert-eq "trim-start" "abc  " (trim-start "  abc  "))
@@ -36,13 +35,13 @@
 	(and (starts-with "su_y 0." su_report) (found? su_report " 2x longest 0.")))
 
 ; --- String root parsing utilities ---
-(assert-eq "str-to-double zero" +double_0 (str-to-double "0"))
+(assert-eq "str-to-double zero" 0d (str-to-double "0"))
 (assert-eq "str-to-double upper E" 150d (str-to-double "1.5E2"))
 (assert-eq "str-to-double exp plus" 12300d (str-to-double "1.23e+04"))
 (assert-eq "str-to-double mantissa plus" (str-to-double "42.5") (str-to-double "+42.5"))
 
 ; --- double-to-str Tests ---
-(assert-eq "double-to-str zero" "0.0" (double-to-str +double_0))
+(assert-eq "double-to-str zero" "0.0" (double-to-str 0d))
 (assert-eq "double-to-str int" "42.0" (double-to-str 42d))
 (assert-eq "double-to-str neg dec" "-123.456" (double-to-str (str-to-double "-123.456")))
 (assert-eq "double-to-str small sci" "9.97231e-09" (double-to-str (str-to-double "9.97231e-09")))

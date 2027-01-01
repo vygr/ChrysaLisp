@@ -12,7 +12,6 @@
 ; a place. The sides are what a world's view takes, (. physics :view).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "./vector.inc")
 (import "./matrix.inc")
 
@@ -25,8 +24,8 @@
 	;high at a distance of 1 along forward, each side the way into the view
 	;across it, of length 1: left, right, bottom, top
 	(map (lambda ((s across)) (vec-norm (nums-add (nums-scale forward s) across)))
-		(list (list spread_x right) (list spread_x (nums-scale right +double_-1))
-			(list spread_y up) (list spread_y (nums-scale up +double_-1)))))
+		(list (list spread_x right) (list spread_x (nums-scale right -1d))
+			(list spread_y up) (list spread_y (nums-scale up -1d)))))
 
 (ffi "lib/math/view_box" view-box?)
 ; (view-box? sides eye lo hi) -> :t | :nil
@@ -64,9 +63,9 @@
 	;the pointer is on: the one whose middle it goes nearest, if by no more
 	;than one is big, or slack of how far off it is, that a far one can be
 	;pointed at
-	(defq best :nil least +double_1)
+	(defq best :nil least 1d)
 	(each (# (defq to (nums-sub %0 eye) far (vec-dot to way))
-			(when (> far +double_0)
+			(when (> far 0d)
 				(defq off (/ (vec-dist to (nums-scale way far)) (max big (* far slack))))
 				(if (< off least) (setq least off best (!)))))
 		places)
@@ -78,8 +77,8 @@
 	;over it in the view as under it: so high, reaching so far out from its middle, the eye
 	;so far over it, radians, and so far off. What is near looks the larger, and that
 	;is its feet from low down and its head from high up
-	(defq s (sin over) c (cos over) deep (* +double_2 s c))
-	(max +double_0 (min high (- (* high +double_1/2) (/ (- (+ (* reach high (- (* c c) (* s s))) (* reach reach deep)) (* high high deep +double_1/4)) (* +double_2 off (max c +double_1/10)))))))
+	(defq s (sin over) c (cos over) deep (* 2d s c))
+	(max 0d (min high (- (* high 0.5d) (/ (- (+ (* reach high (- (* c c) (* s s))) (* reach reach deep)) (* high high deep 0.25d)) (* 2d off (max c 0.1d)))))))
 
 (defun view-follow (look pace at vel dt ease)
 	; (view-follow look pace at vel dt ease) -> (look pace)
@@ -87,14 +86,14 @@
 	;and a velocity: it comes to go as that does, and to be where it is, ease of
 	;the way in a second, so one that runs steadily is in the middle of the
 	;view, and not ahead of it as far as it runs in that while
-	(defq part (min +double_1 (* dt ease)) pace (vec-lerp pace vel part))
+	(defq part (min 1d (* dt ease)) pace (vec-lerp pace vel part))
 	(list (vec-lerp (nums-add look (nums-scale pace dt)) at part) pace))
 
 (defun view-look (right up forward)
 	; (view-look right up forward) -> mat4x4
 	;how an eye looks, its rows the eye's ways, it looks along minus z
-	(cat right (const (doubles +double_0)) up (const (doubles +double_0))
-		(nums-scale forward +double_-1) (const (doubles +double_0 +double_0 +double_0 +double_0 +double_1))))
+	(cat right (const (doubles 0d)) up (const (doubles 0d))
+		(nums-scale forward -1d) (const (doubles 0d 0d 0d 0d 1d))))
 
 (defun view-lens (spread_x spread_y near far &optional reversed)
 	; (view-lens spread_x spread_y near far [reversed]) -> mat4x4

@@ -60,7 +60,7 @@
 ;the reef's cell, field.shader's, how far a place is moved before its
 ;cell is found at most, the warp's, and how far ahead of it a ray to the
 ;light is marched
-(defq +reef_cell 68d +reef_back +double_4 +reef_ahead 31d)
+(defq +reef_cell 68d +reef_back 4d +reef_ahead 31d)
 
 (defq +chunk_d (n2d +chunk_side) +light_d (n2d +light_steps)
 	;the stones: how many places each way of a chunk one may lie, how far
@@ -70,11 +70,11 @@
 	;much a floor faces up to have one, how much room over it a stone wants
 	;and how much of that it may be, and the least it may be; how far up is
 	;looked for open water, and how open, that wants no room counted
-	+stone_grid 8 +stone_d (/ (n2d +chunk_side) 8d) +floor_step +double_1 +grid_round 8704
+	+stone_grid 8 +stone_d (/ (n2d +chunk_side) 8d) +floor_step 1d +grid_round 8704
 	+stones_most 0.2d +clump_scale 0.06d +region_scale 0.025d
-	+basalt_from 0.55d +facing_up 0.5d +room +double_2 +room_share 0.7d +bulk_least 0.25d
-	+room_probe 6d +room_open +double_4
-	+slope_e +double_1/4
+	+basalt_from 0.55d +facing_up 0.5d +room 2d +room_share 0.7d +bulk_least 0.25d
+	+room_probe 6d +room_open 4d
+	+slope_e 0.25d
 	;the slabs of whole beds: how many places of their coarse grid each way
 	;of a chunk, how far apart, how many round the world, how many places
 	;have one, how far from the middle of one a smaller stone may lie, of
@@ -83,13 +83,13 @@
 	+slabs_across 2 +slab_d (/ (n2d +chunk_side) 2d) +slab_round 2176 +slab_chance 0.35d
 	+slab_clear 0.75d +slab_near 2
 	;how far past its size a stone keeps from the ways into the caves
-	+cave_clear +double_2
+	+cave_clear 2d
 	;the patches of weed: how big, from where in them, over how much they
 	;grow from none to all, how much of the sky a place must have, and how
 	;far a clump is sunk, of its height
 	+weed_scale 0.035d +weed_from 0.5d +weed_edge 0.15d +weed_sky 0.3d +weed_sink 0.03d
 	;how much thicker a patch of weed grows than one of stones, more of 1
-	+weed_thicker +double_1/2
+	+weed_thicker 0.5d
 	;how far from a stone's middle a clump of weed keeps, of its bulk; and
 	;from a slab's, of the slab's bulk, its whole reach, and of the clump's
 	;bulk, the spread of its blades
@@ -155,12 +155,12 @@
 	;the sun's and the sky's light at a place of a chunk, of the coarse
 	;grid of it, k the step of the grid, between its eight places round it
 	;a place a cube past a face has the light of the face
-	(defq side (inc +light_steps) gx (max +double_0 (min +light_d (/ x k))) gy (max +double_0 (min +light_d (/ y k)))
-		gz (max +double_0 (min +light_d (/ z k)))
+	(defq side (inc +light_steps) gx (max 0d (min +light_d (/ x k))) gy (max 0d (min +light_d (/ y k)))
+		gz (max 0d (min +light_d (/ z k)))
 		ix (min (dec +light_steps) (n2i gx)) iy (min (dec +light_steps) (n2i gy)) iz (min (dec +light_steps) (n2i gz))
-		fx (- gx (n2d ix)) fy (- gy (n2d iy)) fz (- gz (n2d iz)) sun +double_0 sky +double_0)
+		fx (- gx (n2d ix)) fy (- gy (n2d iy)) fz (- gz (n2d iz)) sun 0d sky 0d)
 	(each (lambda ((ox oy oz))
-			(defq w (* (if (= ox 0) (- +double_1 fx) fx) (if (= oy 0) (- +double_1 fy) fy) (if (= oz 0) (- +double_1 fz) fz))
+			(defq w (* (if (= ox 0) (- 1d fx) fx) (if (= oy 0) (- 1d fy) fy) (if (= oz 0) (- 1d fz) fz))
 				at (* 2 (+ ix ox (* side (+ iy oy (* side (+ iz oz)))))))
 			(setq sun (+ sun (* w (n2d (elem-get light at)))) sky (+ sky (* w (n2d (elem-get light (inc at)))))))
 		+cube_corners)
@@ -177,7 +177,7 @@
 	; (basalt-at? noise x z) -> :t | :nil
 	;is a place of the basalt, or of the sandstone, the regions of them
 	;going all the way down
-	(> (noise (doubles (* x +region_scale) +double_0 (* z +region_scale))) +basalt_from))
+	(> (noise (doubles (* x +region_scale) 0d (* z +region_scale))) +basalt_from))
 
 (defun slab-at (noise ci cj)
 	; (slab-at noise ci cj) -> :nil | (x z kind bulk h)
@@ -198,7 +198,7 @@
 	;would a smaller stone here be in a slab, more than at its edge: nearer
 	;its middle than reach of its bulk, +slab_clear, and more
 	(defq ci (n2i (floor (/ x +slab_d))) cj (n2i (floor (/ z +slab_d))) under :nil
-		reach (ifn reach +slab_clear) more (ifn more +double_0))
+		reach (ifn reach +slab_clear) more (ifn more 0d))
 	(each! (lambda ()
 			;a row at a time the node's other tasks given a turn, (task-slice)
 			(defq j (!))
@@ -219,13 +219,13 @@
 	(defq out (list) y top fa (water (doubles px y pz)))
 	(while (> y oy)
 		(defq yb (- y +floor_step) fb (water (doubles px yb pz)))
-		(when (and (> fa +double_0) (<= fb +double_0))
+		(when (and (> fa 0d) (<= fb 0d))
 			(defq py (- y (/ fa (- fa fb))) e +slope_e
 				g (doubles (- (water (doubles (+ px e) py pz)) (water (doubles (- px e) py pz)))
 					(- (water (doubles px (+ py e) pz)) (water (doubles px (- py e) pz)))
 					(- (water (doubles px py (+ pz e))) (water (doubles px py (- pz e)))))
 				gg (nums-dot g g))
-			(when (> gg +double_0)
+			(when (> gg 0d)
 				(defq n (nums-scale g (recip (sqrt gg))))
 				(if (> (second n) +facing_up) (push out (list py n)))))
 		(setq y yb fa fb))
@@ -235,15 +235,15 @@
 	; (stone-at water light light_k p n kind bulk h basalt ox oy oz) -> doubles
 	;a stone lying on a floor at p, up n, as its kind lies, turned and
 	;leaning by its hash, no bigger than the water over it has room for
-	(defq h (rnd-hash-next h) yaw (* (rnd-hash-unit h) +double_2pi) h (rnd-hash-next h) lx (- (* +double_2 (rnd-hash-unit h)) +double_1)
-		h (rnd-hash-next h) lz (- (* +double_2 (rnd-hash-unit h)) +double_1))
+	(defq h (rnd-hash-next h) yaw (* (rnd-hash-unit h) +double_2pi) h (rnd-hash-next h) lx (- (* 2d (rnd-hash-unit h)) 1d)
+		h (rnd-hash-next h) lz (- (* 2d (rnd-hash-unit h)) 1d))
 	(bind '(up sink) (stone-lie kind n lx lz))
 	(bind '(px py pz) p)
 	;open water over it, or so much room
 	(defq bulk (if (> (water (nums-add p (nums-scale n +room_probe))) +room_open) bulk
 		(max +bulk_least (min bulk (* +room_share (water (nums-add p (nums-scale n +room))))))))
 	(cat (nums-sub p (nums-scale up (* sink bulk))) up (doubles yaw bulk (n2d kind))
-		(light-at light light_k (- px ox) (- py oy) (- pz oz)) (doubles (if basalt +double_1 +double_0) py)))
+		(light-at light light_k (- px ox) (- py oy) (- pz oz)) (doubles (if basalt 1d 0d) py)))
 
 (defun clear-of-caves? (cave p n bulk)
 	; (clear-of-caves? cave p n bulk) -> :t | :nil
@@ -255,7 +255,7 @@
 	; (weedy noise x z) -> double
 	;how much a place is a patch of weed, 0 none to 1, the chance a spot
 	;there grows weed and not a stone
-	(max +double_0 (min +double_1 (/ (- (noise (doubles (* x +weed_scale) +double_0 (* z +weed_scale))) +weed_from)
+	(max 0d (min 1d (/ (- (noise (doubles (* x +weed_scale) 0d (* z +weed_scale))) +weed_from)
 		+weed_edge))))
 
 (defun weed-at (water light light_k p n kind bulk h grass ox oy oz)
@@ -306,8 +306,8 @@
 					(each (lambda ((py n))
 							(defq p (doubles px py pz) h (rnd-hash wx wz (+ 1000 (n2i (floor py)))))
 							;a patch of weed grows thicker than one of stones
-							(when (and (< (rnd-hash-unit h) (* +stones_most (defq c (* +double_2 (noise (nums-scale p +clump_scale)))) c c
-										(+ +double_1 (* +weed_thicker (weedy noise px pz)))))
+							(when (and (< (rnd-hash-unit h) (* +stones_most (defq c (* 2d (noise (nums-scale p +clump_scale)))) c c
+										(+ 1d (* +weed_thicker (weedy noise px pz)))))
 									(not (under-slab? noise px pz)))
 								(defq basalt (basalt-at? noise px pz) h (rnd-hash-next h) pick (rnd-hash-unit h) h (rnd-hash-next h) r (rnd-hash-unit h)
 									h (rnd-hash-next h) sky (second (light-at light light_k (- px ox) (- py oy) (- pz oz))))
@@ -349,26 +349,26 @@
 	;the grid two places past each face, one for the cubes marched past it
 	;and one for their slopes; the cubes marched, one past each face
 	(defq side (+ cubes 5) s2 (* side side) n (* s2 side) marched (+ cubes 2) nc (* marched marched marched)
-		step (/ +chunk_d (n2d cubes)) grid (fill (floats) n +float_0) cases (str-alloc (* nc 4))
+		step (/ +chunk_d (n2d cubes)) grid (fill (floats) n 0f) cases (str-alloc (* nc 4))
 		;where each corner of a cube is in the grid from its first, and where
 		;it is, as doubles, from the cube's
 		offs (map (lambda ((ox oy oz)) (+ ox (* side oy) (* s2 oz))) +cube_corners)
 		at (map (lambda ((ox oy oz)) (list (n2d ox) (n2d oy) (n2d oz))) +cube_corners)
 		out (list (doubles)) light_side (inc +light_steps) light_k (/ +chunk_d (n2d +light_steps))
-		light (fill (floats) (* 2 light_side light_side light_side) +float_0) lit :nil)
+		light (fill (floats) (* 2 light_side light_side light_side) 0f) lit :nil)
 	;the cells of the caves near it, their numbers the once for the two
 	;kernels of the field
 	(bind '(table tx tz tnx tnz) (reef-table cells
-		(- (* (n2d cx) +chunk_d) (* +double_2 step)) (+ (* (n2d (inc cx)) +chunk_d) (* +double_3 step))
-		(- (* (n2d cz) +chunk_d) (* +double_2 step)) (+ (* (n2d (inc cz)) +chunk_d) (* +double_3 step))))
+		(- (* (n2d cx) +chunk_d) (* 2d step)) (+ (* (n2d (inc cx)) +chunk_d) (* 3d step))
+		(- (* (n2d cz) +chunk_d) (* 2d step)) (+ (* (n2d (inc cz)) +chunk_d) (* 3d step))))
 	(defq reef (list (list 'reef_x0 tx) (list 'reef_z0 tz) (list 'reef_nx tnx) (list 'reef_nz tnz)))
 ;on the GPU of the node, or with none on the CPU a row of the grid at a
 	;time, the node's other tasks given a turn between, (shader-run): the
 	;field is 3 us a place on the CPU, and a node is shared a turn of 1 ms
 	;at a time
 	(shader-run grid_prog grid_native grid_gpu (cat (list
-			(list 'origin (doubles (- (* (n2d cx) +chunk_d) (* +double_2 step)) (- (* (n2d cy) +chunk_d) (* +double_2 step))
-				(- (* (n2d cz) +chunk_d) (* +double_2 step))))
+			(list 'origin (doubles (- (* (n2d cx) +chunk_d) (* 2d step)) (- (* (n2d cy) +chunk_d) (* 2d step))
+				(- (* (n2d cz) +chunk_d) (* 2d step))))
 			(list 'step step) (list 'side side)) reef) 0 n (list table grid) side)
 	(shader-vp-run case_prog case_native (shader-vp-frame case_prog case_native (list
 			(list 'side side) (list 'cubes marched))) 0 nc (list grid cases))
@@ -405,10 +405,10 @@
 								(bind '((ax ay az) (bx by bz)) (list (elem-get at a) (elem-get at b)))
 								(defq na (slope grid ga side s2) nb (slope grid gb side s2)
 									nn (vec-lerp na nb t) d (nums-dot nn nn))
-								(if (> d +double_0) (nums-scale nn (recip (sqrt d)) nn))
+								(if (> d 0d) (nums-scale nn (recip (sqrt d)) nn))
 								(defq px (* step (+ fx ax (* (- bx ax) t))) py (* step (+ fy ay (* (- by ay) t)))
 									pz (* step (+ fz az (* (- bz az) t))))
-								(elem-set verts e (cat (doubles px py pz +double_1) nn
+								(elem-set verts e (cat (doubles px py pz 1d) nn
 									(light-at light light_k px py pz)))))
 						tri_seqs te (+ te 3))
 					(push out (elem-get verts (elem-get +tri_edges te)) (elem-get verts (elem-get +tri_edges (+ te 2)))

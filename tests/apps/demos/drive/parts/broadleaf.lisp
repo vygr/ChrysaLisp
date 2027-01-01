@@ -7,5 +7,5 @@
 (bind '(bl_isles bl_x bl_y bl_z) (pk-crown bl_field))
 (assert-list-eq "its crown is the one piece, and closed, none of it at the faces of the cube it is made in" '(1 :nil) (list bl_isles (pk-open? bl_field)))
 (assert-true "its trunk, -0.05 up, ends in the crown"
-	(< (bl_field (doubles +double_0 +double_-1/20 +double_0)) +double_0))
+	(< (bl_field (doubles 0d -0.05d 0d)) 0d))
 (assert-true "wider than it is tall, both ways" (< (pk-long bl_y) (min (pk-long bl_x) (pk-long bl_z))))

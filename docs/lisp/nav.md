@@ -31,8 +31,8 @@ nodes it links to. It goes in a message as it is.
 ```lisp
 (import "lib/nav/graph.inc")
 (defq g (graph)
-	a (graph-node g (doubles +double_0 +double_0 +double_0))
-	b (graph-node g (doubles +double_10 +double_0 +double_0)))
+	a (graph-node g (doubles 0d 0d 0d))
+	b (graph-node g (doubles 10d 0d 0d)))
 (graph-link g a b)
 (graph-route g a b)
 ```

@@ -90,7 +90,7 @@
 	;so one heavy frame, a nuke's, does not hold back the next ones
 	+pace_ease 10
 	;how high the frame is at a distance of 1, and how near and far it sees
-	+spread_y +double_1/2 +near +double_1 +far 2000d
+	+spread_y 0.5d +near 1d +far 2000d
 	;how fast the eye turns round of itself, a second, when the pointer is
 	;not over the picture; and with it, the middle of the picture it does
 	;nothing in, and the share of the way to what the pointer asks its turn
@@ -99,7 +99,7 @@
 	;flying: how fast at most it turns, a second, and how far it leans into
 	;a turn; the auto pilot, how far off a swarm it visits, how long it
 	;keeps to one, and how hard it turns for it
-	+turn_most 0.45d +lean +double_1/2
+	+turn_most 0.45d +lean 0.5d
 	;how stiff the spring of the auto pilot's turn, a second, damped just
 	;enough not to go past its heading
 	+auto_settle 1.0d
@@ -140,8 +140,8 @@
 	;least and at most, a second, how long a flash is, seconds, how
 	;bright between, how bright its lamp lights the rocks, and how far a
 	;rock looks for one to be lit by
-	+mesh_buoy 18 +mesh_missile 19 missile_had :nil +missile_size +double_3 buoy_had :nil +buoy_size +double_7 buoy_next 0 +flash_least +double_1/4 +flash_most 1.1d
-	+flash_long +double_1/4 +flash_dim 0.12d +buoy_power +double_6 +buoy_light_far 170d
+	+mesh_buoy 18 +mesh_missile 19 missile_had :nil +missile_size 3d buoy_had :nil +buoy_size 7d buoy_next 0 +flash_least 0.25d +flash_most 1.1d
+	+flash_long 0.25d +flash_dim 0.12d +buoy_power 6d +buoy_light_far 170d
 	;how hard a hit is at least to throw grains, and how far off at most
 	+fx_least 1.5d +fx_far 450d
 	;a missile's sounds, its launch and its blast, their handles of the
@@ -188,7 +188,7 @@
 	+nuke_fuse (* 3 +second) +dive_drag 6d +dive_least 0.25d +armed_beat 125000 +armed_flash (doubles 1.6d 1.6d 1.6d)
 	+nuke_reach 360d +nuke_strength 1200d +nuke_life 2500000
 	+nuke_light (doubles 7d 5.5d 4d) +nuke_glow 500d
-	+debris_least +double_1/2 +debris_far 0.005d blast_lamps (list) blast_cells (Fmap 1) blast_glows (list) pressed 0
+	+debris_least 0.5d +debris_far 0.005d blast_lamps (list) blast_cells (Fmap 1) blast_glows (list) pressed 0
 	;the ship's thrust and drag: whether the right button is held, whether
 	;the auto pilot burns, how hard thrust pushes, a second a second, and
 	;how much of its speed drag takes, a second, so it slows by itself, its
@@ -197,8 +197,8 @@
 	;the thrust's roar, media/sounds/engines/thrust.wav, the voice it is held
 	;by, whether it is held, how loud, how long the recording is, and its
 	;envelope, quickly up as the ship thrusts and dying away as it stops
-	thrust_voice :nil thrust_on :nil +thrust_loud 0.8d +thrust_long +double_6
-	thrust_shape (list 0.15d +double_0 +double_1 1.2d)
+	thrust_voice :nil thrust_on :nil +thrust_loud 0.8d +thrust_long 6d
+	thrust_shape (list 0.15d 0d 1d 1.2d)
 	boosting :nil burning :nil +thrust_push 24d +drag 0.4d
 	+spray_life 2.5d +spray_most 128
 	;the auto pilot's speed, a second, its speed as a visitor is watched,
@@ -212,8 +212,8 @@
 	;levels of each kind have come; the field is field.inc
 	+cruise 34d +swarm_speed 14d +swarm_near 150d +watch_speed 3d
 	+burn_from 0.85d +thread_least 12d
-	+ship_reach 4d +bump_head_on +double_1/2 +bump_long (* 2 +second) +bump_back 1.5d
-	+ship_mass +double_1 +ship_align 8d +ship_shove 30d
+	+ship_reach 4d +bump_head_on 0.5d +bump_long (* 2 +second) +bump_back 1.5d
+	+ship_mass 1d +ship_align 8d +ship_shove 30d
 	ship :nil ship_speed +cruise jobs :nil
 	kinds_had (map! (lambda () (map! (lambda () :nil) '() 0 +rock_levels)) '() 0 +rock_kinds)
 	;the Collide of the field's world, lib/physics, for what looks: what is
@@ -224,7 +224,7 @@
 	;and still be played, and how loud a far one is at most; the hits that
 	;are heard, how hard at least, how far off at most, how near for a near
 	;one, and at most how many a frame
-	+near_least 0.26d +far_least 0.075d +far_most +double_1/2
+	+near_least 0.26d +far_least 0.075d +far_most 0.5d
 	+hit_least 0.8d +hear_far 300d +hear_near 110d +hear_most 2
 	;the reach of the rock whose crunch is half as loud as the biggest, and
 	;how big a blast's crack is heard
@@ -272,7 +272,7 @@
 	;the ship's clunk on a rock, Water's bump, and the rocks it touches, a
 	;Touches of lib/physics; as loud as it was closing on it, from the
 	;softest to the hardest, the softest as loud as
-	ship_touches (Touches) ship_met (list) +clunk_least +double_2 +clunk_most 30d +clunk_soft 0.3d
+	ship_touches (Touches) ship_met (list) +clunk_least 2d +clunk_most 30d +clunk_soft 0.3d
 	;the big rocks visited, by number, and when, so the tour moves on
 	visited (Fmap 31)
 	;the ship's ping, a short sharp flash of white light now and then: where
@@ -280,8 +280,8 @@
 	;between, where it is on the ship, up and back from the eye, and how often
 	;and how long, microseconds; and each buoy's lamp this frame, where and as
 	;bright as it is
-	ping_at :nil ping :nil +ping_flash (doubles 2.5d 2.5d 2.7d) +dark (doubles +double_0 +double_0 +double_0)
-	+ping_top 2.5d +ping_back +double_4 +ping_round 1100000 +ping_long 50000
+	ping_at :nil ping :nil +ping_flash (doubles 2.5d 2.5d 2.7d) +dark (doubles 0d 0d 0d)
+	+ping_top 2.5d +ping_back 4d +ping_round 1100000 +ping_long 50000
 	lamps (list) lamps_near (list) lamp_cells (Fmap 1) lamp_dark (list)
 	;each buoy's way up, from its lamp to its float, kept toward the ship's
 	;side: how far toward the ship it starts to turn, the dot of the two, and
@@ -316,14 +316,14 @@
 ;fired from, how bright a missile's glow is, and how much of a buoy's own
 ;lamp lights it
 (defq +visit_side 12d
-	+bob +double_1/20 +bob_long (* +double_9 +double_second) +spray_throw_least 1.5d
-	+grain_least +double_1/5 +grain_spread 0.8d
+	+bob 0.05d +bob_long (* 9d +double_second) +spray_throw_least 1.5d
+	+grain_least 0.2d +grain_spread 0.8d
 	+beat_apart 0.37d +thrust_quiet 0.01d +out_of_sight 60d +shatter_throw 14d
 	+nozzle_back 0.8d +bomb_glow_least 1.5d +trail_shrink 0.85d
-	+blast_glow_bright 1.5d +tilt_flip -0.999d +buoy_turn_long (* +double_4 +double_second)
-	+buoy_body 0.72d +glow_least 0.6d +glow_grow 1.4d +meet_dt_most +double_1/20
-	+behind_most +double_-10 +loud_speed +double_4 +blast_crunch +double_8
-	+shatter_throw_least +double_8 +missile_ahead +double_4 +bomb_bright +double_5
+	+blast_glow_bright 1.5d +tilt_flip -0.999d +buoy_turn_long (* 4d +double_second)
+	+buoy_body 0.72d +glow_least 0.6d +glow_grow 1.4d +meet_dt_most 0.05d
+	+behind_most -10d +loud_speed 4d +blast_crunch 8d
+	+shatter_throw_least 8d +missile_ahead 4d +bomb_bright 5d
 	+buoy_self 1.5d)
 
 ;its recordings, of media/sounds/, by what each is called, one of several
@@ -380,14 +380,14 @@
 	(when (or (> (- now visit_since) (if visit +visit_long +visit_retry))
 			(and visit (cluster-of visit) (< (place-ahead (elem-get (cluster-of visit) +account_mid)) (neg +run_past))))
 		(setq visit :nil visit_since now)
-		(defq best +double_0)
+		(defq best 0d)
 		(each (lambda (members)
 				(when (and (nempty? members) (defq info (cluster-of (!))))
 					(defq mid (elem-get info +account_mid) far (place-distance mid) been (. visited :find (!)))
 					(when (and (< far +visit_far) (or (not been) (> (- now been) +revisit)))
-						(defq facing (/ (place-ahead mid) (max far +double_1))
-							score (+ (n2d (length members)) (/ (* +tie_most (+ +double_1 facing))
-								(* +double_2 (+ +double_1 (/ far +visit_far))))))
+						(defq facing (/ (place-ahead mid) (max far 1d))
+							score (+ (n2d (length members)) (/ (* +tie_most (+ 1d facing))
+								(* 2d (+ 1d (/ far +visit_far))))))
 						(when (> score best) (setq visit (!) best score)))))
 			clusters)
 		(if visit (. visited :insert visit now)))
@@ -399,7 +399,7 @@
 			;toward a place just beside it, out from it across the ship's way,
 			;so the ship goes through the swarm round it
 			(enum-bind +account (cluster-of visit) mid bulk)
-			(defq r (way-from-eye mid eye) side (if (>= (nums-dot r right) +double_0) +double_-1 +double_1))
+			(defq r (way-from-eye mid eye) side (if (>= (nums-dot r right) 0d) -1d 1d))
 			(vec-norm (nums-add r (nums-scale right (* side (+ (* bulk +station_reach) +visit_side))))))
 		((vec-norm (nums-add forward (nums-add (nums-scale right +drift)
 			(nums-scale up (* +bob (sin (/ (n2d now) +bob_long))))))))))
@@ -424,7 +424,7 @@
 	(defq now (/ (n2d (- frame_last began)) +double_second) grains (list))
 	(times +spray_grains
 		(push grains (particle-piece at (nums-scale (rnd-way) (* throw (+ +grain_least (* +grain_spread (rnd-unit) (rnd-unit)))))
-			(rnd-way) +double_0 grain now)))
+			(rnd-way) 0d grain now)))
 	(. sprays :add 0 now grains)
 	(. sprays :trim now (const (* +spray_most +spray_grains))))
 
@@ -445,7 +445,7 @@
 	;time it keeps to the rock it visits held as it does
 	(defq watching (find visit_phase '(:come :pace :probe :startled))
 		run (if (and visit (defq info (cluster-of visit)) (< (place-distance (elem-get info +account_mid)) +swarm_near)) +swarm_speed +cruise)
-		want (if watching +watch_speed (* run (max +double_0 (nums-dot forward heading)))))
+		want (if watching +watch_speed (* run (max 0d (nums-dot forward heading)))))
 	(if watching (setq visit_since (+ visit_since (n2i (* dt +double_second)))))
 	(setq burning (and (eql mode :auto)
 		(if burning (< ship_speed want) (< ship_speed (* want +burn_from))))))
@@ -468,8 +468,8 @@
 	(unless pilot
 		(setq pilot (Nav eye forward up))
 		(def pilot :k +auto_settle :turn_most +turn_most :lean (* +head_turn +lean) :lean_most (* +turn_most +lean)
-			:upright_from +double_1/2 :upright_over +double_1/2 :stick_reach +stick_reach :stick_dead +dead
-			:stick_bend +double_2 :point_rate +point_rate :point_most +turn_most))
+			:upright_from 0.5d :upright_over 0.5d :stick_reach +stick_reach :stick_dead +dead
+			:stick_bend 2d :point_rate +point_rate :point_most +turn_most))
 	(def pilot :at eye :way forward :up up :turn (quat-frame forward up))
 	(cond
 		((eql mode :mouse)
@@ -495,7 +495,7 @@
 	;how much of the way a rock of a size is drawn: with less detail,
 	;draw_share of it, but a big one more, as it is more of the frame, all
 	;of it from +bulk_full across, as the rocks' shader fades them
-	(min +double_1 (+ draw_share (* (- +double_1 draw_share) (/ bulk +bulk_full)))))
+	(min 1d (+ draw_share (* (- 1d draw_share) (/ bulk +bulk_full)))))
 
 (defun rock-level (kind by)
 	; (rock-level kind by) -> :nil | (level morph)
@@ -512,8 +512,8 @@
 			((some! (# (if %0 (!))) (list had) :nil (inc want) +rock_levels))
 			((some! (# (if %0 (!))) (list had) :nil want 0))))
 	(if level (list level (if (< level (length +rock_lods))
-		(min +double_1 (max +double_0 (/ (- (/ by (elem-get +rock_lods level)) +morph_from) (- +morph_to +morph_from))))
-		+double_0))))
+		(min 1d (max 0d (/ (- (/ by (elem-get +rock_lods level)) +morph_from) (- +morph_to +morph_from))))
+		0d))))
 
 (defun lamp-key (x y z cell)
 	; (lamp-key x y z cell) -> num
@@ -558,7 +558,7 @@
 	;are looked at here, in the rocks' own order
 	;the pixel shader's inputs the one list for all of them, so packed the
 	;once; what is each rock's own goes to the vertex shader, and on
-	(defq out (list) pictures (list moon_map nebula_map) pvals (list (list 'sun sun_at) (list 'eye eye) (list 'rough (if (= bump_less 0) +double_1 +double_0))
+	(defq out (list) pictures (list moon_map nebula_map) pvals (list (list 'sun sun_at) (list 'eye eye) (list 'rough (if (= bump_less 0) 1d 0d))
 			(list 'sun_light sun_light) (list 'pillars_at pillars_at) (list 'pillars_light pillars_light)
 			(list 'fade_near +fade_near) (list 'fade_far +fade_far) (list 'draw_share draw_share)
 			(list 'ping_at ping_at) (list 'ping ping)
@@ -601,14 +601,14 @@
 	(defq right (vec-cross-3d forward up) heard (list))
 	(each (lambda ((x y z speed size))
 			(when (> speed +hit_least)
-				(defq r (way-from-eye (doubles x y z) eye) d (sqrt (+ (nums-dot r r) +double_1)))
+				(defq r (way-from-eye (doubles x y z) eye) d (sqrt (+ (nums-dot r r) 1d)))
 				;near enough to see and ahead of the eye, and hard enough, a spray
 				;of grains thrown out, as fast as it was hard
 				(and (< d +fx_far) (> speed +fx_least) (> (nums-dot r forward) +behind_most)
-					(spray (doubles x y z) (+ +spray_throw_least (* +double_2 speed)) +grain_size))
+					(spray (doubles x y z) (+ +spray_throw_least (* 2d speed)) +grain_size))
 				(when (< d +hear_far)
-					(defq near (- +double_1 (/ d +hear_far))
-						loud (* (min +double_1 (/ speed +loud_speed)) (/ size (+ size +crunch_size)) near near))
+					(defq near (- 1d (/ d +hear_far))
+						loud (* (min 1d (/ speed +loud_speed)) (/ size (+ size +crunch_size)) near near))
 					(push heard (list loud d (/ (nums-dot r right) d))))))
 		hits)
 	(setq hits (list))
@@ -674,7 +674,7 @@
 				;one armed to go nuclear flashes white, fast
 				(if (> armed 0)
 					(if (< (% (- field_now armed) +armed_beat) (/ +armed_beat 2)) +armed_flash (nums-scale +armed_flash +flash_dim))
-					(nums-scale colour (if on +double_1 +flash_dim)))))
+					(nums-scale colour (if on 1d +flash_dim)))))
 		buoys)
 		;and those near enough to the eye to light a rock it sees
 		lamps_near (filter (lambda ((at &ignore))
@@ -763,7 +763,7 @@
 					;as big as a few pixels however far off; those out of view would
 					;not be seen
 					(each (# (if (in-view? %0 sides) (debris %0))) shattered)
-					(push blasts (list (cat at) now +double_0 +nuke_reach +nuke_strength +nuke_life +nuke_light +nuke_glow :t))
+					(push blasts (list (cat at) now 0d +nuke_reach +nuke_strength +nuke_life +nuke_light +nuke_glow :t))
 					;its boom, from the side it is on, as loud wherever, and the rocks
 					;crunching
 					(. sounds :play :boom :pan (side-of at))
@@ -798,8 +798,8 @@
 	(when (nempty? come)
 		(bind '(id & way &ignore) (some (# (if (= (first %0) (first come)) %0)) touching))
 		(defq closing (nums-dot (. mover :vel ship) way)
-			loud (max +double_0 (min +double_1 (/ (- closing +clunk_least) (- +clunk_most +clunk_least)))))
-		(. sounds :play :clunk :pan (side-of (. mover :place id)) :volume (+ +clunk_soft (* (- +double_1 +clunk_soft) loud)))))
+			loud (max 0d (min 1d (/ (- closing +clunk_least) (- +clunk_most +clunk_least)))))
+		(. sounds :play :clunk :pan (side-of (. mover :place id)) :volume (+ +clunk_soft (* (- 1d +clunk_soft) loud)))))
 
 (defun bomb-fire (sx sy)
 	;a bomb fired from the ship, through where the picture was clicked, sx
@@ -878,7 +878,7 @@
 								(times 4 (push hits (list x y z +blast_crunch +blast_size)))
 								(debris middle))
 							:t))
-					(push blasts (list (cat at) now +double_0 +blast_reach +blast_strength +blast_life +blast_light +blast_glow_most :nil))
+					(push blasts (list (cat at) now 0d +blast_reach +blast_strength +blast_life +blast_light +blast_glow_most :nil))
 					;its blast heard, (hit-heard); a crunch only if it broke a rock,
 					;above, and as the rocks it throws meet
 					(hit-heard (. sounds :pick :blast) at)
@@ -919,9 +919,9 @@
 			(map (lambda (blast)
 					(enum-bind +boom blast at born life light glow)
 					(defq near (place-near at)
-						left (max +double_0 (- +double_1 (/ (n2d (- now born)) (n2d life)))) colour (nums-scale light (* left left)))
+						left (max 0d (- 1d (/ (n2d (- now born)) (n2d life)))) colour (nums-scale light (* left left)))
 					(push glows (list near (nums-scale colour +blast_glow_bright)
-						(+ +blast_glow_least (* (- glow +blast_glow_least) (- +double_1 left)))))
+						(+ +blast_glow_least (* (- glow +blast_glow_least) (- 1d left)))))
 					(list near colour))
 				blasts))
 		blast_cells (lamp-cells blast_lamps +blast_light_far) blast_glows glows))
@@ -934,11 +934,11 @@
 	(bind '(ax ay az) axis)
 	(if (< ay +tilt_flip)
 		(mat4x4-rotx +double_pi)
-		(defq k (/ +double_1 (+ +double_1 ay)))
-		(doubles (- +double_1 (* k ax ax)) ax (neg (* k ax az)) +double_0
-			(neg ax) (- +double_1 (* k (+ (* ax ax) (* az az)))) (neg az) +double_0
-			(neg (* k ax az)) az (- +double_1 (* k az az)) +double_0
-			+double_0 +double_0 +double_0 +double_1)))
+		(defq k (/ 1d (+ 1d ay)))
+		(doubles (- 1d (* k ax ax)) ax (neg (* k ax az)) 0d
+			(neg ax) (- 1d (* k (+ (* ax ax) (* az az)))) (neg az) 0d
+			(neg (* k ax az)) az (- 1d (* k az az)) 0d
+			0d 0d 0d 1d)))
 
 (defun buoys-face (dt)
 	;each buoy's lamp kept in the half of space round it the ship is in, and
@@ -950,23 +950,23 @@
 	;that takes up to its way up. A buoy knocked, buoy-tip, rocks over by its
 	;wobble first, and only as that has nearly died turns back, if it is
 	;turned out of the ship's half
-	(defq fade (max +double_0 (- +double_1 (* dt +buoy_tip_fade))))
+	(defq fade (max 0d (- 1d (* dt +buoy_tip_fade))))
 	(each (lambda ((at &ignore) axis turn wobble)
 			(defq moved :nil spin (sqrt (nums-dot wobble wobble)))
 			(when (> spin +buoy_tip_least)
-				(defq tipped (vec-norm (quat-vec3-rot (quat-axis-angle (nums-scale wobble (/ +double_1 spin)) (* spin dt)) axis)))
+				(defq tipped (vec-norm (quat-vec3-rot (quat-axis-angle (nums-scale wobble (/ 1d spin)) (* spin dt)) axis)))
 				(each! (lambda (v) (elem-set axis (!) v)) (list tipped))
-				(nums-scale wobble (if (> (* spin fade) +buoy_tip_least) fade +double_0) wobble)
+				(nums-scale wobble (if (> (* spin fade) +buoy_tip_least) fade 0d) wobble)
 				(setq moved :t))
 			(defq to (vec-norm (nums-sub eye at))
-				t (max +double_0 (min +double_1 (/ (- +face_from (nums-dot axis to)) (const (- +face_from +face_least))))))
-			(when (and (< spin +buoy_tip_calm) (> t +double_0))
+				t (max 0d (min 1d (/ (- +face_from (nums-dot axis to)) (const (- +face_from +face_least))))))
+			(when (and (< spin +buoy_tip_calm) (> t 0d))
 				(defq turned (vec-norm (nums-add axis (nums-scale to
-					(min +double_1 (* dt +face_rate t t (- +double_3 (* +double_2 t))))))))
+					(min 1d (* dt +face_rate t t (- 3d (* 2d t))))))))
 				(each! (lambda (v) (elem-set axis (!) v)) (list turned))
 				(setq moved :t))
 			(if moved (each! (lambda (v) (elem-set turn (!) v))
-				(list (quat-between (const (doubles +double_0 +double_1 +double_0)) axis)))))
+				(list (quat-between (const (doubles 0d 1d 0d)) axis)))))
 		lamps buoy_axes buoy_turns buoy_wobbles))
 
 (defun missile-draws (view sides)
@@ -1035,7 +1035,7 @@
 	;brighter as it flashes, added to what is behind
 	(defq out (list))
 	(each (lambda ((at colour))
-			(defq size (* +buoy_size (+ +glow_least (* +glow_grow (reduce (const max) colour +double_0)))))
+			(defq size (* +buoy_size (+ +glow_least (* +glow_grow (reduce (const max) colour 0d)))))
 			(and (drawn? (nums-sub at eye) size sides)
 				(push out (list +mesh_glow
 					(list (list 'middle at) (list 'size size) (list 'right right) (list 'up up) (list 'lens view))
@@ -1084,7 +1084,7 @@
 		(. mover :set ship :accel (if (or boosting burning) (nums-scale forward +thrust_push)))
 		(thrust-heard))
 	;how far it draws, eased to the level's
-	(setq draw_share (+ draw_share (* (- (elem-get +view_of detail) draw_share) (min +double_1 (/ dt +view_ease))))
+	(setq draw_share (+ draw_share (* (- (elem-get +view_of detail) draw_share) (min 1d (/ dt +view_ease))))
 		rock_far (* +rock_far draw_share))
 	(frame-mark frame_log 0)
 	;the rocks on, and a part of them moved by each other, a round of all
@@ -1225,9 +1225,9 @@
 	; (bench-place) -> (eye forward right up near far spread)
 	;the view the benchmark's field is made in, field-place: the eye's at
 	;first, toward the Pillars, level
-	(defq ahead (vec-norm (doubles (first pillars_at) +double_0 (third pillars_at)))
-		up (doubles +double_0 +double_1 +double_0))
-	(list (doubles +double_0 +double_0 +double_0) ahead (vec-cross-3d ahead up) up
+	(defq ahead (vec-norm (doubles (first pillars_at) 0d (third pillars_at)))
+		up (doubles 0d 1d 0d))
+	(list (doubles 0d 0d 0d) ahead (vec-cross-3d ahead up) up
 		+bench_near +bench_far +bench_spread))
 
 (defun main ()
@@ -1255,7 +1255,7 @@
 		sky_pixels (apply (const doubles) (map (const n2d) (. sky_map :pref_size)))
 		;the moon's map, the library's, lib/gpu/data, for the rocks' faces
 		moon_map (shader-picture "lib/gpu/data/moon.cpm")
-		rocks (make-rocks) eye (doubles +double_0 +double_0 +double_0)
+		rocks (make-rocks) eye (doubles 0d 0d 0d)
 		sounds (Sounds +recordings))
 	;the rocks' kinds, made by a farm of children on this machine's nodes,
 	;off this one, and each slotted in as it comes
@@ -1277,23 +1277,23 @@
 		(map (lambda (part) (cat (setf-> (str-alloc +rock_size) (+rock_num (+ +visitor_ask part)) (+rock_level 0))
 				(first (elem-get craft_parts part))))
 			visitor_parts)))
-	(setq buoys (make-buoys) buoy_axes (map (lambda (&ignore) (doubles +double_0 +double_1 +double_0)) buoys)
-		buoy_wobbles (map (lambda (&ignore) (doubles +double_0 +double_0 +double_0)) buoys)
-		buoy_turns (map (lambda (&ignore) (doubles +double_1 +double_0 +double_0 +double_0)) buoys))
+	(setq buoys (make-buoys) buoy_axes (map (lambda (&ignore) (doubles 0d 1d 0d)) buoys)
+		buoy_wobbles (map (lambda (&ignore) (doubles 0d 0d 0d)) buoys)
+		buoy_turns (map (lambda (&ignore) (doubles 1d 0d 0d 0d)) buoys))
 	(setq detail (min 4 (. *config* :find :detail))
 		ladder (Details 4 (+ 1 +sub_frames_rungs) detail (. *config* :find :gpu_rung)))
 	(detail-set)
 	(setq draw_share (elem-get +view_of detail)
 		mode (if +bench :mouse (. *config* :find :mode))
 		;the Pillars ahead, level, at first
-		forward (vec-norm (doubles (first pillars_at) +double_0 (third pillars_at)))
-		up (doubles +double_0 +double_1 +double_0) frame_last (pii-time))
+		forward (vec-norm (doubles (first pillars_at) 0d (third pillars_at)))
+		up (doubles 0d 1d 0d) frame_last (pii-time))
 	;the ship a thing of the field's world, the eye its place, damped by its
 	;drag, going where it faces: a ball as far as it reaches, met every
 	;step, as the rocks, met a part a step, are not, with each rock and
 	;buoy it touches, which the world's sweep tells of, ship-met
 	(setq ship (. (field-physics) :add :ship eye (list :sphere +ship_reach)
-		:vel (nums-scale forward (if +bench +double_0 ship_speed))
+		:vel (nums-scale forward (if +bench 0d ship_speed))
 		:type +type_ship :mask (const (bit-mask +type_rock +type_buoy)) :every 1
 		:mass +ship_mass :drag +drag :align +ship_align :rate +ship_shove))
 	(. (field-physics) :on :ship :rock (const ship-met))

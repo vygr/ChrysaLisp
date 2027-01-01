@@ -5,7 +5,6 @@
 ; station. From then on it is no part of the station.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
 (import "lib/math/quaternion.inc")
 
 ;module
@@ -14,14 +13,14 @@
 (defq ;how far out it stands off, metres, more than it is long, how fast it
 	;gains speed and loses it, and the fastest it goes; how near there is
 	;there; and how fast its engines come up to a full burn, a second
-	+moor_far 320d +moor_push +double_2 +moor_fast 18d +moor_there 0.02d +moor_burn 0.7d
+	+moor_far 320d +moor_push 2d +moor_fast 18d +moor_there 0.02d +moor_burn 0.7d
 	;the way it backs out, aft, in its own frame
-	+moor_aft (doubles +double_0 +double_0 +double_1))
+	+moor_aft (doubles 0d 0d 1d))
 
 (defclass Mooring () :nil
 	; (Mooring) -> mooring
 	;a ship at its berth
-	(def this :gone +double_0 :speed +double_0 :burn +double_0 :state :docked)
+	(def this :gone 0d :speed 0d :burn 0d :state :docked)
 
 	(defmethod :cast_off ()
 		; (. mooring :cast_off) -> :t | :nil
@@ -41,17 +40,17 @@
 		;as it slows, and all it had as it comes to where it stands off
 		(cond
 			((. this :leaving?)
-				(defq was (get :speed this) left (- +moor_far (get :gone this)) most (sqrt (* +moor_push +double_2 left))
+				(defq was (get :speed this) left (- +moor_far (get :gone this)) most (sqrt (* +moor_push 2d left))
 					slowing (< most (+ was (* +moor_push dt)))
 					speed (min (+ was (* +moor_push dt)) most +moor_fast) gone (+ (get :gone this) (* speed dt))
 					burn (* +moor_burn dt))
 				(if (< (- +moor_far gone) +moor_there)
-					(setq gone +moor_far speed +double_0 burn (neg burn))
+					(setq gone +moor_far speed 0d burn (neg burn))
 					(unless (and slowing (< most +moor_fast)) (setq burn (neg burn))))
-				(def this :gone gone :speed speed :burn (max +double_0 (min +double_1 (+ (get :burn this) burn)))
+				(def this :gone gone :speed speed :burn (max 0d (min 1d (+ (get :burn this) burn)))
 					:state (if (= gone +moor_far) :away :leaving))
 				(- speed was))
-			(:t (def this :burn (max +double_0 (- (get :burn this) (* +moor_burn dt)))) +double_0)))
+			(:t (def this :burn (max 0d (- (get :burn this) (* +moor_burn dt)))) 0d)))
 
 	(defmethod :place ((at turn))
 		; (. mooring :place berth) -> (at turn)

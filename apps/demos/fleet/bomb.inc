@@ -42,12 +42,12 @@
 	;adds; how fast it burns away, a metre big, and however big, and how
 	;much faster with nothing to eat; and how
 	;fast it closes once it is done, metres a second
-	+hole_first +double_3 +hole_most 14d +hole_least +double_1 +hole_fed 0.002d
-	+hole_burn 0.0125d +hole_fade 0.005d +hole_starved 16d +hole_close +double_8
+	+hole_first 3d +hole_most 14d +hole_least 1d +hole_fed 0.002d
+	+hole_burn 0.0125d +hole_fade 0.005d +hole_starved 16d +hole_close 8d
 	;with nothing it was fired at: how hard a section pulls it, a metre of
 	;its size, how near is no nearer; how slow is at rest, and how little
 	;pull, metres a second squared, is none
-	+hole_pull 9000d +hole_soft 60d +hole_slow 4d +hole_even +double_3
+	+hole_pull 9000d +hole_soft 60d +hole_slow 4d +hole_even 3d
 	;how fast it may go, and through a section, slowing to that from so far
 	;off, a metre a second more a metre; how long between bites, or as long as it takes to
 	;fly as far as one reaches, and how far that is past its edge
@@ -55,7 +55,7 @@
 	;a bite that brought fewer than so many has it reach so much further
 	;the next, and the most of that; and with that much it is starved, and
 	;goes for another section, so it is never still in what it has eaten
-	+hole_meal 70 +hole_hunger +double_3 +hole_hungry 25d
+	+hole_meal 70 +hole_hunger 3d +hole_hungry 25d
 	;how many times it goes through; how hard it is swung round to the
 	;place it is to go by next, metres a second squared, and the share a
 	;second of how fast it goes wide of that it loses as it comes in, so it
@@ -64,8 +64,8 @@
 	;the section that is, of its half size; and what share is left of one
 	;as it goes for another, and how much of one there must be for it to be
 	;gone for
-	+hole_passes 12 +hole_swing 14d +hole_true 1.2d +hole_truer +double_4 +hole_past 45d
-	+hole_stray 0.55d +hole_left +double_1/2 +hole_whole +double_1/2
+	+hole_passes 12 +hole_swing 14d +hole_true 1.2d +hole_truer 4d +hole_past 45d
+	+hole_stray 0.55d +hole_left 0.5d +hole_whole 0.5d
 	;how far off the next may be, a small ship's length, and how near is no
 	;nearer as it picks one
 	+hole_next 250d +hole_near 15d
@@ -81,7 +81,7 @@
 	;what a section of a ship, whole, is to a hole, by its box, (lo hi); home
 	;the ship it was built as part of, if not that one
 	(bind '(lo hi) box)
-	(defq d (nums-sub hi lo) half (nums-scale d +double_1/2) big (exp (/ (log (* (first d) (second d) (third d))) +double_3)))
+	(defq d (nums-sub hi lo) half (nums-scale d 0.5d) big (exp (/ (log (* (first d) (second d) (third d))) 3d)))
 	(list (frame-out (nums-add lo half) frame) big lo hi frame (vec-length half) ship sect big 0 (ifn home ship)))
 
 (defun hole-pull-moved (pull now)
@@ -89,7 +89,7 @@
 	;its ship's frame where it is now: its middle is the one doubles still,
 	;so a hole that has gone for it, (:goes), goes after it
 	(enum-bind +pull pull at lo hi)
-	(nums-add (frame-out (nums-scale (nums-add lo hi) +double_1/2) now) (const (doubles +double_0 +double_0 +double_0)) at)
+	(nums-add (frame-out (nums-scale (nums-add lo hi) 0.5d) now) (const (doubles 0d 0d 0d)) at)
 	(elem-set pull +pull_frame now)
 	pull)
 
@@ -109,26 +109,26 @@
 	;how far along the line from a place to one it meets a section's box,
 	;+hole_lock bigger each way, 0 to 1, or :nil if it does not
 	(enum-bind +pull pull at big lo hi frame)
-	(defq a (frame-in from frame) d (nums-sub (frame-in to frame) a) in +double_0 out +double_1)
+	(defq a (frame-in from frame) d (nums-sub (frame-in to frame) a) in 0d out 1d)
 	(each (lambda (p v l h)
 			(setq l (- l +hole_lock) h (+ h +hole_lock))
 			(cond
 				((>= (abs v) 0.001d)
 					(defq t0 (/ (- l p) v) t1 (/ (- h p) v))
 					(setq in (max in (min t0 t1)) out (min out (max t0 t1))))
-				((not (< l p h)) (setq out +double_-1))))
+				((not (< l p h)) (setq out -1d))))
 		a d lo hi)
 	(if (<= in out) in))
 
 (defclass Hole (at vel) :nil
 	; (Hole at vel) -> hole
 	;a hole at a place in the world, flying so fast
-	(def this :meal +hole_meal :hunger +double_0 :at at :vel vel :size +hole_first :bite +double_0 :goal :nil :pull :nil :by :nil :been (list) :passes +hole_passes :leg :to :was :nil :clear +double_0 :spent :nil)
+	(def this :meal +hole_meal :hunger 0d :at at :vel vel :size +hole_first :bite 0d :goal :nil :pull :nil :by :nil :been (list) :passes +hole_passes :leg :to :was :nil :clear 0d :spent :nil)
 
 	(defmethod :heat ()
 		; (. hole :heat) -> double
 		;how hot it is, 1 as it goes, less as it grows
-		(min +double_1 (/ +hole_first (get :size this))))
+		(min 1d (/ +hole_first (get :size this))))
 
 	(defmethod :eaten (n)
 		; (. hole :eaten n) -> hole
@@ -141,7 +141,7 @@
 		;is it in the box of any of what pulls it, or so near one
 		(defq at (get :at this))
 		(some (lambda ((mid big lo hi frame reach &ignore))
-				(and (> big +double_0) (< (vec-dist at mid) (+ reach far))
+				(and (> big 0d) (< (vec-dist at mid) (+ reach far))
 					(< (vec-dist-to-box (frame-in at frame) lo hi) far)))
 			pulls))
 
@@ -154,7 +154,7 @@
 		;collar with a hull behind it; if only what is left of some is, the
 		;nearest of that ship that is whole. If there is none, straight
 		;there, pulled by nothing till then
-		(defq met (list) far (max +double_1 (vec-dist from to)))
+		(defq met (list) far (max 1d (vec-dist from to)))
 		(each (lambda (pull)
 				(and (hole-there? pull) (defq along (hole-along pull from to))
 					(push met (list (* along far) pull))))
@@ -163,7 +163,7 @@
 		;the ships there are on it, the nearest first, till one has a whole one
 		(while (and (not goal) (nempty? met))
 			(defq first_in (reduce (# (min %0 (first %1))) met far) ship (some (# (if (= (first %0) first_in) (elem-get (second %0) +pull_ship))) met)
-				of_it (# (= (elem-get %0 +pull_ship) ship)) at (vec-lerp from to (/ first_in far)) best +double_0 near (const (* +hole_next +double_2)))
+				of_it (# (= (elem-get %0 +pull_ship) ship)) at (vec-lerp from to (/ first_in far)) best 0d near (const (* +hole_next 2d)))
 			(each (lambda ((along pull))
 					(and (of_it pull) (hole-whole? pull) (<= along (+ first_in +hole_deep)) (> (elem-get pull +pull_big) best)
 						(setq best (elem-get pull +pull_big) goal pull)))
@@ -183,7 +183,7 @@
 		;a section to go for, by the middle of it the first time
 		(push (get :been this) (first pull))
 		(def this :pull pull :goal (first pull) :was :nil
-			:by (nums-scale (nums-add (elem-get pull +pull_lo) (elem-get pull +pull_hi)) +double_1/2))
+			:by (nums-scale (nums-add (elem-get pull +pull_lo) (elem-get pull +pull_hi)) 0.5d))
 		this)
 
 	(defmethod :stray ()
@@ -191,8 +191,8 @@
 		;another place in the section it is at to go by the next time
 		(enum-bind +pull (get :pull this) at big lo hi)
 		(defq u (lambda () (rnd-between (neg +hole_stray) +hole_stray)))
-		(def this :was :nil :by (nums-add (nums-scale (nums-add lo hi) +double_1/2)
-			(nums-mul (nums-scale (nums-sub hi lo) +double_1/2) (doubles (u) (u) (u)))))
+		(def this :was :nil :by (nums-add (nums-scale (nums-add lo hi) 0.5d)
+			(nums-mul (nums-scale (nums-sub hi lo) 0.5d) (doubles (u) (u) (u)))))
 		this)
 
 	(defmethod :step (dt pulls)
@@ -205,9 +205,9 @@
 			goal (if pull (frame-out by (elem-get pull +pull_frame)))
 			;how fast what it goes for goes itself, as the ring turns: all the
 			;rest is as seen from that
-			flow (if (and goal (defq was_at (get :was this))) (nums-scale (nums-sub goal was_at) (/ +double_1 dt)) (const (doubles +double_0 +double_0 +double_0)))
+			flow (if (and goal (defq was_at (get :was this))) (nums-scale (nums-sub goal was_at) (/ 1d dt)) (const (doubles 0d 0d 0d)))
 			vel (nums-sub vel flow))
-		(def this :clear (max +double_0 (- (get :clear this) (* dt (vec-length vel)))))
+		(def this :clear (max 0d (- (get :clear this) (* dt (vec-length vel)))))
 		;met the first of it: the first pass
 		(and inside (not goal) (. this :goes pulls) (setq goal (cat (get :goal this))))
 		(cond
@@ -215,18 +215,18 @@
 			(goal
 				;through the section it is at, and past it, the next
 				(defq way (nums-sub goal at) far (vec-length way) way (vec-norm way) closing (nums-dot vel way))
-				(if (> closing +double_0)
+				(if (> closing 0d)
 					(setq vel (nums-add (nums-scale way closing)
-						(nums-scale (nums-sub vel (nums-scale way closing)) (max +double_0 (- +double_1 (* dt (if (= (get :passes this) +hole_passes) +hole_truer +hole_true))))))))
+						(nums-scale (nums-sub vel (nums-scale way closing)) (max 0d (- 1d (* dt (if (= (get :passes this) +hole_passes) +hole_truer +hole_true))))))))
 				(setq vel (nums-add vel (nums-scale way (* dt +hole_swing))))
 				;the pass is over once it is far enough past, or turns back
 				(case (get :leg this)
-					(:to (if (> closing +double_0) (def this :leg :in)))
-					(:in (when (< closing +double_0)
+					(:to (if (> closing 0d) (def this :leg :in)))
+					(:in (when (< closing 0d)
 						(def this :leg :out)
 						;by it the last time: the rest of it falls in
 						(if (= (get :passes this) 1) (def this :spent pull))))
-					(:t (when (or (> far +hole_past) (> closing +double_0))
+					(:t (when (or (> far +hole_past) (> closing 0d))
 						(def this :passes (dec (get :passes this)) :leg :to)
 						;most of it eaten, or nothing of it left near, another, and
 						;the rest of it falls in; or if there is none that still,
@@ -237,7 +237,7 @@
 								(def this :spent pull))
 							((hole-there? pull) (. this :stray))
 							(:t (. this :ends)))))))
-			((> (get :clear this) +double_0))
+			((> (get :clear this) 0d))
 			(:t (defq was vel)
 				(each (lambda ((mid big &ignore))
 						(defq way (nums-sub mid at) far2 (+ (nums-dot way way) (const (* +hole_soft +hole_soft))))
@@ -245,15 +245,15 @@
 					pulls)
 				;at rest where all that pulls it is even
 				(and (< (vec-length vel) +hole_slow) (< (vec-dist vel was) (* dt +hole_even)) (. this :goes pulls))))
-		(defq fast (vec-length vel) most (if goal (min +hole_fast (+ +hole_through (max +double_0 (- (vec-dist goal at) +hole_ease)))) +hole_fast))
+		(defq fast (vec-length vel) most (if goal (min +hole_fast (+ +hole_through (max 0d (- (vec-dist goal at) +hole_ease)))) +hole_fast))
 		(if (> fast most) (setq vel (nums-scale vel (/ most fast)) fast most))
-		(setq size (- size (* dt (if (= (get :passes this) 0) +hole_close (* (if goal +double_1 +hole_starved) (+ +hole_fade (/ +hole_burn (* size size))))))))
+		(setq size (- size (* dt (if (= (get :passes this) 0) +hole_close (* (if goal 1d +hole_starved) (+ +hole_fade (/ +hole_burn (* size size))))))))
 		(def this :at (nums-add at (nums-scale (nums-add vel flow) dt)) :vel (nums-add vel flow) :size size
 			:was (and by (eql by (get :by this)) goal) :bite (- (get :bite this) (/ dt +hole_bite) (/ (* dt fast) (+ size +hole_smash))))
 		(cond
 			((<= size +hole_least) :gone)
-			((and (<= (get :bite this) +double_0) (> (get :passes this) 0) (. this :within pulls size))
-				(def this :bite +double_1)
+			((and (<= (get :bite this) 0d) (> (get :passes this) 0) (. this :within pulls size))
+				(def this :bite 1d)
 				:bites)
 			(:flies)))
 
@@ -266,7 +266,7 @@
 		;most of all there are
 		(defq at (get :at this) been (get :been this) pull (get :pull this) home (if pull (elem-get pull +pull_home))
 			hardest (lambda (ok)
-				(defq best +double_0 to :nil)
+				(defq best 0d to :nil)
 				(each (lambda (p)
 						(defq mid (elem-get p +pull_at) big (elem-get p +pull_big))
 						(and (> (defq hard (/ big (max +hole_near (defq far (vec-dist mid at))))) best) (< far +hole_next)
@@ -301,7 +301,7 @@
 		; (. hole :bit near) -> hole
 		;it bites, with so many things loose near it: how far it reaches as
 		;it does, (:reach), by what the last bite brought
-		(def this :hunger (if (< (+ near (get :meal this)) +hole_meal) (min +hole_hungry (+ (get :hunger this) +hole_hunger)) +double_0) :meal 0)
+		(def this :hunger (if (< (+ near (get :meal this)) +hole_meal) (min +hole_hungry (+ (get :hunger this) +hole_hunger)) 0d) :meal 0)
 		this)
 
 	(defmethod :starved? ()

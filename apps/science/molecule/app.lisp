@@ -23,8 +23,8 @@
 	(enum x y z w sx sy radius depth light))
 
 (defq anti_alias :t timer_rate (/ +second 30) +min_size 450 +max_size 800
-	+focal_dist +double_4
-	+near +focal_dist +far (+ +near +double_4)
+	+focal_dist 4d
+	+near +focal_dist +far (+ +near 4d)
 	+top (* +focal_dist +double_1/3) +bottom (* +focal_dist +double_-1/3)
 	+left (* +focal_dist +double_-1/3) +right (* +focal_dist +double_1/3)
 	*verts* (doubles) *radii* (doubles) *colors* (list) *num_atoms* 0
@@ -41,7 +41,7 @@
 	*mol_index* 0 *auto_mode* :nil *dirty* :t
 	;the toolbar as it was when it was last closed, (config-save)
 	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "molecule.tre")
-	+radius_quant +double_1
+	+radius_quant 1d
 	;an atom is a shader, a polished ball of the atom's color, as native
 	;code. An image of it is made for each color and size that is drawn,
 	;and kept, by what makes it, lib/files/cache.inc
@@ -104,7 +104,7 @@
 	;it is turned back into how far away. The light is drawn into the
 	;atom's image, a texture with colors of its own is shown as it is and
 	;can not be dimmed after, so there is an image for each step
-	(defq away (/ (const (* +double_2 +far +near)) (- (const (+ +far +near)) (* z (const (- +far +near))))))
+	(defq away (/ (const (* 2d +far +near)) (- (const (+ +far +near)) (* z (const (- +far +near))))))
 	(clamp (n2i (* (- +far away) (const (/ (n2d (- (n2q +atom_levels) 0.01)) (- +far +near))))) 0 (const (dec +atom_levels))))
 
 (defun atom-key (size kind level)
@@ -166,7 +166,7 @@
 	;the image of an atom, made between frames, (make-waiting): till then
 	;the nearest made of its color. Only the first of a color is made at
 	;once, there is nothing near it
-	(defq size (n2i (+ (* (quant radius +radius_quant) +double_2) +double_1/2))
+	(defq size (n2i (+ (* (quant radius +radius_quant) 2d) 0.5d))
 		key (atom-key size kind level))
 	(cond
 		((<= size 0) (list :nil 0 0))
@@ -199,10 +199,10 @@
 			(shader-vp-frame place_program place_native (list
 					(list 'spin (mat4x4-mul (mat4x4-mul (mat4x4-rotx rotx) (mat4x4-roty roty))
 							(mat4x4-rotz rotz)))
-					(list 'move (const (mat4x4-translate +double_0 +double_0 (- +double_0 +focal_dist +double_2))))
+					(list 'move (const (mat4x4-translate 0d 0d (- 0d +focal_dist 2d))))
 					(list 'lens (const (mat4x4-frustum +left +right +top +bottom +near +far)))
 					(list 'centre (list (>> w 1) (>> h 1)))
-					(list 'half (* +double_1/2 (n2d (dec canvas_size))))))
+					(list 'half (* 0.5d (n2d (dec canvas_size))))))
 			*atoms*)
 		new_draw_list (list) bucket_at (length depth_buckets))
 	;each atom in view to the bucket of its depth, one pass and no compares,
@@ -216,7 +216,7 @@
 		(each (lambda (i)
 				(defq at (* i +atom_placed_size))
 				(bind '(sx sy r z) (slice out (+ at +atom_placed_sx) (+ at +atom_placed_light)))
-				(when (<= +double_-1 z +double_1)
+				(when (<= -1d z 1d)
 					(bind '(tid tw th) (get-atom-texture r (elem-get *colors* i) (lighting z)))
 					(when tid
 						(defq col +argb_white
@@ -244,10 +244,10 @@
 			(push *radii* radius)
 			(push *colors* color))
 		(bind '(center radius) (vec-bounds-sphere *verts* 3))
-		(defq scale_p (/ +double_2 radius) scale_r (/ +double_1/16 radius)
+		(defq scale_p (/ 2d radius) scale_r (/ 0.0625d radius)
 			new_verts (doubles))
 		(each (lambda (v)
-				(push new_verts (vec-scale (vec-sub v center v) scale_p v) +double_1))
+				(push new_verts (vec-scale (vec-sub v center v) scale_p v) 1d))
 			(partition *verts* 3))
 		(setq *verts* new_verts)
 		(vec-scale *radii* scale_r *radii*)

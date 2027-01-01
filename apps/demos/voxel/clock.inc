@@ -36,16 +36,16 @@
 	+flat_teeth 52 +flat_small_teeth 30 +flat_half 6 *flat_at* '(50 8 46) +flat_from 3.4d +flat_speed 0.22d
 	;the figures on it, how many and how far out, half how high one is, and how
 	;much of how far it is out of its place is made good a second
-	+figures 10 +figure_out 74d +figure_high 13 +figure_keep +double_4
+	+figures 10 +figure_out 74d +figure_high 13 +figure_keep 4d
 	;the dial's middle, how high, and how deep its hands are, one before the other
 	+dial_up 184 +hands_back -184 +hands_apart -5
 	;the glass: how far out it is, half how thick, where a pane is cut across and
 	;up as it breaks, from its one edge to its other, the middle of the first of
 	;each side's two lights, and of the two rows of them
 	+panes_out 176 *panes_across* '(-79.9d -31d 22d 79.9d) *panes_cut* '(-83.9d -47d -4d 36d 83.9d) +light_mid 88 *lights_up* '(84 268)
-	+clock_deep (quat-axis-angle (doubles +double_1 +double_0 +double_0) (/ +double_pi +double_2))
+	+clock_deep (quat-axis-angle (doubles 1d 0d 0d) (/ +double_pi 2d))
 	;and how many seconds its hands may be out before they are put right
-	+half_day (n2d (* 12 3600)) +an_hour 3600d +a_minute 60d +clock_out +double_2)
+	+half_day (n2d (* 12 3600)) +an_hour 3600d +a_minute 60d +clock_out 2d)
 
 (defun clock-wheel (teeth half open stuff spokes &rest more)
 	; (clock-wheel num num num mat mat part ...) -> shape
@@ -53,7 +53,7 @@
 	(defq big (/ (* teeth +tooth) 2) long (* (n2d big) (n2d open)))
 	(apply (const nest-shape) (cat (list (nest-part +nest_kind_gear stuff (list big half teeth))
 			(nest-part +nest_kind_rod stuff (list long (* 2 half)) '(0 0 0) +nest_join_cut))
-		(map (# (nest-part +nest_kind_box spokes (list (+ long +double_1) (/ half 2) 3.5) '(0 0 0) :nil :nil (quat-axis-angle (doubles +double_0 +double_1 +double_0) (/ (* (n2d %0) +double_pi) +double_3)) 0.5)) '(0 1 2))
+		(map (# (nest-part +nest_kind_box spokes (list (+ long 1d) (/ half 2) 3.5) '(0 0 0) :nil :nil (quat-axis-angle (doubles 0d 1d 0d) (/ (* (n2d %0) +double_pi) 3d)) 0.5)) '(0 1 2))
 		(list (nest-part +nest_kind_rod spokes (list 11 (+ half 3)) '(0 0 0) +nest_join_melt 2)) more)))
 
 (defun clock-figure (coat hat)
@@ -88,8 +88,8 @@
 		(nest-part +nest_kind_ellipsoid +vox_mat_brass (list +bob_big +bob_big 6) (list 0 (neg +swing_long) 0))
 		(nest-part +nest_kind_rod +vox_mat_chrome '(4 19) '(0 0 -13) :nil :nil +clock_deep)) :thing)
 	;what lets the wheel go, two arms and their pallets
-	(list (nest-shape (nest-part +nest_kind_box +vox_mat_chrome '(16 2.5 2.5) '(-14 -9 0) :nil :nil (quat-axis-angle (doubles +double_0 +double_0 +double_1) +anchor_lean))
-		(nest-part +nest_kind_box +vox_mat_chrome '(16 2.5 2.5) '(14 -9 0) :nil :nil (quat-axis-angle (doubles +double_0 +double_0 +double_1) (neg +anchor_lean)))
+	(list (nest-shape (nest-part +nest_kind_box +vox_mat_chrome '(16 2.5 2.5) '(-14 -9 0) :nil :nil (quat-axis-angle (doubles 0d 0d 1d) +anchor_lean))
+		(nest-part +nest_kind_box +vox_mat_chrome '(16 2.5 2.5) '(14 -9 0) :nil :nil (quat-axis-angle (doubles 0d 0d 1d) (neg +anchor_lean)))
 		(nest-part +nest_kind_box +vox_mat_ruby '(2 6 3) '(-26 -22 0)) (nest-part +nest_kind_box +vox_mat_ruby '(2 6 3) '(26 -22 0))
 		(nest-part +nest_kind_rod +vox_mat_chrome '(6 4) '(0 0 0) :nil :nil +clock_deep)) :thing)
 	;the hands, that point up as they are made
@@ -108,7 +108,7 @@
 	(list (clock-figure +vox_mat_domino_red +vox_mat_lacquer) :thing)
 	(list (clock-figure +vox_mat_domino_blue +vox_mat_lacquer) :thing)
 )
-	*clock_kit* (glass-kit (list +vox_mat_pane) +double_1 *panes_across* *panes_cut*)
+	*clock_kit* (glass-kit (list +vox_mat_pane) 1d *panes_across* *panes_cut*)
 	*clock_shapes* (cat *clock_shapes* (map (# (list %0 :thing)) (second *clock_kit*)))
 	+clock_shapes (+ +castle_shapes (length *clock_shapes*)))
 
@@ -127,14 +127,14 @@
 	; (clock-mesh angle num num angle) -> angle
 	;how far a wheel is turned whose teeth are in those of one turned by angle, from
 	;the way from that to it, both as they go round from x
-	(+ from +double_pi (* (/ +double_2pi (n2d other_teeth)) (- +double_1/2 (/ (* (- angle from) (n2d teeth)) +double_2pi)))))
+	(+ from +double_pi (* (/ +double_2pi (n2d other_teeth)) (- 0.5d (/ (* (- angle from) (n2d teeth)) +double_2pi)))))
 
 (defun clock-tick (time)
 	; (clock-tick seconds) -> num
 	;how many ticks there have been, the last as far as it has got: one as the
 	;pendulum goes through the middle
-	(defq from (+ time +double_1/2) whole (floor from))
-	(+ whole (ease-unit (min +double_1 (/ (- from whole) +tick_time)))))
+	(defq from (+ time 0.5d) whole (floor from))
+	(+ whole (ease-unit (min 1d (/ (- from whole) +tick_time)))))
 
 (defun clock-boxes (shape)
 	; (clock-boxes shape) -> ((half turn at) ...)
@@ -149,29 +149,29 @@
 	; (Clock tumble [seconds]) -> clock
 	;all of it put among the things of a world, new, at a time of day, or at what
 	;it is now, and kept to that, if not said
-	(def this :time (ifn time (clock-now)) :now (not time) :gone +double_0 :flat +double_0 :moved (list))
+	(def this :time (ifn time (clock-now)) :now (not time) :gone 0d :flat 0d :moved (list))
 	(defq wheel (lambda (which at teeth half inner turn &optional big)
 			(. tumble :drive which at (nest-gear-boxes (n2d (ifn big (/ (* teeth +tooth) 2))) (n2d half) teeth (n2d inner)) turn))
 		hung (lambda (which at) (. tumble :drive which at (clock-boxes (first (elem-get (get :kinds tumble) which)))))
-		mid (apply (const clock-at) *mid_at*) out (doubles +double_0 +double_0 (n2d +escape_out)) up (doubles +double_0 (n2d +swing_up) +double_0))
+		mid (apply (const clock-at) *mid_at*) out (doubles 0d 0d (n2d +escape_out)) up (doubles 0d (n2d +swing_up) 0d))
 	(def this :great (wheel +clock_great (apply (const clock-at) *great_at*) +great_teeth +wheel_half (/ (* +great_teeth 3) 2) +clock_deep)
 		:mid (wheel +clock_mid mid +mid_teeth +wheel_half (/ (* +mid_teeth 7) 5) +clock_deep)
 		:escape (wheel +clock_escape (nums-add mid out) +escape_teeth 3 26 +clock_deep +escape_big)
 		:anchor (hung +clock_anchor (nums-add mid (nums-add out up)))
-		:bob (hung +clock_bob (nums-add mid (nums-add up (doubles +double_0 +double_0 (n2d +swing_out)))))
+		:bob (hung +clock_bob (nums-add mid (nums-add up (doubles 0d 0d (n2d +swing_out)))))
 		:hour (hung +clock_hour_hand (clock-at 0 +dial_up +hands_back)) :minute (hung +clock_minute_hand (clock-at 0 +dial_up (+ +hands_back +hands_apart)))
 		:big (wheel +clock_flat (apply (const clock-at) *flat_at*) +flat_teeth +flat_half 0 :nil)
 		:small (wheel +clock_flat_small (nums-add (apply (const clock-at) *flat_at*)
-			(nums-scale (doubles (cos +flat_from) +double_0 (neg (sin +flat_from))) (n2d (/ (* +tooth (+ +flat_teeth +flat_small_teeth)) 2)))) +flat_small_teeth +flat_half 0 :nil))
+			(nums-scale (doubles (cos +flat_from) 0d (neg (sin +flat_from))) (n2d (/ (* +tooth (+ +flat_teeth +flat_small_teeth)) 2)))) +flat_small_teeth +flat_half 0 :nil))
 	(each (lambda ((which (x y z)))
 			(each (lambda (deep)
 					(. tumble :show which (clock-at x (/ y 2) (+ z deep)))
-					(. tumble :wall (clock-at x (/ y 2) (+ z deep)) (doubles +double_8 (n2d (/ y 2)) +double_6)))
+					(. tumble :wall (clock-at x (/ y 2) (+ z deep)) (doubles 8d (n2d (/ y 2)) 6d)))
 				*stands_out*))
 		(list (list +clock_stand *great_at*) (list +clock_stand_high *mid_at*)))
 	(. this :ring)
 	(. this :glass)
-	(. this :turn_all +double_0)
+	(. this :turn_all 0d)
 
 	(defmethod :ring ()
 		; (. clock :ring)
@@ -186,7 +186,7 @@
 	(defmethod :glass ()
 		; (. clock :glass)
 		;the panes of its back and its two sides, four to each
-		(defq d (. (get :tumble this) :glaze *clock_kit* +clock_pane) aside (quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) (const (/ +double_pi +double_2))))
+		(defq d (. (get :tumble this) :glaze *clock_kit* +clock_pane) aside (quat-axis-angle (const (doubles 0d 1d 0d)) (const (/ +double_pi 2d))))
 		(each (lambda ((x z turn))
 				(times 4
 					(defq along (if (= (% (!) 2) 0) (neg +light_mid) +light_mid) up (elem-get *lights_up* (/ (!) 2)))
@@ -197,20 +197,20 @@
 		; (. clock :figure_home i) -> (at turn)
 		;where one of them is to be as the wheel is now, facing the way it goes
 		(defq a (+ (get :flat this) (* (n2d i) (const (/ +double_2pi (n2d +figures))))))
-		(list (nums-add (clock-at (first *flat_at*) (+ (second *flat_at*) +flat_half +figure_high) (third *flat_at*)) (doubles (* +figure_out (cos a)) +double_0 (* +figure_out (neg (sin a)))))
-			(quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) (+ a (const (/ +double_pi +double_2))))))
+		(list (nums-add (clock-at (first *flat_at*) (+ (second *flat_at*) +flat_half +figure_high) (third *flat_at*)) (doubles (* +figure_out (cos a)) 0d (* +figure_out (neg (sin a)))))
+			(quat-axis-angle (const (doubles 0d 1d 0d)) (+ a (const (/ +double_pi 2d))))))
 
 	(defmethod :turned (thing angle deep dt &optional lies)
 		; (. clock :turned thing angle :t | :nil dt [turn])
 		;one put so far round, about what is deep or up, and how fast that is, for what it
 		;meets; lies is how it is turned to begin with, a wheel's that stands
 		(defq spin (elem-get thing +tumbled_spin) was (ifn (elem-get thing +tumbled_angle) angle) axis (if deep +whirl_z +whirl_y)
-			speed (if (> dt +double_0) (/ (- angle was) dt) +double_0) turn (quat-axis-angle (if deep (const (doubles +double_0 +double_0 +double_1)) (const (doubles +double_0 +double_1 +double_0))) was))
+			speed (if (> dt 0d) (/ (- angle was) dt) 0d) turn (quat-axis-angle (if deep (const (doubles 0d 0d 1d)) (const (doubles 0d 1d 0d))) was))
 		(if lies (setq turn (quat-mul turn lies)))
 		(elem-set thing +tumbled_angle angle)
 		(elem-set spin axis speed)
 		(stand-turn spin turn)
-		(if (/= speed +double_0) (push (get :moved this) (list thing (cond (lies) (deep turn))))))
+		(if (/= speed 0d) (push (get :moved this) (list thing (cond (lies) (deep turn))))))
 
 	(defmethod :turn_all (dt)
 		; (. clock :turn_all dt)
@@ -232,8 +232,8 @@
 	(defmethod :tick (dt)
 		; (. clock :tick dt)
 		;is it one more tick on in dt: heard at the wheel the pendulum lets go on
-		(defq was (get :gone this) ticks (floor (+ was dt +double_1/2)))
-		(if (> ticks (floor (+ was +double_1/2))) (. (get :tumble this) :sound +tick_hard (elem-get (get :escape this) +tumbled_at) :wood
+		(defq was (get :gone this) ticks (floor (+ was dt 0.5d)))
+		(if (> ticks (floor (+ was 0.5d))) (. (get :tumble this) :sound +tick_hard (elem-get (get :escape this) +tumbled_at) :wood
 			(if (even? (n2i ticks)) +tick_big +tock_big))))
 
 	(defmethod :wake_on ()
@@ -247,7 +247,7 @@
 		; (. clock :ride dt)
 		;the figures' places go round with the wheel, and those that stand are kept at
 		;them, or are back there while others are on their way
-		(defq set (first (get :sets this)) tumble (get :tumble this) k (min +double_1 (* dt +figure_keep)) at_now (elem-get set +stood_at))
+		(defq set (first (get :sets this)) tumble (get :tumble this) k (min 1d (* dt +figure_keep)) at_now (elem-get set +stood_at))
 		(enum-bind +stood set things homes)
 		(each (lambda (thing home)
 				(bind '(at turn) (. this :figure_home (!)))
@@ -256,7 +256,7 @@
 				(when (or (= at_now +set_up) (and (= at_now +set_rising) (/= (elem-get thing +tumbled_quiet) +tumble_held)))
 					(if (. tumble :resting? thing) (. tumble :rouse thing))
 					(defq here (elem-get thing +tumbled_at) more (nums-scale (nums-sub at here) k))
-					(elem-set more 1 +double_0)
+					(elem-set more 1 0d)
 					(nums-add here more here)))
 			things homes))
 
@@ -271,7 +271,7 @@
 	(defmethod :step (dt)
 		; (. clock :step dt) -> clock
 		;all that moves itself on by dt, a double, before the physics is
-		(when (> dt +double_0)
+		(when (> dt 0d)
 			(def this :time (+ (get :time this) dt))
 			(. this :tick dt)
 			(if (get :now this) (. this :put_right (clock-now)))

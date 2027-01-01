@@ -60,7 +60,7 @@
 ;rise to the high side and how much each is its own
 (defq +lumps_mid 0.6d +lumps_spread 50d +boulder_cut 0.38d +boulder_cut_spread 0.25d +pits 7 +pit_out 0.62d
 	+pit_least 0.05d +pit_spread 0.09d
-	+squash_least 0.75d +squash_spread +double_1/4 +squash_low 0.55d +squash_low_spread 0.3d
+	+squash_least 0.75d +squash_spread 0.25d +squash_low 0.55d +squash_low_spread 0.3d
 	+column_apart 0.28d +column_high 0.95d +column_low -0.1d +column_askew 0.3d
 	+column_kept 0.35d +hex_across 0.866d +column_rise 0.8d +column_jitter 0.5d)
 
@@ -84,16 +84,16 @@
 			(list 'deep (+ deep (* (second picks) deep_spread)))
 			(list 'high (+ high (* (third picks) high_spread)))
 			(list 'beds beds) (list 'square square)
-			(list 'seed (doubles (* (elem-get picks 26) +lumps_spread) (* (elem-get picks 27) +lumps_spread) +double_0)))
+			(list 'seed (doubles (* (elem-get picks 26) +lumps_spread) (* (elem-get picks 27) +lumps_spread) 0d)))
 		(list
 			;each bed set in or out of the stone a little
-			(nums-convert (apply (const doubles) (map! (# (* bed_in (- (* +double_2 (elem-get picks (+ 28 (% (!) 16)))) +double_1)))
+			(nums-convert (apply (const doubles) (map! (# (* bed_in (- (* 2d (elem-get picks (+ 28 (% (!) 16)))) 1d)))
 				'() 0 beds)) (floats))
 			;broken off by planes, near upright, joints, so it breaks along its
 			;beds and keeps a flat top and bottom, a piece more than a slab
 			(nums-convert (apply (const cat) (map (lambda (at)
-					(defq a (* (elem-get picks at) +double_2pi) b (* steep (- (* +double_2 (elem-get picks (inc at))) +double_1))
-						across (sqrt (- +double_1 (* b b))))
+					(defq a (* (elem-get picks at) +double_2pi) b (* steep (- (* 2d (elem-get picks (inc at))) 1d))
+						across (sqrt (- 1d (* b b))))
 					(doubles (* (cos a) across) b (* (sin a) across) (+ cut (* (elem-get picks (+ at 2)) cut_spread))))
 				'(4 7 10 13 16 19))) (floats)))))
 
@@ -128,17 +128,17 @@
 	(defq high_way (* (first picks) +double_2pi) hx (cos high_way) hz (sin high_way)
 		columns (reduce (lambda (out (q r))
 				(defq i (/ (length out) 5) at (+ 1 (* i 4))
-					cx (* +column_apart q +hex_across) cz (* +column_apart (+ r (* q +double_1/2))))
+					cx (* +column_apart q +hex_across) cz (* +column_apart (+ r (* q 0.5d))))
 				;the middle and the ring round it, and some of the rim
-				(if (or (< (+ (abs q) (abs r) (abs (+ q r))) +double_4) (> (elem-get picks at) +column_kept))
+				(if (or (< (+ (abs q) (abs r) (abs (+ q r))) 4d) (> (elem-get picks at) +column_kept))
 					(push out cx cz
 						;its top, higher to the high side, and how askew
 						(- (+ +column_low (* (- +column_high +column_low)
-							(max +double_0 (min +double_1 (+ +double_1/2 (* (+ (* cx hx) (* cz hz)) +column_rise)
-								(* (- (elem-get picks (+ at 1)) +double_1/2) +column_jitter))))))
-							+double_1)
-						(* +column_askew (- (elem-get picks (+ at 2)) +double_1/2))
-						(* +column_askew (- (elem-get picks (+ at 3)) +double_1/2)))
+							(max 0d (min 1d (+ 0.5d (* (+ (* cx hx) (* cz hz)) +column_rise)
+								(* (- (elem-get picks (+ at 1)) 0.5d) +column_jitter))))))
+							1d)
+						(* +column_askew (- (elem-get picks (+ at 2)) 0.5d))
+						(* +column_askew (- (elem-get picks (+ at 3)) 0.5d)))
 					out))
 			(map (lambda ((q r)) (list (n2d q) (n2d r)))
 				'((0 0) (1 0) (-1 0) (0 1) (0 -1) (1 -1) (-1 1)
@@ -171,13 +171,13 @@
 	;broken piece lies in line with the floor, a little off it; and how
 	;far in it is sunk, of its size
 	(cond
-		((>= kind (+ +sandstones +boulders)) (list (doubles +double_0 +double_1 +double_0) +column_sink))
+		((>= kind (+ +sandstones +boulders)) (list (doubles 0d 1d 0d) +column_sink))
 		((>= kind +sandstones) (list n +sink))
 		((< kind +slabs)
-			(defq u (doubles (* lx +slab_lean) +double_1 (* lz +slab_lean)))
+			(defq u (doubles (* lx +slab_lean) 1d (* lz +slab_lean)))
 			(list (nums-scale u (recip (sqrt (nums-dot u u))))
-				(+ +slab_sink (* +slab_rise lx) (* +slab_steep (- +double_1 (second n))))))
-		((defq u (nums-add n (doubles (* lx +piece_lean) +double_0 (* lz +piece_lean))))
+				(+ +slab_sink (* +slab_rise lx) (* +slab_steep (- 1d (second n))))))
+		((defq u (nums-add n (doubles (* lx +piece_lean) 0d (* lz +piece_lean))))
 			(list (nums-scale u (recip (sqrt (nums-dot u u)))) +piece_sink))))
 
 (defun stone-corners (kind fine)

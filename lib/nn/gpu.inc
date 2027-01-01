@@ -135,8 +135,8 @@
 	(nums-convert (apply (const cat) (reduce (lambda (out (layer (ws bs &ignore)))
 			(bind '(rows row biases) (nn-layer-sizes layer))
 			(if (> biases 0)
-				(push out (gpu-read (elem-get ws set) 0 (fill (floats) (* rows row) +float_0))
-					(gpu-read (elem-get bs set) 0 (fill (floats) biases +float_0)))
+				(push out (gpu-read (elem-get ws set) 0 (fill (floats) (* rows row) 0f))
+					(gpu-read (elem-get bs set) 0 (fill (floats) biases 0f)))
 				out))
 		(map (const list) (nn-layers model) layers) (list))) (nn-vector model)))
 
@@ -184,7 +184,7 @@
 	; (nn-gpu-answers gpu n tickets) -> (loss guesses labels)
 	;what the chain worked out, the wait for it, and its tickets let go of
 	(bind '(model capacity programs kernels (bidx x y loss guess) &ignore) gpu)
-	(defq losses (gpu-read loss 0 (fill (floats) n +float_0))
+	(defq losses (gpu-read loss 0 (fill (floats) n 0f))
 		guesses (gpu-read guess 0 (* n +int_size)) labels (gpu-read y 0 (* n +int_size)))
 	(each (const gpu-take) tickets)
 	(list (n2d (nums-sum losses))

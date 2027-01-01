@@ -23,9 +23,9 @@
 	; (scene-turn :x | :y | :z num) -> turn
 	;turned so many degrees about a way
 	(quat-axis-angle (case axis
-			(:x (const (doubles +double_1 +double_0 +double_0)))
-			(:y (const (doubles +double_0 +double_1 +double_0)))
-			(:t (const (doubles +double_0 +double_0 +double_1))))
+			(:x (const (doubles 1d 0d 0d)))
+			(:y (const (doubles 0d 1d 0d)))
+			(:t (const (doubles 0d 0d 1d))))
 		(* (n2d deg) (const (/ +double_pi 180d)))))
 
 (defun scene-block (scenery stuff half at &optional round turn)
@@ -163,8 +163,8 @@
 	;how far a place is off one of them, by where it is from its middle
 	(bind '(x y z) at)
 	(defq far (vec-length at) crate (# (defq q (nums-sub (nums-abs at) (scene-at %0 %0 %0)))
-			(+ (vec-length (nums-max q (const (doubles +double_0 +double_0 +double_0)))) (min (max (first q) (max (second q) (third q))) +double_0)))
-		round (# (- (vec-length (doubles (- (vec-length (doubles x +double_0 z)) (n2d %1)) (- y (n2d %0)) +double_0)) (n2d %2))))
+			(+ (vec-length (nums-max q (const (doubles 0d 0d 0d)))) (min (max (first q) (max (second q) (third q))) 0d)))
+		round (# (- (vec-length (doubles (- (vec-length (doubles x 0d z)) (n2d %1)) (- y (n2d %0)) 0d)) (n2d %2))))
 	(case kind
 		(+shape_ball (- far 68d))
 		(+shape_ring (round 0 64 22))
@@ -196,13 +196,13 @@
 		;one of a few, by a chance and how much of it each has
 		one_of (lambda (chance &rest most) (some (lambda ((stuff share)) (if (< chance (n2d share)) stuff)) most))
 		kind_at (lambda (x y z) (min (n2i (* (scene-chance x y z) (const (n2d +shape_size)))) (dec +shape_size)))
-		lies (lambda (x y z) (> (apply (const scene-chance) (map (# (% (+ %0 7) +shapes_across)) (list x y z))) +double_1/2)))
+		lies (lambda (x y z) (> (apply (const scene-chance) (map (# (% (+ %0 7) +shapes_across)) (list x y z))) 0.5d)))
 	(times (* +shapes_across +shapes_across +shapes_across)
 		(defq i (!) x (% i +shapes_across) y (/ i (* +shapes_across +shapes_across)) z (% (/ i +shapes_across) +shapes_across)
 			kind (kind_at x y z) pick (scene-chance (+ x 13) (+ y 13) (+ z 13)) other (> pick +shape_other)
 			block (and other (= kind +shape_cube) (if (> pick +shape_hollow) hollow bored))
 			at (apply (const scene-at) (map (# (- (+ (* %0 +shape_apart) (/ +shape_apart 2)) half)) (list x y z))))
-		(if block (. scenery :put (first shapes) at :big +double_1/2))
+		(if block (. scenery :put (first shapes) at :big 0.5d))
 		(. scenery :put (cond (block) ((and other (= kind +shape_melt)) links) ((elem-get shapes kind))) at
 			:turn (if (and (/= kind +shape_cut) (lies x y z)) aside (quat-unity))
 			:stuff (case kind
@@ -222,7 +222,7 @@
 				(defq off (shape-off (kind_at cx cy cz) (if (lies cx cy cz) (scene-at fx fz fy) (scene-at fx fy fz))))
 				(if (< +shape_near off +shape_far) (setq place (map (# (- %0 half)) at)))
 				(++ n))
-			(if place (scene-lamp scenery (+ +vox_mat_hung_first (min (n2i (* (chance 9) +double_4)) (- +vox_mat_hung_last +vox_mat_hung_first))) +vox_lamp_big place)))))
+			(if place (scene-lamp scenery (+ +vox_mat_hung_first (min (n2i (* (chance 9) 4d)) (- +vox_mat_hung_last +vox_mat_hung_first))) +vox_lamp_big place)))))
 
 ;the hall of pillars: how many bays there are between two wells and how many wells across it,
 ;how far it goes round; how high its pillars are, its roof, how big round a barrel of its vault
@@ -388,7 +388,7 @@
 					(defq rounds '(34 41 45 44 38 28 16 1) ups '(0 6 14 22 29 35 39 42))
 					(put (shape (apply (const nest-shape) (map! (lambda (r1 r2 u1 u2)
 							(defq y1 (if (= u1 0) 0 (city-level u1)) y2 (city-level u2))
-							(part +nest_kind_cone +vox_mat_front_round (list r1 (/ (n2d (- y2 y1)) +double_2) r2) (list 0 (/ (n2d (+ y1 y2)) +double_2) 0)))
+							(part +nest_kind_cone +vox_mat_front_round (list r1 (/ (n2d (- y2 y1)) 2d) r2) (list 0 (/ (n2d (+ y1 y2)) 2d) 0)))
 						(list (most rounds) (rest rounds) (most ups) (rest ups))))) mx 0 mz)
 					(put mast mx (- (city-level (last ups)) 6) mz))
 				((not tower)
@@ -400,8 +400,8 @@
 					(bind '(front tiers) tower)
 					(defq from 0 round (city-round? front) wide (first (last tiers)) floors (second (last tiers)) pool :nil)
 					(each (lambda ((wide floors))
-							(defq to (city-level floors) up (/ (n2d (- to from)) +double_2) top (= (!) (dec (length tiers))))
-							(setq pool (and top (not round) (< +city_low floors +city_mast) (< (chance 5) +double_1/2)))
+							(defq to (city-level floors) up (/ (n2d (- to from)) 2d) top (= (!) (dec (length tiers))))
+							(setq pool (and top (not round) (< +city_low floors +city_mast) (< (chance 5) 0.5d)))
 							(put (shape (nest-shape (if round (part +nest_kind_rod front (list wide up)) (part +nest_kind_box front (list wide up wide))))) mx (+ (n2d from) up) mz)
 							(put (roof wide round (if pool +vox_mat_white +vox_mat_concrete)) mx to mz)
 							(if pool (put (shape (nest-shape (part +nest_kind_box +vox_mat_water (list (- wide 2) 1 (- wide 2))))) mx (+ (n2q to) 1.5) mz))
@@ -410,7 +410,7 @@
 					(cond
 						(pool)
 						((>= floors +city_mast) (put mast mx (inc from) mz))
-						(round (put (if (< (chance 5) +double_1/2) dome spire) mx (inc from) mz))
+						(round (put (if (< (chance 5) 0.5d) dome spire) mx (inc from) mz))
 						((< front +vox_mat_front_concrete) (put tank (+ mx (/ wide 3)) (inc from) (- mz (/ wide 4))) (put plant (- mx 8) (inc from) (+ mz 10)))
 						((>= wide 24) (put plant mx (inc from) mz)))
 					;trees by the road, where there is the room
@@ -419,7 +419,7 @@
 					;and a bridge over it to the next
 					(defq next (elem-get (elem-get towers (% (inc x) +vox_plots)) z))
 					(when (and next (not round) (not (city-round? (first next))) (>= (defq low (min floors (second (last (second next))))) +bridge_least) (< (chance 7) +bridge_share))
-						(defq floor (+ 2 (n2i (* (n2d low) (+ +double_1/5 (* (chance 9) 0.4d))))) one (+ mx (city-half tower floor)) two (- (+ mx +vox_plot_big) (city-half next floor))
+						(defq floor (+ 2 (n2i (* (n2d low) (+ 0.2d (* (chance 9) 0.4d))))) one (+ mx (city-half tower floor)) two (- (+ mx +vox_plot_big) (city-half next floor))
 							long (inc (/ (- two one) 2)))
 						(put (shape (nest-shape (part +nest_kind_box pale (list long 1.2 +bridge_half) '(0 0 0)) (part +nest_kind_box +vox_mat_window (list long 4.6 (dec +bridge_half)) '(0 5.8 0)) (part +nest_kind_box pale (list long 1 +bridge_half) '(0 11.4 0))))
 							(/ (+ one two) 2) (city-level floor) mz)))))
@@ -442,7 +442,7 @@
 	(defq most (* 4 cells cells) deep (lambda (x y)
 			;how many cells are in it along z there
 			(defq n 0 over (lambda (i) (* (inc (* 2 i)) (inc (* 2 i)))))
-			(while (<= (+ (over x) (over y) (over n)) most) (++ n)) n) boxes (list) half (/ (n2d size) +double_2))
+			(while (<= (+ (over x) (over y) (over n)) most) (++ n)) n) boxes (list) half (/ (n2d size) 2d))
 	(times cells (defq x (!))
 		(times cells (defq y (!) z (deep x y))
 			;the highest of each depth stands for all those under it
@@ -492,7 +492,7 @@
 	(put (shape (part +nest_kind_ring +vox_mat_gold (list +pond_big 4.5))) 0 0 0)
 	(put (shape (part +nest_kind_strands +vox_mat_gold (list +knot_out +knot_wide +knot_thick 1.5))) 0 +knot_up 0)
 	(each (lambda (pieces)
-			(defq a (* (n2d (!)) (const (/ +double_pi +double_4))) x (* (cos a) (const (n2d +garden_out))) z (* (sin a) (const (n2d +garden_out))))
+			(defq a (* (n2d (!)) (const (/ +double_pi 4d))) x (* (cos a) (const (n2d +garden_out))) z (* (sin a) (const (n2d +garden_out))))
 			(put plinth x 0 z :also 1)
 			(each (lambda ((id &optional turn dx dz)) (put id (+ x (n2d (ifn dx 0))) +garden_up (+ z (n2d (ifn dz 0))) :turn (ifn turn (quat-unity)))) pieces))
 		(list (cat (map (# (list %0 (scene-turn :y 0) 2 2)) smooth) (map (# (list %0 (scene-turn :y 90) 2 -2)) gem) (map (# (list %0 (scene-turn :y 180) -2 -2)) fine) (map (# (list %0 (scene-turn :y 270) -2 2)) coarse))
@@ -530,8 +530,8 @@
 	(apply (const nest-shape) (cat (list (nest-part +nest_kind_box stuff block (list 0 down 0)))
 		(map (lambda ((round steep over under))
 			(defq turn (quat-mul (scene-turn :y round) (scene-turn :z steep)) lean (sin (* (n2d steep) (const (/ +double_pi 180d)))) over (* (n2d over) lean) under (* (n2d under) lean))
-			(nest-part +nest_kind_box stuff (list +cut_none (/ (+ over under) +double_2) +cut_none)
-				(quat-vec3-rot turn (doubles +double_0 (/ (- over under) +double_2) +double_0)) +nest_join_both 0 turn))
+			(nest-part +nest_kind_box stuff (list +cut_none (/ (+ over under) 2d) +cut_none)
+				(quat-vec3-rot turn (doubles 0d (/ (- over under) 2d) 0d)) +nest_join_both 0 turn))
 			sides))))
 
 (defun scene-lie (cut)
@@ -588,28 +588,28 @@
 	; (cushion-top x z) -> :nil | (at up)
 	;the place on the cushion that is over there, or on the table if it is well past its edge, and the way
 	;out of it, :nil where a stone would roll off
-	(defq far (max (abs x) (abs z)) out (/ (+ (* x x) (* z z)) (const (n2d (* +cushion_dome +cushion_dome)))) up (if (< out +double_1) (* (const (n2d +cushion_up)) (sqrt (- +double_1 out))) +double_0))
+	(defq far (max (abs x) (abs z)) out (/ (+ (* x x) (* z z)) (const (n2d (* +cushion_dome +cushion_dome)))) up (if (< out 1d) (* (const (n2d +cushion_up)) (sqrt (- 1d out))) 0d))
 	(cond
-		((> far (const (n2d (+ +cushion_out 24)))) (list (doubles x +double_0 z) (doubles +double_0 +double_1 +double_0)))
+		((> far (const (n2d (+ +cushion_out 24)))) (list (doubles x 0d z) (doubles 0d 1d 0d)))
 		((> far (const (n2d (- +cushion_flat 4)))) :nil)
 		((> up (const (n2d +cushion_mid)))
 			(list (doubles x (+ up (const (n2d +cushion_mid))) z)
 				(vec-norm (doubles (/ x (const (n2d (* +cushion_dome +cushion_dome)))) (/ up (const (n2d (* +cushion_up +cushion_up)))) (/ z (const (n2d (* +cushion_dome +cushion_dome))))))))
-		((list (doubles x (const (n2d (* 2 +cushion_mid))) z) (doubles +double_0 +double_1 +double_0)))))
+		((list (doubles x (const (n2d (* 2 +cushion_mid))) z) (doubles 0d 1d 0d)))))
 
 (defun cushion-over (x z size)
 	; (cushion-over x z size) -> num
 	;how high the middle of a ball so big is that lies there, on the cushion, on its round edge or on the table by it
-	(defq far (max (abs x) (abs z)) round (+ size (const (n2d (+ +cushion_mid 2)))) past (max +double_0 (- far (const (n2d +cushion_flat)))))
+	(defq far (max (abs x) (abs z)) round (+ size (const (n2d (+ +cushion_mid 2)))) past (max 0d (- far (const (n2d +cushion_flat)))))
 	(cond
 		((>= past round) size)
 		((max (+ (const (n2d +cushion_mid)) (sqrt (- (* round round) (* past past))))
-			(if (defq top (cushion-top x z)) (+ (second (first top)) size) +double_0)))))
+			(if (defq top (cushion-top x z)) (+ (second (first top)) size) 0d)))))
 
 (defun scene-string (places apart)
 	; (scene-string (place ...) num) -> (place ...)
 	;as many places as there is room for so far apart, evenly, along a line that ends where it began
-	(defq longs (map! (const vec-dist) (list places (rest places))) total (reduce (const +) longs) n (n2i (/ total apart)) apart (/ total (n2d n)) at +double_0 out (list))
+	(defq longs (map! (const vec-dist) (list places (rest places))) total (reduce (const +) longs) n (n2i (/ total apart)) apart (/ total (n2d n)) at 0d out (list))
 	(each! (lambda (from to long)
 			(while (< at long)
 				(push out (nums-add from (nums-scale (nums-sub to from) (/ at long))))
@@ -667,7 +667,7 @@
 		put (lambda (id x y z &rest props) (apply (const .) (cat (list scenery :put id (scene-at x y z)) props)))
 		cuts (list *cut_round* *cut_steps* *cut_square* *cut_three*) shapes (map (# (shape-of-stone %0 scenery)) cuts) lies (map (const scene-lie) cuts)
 		pearl (shape (part +nest_kind_ball +vox_mat_pearl (list +pearl_big)))
-		string (scene-string (map (lambda ((x z)) (doubles x (cushion-over x z +pearl_big) z)) (curve-through *pearls_way* +pearl_steps)) (* +pearl_big +double_2))
+		string (scene-string (map (lambda ((x z)) (doubles x (cushion-over x z +pearl_big) z)) (curve-through *pearls_way* +pearl_steps)) (* +pearl_big 2d))
 		;where candles stand, and the room each has
 		candles '((-210 100) (-165 190) (165 190) (210 100) (210 -110) (-210 -110))
 		;the great ones, before the crown and by the cushion: a cut, of what, where, how far round and how big
@@ -678,8 +678,8 @@
 			(when (defq top (cushion-top x z))
 				(bind '(at up) top)
 				(bind '(high turn) (elem-get lies cut))
-				(. scenery :put (elem-get shapes cut) (nums-add at (nums-scale up (- (* high (n2d big)) (if (> (second at) +double_0) +strewn_sunk +double_0))))
-					:turn (quat-mul (quat-between (const (doubles +double_0 +double_1 +double_0)) up) (quat-mul (scene-turn :y turned) turn)) :big big :stuff stuff))))
+				(. scenery :put (elem-get shapes cut) (nums-add at (nums-scale up (- (* high (n2d big)) (if (> (second at) 0d) +strewn_sunk 0d))))
+					:turn (quat-mul (quat-between (const (doubles 0d 1d 0d)) up) (quat-mul (scene-turn :y turned) turn)) :big big :stuff stuff))))
 	(put (shape (part +nest_kind_rod +vox_mat_stone_white (list +table_big 6) '(0 -6 0))) 0 0 0 :also 1)
 	(put (shape (part +nest_kind_ring gold (list +table_big 5) '(0 -5 0))) 0 0 0 :also 1)
 	(put (shape (part +nest_kind_box +vox_mat_velvet_purple (list flat 1 flat) '(0 0 0) :nil :nil :nil +cushion_round)
@@ -696,7 +696,7 @@
 	;then the small, wherever there is room, by the place alone
 	(each! (lambda () (defq row (!))
 		(each! (lambda ()
-			(defq col (!) x (+ (n2d (* col +strewn_apart)) (* (- (scene-chance col row 1) +double_1/2) +strewn_uneven)) z (+ (n2d (* row +strewn_apart)) (* (- (scene-chance col row 2) +double_1/2) +strewn_uneven))
+			(defq col (!) x (+ (n2d (* col +strewn_apart)) (* (- (scene-chance col row 1) 0.5d) +strewn_uneven)) z (+ (n2d (* row +strewn_apart)) (* (- (scene-chance col row 2) 0.5d) +strewn_uneven))
 				away (sqrt (+ (* x x) (* z z))) pick (scene-chance col row 3))
 			(and (< +crown_clear away (const (n2d (- +table_big 15))))
 				(every (lambda ((& & gx gz & big)) (> (vec-length (doubles (- x (n2d gx)) (- z (n2d gz)))) (+ (* (n2d big) +cut_wide) +strewn_wide))) (cat great (map (lambda ((cx cz)) (list :nil :nil cx cz :nil +candle_room)) candles)))

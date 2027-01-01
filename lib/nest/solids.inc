@@ -32,7 +32,7 @@
 	(defq out (list) from :nil)
 	(each (lambda (cell)
 			(cond
-				((> cell +float_0) (unless from (setq from (!))))
+				((> cell 0f) (unless from (setq from (!))))
 				(from (push out (list from (!))) (setq from :nil))))
 		row)
 	(if from (push out (list from (length row))))
@@ -72,14 +72,14 @@
 	;one cut up, no cell bigger than step any way
 	(bind '(mid half) (nest-shape-box shape))
 	(bind '(program native) (solids-kernel))
-	(defq low (nums-sub mid half) wide (nums-scale half +double_2) counts (map (# (max 1 (n2i (ceil (/ %0 step))))) wide)
+	(defq low (nums-sub mid half) wide (nums-scale half 2d) counts (map (# (max 1 (n2i (ceil (/ %0 step))))) wide)
 		size (nums-div wide (apply (const doubles) (map (const n2d) counts))) cells (floats))
 	(bind '(along high deep) counts)
 	(defq n (* along high deep))
-	(times n (push cells +float_0))
+	(times n (push cells 0f))
 	(shader-vp-run program native (shader-vp-frame program native (list (list 'low low) (list 'size size) (list 'along along) (list 'deep deep))) 0 n (list shape cells))
 	(map (lambda ((ya yb (xa xb za zb)))
-			(defq from (nums-mul (doubles (n2d xa) (n2d ya) (n2d za)) size) half (nums-scale (nums-mul (doubles (n2d (- xb xa)) (n2d (- yb ya)) (n2d (- zb za))) size) +double_1/2))
+			(defq from (nums-mul (doubles (n2d xa) (n2d ya) (n2d za)) size) half (nums-scale (nums-mul (doubles (n2d (- xb xa)) (n2d (- yb ya)) (n2d (- zb za))) size) 0.5d))
 			(list (cat '(:box) (map (const identity) half)) (nums-add (nums-add low from) half) (quat-unity)))
 		(solids-boxes cells along deep)))
 
@@ -92,25 +92,25 @@
 	;a cone, so what is on it slides or rolls down its side: a blade leans on that all round
 	;it, its wide end is a disc, and its other, or a ball if that is as good as a point. :nil
 	;for one too flat for it
-	(if (> top foot) (setq turn (quat-mul turn (const (quat-axis-angle (doubles +double_0 +double_0 +double_1) +double_pi)))))
-	(defq big (max foot top) small (min foot top) long (sqrt (+ (* (- big small) (- big small)) (* half half +double_4)))
-		lean (/ (- big small) long) up (/ (* half +double_2) long) wide (* big +solids_blade) from (/ (* wide lean) (max up +solids_blade))
+	(if (> top foot) (setq turn (quat-mul turn (const (quat-axis-angle (doubles 0d 0d 1d) +double_pi)))))
+	(defq big (max foot top) small (min foot top) long (sqrt (+ (* (- big small) (- big small)) (* half half 4d)))
+		lean (/ (- big small) long) up (/ (* half 2d) long) wide (* big +solids_blade) from (/ (* wide lean) (max up +solids_blade))
 		point (< small wide) to (if point (/ (- big wide) lean) long) out (list)
 		put (lambda (region at way) (push out (list region (nums-add mid (quat-vec3-rot turn at)) (quat-mul turn way)))))
-	(when (< (* from +double_3) to)
+	(when (< (* from 3d) to)
 		;its middle, on the side and in from it
-		(defq along (/ (+ from to) +double_2) deep (/ wide +double_2) leans (quat-axis-angle (const (doubles +double_0 +double_0 +double_1)) (atan (/ lean up)))
-			at (doubles (- big (* along lean) (* deep up)) (- (* along up) half (* deep lean)) +double_0))
+		(defq along (/ (+ from to) 2d) deep (/ wide 2d) leans (quat-axis-angle (const (doubles 0d 0d 1d)) (atan (/ lean up)))
+			at (doubles (- big (* along lean) (* deep up)) (- (* along up) half (* deep lean)) 0d))
 		(times +solids_blades
-			(defq round (quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) (* (n2d (!)) (const (/ +double_2pi (n2d +solids_blades))))))
-			(put (list :box deep (/ (- to from) +double_2) wide) (quat-vec3-rot round at) (quat-mul round leans)))
+			(defq round (quat-axis-angle (const (doubles 0d 1d 0d)) (* (n2d (!)) (const (/ +double_2pi (n2d +solids_blades))))))
+			(put (list :box deep (/ (- to from) 2d) wide) (quat-vec3-rot round at) (quat-mul round leans)))
 		(defq thick (* deep (max lean +solids_end))
 			ends (list (list big (- thick half))))
 		(if point
-			(put (list :sphere (/ wide up)) (doubles +double_0 (- (* to up) half (* (/ wide up) lean)) +double_0) (quat-unity))
+			(put (list :sphere (/ wide up)) (doubles 0d (- (* to up) half (* (/ wide up) lean)) 0d) (quat-unity))
 			(push ends (list small (- half thick))))
 		(each (lambda ((radius y))
-				(setq out (cat out (solids-disc radius thick (nums-add mid (quat-vec3-rot turn (doubles +double_0 y +double_0))) turn))))
+				(setq out (cat out (solids-disc radius thick (nums-add mid (quat-vec3-rot turn (doubles 0d y 0d))) turn))))
 			ends)
 		out))
 

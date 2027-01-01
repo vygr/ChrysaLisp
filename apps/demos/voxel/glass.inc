@@ -27,7 +27,7 @@
 	;a metre in voxels, as (Wreck) :scale has it, how heavy a voxel is, as what is
 	;let go in ./tumble.inc is, by half its size, and how hard a shard lands to
 	;break, a bit never does
-	+glass_unit 40d +glass_heavy +double_1/8 +glass_breaks 150d +glass_never 1000000d
+	+glass_unit 40d +glass_heavy 0.125d +glass_breaks 150d +glass_never 1000000d
 	;how far under the world one is gone
 	+glass_lost 256d
 	;how fast what comes at a pane does to break it, straight at it
@@ -40,7 +40,7 @@
 (defun glass-off (i j k)
 	; (glass-off i j k) -> double
 	;-1 to 1, the same for the same three
-	(- (* (rnd-hash-unit (rnd-hash i j k)) +double_2) +double_1))
+	(- (* (rnd-hash-unit (rnd-hash i j k)) 2d) 1d))
 
 (defun glass-corner (across up i j out)
 	; (glass-corner across up i j out) -> (x y)
@@ -59,19 +59,19 @@
 	;the same of the corners of bits, two to a shard each way: those between two
 	;corners of a shard are on the side they are the ends of
 	(defq spot (lambda (a b) (glass-corner across up (/ a 2) (/ b 2) out))
-		mix (lambda (p q k) (map (# (+ %0 (* (- %1 %0) k))) p q)) k (+ +double_1/2 (* +glass_off (glass-off a b 2))))
+		mix (lambda (p q k) (map (# (+ %0 (* (- %1 %0) k))) p q)) k (+ 0.5d (* +glass_off (glass-off a b 2))))
 	(case (+ (logand a 1) (* 2 (logand b 1)))
 		(0 (spot a b))
 		(1 (mix (spot (dec a) b) (spot (inc a) b) k))
 		(2 (mix (spot a (dec b)) (spot a (inc b)) k))
-		(:t (mix (mix (spot (dec a) (dec b)) (spot (inc a) (inc b)) k) (mix (spot (inc a) (dec b)) (spot (dec a) (inc b)) k) +double_1/2))))
+		(:t (mix (mix (spot (dec a) (dec b)) (spot (inc a) (inc b)) k) (mix (spot (inc a) (dec b)) (spot (dec a) (inc b)) k) 0.5d))))
 
 (defun glass-box (corners thick)
 	; (glass-box ((x y) ...) thick) -> (lo hi)
 	;the box a piece of four corners, round from the lowest, is to what meets it:
 	;each side half way between the ends of that side, so it is where the next's is
 	(bind '((ax ay) (bx by) (cx cy) (dx dy)) corners)
-	(map (# (nums-scale %0 +double_1/2)) (list (doubles (+ ax dx) (+ ay by) (* thick +double_-2)) (doubles (+ bx cx) (+ cy dy) (* thick +double_2)))))
+	(map (# (nums-scale %0 0.5d)) (list (doubles (+ ax dx) (+ ay by) (* thick -2d)) (doubles (+ bx cx) (+ cy dy) (* thick 2d)))))
 
 (defun glass-shape (corners mid thick stuff)
 	; (glass-shape ((x y) ...) mid thick stuff) -> shape
@@ -82,11 +82,11 @@
 	(each (lambda ((ax ay))
 			(bind '(bx by) (elem-get spots (% (inc (!)) 4)))
 			(defq dx (- bx ax) dy (- by ay) long (sqrt (+ (* dx dx) (* dy dy))) nx (/ (neg dy) long) ny (/ dx long) far (const (n2d +glass_cut)))
-			(unless (or (= dx +double_0) (= dy +double_0))
-				(push parts (nest-part +nest_kind_box stuff (list +glass_cut +glass_cut 4) (list (+ (/ (+ ax bx) +double_2) (* nx far)) (+ (/ (+ ay by) +double_2) (* ny far)) 0)
-					+nest_join_both :nil (quat-axis-angle (const (doubles +double_0 +double_0 +double_1)) (atan2 ny nx))))))
+			(unless (or (= dx 0d) (= dy 0d))
+				(push parts (nest-part +nest_kind_box stuff (list +glass_cut +glass_cut 4) (list (+ (/ (+ ax bx) 2d) (* nx far)) (+ (/ (+ ay by) 2d) (* ny far)) 0)
+					+nest_join_both :nil (quat-axis-angle (const (doubles 0d 0d 1d)) (atan2 ny nx))))))
 		spots)
-	(apply (const nest-shape) (cat (list (nest-part +nest_kind_box stuff (list (/ (- x1 x0) +double_2) (/ (- y1 y0) +double_2) thick) (list (/ (+ x0 x1) +double_2) (/ (+ y0 y1) +double_2) 0))) parts)))
+	(apply (const nest-shape) (cat (list (nest-part +nest_kind_box stuff (list (/ (- x1 x0) 2d) (/ (- y1 y0) 2d) thick) (list (/ (+ x0 x1) 2d) (/ (+ y0 y1) 2d) 0))) parts)))
 
 (defun glass-kit (stuffs thick across up)
 	; (glass-kit (stuff ...) thick across up) -> kit
@@ -94,23 +94,23 @@
 	;at these, doubles from its one edge to its other, and each of those into four.
 	;Of one stuff it breaks where it may, of more, one to a shard along then up, no
 	;more than a shape has parts, where they meet, as a window is leaded
-	(defq nx (dec (length across)) ny (dec (length up)) one (= (length stuffs) 1) out (if one +glass_out +double_0) shards (list) bits (list) secs (list)
-		zero (const (doubles +double_0 +double_0 +double_0))
+	(defq nx (dec (length across)) ny (dec (length up)) one (= (length stuffs) 1) out (if one +glass_out 0d) shards (list) bits (list) secs (list)
+		zero (const (doubles 0d 0d 0d))
 		round (lambda (a b step) (list (glass-spot across up a b out) (glass-spot across up (+ a step) b out) (glass-spot across up (+ a step) (+ b step) out) (glass-spot across up a (+ b step) out)))
 		piece (lambda (shapes a b step stuff)
 			(defq corners (round a b step) box (glass-box corners thick))
-			(push shapes (glass-shape corners (nums-scale (nums-add (first box) (second box)) +double_1/2) thick stuff))
+			(push shapes (glass-shape corners (nums-scale (nums-add (first box) (second box)) 0.5d) thick stuff))
 			box)
 		pane (lambda (stuff (x0 y0 &ignore) (x1 y1 &ignore))
-			(nest-part +nest_kind_box stuff (list (/ (- x1 x0) +double_2) (/ (- y1 y0) +double_2) thick) (list (/ (+ x0 x1) +double_2) (/ (+ y0 y1) +double_2) 0))))
+			(nest-part +nest_kind_box stuff (list (/ (- x1 x0) 2d) (/ (- y1 y0) 2d) thick) (list (/ (+ x0 x1) 2d) (/ (+ y0 y1) 2d) 0))))
 	(times (* nx ny)
 		(defq a (* 2 (% (!) nx)) b (* 2 (/ (!) nx)) leaves (list) stuff (elem-get stuffs (if one 0 (!))) box (piece shards a b 2 stuff))
 		(times 4
 			(bind '(lo hi) (piece bits (+ a (logand (!) 1)) (+ b (/ (!) 2)) 1 stuff))
-			(push leaves (list :bit '() 0 lo hi '() '() (list :bit (wreck-inst lo (quat-unity) (nums-sub hi lo) +double_0 +double_0 zero +double_0 +double_0 +double_0 +double_0)))))
+			(push leaves (list :bit '() 0 lo hi '() '() (list :bit (wreck-inst lo (quat-unity) (nums-sub hi lo) 0d 0d zero 0d 0d 0d 0d)))))
 		(push secs (list :shard '() 0 (first box) (second box) leaves '() (map (lambda (_) (nums -1 -1 -1 -1 -1 -1)) leaves))))
 	(defq tree (wreck-tree (list (list :pane '() 0 zero zero (list (list :storey '() 0 zero zero secs))))
-		(list (list 1 0 (map (lambda (sec) (bind '(lo hi) (slice sec +built_lo +built_parts)) (list (nums-scale (nums-add lo hi) +double_1/2) (nums-sub hi lo) lo)) secs) nx ny))))
+		(list (list 1 0 (map (lambda (sec) (bind '(lo hi) (slice sec +built_lo +built_parts)) (list (nums-scale (nums-add lo hi) 0.5d) (nums-sub hi lo) lo)) secs) nx ny))))
 	;how it is seen far off, not at all
 	(push (first (third tree)) (floats))
 	(bind '(keys names flat snames) tree)
@@ -122,9 +122,9 @@
 	; (Glass physics falls) -> glass
 	;the panes of a world of the app's, none yet, that falls so
 	(.-> this (:scale +glass_unit +glass_heavy +glass_breaks +glass_never) (:floor :things +glass_lost) (:gravity falls))
-	(def this :panes (list) :ground +double_0 :lying :nil)
+	(def this :panes (list) :ground 0d :lying :nil)
 
-	(defmethod :steep () +double_0)
+	(defmethod :steep () 0d)
 
 	(defmethod :rested (thing rec small)
 		;what lies is seen as it is, not with others: nothing kept of it
@@ -171,15 +171,15 @@
 		(bind '(x y z) (quat-vec3-rot back (nums-sub at (. mover :place thing))))
 		(bind '(vx vy vz) (quat-vec3-rot back vel))
 		(bind '(hx hy hz) (nest-turned-half back half))
-		(defq closing (if (> z +double_0) (neg vz) vz) off (- (abs z) hz (* (third dims) +double_1/2)))
+		(defq closing (if (> z 0d) (neg vz) vz) off (- (abs z) hz (* (third dims) 0.5d)))
 		(and (> closing +glass_strikes) (<= off (* closing dt))
-			(progn (defq t (/ (max off +double_0) closing))
-				(and (< (abs (+ x (* vx t))) (+ hx (* (first dims) +double_1/2))) (< (abs (+ y (* vy t))) (+ hy (* (second dims) +double_1/2)))))))
+			(progn (defq t (/ (max off 0d) closing))
+				(and (< (abs (+ x (* vx t))) (+ hx (* (first dims) 0.5d))) (< (abs (+ y (* vy t))) (+ hy (* (second dims) 0.5d)))))))
 
 	(defmethod :stir (thing)
 		; (. glass :stir thing)
 		;a piece that lies let go of again
-		(wreck-wake this thing (elem-get (get :recs this) thing) (const (doubles +double_0 +double_0 +double_0))))
+		(wreck-wake this thing (elem-get (get :recs this) thing) (const (doubles 0d 0d 0d))))
 
 	(defmethod :take_out (thing)
 		; (. glass :take_out thing)

@@ -137,7 +137,7 @@
 	;the first time it is wanted
 	(unless (defq ground (get :ground physics))
 		(defq mover (get :mover physics))
-		(def physics :ground (setq ground (. mover :add (doubles +double_0 +double_0 +double_0))))
+		(def physics :ground (setq ground (. mover :add (doubles 0d 0d 0d))))
 		(elem-set (get :ground_body physics) 0 ground)
 		(. mover :set ground :kinematic :t))
 	ground)
@@ -194,14 +194,14 @@
 		;has it carry, (:info); and any of the
 		;Mover's numbers, :mass :drag :bounce :grind :grip :gyre and the rest,
 		;(. mover :set). Its number, the Mover's body's
-		(defq scale +double_1 vel :nil spin :nil shove :nil turn :nil follow :nil type :nil mask +collide_all info :nil every :nil sets (list))
+		(defq scale 1d vel :nil spin :nil shove :nil turn :nil follow :nil type :nil mask +collide_all info :nil every :nil sets (list))
 		(each (lambda ((key val))
 				(case key
 					(:scale (setq scale val))
 					(:info (setq info val))
 					(:vel (setq vel val))
-					(:tumble (if val (setq spin (doubles +double_0 +double_0 +double_0
-						+double_1 +double_0 +double_0 +double_0))))
+					(:tumble (if val (setq spin (doubles 0d 0d 0d
+						1d 0d 0d 0d))))
 					(:spin (setq spin val))
 					(:shove (setq shove val))
 					(:turn (setq turn val))
@@ -281,7 +281,7 @@
 		;place, a shape about the thing's middle, else its body made again
 		(defq form (elem-get (get :forms this) thing) shape (elem-get form +form_shape)
 			bound (cond ((sym? (first shape)) shape)
-				((= (nums-dot (first shape) (first shape)) +double_0) (third shape))))
+				((= (nums-dot (first shape) (first shape)) 0d) (third shape))))
 		(cond
 			(bound
 				(elem-set form +form_scale scale)
@@ -384,8 +384,8 @@
 		;nearer, near at a touch. :nil with none. A boid turns to the mean
 		;velocity, toward the middle, and along the push, by weights its
 		;own. All of it in VP, (move-flock)
-		(defq mover (get :mover this) middle (doubles +double_0 +double_0 +double_0)
-			velocity (doubles +double_0 +double_0 +double_0) away (doubles +double_0 +double_0 +double_0)
+		(defq mover (get :mover this) middle (doubles 0d 0d 0d)
+			velocity (doubles 0d 0d 0d) away (doubles 0d 0d 0d)
 			n (move-flock kept thing near (get :places mover) (get :vels mover) middle velocity away))
 		(if (> n 0) (list n middle velocity away)))
 
@@ -442,7 +442,7 @@
 		;is bounced and shoved off it, all of the way. Its number, its body's
 		;in the Collide, what a handler is given for it, and what (. collide
 		;:near) and :cast say of it
-		(defq scale +double_1 turn :nil type :nil mask :nil spin :nil still :t of :nil)
+		(defq scale 1d turn :nil type :nil mask :nil spin :nil still :t of :nil)
 		(each (lambda ((key val))
 				(case key
 					(:scale (setq scale val))
@@ -518,7 +518,7 @@
 		;of other kinds is told
 		(defq rules (get :rules this))
 		(push (get :handlers this) (list kind_a kind_b (/ (length rules) +box_rule_size) :nil :t))
-		(push rules bounce grind (ifn lean +double_0) (ifn bias +double_0) (ifn most +double_0))
+		(push rules bounce grind (ifn lean 0d) (ifn bias 0d) (ifn most 0d))
 		(physics-kind this kind_a)
 		(physics-kind this kind_b)
 		(physics-table this)
@@ -579,7 +579,7 @@
 				(bind '(fnc other) (elem-get table (+ (* (elem-get body_kinds a) nk) (elem-get body_kinds b))))
 				(cond
 					(other (elem-set met 0 b) (elem-set met 1 a)
-						(callback fnc caller (elem-get things b) (elem-get things a) (nums-scale way +double_-1) depth stands))
+						(callback fnc caller (elem-get things b) (elem-get things a) (nums-scale way -1d) depth stands))
 					(:t (elem-set met 0 a) (elem-set met 1 b)
 						(callback fnc caller (elem-get things a) (elem-get things b) way depth stands)))
 				(task-slice))

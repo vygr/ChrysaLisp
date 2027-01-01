@@ -1,7 +1,6 @@
 (report-header "Triangulate: polygons with holes cut into triangles")
 
 (import "lib/math/triangulate.inc")
-(import "lib/consts/numbers.inc")
 
 ;points by index, xs and ys; a polygon's triangles: how many, their area,
 ;twice it, all counter clockwise
@@ -21,11 +20,11 @@
 
 (defun tt-cut (rings)
 	; (tt-cut rings) -> (count area all_left)
-	(defq tris (tri-rings tt_xs tt_ys rings) area +double_0 left :t)
+	(defq tris (tri-rings tt_xs tt_ys rings) area 0d left :t)
 	(each! (lambda ()
 			(defq turn (tri-turn tt_xs tt_ys (elem-get tris (* 3 (!))) (elem-get tris (inc (* 3 (!)))) (elem-get tris (+ 2 (* 3 (!))))))
 			(setq area (+ area turn))
-			(if (<= turn +double_0) (setq left :nil)))
+			(if (<= turn 0d) (setq left :nil)))
 		'() 0 (/ (length tris) 3))
 	(list (/ (length tris) 3) (n2i area) left))
 

@@ -10,14 +10,14 @@ in it.
 (import "lib/nest/nest.inc")
 
 ;two boxes, 1 each way, at 0 and at 4 along x
-(defq lohi (doubles +double_0 +double_0 +double_0 +double_1 +double_1 +double_1
-		+double_4 +double_0 +double_0 +double_5 +double_1 +double_1)
+(defq lohi (doubles 0d 0d 0d 1d 1d 1d
+		4d 0d 0d 5d 1d 1d)
 	rows (nest-of lohi)
 	;a line along x through both
-	from (doubles +double_-2 +double_1/2 +double_1/2)
-	way (doubles +double_1 +double_0 +double_0))
+	from (doubles -2d 0.5d 0.5d)
+	way (doubles 1d 0d 0d))
 
-(nest-ray rows from way +double_10)
+(nest-ray rows from way 10d)
 ;box 0 at 2 along, then box 1 at 6, or a hair before it
 ```
 
@@ -295,7 +295,7 @@ The `vals` are the inputs of the shader by their names, and all it can do is ask
 *	`parallel`, the eye's rays side by side, for a view from a corner or straight from above with
 	nothing smaller for being further off.
 
-*	`(def lit :sun_wide (n2d 0.05))`, how wide the sun is for how far off what is in its way is, and so how
+*	`(def lit :sun_wide 0.05d)`, how wide the sun is for how far off what is in its way is, and so how
 	soft its shadows are, 0.02 if it is not said.
 
 *	`(def lit :beam_far far :beam_big big :beam_cone (doubles edge full))`, how far the lamp of `beam_at`,

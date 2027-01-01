@@ -9,7 +9,6 @@
 ; graph is data, and goes in a message as it is
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "././math/vector.inc")
 
 ;module
@@ -67,7 +66,7 @@
 (defun graph-nearest (g at &optional ok_fn)
 	; (graph-nearest g at [ok_fn]) -> :nil | node
 	;the node nearest a place, of those (ok_fn g node) says will do
-	(defq best :nil best_dd +double_0)
+	(defq best :nil best_dd 0d)
 	(each (lambda (p)
 			(defq dd (nums-dot (defq d (nums-sub p at)) d))
 			(and (or (not best) (< dd best_dd)) (or (not ok_fn) (ok_fn g (!)))
@@ -114,7 +113,7 @@
 	(defq places (first g) links (second g) n (length places)
 		end (elem-get places to) cost (list) came (list) done (list) heap (list) out :nil)
 	(times n (push cost :nil) (push came :nil) (push done :nil))
-	(elem-set cost from +double_0)
+	(elem-set cost from 0d)
 	(heap-push heap (vec-dist (elem-get places from) end) from)
 	(while (and (not out) (nempty? heap))
 		(defq node (second (heap-pop heap)))

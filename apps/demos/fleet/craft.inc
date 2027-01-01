@@ -68,7 +68,7 @@
 	;squad's colour across it, and at its tip a gun, its lens ahead
 	(defq slab (lambda (kind z0 z1 fat)
 			;the wing's front and back edges and its half thickness so far out
-			(defq edge (lambda (z) (list (+ 1.4d (* z 0.45d)) (- 6.4d (* z +double_1/10)) (- 0.3d (* z 0.03d))))
+			(defq edge (lambda (z) (list (+ 1.4d (* z 0.45d)) (- 6.4d (* z 0.1d)) (- 0.3d (* z 0.03d))))
 				z0 (n2d z0) z1 (n2d z1) fat (n2d fat))
 			(shape-hexa (all-of kind) (map! (lambda ()
 					(defq z (if (< (!) 4) z0 z1))
@@ -110,7 +110,7 @@
 		(elem-get +craft_parts kind)))
 
 ;the scales of what is not tapered
-(defq +whole (vessel-pack (list +double_1 +double_1)))
+(defq +whole (vessel-pack (list 1d 1d)))
 ;of each kind, made the once
 (defq *craft_parts* (list (craft-parts +craft_friend) (craft-parts +craft_foe)))
 
@@ -124,7 +124,7 @@
 			(defq corners (map! (# (nums-add at (quat-vec3-rot turn (nums-mul size (doubles (n2d (logand (!) 1)) (n2d (logand (>> (!) 1) 1)) (n2d (>> (!) 2))))))) '() 0 8))
 			(bind '(lo hi) (vec-box-of corners))
 			(list :craft '() 0 lo hi '() '()
-				(list key (wreck-inst at turn size (n2d squad) id stood +double_0 +double_0 +whole +whole))))
+				(list key (wreck-inst at turn size (n2d squad) id stood 0d 0d +whole +whole))))
 		(elem-get *craft_parts* kind)))
 
 ;module

@@ -109,7 +109,7 @@
 (defun fit-size (boxes)
 	; (fit-size boxes) -> doubles
 	;how big a fitting of boxes is, metres
-	(nums-scale (reduce (lambda (big (& & & & x y z)) (nums-max big (doubles (n2d x) (n2d y) (n2d z)))) boxes (const (doubles +double_0 +double_0 +double_0)))
+	(nums-scale (reduce (lambda (big (& & & & x y z)) (nums-max big (doubles (n2d x) (n2d y) (n2d z)))) boxes (const (doubles 0d 0d 0d)))
 		+fit_cm))
 
 (defun fit-mesh (boxes)
@@ -120,7 +120,7 @@
 	(each (lambda ((kind x0 y0 z0 x1 y1 z1))
 			(defq lo (nums-scale (doubles (n2d x0) (n2d y0) (n2d z0)) +fit_cm) dims (nums-sub (nums-scale (doubles (n2d x1) (n2d y1) (n2d z1)) +fit_cm) lo) i 0)
 			(while (< i (length unit))
-				(push out (nums-div (nums-add lo (nums-mul dims (slice unit i (+ i 3)))) size) (doubles (+ (n2d kind) +double_2)) (slice unit (+ i 4) (+ i 7)))
+				(push out (nums-div (nums-add lo (nums-mul dims (slice unit i (+ i 3)))) size) (doubles (+ (n2d kind) 2d)) (slice unit (+ i 4) (+ i 7)))
 				(setq i (+ i 7))))
 		boxes)
 	(nums-convert (apply (const cat) out) (floats)))
@@ -129,12 +129,12 @@
 	; (shape-faces size ((kind p ...) ...)) -> floats
 	;a shape of flat faces, each of a kind and its corners, metres, as
 	;(fit-mesh) of a size, each faced out from the shape's middle
-	(defq out (list) all (reduce (lambda (all (& &rest ps)) (cat all ps)) faces (list)) mid (nums-scale (reduce (const nums-add) all) (/ +double_1 (n2d (length all)))))
+	(defq out (list) all (reduce (lambda (all (& &rest ps)) (cat all ps)) faces (list)) mid (nums-scale (reduce (const nums-add) all) (/ 1d (n2d (length all)))))
 	(each (lambda ((kind &rest ps))
 			(bind '(a b c &ignore) ps)
-			(defq n (vec-norm (vec-cross-3d (nums-sub b a) (nums-sub c a))) back (< (nums-dot n (nums-sub a mid)) +double_0) n (if back (nums-scale n +double_-1) n))
+			(defq n (vec-norm (vec-cross-3d (nums-sub b a) (nums-sub c a))) back (< (nums-dot n (nums-sub a mid)) 0d) n (if back (nums-scale n -1d) n))
 			(times (- (length ps) 2)
-				(each (# (push out (nums-div %0 size) (doubles (+ kind +double_2)) (nums-mul n size)))
+				(each (# (push out (nums-div %0 size) (doubles (+ kind 2d)) (nums-mul n size)))
 					(if back (list a (elem-get ps (+ (!) 2)) (elem-get ps (inc (!)))) (list a (elem-get ps (inc (!))) (elem-get ps (+ (!) 2)))))))
 		faces)
 	(nums-convert (apply (const cat) out) (floats)))
@@ -160,7 +160,7 @@
 	; (bell-size throat mouth thick long) -> doubles
 	;how big a twelfth of a bell is, along, out and round
 	(defq a (const (/ +double_pi 12d)))
-	(doubles long (* (- (+ mouth thick) throat) (cos a)) (* +double_2 (+ mouth thick) (sin a))))
+	(doubles long (* (- (+ mouth thick) throat) (cos a)) (* 2d (+ mouth thick) (sin a))))
 
 (defun bell-faces (throat mouth thick long)
 	; (bell-faces throat mouth thick long) -> faces
@@ -173,17 +173,17 @@
 					(defq t (if (= (logand (!) 1) 0) t0 t1) r (+ (wide t) (if (= (logand (!) 2) 0) in out)))
 					(doubles (* t long) (- (* r (cos a)) low) (+ half (* (if (< (!) 4) (neg r) r) (sin a)))))
 				'() 0 8))))
-	(cat (list (part +double_0 +double_1 +double_0 thick `(,+kind_hull ,+kind_red ,+kind_dock ,+kind_red ,+kind_red ,+kind_red)))
-		(map (# (part %0 (+ %0 0.04d) thick (+ thick +double_1/10) `(,+kind_white ,+kind_white ,+kind_white ,+kind_white ,+kind_white ,+kind_white)))
-			(list +double_1/2 0.64d))))
+	(cat (list (part 0d 1d 0d thick `(,+kind_hull ,+kind_red ,+kind_dock ,+kind_red ,+kind_red ,+kind_red)))
+		(map (# (part %0 (+ %0 0.04d) thick (+ thick 0.1d) `(,+kind_white ,+kind_white ,+kind_white ,+kind_white ,+kind_white ,+kind_white)))
+			(list 0.5d 0.64d))))
 
 (defun plasma-faces (sides)
 	; (plasma-faces sides) -> faces
 	;an engine's plasma, a spike a unit long and across
 	(defq ring (lambda (x r) (map! (lambda ()
 			(defq a (* +double_2pi (/ (n2d (!)) (n2d sides))))
-			(doubles x (+ +double_1/2 (* r (cos a))) (+ +double_1/2 (* r (sin a))))) '() 0 sides))
-		foot (ring +double_0 +double_1/2) tip (ring +double_1 0.03d))
+			(doubles x (+ 0.5d (* r (cos a))) (+ 0.5d (* r (sin a))))) '() 0 sides))
+		foot (ring 0d 0.5d) tip (ring 1d 0.03d))
 	(map! (lambda ()
 			(defq i (!) j (% (inc i) sides))
 			(list +kind_plasma (elem-get foot i) (elem-get foot j) (elem-get tip j) (elem-get tip i)))
@@ -193,16 +193,16 @@
 	; (brace-faces thick) -> faces
 	;a brace across a bay a unit long and high, from its low near corner to
 	;its high far one, so thick a share of it
-	(defq t thick u (- +double_1 t))
+	(defq t thick u (- 1d t))
 	(list (shape-hexa `(,+kind_hull ,+kind_hull ,+kind_hull ,+kind_hull ,+kind_hull ,+kind_hull)
-		(list (doubles +double_0 +double_0 +double_0) (doubles +double_1 u +double_0) (doubles +double_0 t +double_0) (doubles +double_1 +double_1 +double_0)
-			(doubles +double_0 +double_0 +double_1) (doubles +double_1 u +double_1) (doubles +double_0 t +double_1) (doubles +double_1 +double_1 +double_1)))))
+		(list (doubles 0d 0d 0d) (doubles 1d u 0d) (doubles 0d t 0d) (doubles 1d 1d 0d)
+			(doubles 0d 0d 1d) (doubles 1d u 1d) (doubles 0d t 1d) (doubles 1d 1d 1d)))))
 
 (defun gusset-faces ()
 	; (gusset-faces) -> faces
 	;what fills a corner of a bulkhead, (block-gusset), three cornered, a
 	;unit thick, its square corner's sides along y and z
-	(defq near (map (# (doubles +double_0 (first %0) (second %0))) (list (list +double_0 +double_0) (list +double_1 +double_0) (list +double_0 +double_1)))
+	(defq near (map (# (doubles 0d (first %0) (second %0))) (list (list 0d 0d) (list 1d 0d) (list 0d 1d)))
 		far (map (# (nums-add %0 +station_x)) near))
 	(cat (list (cat (list +kind_hull) near) (cat (list +kind_hull) far))
 		(map (lambda (i j) (list +kind_hull (elem-get near i) (elem-get near j) (elem-get far j) (elem-get far i))) '(0 1 2) '(1 2 0))))
@@ -213,9 +213,9 @@
 (defq *bell_size* (bell-size +bell_throat +bell_mouth +bell_thick +bell_long))
 (defq *shapes* (list
 		(list :bell (shape-solid-faces *bell_size* (bell-faces +bell_throat +bell_mouth +bell_thick +bell_long)))
-		(list :plasma (shape-faces (const (doubles +double_1 +double_1 +double_1)) (plasma-faces 12)))
-		(list :gusset (shape-faces (const (doubles +double_1 +double_1 +double_1)) (gusset-faces)))
-		(list :brace (shape-solid-faces (const (doubles +double_1 +double_1 +double_1)) (brace-faces 0.08d)))))
+		(list :plasma (shape-faces (const (doubles 1d 1d 1d)) (plasma-faces 12)))
+		(list :gusset (shape-faces (const (doubles 1d 1d 1d)) (gusset-faces)))
+		(list :brace (shape-solid-faces (const (doubles 1d 1d 1d)) (brace-faces 0.08d)))))
 
 (defun fit-keys ()
 	; (fit-keys) -> (key ...)
@@ -233,22 +233,22 @@
 	; (fit-leaf key mid size quarters id) -> node
 	;a leaf of the shape key of a size, the middle of its foot at mid,
 	;turned so many quarters about y
-	(defq a (* (n2d quarters) +double_hpi +double_1/2) turn (doubles (cos a) +double_0 (sin a) +double_0)
-		half (doubles (* (first size) +double_1/2) +double_0 (* (third size) +double_1/2))
-		across (if (= (logand quarters 1) 0) half (doubles (third half) +double_0 (first half)))
+	(defq a (* (n2d quarters) +double_hpi 0.5d) turn (doubles (cos a) 0d (sin a) 0d)
+		half (doubles (* (first size) 0.5d) 0d (* (third size) 0.5d))
+		across (if (= (logand quarters 1) 0) half (doubles (third half) 0d (first half)))
 		at (nums-sub mid (quat-vec3-rot turn half)) lo (nums-sub mid across))
-	(list :fitting '() 0 lo (nums-add (nums-add mid across) (doubles +double_0 (second size) +double_0)) '() '()
-		(list key (wreck-inst at turn size +double_0 id at +double_0 +double_0 +double_0 +double_1))))
+	(list :fitting '() 0 lo (nums-add (nums-add mid across) (doubles 0d (second size) 0d)) '() '()
+		(list key (wreck-inst at turn size 0d id at 0d 0d 0d 1d))))
 
 (defun fit-box (lo hi kind id)
 	; (fit-box lo hi kind id) -> node
 	;a leaf of the block's own shape inside it, a bulkhead or a strip
-	(list :fitting '() 0 lo hi '() '() (list +block_key (wreck-inst lo (quat-unity) (nums-sub hi lo) (n2d kind) id lo +double_0 +double_0 +double_0 +double_1))))
+	(list :fitting '() 0 lo hi '() '() (list +block_key (wreck-inst lo (quat-unity) (nums-sub hi lo) (n2d kind) id lo 0d 0d 0d 1d))))
 
 (defun fit-plate (name key lo hi id)
 	; (fit-plate name key lo hi id) -> node
 	;a leaf of the shape key stretched to fill lo to hi, not turned
-	(list name '() 0 lo hi '() '() (list key (wreck-inst lo (quat-unity) (nums-sub hi lo) +double_0 id lo +double_0 +double_0 +double_0 +double_1))))
+	(list name '() 0 lo hi '() '() (list key (wreck-inst lo (quat-unity) (nums-sub hi lo) 0d id lo 0d 0d 0d 1d))))
 
 (defun fit-kind (rooms seed j room side)
 	; (fit-kind rooms seed j room side) -> (bay ...)
@@ -276,12 +276,12 @@
 			(push out (fit-box (doubles (- x1 +fit_wall) y0 z0) hi +face_white_leaf id)))
 		;the wall on the passage, its doorway in the middle of the first bay
 		(when (= (abs (- col passage)) 1)
-			(defq w0 (if (> side 0) in (- in +fit_wall)) w1 (+ w0 +fit_wall) mid (* (+ x0 x1) +double_1/2)
-				d0 (- mid (* +fit_door +double_1/2)) d1 (+ d0 +fit_door) top (+ y0 +fit_door_high))
+			(defq w0 (if (> side 0) in (- in +fit_wall)) w1 (+ w0 +fit_wall) mid (* (+ x0 x1) 0.5d)
+				d0 (- mid (* +fit_door 0.5d)) d1 (+ d0 +fit_door) top (+ y0 +fit_door_high))
 			(cond
 				;a bay as wide as the shape of one, near enough: that, and
 				;the wall over it if the room is higher
-				((and (= bay 0) (< +fit_near (/ (- x1 x0) (first (. *fit_sizes* :find :doorway))) (/ +double_1 +fit_near))
+				((and (= bay 0) (< +fit_near (/ (- x1 x0) (first (. *fit_sizes* :find :doorway))) (/ 1d +fit_near))
 						(<= (* (second (. *fit_sizes* :find :doorway)) +fit_near) (- y1 y0)))
 					(defq up (+ y0 (second (. *fit_sizes* :find :doorway))) up (if (< (- y1 up) +fit_door) y1 up))
 					(push out (fit-plate :fitting :doorway (doubles x0 y0 w0) (doubles x1 up w1) id))
@@ -292,17 +292,17 @@
 						(fit-box (doubles d0 top w0) (doubles d1 y1 w1) +face_red_leaf id)))
 				((push out (fit-box (doubles x0 y0 w0) (doubles x1 y1 w1) +face_white_leaf id)))))
 		;its fittings, clear of its walls
-		(defq bays (fit-kind rooms seed j room side) clear (* +fit_wall +double_2)
-			mid (nums-scale (nums-add lo hi) +double_1/2) free (nums-sub (nums-sub hi lo) (doubles (* clear +double_2) +double_0 (* clear +double_2))))
+		(defq bays (fit-kind rooms seed j room side) clear (* +fit_wall 2d)
+			mid (nums-scale (nums-add lo hi) 0.5d) free (nums-sub (nums-sub hi lo) (doubles (* clear 2d) 0d (* clear 2d))))
 		;a long bay's twice or more, side by side
 		(defq tiles (max 1 (n2i (floor (/ (- x1 x0) +fit_tile)))) long (/ (first free) (n2d tiles)) free (doubles long (second free) (third free)))
 		(each (lambda ((name x z quarters))
 				(defq size (. *fit_sizes* :find name) quarters (if (> side 0) quarters (+ quarters 2))
 					across (if (= (logand quarters 1) 0) size (doubles (third size) (second size) (first size))) spare (nums-sub free across))
-				(if (every (# (>= %0 +double_0)) spare)
+				(if (every (# (>= %0 0d)) spare)
 					(times tiles
-						(push out (fit-leaf name (doubles (+ (first mid) (* long (- (n2d (!)) (* (n2d (dec tiles)) +double_1/2))) (* (n2d x) (first spare) +double_1/2)) y0
-							(+ (third mid) (* (n2d side) (n2d z) (third spare) +double_1/2))) size quarters id)))))
+						(push out (fit-leaf name (doubles (+ (first mid) (* long (- (n2d (!)) (* (n2d (dec tiles)) 0.5d))) (* (n2d x) (first spare) 0.5d)) y0
+							(+ (third mid) (* (n2d side) (n2d z) (third spare) 0.5d))) size quarters id)))))
 			(elem-get bays (% (+ bay (logand col 1)) (length bays)))))
 	out)
 
@@ -314,7 +314,7 @@
 		((/= col (/ nj 2)) (fit-bay rooms seed j i col ni nj lo hi id))
 		((= i 1)
 			(bind '(wide high deep) (. *fit_sizes* :find :ladder))
-			(defq mid (nums-scale (nums-add lo hi) +double_1/2) half (doubles (* wide +double_1/2) +double_0 (* deep +double_1/2)))
+			(defq mid (nums-scale (nums-add lo hi) 0.5d) half (doubles (* wide 0.5d) 0d (* deep 0.5d)))
 			(bind '(x y z) mid)
 			(list (fit-plate :fitting :ladder (nums-sub (doubles x (second lo) z) half) (nums-add (doubles x (second hi) z) half) id)))
 		('())))
@@ -334,15 +334,15 @@
 (defun fit-deck (lo hi id)
 	; (fit-deck lo hi id) -> node
 	;a bay of deck, lo to hi, and the light strip under it, one leaf
-	(fit-plate :deck :decking (nums-sub lo (const (doubles +double_0 +fit_strip_deep +double_0))) hi id))
+	(fit-plate :deck :decking (nums-sub lo (const (doubles 0d +fit_strip_deep 0d))) hi id))
 
 (defun fit-strip (lo hi id)
 	; (fit-strip lo hi id) -> node
 	;the light strip under a bay of a face of the hull, lo to hi the
 	;face's: along it
-	(defq mid (* (+ (third lo) (third hi)) +double_1/2) y (second lo))
-	(fit-box (doubles (+ (first lo) +fit_strip) (- y +fit_strip_deep) (- mid (* +fit_strip +double_1/2)))
-		(doubles (- (first hi) +fit_strip) y (+ mid (* +fit_strip +double_1/2))) +face_strip id))
+	(defq mid (* (+ (third lo) (third hi)) 0.5d) y (second lo))
+	(fit-box (doubles (+ (first lo) +fit_strip) (- y +fit_strip_deep) (- mid (* +fit_strip 0.5d)))
+		(doubles (- (first hi) +fit_strip) y (+ mid (* +fit_strip 0.5d))) +face_strip id))
 
 ;module
 (export-symbols '(*shapes* shape-hexa shape-solid-faces +bell_throat +bell_mouth +bell_long *bell_size* fit-keys +fittings +rooms *fit_sizes* +fit_wall +fit_door +fit_door_high +fit_strip +fit_strip_deep +fit_blast +fit_bays fit-deck fit-plate fit-leaf fit-box fit-kind fit-mesh fit-meshes fit-size fit-rooms fit-tower fit-tower-bay fit-bay fit-strip))

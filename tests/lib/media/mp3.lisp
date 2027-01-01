@@ -1,6 +1,5 @@
 (report-header "Streams: mp3, MPEG audio layer III, our own decoder, against what was coded")
 
-(import "lib/consts/numbers.inc")
 
 (import "lib/media/mp3.inc")
 (defq +m3_100 100d)
@@ -20,7 +19,7 @@
 ;blocks. tone22_mp3.mp3 is the tone of the first at 22050, MPEG-2, 48
 ;kbit/s. The samples come 2257 late, LAME's first frame of its tag, 1152
 ;of nothing, and its delay of 1105; of MPEG-2 1105 late, 576 and 529
-(defq m3_late 2257 m3_rate 44100 m3_two_pi (* +double_2 3.14159265d))
+(defq m3_late 2257 m3_rate 44100 m3_two_pi (* 2d 3.14159265d))
 
 (defun m3-decode (file)
 	; (m3-decode file) -> (frames bad left right)
@@ -34,28 +33,28 @@
 (defun m3-ratio (got want lo hi)
 	; (m3-ratio samples want lo hi) -> double
 	;the signal to the error, from lo to hi of the signal, want of a time
-	(defq sig +double_0 err +double_0)
+	(defq sig 0d err 0d)
 	(each! (lambda () (defq w (* +pcm_peak (want (/ (n2d (!)) (n2d m3_rate)))) x (elem-get got (+ (!) m3_late)))
 			(setq sig (+ sig (* w w)) err (+ err (* (- x w) (- x w))))) '() lo hi)
 	(/ sig err))
 
 (defun m3-click (t)
 	;the click of every quarter second, 2ms of 3000
-	(if (< (- t (* +double_1/4 (n2d (n2i (* t +double_4))))) +click_long) (sin (* m3_two_pi +click_hz t)) +double_0))
+	(if (< (- t (* 0.25d (n2d (n2i (* t 4d))))) +click_long) (sin (* m3_two_pi +click_hz t)) 0d))
 
 (bind '(frames bad left right) (m3-decode "tests/streams/data/tone_mp3.mp3"))
 (defun m3-tones (lo hi)
 	; (m3-tones lo hi) -> (:t :t), the left is the 440 it was, the right the 660
-	(map (lambda (got tone) (> (m3-ratio got (# (* +double_1/4 (sin (* m3_two_pi tone %0)))) lo hi) +m3_100)) (list left right) (list +tone_a +tone_e)))
+	(map (lambda (got tone) (> (m3-ratio got (# (* 0.25d (sin (* m3_two_pi tone %0)))) lo hi) +m3_100)) (list left right) (list +tone_a +tone_e)))
 (assert-list-eq "tone: every frame decodes, 1152 samples a frame a side, the left the 440 it was, the right the 660" (list 0 (* frames 1152) '(:t :t))
 	(list bad (length left) (m3-tones 4000 10000)))
 
 (bind '(frames bad left right) (m3-decode "tests/streams/data/clicks_mp3.mp3"))
 (assert-list-eq "clicks: every frame decodes, middle and side and short blocks, the left between the clicks, the click at a quarter second, and the right, of its own 2000 too, as they were" '(0 :t :t :t)
-	(list bad (> (m3-ratio left (# (+ (* +left_loud (sin (* m3_two_pi +tone_a %0))) (* +double_1/10 (sin (* m3_two_pi +tone_a3 %0))))) 4000 10000) +m3_100)
-		(> (m3-ratio left (# (+ (* +left_loud (sin (* m3_two_pi +tone_a %0))) (* +double_1/10 (sin (* m3_two_pi +tone_a3 %0)))
+	(list bad (> (m3-ratio left (# (+ (* +left_loud (sin (* m3_two_pi +tone_a %0))) (* 0.1d (sin (* m3_two_pi +tone_a3 %0))))) 4000 10000) +m3_100)
+		(> (m3-ratio left (# (+ (* +left_loud (sin (* m3_two_pi +tone_a %0))) (* 0.1d (sin (* m3_two_pi +tone_a3 %0)))
 					(* +click_loud (m3-click %0)))) 10825 11425) +m3_100)
-		(> (m3-ratio right (# (+ (* +right_loud (sin (* m3_two_pi +tone_a %0))) (* +double_1/10 (sin (* m3_two_pi +tone_a3 %0)))
+		(> (m3-ratio right (# (+ (* +right_loud (sin (* m3_two_pi +tone_a %0))) (* 0.1d (sin (* m3_two_pi +tone_a3 %0)))
 					(* +hum_loud (sin (* m3_two_pi +tone_b %0))))) 4000 10000) +m3_100)))
 
 (setq m3_late 1105 m3_rate 22050)

@@ -4,16 +4,16 @@
 (import "lib/mesh/sweep.inc")
 (import "./untrue_kit.inc")
 
-(defq tt_seed (rnd-name-seed "first light") tt_tiny (/ +double_1 1000000d))
+(defq tt_seed (rnd-name-seed "first light") tt_tiny (/ 1d 1000000d))
 
 ;the trench meets itself after a lap: the frame at the lap's end is the
 ;frame at its start
-(bind '(tt_o0 tt_w0 tt_u0 tt_x0) (ring-frame +double_0))
+(bind '(tt_o0 tt_w0 tt_u0 tt_x0) (ring-frame 0d))
 (bind '(tt_o1 tt_w1 tt_u1 tt_x1) (ring-frame +ring_round))
 (assert-true "the lap closes, its place and its way" (and (< (vec-length (nums-sub tt_o0 tt_o1)) tt_tiny) (< (vec-length (nums-sub tt_w0 tt_w1)) tt_tiny)))
 ;a frame is square: its way, up and across each of length 1, across up
 (assert-true "a frame's ways are square" (and (< (abs (nums-dot tt_w0 tt_u0)) tt_tiny) (< (abs (nums-dot tt_w0 tt_x0)) tt_tiny)
-	(< (abs (- (vec-length tt_x0) +double_1)) tt_tiny)))
+	(< (abs (- (vec-length tt_x0) 1d)) tt_tiny)))
 
 ;a chunk is the same however often it is made, by any child
 (defq tt_a (ring-chunk tt_seed 5) tt_b (ring-chunk tt_seed 5))
@@ -24,7 +24,7 @@
 (defq tt_bad 0 tt_points (length (ring-section tt_seed 0)))
 (each! (lambda ()
 		(defq sec (ring-section tt_seed (* (!) 37)))
-		(unless (and (> (sweep-area sec) +double_0) (= (length sec) tt_points)) (++ tt_bad)))
+		(unless (and (> (sweep-area sec) 0d) (= (length sec) tt_points)) (++ tt_bad)))
 	'() 0 330)
 (assert-eq "the section counter clockwise, all round" 0 tt_bad)
 
@@ -33,22 +33,22 @@
 ;over the lip, out of the trench
 (defq tt_braces (ring-braces tt_seed))
 (assert-list-eq "three crossings a spoke, two of them braces inside the trench and one a beam over the lip" (list (* 3 +spokes) (* 2 +spokes) +spokes)
-	(list (length tt_braces) (length (filter (lambda ((& top bottom &ignore)) (and (> top +double_0) (< bottom +trench_deep) (< top bottom))) tt_braces))
-		(length (filter (lambda ((at top bottom &ignore)) (and (< top bottom) (<= bottom +double_0))) tt_braces))))
+	(list (length tt_braces) (length (filter (lambda ((& top bottom &ignore)) (and (> top 0d) (< bottom +trench_deep) (< top bottom))) tt_braces))
+		(length (filter (lambda ((at top bottom &ignore)) (and (< top bottom) (<= bottom 0d))) tt_braces))))
 (assert-true "a brace spans the trench, past both walls"
-	(every (lambda ((& & & from to)) (and (< from (neg (* +trench_wide +double_1/2))) (> to (* +trench_wide +double_1/2)))) tt_braces))
+	(every (lambda ((& & & from to)) (and (< from (neg (* +trench_wide 0.5d))) (> to (* +trench_wide 0.5d)))) tt_braces))
 
 ;the juts round the ring, each out of one wall, in it past where any wall
 ;is set back, and part way across, a third of the trench left beside it
-(defq tt_juts (list) tt_half (* +trench_wide +double_1/2))
+(defq tt_juts (list) tt_half (* +trench_wide 0.5d))
 (each! (lambda () (each (lambda (f) (if (eql (first f) :jut) (push tt_juts f))) (ring-furniture tt_seed (!))))
 	'() 0 +ring_chunks)
 (assert-list-eq "what is not so of the juts" '() (untrue
 	"they are round the ring" (> (length tt_juts) 10)
 	"each out of one wall and part way across" (every (lambda ((& & top bottom from to))
 			(and (< top bottom) (< from to)
-				(or (and (> to (+ tt_half +double_6)) (> (+ from tt_half) (/ +trench_wide +double_3)))
-					(and (< from (neg (+ tt_half +double_6))) (< (- to tt_half) (neg (/ +trench_wide +double_3)))))))
+				(or (and (> to (+ tt_half 6d)) (> (+ from tt_half) (/ +trench_wide 3d)))
+					(and (< from (neg (+ tt_half 6d))) (< (- to tt_half) (neg (/ +trench_wide 3d)))))))
 		tt_juts)
 	"out of both walls" (and (some (lambda ((& & & & & to)) (> to tt_half)) tt_juts) (some (lambda ((& & & & from &ignore)) (< from (neg tt_half))) tt_juts))))
 
@@ -58,8 +58,8 @@
 	'() 0 +ring_chunks)
 (assert-true "there are pillars, each in the trench, room either side"
 	(and (> (length tt_pillars) 5) (every (lambda ((& & top bottom from to))
-			(and (< top +double_0) (= bottom +trench_deep) (< (neg tt_half) from to tt_half)
-				(> (+ from tt_half) +double_8) (> (- tt_half to) +double_8)))
+			(and (< top 0d) (= bottom +trench_deep) (< (neg tt_half) from to tt_half)
+				(> (+ from tt_half) 8d) (> (- tt_half to) 8d)))
 		tt_pillars)))
 
 ;the turrets of each level, easy, normal and hard: more as it is harder,
@@ -71,7 +71,7 @@
 (each (lambda (level)
 		(each! (lambda () (setq tt_most (max tt_most (ring-turret-count level (/ (n2d (!)) 100d))))) '() 0 100))
 	'(0 1))
-(assert-list-eq "three to a chunk only hard" '(2 3) (list tt_most (ring-turret-count 2 +double_0)))
+(assert-list-eq "three to a chunk only hard" '(2 3) (list tt_most (ring-turret-count 2 0d)))
 
 (assert-true "a spoke stands where its chunk is"
 	(= (n2i (/ (ring-spoke-along 3) +chunk_long)) (+ (* 3 (/ +ring_chunks +spokes)) (/ +ring_chunks (* 2 +spokes)))))
@@ -82,11 +82,11 @@
 (bind '(tt_ho tt_hw tt_hu tt_hx) (ring-frame 1000d))
 (defq tt_hp (nums-add tt_ho (nums-scale tt_hu -19d)) tt_near 0.0001d +tt_far 100000d)
 (assert-list-eq "what a line does not meet" '() (untrue
-	"down, the floor" (< (abs (- (ring-hit tt_hp (nums-scale tt_hu +double_-1) +tt_far) 16d)) tt_near)
-	"across, a wall" (< (abs (- (ring-hit tt_hp tt_hx +tt_far) (* +trench_wide +double_1/2))) tt_near)
-	"up, the far side's floor" (< (abs (- (ring-hit tt_hp tt_hu +tt_far) (+ (* +double_2 +ring_radius) 54d))) 0.001d)
+	"down, the floor" (< (abs (- (ring-hit tt_hp (nums-scale tt_hu -1d) +tt_far) 16d)) tt_near)
+	"across, a wall" (< (abs (- (ring-hit tt_hp tt_hx +tt_far) (* +trench_wide 0.5d))) tt_near)
+	"up, the far side's floor" (< (abs (- (ring-hit tt_hp tt_hu +tt_far) (+ (* 2d +ring_radius) 54d))) 0.001d)
 	"nothing, and goes as far as it is let" (= 50d (ring-hit tt_hp tt_hu 50d))))
 
 ;the sun of the trench's frame, of length 1, up out of the trench
 (defq tt_sun (ring-sun tt_seed))
-(assert-true "the sun's way of length 1, and above" (and (< (abs (- (vec-length tt_sun) +double_1)) tt_tiny) (> (second tt_sun) +double_0)))
+(assert-true "the sun's way of length 1, and above" (and (< (abs (- (vec-length tt_sun) 1d)) tt_tiny) (> (second tt_sun) 0d)))

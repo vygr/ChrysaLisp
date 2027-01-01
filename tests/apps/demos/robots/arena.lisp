@@ -29,7 +29,7 @@
 	(every (lambda (plan) (every (const eql) (sort (map (# (elem-get %0 +piece_held)) (filter (# (= (first %0) +kind_base)) plan)) (const -)) (list +held_from (inc +held_from)))) ar_plans))
 (assert-true "and light by night" (every (# (nempty? (arena-lamps %0))) ar_plans))
 
-(defq ar_look (doubles +double_0 +double_0 +double_1) ar_one (Arena "oak" 2) ar_grounds (list ar_one (Arena "ash" 4))
+(defq ar_look (doubles 0d 0d 1d) ar_one (Arena "oak" 2) ar_grounds (list ar_one (Arena "ash" 4))
 	ar-mid (# (piece-middle (elem-get (get :pieces %0) %1))) ar-stands (# (filter (lambda (i) (/= (first (elem-get (get :pieces %0) i)) +kind_block)) (map! (const !) '() 0 (length (get :pieces %0))))))
 (assert-true "there is a way from any square of it that is not to hide behind to any other, with no jump along it, and it ends in that square"
 	(every (lambda (arena)
@@ -37,9 +37,9 @@
 		(every (lambda (from)
 			(defq to (elem-get stands (% (+ (* from 7) 5) (length stands))))
 			(bind '(route far) (. arena :route (ar-mid arena from) ar_look (ar-mid arena to)))
-			(defq long (course-long route) was (course-at route +double_0) steps (n2i (* long +double_2)))
-			(and (< +double_0 far +piece_long) (< (vec-dist (course-at route (- long +piece_half)) (ar-mid arena to)) +double_2)
-				(some! (lambda () (defq at (course-at route (* (n2d (!)) +double_1/2)) ok (< (vec-dist at was) +double_1)) (setq was at) ok) '() :t 0 steps))) stands)) ar_grounds))
+			(defq long (course-long route) was (course-at route 0d) steps (n2i (* long 2d)))
+			(and (< 0d far +piece_long) (< (vec-dist (course-at route (- long +piece_half)) (ar-mid arena to)) 2d)
+				(some! (lambda () (defq at (course-at route (* (n2d (!)) 0.5d)) ok (< (vec-dist at was) 1d)) (setq was at) ok) '() :t 0 steps))) stands)) ar_grounds))
 (assert-true "each square of a way is next to the last, by the side it was left by"
 	(every (lambda (arena)
 		(bind '(route &ignore) (. arena :route (graph-place (get :nodes arena) (first (get :bases arena))) ar_look (graph-place (get :nodes arena) (second (get :bases arena)))))
@@ -49,7 +49,7 @@
 (defq ar_round (some (lambda (name) (defq arena (Arena name 0)) (and (. arena :piece 1 2) (. arena :piece 3 2) arena)) '("elm" "oak" "ash" "first light" "yew" "fir" "bay")))
 (assert-list-eq "of two ways as long one goes on by that it looks along, not turning round" (list +way_north +way_back)
 	(map (lambda (look) (elem-get (first (first (. ar_round :route (piece-middle (. ar_round :piece 0 1)) look (piece-middle (. ar_round :piece 4 1))))) +piece_way))
-		(list ar_look (vec-scale ar_look +double_-1))))
+		(list ar_look (vec-scale ar_look -1d))))
 (bind '(ar_rows ar_solids) (. ar_one :rows (first (. ar_one :route (ar-mid ar_one 0) ar_look (graph-place (get :nodes ar_one) 7)))))
 (assert-true "a way has rows for the kernels, and what stands in it" (and (nempty? ar_rows) (nempty? ar_solids)))
-(assert-list-eq "a place is over a square" '(2 3) (. ar_one :square (const (doubles 17d +double_0 23d))))
+(assert-list-eq "a place is over a square" '(2 3) (. ar_one :square (const (doubles 17d 0d 23d))))

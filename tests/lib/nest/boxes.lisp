@@ -3,11 +3,11 @@
 
 (import "lib/nest/boxes.inc")
 
-(defq +tb_far 1000d +tb_one (doubles +double_1 +double_1 +double_1) tb_nest (Nest))
+(defq +tb_far 1000d +tb_one (doubles 1d 1d 1d) tb_nest (Nest))
 
 (defun tb-at (x)
 	; (tb-at num) -> doubles
-	(doubles (n2d x) +double_0 +double_0))
+	(doubles (n2d x) 0d 0d))
 
 (defun tb-line (from way)
 	; (tb-line from way) -> (id ...)
@@ -32,14 +32,14 @@
 (. tb_nest :move 1 (tb-at 200) (nums-add (tb-at 200) +tb_one))
 (assert-list-eq "one moved is where it went, and not where it was" '((1) ()) (list
 	(tb-line (tb-at 100) (tb-at 1))
-	(tb-line (doubles 10.5d +double_-9 +double_1/2) (doubles +double_0 +double_1 +double_0))))
+	(tb-line (doubles 10.5d -9d 0.5d) (doubles 0d 1d 0d))))
 
 ;one let go of is not met, and its number is the next one's
 (. tb_nest :drop 2)
 (assert-list-eq "one let go of is met no more, by a line that leans every way neither, that meets one that is there, nor is it one of them, it has no box" '((0 1 3 4) () (3) (0 1 3 4) :nil) (list
 	(tb-all)
-	(tb-line (nums-add (tb-at 20) (const (doubles +double_-1 +double_-1 +double_-1))) +tb_one)
-	(tb-line (nums-add (tb-at 30) (const (doubles +double_-1 +double_-1 +double_-1))) +tb_one)
+	(tb-line (nums-add (tb-at 20) (const (doubles -1d -1d -1d))) +tb_one)
+	(tb-line (nums-add (tb-at 30) (const (doubles -1d -1d -1d))) +tb_one)
 	(. tb_nest :ids)
 	(. tb_nest :span 2)))
 (assert-list-eq "the next has its number, and is met" (list 2 tb_ids) (list

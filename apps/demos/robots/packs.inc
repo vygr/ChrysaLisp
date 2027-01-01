@@ -23,17 +23,17 @@
 (defclass Packs (pieces) :nil
 	; (Packs pieces) -> packs
 	(def this :all (list))
-	(each (# (if (defq at (piece-pack %0)) (push (get :all this) (list at +double_0 (!))))) pieces)
+	(each (# (if (defq at (piece-pack %0)) (push (get :all this) (list at 0d (!))))) pieces)
 
 	(defmethod :spots ()
 		; (. packs :spots) -> (at ...)
 		;where there is one now
-		(map (const first) (filter (# (= (elem-get %0 +pack_left) +double_0)) (get :all this))))
+		(map (const first) (filter (# (= (elem-get %0 +pack_left) 0d)) (get :all this))))
 
 	(defmethod :fresh ()
 		; (. packs :fresh) -> packs
 		;all of them there, as at the start
-		(each (# (elem-set %0 +pack_left +double_0)) (get :all this))
+		(each (# (elem-set %0 +pack_left 0d)) (get :all this))
 		this)
 
 	(defmethod :step (dt runners)
@@ -42,8 +42,8 @@
 		(defq out (list))
 		(each (lambda (pack)
 				(bind '(at left &ignore) pack)
-				(if (> left +double_0) (elem-set pack +pack_left (max +double_0 (- left dt)))
-					(when (defq runner (some (# (and (> (. %0 :hurt) +pack_hurt) (= (get :wreck %0) +double_0)
+				(if (> left 0d) (elem-set pack +pack_left (max 0d (- left dt)))
+					(when (defq runner (some (# (and (> (. %0 :hurt) +pack_hurt) (= (get :wreck %0) 0d)
 							(defq off (nums-sub (. %0 :place) at)) (< (+ (* (first off) (first off)) (* (third off) (third off))) (const (n2d (* +pack_near +pack_near)))) %0)) runners))
 						(. runner :charge (const (n2d +pack_mends)))
 						(elem-set pack +pack_left +pack_gone)

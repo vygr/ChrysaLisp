@@ -18,7 +18,7 @@
 (defun tn-at (n)
 	; (tn-at num) -> float
 	;a place up to so far either way, in eighths
-	(/ (n2f (- (tn-pick (* n 16)) (* n 8))) +float_8))
+	(/ (n2f (- (tn-pick (* n 16)) (* n 8))) 8f))
 
 (defun tn-boxes (n)
 	; (tn-boxes num) -> floats
@@ -42,7 +42,7 @@
 (defun tn-same (rows boxes)
 	; (tn-same rows boxes) -> num
 	;of some lines and boxes, how many the nest does not answer as a look at each does
-	(defq wrong 0 n (/ (length boxes) +nest_box_size) far +double_3)
+	(defq wrong 0 n (/ (length boxes) +nest_box_size) far 3d)
 	(times 12
 		(defq from (tn-spot 60) way (tn-spot 30) hits (list) close (list)
 			low (tn-spot 50) high (nums-add low (const (doubles 9d 9d 9d))))
@@ -65,7 +65,7 @@
 		'(1 3 150)))
 
 (assert-list-eq "one of nothing meets nothing" '()
-	(nest-ray (nest-fit (nest-rows '() '()) (floats)) (doubles +double_0 +double_0 +double_0) (doubles +double_1 +double_0 +double_0) 1000d))
+	(nest-ray (nest-fit (nest-rows '() '()) (floats)) (doubles 0d 0d 0d) (doubles 1d 0d 0d) 1000d))
 
 ;the boxes round things, against their shapes' boxes turned a corner at a time
 (import "lib/nest/shape.inc")
@@ -78,8 +78,8 @@
 	(push tn_all (list which at turn big))
 	(setq tn_things (cat tn_things (nest-thing at turn (if (= which 0) 0 (length tn_a)) big (!)))))
 (defq tn_got (floats))
-(times (* 40 +nest_box_size) (push tn_got +float_0))
-(nest-boxes tn_things tn_shapes +double_1/2 tn_got)
+(times (* 40 +nest_box_size) (push tn_got 0f))
+(nest-boxes tn_things tn_shapes 0.5d tn_got)
 (assert-eq "the box round a thing is that of its shape's corners as they are turned, and so much more" 0
 	(reduce (lambda (wrong (which at turn big))
 			(bind '(mid half) (nest-shape-box (if (= which 0) tn_a tn_b)))
@@ -87,23 +87,23 @@
 			(each (lambda (corner)
 					(defq p (nums-add at (nums-scale (quat-vec3-rot turn (nums-add mid (nums-mul half corner))) big)))
 					(setq lo (if lo (nums-min lo p) p) hi (if hi (nums-max hi p) p)))
-				(map (# (doubles (if (= (logand %0 1) 0) +double_-1 +double_1) (if (= (logand %0 2) 0) +double_-1 +double_1) (if (= (logand %0 4) 0) +double_-1 +double_1))) '(0 1 2 3 4 5 6 7)))
+				(map (# (doubles (if (= (logand %0 1) 0) -1d 1d) (if (= (logand %0 2) 0) -1d 1d) (if (= (logand %0 4) 0) -1d 1d))) '(0 1 2 3 4 5 6 7)))
 			(bind '(low high) (tn-box tn_got id))
-			(if (some (# (> (abs %0) 0.001d)) (cat (nums-sub (nums-sub lo low) (const (doubles +double_1/2 +double_1/2 +double_1/2))) (nums-sub (nums-sub high hi) (const (doubles +double_1/2 +double_1/2 +double_1/2)))))
+			(if (some (# (> (abs %0) 0.001d)) (cat (nums-sub (nums-sub lo low) (const (doubles 0.5d 0.5d 0.5d))) (nums-sub (nums-sub high hi) (const (doubles 0.5d 0.5d 0.5d)))))
 				(inc wrong) wrong))
 		tn_all 0))
 
 ;what is not a nest is an error, never a fault
-(defq tn_far 100d tn_o (doubles +double_0 +double_0 +double_0) tn_x (doubles +double_1 +double_0 +double_0) tn_bad (nest-rows '(0 1) '(1)))
-(elem-set tn_bad +nest_skip +float_0)
+(defq tn_far 100d tn_o (doubles 0d 0d 0d) tn_x (doubles 1d 0d 0d) tn_bad (nest-rows '(0 1) '(1)))
+(elem-set tn_bad +nest_skip 0f)
 (assert-error "a row that goes on to itself" (nest-met tn_bad 0 tn_o tn_x tn_far) "wrong_types")
 (assert-error "or in a look near" (nest-touch tn_bad 0 tn_o tn_x) "wrong_types")
 (assert-error "links not as long as the rows" (nest-linked (nest-rows '(0 1) '(1)) (floats)) "wrong_types")
 (assert-error "boxes too few to fit it to" (nest-fit (nest-rows '(0 1) '(1)) (floats)) "wrong_types")
 (assert-error "rows that are not whole" (nest-met (floats) 0 tn_o tn_x tn_far) "wrong_types")
 (assert-error "a row before the first" (nest-met tn_rows -1 tn_o tn_x tn_far) "wrong_types")
-(assert-error "a shape off the end" (nest-boxes (nest-thing tn_o (quat-unity) 99 1 0) tn_shapes +double_0 (slice tn_got 0 +nest_box_size)) "wrong_types")
-(assert-error "a box too few" (nest-boxes tn_things tn_shapes +double_0 (floats)) "wrong_types")
+(assert-error "a shape off the end" (nest-boxes (nest-thing tn_o (quat-unity) 99 1 0) tn_shapes 0d (slice tn_got 0 +nest_box_size)) "wrong_types")
+(assert-error "a box too few" (nest-boxes tn_things tn_shapes 0d (floats)) "wrong_types")
 (assert-list-eq "a row past the last is the end, a way that goes nowhere meets what it is in, nor one so far past it that its bytes go round, in a look near too" '(:nil 0 :nil :nil) (list
 	(nest-met tn_rows 5 tn_o tn_x tn_far)
 	(nest-met (nest-fit (nest-rows '(0) '()) (nums-convert (nums -1 -1 -1 1 1 1) (floats))) 0 tn_o tn_o tn_far)
@@ -112,7 +112,7 @@
 (defq tn_big (nest-rows '(0) '()))
 (elem-set tn_big +nest_leaf (const (n2f (<< 1 62))))
 (assert-error "a thing so far off the end that its place goes round" (nest-fit tn_big (slice tn_got 0 +nest_box_size)) "wrong_types")
-(assert-error "a shape as far off" (nest-boxes (nest-thing tn_o (quat-unity) (<< 1 62) 1 0) tn_shapes +double_0 (slice tn_got 0 +nest_box_size)) "wrong_types")
+(assert-error "a shape as far off" (nest-boxes (nest-thing tn_o (quat-unity) (<< 1 62) 1 0) tn_shapes 0d (slice tn_got 0 +nest_box_size)) "wrong_types")
 (assert-list-eq "those near each other are next to each other, on both sides of 0" '(2 0 3 1)
 	(first (nest-cut (nums-convert (nums 1 0 0 1 0 0 100 0 0 100 0 0 -1 0 0 -1 0 0 2 0 0 2 0 0) (floats)))))
 
@@ -183,7 +183,7 @@
 		'((1 3) (2 3) (3 2) (9 1) (17 2) (40 3) (90 40) (3 :nil) (64 :nil) (120 :nil))))
 (bind '(tn_room tn_put) (map (# (fill (nums) %0 0)) (list (* 3 +nest_room) 4)))
 (each (# (assert-error (cat "no order for " (first %0)) (apply (const nest-parted) (rest %0)) "wrong_types"))
-	(list (list "boxes that are not two" (floats +float_0) tn_room tn_put) (list "too little room" (tn-boxes 2) (slice tn_room 0 -2) tn_put)
+	(list (list "boxes that are not two" (floats 0f) tn_room tn_put) (list "too little room" (tn-boxes 2) (slice tn_room 0 -2) tn_put)
 		(list "a list too short to put it in" (tn-boxes 2) tn_room (slice tn_put 0 2)) (list "none" (floats) tn_room (nums))))
 
 (defun tn-round (rows links octant)
@@ -202,10 +202,10 @@
 (assert-list-eq "by its links a ray comes to every row once, those ways that it does not" '() (filter (lambda (octant)
 		(nql (str (map (const !) (str-alloc (nest-length tn_nest)))) (str (sort (tn-round tn_nest tn_links octant) (const -)))))
 	'(0 1 2 3 4 5 6 7)))
-(defq tn_two (nest-of (doubles +double_0 +double_0 +double_0 +double_1 +double_1 +double_1 +double_8 +double_0 +double_0 +double_10 +double_1 +double_1)) tn_two_links (nest-links tn_two)
+(defq tn_two (nest-of (doubles 0d 0d 0d 1d 1d 1d 8d 0d 0d 10d 1d 1d)) tn_two_links (nest-links tn_two)
 	tn_low (if (= (nest-leaf tn_two 1) 0) 1 2))
 (assert-list-eq "the nearer of two first, by which way the ray goes along x" (list tn_low (- 3 tn_low)) (list (second (tn-round tn_two tn_two_links 1)) (second (tn-round tn_two tn_two_links 0))))
 (assert-list-eq "a row of others that has links is still of no thing, and is still gone through by the natives" '(-1 :t) (list
 	(nest-leaf tn_two 0)
-	(if (find 1 (nest-within tn_two (doubles +double_8 +double_0 +double_0) (doubles +double_8 +double_0 +double_0))) :t)))
-(assert-true "a nest of nothing has links to nowhere, and no rows none" (and (every (# (= %0 +float_-1)) (nest-links (nest-rows '() '()))) (empty? (nest-links (floats)))))
+	(if (find 1 (nest-within tn_two (doubles 8d 0d 0d) (doubles 8d 0d 0d))) :t)))
+(assert-true "a nest of nothing has links to nowhere, and no rows none" (and (every (# (= %0 -1f)) (nest-links (nest-rows '() '()))) (empty? (nest-links (floats)))))

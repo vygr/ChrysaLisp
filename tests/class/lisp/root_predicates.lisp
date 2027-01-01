@@ -1,5 +1,4 @@
 (report-header "Predicates & State")
-(import "lib/consts/numbers.inc")
 
 ; the four that make a function or a quote, as a symbol and as the thing itself
 (assert-list-eq "lambda? macro? quote? quasi-quote?" '(:t :t :t :t :t :t :t :t)
@@ -41,7 +40,7 @@
 (defq pq_float 1.5f pq_things (list
 	(list 'num 3) (list 'fixed 1.5) (list 'double 1.5d) (list 'float pq_float)
 	(list 'str "a") (list 'empty "") (list 'sym 'a) (list 'key :a) (list 'none :nil)
-	(list 'list (list)) (list 'nums (nums 1)) (list 'fixeds (fixeds 1.0)) (list 'doubles (doubles +double_1))
+	(list 'list (list)) (list 'nums (nums 1)) (list 'fixeds (fixeds 1.0)) (list 'doubles (doubles 1d))
 	(list 'floats (floats pq_float)) (list 'path (path)) (list 'shorts (shorts 1)) (list 'env (env 1))))
 (defun pq-which (&rest preds)
 	; (pq-which pred ...) -> ((name ...) ...)

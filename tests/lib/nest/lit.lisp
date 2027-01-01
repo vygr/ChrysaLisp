@@ -13,7 +13,7 @@
 ;a sheet that is laid by the world has no jump where the world goes round
 (defq vl_veins (shader-vp-func (shader-load (cat +vox_root "given.shader")) 'sheet-by))
 (assert-list-eq "a world that goes round is so many whole sheets of veins, one that does not has them as big as they are" '(0.0 0.0 0.0 200.0)
-	(cat (map (# (defq n (/ (n2d %0) (vl_veins (const (n2d +vox_veins_big)) (n2d %0)))) (n2q (abs (- n (n2d (n2i (+ n +double_1/2))))))) '(1024 1280 50)) (list (n2q (vl_veins (const (n2d +vox_veins_big)) +double_0)))))
+	(cat (map (# (defq n (/ (n2d %0) (vl_veins (const (n2d +vox_veins_big)) (n2d %0)))) (n2q (abs (- n (n2d (n2i (+ n 0.5d))))))) '(1024 1280 50)) (list (n2q (vl_veins (const (n2d +vox_veins_big)) 0d)))))
 
 ;the ripples of water go on as the clock does, are as they were at its end, and whole across a sheet
 (defq vl_rippled (shader-vp-func (shader-load (cat +vox_root "given.shader")) 'rippled) vl_still (sk-call vl_rippled '(3.0 0.0 7.0) 0.0))

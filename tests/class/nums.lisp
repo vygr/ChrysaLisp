@@ -4,7 +4,6 @@
 ;its own
 (report-header "Number vectors: each function as the plain one is, at every length to 9")
 
-(import "lib/consts/numbers.inc")
 
 ;numbers with a sign, a fraction where there can be one, none the same, and
 ;none of the second 0, to divide by

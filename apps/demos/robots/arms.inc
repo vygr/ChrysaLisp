@@ -67,9 +67,9 @@
 	;what each can take, 1 a light gun's shot, and how big it blows up, 1 a drone
 	+crew_armour (doubles 12d 9.6d 14.4d 24d 12d 21.6d 10.8d 19.2d 15.6d 18d 9.6d 24d) +crew_blast (doubles 1.2d 1.1d 1.3d 1.8d 1.2d 1.6d 1.2d 1.8d 1.4d 1.5d 1.1d 1.8d)
 	;the drones', and the colour of a shot of each side's
-	+drone_arm `'(,+weapon_sting ,+stand_under (0.0 -0.082 -0.03)) +shot_colours `',(list (doubles 0.25d 0.6d +double_1) (doubles +double_1 0.16d 0.08d) (doubles +double_1 0.75d 0.1d))
+	+drone_arm `'(,+weapon_sting ,+stand_under (0.0 -0.082 -0.03)) +shot_colours `',(list (doubles 0.25d 0.6d 1d) (doubles 1d 0.16d 0.08d) (doubles 1d 0.75d 0.1d))
 	;and in a battle, bolts and missiles: blue's yellow, red's green, the drones' red
-	+bout_colours `',(list (doubles +double_1 0.8d 0.08d) (doubles 0.12d +double_1 0.2d) (doubles +double_1 0.16d 0.08d))
+	+bout_colours `',(list (doubles 1d 0.8d 0.08d) (doubles 0.12d 1d 0.2d) (doubles 1d 0.16d 0.08d))
 	;the fields of fire made so far, of the crew's and the drones', (clear fire) by its key
 	*arm_ways* (pmap))
 
@@ -105,9 +105,9 @@
 	+missile_turns 4d +bolt_shines 1.3d +motor_shines 1.8d +arm_rest 0.12d +drone_key "drone"
 	;how it is turned on what it is on, that all have ahead along z: about y, and
 	;one that hangs, about x
-	+mount_up (quat-axis-angle (doubles +double_0 +double_1 +double_0) +double_pi) +mount_down (quat-axis-angle (doubles +double_1 +double_0 +double_0) +double_pi)
+	+mount_up (quat-axis-angle (doubles 0d 1d 0d) +double_pi) +mount_down (quat-axis-angle (doubles 1d 0d 0d) +double_pi)
 	;and over on to its left side, and its right
-	+mount_over (doubles +double_0 +double_0 +double_1))
+	+mount_over (doubles 0d 0d 1d))
 
 (defun stand-mount (stand)
 	; (stand-mount stand) -> (mount made)
@@ -133,7 +133,7 @@
 	; (arm-make weapon) -> make
 	;a weapon as lib/physics/battery.inc has one, a +make
 	(enum-bind +gun (elem-get +weapons weapon) high reach radius lines rate low top)
-	(list weapon +double_0 (doubles +double_0 high +double_0) rate +double_0 high reach (+ radius +arm_clear) (map (const n2d) lines) +arm_near low top))
+	(list weapon 0d (doubles 0d high 0d) rate 0d high reach (+ radius +arm_clear) (map (const n2d) lines) +arm_near low top))
 
 (defun arm-ways (key make at mount meshes)
 	; (arm-ways key make at mount meshes) -> (clear fire)
@@ -144,7 +144,7 @@
 		;of a mesh that is off from it, its arm is off the other way
 		(defq meshes (meshes) up (quat-vec3-rot mount +battery_y) hosts (map (# (battery-host (nums-convert (first %0) (doubles)) +look_stride)) meshes)
 			ways (lambda (out) (battery-between (reduce (const nums-max) (map (lambda (host (& off)) (battery-clear make (nums-sub at off) up host out mount)) hosts meshes))))
-			got (list (ways :nil) (ways +double_1)))
+			got (list (ways :nil) (ways 1d)))
 		(pinsert *arm_ways* key got))
 	got)
 
@@ -164,7 +164,7 @@
 	;where a gun stands, and from there, as its meshes are made, to where it tilts
 	(bind '(weapon stand at) fitted)
 	(defq high (first (elem-get +weapons weapon)))
-	(list (doubles-of at) (doubles +double_0 (if (= stand +stand_under) (neg high) high) +double_0)))
+	(list (doubles-of at) (doubles 0d (if (= stand +stand_under) (neg high) high) 0d)))
 
 (defun crew-fitted (kind &optional weapons)
 	; (crew-fitted kind [weapons]) -> ((weapon stand at) ...)
@@ -186,11 +186,11 @@
 	;what of one of the crew a gun on it is to be clear of: its body, its beacon, and
 	;its head, looking ahead and as far as it turns to either side
 	(defq meshes (look-meshes kind) look (elem-get +crew_looks kind) head (partition (nums-convert (elem-get meshes +droid_head) (doubles)) +look_stride) neck (doubles-of (elem-get look +look_neck)))
-	(cat (list (list (elem-get meshes +droid_body) (doubles +double_0 +double_0 +double_0)) (list (elem-get meshes +droid_beacon) (doubles-of (elem-get look +look_beacon))))
+	(cat (list (list (elem-get meshes +droid_body) (doubles 0d 0d 0d)) (list (elem-get meshes +droid_beacon) (doubles-of (elem-get look +look_beacon))))
 		(map (lambda (turn)
 				(defq round (quat-axis-angle +battery_y turn))
 				(list (reduce (# (cat %0 (quat-vec3-rot round (slice %1 0 3)) (slice %1 3 +look_stride))) head (doubles)) neck))
-			(list (neg +look_most) +double_0 +look_most))))
+			(list (neg +look_most) 0d +look_most))))
 
 (defun crew-keys (kind fitted)
 	; (crew-keys kind fitted) -> (key ...)
@@ -212,7 +212,7 @@
 (defun drone-battery ()
 	; (drone-battery) -> battery
 	;a drone's, hung under it
-	(arm-battery +drone_key +drone_arm (lambda () (list (list (first (drone-meshes)) (doubles +double_0 +double_0 +double_0))))))
+	(arm-battery +drone_key +drone_arm (lambda () (list (list (first (drone-meshes)) (doubles 0d 0d 0d))))))
 
 (defun arms-keys (kind weapons)
 	; (arms-keys kind weapons) -> (key ...)
@@ -255,7 +255,7 @@
 	;its charge at any of its cycle, so that no two are in step
 	(defq weapon (elem-get (elem-get battery +battery_make) +make_kind))
 	(enum-bind +gun (elem-get +weapons weapon) cost every pause back)
-	(def this :battery battery :weapon weapon :charge (Charge cost every pause back) :clock +double_0 :spent :t :think +double_0 :mark :nil :barrel 0)
+	(def this :battery battery :weapon weapon :charge (Charge cost every pause back) :clock 0d :spent :t :think 0d :mark :nil :barrel 0)
 	(def (get :charge this) :level (rnd-unit))
 
 	(defmethod :pick (at turn targets world &optional favoured worths)
@@ -265,17 +265,17 @@
 		;them, the favoured, taken to be a little nearer than it is. Given what each
 		;is worth, it is the one worth most, of those in its reach, and none that is
 		;worth 0 or less, or that is not among those
-		(defq battery (get :battery this) best :nil reach (elem-get (elem-get +weapons (get :weapon this)) +gun_far) least (if worths +double_0 reach))
+		(defq battery (get :battery this) best :nil reach (elem-get (elem-get +weapons (get :weapon this)) +gun_far) least (if worths 0d reach))
 		(enum-bind +battery battery make fire)
 		(defq from (nums-add at (quat-vec3-rot turn (elem-get battery +battery_at))))
 		(enum-bind +make make top low)
 		(each (lambda (target)
 				(when target
 					(defq way (nums-sub (first target) from) far (vec-length way) seems (cond
-						(worths (if (< (!) (length worths)) (neg (elem-get worths (!))) +double_0))
+						(worths (if (< (!) (length worths)) (neg (elem-get worths (!))) 0d))
 						((eql (!) favoured) (* far +gun_favours))
 						(far)))
-					(when (and (< +double_1/4 far reach) (< seems least))
+					(when (and (< 0.25d far reach) (< seems least))
 						(bind '(yaw lift) (battery-aim battery at turn (first target)))
 						(and (<= low lift top) (>= lift (battery-least fire yaw)) (not (. world :cast from (nums-scale way (recip far)) far))
 							(setq best (!) least seems)))))
@@ -292,9 +292,9 @@
 		(. charge :step clock dt)
 		(defq level (get :level charge))
 		(setq spent (cond ((< level cost) :t) ((>= level +gun_again) :nil) (spent)))
-		(when (or (<= think +double_0) (not mark) (>= mark (length targets)) (not (elem-get targets mark)))
-			(setq mark (when (<= think +double_0) (setq think +think_every) (. this :pick at turn targets world favoured worths))))
-		(defq out (list) aim (list +double_0 +arm_rest))
+		(when (or (<= think 0d) (not mark) (>= mark (length targets)) (not (elem-get targets mark)))
+			(setq mark (when (<= think 0d) (setq think +think_every) (. this :pick at turn targets world favoured worths))))
+		(defq out (list) aim (list 0d +arm_rest))
 		(when mark
 			(bind '(to vel &ignore) (elem-get targets mark))
 			(setq aim (battery-aim battery at turn (nums-add to (nums-scale vel (/ (vec-dist to at) pace))))))
@@ -343,12 +343,12 @@
 				(defq pace (elem-get (elem-get +weapons weapon) +gun_pace) long (* pace dt) theirs (elem-get targets side) which :nil
 					;a missile turns to what it follows, if that is still there
 					followed (and mark (< mark (length theirs)) (elem-get theirs mark)))
-				(if followed (setq way (vec-norm (vec-lerp way (vec-norm (nums-sub (first followed) at)) (min +double_1 (* dt +missile_turns))))))
+				(if followed (setq way (vec-norm (vec-lerp way (vec-norm (nums-sub (first followed) at)) (min 1d (* dt +missile_turns))))))
 				(defq stop (if (defq hit (. world :cast at way long)) (second hit)))
 				(each (lambda (target)
 						(when target
 							(bind '(to & radius) target)
-							(defq off (nums-sub to at) along (max +double_0 (min long (vec-dot off way))))
+							(defq off (nums-sub to at) along (max 0d (min long (vec-dot off way))))
 							(and (< (vec-dist off (nums-scale way along)) radius) (or (not stop) (< along stop)) (setq stop along which (!)))))
 					theirs)
 				(if stop (push met (list side weapon (nums-add at (nums-scale way stop)) way which by)))
@@ -371,7 +371,7 @@
 		(map (lambda (shot)
 				(enum-bind +shot shot at way far side weapon)
 				(defq long (elem-get (elem-get +weapons weapon) +gun_long) tail? (gun-homes? weapon))
-				(light-of eye (nums-sub at (nums-scale way (if tail? long (* long +double_1/2)))) (if tail? +motor_shines +bolt_shines) (. this :colour side weapon)))
+				(light-of eye (nums-sub at (nums-scale way (if tail? long (* long 0.5d)))) (if tail? +motor_shines +bolt_shines) (. this :colour side weapon)))
 			(get :all this)))
 
 	(defmethod :trails (trails seconds dt)
@@ -392,7 +392,7 @@
 				(enum-bind +shot shot at way far side weapon)
 				(enum-bind +gun (elem-get +weapons weapon) pace wide long)
 				(defq tail? (gun-homes? weapon))
-				(list (+ mesh (if tail? +shot_mesh_missile +shot_mesh_bolt)) at way wide long (. this :colour side weapon) (* far (/ +motor_spin (neg pace))) (if tail? +double_-1 +double_1)))
+				(list (+ mesh (if tail? +shot_mesh_missile +shot_mesh_bolt)) at way wide long (. this :colour side weapon) (* far (/ +motor_spin (neg pace))) (if tail? -1d 1d)))
 			(get :all this)))
 		(cat (list (bolts-draws shots lens eye +bolt_files)) (bolts-glows shots (+ mesh +shot_mesh_glow) lens eye +glow_files)))
 )

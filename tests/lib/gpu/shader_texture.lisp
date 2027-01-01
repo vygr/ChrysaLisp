@@ -1,6 +1,5 @@
 (report-header "GPU: shader language, a texture, the color of a picture at a place")
 
-(import "lib/consts/numbers.inc")
 
 (import "gui/lisp.inc")
 (import "lib/gpu/glsl.inc")
@@ -50,9 +49,9 @@
 	(sh-float-to-double (sh-double-to-float (/ (n2d (logand c 0xff)) +channel_most))))
 (defun tx-want (x y)
 	;the place, uv by 1.5 less a quarter across, gone round, of 8 by 4
-	(defq u (frac (- (* (/ (+ (n2d x) +double_1/2) +tex_width) +tex_repeat) +double_1/4))
-		v (frac (* (/ (+ (n2d y) +double_1/2) +double_8) +tex_repeat))
-		c (tx-color (+ (n2i (floor (* u +double_8))) (* 8 (n2i (floor (* v +double_4)))))))
+	(defq u (frac (- (* (/ (+ (n2d x) 0.5d) +tex_width) +tex_repeat) 0.25d))
+		v (frac (* (/ (+ (n2d y) 0.5d) 8d) +tex_repeat))
+		c (tx-color (+ (n2i (floor (* u 8d))) (* 8 (n2i (floor (* v 4d)))))))
 	(doubles (tx-byte (>> c 16)) (tx-byte (>> c 8)) (tx-byte c) (tx-byte (>> c 24))))
 (defq tx_native (shader-vp tx_prog)
 	tx_got (shader-vp-pixels tx_native (shader-vp-frame tx_prog tx_native tx_vals) 0 0 16 8))

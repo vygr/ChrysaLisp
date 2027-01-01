@@ -18,7 +18,7 @@
 ;each on wood, and on one of the other floors, in turn
 (assert-list-eq "the bot goes through each" '() (filter identity (map (lambda ((board (route &ignore) &ignore) (title &ignore))
 		(task-slice)
-		(if (every (# (eql :t (bot-play board %0 route +double_0))) (list (first *feels*) (elem-get *feels* (inc (% (!) (dec (length *feels*))))))) :nil title))
+		(if (every (# (eql :t (bot-play board %0 route 0d))) (list (first *feels*) (elem-get *feels* (inc (% (!) (dec (length *feels*))))))) :nil title))
 	ws_rooms *rooms*)))
 (assert-list-eq "the last alone has a black ball" (map! (# (if (= (!) +room_foe) :t)) '() 0 +board_levels)
 	(map (# (if (foe-lair (first %0) (room-foe-grade (!))) :t)) ws_rooms))

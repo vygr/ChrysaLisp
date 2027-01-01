@@ -8,7 +8,6 @@
 ; and then: an old one is as right, and slower.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "././math/vector.inc")
 (import "./names.inc")
 
@@ -50,7 +49,7 @@
 (env-push)
 
 ;how much further out, of how far off it is, a side is said to be as a single
-(defq +nest_out (/ +double_1 (n2d (<< 1 23))))
+(defq +nest_out (/ 1d (n2d (<< 1 23))))
 
 (defun nest-cut (boxes)
 	; (nest-cut boxes) -> (ids firsts)
@@ -120,7 +119,7 @@
 	(defq out (list) row 0)
 	(while (setq row (nest-met rows row from way far))
 		(bind '(lo hi leaf) (nest-row rows row))
-		(push out (list (ifn (ray-box from way lo hi far) +double_0) leaf))
+		(push out (list (ifn (ray-box from way lo hi far) 0d) leaf))
 		(++ row))
 	(sort out (# (if (< (first %0) (first %1)) -1 1))))
 
@@ -165,8 +164,8 @@
 			(bind '(head body) (nest-run at rows links things))
 			(setq heads (cat heads head) at (+ at (length body)))
 			(push parts body)) runs)
-	(while (< (length heads) +nest_round_at) (push heads +float_0))
-	(setq heads (cat heads (nums-convert (ifn round (const (doubles +double_0 +double_0 +double_0))) (floats)) (const (floats +float_0))))
+	(while (< (length heads) +nest_round_at) (push heads 0f))
+	(setq heads (cat heads (nums-convert (ifn round (const (doubles 0d 0d 0d))) (floats)) (const (floats 0f))))
 	(apply (const cat) (cat (list heads) parts)))
 
 ;module

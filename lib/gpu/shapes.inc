@@ -6,13 +6,14 @@
 ; (globe-verts segs rings) -> doubles
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "././consts/numbers.inc")
 (import "././math/vector.inc")
 
 (defun sky-verts ()
 	; (sky-verts) -> floats
 	;two triangles over all of the frame, by its corners
-	(floats +float_-1 +float_-1 +float_1 +float_-1 +float_1 +float_1
-		+float_-1 +float_-1 +float_1 +float_1 +float_-1 +float_1))
+	(floats -1f -1f 1f -1f 1f 1f
+		-1f -1f 1f 1f -1f 1f))
 
 (defun globe-verts (segs rings)
 	; (globe-verts segs rings) -> floats
@@ -40,7 +41,7 @@
 	(each! (lambda ()
 			(defq a (/ (* +double_2pi (n2d (!))) (n2d segs)) b (/ (* +double_2pi (n2d (inc (!)))) (n2d segs))
 				ca (cos a) sa (sin a) cb (cos b) sb (sin b))
-			(push out ca +double_0 sa (* cb flare) +double_-1 (* sb flare) (* ca flare) +double_-1 (* sa flare)
-				ca +double_0 sa cb +double_0 sb (* cb flare) +double_-1 (* sb flare)))
+			(push out ca 0d sa (* cb flare) -1d (* sb flare) (* ca flare) -1d (* sa flare)
+				ca 0d sa cb 0d sb (* cb flare) -1d (* sb flare)))
 		'() 0 segs)
 	(nums-convert (apply (const doubles) out) (floats)))

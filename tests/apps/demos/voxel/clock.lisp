@@ -13,26 +13,26 @@
 
 ;at ten past ten, in minutes
 (defq +vk_now 610d +vk_hour 60d +vk_half_day 720d vk_tumble (sk-tumble (cat *works_shapes* *castle_shapes* *clock_shapes*)) vk_clock (Clock vk_tumble (* +vk_now +a_minute)))
-(def vk_clock :down_for +double_4)
+(def vk_clock :down_for 4d)
 (assert-true "the hands are where ten past ten has them" (and (vk-near? (vk-turned :hour) (* +double_2pi (/ +vk_now +vk_half_day)))
-	(vk-near? (* +double_2pi (- (/ +vk_now +vk_hour) +double_10)) (- (vk-turned :minute) (* +double_2pi +double_10)))))
+	(vk-near? (* +double_2pi (- (/ +vk_now +vk_hour) 10d)) (- (vk-turned :minute) (* +double_2pi 10d)))))
 ;who faces the dial looks along z, so x is to their left
 (assert-list-eq "seen from before the dial, one is up to the left and one up to the right" '((:t :t) (:nil :t))
-	(map (# (map! (# (if (> %0 +double_0) :t)) (list (quat-vec3-rot (quat-axis-angle (doubles +double_0 +double_0 +double_1) (vk-turned %0)) (doubles +double_0 +double_1 +double_0))) 0 2)) '(:hour :minute)))
+	(map (# (map! (# (if (> %0 0d) :t)) (list (quat-vec3-rot (quat-axis-angle (doubles 0d 0d 1d) (vk-turned %0)) (doubles 0d 1d 0d))) 0 2)) '(:hour :minute)))
 (assert-true "a tooth of one wheel is a tooth of the next, the other way" (vk-near? (neg (/ +double_2pi (const (n2d +flat_small_teeth))))
-	(- (clock-mesh (/ +double_2pi (const (n2d +flat_teeth))) +flat_teeth +flat_small_teeth +double_1) (clock-mesh +double_0 +flat_teeth +flat_small_teeth +double_1))))
-(assert-true "the pendulum lets it go on a tick a second" (vk-near? (- (clock-tick +double_5) (clock-tick +double_1)) +double_4))
+	(- (clock-mesh (/ +double_2pi (const (n2d +flat_teeth))) +flat_teeth +flat_small_teeth 1d) (clock-mesh 0d +flat_teeth +flat_small_teeth 1d))))
+(assert-true "the pendulum lets it go on a tick a second" (vk-near? (- (clock-tick 5d) (clock-tick 1d)) 4d))
 ;what it swings by, the middle wheel, its axle and what holds that, and the wheel
 ;it lets go, is all behind its arm and its bob, however far it has swung
 (defq vk_shape (# (first (elem-get (get :kinds vk_tumble) %0))) vk_mid (third *mid_at*)
 	vk_front (lambda (which axis) (bind '(mid half) (nest-shape-box (vk_shape which))) (+ (elem-get mid axis) (elem-get half axis)))
-	vk_back (reduce! (lambda (least (half & at)) (min least (- (third at) (third half)))) (list (clock-boxes (vk_shape +clock_bob))) +double_0 0 2))
+	vk_back (reduce! (lambda (least (half & at)) (min least (- (third at) (third half)))) (list (clock-boxes (vk_shape +clock_bob))) 0d 0 2))
 (assert-true "the pendulum swings clear of what is behind it" (> (+ vk_back (third (elem-get (get :bob vk_clock) +tumbled_at)))
 	(+ (n2d vk_mid) (max (vk_front +clock_mid 1) (+ (vk_front +clock_escape 1) (n2d +escape_out)) (+ (vk_front +clock_stand_high 2) (n2d (last *stands_out*)))))))
 (defq vk_escape (vk-turned :escape) vk_flat (get :flat vk_clock) vk_ring (first (get :sets vk_clock)))
 (sk-on vk_clock vk_tumble 240)
-(assert-true "in four seconds that wheel is four ticks on" (vk-near? (* +double_4 (/ +double_pi (n2d +escape_teeth))) (- (vk-turned :escape) vk_escape)))
-(assert-true "and the figures have ridden round on theirs, all of them stood" (and (> (- (get :flat vk_clock) vk_flat) +double_1/2) (= (sk-out vk_ring) 0) (= (elem-get vk_ring +stood_at) +set_up)))
+(assert-true "in four seconds that wheel is four ticks on" (vk-near? (* 4d (/ +double_pi (n2d +escape_teeth))) (- (vk-turned :escape) vk_escape)))
+(assert-true "and the figures have ridden round on theirs, all of them stood" (and (> (- (get :flat vk_clock) vk_flat) 0.5d) (= (sk-out vk_ring) 0) (= (elem-get vk_ring +stood_at) +set_up)))
 (defq vk_panes (rest (get :sets vk_clock)) vk_up? (# (= (elem-get %0 +stood_at) +set_up)))
 (assert-list-eq "twelve lights, a pane in each" '(12 :t) (list (length vk_panes) (every vk_up? vk_panes)))
 ;through the lower light at the back, from in the cabinet
@@ -46,4 +46,4 @@
 (def vk_clock :time (- (get :time vk_clock) +an_hour))
 (. vk_clock :step +sk_dt)
 (assert-true "held an hour, its hands are put right, and hit nothing as they are" (and (< (abs (- (get :time vk_clock) (clock-now))) +clock_out)
-	(= (elem-get (elem-get (get :minute vk_clock) +tumbled_spin) +whirl_z) +double_0)))
+	(= (elem-get (elem-get (get :minute vk_clock) +tumbled_spin) +whirl_z) 0d)))

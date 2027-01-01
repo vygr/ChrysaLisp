@@ -42,24 +42,24 @@
 	+lane_cars 5 +car_slow 42d +car_quick 60d +car_bends 22d +bend_ahead 40d +car_lefts 0.3d
 	;how quick a car gets up to that, how hard it stops with ease, and the hardest; how long after the one ahead
 	;it likes to be, and how near to it, in time and in how far
-	+car_pulls 24d +car_stops 32d +car_hard -90d +car_after 0.9d +car_apart +double_5 +car_long 18d +car_least +double_1/2
-	+car_eases (* +double_2 (sqrt (* +car_pulls +car_stops)))
+	+car_pulls 24d +car_stops 32d +car_hard -90d +car_after 0.9d +car_apart 5d +car_long 18d +car_least 0.5d
+	+car_eases (* 2d (sqrt (* +car_pulls +car_stops)))
 	;how long a road has its turn, how long that is ending, and how long till the other has; how
 	;many cars there is room for from one crossing to the next, and how far off one looks at that
-	+signal_go +double_5 +signal_wait +double_1 +signal_half +double_8 +block_cars 3 +cross_ahead 110d
+	+signal_go 5d +signal_wait 1d +signal_half 8d +block_cars 3 +cross_ahead 110d
 	;of how many cars one looks about it each frame, and the most time a frame is
-	+car_looks 4 +traffic_dt +double_1/10
+	+car_looks 4 +traffic_dt 0.1d
 	;how much further out than a car is what sleeps by it is woken
-	+car_wakes +double_4
+	+car_wakes 4d
 	;the x and the z of each way
-	*way_x* (doubles +double_1 +double_0 +double_-1 +double_0) *way_z* (doubles +double_0 +double_-1 +double_0 +double_1))
+	*way_x* (doubles 1d 0d -1d 0d) *way_z* (doubles 0d -1d 0d 1d))
 
 (defun car-shape (coat &optional lamps)
 	; (car-shape mat [:t]) -> shape
 	;a car that faces along x, on the ground, its hubs bright in tyres that are not, with lamps that
 	;come on by night if said
 	(defq part (lambda (kind stuff size at &optional turn) (nest-part kind stuff size at :nil :nil turn))
-		axle (# (part +nest_kind_rod %1 %2 (list %0 1.7 0) (quat-axis-angle (const (doubles +double_1 +double_0 +double_0)) +double_hpi))))
+		axle (# (part +nest_kind_rod %1 %2 (list %0 1.7 0) (quat-axis-angle (const (doubles 1d 0d 0d)) +double_hpi))))
 	(apply (const nest-shape) (cat (list (part +nest_kind_box coat '(9 1.5 3.6) '(0 2.9 0)) (part +nest_kind_box +vox_mat_window '(4.6 1.1 3) '(-0.6 5.4 0))
 			(part +nest_kind_box coat '(4.2 0.25 3) '(-0.6 6.7 0)) (axle -5.6 +vox_mat_tyre '(1.7 3.9)) (axle 5.6 +vox_mat_tyre '(1.7 3.9))
 			(axle -5.6 +vox_mat_chrome '(0.95 4.05)) (axle 5.6 +vox_mat_chrome '(0.95 4.05)))
@@ -72,7 +72,7 @@
 	(defq up (# (case %0 (+vox_mat_signal_red 21) (+vox_mat_signal_amber 18.5) (:t 16)))
 		lamp (# (nest-part +nest_kind_rod %0 (list 0.9 2.3) (list 0 (up %0) 0) :nil :nil (quat-axis-angle %1 +double_hpi))))
 	(nest-shape (nest-part +nest_kind_cone +vox_mat_concrete_pale '(3 1 2.4) '(0 1 0)) (nest-part +nest_kind_rod +vox_mat_dark '(0.7 7) '(0 8 0))
-		(nest-part +nest_kind_box +vox_mat_dark '(2 4.4 2) '(0 18.5 0)) (lamp along (const (doubles +double_0 +double_0 +double_1))) (lamp across (const (doubles +double_1 +double_0 +double_0)))))
+		(nest-part +nest_kind_box +vox_mat_dark '(2 4.4 2) '(0 18.5 0)) (lamp along (const (doubles 0d 0d 1d))) (lamp across (const (doubles 1d 0d 0d)))))
 
 (defq *traffic_shapes* (cat
 	(map (lambda ((along across)) (list (signal-shape along across) :thing))
@@ -87,7 +87,7 @@
 (defun road-middle (road)
 	; (road-middle num) -> double
 	;where the middle of a road is, of those that go one way or of those over them
-	(- (* (n2d road) +road_plot) (const (/ +road_round +double_2))))
+	(- (* (n2d road) +road_plot) (const (/ +road_round 2d))))
 
 (defun road-over (way n)
 	; (road-over way num) -> num
@@ -103,7 +103,7 @@
 (defun lane-place (way road at)
 	; (lane-place way num double) -> (x z)
 	;where one so far on along a lane is
-	(defq to (logand (inc way) (const (dec +road_ways))) on (- at (const (/ +road_round +double_2)))
+	(defq to (logand (inc way) (const (dec +road_ways))) on (- at (const (/ +road_round 2d)))
 		off_x (elem-get *way_x* to) off_z (elem-get *way_z* to) middle (road-middle road))
 	(list (+ (* on (elem-get *way_x* way)) (* middle (abs off_x)) (* +lane_out off_x))
 		(+ (* on (elem-get *way_z* way)) (* middle (abs off_z)) (* +lane_out off_z))))
@@ -113,28 +113,28 @@
 	;where one so far round its turn left into a lane is, at crossing n of that
 	(defq from (logand (dec way) (const (dec +road_ways))) ux (elem-get *way_x* from) uz (elem-get *way_z* from)
 		lx (elem-get *way_x* way) lz (elem-get *way_z* way) over (road-middle (road-over way n)) middle (road-middle road)
-		on (- (* +bend_big (sin turned)) +cross_near) off (- +cross_near (* +bend_big (cos turned))) along_x (/= lx +double_0)
-		in (# (cond ((< %0 (const (/ +road_round +double_-2))) (+ %0 +road_round)) ((>= %0 (const (/ +road_round +double_2))) (- %0 +road_round)) (%0))))
+		on (- (* +bend_big (sin turned)) +cross_near) off (- +cross_near (* +bend_big (cos turned))) along_x (/= lx 0d)
+		in (# (cond ((< %0 (const (/ +road_round -2d))) (+ %0 +road_round)) ((>= %0 (const (/ +road_round 2d))) (- %0 +road_round)) (%0))))
 	(list (in (+ (if along_x over middle) (* on ux) (* off lx))) (in (+ (if along_x middle over) (* on uz) (* off lz)))))
 
 (defun signal-at (time road n way)
 	; (signal-at seconds num num way) -> seconds
 	;how long ago a lane last got its turn at a crossing of it. Those next to each other have it by turns
-	(road-mod (+ time (* (n2d (+ (logand (+ road n) 1) (logand way 1))) +signal_half)) (const (* +double_2 +signal_half))))
+	(road-mod (+ time (* (n2d (+ (logand (+ road n) 1) (logand way 1))) +signal_half)) (const (* 2d +signal_half))))
 
 (defclass Traffic (tumble &optional each_lane) :nil
 	; (Traffic tumble [num]) -> traffic
 	;the cars of a city, so many to a lane, and its signals, put among the things of a world
-	(def this :tumble tumble :time +double_0 :cars (list) :lanes (list) :bends (fill (nums) (* +road_lanes +vox_plots) 0)
+	(def this :tumble tumble :time 0d :cars (list) :lanes (list) :bends (fill (nums) (* +road_lanes +vox_plots) 0)
 		:signals (list (list) (list)) :lit (list :nil :nil) :looks 0 :picks 0 :own 0)
 	(times +road_lanes (push (get :lanes this) (list)))
 	(times +road_lanes (defq lane (!))
 		(times (ifn each_lane +lane_cars) (. this :car (/ lane +vox_plots) (% lane +vox_plots) (% (+ (* (!) (/ +vox_plots (ifn each_lane +lane_cars))) lane) +vox_plots))))
 	(times +vox_plots (defq x (!))
 		(times +vox_plots
-			(defq at (doubles (road-middle x) +double_0 (road-middle (!))))
+			(defq at (doubles (road-middle x) 0d (road-middle (!))))
 			(push (elem-get (get :signals this) (logand (+ x (!)) 1)) (. tumble :show +traffic_signal_stop at))
-			(. tumble :wall (nums-add at (const (doubles +double_0 11d +double_0))) (const (doubles +double_2 11d +double_2)))))
+			(. tumble :wall (nums-add at (const (doubles 0d 11d 0d))) (const (doubles 2d 11d 2d)))))
 	(def this :own (. tumble :count))
 	(. this :signal_on)
 
@@ -147,12 +147,12 @@
 	(defmethod :car (way road n)
 		; (. traffic :car way num num)
 		;one more, on its way from crossing n of a lane to the next
-		(defq like (. this :chance) at (+ (* (n2d n) +road_plot) +cross_near +car_long (* (. this :chance) +double_8)) vel (doubles +double_0 +double_0 +double_0)
+		(defq like (. this :chance) at (+ (* (n2d n) +road_plot) +cross_near +car_long (* (. this :chance) 8d)) vel (doubles 0d 0d 0d)
 			coat (min (n2i (* (. this :chance) (const (n2d (length *car_coats*))))) (const (dec (length *car_coats*))))
 			;a car is met by the box round it
-			thing (. (get :tumble this) :drive (+ +traffic_car coat) (doubles +double_0 +double_0 +double_0)
-				(list (list *car_half* (quat-unity) (doubles +double_0 (second *car_half*) +double_0))) :nil vel)
-			car (list thing vel way road at +double_0 (+ +car_slow (* like (const (- +car_quick +car_slow)))) +double_0 (< (. this :chance) +car_lefts) :nil))
+			thing (. (get :tumble this) :drive (+ +traffic_car coat) (doubles 0d 0d 0d)
+				(list (list *car_half* (quat-unity) (doubles 0d (second *car_half*) 0d))) :nil vel)
+			car (list thing vel way road at 0d (+ +car_slow (* like (const (- +car_quick +car_slow)))) 0d (< (. this :chance) +car_lefts) :nil))
 		(push (get :cars this) car)
 		(push (elem-get (get :lanes this) (+ (* way +vox_plots) road)) car)
 		(. this :put car))
@@ -161,15 +161,15 @@
 		; (. traffic :put car)
 		;what is seen of it put where it is, facing the way it goes, and how fast that is
 		(enum-bind +car car thing vel way road at speed top gains left bend)
-		(defq place (elem-get thing +tumbled_at) spin (elem-get thing +tumbled_spin) turned +double_0)
+		(defq place (elem-get thing +tumbled_at) spin (elem-get thing +tumbled_spin) turned 0d)
 		(when bend
 			(defq since (road-mod (+ at +cross_stop) +road_plot))
-			(setq turned (max +double_0 (min +double_hpi (/ (- since (const (- +cross_over +bend_long))) +bend_big)))))
+			(setq turned (max 0d (min +double_hpi (/ (- since (const (- +cross_over +bend_long))) +bend_big)))))
 		(bind '(x z) (if bend (bend-place way road (% bend +vox_plots) turned) (lane-place way road at)))
 		(elem-set place 0 x) (elem-set place 2 z)
 		(defq facing (if bend (+ (* (n2d (dec way)) +double_hpi) turned) (* (n2d way) +double_hpi)))
-		(stand-turn spin (quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) facing))
-		(elem-set spin +whirl_y (if bend (/ speed +bend_big) +double_0))
+		(stand-turn spin (quat-axis-angle (const (doubles 0d 1d 0d)) facing))
+		(elem-set spin +whirl_y (if bend (/ speed +bend_big) 0d))
 		(elem-set vel 0 (* speed (cos facing))) (elem-set vel 2 (neg (* speed (sin facing)))))
 
 	(defmethod :room? (way road n)
@@ -187,7 +187,7 @@
 		(defq since (signal-at (get :time this) road n way))
 		(cond
 			((>= since (const (+ +signal_go +signal_wait))))
-			((and (>= since +signal_go) (> ahead (/ (* speed speed) (const (* +double_2 +car_stops))))))
+			((and (>= since +signal_go) (> ahead (/ (* speed speed) (const (* 2d +car_stops))))))
 			((/= (elem-get (get :bends this) (+ (* (+ (* way +vox_plots) road) +vox_plots) n)) 0))
 			(left (bind '(way road n) (lane-left way road n)) (not (. this :room? way road n)))
 			((not (. this :room? way road n)))))
@@ -198,25 +198,25 @@
 		;the one ahead or to where it stops, and the faster it comes up to that. The
 		;intelligent driver model, Treiber, Hennecke and Helbing, 2000
 		(enum-bind +car car way road at speed top left bend)
-		(defq on (+ at +cross_stop) since (road-mod on +road_plot) ahead (- +road_plot since) near +road_round their +double_0
+		(defq on (+ at +cross_stop) since (road-mod on +road_plot) ahead (- +road_plot since) near +road_round their 0d
 			want (if (or bend (and left (or (< since +bend_from) (< ahead +bend_ahead)))) +car_bends top)
-			held (# (defq apart (+ +car_apart (max +double_0 (* speed (+ +car_after (/ (- speed %1) +car_eases))))) k (/ apart (max +car_least %0))) (* k k)))
+			held (# (defq apart (+ +car_apart (max 0d (* speed (+ +car_after (/ (- speed %1) +car_eases))))) k (/ apart (max +car_least %0))) (* k k)))
 		(each (lambda (other)
 				(defq off (road-mod (- (elem-get other +car_at) at) +road_round))
-				(when (< +double_0 off near) (setq near off their (elem-get other +car_speed))))
+				(when (< 0d off near) (setq near off their (elem-get other +car_speed))))
 			(elem-get (get :lanes this) (+ (* way +vox_plots) road)))
 		(defq hold (held (- near +car_long) their) k (/ speed want))
 		(when (< ahead +cross_ahead)
-			(if (. this :stop? car (% (inc (n2i (floor (/ on +road_plot)))) +vox_plots) ahead) (setq hold (max hold (held ahead +double_0)))))
-		(elem-set car +car_gains (max +car_hard (* +car_pulls (- +double_1 (* k k k k) hold)))))
+			(if (. this :stop? car (% (inc (n2i (floor (/ on +road_plot)))) +vox_plots) ahead) (setq hold (max hold (held ahead 0d)))))
+		(elem-set car +car_gains (max +car_hard (* +car_pulls (- 1d (* k k k k) hold)))))
 
 	(defmethod :go (car dt)
 		; (. traffic :go car dt)
 		;a car on by dt, into the lane it turns to if it does
 		(enum-bind +car car way road at speed gains left bend)
-		(defq fast (max +double_0 (+ speed (* gains dt))) on (* (+ speed fast) +double_1/2 dt))
+		(defq fast (max 0d (+ speed (* gains dt))) on (* (+ speed fast) 0.5d dt))
 		(elem-set car +car_speed fast)
-		(when (> on +double_0)
+		(when (> on 0d)
 			(defq was (road-mod (+ at +cross_stop) +road_plot) since (+ was on) at (road-mod (+ at on) +road_round) lanes (get :lanes this) bends (get :bends this) lane (+ (* way +vox_plots) road)
 				;the crossing it is at or was last over
 				n (% (n2i (floor (/ (+ at +cross_stop) +road_plot))) +vox_plots) cross (+ (* lane +vox_plots) n))
@@ -246,7 +246,7 @@
 					turn (if (< across along) 1 0) as (+ (* lit 2) turn))
 				(unless (eql as was)
 					(elem-set (get :lit this) (!) as)
-					(defq tumble (get :tumble this) turn (quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) (* (n2d turn) +double_hpi)))
+					(defq tumble (get :tumble this) turn (quat-axis-angle (const (doubles 0d 1d 0d)) (* (n2d turn) +double_hpi)))
 					(each (lambda (thing)
 							(. tumble :seen_as thing lit)
 							(stand-turn (elem-get thing +tumbled_spin) turn))
@@ -257,7 +257,7 @@
 		; (. traffic :step dt) -> traffic
 		;all of it on by dt, a double, before the physics is: each car goes on every frame, and
 		;looks about it every +car_looks
-		(when (> dt +double_0)
+		(when (> dt 0d)
 			(defq dt (min dt +traffic_dt) looks (get :looks this) tumble (get :tumble this) loose (> (. tumble :count) (get :own this)))
 			(def this :time (+ (get :time this) dt) :looks (% (inc looks) +car_looks))
 			(. this :signal_on)

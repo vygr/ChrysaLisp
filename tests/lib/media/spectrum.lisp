@@ -1,4 +1,5 @@
 (report-header "Media: spectrum, a tone is loud in its own band and nothing is 0 in all")
+(import "lib/consts/numbers.inc")
 (import "lib/media/spectrum.inc")
 
 (defq sp_n 512 sp_rate 32000 sp_bands 16 sp_low 40d sp_full 32767d
@@ -27,12 +28,12 @@
 
 (assert-list-eq "a tone of 1250Hz, and one of 9375Hz, is loudest in its band" (map (const sp-band) '(1250 9375))
 	(map (# (sp-loudest (spectrum-bands sp_made (sp-tone %0 sp_full) 0))) '(20 150)))
-(assert-list-eq "silence is nothing in all" (map! (lambda () +double_0) '() 0 sp_bands)
+(assert-list-eq "silence is nothing in all" (map! (lambda () 0d) '() 0 sp_bands)
 	(spectrum-bands sp_made (pad "" (* sp_n 2 +short_size) "\x00") 0))
 
 (defq sp_top (reduce (const max) (spectrum-bands sp_made (sp-tone 40 sp_full) 0))
-	sp_tenth (reduce (const max) (spectrum-bands sp_made (sp-tone 40 (/ sp_full +double_10)) 0)))
+	sp_tenth (reduce (const max) (spectrum-bands sp_made (sp-tone 40 (/ sp_full 10d)) 0)))
 (assert-true "a tone as loud as can be is about 80 of 512 frames, one a tenth as high is 20 decibels less"
-	(and (< 78d sp_top 82d) (< (abs (- sp_top sp_tenth 20d)) +double_1/10)))
+	(and (< 78d sp_top 82d) (< (abs (- sp_top sp_tenth 20d)) 0.1d)))
 (assert-list-eq "from a frame on, the frames before it are not heard" (spectrum-bands sp_made (sp-tone 40 sp_full) 0)
 	(spectrum-bands sp_made (cat (sp-tone 150 sp_full) (sp-tone 40 sp_full)) sp_n))

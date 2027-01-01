@@ -6,19 +6,19 @@
 ;acts of two numbers, each with how much likelier it was when acted, a log,
 ;and its gain: inside the clip and out of it, either way, and what the CPU
 ;says of each, (rl-sample-error)
-(defq rs_acts 2 rs_outs (doubles +double_1/4 +double_-1/2 0.75d) rs_did (doubles +double_1/2 -1.25d) rs_back +double_1/4
-	rs_spreads (doubles +double_-1/2 +double_-1/4)
+(defq rs_acts 2 rs_outs (doubles 0.25d -0.5d 0.75d) rs_did (doubles 0.5d -1.25d) rs_back 0.25d
+	rs_spreads (doubles -0.5d -0.25d)
 	rs_model (nn-model '((:input 1) (:dense 3 :none) (:loss :mse)))
 	rs_agent (rl-agent rs_model (nn-init rs_model) '((:gauss 2)) 1 rs_spreads)
 	;the log of the chance of it now
 	rs_logp (neg (reduce (const +) (map (lambda (did out log_sd)
 			(defq z (/ (- did (tanh out)) (exp log_sd)))
-			(+ (* +double_1/2 z z) log_sd +rl_half_log_2pi)) rs_did rs_outs rs_spreads) +double_0))
+			(+ (* 0.5d z z) log_sd +rl_half_log_2pi)) rs_did rs_outs rs_spreads) 0d))
 	rs_cases '((0.0625 0.75) (-0.0625 -0.75) (0.5 0.75) (0.5 -0.75) (-0.5 0.75) (-0.5 -0.75)) rs_batch (length rs_cases)
 	;the gains are given as they were before they were spread about their mean
-	rs_mean +double_2 rs_scale +double_1/2
+	rs_mean 2d rs_scale 0.5d
 	rs_told (apply (const cat) (map (lambda ((was gain))
-		(nk-floats (list (first rs_did) (second rs_did) (+ rs_logp (n2d was)) +double_0 (+ rs_mean (/ (n2d gain) rs_scale)) rs_back))) rs_cases))
+		(nk-floats (list (first rs_did) (second rs_did) (+ rs_logp (n2d was)) 0d (+ rs_mean (/ (n2d gain) rs_scale)) rs_back))) rs_cases))
 	rs_out (apply (const cat) (map! (lambda () (nums-convert rs_outs (floats))) '() 0 rs_batch)))
 (bind '(& & & rs_dz rs_ds rs_says) (nk-run "lib/nn/shaders/rl_loss.shader"
 	(list (list 'acts rs_acts) (list 'batch rs_batch) (list 'gain_mean rs_mean) (list 'gain_scale rs_scale)

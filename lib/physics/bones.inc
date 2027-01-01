@@ -28,7 +28,6 @@
 ; (rig-slew), the short way round.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "././math/vector.inc")
 (import "././math/scalar.inc")
 (import "././math/quaternion.inc")
@@ -39,8 +38,8 @@
 ;the axes a bone turns about: nodding up, turning left, and leaning left;
 ;how near its full length a limb goes, so its joint is never quite
 ;straight; and what is no length
-(defq +rig_right (doubles +double_1 +double_0 +double_0) +rig_up (doubles +double_0 +double_1 +double_0)
-	+rig_back (doubles +double_0 +double_0 +double_1) +rig_stretch 0.999d +rig_tiny (/ +double_1 1000000d))
+(defq +rig_right (doubles 1d 0d 0d) +rig_up (doubles 0d 1d 0d)
+	+rig_back (doubles 0d 0d 1d) +rig_stretch 0.999d +rig_tiny (/ 1d 1000000d))
 
 (defun bones-make (spec)
 	; (bones-make ((name parent at) ...)) -> bones
@@ -56,11 +55,11 @@
 	;and b long, as it reaches for to, bent toward way: the end at to, or as
 	;near as they go
 	(defq off (nums-sub to from) far (vec-length off))
-	(if (< far +rig_tiny) (setq off (const (doubles +double_0 +double_-1 +double_0)) far +double_1))
+	(if (< far +rig_tiny) (setq off (const (doubles 0d -1d 0d)) far 1d))
 	(defq d (max (+ (abs (- a b)) +rig_tiny) (min far (* (+ a b) +rig_stretch)))
-		along (nums-scale off (/ +double_1 far))
-		on (/ (+ (- (* a a) (* b b)) (* d d)) (* +double_2 d)))
-	(defq out (sqrt (max +double_0 (- (* a a) (* on on))))
+		along (nums-scale off (/ 1d far))
+		on (/ (+ (- (* a a) (* b b)) (* d d)) (* 2d d)))
+	(defq out (sqrt (max 0d (- (* a a) (* on on))))
 		side (vec-unit (nums-sub way (nums-scale along (nums-dot way along)))
 			(vec-unit (vec-cross-3d along +rig_right) +rig_back)))
 	(list (nums-add from (nums-add (nums-scale along on) (nums-scale side out)))
@@ -162,7 +161,7 @@
 	(defmethod :way (name)
 		; (. rig :way name) -> doubles
 		;the way a bone looks, its minus z, in the world
-		(quat-vec3-rot (elem-get (get :turned this) (. this :bone name)) (const (doubles +double_0 +double_0 +double_-1))))
+		(quat-vec3-rot (elem-get (get :turned this) (. this :bone name)) (const (doubles 0d 0d -1d))))
 
 	(defmethod :off (name)
 		; (. rig :off name) -> ((name at turn) ...)

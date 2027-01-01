@@ -6,10 +6,9 @@
 (import "lib/mesh/rock.inc")
 (import "lib/mesh/surface.inc")
 (import "lib/crypto/sha256.inc")
-(import "lib/consts/numbers.inc")
 
 (defq +fd_r 0.7d +fd_near 0.003d +fd_six_tenths 0.6d fd_ball (field-load "tests/mesh/test_field_ball.shader")
-	fd_none (floats +float_0 +float_0 +float_0 +float_0) fd_vals (list (list 'radius +fd_r)))
+	fd_none (floats 0f 0f 0f 0f) fd_vals (list (list 'radius +fd_r)))
 (defun fd-d (v) (nums-convert v (doubles)))
 
 ;a ball, the least shape: every corner on it, as near as a straight cut
@@ -20,13 +19,13 @@
 (assert-true "every corner on the ball, its w 1"
 	(not (some! (lambda ()
 			(defq at (* (!) 7) p (fd-d (slice fd_c at (+ at 3))))
-			(or (> (abs (- (sqrt (nums-dot p p)) +fd_r)) +fd_near) (/= (elem-get fd_c (+ at 3)) +float_1)))
+			(or (> (abs (- (sqrt (nums-dot p p)) +fd_r)) +fd_near) (/= (elem-get fd_c (+ at 3)) 1f)))
 		'() :nil 0 fd_n)))
 (assert-true "its normal the way out, of length 1"
 	(not (some! (lambda ()
 			(defq at (* (!) 7) p (fd-d (slice fd_c at (+ at 3))) n (fd-d (slice fd_c (+ at 4) (+ at 7))))
 			(or (< (/ (nums-dot p n) (sqrt (nums-dot p p))) 0.999d)
-				(> (abs (- (nums-dot n n) +double_1)) +fd_near)))
+				(> (abs (- (nums-dot n n) 1d)) +fd_near)))
 		'() :nil 0 fd_n)))
 
 ;the same on the same machine: asked again, the same bytes, so what is
@@ -36,19 +35,19 @@
 ;a place two grids share is the one sum in both: a grid of 8 from 0 and
 ;one from 5 on, a step of a quarter, are equal to the bit on the three
 ;planes they share
-(defq fd_a (field-grid fd_ball 0 -3 -3 1 +double_1/4 8 fd_vals (list fd_none))
-	fd_b (field-grid fd_ball 5 -3 -3 1 +double_1/4 8 fd_vals (list fd_none)))
+(defq fd_a (field-grid fd_ball 0 -3 -3 1 0.25d 8 fd_vals (list fd_none))
+	fd_b (field-grid fd_ball 5 -3 -3 1 0.25d 8 fd_vals (list fd_none)))
 (assert-true "two grids that share places have the same numbers at them"
 	(not (some! (lambda ()
 			(defq yz (* (!) 8))
 			(some (# (nql (elem-get fd_a (+ yz 5 %0)) (elem-get fd_b (+ yz %0)))) '(0 1 2)))
 		'() :nil 0 64)))
 (assert-true "and they are of the field: a place inside the ball under 0, one outside over"
-	(and (< (elem-get fd_a (+ 0 (* 8 3) (* 64 3))) +float_0) (> (elem-get fd_a (+ 7 (* 8 3) (* 64 3))) +float_0)))
+	(and (< (elem-get fd_a (+ 0 (* 8 3) (* 64 3))) 0f) (> (elem-get fd_a (+ 7 (* 8 3) (* 64 3))) 0f)))
 
 ;its buffers are read: a dent, a ball taken out of its side, takes the
 ;corners that were there
-(defq fd_dent (floats (n2f +fd_r) +float_0 +float_0 0.3f)
+(defq fd_dent (floats (n2f +fd_r) 0f 0f 0.3f)
 	fd_d (field-corners fd_ball 22 (list (list 'radius +fd_r) (list 'dented 1)) (list fd_dent)))
 (assert-true "a dent in it: no corner where the ball's side was, and corners in the dent"
 	(and (not (some! (lambda () (> (elem-get fd_d (* (!) 7)) 0.65f)) '() :nil 0 (/ (length fd_d) 7)))
@@ -68,9 +67,9 @@
 ;a rock of lib/mesh/rock.inc, squashed, one cut and one bite: so many
 ;corners, and more of its field than it takes refused
 (defq fd_picks (iso-picks 1000 26)
-	fd_rock (rock-corners 22 (doubles +double_1 +double_2 +double_0) (list 0.9d +fd_six_tenths 0.8d)
+	fd_rock (rock-corners 22 (doubles 1d 2d 0d) (list 0.9d +fd_six_tenths 0.8d)
 		(list (push (iso-way (first fd_picks) (second fd_picks)) 0.4d))
-		(list (push (iso-way (third fd_picks) (elem-get fd_picks 3) 0.85d) +double_1/5))))
+		(list (push (iso-way (third fd_picks) (elem-get fd_picks 3) 0.85d) 0.2d))))
 (assert-eq "a rock, so many corners" 5148 (/ (length fd_rock) 7))
 
 ;the islands of a mesh, (mesh-islands): a ball and a smaller one inside
@@ -95,7 +94,7 @@
 (defun fd-rock-raw (seed)
 	(defq picks (iso-picks seed 64)
 		cuts (map (lambda (at) (push (iso-way (elem-get picks at) (elem-get picks (inc at))) 0.45d)) '(0 2 4 6))
-		bites (map (lambda (at) (push (iso-way (elem-get picks at) (elem-get picks (inc at)) 0.85d) +double_1/4))
+		bites (map (lambda (at) (push (iso-way (elem-get picks at) (elem-get picks (inc at)) 0.85d) 0.25d))
 			'(8 10))
 		chips (map! (lambda ()
 				(defq at (+ 12 (* (!) 4)) way (apply (const doubles) (iso-way (elem-get picks at) (elem-get picks (inc at))))
@@ -105,34 +104,34 @@
 				(bind '(nx ny nz) face)
 				(list cx cy cz 0.15d nx ny nz (- (nums-dot face on) 0.06d)))
 			'() 0 6))
-	(bind '(vals bufs) (rock-form (doubles (n2d seed) +double_0 +double_0) (list +double_1 0.7d 0.9d)
+	(bind '(vals bufs) (rock-form (doubles (n2d seed) 0d 0d) (list 1d 0.7d 0.9d)
 		cuts bites :nil chips))
 	(field-corners (field-load "lib/mesh/rock.shader") 32 vals bufs))
 (assert-true "rocks of any numbers, the one island but specks"
 	(every (lambda (seed) (fd-specks? (fd-rock-raw seed))) '(1 2 3 4 5 6)))
 (assert-error "a rock of more cuts than its field takes"
-	(rock-form (doubles +double_0 +double_0 +double_0) (list +double_1 +double_1 +double_1)
-		(map (lambda (&ignore) (list +double_1 +double_0 +double_0 +double_1)) '(1 2 3 4 5 6 7 8 9)) '())
+	(rock-form (doubles 0d 0d 0d) (list 1d 1d 1d)
+		(map (lambda (&ignore) (list 1d 0d 0d 1d)) '(1 2 3 4 5 6 7 8 9)) '())
 	{rock-form: more cuts, bites or chips than its field takes})
 ;the march is native, lib/mesh/lisp.vp: what it is given is checked
-(defq fd_g (field-grid fd_ball -5 -5 -5 2 +double_1/4 6 fd_vals (list fd_none))
+(defq fd_g (field-grid fd_ball -5 -5 -5 2 0.25d 6 fd_vals (list fd_none))
 	fd_starts (apply (const nums) (map (const identity) +tri_start))
 	fd_edges (apply (const nums) (map (const identity) +tri_edges))
 	fd_sig {(field-march-cubes grid side bx by bz sk flat starts edges) wrong_types})
 (assert-eq "a grid of 6 each way, marched: whole triangles" 0
-	(% (length (field-march-cubes fd_g 6 +double_0 +double_0 +double_0 +double_1 :nil fd_starts fd_edges)) 21))
+	(% (length (field-march-cubes fd_g 6 0d 0d 0d 1d :nil fd_starts fd_edges)) 21))
 (assert-error "a grid that is not its side cubed"
-	(field-march-cubes fd_g 5 +double_0 +double_0 +double_0 +double_1 :nil fd_starts fd_edges) fd_sig)
+	(field-march-cubes fd_g 5 0d 0d 0d 1d :nil fd_starts fd_edges) fd_sig)
 (assert-error "a side under 4, no cube to march"
-	(field-march-cubes (floats +float_0 +float_0 +float_0 +float_0 +float_0 +float_0 +float_0 +float_0) 2
-		+double_0 +double_0 +double_0 +double_1 :nil fd_starts fd_edges) fd_sig)
+	(field-march-cubes (floats 0f 0f 0f 0f 0f 0f 0f 0f) 2
+		0d 0d 0d 1d :nil fd_starts fd_edges) fd_sig)
 (assert-error "starts not a case each and one more"
-	(field-march-cubes fd_g 6 +double_0 +double_0 +double_0 +double_1 :nil (slice fd_starts 0 256) fd_edges) fd_sig)
+	(field-march-cubes fd_g 6 0d 0d 0d 1d :nil (slice fd_starts 0 256) fd_edges) fd_sig)
 (assert-error "edges not as long as starts says"
-	(field-march-cubes fd_g 6 +double_0 +double_0 +double_0 +double_1 :nil fd_starts (slice fd_edges 0 -4)) fd_sig)
+	(field-march-cubes fd_g 6 0d 0d 0d 1d :nil fd_starts (slice fd_edges 0 -4)) fd_sig)
 (defq fd_bad (cat fd_edges))
 (elem-set fd_bad 7 12)
 (assert-error "an edge a cube has not"
-	(field-march-cubes fd_g 6 +double_0 +double_0 +double_0 +double_1 :nil fd_starts fd_bad) fd_sig)
+	(field-march-cubes fd_g 6 0d 0d 0d 1d :nil fd_starts fd_bad) fd_sig)
 (undef (env) 'fd_g 'fd_starts 'fd_edges 'fd_sig 'fd_bad)
 (undef (env) 'fd_ball 'fd_none 'fd_vals 'fd_c 'fd_n 'fd_a 'fd_b 'fd_dent 'fd_d 'fd_f 'fd_picks 'fd_rock 'fd_small 'fd_isles 'fd-specks? 'fd-rock-raw)

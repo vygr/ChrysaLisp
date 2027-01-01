@@ -1,5 +1,4 @@
 (report-header "Integer Edges: overflow, division, shifts, n-ary forms")
-(import "lib/consts/numbers.inc")
 (defq +ie_1000000000 1000000000d)
 
 (defq edge_max 9223372036854775807 edge_min -9223372036854775808)
@@ -103,4 +102,4 @@
 (defq ie_big (* +ie_1000000000 +ie_1000000000 +ie_1000000000))
 (when (starts-with "obj/vp64" (load-path))
 	(assert-eq "emulated, a double too big is the biggest integer" 9223372036854775807 (n2i ie_big))
-	(assert-eq "emulated, one too far below is the most negative" (<< 1 63) (n2i (- +double_0 ie_big))))
+	(assert-eq "emulated, one too far below is the most negative" (<< 1 63) (n2i (- 0d ie_big))))

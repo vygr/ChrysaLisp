@@ -17,7 +17,7 @@
 (defun turn-step (angle)
 	; (turn-step angle) -> num
 	;where a slider is for an angle, the nearest
-	(n2i (+ (/ (* angle (const (n2d +turn_steps))) +double_2pi) +double_1/2)))
+	(n2i (+ (/ (* angle (const (n2d +turn_steps))) +double_2pi) 0.5d)))
 
 (defclass Turn () (Flow)
 	; (Turn) -> turn
@@ -39,7 +39,7 @@
 			'("X rot:" "Y rot:" "Z rot:")))
 	(.-> this (:add_child names) (:add_child bars))
 	(def this :flow_flags +flow_right_fill :sliders sliders
-		:angles (list +double_0 +double_0 +double_0))
+		:angles (list 0d 0d 0d))
 
 	(defmethod :get_turn ()
 		; (. turn :get_turn) -> (x y z)

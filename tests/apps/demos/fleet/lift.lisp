@@ -6,10 +6,10 @@
 (defun lt-cars (seconds)
 	; (lt-cars seconds) -> ((run track below speed) ...)
 	;those on the move near enough to be seen
-	(filter (# (< +double_0 (third %0) (const (lift-below +lift_seen)))) (map! (# (lift-car (!) (n2d seconds))) '() 0 +lift_cars)))
+	(filter (# (< 0d (third %0) (const (lift-below +lift_seen)))) (map! (# (lift-car (!) (n2d seconds))) '() 0 +lift_cars)))
 
 ;ten minutes of it, a second at a time
-(defq lt_all (map! (# (lt-cars (!))) '() 0 600) lt_most 0 lt_near 100000d lt_jump +double_0)
+(defq lt_all (map! (# (lt-cars (!))) '() 0 600) lt_most 0 lt_near 100000d lt_jump 0d)
 (each (lambda (cars)
 		(setq lt_most (max lt_most (length cars)))
 		;any two on the one track
@@ -23,57 +23,57 @@
 (each (lambda (now next)
 		(each (lambda ((run track below speed))
 				(when (defq then (some (# (and (= (first %0) run) (= (second %0) track) %0)) next))
-					(setq lt_jump (max lt_jump (abs (- (- below (third then)) (* +double_1/2 (+ speed (last then)))))))))
+					(setq lt_jump (max lt_jump (abs (- (- below (third then)) (* 0.5d (+ speed (last then)))))))))
 			now))
 	(most lt_all) (rest lt_all))
 (assert-list-eq "what is not so of ten minutes of it" '() (untrue
 	"always one on the move" (every (const nempty?) lt_all)
 	"three at once, and never more" (= lt_most 3)
 	"two on one track kilometres down it" (> lt_near 5000d)
-	"each as fast as it says" (< lt_jump +double_1/10)))
+	"each as fast as it says" (< lt_jump 0.1d)))
 
 ;one car through: up a track, in, and down the next
 (assert-list-eq "it comes up the first track, goes down the second, and the next time round is another car" (list '(0 0) '(0 1) +lift_cars)
-	(list (slice (lift-car 0 +double_-10) 0 2) (slice (lift-car 0 50d) 0 2) (first (lift-car 0 140d))))
-(assert-true "slower as it nears, then it is in the station, and then down" (and (< +double_0 (last (lift-car 0 +double_-5)) (last (lift-car 0 +double_-10)))
-	(= +double_0 (third (lift-car 0 20d))) (< (last (lift-car 0 50d)) +double_0)))
+	(list (slice (lift-car 0 -10d) 0 2) (slice (lift-car 0 50d) 0 2) (first (lift-car 0 140d))))
+(assert-true "slower as it nears, then it is in the station, and then down" (and (< 0d (last (lift-car 0 -5d)) (last (lift-car 0 -10d)))
+	(= 0d (third (lift-car 0 20d))) (< (last (lift-car 0 50d)) 0d)))
 
 ;one in or gone every fifteen seconds, each track taking its turn
 (assert-list-eq "in, gone, in, gone" '(:up :down :up :down)
 	(map (lambda (at)
 			(cond
-				((some (# (< +double_0 (last %0) 13d)) (lt-cars (- at 1))) :up)
-				((some (# (< -13d (last %0) +double_0)) (lt-cars (+ at 1))) :down)))
+				((some (# (< 0d (last %0) 13d)) (lt-cars (- at 1))) :up)
+				((some (# (< -13d (last %0) 0d)) (lt-cars (+ at 1))) :down)))
 		'(150 165 180 195)))
 (assert-list-eq "the tracks in turn" '(0 1 2 0) (map (# (second (lift-car (% %0 +lift_cars) (n2d (- (* %0 30) 5))))) '(6 7 8 9)))
 
 ;where one is: a corner of the stalk each, its nose up and its back out
-(defq lt_frame (list (doubles +double_0 +double_0 +double_0) (quat-unity)))
+(defq lt_frame (list (doubles 0d 0d 0d) (quat-unity)))
 (bind '(lt_at lt_turn) (lift-place 1 1000d lt_frame))
 (bind '(& lt_out lt_aft) (quat-axes lt_turn))
 (assert-list-eq "what is not so of a car's place" '() (untrue
-	"the second track at half way round" (< (vec-dist lt_at (doubles (neg +lift_out) +double_0 (neg (+ +lift_dock 1000d)))) +double_1/10)
-	"its back out from the stalk" (> (nums-dot lt_out (doubles +double_-1 +double_0 +double_0)) 0.999d)
-	"and its tail down it" (> (nums-dot lt_aft (doubles +double_0 +double_0 +double_-1)) 0.999d)))
+	"the second track at half way round" (< (vec-dist lt_at (doubles (neg +lift_out) 0d (neg (+ +lift_dock 1000d)))) 0.1d)
+	"its back out from the stalk" (> (nums-dot lt_out (doubles -1d 0d 0d)) 0.999d)
+	"and its tail down it" (> (nums-dot lt_aft (doubles 0d 0d -1d)) 0.999d)))
 
 ;a mooring: a car on the move, knocked loose, and its track shut to others
 (defun lt-run (lift n)
 	; (lt-run lift n) -> lift
 	;so many seconds of it, ten steps to a second
-	(times (* n 10) (. lift :step +double_1/10))
+	(times (* n 10) (. lift :step 0.1d))
 	lift)
 (defq lt_lift (Lift 0))
-(assert-true "it is on its way in as a battle starts" (and (. lt_lift :leaving?) (= (get :track lt_lift) 0) (< (get :speed lt_lift) +double_0)))
+(assert-true "it is on its way in as a battle starts" (and (. lt_lift :leaving?) (= (get :track lt_lift) 0) (< (get :speed lt_lift) 0d)))
 (lt-run lt_lift 30)
 (assert-true "then it is in, and still, where it cannot be hit loose" (and (not (. lt_lift :leaving?)) (not (. lt_lift :cast_off))))
 (def lt_lift :shut '(1))
 (lt-run lt_lift 40)
-(assert-list-eq "the next track shut, it waits, till its next leg on one that is not" '(:waiting :t :riding) (list (get :state lt_lift) (= (get :below lt_lift) +double_0)
+(assert-list-eq "the next track shut, it waits, till its next leg on one that is not" '(:waiting :t :riding) (list (get :state lt_lift) (= (get :below lt_lift) 0d)
 	(progn (def lt_lift :shut '()) (lt-run lt_lift 60) (get :state lt_lift))))
 (assert-list-eq "on the stalk it is knocked loose, but the once" '(:t :nil) (list (if (. lt_lift :cast_off) :t) (. lt_lift :cast_off)))
 (bind '(lt_vel lt_spin) (. lt_lift :thrown (. lt_lift :place lt_frame)))
 (bind '(& lt_out lt_aft) (quat-axes (second (. lt_lift :place lt_frame))))
-(assert-true "off it, and on as it went" (and (>= (nums-dot lt_vel lt_out) +lift_thrown) (> (abs (- (nums-dot lt_vel lt_aft) (get :speed lt_lift))) +double_-1)))
+(assert-true "off it, and on as it went" (and (>= (nums-dot lt_vel lt_out) +lift_thrown) (> (abs (- (nums-dot lt_vel lt_aft) (get :speed lt_lift))) -1d)))
 (lt-run lt_lift 200)
 (assert-list-eq "it is on no timetable then, and a new one is, once it has gone" '(:away :riding) (list (get :state lt_lift)
 	(progn (. (. lt_lift :gone) :renewed) (lt-run lt_lift 150) (get :state lt_lift))))

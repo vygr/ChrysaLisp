@@ -44,12 +44,12 @@
 ;how high a mech lifts its feet, and how near one ahead a unit waits; how
 ;far round a mech's body turns from its legs; how fast a mech's beacon
 ;turns, a second, how far down its beam looks, and where its lamp is on it
-(defq +unit_lift 1.1d +unit_room 17d +unit_twist +double_2
+(defq +unit_lift 1.1d +unit_room 17d +unit_twist 2d
 	;how big each +design and the walker are to each other,
 	;and how heavy, and what they are; how far one of a squad sees the rest
-	*unit_wide* '(2.2d 3.5d 4.2d 4.5d) *unit_heavy* (list +double_1 +double_3 +double_5 +double_8)
-	+walker_wide 4.2d +unit_mates 70d +unit_shove +double_8 +unit_eye +double_7
-	+unit_spin 7.5d +unit_beam (doubles +double_0 -0.25d +double_-1) +unit_lamp (doubles +double_0 0.3d +double_0)
+	*unit_wide* '(2.2d 3.5d 4.2d 4.5d) *unit_heavy* (list 1d 3d 5d 8d)
+	+walker_wide 4.2d +unit_mates 70d +unit_shove 8d +unit_eye 7d
+	+unit_spin 7.5d +unit_beam (doubles 0d -0.25d -1d) +unit_lamp (doubles 0d 0.3d 0d)
 	;how many bolts of the walker's each takes: 30 for each missile of its
 	;that does the same, so a full charge of the guns, 33 of them, is one
 	;missile, a few going wide; one a small mech, three a middling, six a
@@ -59,13 +59,13 @@
 	;how high a unit's middle is, about, and how near it a shot may be to
 	;hit it, and to a piece of one; how far aside each stands from the
 	;last; how much bigger its bones' boxes are than they are
-	+unit_middle +double_5 +unit_reach 8.5d +unit_bit +double_6 +unit_aside 0.02d +unit_margin 0.25d
+	+unit_middle 5d +unit_reach 8.5d +unit_bit 6d +unit_aside 0.02d +unit_margin 0.25d
 	;one blown up: how fast its pieces fly out, and up at least and how
 	;much more, how fast they tumble, what pulls them down, how much of it
 	;one keeps as it bounces and how slow it rests, how high its middle is
 	;over what it lies on, and how long it is there
-	+bit_out 11d +bit_up +double_6 +bit_more 12d +bit_turn +double_5 +bit_fall (doubles +double_0 -20d +double_0)
-	+bit_keeps 0.35d +bit_slow +double_2 +bit_high 0.75d +bit_life 45d
+	+bit_out 11d +bit_up 6d +bit_more 12d +bit_turn 5d +bit_fall (doubles 0d -20d 0d)
+	+bit_keeps 0.35d +bit_slow 2d +bit_high 0.75d +bit_life 45d
 	;the paints, first and second, one pair a machine by its seed, or by
 	;its squad, till there are teams: a mech red, green, yellow,
 	;cyan, blue or magenta, a tank black or white
@@ -98,7 +98,7 @@
 	;where the middle of a piece of one blown up is, its joint not always
 	;in it
 	(enum-bind +piece bit at turn (box lo hi))
-	(nums-add at (quat-vec3-rot turn (nums-scale (nums-add lo hi) +double_1/2))))
+	(nums-add at (quat-vec3-rot turn (nums-scale (nums-add lo hi) 0.5d))))
 
 (defclass Unit (kind made x z yaw seed design world squad) :nil
 	; (Unit kind made x z yaw seed design world squad) -> unit
@@ -108,14 +108,14 @@
 	(bind '(a b &ignore) (rnd-picks seed 3))
 	(defq paints (if (eql kind :tank) +tank_paints +mech_paints) coat (% (n2i (* a 997d)) (length paints))
 		paint (map (const n2f) (elem-get paints coat)) tough (if (eql kind :tank) (elem-get *tank_tough* coat) (elem-get *unit_tough* design)))
-	(def this :kind kind :made made :x x :z z :yaw yaw :aim yaw :pitch +double_0 :speed +double_0 :gone +double_0 :round +double_0
+	(def this :kind kind :made made :x x :z z :yaw yaw :aim yaw :pitch 0d :speed 0d :gone 0d :round 0d
 		:rig (Rig (elem-get made +made_bones))
 		:gait (when (eql kind :mech) (enum-bind +made_mech made apart high stride) (Gait apart stride +unit_lift high))
-		:hash (n2f b) :paint paint :life tough :tough tough :hurt +float_0 :from :nil :to :nil :lit +float_0
-		:spin (* b +double_2pi) :hidden :t :y +double_0 :design design :squad squad :world world
-		:thing (defq thing (. world :add :unit (doubles x +double_0 z)
-			(list (doubles +double_0 +double_0 +double_0) :nil (list :sphere (elem-get *unit_wide* design)))
-			:type (if squad +unit_type_squad +unit_type_machine) :mask +collide_all :mass (elem-get *unit_heavy* design) :rate +unit_shove :bounce +double_0))
+		:hash (n2f b) :paint paint :life tough :tough tough :hurt 0f :from :nil :to :nil :lit 0f
+		:spin (* b +double_2pi) :hidden :t :y 0d :design design :squad squad :world world
+		:thing (defq thing (. world :add :unit (doubles x 0d z)
+			(list (doubles 0d 0d 0d) :nil (list :sphere (elem-get *unit_wide* design)))
+			:type (if squad +unit_type_squad +unit_type_machine) :mask +collide_all :mass (elem-get *unit_heavy* design) :rate +unit_shove :bounce 0d))
 		:kept (if squad (. world :keep (. world :sense thing :mates +unit_mates +unit_type_squad))))
 
 	(defmethod :eye ()
@@ -123,7 +123,7 @@
 		;where it sees from, a mech's beacon or a tank's turret, or over where
 		;it is if it is hidden, not posed
 		(if (get :hidden this) (doubles (get :x this) (+ (get :y this) +unit_eye) (get :z this)) (if (get :gait this) (. (get :rig this) :place :lamp +unit_lamp)
-			(. (get :rig this) :place :turret (const (doubles +double_0 +double_1 +double_0))))))
+			(. (get :rig this) :place :turret (const (doubles 0d 1d 0d))))))
 
 	(defmethod :step (dt want to_yaw to_aim to_pitch ground &optional hidden)
 		; (. unit :step dt want to_yaw to_aim to_pitch ground [hidden]) -> :nil | (side at)
@@ -138,14 +138,14 @@
 		(raise :yaw :aim :pitch :speed :gone :round :rig :gait :made :spin :world :thing)
 		(defq was yaw)
 		(bind '(fast quick turn swing) (last made))
-		(defq off (angle-near (- to_yaw yaw)) want (* want fast (max +double_0 (cos (min +double_hpi (abs (* off +double_2)))))))
+		(defq off (angle-near (- to_yaw yaw)) want (* want fast (max 0d (cos (min +double_hpi (abs (* off 2d)))))))
 		;held on the flat, whatever pushed it: one over the rest would meet
 		;none of them, nor a shot
 		(defq at (. (. world :mover) :place thing) x (first at) z (third at)
 			;how far its body is round from its legs and how far it would be, a
 			;mech's never the way round its back, a tank's turret the nearer way
 			twist (angle-near (- aim yaw)) to_twist (angle-near (- to_aim yaw)))
-		(elem-set at 1 +double_0)
+		(elem-set at 1 0d)
 		;how far it has gone, where it is and not where it would be, and how
 		;far round: a tank's tracks go by them, so never slide
 		(setq gone (+ gone (- (* (- x (get :x this)) (sin yaw)) (* (- z (get :z this)) (cos yaw)))))
@@ -153,10 +153,10 @@
 		(setq twist (+ twist (max (neg (* swing dt)) (min (* swing dt) (- to_twist twist))))
 			yaw (angle-near (rig-slew yaw to_yaw (* turn dt))) aim (angle-near (+ yaw twist))
 			pitch (+ pitch (max (neg (* swing dt)) (min (* swing dt) (- to_pitch pitch))))
-			speed (if (> want speed) (min want (+ speed (* quick dt))) (max want (- speed (* quick +double_2 dt))))
+			speed (if (> want speed) (min want (+ speed (* quick dt))) (max want (- speed (* quick 2d dt))))
 			round (+ round (angle-near (- yaw was)))
 			spin (angle-near (- spin (* +unit_spin dt))))
-		(nums-scale (doubles (sin yaw) +double_0 (neg (cos yaw))) speed (. (. world :mover) :vel thing))
+		(nums-scale (doubles (sin yaw) 0d (neg (cos yaw))) speed (. (. world :mover) :vel thing))
 		(def this :x x :z z :y (ground x z))
 		(lower :spin :yaw :aim :pitch :speed :gone :round)
 		(def this :hidden hidden)
@@ -186,9 +186,9 @@
 		; (. unit :hit power) -> :t | :nil
 		;so many bolts' worth taken off it, :t if that was the last of it
 		(raise :life)
-		(defq was life life (max +double_0 (- life power)))
-		(def this :life life :hurt (n2f (- +double_1 (/ life (get :tough this)))))
-		(and (> was +double_0) (= life +double_0)))
+		(defq was life life (max 0d (- life power)))
+		(def this :life life :hurt (n2f (- 1d (/ life (get :tough this)))))
+		(and (> was 0d) (= life 0d)))
 
 	(defmethod :aim (from way far)
 		; (. unit :aim from way far) -> :nil | along
@@ -198,7 +198,7 @@
 			off (- (nums-dot to to) (* along along)) best :nil)
 		(and (< off (const (* +unit_reach +unit_reach))) (< (neg +unit_reach) along (+ far +unit_reach))
 			(cond
-				((get :hidden this) (and (< +double_0 along far) (< off (const (* +double_3 +double_3))) along))
+				((get :hidden this) (and (< 0d along far) (< off (const (* 3d 3d))) along))
 				(:t (defq boxes (get :boxes this) unit_of (elem-get (get :made this) +made_meshes))
 					(. (get :rig this) :each (lambda (name at turn)
 						(bind '(p w) (frame-ray from way (list at turn)))
@@ -242,9 +242,9 @@
 	;their world, on the flat, over twice as wide as the city, as what is
 	;more than half of it off is met the other way round, and the walker
 	;in it, as heavy as can be
-	(defq world (Physics (const (doubles 3072d +double_0 3072d)) 24d 1 :t))
-	(def this :world world :walker (. world :add :walker (doubles +double_0 +double_0 +double_0)
-		(list (doubles +double_0 +double_0 +double_0) :nil (list :sphere +walker_wide)) :type +unit_type_walker :mask +collide_all :mass +double_0))
+	(defq world (Physics (const (doubles 3072d 0d 3072d)) 24d 1 :t))
+	(def this :world world :walker (. world :add :walker (doubles 0d 0d 0d)
+		(list (doubles 0d 0d 0d) :nil (list :sphere +walker_wide)) :type +unit_type_walker :mask +collide_all :mass 0d))
 
 	(defmethod :add (kind seed x z yaw &optional design squad)
 		; (. units :add kind seed x z yaw [design squad]) -> unit
@@ -306,8 +306,8 @@
 		;the first of them a way meets before far, (. unit :aim), but one:
 		;tried only if it comes near any in their world, on the flat
 		(defq wx (first way) wz (third way) flat (sqrt (+ (* wx wx) (* wz wz))) best :nil)
-		(when (or (< flat +double_1/10) (. (get :world this) :cast (doubles (first from) +double_0 (third from))
-				(doubles (/ wx flat) +double_0 (/ wz flat)) (* far flat) +double_2 (const (bit-mask +unit_type_squad +unit_type_machine))))
+		(when (or (< flat 0.1d) (. (get :world this) :cast (doubles (first from) 0d (third from))
+				(doubles (/ wx flat) 0d (/ wz flat)) (* far flat) 2d (const (bit-mask +unit_type_squad +unit_type_machine))))
 			(each (# (and (nql %0 but) (defq s (. %0 :aim from way (if best (first best) far))) (setq best (list s %0)))) (get :all this)))
 		best)
 
@@ -316,9 +316,9 @@
 		;those a blast at a place reaches, and how much of it each takes, all
 		;of it at its side, a third at its edge
 		(reduce (lambda (out unit)
-				(defq wide (elem-get *unit_wide* (get :design unit)) far (max +double_0 (- (vec-dist at (doubles (get :x unit)
-					(max (get :y unit) (min (+ (get :y unit) (* +double_2 wide)) (second at))) (get :z unit))) wide)))
-				(if (< far reach) (push out (list (- +double_1 (* 0.67d (/ far reach))) unit)))
+				(defq wide (elem-get *unit_wide* (get :design unit)) far (max 0d (- (vec-dist at (doubles (get :x unit)
+					(max (get :y unit) (min (+ (get :y unit) (* 2d wide)) (second at))) (get :z unit))) wide)))
+				(if (< far reach) (push out (list (- 1d (* 0.67d (/ far reach))) unit)))
 				out)
 			(get :all this) (list)))
 
@@ -328,12 +328,12 @@
 		;its middle, and it is gone
 		(unless (get :hidden unit)
 			(defq mid (. unit :eye) hash (get :hash unit) bits (get :bits this))
-			(def unit :hurt +float_1 :lit +float_0)
+			(def unit :hurt 1f :lit 0f)
 			(defq tail (. unit :tail))
 			(each (lambda ((id at turn box))
-					(defq a (* +double_2pi (rnd-unit)) out (* +bit_out (rnd-between +double_1/4 +double_1)))
+					(defq a (* +double_2pi (rnd-unit)) out (* +bit_out (rnd-between 0.25d 1d)))
 					(push bits (list id at turn (doubles (* out (cos a)) (+ +bit_up (* +bit_more (rnd-unit))) (* out (sin a)))
-						(rnd-way) (* +bit_turn (rnd-between +double_1/4 +double_1)) hash tail now
+						(rnd-way) (* +bit_turn (rnd-between 0.25d 1d)) hash tail now
 						;its box, for a shot
 						box)))
 				(. unit :parts)))
@@ -371,19 +371,19 @@
 		(defq ended (list))
 		(def this :bits (filter (lambda (bit)
 				(enum-bind +piece bit at turn vel axis rate born (box lo hi))
-				(when (> rate +double_0)
+				(when (> rate 0d)
 					(nums-add vel (nums-scale +bit_fall dt) vel)
 					(setq at (nums-add at (nums-scale vel dt)) turn (quat-mul (quat-axis-angle axis (* rate dt)) turn))
 					;it lies on its own box, as it is turned, a little into the
 					;ground, as what it stands on is dug
-					(defq middle (quat-vec3-rot turn (nums-scale (nums-add lo hi) +double_1/2))
-						tall (nums-dot (nums-abs (quat-vec3-rot (quat-conj turn) (const (doubles +double_0 +double_1 +double_0)))) (nums-scale (nums-sub hi lo) +double_1/2))
+					(defq middle (quat-vec3-rot turn (nums-scale (nums-add lo hi) 0.5d))
+						tall (nums-dot (nums-abs (quat-vec3-rot (quat-conj turn) (const (doubles 0d 1d 0d)))) (nums-scale (nums-sub hi lo) 0.5d))
 						low (- (+ (ground (+ (first at) (first middle)) (+ (third at) (third middle))) (* tall +bit_high)) (second middle)))
 					(when (< (second at) low)
 						(elem-set at 1 low)
 						(bind '(vx vy vz) vel)
 						(setq vel (nums-scale (doubles vx (abs vy) vz) +bit_keeps) rate (* rate 0.6d))
-						(if (< (second vel) +bit_slow) (setq rate +double_0)))
+						(if (< (second vel) +bit_slow) (setq rate 0d)))
 					(elem-set bit +piece_at at) (elem-set bit +piece_turn turn) (elem-set bit +piece_vel vel) (elem-set bit +piece_rate rate))
 				(cond
 					((< (- now born) +bit_life))
@@ -400,16 +400,16 @@
 		(defq me unit first_up :t ux (get :x unit) uz (get :z unit) fx (sin (get :yaw unit)) fz (neg (cos (get :yaw unit)))
 			in_way (lambda (ox oz)
 				(defq dx (- ox ux) dz (- oz uz) on (+ (* dx fx) (* dz fz)) side (abs (- (* dx fz) (* dz fx))))
-				(and (< +double_0 on +unit_room) (< side +double_6))))
+				(and (< 0d on +unit_room) (< side 6d))))
 		(or (in_way x z) (some (# (and (if (eql %0 me) (setq first_up :nil) :t)
-					(or first_up (> (abs (cos (- (get :yaw %0) (get :yaw me)))) +double_1/2)) (in_way (get :x %0) (get :z %0)))) (get :all this))))
+					(or first_up (> (abs (cos (- (get :yaw %0) (get :yaw me)))) 0.5d)) (in_way (get :x %0) (get :z %0)))) (get :all this))))
 
 	(defmethod :meet (dt x z)
 		; (. units :meet dt x z) -> units
 		;all moved on by dt as they go, and kept from each other and from the
 		;walker, at x z
 		(raise :world :walker)
-		(nums-add (doubles x +double_0 z) (const (doubles +double_0 +double_0 +double_0)) (. (. world :mover) :place walker))
+		(nums-add (doubles x 0d z) (const (doubles 0d 0d 0d)) (. (. world :mover) :place walker))
 		(. world :step dt)
 		this)
 

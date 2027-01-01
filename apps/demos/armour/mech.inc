@@ -79,7 +79,7 @@
 	; (mech-pipe s kind radius sides (x y z) (x y z))
 	;a round of so many sides from one place to another, an axle, a barrel
 	(defq mech_kind kind a (apply (const vec3-of) from) b (apply (const vec3-of) to))
-	(member-tube s a b (n2d radius) sides (const (doubles +double_0 +double_1 +double_0)) +double_0 (lambda (&ignore) mech_kind)))
+	(member-tube s a b (n2d radius) sides (const (doubles 0d 1d 0d)) 0d (lambda (&ignore) mech_kind)))
 
 (defun mech-ring (girth ring)
 	; (mech-ring girth (along low_wide high_wide low high cut)) -> ring
@@ -300,8 +300,8 @@
 	; (brawler-barrels) -> ((x y z) ...)
 	;the mouths of a cannon's six barrels, round it
 	(map! (lambda ()
-			(defq a (/ (* +double_2pi (n2d (!))) +double_6))
-			(list (n2q (* (cos a) +double_1/4)) (- (n2q (* (sin a) +double_1/4)) 1.68) -3.17))
+			(defq a (/ (* +double_2pi (n2d (!))) 6d))
+			(list (n2q (* (cos a) 0.25d)) (- (n2q (* (sin a) 0.25d)) 1.68) -3.17))
 		'() 0 6))
 
 (defun brawler-arm ()
@@ -480,7 +480,7 @@
 (defun mech-grown (s big)
 	; (mech-grown s big) -> floats
 	;a solid's vertices, its places, the first three of each, times big
-	(defq v (solid-verts s) n (doubles big big big +double_1 +double_1 +double_1 +double_1 +double_1))
+	(defq v (solid-verts s) n (doubles big big big 1d 1d 1d 1d 1d))
 	(nums-convert (nums-mul v (apply (const cat) (map (lambda (&ignore) n) (str-alloc (/ (length v) +mech_vert_size))))) (floats)))
 
 (defun mech-make (seed &optional design)
@@ -494,7 +494,7 @@
 	(setd design (min +design_mech_last (n2i (* c (const (n2d (inc +design_mech_last)))))))
 	(bind '(hips body gun rack (thigh_of shin_of foot_of) (ax ay az) (rx ry rz) (lx ly lz) (thigh shin apart girth edge) (knees stride) pace size)
 		(mech-design design))
-	(defq more +double_1/2 big (n2d size) grown (# (nums-scale %0 big)) thigh (+ thigh (n2q (* more a))) shin (+ shin (n2q (* more b))) ankle 0.62
+	(defq more 0.5d big (n2d size) grown (# (nums-scale %0 big)) thigh (+ thigh (n2q (* more a))) shin (+ shin (n2q (* more b))) ankle 0.62
 		joint (lambda (name parent x y z) (list name parent (grown (vec3-of x y z))))
 		bones (bones-make (list (joint :hips :nil 0.0 0.0 0.0) (joint :body :hips 0.0 0.7 0.0)
 			(joint :arm_l :body (neg ax) ay az) (joint :arm_r :body ax ay az) (joint :rack :body rx ry rz) (joint :lamp :body lx ly lz)
@@ -517,7 +517,7 @@
 	(bind '(at lean) (. gait :hips x z))
 	(defq hips (quat-mul (quat-axis-angle +rig_up (neg yaw)) (quat-axis-angle +rig_back (* lean -0.035d)))
 		sway (* lean 0.16d) guns (quat-axis-angle +rig_right pitch)
-		ahead (doubles (sin yaw) +double_0 (neg (cos yaw))))
+		ahead (doubles (sin yaw) 0d (neg (cos yaw))))
 	(. rig :turn :body (quat-axis-angle +rig_up (neg (- aim yaw))))
 	(. rig :turn :lamp (quat-axis-angle +rig_up spin))
 	(. rig :turn :arm_l guns)
@@ -526,7 +526,7 @@
 	(each (lambda ((foot foot_yaw k) (thigh shin name))
 			;its heel up as it is lifted, its toe as it comes down
 			(defq toe (* 0.35d (sin (* k +double_2pi))))
-			(. rig :reach thigh shin (nums-add foot (doubles +double_0 ankle +double_0)) (nums-scale ahead knees) name)
+			(. rig :reach thigh shin (nums-add foot (doubles 0d ankle 0d)) (nums-scale ahead knees) name)
 			(. rig :put name (quat-mul (quat-axis-angle +rig_up (neg foot_yaw)) (quat-axis-angle +rig_right (neg toe)))))
 		(. gait :feet) '((:thigh_l :shin_l :foot_l) (:thigh_r :shin_r :foot_r)))
 	rig)

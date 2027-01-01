@@ -18,7 +18,7 @@
 	(> (length (unique (sort (map (# (str (elem-get %0 +globe_tints))) tpl_ringed)))) 2)))
 (assert-true "the rings are clear of its face, the outside of them further out, and thick" (every (lambda (planet)
 	(bind '(from to & thick) (first (elem-get planet +globe_rings)))
-	(and (< +double_1 from to) (> thick +double_0))) tpl_ringed))
+	(and (< 1d from to) (> thick 0d))) tpl_ringed))
 (assert-list-eq "jupiter, saturn and mars are what they say, and say so, where another name does not" (list (list +planet_giant +planet_ringed +planet_rocky) (list +planet_giant :nil)) (list
 	(map (# (first (planet-of %0))) '("Jupiter" "saturn" "mars"))
 	(map (const planet-named) '("JUPITER" "rust"))))
@@ -28,14 +28,14 @@
 (bind '(tpl_vals tpl_storms tpl_facing) (planet-looks "jupiter" (planet-of "jupiter")))
 (assert-list-eq "each input of the bake once, its storms ways out from its middle, a radius each, none in another" '(:t :t :t) (list
 	(= (length tpl_vals) (length (unique (sort (map (# (str (first %0))) tpl_vals)))) 12)
-	(if (every (# (< (abs (- (vec-length (slice %0 0 3)) +double_1)) 0.0001d)) tpl_storms) :t)
+	(if (every (# (< (abs (- (vec-length (slice %0 0 3)) 1d)) 0.0001d)) tpl_storms) :t)
 	(if (every (lambda ((a b))
 		(bind '(p q) (map (# (elem-get tpl_storms %0)) (list a b)))
 		(< (nums-dot (slice p 0 3) (slice q 0 3)) (cos (+ (last p) (last q)))))
 	'((0 1) (1 2) (2 0))) :t)))
 (assert-true "what is to be seen of a giant is its greatest storm" (progn
 	(bind '(x & z &ignore) (first tpl_storms))
-	(< (abs (- (* x (cos tpl_facing)) (* +double_-1 z (sin tpl_facing)))) 0.0001d)))
+	(< (abs (- (* x (cos tpl_facing)) (* -1d z (sin tpl_facing)))) 0.0001d)))
 (assert-true "an Earth has nothing that is" (not (third (planet-looks "blue marble" (planet-row +planet_earth)))))
 
 ;the inputs of the shaders that draw it
@@ -45,11 +45,11 @@
 (assert-list-eq "its maps as big as they were made" (list (const (doubles 2048d 1024d)) (const (doubles 2048d 1024d)))
 	(map second (filter (# (find (first %0) '(planet_pixels cloud_pixels))) (planet-look-vals (planet-of "jupiter") tpl_maps))))
 (assert-list-eq "rings of one with none, not thick, of one with rings, its own" '(:t :t) (list
-	(= +double_0 (last (second (first (planet-ring-vals (planet-of "mars"))))))
-	(> (last (second (first (planet-ring-vals (planet-of "saturn"))))) +double_0)))
+	(= 0d (last (second (first (planet-ring-vals (planet-of "mars"))))))
+	(> (last (second (first (planet-ring-vals (planet-of "saturn"))))) 0d)))
 
 ;a small map of it baked, by the GPU or the nodes
-(defq tpl_bakes (map (# (planet-bake 64 32 (cat (first (planet-looks %0 (planet-of %0))) (list (list 'layer +double_0))))) '("jupiter" "mars" "jupiter")))
+(defq tpl_bakes (map (# (planet-bake 64 32 (cat (first (planet-looks %0 (planet-of %0))) (list (list 'layer 0d))))) '("jupiter" "mars" "jupiter")))
 (assert-list-eq "the same of the same name, and another of another" '(:t :t) (list
 	(eql (first tpl_bakes) (third tpl_bakes))
 	(nql (first tpl_bakes) (second tpl_bakes))))

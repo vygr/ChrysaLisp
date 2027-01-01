@@ -14,7 +14,6 @@
 ; the QMF banks alone, the core's band at the new rate.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "./huff.inc")
 (import "./bits.inc")
 (import "./mdct.inc")
@@ -56,14 +55,14 @@
 ;chirp's bandwidth new on, falling and rising, the new and the old, and
 ;the least kept; the gain's most and the limiter's boost; and the
 ;synthesis's scale
-(defq +sbr_q31_scale (/ +double_1 2147483648d)
-	+sbr_warp_alter 0.76923076923076923077d +sbr_sqrt_2 (sqrt +double_2)
+(defq +sbr_q31_scale (/ 1d 2147483648d)
+	+sbr_warp_alter 0.76923076923076923077d +sbr_sqrt_2 (sqrt 2d)
 	+sbr_dequant_big 1e20 +sbr_predictor_most 16d
 	+sbr_relax 1.000001d +sbr_chirp_on 0.6d
 	+sbr_chirp_fall 0.75d +sbr_chirp_rise 0.90625d
 	+sbr_chirp_rise_was 0.09375d +sbr_chirp_least 0.015625d
 	+sbr_gain_most 100000d +sbr_boost_most 1.584893192d
-	+sbr_synthesis_scale (/ +double_1 64d))
+	+sbr_synthesis_scale (/ 1d 64d))
 
 ;;;;;;;;;;;
 ; the tables
@@ -78,8 +77,8 @@
 	(unless (. +sbr :find :tables)
 		(defq k +sbr_q31_scale pi (mdct-pi) books (. +sbr :find :books)
 			window (apply (const doubles) (map (# (* (n2d %0) k)) (. +sbr :find :window_q31)))
-			angle (lambda (k n d off) (/ (* pi (+ (n2d k) +double_1/2) (- (n2d (* 2 n)) off)) (n2d d)))
-			two +double_2)
+			angle (lambda (k n d off) (/ (* pi (+ (n2d k) 0.5d) (- (n2d (* 2 n)) off)) (n2d d)))
+			two 2d)
 		(scatter +sbr :tables (map (# (huff-table (second %0))) books) :least (map (const first) books) :window window
 			:window_ds (reduce! (# (push %0 (elem-get window (* 2 (!))))) '() (cap 320 (doubles)) 0 320)
 			:noise (apply (const doubles) (map (# (* (n2d %0) k)) (. +sbr :find :noise_q31)))
@@ -89,14 +88,14 @@
 			:noise_im (reduce! (# (push %0 (* (n2d (elem-get (. +sbr :find :noise_q31) (inc (* 2 (% (!) 512))))) k))) '() (cap 576 (doubles)) 0 576)
 			:alt (reduce! (# (push %0 (n2d (if (= (logand (!) 1) 0) 1 -1)))) '() (cap 64 (doubles)) 0 64)
 			:dct32 (mdct-tables 32) :dct64 (mdct-tables 64)
-			:ana_c (reduce! (# (push %0 (* two (cos (angle (!) 0 128 +double_-3))))) '() (cap 32 (doubles)) 0 32)
-			:ana_s (reduce! (# (push %0 (* two (sin (angle (!) 0 128 +double_-3))))) '() (cap 32 (doubles)) 0 32)
+			:ana_c (reduce! (# (push %0 (* two (cos (angle (!) 0 128 -3d))))) '() (cap 32 (doubles)) 0 32)
+			:ana_s (reduce! (# (push %0 (* two (sin (angle (!) 0 128 -3d))))) '() (cap 32 (doubles)) 0 32)
 			:smooth (map (const str-to-double) '("0.33333333333333" "0.30150283239582" "0.21816949906249" "0.11516383427084" "0.03183050093751"))
 			:limgain (map (const str-to-double) '("0.70795" "1.0" "1.41254" "10000000000"))
 			:bw (map (const str-to-double) '("0.0" "0.75" "0.9" "0.98"))
 			:flt_min 1.17549435e-38 :flt_eps 1.1920929e-7
 			:limiter_warp (map (const str-to-double) '("1.32715174233856803909" "1.18509277094158210129" "1.11987160404675912501"))
-			:zeros40 (fill (doubles) 40 +double_0) :zeros64 (fill (doubles) 64 +double_0))))
+			:zeros40 (fill (doubles) 40 0d) :zeros64 (fill (doubles) 64 0d))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;
 ; the frequency tables
@@ -105,20 +104,20 @@
 (defun sbr-log2 (x)
 	; (sbr-log2 double) -> double
 	;of 1 or more, by halving the step to it, pow being there and log not
-	(defq lo +double_0 hi +double_8)
+	(defq lo 0d hi 8d)
 	(times 48
-		(defq mid (/ (+ lo hi) +double_2))
-		(if (< (pow +double_2 mid) x) (setq lo mid) (setq hi mid)))
+		(defq mid (/ (+ lo hi) 2d))
+		(if (< (pow 2d mid) x) (setq lo mid) (setq hi mid)))
 	lo)
 
 (defun sbr-round (x)
 	; (sbr-round double) -> num
-	(n2i (floor (+ x +double_1/2))))
+	(n2i (floor (+ x 0.5d))))
 
 (defun sbr-bands (start stop n)
 	; (sbr-bands start stop n) -> nums
 	;the widths of n bands from start to stop, each the same ratio wider
-	(defq base (pow (/ (n2d stop) (n2d start)) (/ +double_1 (n2d n))) prod (n2d start) previous start
+	(defq base (pow (/ (n2d stop) (n2d start)) (/ 1d (n2d n))) prod (n2d start) previous start
 		out (cap n (nums)))
 	(times (dec n)
 		(setq prod (* prod base))
@@ -171,7 +170,7 @@
 						(defq vk0 (sbr-sorted (sbr-bands k0 k1 n0)) top0 (last vk0))
 						(when (> (reduce (const min) vk0 64) 0)
 							(cond
-								(two (defq warp (if (= (. sbr :find :alter_scale) 1) +sbr_warp_alter +double_1)
+								(two (defq warp (if (= (. sbr :find :alter_scale) 1) +sbr_warp_alter 1d)
 										n1 (* 2 (sbr-round (* (n2d half) warp (sbr-log2 (/ (n2d k2) (n2d k1))))))
 										vk1 (sbr-bands k1 k2 n1))
 									(when (< (reduce (const min) vk1 64) top0)
@@ -265,21 +264,21 @@
 	; (sbr-channel) -> data
 	;what a channel keeps: of the frame before its grid and the last of its
 	;envelope and noise, its filters and the states of its QMF banks
-	(defq zeros (fill (doubles) 64 +double_0))
+	(defq zeros (fill (doubles) 64 0d))
 	(scatter (Emap) :num_env 0 :freq_res (fill (nums) 9 0) :t_env (fill (nums) 9 0) :t_q (fill (nums) 3 0)
 		:num_noise 0 :frame_class 0 :amp_res 0 :df_env (fill (nums) 9 0) :df_noise (fill (nums) 2 0)
 		:invf (list (fill (nums) 5 0) (fill (nums) 5 0)) :harmonic_flag 0 :harmonic (fill (nums) 48 0)
 		:env_q (map! (lambda () (fill (nums) 48 0)) '() 0 9) :noise_q (map! (lambda () (fill (nums) 5 0)) '() 0 3)
-		:env (map! (lambda () (fill (doubles) 48 +double_0)) '() 0 9) :noise_f (map! (lambda () (fill (doubles) 5 +double_0)) '() 0 3)
-		:e_a (nums -1 -1) :t_env_old 0 :bw (fill (doubles) 5 +double_0) :index_noise 0 :index_sine 0
+		:env (map! (lambda () (fill (doubles) 48 0d)) '() 0 9) :noise_f (map! (lambda () (fill (doubles) 5 0d)) '() 0 3)
+		:e_a (nums -1 -1) :t_env_old 0 :bw (fill (doubles) 5 0d) :index_noise 0 :index_sine 0
 		:s_index (map! (lambda () (fill (nums) 48 0)) '() 0 9)
 		;the low band of the frame before, by band, and of the gains of its
 		;last slots, the 32 bands of the analysis of each slot, and the high
 		;band made of it, each slot's 64
-		:w (map! (lambda () (map! (lambda () (list (fill (doubles) 32 +double_0) (fill (doubles) 32 +double_0))) '() 0 32)) '() 0 2)
+		:w (map! (lambda () (map! (lambda () (list (fill (doubles) 32 0d) (fill (doubles) 32 0d))) '() 0 32)) '() 0 2)
 		:y (map! (lambda () (map! (lambda () (list (cat zeros) (cat zeros))) '() 0 38)) '() 0 2) :ypos 0
-		:g_temp (map! (lambda () (fill (doubles) 48 +double_0)) '() 0 42) :q_temp (map! (lambda () (fill (doubles) 48 +double_0)) '() 0 42)
-		:analysis (fill (doubles) 288 +double_0) :synthesis (fill (doubles) 2048 +double_0) :synthesis_head 0))
+		:g_temp (map! (lambda () (fill (doubles) 48 0d)) '() 0 42) :q_temp (map! (lambda () (fill (doubles) 48 0d)) '() 0 42)
+		:analysis (fill (doubles) 288 0d) :synthesis (fill (doubles) 2048 0d) :synthesis_head 0))
 
 (defun sbr-new (rate &optional ps)
 	; (sbr-new rate [ps]) -> sbr
@@ -543,14 +542,14 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (defun sbr-exp2 (x)
-	(pow +double_2 (n2d x)))
+	(pow 2d (n2d x)))
 
 (defun sbr-dequant (sbr)
 	; (sbr-dequant sbr)
 	;the envelopes and noise floors as levels: of a coupled pair the first
 	;the level and the second the balance, made each side's
 	(bind '(left right) (. sbr :find :data))
-	(defq n (. sbr :find :n) n_q (. sbr :find :n_q) sqrt2 +sbr_sqrt_2 one +double_1 big +sbr_dequant_big
+	(defq n (. sbr :find :n) n_q (. sbr :find :n_q) sqrt2 +sbr_sqrt_2 one 1d big +sbr_dequant_big
 		level (lambda (q add amp)
 			(if (= amp 1) (sbr-exp2 (+ q add))
 				(* (sbr-exp2 (+ (>>> q 1) add)) (if (= (logand q 1) 1) sqrt2 one)))))
@@ -601,7 +600,7 @@
 	;the low band, each of 32 bands its 40 slots: 8 of the frame before and
 	;the 32 of this one, below kx and kx before
 	(defq w (. ch :find :w) now (elem-get w (. ch :find :ypos)) before (slice (elem-get w (logxor (. ch :find :ypos) 1)) 24 32)
-		kx (. sbr :find :kx) kx_old (. sbr :find :kx_old) zero +double_0
+		kx (. sbr :find :kx) kx_old (. sbr :find :kx_old) zero 0d
 		now_r (map (const first) now) now_i (map (const second) now)
 		before_r (map (const first) before) before_i (map (const second) before)
 		;the 40 slots in turn, of a band below both, as most are, one gather
@@ -617,7 +616,7 @@
 	; (sbr-inverse sbr low) -> (alpha0 alpha1)
 	;of each band below k0 the two terms of its prediction, by its
 	;autocorrelation, each (re im), none of a band too tonal to predict
-	(defq zero +double_0 sixteen +sbr_predictor_most k +sbr_relax dots (fill (doubles) 14 zero))
+	(defq zero 0d sixteen +sbr_predictor_most k +sbr_relax dots (fill (doubles) 14 zero))
 	(map! (lambda ((r i))
 			;its sums by lag, native, lib/media/lisp.vp media_sbr_dots
 			(sbr-dots r i dots)
@@ -647,9 +646,9 @@
 	(defq bw (. ch :find :bw) invf (. ch :find :invf) tab (. +sbr :find :bw))
 	(each! (lambda (mode now was) (defq new (if (= (+ mode now) 1) +sbr_chirp_on (elem-get tab mode)))
 			(setq new (if (< new was)
-					(+ (* +sbr_chirp_fall new) (* +double_1/4 was))
+					(+ (* +sbr_chirp_fall new) (* 0.25d was))
 					(+ (* +sbr_chirp_rise new) (* +sbr_chirp_rise_was was))))
-			(elem-set bw (!) (if (< new +sbr_chirp_least) +double_0 new))) (list (first invf) (second invf) bw) 0 (. sbr :find :n_q)))
+			(elem-set bw (!) (if (< new +sbr_chirp_least) 0d new))) (list (first invf) (second invf) bw) 0 (. sbr :find :n_q)))
 
 (defun sbr-high (sbr ch low alphas)
 	; (sbr-high sbr data low alphas) -> ((re im) ...) | :nil
@@ -682,7 +681,7 @@
 	; (sbr-runs table count values kx) -> doubles
 	;48 doubles from kx: of each of count bands of the table, its value over
 	;its run, 0 below its first and above its last
-	(defq zero +double_0 top (elem-get table count))
+	(defq zero 0d top (elem-get table count))
 	(apply (const cat) (cat (list (fill (doubles) (- (first table) kx) zero))
 			(map! (# (fill (doubles) (- (elem-get table (inc (!))) %0) %1)) (list table values) 0 count)
 			(list (fill (doubles) (- (+ kx 48) top) zero)))))
@@ -725,12 +724,12 @@
 	;of each envelope the energy of the high band made, each band's, or
 	;over each band of its table, by the slots of the envelope. Each band's
 	;energy over the slots native, lib/media/lisp.vp media_sbr_energy
-	(defq kx (. sbr :find :kx) m (. sbr :find :m) t_env (. ch :find :t_env) n (. sbr :find :n) zero +double_0)
+	(defq kx (. sbr :find :kx) m (. sbr :find :m) t_env (. ch :find :t_env) n (. sbr :find :n) zero 0d)
 	(map! (lambda () (defq e (!)) (defq a (+ 2 (* 2 (elem-get t_env e))) b (+ 2 (* 2 (elem-get t_env (inc e))))
 				out (sbr-energy high kx m a b (fill (doubles) 48 zero)))
 			(cond
 				((= (. sbr :find :interpol_freq) 1)
-					(nums-scale out (/ +double_1 (n2d (- b a))) out))
+					(nums-scale out (/ 1d (n2d (- b a))) out))
 				(:t (defq res (elem-get (. ch :find :freq_res) (inc e)) table (if (= res 1) (. sbr :find :high) (. sbr :find :low))
 						energies out out (fill (doubles) 48 zero))
 					(each! (lambda () (defq p (!)) (defq lo (elem-get table p) hi (elem-get table (inc p))
@@ -744,7 +743,7 @@
 	;band's gains kept to its limit and its energy made what was sent,
 	;native, lib/media/lisp.vp media_sbr_gains
 	(defq kx (. sbr :find :kx) lim (. sbr :find :limiter) e_a (. ch :find :e_a) s_index (. ch :find :s_index)
-		zero +double_0 consts (doubles +double_1 (. +sbr :find :flt_eps) (. +sbr :find :flt_min) +sbr_gain_most
+		zero 0d consts (doubles 1d (. +sbr :find :flt_eps) (. +sbr :find :flt_min) +sbr_gain_most
 			+sbr_boost_most (elem-get (. +sbr :find :limgain) (. sbr :find :limiter_gains))))
 	(map (lambda ((orig q s) e_curr)
 			(defq e (!) delta (if (or (= e (second e_a)) (= e (first e_a))) 0 1)
@@ -766,7 +765,7 @@
 		alt (slice (. +sbr :find :alt) 0 m_max)
 		high_r (map! (const first) (list high) kx (+ kx m_max)) high_i (map! (const second) (list high) kx (+ kx m_max))
 		index_noise (. ch :find :index_noise) index_sine (. ch :find :index_sine) t0 (* 2 (first t_env))
-		zero +double_0 one +double_1)
+		zero 0d one 1d)
 	(cond
 		((. sbr :find :reset)
 			(each! (lambda () (elem-set g_temp (+ (!) t0) (cat (first (first gains))))
@@ -815,7 +814,7 @@
 	(defq kx (. sbr :find :kx) m (. sbr :find :m) kx_old (. sbr :find :kx_old) m_old (. sbr :find :m_old)
 		ypos (. ch :find :ypos) y1 (elem-get (. ch :find :y) ypos) y0 (elem-get (. ch :find :y) (logxor ypos 1))
 		i_temp (max (- (* 2 (. ch :find :t_env_old)) 32) 0) zeros (. +sbr :find :zeros64)
-		low_r (map (const first) low) low_i (map (const second) low) zero +double_0)
+		low_r (map (const first) low) low_i (map (const second) low) zero 0d)
 	;each slot the low band's slot i + 2 below top, the high band made above
 	;it, 0 above that
 	(map! (lambda () (defq old (< (!) i_temp) top (if old kx_old kx) span (if (or old (< (!) 32)) (if old m_old m) 0)
@@ -837,7 +836,7 @@
 	(defq tables (. +sbr :find :dct64) tw (first tables) rev (second tables)
 		alt (. +sbr :find :alt) win (. +sbr :find :window) a64 +sbr_synthesis_scale
 		v (. ch :find :synthesis) head (. ch :find :synthesis_head)
-		zero +double_0 out (fill (doubles) 2048 zero) one +double_1)
+		zero 0d out (fill (doubles) 2048 zero) one 1d)
 	(each! (lambda ((re im))
 			(defq a (sbr-dct4 re tw rev (cat re)) b (nums-mul (sbr-dct4 (slice im 64 0) tw rev (cat im)) alt))
 			(setq head (sbr-window v (cat (nums-scale (nums-sub b a) a64) (slice (nums-scale (nums-add a b) a64) 64 0))

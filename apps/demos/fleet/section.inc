@@ -46,27 +46,27 @@
 ;is cut into each way, the station's paint's, a port panel half a storey
 ;high, a hull's +hull_round across
 (defq +section_out (+ +ring_radius +ring_half_deep)
-	+section_long (/ (* +double_2pi +section_out) (n2d +ring_sections)) +section_high (* +double_2 +ring_half_deep)
+	+section_long (/ (* +double_2pi +section_out) (n2d +ring_sections)) +section_high (* 2d +ring_half_deep)
 	+section_ni 18 +section_nj 10 +section_bay_x (/ +section_long (n2d +section_ni))
-	+section_bay_z (/ (* +double_2 +ring_half_wide) (n2d +section_nj))
+	+section_bay_z (/ (* 2d +ring_half_wide) (n2d +section_nj))
 	+section_round (* +double_2pi +section_out) +section_z0 (neg +ring_half_wide)
 	+section_floors 6 +section_perim (* 2 (+ +section_ni +section_nj)) +section_n (* +section_ni +section_nj)
-	+section_deck (/ (- +ring_half_deep +ring_chamfer) +double_2)
+	+section_deck (/ (- +ring_half_deep +ring_chamfer) 2d)
 	;what the compartments of a section are, by its use, and the shapes of
 	;all its leaves by their keys
 	+section_uses ''((:bridge :quarters :lounge) (:quarters :galley :lounge) (:garden :lounge :galley) (:stores :stores :engine) (:engine :weapons :stores) (:quarters :lounge :garden))
 	+section_keys `',(cat (list +block_key) (fit-keys))
 	;how far round what is near a place may be laid out from it, one near
 	;the start of the ring's frame, one near its end, any other
-	+section_ahead `'(,+double_0 ,+section_round) +section_behind `'(,+double_0 ,(neg +section_round)) +section_here `'(,+double_0)
+	+section_ahead `'(0d ,+section_round) +section_behind `'(0d ,(neg +section_round)) +section_here `'(0d)
 	;its kind; how far out under its outer face a thing goes before it is let go of, how long a piece a missile flies
 	;past, and the turn's pull at its outer face
-	+section_kind +double_1
+	+section_kind 1d
 	;how much of it round is one solid of its hull, two bays, 9 cm off its
 	;curve
-	+section_solid (* +section_bay_x +double_2)
-	+section_lost 600d +section_small +double_3
-	+section_gravity (doubles +double_0 (neg (* +ring_turn +ring_turn +section_out)) +double_0))
+	+section_solid (* +section_bay_x 2d)
+	+section_lost 600d +section_small 3d
+	+section_gravity (doubles 0d (neg (* +ring_turn +ring_turn +section_out)) 0d))
 
 (defun section-block (&optional rooms seed)
 	; (section-block [rooms seed]) -> block
@@ -81,8 +81,8 @@
 ;depth along the axis cover
 (defun section-spoke-cells ()
 	; (section-spoke-cells) -> (p ...)
-	(defq half (/ (* +spoke_wide +double_1/2 +section_out) (- +section_out +section_high)) mid (* +section_long +double_1/2)
-		deep (* +spoke_deep +double_1/2) base (+ (* +section_perim +section_floors) (* (dec +section_floors) +section_n))
+	(defq half (/ (* +spoke_wide 0.5d +section_out) (- +section_out +section_high)) mid (* +section_long 0.5d)
+		deep (* +spoke_deep 0.5d) base (+ (* +section_perim +section_floors) (* (dec +section_floors) +section_n))
 		i0 (n2i (floor (/ (- mid half) +section_bay_x))) i1 (n2i (floor (/ (+ mid half) +section_bay_x)))
 		l0 (n2i (floor (/ (- (neg deep) +section_z0) +section_bay_z))) l1 (n2i (floor (/ (- deep +section_z0) +section_bay_z)))
 		out (list))
@@ -106,7 +106,7 @@
 	;leaves that are seen then, joined, (wreck-join), along the axis alone:
 	;round it they bend, and up it a wall's narrow as they go in, so one as
 	;tall as two would have its paint laid a hair off theirs
-	(block-look (block-storeys (section-block) +double_0 +double_1) '(2)))
+	(block-look (block-storeys (section-block) 0d 1d) '(2)))
 
 (defun section-solids (look)
 	; (section-solids look) -> (doubles ...)
@@ -119,9 +119,9 @@
 			(defq at (slice inst +inst_at_first (const (inc +inst_at_last))) dims (slice inst +inst_dims_first (const (inc +inst_dims_last))) spin (wreck-inst-turn inst)
 				corners (map! (lambda ()
 					(section-world (nums-add at (quat-vec3-rot spin (nums-mul dims (doubles (n2d (logand (!) 1)) (n2d (logand (>> (!) 1) 1)) (n2d (>> (!) 2))))))
-						(const `'(,+station_x ,+station_y ,+station_z)) +double_0)) '() 0 8)
+						(const `'(,+station_x ,+station_y ,+station_z)) 0d)) '() 0 8)
 				k (if (> (elem-get inst +inst_u0) +ring_half_wide) 0
-					(inc (n2i (floor (/ (+ (first at) (* (first dims) +double_1/2)) +section_solid))))))
+					(inc (n2i (floor (/ (+ (first at) (* (first dims) 0.5d)) +section_solid))))))
 			(each (# (push (elem-get solids k) (elem-get corners %0)))
 				'(0 2 6 0 6 4 1 3 7 1 7 5 0 1 5 0 5 4 2 3 7 2 7 6 0 1 3 0 3 2 4 5 7 4 7 6)))
 		(pfind look +block_key))
@@ -135,8 +135,8 @@
 	(map (lambda (rooms)
 			(defq block (section-block rooms (!)))
 			(bind '(keys names masses snames) (wreck-tree
-				(list (list :mass '() 0 :nil :nil (block-storeys block +double_0 +double_1)))
-				(list (block-cuts block +double_0))))
+				(list (list :mass '() 0 :nil :nil (block-storeys block 0d 1d)))
+				(list (block-cuts block 0d))))
 			(task-slice)
 			(each (# (push %0 (floats) (look-floats look))) masses)
 			(list keys names '() masses snames))
@@ -148,8 +148,8 @@
 	;round
 	(defq x0 (* (n2d k) +section_long))
 	(bind '(keys names sheets (flat) snames) (elem-get bases (% k (length bases))))
-	(list (list x0 +section_z0 (+ x0 +section_long) +ring_half_wide +double_0 +section_high +section_kind (n2d (inc k)))
-		(list keys names sheets (list (wreck-tree-moved flat (doubles x0 +double_0 +double_0) (n2d k))) snames)))
+	(list (list x0 +section_z0 (+ x0 +section_long) +ring_half_wide 0d +section_high +section_kind (n2d (inc k)))
+		(list keys names sheets (list (wreck-tree-moved flat (doubles x0 0d 0d) (n2d k))) snames)))
 
 (defun section-pull (p v)
 	; (section-pull p v) -> acceleration
@@ -158,8 +158,8 @@
 	;and its own, and across the way it moves, Coriolis, twice that: just
 	;so, so what nothing holds goes straight in the world; the frame's x
 	;round with the turn, at the outer face, y in toward the axis
-	(defq r (max +double_1 (- +section_out (second p))) round (+ +ring_turn (/ (first v) +section_out)))
-	(doubles (/ (* +double_2 round (second v) +section_out) r) (neg (* r round round)) +double_0))
+	(defq r (max 1d (- +section_out (second p))) round (+ +ring_turn (/ (first v) +section_out)))
+	(doubles (/ (* 2d round (second v) +section_out) r) (neg (* r round round)) 0d))
 
 (defclass Section-wreck (render files ids mesh bases) (Wreck render ids (first files) (exec `(lambda (key) (+ ,mesh (ifn (find key ,+section_keys) 0)))))
 	; (Section-wreck render files ids mesh bases) -> wreck
@@ -218,7 +218,7 @@
 							((defq mass (elem-get (elem-get recs thing) +rec_mass))
 								(if (find (elem-get mass +mass_det) hit) (push out (list depth way :nil))))
 							((. world :asleep? thing) (push out (list depth way :t)))))
-					(. world :near (nums-add p (doubles dx +double_0 +double_0)) r (get :loose_types this))))
+					(. world :near (nums-add p (doubles dx 0d 0d)) r (get :loose_types this))))
 			(cond
 				((< x r) +section_ahead)
 				((> x (- +section_round r)) +section_behind)
@@ -231,13 +231,13 @@
 		;broken off, or a part standing, but one of those only from in on,
 		;where it comes into what was the hull of a section hit, :nil if it
 		;does not: a part is met as its box, fuller at a chamfer than it is
-		(defq world (get :world this) types (get :loose_types this) hit (. world :cast from way far +double_0 types))
+		(defq world (get :world this) types (get :loose_types this) hit (. world :cast from way far 0d types))
 		(cond
 			((not hit) :nil)
 			((not (elem-get (elem-get (get :recs this) (first hit)) +rec_mass)) (second hit))
 			((not in) :nil)
 			((>= (second hit) in) (second hit))
-			((defq hit (. world :cast (nums-add from (nums-scale way in)) way (- far in) +double_0 types)) (+ in (second hit)))))
+			((defq hit (. world :cast (nums-add from (nums-scale way in)) way (- far in) 0d types)) (+ in (second hit)))))
 
 	(defmethod :build ()
 		; (. ring :build) -> ring
@@ -277,9 +277,9 @@
 	;of it out past the ring's outer face or off its sides, never to come
 	;back to it
 	(bind '(x y z) p)
-	(when (or (< y +double_0) (> (abs z) +ring_half_wide))
-		(bind '(ex ey ez) (reduce (const nums-add) (map (# (nums-abs (nums-scale %0 (* %1 +double_1/2)))) (quat-axes turn) dims)))
-		(or (< (+ y ey) +double_0) (> (- (abs z) ez) +ring_half_wide))))
+	(when (or (< y 0d) (> (abs z) +ring_half_wide))
+		(bind '(ex ey ez) (reduce (const nums-add) (map (# (nums-abs (nums-scale %0 (* %1 0.5d)))) (quat-axes turn) dims)))
+		(or (< (+ y ey) 0d) (> (- (abs z) ez) +ring_half_wide))))
 
 (defun section-frame (at frame angle &optional near)
 	; (section-frame at frame angle [near]) -> doubles
@@ -288,8 +288,8 @@
 	(bind '(x y z) frame)
 	(defq px (nums-dot at x) py (nums-dot at y) round (* (angle-round (- (atan2 py px) angle)) +section_out))
 	(when near
-		(while (> (- round near) (* +section_round +double_1/2)) (setq round (- round +section_round)))
-		(while (< (- round near) (* +section_round +double_-1/2)) (setq round (+ round +section_round))))
+		(while (> (- round near) (* +section_round 0.5d)) (setq round (- round +section_round)))
+		(while (< (- round near) (* +section_round -0.5d)) (setq round (+ round +section_round))))
 	(doubles round (- +section_out (sqrt (+ (* px px) (* py py)))) (nums-dot at z)))
 
 ;module

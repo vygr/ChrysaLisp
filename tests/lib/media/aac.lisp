@@ -33,8 +33,8 @@
 ;a little in from either end: what was coded and what is heard, more than
 ;30dB apart
 (defun ac-ratio (got hz)
-	(defq start 2112 sig +double_0 err +double_0
-		w (/ (* +double_2 +double_pi (n2d hz)) +rate_48k))
+	(defq start 2112 sig 0d err 0d
+		w (/ (* 2d +double_pi (n2d hz)) +rate_48k))
 	(each! (lambda () (defq want (* +sine_peak (sin (* w (n2d (!))))) x (elem-get got (+ (!) start)))
 			(setq sig (+ sig (* want want)) err (+ err (* (- x want) (- x want))))) '() 4800 19200)
 	(/ sig err))
@@ -69,12 +69,12 @@
 (defun he-tone (x hz)
 	; (he-tone samples hz) -> double
 	;the level of a tone, from 6000 to 24000
-	(defq w (/ (* +double_2 +double_pi (n2d hz)) +rate_44k) c +double_0 s +double_0)
+	(defq w (/ (* 2d +double_pi (n2d hz)) +rate_44k) c 0d s 0d)
 	(each! (lambda (v)
 			(defq a (* w (n2d (!))))
 			(setq c (+ c (* v (cos a))) s (+ s (* v (sin a)))))
 		(list x) 6000 24000)
-	(/ (* +double_2 (sqrt (+ (* c c) (* s s)))) +rms_n))
+	(/ (* 2d (sqrt (+ (* c c) (* s s)))) +rms_n))
 (assert-list-eq "HE-AAC: the left's 440 and the right's 660 as they were coded" '(:t :t)
 	(map (# (< +ac_7500 (he-tone %0 %1) 8800d)) (list he_left he_right) '(440 660)))
 (assert-list-eq "HE-AAC: the left's band above the core made again, as ffmpeg makes it, the right with none made, it had none" '(:t :t)
@@ -121,9 +121,9 @@
 	; (wi-ratio samples hz bursts) -> double
 	;what was coded over what differs from it, the tone on in its bursts
 	;if bursts
-	(defq sig +double_0 err +double_0 w (/ (* +double_2 +double_pi (n2d hz)) +rate_48k))
+	(defq sig 0d err 0d w (/ (* 2d +double_pi (n2d hz)) +rate_48k))
 	(each! (lambda () (defq want (* +he_peak (sin (* w (n2d (!))))) x (elem-get got (+ (!) 1024)))
-			(and bursts (>= (% (* (/ (!) 1024) 1024) 4800) 1440) (setq want +double_0))
+			(and bursts (>= (% (* (/ (!) 1024) 1024) 4800) 1440) (setq want 0d))
 			(setq sig (+ sig (* want want)) err (+ err (* (- x want) (- x want))))) '() 2048 22528)
 	(/ sig err))
 (assert-list-eq "a pair without a common window: every packet decodes, the left's 440 as it was, and the right's bursts of 660" '(0 :t :t)

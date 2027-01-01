@@ -88,10 +88,10 @@
 	;a type or a mask as given, of a bit at least, never none or 0
 	(if (and (num? given) (/= given 0)) given (throw "Collide, a type or a mask, not none or 0 !" given)))
 
-(defq +collide_none (doubles +double_0 +double_0 +double_0)
+(defq +collide_none (doubles 0d 0d 0d)
 	;the least a world's width is taken as, of a way it does not wrap
-	+collide_width_least (doubles (/ +double_1 (* 1000000000d 1000000000d))
-		(/ +double_1 (* 1000000000d 1000000000d)) (/ +double_1 (* 1000000000d 1000000000d)))
+	+collide_width_least (doubles (/ 1d (* 1000000000d 1000000000d))
+		(/ 1d (* 1000000000d 1000000000d)) (/ 1d (* 1000000000d 1000000000d)))
 	;the half sizes of a body gone, so no box meets it
 	+collide_gone (neg 1000000000d)
 	;the most cells a body is filed in, one that covers more is with the
@@ -117,7 +117,7 @@
 	;a way from one place to another, the shortest round a world that
 	;wraps, in place: each number less the nearest whole of the world's
 	;widths, a way it does not wrap, a width of 0, as it is
-	(nums-sub d (nums-mul (doubles-quant (nums-div d (nums-max wrap +collide_width_least)) +double_1) wrap) d))
+	(nums-sub d (nums-mul (doubles-quant (nums-div d (nums-max wrap +collide_width_least)) 1d) wrap) d))
 
 (defun collide-local (q v)
 	; (collide-local q v) -> doubles
@@ -328,7 +328,7 @@
 		:route_kinds (nums) :route_nk 0 :routes (nums) :route_gathers (list) :route_things (nums))
 	;the grid, a +grid: its cell; its dims, a +grid_dim; then its own. The
 	;cells of a world that wraps every way, :direct, :nil one that does not
-	(bind '(nx ny nz) (map (lambda (w) (if (> w +double_0) (max 1 (n2i (/ w cell))) 0)) (get :wrap this)))
+	(bind '(nx ny nz) (map (lambda (w) (if (> w 0d) (max 1 (n2i (/ w cell))) 0)) (get :wrap this)))
 	(def this :direct (and (> nx 0) (> ny 0) (> nz 0) (<= (max nx ny nz) +collide_count_most) (* nx ny nz)))
 	;the last look none yet, and which it holds
 	(def this :broad (list (doubles cell) (nums nx ny nz +collide_slots_least +collide_wide_cells 0 +grid_holds_all)
@@ -350,14 +350,14 @@
 		(while (<= (length src) id)
 			(push src +collide_none)
 			(push sizes +collide_gone +collide_gone +collide_gone)
-			(push reaches +double_-1)
-			(push rounds +double_0)
+			(push reaches -1d)
+			(push rounds 0d)
 			(push ranks 0)
 			(push types 0)
 			(push masks 0)
 			(push owners 0)
-			(push halfs +double_0 +double_0 +double_0)
-			(push turns +double_1 +double_0 +double_0 +double_0)
+			(push halfs 0d 0d 0d)
+			(push turns 1d 0d 0d 0d)
 			(push turned 0))
 		(elem-set types id (if c (elem-get (get :types this) id) 0))
 		(elem-set masks id (if c (elem-get (get :masks this) id) 0))
@@ -365,11 +365,11 @@
 		(each! (lambda (v) (elem-set halfs (+ (* id 3) (!)) v))
 			(list (if (and c (eql (first bound) :box)) (apply (const doubles) (rest bound)) +collide_none)))
 		(each! (lambda (v) (elem-set turns (+ (* id 4) (!)) v))
-			(list (if (and c turn) turn (const (doubles +double_1 +double_0 +double_0 +double_0)))))
+			(list (if (and c turn) turn (const (doubles 1d 0d 0d 0d)))))
 		(elem-set turned id (if (and c turn) 1 0))
 		(elem-set src id (ifn c +collide_none))
-		(elem-set reaches id (if (and c (eql (first bound) :sphere)) (second bound) +double_-1))
-		(elem-set rounds id (if c (collide-reach bound) +double_0))
+		(elem-set reaches id (if (and c (eql (first bound) :sphere)) (second bound) -1d))
+		(elem-set rounds id (if c (collide-reach bound) 0d))
 		;its rank, (collide-rank), one gone none
 		(elem-set ranks id (if c (collide-rank this id) 0))
 		(each! (lambda (v) (elem-set sizes (+ (* id 3) (!)) (if c v +collide_gone))) (list (ifn e +collide_none)))
@@ -410,7 +410,7 @@
 		; (. collide :big? id) -> :t | :nil
 		;does a body reach more than half a cell: a big one leads a pair
 		;with a small one tested as often, by its rank
-		(> (elem-get (get :flat_rounds this) id) (* (get :cell this) +double_1/2)))
+		(> (elem-get (get :flat_rounds this) id) (* (get :cell this) 0.5d)))
 
 	(defmethod :reach (id)
 		; (. collide :reach id) -> double
@@ -507,7 +507,7 @@
 		;here, and again as it wakes, (:still)
 		(elem-set (get :srcs this) id src)
 		(elem-set (get :fits this) id fit)
-		(elem-set (get :turns this) id (doubles +double_1 +double_0 +double_0 +double_0))
+		(elem-set (get :turns this) id (doubles 1d 0d 0d 0d))
 		(when offset
 			(defq centres (get :centres this))
 			(elem-set (get :bases this) id (elem-get centres id))
@@ -545,8 +545,8 @@
 		;keeps its bound and its box square to the world from then on. A
 		;shape may be a bound alone, (:sphere r) or (:box hx hy hz), about
 		;the thing's place, not turned in it
-		(defq scale +double_1 spin :nil turn :nil type :nil mask :nil sensor :nil still :nil)
-		(if (sym? (first shape)) (setq shape (list (const (doubles +double_0 +double_0 +double_0)) :nil shape)))
+		(defq scale 1d spin :nil turn :nil type :nil mask :nil sensor :nil still :nil)
+		(if (sym? (first shape)) (setq shape (list (const (doubles 0d 0d 0d)) :nil shape)))
 		(each (lambda ((key val))
 				(case key
 					(:scale (setq scale val))
@@ -559,7 +559,7 @@
 			(partition props 2))
 		(bind '(mid fit bound) shape)
 		(defq off (nums-scale mid scale) bound (cat (list (first bound)) (map! (# (* %0 scale)) (list bound) 1 -1))
-			off (if (> (nums-dot off off) +double_0) off))
+			off (if (> (nums-dot off off) 0d) off))
 		;a ball about the thing's middle is the same however it is turned,
 		;and is not held; filed the once, all of it said
 		(defq held (and spin (or off (eql (first bound) :box)))
@@ -700,7 +700,7 @@
 		;grid a box round all that is no further than far covers, or the box
 		;given, p its middle and half its half sizes, of a view that is less
 		;of it, collide-look; then each against the view, collide-view
-		(defq far_out (if (> far +double_0) far (neg +collide_gone)))
+		(defq far_out (if (> far 0d) far (neg +collide_gone)))
 		(collide-view (collide-cands this (ifn p eye) (ifn half (doubles far_out far_out far_out)))
 			eye (if (nums? sides) sides (apply (const cat) sides)) far (collide-bits (ifn mask +collide_all)) sensors (get :flat_centres this) (get :flat_reaches this) (get :flat_halfs this)
 			(get :flat_ranks this) (get :flat_types this) (get :wrap this) things (get :seen this) (get :seen_ways this)))
@@ -748,11 +748,11 @@
 		;collide-look, and their bounds are met in VP, collide-cast; done at
 		;the first piece the best yet is met in, as what is met nearer is
 		;in a piece before it
-		(defq r (ifn r +double_0) mask (collide-bits (ifn mask +collide_all)) piece (* (get :cell this) +collide_cast_cells)
-			across (nums-abs way) grow (doubles r r r) best :nil at +double_0
+		(defq r (ifn r 0d) mask (collide-bits (ifn mask +collide_all)) piece (* (get :cell this) +collide_cast_cells)
+			across (nums-abs way) grow (doubles r r r) best :nil at 0d
 			ranks (get :flat_ranks this))
 		(while (< at far)
-			(defq end (min far (+ at piece)) half (* (- end at) +double_1/2)
+			(defq end (min far (+ at piece)) half (* (- end at) 0.5d)
 				cands (collide-cands this (nums-add from (nums-scale way (+ at half)))
 					(nums-add (nums-scale across half) grow))
 				hit (collide-cast (progn

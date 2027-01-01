@@ -1,7 +1,6 @@
 (defq *app_root* (path-to-file))
 (import "usr/env.inc")
 (import "gui/lisp.inc")
-(import "lib/consts/numbers.inc")
 (import "lib/consts/scodes.inc")
 (import "lib/task/away.inc")
 (import "lib/table/play.inc")
@@ -50,7 +49,7 @@
 	; (Chess) -> game
 	;its version, 101: the 2D Chess before this had 100
 	(def this :mboxes (- +select_size +select_book) :famous (cat *app_root* "data/famous.pgn") :folder "chess" :ending ".pgn"
-		:man_highs '(32 44 52 40 60 68) :man_half +double_7 :ended_texts +ended_texts)
+		:man_highs '(32 44 52 40 60 68) :man_half 7d :ended_texts +ended_texts)
 
 	(defmethod :men ()
 		; (. game :men) -> (men men)

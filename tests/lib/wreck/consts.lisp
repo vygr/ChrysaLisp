@@ -1,12 +1,11 @@
 (report-header "Wrecks' numbers: an instance is as its maker has it, and a rung is of the groups it is said to be")
 (import "lib/wreck/consts.inc")
 (import "lib/wreck/tree.inc")
-(import "lib/consts/numbers.inc")
 
 ;an instance made with each of its numbers its own, w x y z of its turn
 ;the 5 to 8 of them
 (defun wc-of (&rest xs) (apply (const doubles) (map (const n2d) xs)))
-(defq wc_inst (wreck-inst (wc-of 1 2 3) (wc-of 5 6 7 8) (wc-of 9 10 11) 12d +double_4 (wc-of 13 14 15)
+(defq wc_inst (wreck-inst (wc-of 1 2 3) (wc-of 5 6 7 8) (wc-of 9 10 11) 12d 4d (wc-of 13 14 15)
 	17d 18d 19d 20d))
 (assert-eq "as many numbers as there are names" +inst_size (length wc_inst))
 (assert-list-eq "each by its name" '(1 2 3 4 6 7 8 5 9 10 11 12 13 14 15 0 17 18 19 20)

@@ -58,20 +58,20 @@
 		;across, level if it can be, and up the map, square to it
 		ax (neg fz) az fx)
 	(when (< (+ (* ax ax) (* az az)) +sun_overhead)
-		(setq ax +double_1 az +double_0))
+		(setq ax 1d az 0d))
 	(defq k (recip (sqrt (+ (* ax ax) (* az az)))) ax (* ax k) az (* az k)
 		;up = across x the light's way
 		ux (neg (* az fy)) uy (- (* az fx) (* ax fz)) uz (* ax fy)
-		half (/ +double_2 size)
+		half (/ 2d size)
 		cx (first centre) cy (second centre) cz (third centre)
 		ca (+ (* ax cx) (* az cz)) cu (+ (* ux cx) (* uy cy) (* uz cz)) cf (+ (* fx cx) (* fy cy) (* fz cz)))
 	(when texels
 		(defq step (/ size (n2d texels)))
 		(setq ca (* step (floor (/ ca step))) cu (* step (floor (/ cu step)))))
-	(doubles (* ax half) +double_0 (* az half) (neg (* ca half))
+	(doubles (* ax half) 0d (* az half) (neg (* ca half))
 		(* ux half) (* uy half) (* uz half) (neg (* cu half))
-		(/ fx deep) (/ fy deep) (/ fz deep) (- +double_1/2 (/ cf deep))
-		+double_0 +double_0 +double_0 +double_1))
+		(/ fx deep) (/ fy deep) (/ fz deep) (- 0.5d (/ cf deep))
+		0d 0d 0d 1d))
 
 (defun sun-lens-floor (centre way size deep texels)
 	; (sun-lens-floor centre way size deep texels) -> mat4
@@ -86,15 +86,15 @@
 	;more a wall is drawn out on the map
 	(bind '(sx sy sz) way)
 	(bind '(cx cy cz) centre)
-	(defq c +sun_floor_cos s +sun_floor_sin kx (/ sx sy) kz (/ sz sy) half (/ +double_2 size) step (/ size (n2d texels))
+	(defq c +sun_floor_cos s +sun_floor_sin kx (/ sx sy) kz (/ sz sy) half (/ 2d size) step (/ size (n2d texels))
 		;how far across and up the map a place is, for each y it is up
 		ay (neg (+ (* c kx) (* s kz))) uy (- (* c kz) (* s kx))
 		ca (* step (floor (/ (+ (* c cx) (* s cz)) step))) cu (* step (floor (/ (- (* s cx) (* c cz)) step)))
 		cf (neg (+ (* sx cx) (* sy cy) (* sz cz))))
 	(doubles (* c half) (* ay half) (* s half) (neg (* ca half))
 		(* s half) (* uy half) (neg (* c half)) (neg (* cu half))
-		(neg (/ sx deep)) (neg (/ sy deep)) (neg (/ sz deep)) (- +double_1/2 (/ cf deep))
-		+double_0 +double_0 +double_0 +double_1))
+		(neg (/ sx deep)) (neg (/ sy deep)) (neg (/ sz deep)) (- 0.5d (/ cf deep))
+		0d 0d 0d 1d))
 
 (ffi "lib/math/lens_box" sun-box?)
 ; (sun-box? lens lo hi) -> :t | :nil
@@ -110,8 +110,8 @@
 	;millionth of itself, less a millionth from 1, so a box nearer the sun
 	;is in it, and still not one all further than its far face
 	(defq out (cat lens))
-	(times 4 (elem-set out (+ 8 (!)) (* (const (/ +double_1 1000000d)) (elem-get lens (+ 8 (!))))))
-	(elem-set out 11 (+ (elem-get out 11) (const (- +double_1 (/ +double_1 1000000d)))))
+	(times 4 (elem-set out (+ 8 (!)) (* (const (/ 1d 1000000d)) (elem-get lens (+ 8 (!))))))
+	(elem-set out 11 (+ (elem-get out 11) (const (- 1d (/ 1d 1000000d)))))
 	out)
 
 (defun sun-picture (texels)

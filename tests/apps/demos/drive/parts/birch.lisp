@@ -7,6 +7,6 @@
 (bind '(pi_isles pi_x pi_y pi_z) (pk-crown pi_field))
 (assert-list-eq "its crown is the one piece, and closed, none of it at the faces of the cube it is made in" '(1 :nil) (list pi_isles (pk-open? pi_field)))
 (assert-true "its trunk, 0.1 up, ends in the crown"
-	(< (pi_field (doubles +double_0 +double_1/10 +double_0)) +double_0))
+	(< (pi_field (doubles 0d 0.1d 0d)) 0d))
 (assert-true "taller than it is wide, by a third or more"
 	(> (* (pk-long pi_y) 0.75d) (max (pk-long pi_x) (pk-long pi_z))))

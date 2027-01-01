@@ -37,16 +37,16 @@
 	+tumble_wall +type_ground +tumble_loose (bit-mask +tumble_thing +type_part)
 	;how big a cell of the physics is, how small what is cut is cut up for what it
 	;is met by, how far out of all there is a thing is gone, and how near nothing may be where one is let go
-	+tumble_cell 16d +tumble_solid 4 +tumble_gone 256d +tumble_free +double_4
+	+tumble_cell 16d +tumble_solid 4 +tumble_gone 256d +tumble_free 4d
 	;the most there are of those thrown, and of all; steps a second, the
 	;most of them a frame
 	+thrown_most 400 +tumble_room 1536 +tumble_dt (recip 120d) +tumble_steps 5
 	;how many frames with any on the move till their order is worked out again, (nest-cut)
 	+tumble_order 60
 	;how fast what falls does, a metre 40 units
-	+tumble_fall 400d *tumble_falls* (doubles +double_0 (neg +tumble_fall) +double_0) *tumble_floats* (doubles +double_0 +double_0 +double_0)
+	+tumble_fall 400d *tumble_falls* (doubles 0d (neg +tumble_fall) 0d) *tumble_floats* (doubles 0d 0d 0d)
 	;the quickest anything goes, as the air would have it, and how much heavier one thrown is
-	+tumble_top 500d +tumble_shot +double_6
+	+tumble_top 500d +tumble_shot 6d
 	;what bounces and drags, as lib/wreck has it for what is broken off
 	+tumble_bounce 0.15d +tumble_ball_bounce 0.45d +tumble_grind 0.6d +tumble_slick 0.1d +tumble_drag 0.05d +tumble_lean 0.7d
 	;the share a second of what it is owed to be put out of what it is in that one is moved
@@ -59,7 +59,7 @@
 	;frames till it sleeps, or for how many if all by it are still too: in a heap they tremble, and go nowhere. How fast
 	;one goes, or turns, that wakes another, and how near, and after how many
 	;frames of going nowhere it is only shaking, and wakes none
-	+tumble_stays 0.7d +tumble_turns +double_6 +tumble_quiet 90 +tumble_sleepy 40 +tumble_held -1 +tumble_pane -2 +tumble_piece -3 +tumble_broken -4 +tumble_wakes +double_6 +tumble_shakes 12 +tumble_wakes_turn 1.2d +tumble_near 0.5d
+	+tumble_stays 0.7d +tumble_turns 6d +tumble_quiet 90 +tumble_sleepy 40 +tumble_held -1 +tumble_pane -2 +tumble_piece -3 +tumble_broken -4 +tumble_wakes 6d +tumble_shakes 12 +tumble_wakes_turn 1.2d +tumble_near 0.5d
 	;how much smaller each way the box of one is that nothing may be in as it is let go of
 	+tumble_inside -1.0d
 	;how much the way of one changes in a frame, over what falling does, that is a knock,
@@ -83,7 +83,7 @@
 	;each is to the physics: a :ball, that rolls, or a :thing, the box round it, or
 	;a :tile, one that slides on others of its kind, or a :solid, all that its shape is made of, (nest-solids)
 	(def this :physics :nil :low :nil :high :nil :things (list) :rows :nil :links :nil :boxes :nil :order 0 :stirred :nil :gen 0 :worlds 0
-		:knocks (list) :glass :nil :kinds kinds :shapes_at (list) :shapes :nil :sent :nil :sent_at 0 :round (doubles +double_0 +double_0 +double_0) :eye (doubles +double_0 +double_0 +double_0))
+		:knocks (list) :glass :nil :kinds kinds :shapes_at (list) :shapes :nil :sent :nil :sent_at 0 :round (doubles 0d 0d 0d) :eye (doubles 0d 0d 0d))
 	(defq all (floats))
 	(each (# (push (get :shapes_at this) (length all)) (setq all (cat all (first %0)))) (get :kinds this))
 	(def this :flat_shapes all)
@@ -104,18 +104,18 @@
 			bufs (map (# (buf (* %0 +int_size))) (list (length shapes) room room)))
 		(unless (every (const identity) bufs) (throw "Voxel, no shared memory for its things !" (length shapes)))
 		(each (# (buf-set %0 0 (* (length %1) +int_size) %1)) bufs (list shapes sent sent))
-		(bind '(low high) (ifn (. scenery :box) (list (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0))))
+		(bind '(low high) (ifn (. scenery :box) (list (doubles 0d 0d 0d) (doubles 0d 0d 0d))))
 		(defq out (const (doubles +tumble_gone +tumble_gone +tumble_gone)))
-		(.-> physics (:boxes :thing :thing +tumble_bounce +tumble_grind +tumble_lean +double_3 +double_1)
-			(:boxes :thing :wall +tumble_bounce +tumble_grind +tumble_lean +double_3 +double_1)
-			(:boxes :tile :tile +tumble_bounce +tumble_slick +tumble_lean +double_3 +double_1)
-			(:boxes :tile :thing +tumble_bounce +tumble_grind +tumble_lean +double_3 +double_1)
-			(:boxes :tile :wall +tumble_bounce +tumble_grind +tumble_lean +double_3 +double_1)
-			(:boxes :part :part +tumble_bounce +tumble_grind +tumble_lean +double_3 +double_1)
-			(:boxes :part :thing +tumble_bounce +tumble_grind +tumble_lean +double_3 +double_1)
-			(:boxes :part :tile +tumble_bounce +tumble_grind +tumble_lean +double_3 +double_1)
-			(:boxes :part :wall +tumble_bounce +tumble_grind +tumble_lean +double_3 +double_1)
-			(:ground :bounce +tumble_ball_bounce :grind +double_0))
+		(.-> physics (:boxes :thing :thing +tumble_bounce +tumble_grind +tumble_lean 3d 1d)
+			(:boxes :thing :wall +tumble_bounce +tumble_grind +tumble_lean 3d 1d)
+			(:boxes :tile :tile +tumble_bounce +tumble_slick +tumble_lean 3d 1d)
+			(:boxes :tile :thing +tumble_bounce +tumble_grind +tumble_lean 3d 1d)
+			(:boxes :tile :wall +tumble_bounce +tumble_grind +tumble_lean 3d 1d)
+			(:boxes :part :part +tumble_bounce +tumble_grind +tumble_lean 3d 1d)
+			(:boxes :part :thing +tumble_bounce +tumble_grind +tumble_lean 3d 1d)
+			(:boxes :part :tile +tumble_bounce +tumble_grind +tumble_lean 3d 1d)
+			(:boxes :part :wall +tumble_bounce +tumble_grind +tumble_lean 3d 1d)
+			(:ground :bounce +tumble_ball_bounce :grind 0d))
 		(def this :physics physics :falls (if falls *tumble_falls* *tumble_floats*) :low (nums-sub low out) :high (nums-add high out)
 			:things (list) :knocks (list) :glass :nil :boxes :nil :order 0 :shapes (first bufs) :sent (rest bufs) :sent_at (length sent) :round (get :round scenery) :worlds (inc (get :worlds this)))
 		;(this) is the scenery as it calls back
@@ -135,13 +135,13 @@
 		;one more, of a shape, at a place, held, turned so and on its way; the
 		;scene's own if said, there till its world goes
 		(bind '(shape kind) (elem-get (get :kinds this) which))
-		(defq physics (get :physics this) ball (eql kind :ball) box (nest-shape-box shape) half (second box) solid (eql kind :solid) spin (cat (doubles +double_0 +double_0 +double_0) (ifn turn (quat-unity)))
-			thing (list :nil spin (doubles (n2d (elem-get (get :shapes_at this) which))) (doubles +double_1 (n2d which) +double_0 +double_0) which at half
-				(if ball (first half) +double_0) own 0 (cat at) :nil :nil :nil))
+		(defq physics (get :physics this) ball (eql kind :ball) box (nest-shape-box shape) half (second box) solid (eql kind :solid) spin (cat (doubles 0d 0d 0d) (ifn turn (quat-unity)))
+			thing (list :nil spin (doubles (n2d (elem-get (get :shapes_at this) which))) (doubles 1d (n2d which) 0d 0d) which at half
+				(if ball (first half) 0d) own 0 (cat at) :nil :nil :nil))
 		(if (> (vec-length (first box)) +tumble_even) (throw "Voxel, a loose thing is not about its middle !" (first box)))
 		(bind '(x y z) half)
 		(elem-set thing +tumbled_body (. physics :add (if solid :thing kind) at (cond (solid :nil) (ball (list :sphere x)) ((list :box x y z))) :type +tumble_thing :mask -1
-			:vel (ifn vel (doubles +double_0 +double_0 +double_0)) :spin spin :mass (* x y z) :accel (get :falls this) :bounce (if ball +tumble_ball_bounce +tumble_bounce)
+			:vel (ifn vel (doubles 0d 0d 0d)) :spin spin :mass (* x y z) :accel (get :falls this) :bounce (if ball +tumble_ball_bounce +tumble_bounce)
 			:grind +tumble_roll :drag +tumble_drag :gyre (sqrt (* (nums-dot half half) (if ball (const (n2d (/ 2f 15f))) (const (n2d (/ 2f 9f)))))) :spin_top +tumble_spin_top :top +tumble_top :rate +tumble_rate :info thing))
 		(if solid (. this :solid thing))
 		(. this :among thing))
@@ -163,9 +163,9 @@
 		; (. tumble :bodied body which quiet) -> thing
 		;one the glass has the body of, the scene's own
 		(defq mover (. (get :physics this) :mover) at (. mover :place body) thing (list body (elem-get (get :spins mover) body)
-			(doubles (n2d (elem-get (get :shapes_at this) which))) (doubles +double_1 (n2d which) +double_0 +double_0) which at
+			(doubles (n2d (elem-get (get :shapes_at this) which))) (doubles 1d (n2d which) 0d 0d) which at
 			;of the box that is met, what is seen reaches a little out of that
-			(apply (const doubles) (rest (. (get :physics this) :bound body))) +double_0 :t quiet at :nil :nil :nil))
+			(apply (const doubles) (rest (. (get :physics this) :bound body))) 0d :t quiet at :nil :nil :nil))
 		(. (get :physics this) :info body thing)
 		;as thin as it is, it would sleep before it was out of the floor
 		(. mover :set body :rate +tumble_rate)
@@ -234,8 +234,8 @@
 		; (. tumble :show which at [turn]) -> thing
 		;one that is only seen, the scene's own, where its place and its spin,
 		;held, are put by whoever has it
-		(. this :among (list :nil (cat (doubles +double_0 +double_0 +double_0) (ifn turn (quat-unity))) (doubles (n2d (elem-get (get :shapes_at this) which)))
-			(doubles +double_1 (n2d which) +double_0 +double_0) which at :nil +double_0 :t 0 at :nil :nil :nil)))
+		(. this :among (list :nil (cat (doubles 0d 0d 0d) (ifn turn (quat-unity))) (doubles (n2d (elem-get (get :shapes_at this) which)))
+			(doubles 1d (n2d which) 0d 0d) which at :nil 0d :t 0 at :nil :nil :nil)))
 
 	(defmethod :among (thing)
 		; (. tumble :among thing) -> thing
@@ -270,7 +270,7 @@
 		(bind '(mid half) (nest-shape-box (first (elem-get (get :kinds this) (elem-get thing +tumbled_which)))))
 		(each (lambda ((other &ignore))
 				(if (. physics :asleep? other) (. this :rouse (. physics :info other))))
-			(. physics :within (cat '(:box) (map (# (+ %0 (ifn grow +double_0))) half))
+			(. physics :within (cat '(:box) (map (# (+ %0 (ifn grow 0d))) half))
 				(nums-add (elem-get thing +tumbled_at) (if turn (quat-vec3-rot turn mid) mid)) +tumble_loose :nil turn)))
 
 	(defmethod :drive (which at boxes &optional turn vel)
@@ -279,7 +279,7 @@
 		;has it, and moves what it meets, which is met as boxes that are fast to it; how fast it goes
 		;is held, and the same one's to put
 		(defq thing (. this :show which at turn) physics (get :physics this) spin (elem-get thing +tumbled_spin)
-			id (. physics :add :thing at :nil :vel (ifn vel (doubles +double_0 +double_0 +double_0)) :spin spin :type +tumble_wall :mask +tumble_loose :kinematic :t :info thing))
+			id (. physics :add :thing at :nil :vel (ifn vel (doubles 0d 0d 0d)) :spin spin :type +tumble_wall :mask +tumble_loose :kinematic :t :info thing))
 		(each (lambda ((half turn off)) (. physics :part id (cat '(:box) (map (const identity) half)) turn off)) boxes)
 		thing)
 
@@ -298,7 +298,7 @@
 			(if on (. this :rouse_by thing))
 			(cond
 				((nql (second (elem-get (get :kinds this) (elem-get thing +tumbled_which))) :solid)
-					(. physics :shape body (cond (on :nil) ((> round +double_0) (list :sphere round)) ((cat '(:box) (map (const identity) half))))))
+					(. physics :shape body (cond (on :nil) ((> round 0d) (list :sphere round)) ((cat '(:box) (map (const identity) half))))))
 				(on (each (# (. physics :unpart %0)) (cat (. (. physics :collide) :bodies body))))
 				((. this :solid thing)))
 			(. (. physics :mover) :set body :kinematic on)
@@ -316,7 +316,7 @@
 		; (. tumble :rest thing)
 		;one put to sleep as it is, till something is on it
 		(elem-set thing +tumbled_quiet +tumble_quiet)
-		(elem-set thing +tumbled_went (doubles +double_0 +double_0 +double_0))
+		(elem-set thing +tumbled_went (doubles 0d 0d 0d))
 		(. (get :physics this) :sleep (elem-get thing +tumbled_body)))
 
 	(defmethod :rouse (thing)
@@ -343,7 +343,7 @@
 		(defq physics (get :physics this))
 		(each (lambda ((other &ignore))
 				(and (. physics :asleep? other) (/= other (ifn (first thing) -1)) (. this :rouse (. physics :info other))))
-			(. this :meets thing +double_1)))
+			(. this :meets thing 1d)))
 
 	(defmethod :clear? (thing)
 		; (. tumble :clear? thing) -> :t | :nil
@@ -417,7 +417,7 @@
 					(setq any :t)
 					(. this :knock thing vel dt)
 					(when falls
-						(when (> round +double_0)
+						(when (> round 0d)
 							(elem-set spin +whirl_x (/ (third vel) round))
 							(elem-set spin +whirl_z (/ (neg (first vel)) round)))
 						(defq turning (vec-length (slice spin 0 +whirl_turn_first)))
@@ -453,7 +453,7 @@
 		;steps as it takes of no more than +tumble_dt, that end as it does: a
 		;frame that is a step short, or has one over, is seen as a jolt. Held, no time
 		;goes by, and none of it counts as rest
-		(when (and (> dt +double_0) (nempty? (get :things this)))
+		(when (and (> dt 0d) (nempty? (get :things this)))
 			(defq dt (min dt (const (* (n2d +tumble_steps) +tumble_dt))) physics (get :physics this))
 			(if (. this :awake dt) (def this :stirred :t))
 			(defq n (max 1 (n2i (ceil (/ dt +tumble_dt)))) each_dt (/ dt (n2d n)))
@@ -481,7 +481,7 @@
 		;but one on its way goes on from where it was seen last, off into the air
 		(defq round (get :round this) things (get :things this))
 		(cond
-			((every (# (= %0 +double_0)) round) (map (# (elem-get %0 +tumbled_at)) things))
+			((every (# (= %0 0d)) round) (map (# (elem-get %0 +tumbled_at)) things))
 			;how many times round the eye has just been put
 			(:t (defq was (get :eye this) jump (nums-sub (nums-sub eye was) (collide-near-of (nums-sub eye was) round)))
 				(map (lambda (thing)
@@ -501,12 +501,12 @@
 		(def this :gen (inc (get :gen this)))
 		(defq to (first (second (. this :reads))) at (get :sent_at this))
 		(cond
-			((= n 0) (setq head (floats +float_0 +float_0 +float_0 +float_0)))
+			((= n 0) (setq head (floats 0f 0f 0f 0f)))
 			(:t (defq parts (list) boxes (get :boxes this))
 				(each (lambda ((& spin shape tail &ignore) place) (push parts place shape (slice spin +whirl_turn_first +whirl_size) tail)) things places)
 				(defq flat (tumble-flat parts))
 				(unless (and boxes (= (length boxes) (* n +nest_box_size)))
-					(def this :boxes (setq boxes (nums-convert (tumble-flat (map (lambda (_) (const (doubles +double_0 +double_0 +double_0 +double_0 +double_0 +double_0))) things)) (floats))) :order 0))
+					(def this :boxes (setq boxes (nums-convert (tumble-flat (map (lambda (_) (const (doubles 0d 0d 0d 0d 0d 0d))) things)) (floats))) :order 0))
 				(nest-boxes flat (get :flat_shapes this) +tumble_margin boxes)
 				;which box is by which is worked out now and then, as it is as right for a while after
 				(when (<= (get :order this) 0)

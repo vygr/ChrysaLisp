@@ -1,5 +1,4 @@
 (report-header "Memory: Raw object get-xxx and set-xxx")
-(import "lib/consts/numbers.inc")
 
 (defq raw_obj (str-alloc 64))
 
@@ -71,8 +70,8 @@
 ;not at the start of it, where an index left out would not show
 (defq om_at (str-alloc 32))
 (set-byte om_at 3 -2)
-(set-float om_at 4 +float_-3)
-(set-double om_at 8 +double_5)
+(set-float om_at 4 -3f)
+(set-double om_at 8 5d)
 (set-short om_at 16 -7)
-(assert-list-eq "a byte, a float, a double and a short further on" (list -2 254 +float_-3 +double_5 -7 65529)
+(assert-list-eq "a byte, a float, a double and a short further on" (list -2 254 -3f 5d -7 65529)
 	(list (get-byte om_at 3) (get-ubyte om_at 3) (get-float om_at 4) (get-double om_at 8) (get-short om_at 16) (get-ushort om_at 16)))

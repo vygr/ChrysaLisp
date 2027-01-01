@@ -1,19 +1,18 @@
 (report-header "Graphs: links of one way, and the least route by any costs; the rest is in lib/nav/nav")
 (import "lib/nav/graph.inc")
-(import "lib/consts/numbers.inc")
 
 (defun ng-places (n)
 	; (ng-places n) -> graph
 	;n places a unit apart along x
 	(defq g (graph))
-	(times n (graph-node g (doubles (n2d (!)) +double_0 +double_0)))
+	(times n (graph-node g (doubles (n2d (!)) 0d 0d)))
 	g)
 
 (defq ng_empty (graph))
 (assert-list-eq "no places, none nearest, a node's number is its place in it" '((0 :nil) (0 1)) (list
-	(list (graph-size ng_empty) (graph-nearest ng_empty (doubles +double_0 +double_0 +double_0)))
-	(list (graph-node ng_empty (doubles +double_0 +double_0 +double_0))
-	(graph-node ng_empty (doubles +double_1 +double_0 +double_0)))))
+	(list (graph-size ng_empty) (graph-nearest ng_empty (doubles 0d 0d 0d)))
+	(list (graph-node ng_empty (doubles 0d 0d 0d))
+	(graph-node ng_empty (doubles 1d 0d 0d)))))
 
 (defq ng_g (ng-places 5))
 (graph-link ng_g 0 1) (graph-link ng_g 0 1) (graph-link ng_g 1 2 :t)
@@ -30,7 +29,7 @@
 ;linked to three others at a cost of its own: the least from the first to
 ;each, against that of every link tried till none makes it less
 (defq ng_n 12 ng_none 1000000 ng_all (graph) ng_cost (lambda (a b) (inc (% (+ (* a 7) (* b 11) (* a b 5)) 23))))
-(times ng_n (graph-node ng_all (doubles +double_0 +double_0 +double_0)))
+(times ng_n (graph-node ng_all (doubles 0d 0d 0d)))
 (times ng_n (defq a (!)) (each (# (graph-link ng_all a (% (+ (* a %0) %0 1) ng_n) :t)) '(2 3 5)))
 (defq ng_least (map! (lambda () (if (= (!) 0) 0 ng_none)) '() 0 ng_n))
 (times ng_n (times ng_n (defq a (!))
@@ -43,11 +42,11 @@
 
 ;five places along x, and a ring of four of them
 (assert-list-eq "the nearest, and the nearest of those that will do" '(3 1)
-	(list (graph-nearest ng_g (doubles 3.3d +double_0 +double_1)) (graph-nearest ng_g (doubles 3.3d +double_0 +double_1) (lambda (g n) (< n 2)))))
+	(list (graph-nearest ng_g (doubles 3.3d 0d 1d)) (graph-nearest ng_g (doubles 3.3d 0d 1d) (lambda (g n) (< n 2)))))
 (defq ng_ring (ng-places 4))
 (times 4 (graph-link ng_ring (!) (% (inc (!)) 4)))
 (assert-list-eq "a link shut by a cost of none is gone round, and all of them shut there is no way" '((0 3 2 1) :nil)
-	(list (graph-route ng_ring 0 1 (lambda (g a b) (if (= (+ a b) 1) :nil +double_1))) (graph-route ng_ring 0 1 (lambda (g a b) :nil))))
+	(list (graph-route ng_ring 0 1 (lambda (g a b) (if (= (+ a b) 1) :nil 1d))) (graph-route ng_ring 0 1 (lambda (g a b) :nil))))
 (graph-unlink ng_ring 0 1)
 (assert-list-eq "unlinked it is gone from both, and gone round" '((3) (2) (0 3 2 1))
 	(list (graph-links ng_ring 0) (graph-links ng_ring 1) (graph-route ng_ring 0 1)))

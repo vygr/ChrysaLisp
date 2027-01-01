@@ -90,7 +90,7 @@
 (defun hide (skin wear)
 	; (hide skin wear) -> doubles
 	;what a face is of, and how worn, the rest of a corner's numbers not used
-	(doubles (n2d skin) (n2d wear) part_mark +double_0 +double_0 +double_0))
+	(doubles (n2d skin) (n2d wear) part_mark 0d 0d 0d))
 
 (defun hull (axis skin &rest rings)
 	; (hull axis skin (along low_wide high_wide low high cut [side]) ...)
@@ -114,7 +114,7 @@
 (defun pipe (skin radius from to)
 	; (pipe skin radius (x y z) (x y z))
 	(defq mark (hide skin +wear_flat))
-	(member-tube solid (apply (const vec3-of) from) (apply (const vec3-of) to) (n2d radius) 8 (const (doubles +double_0 +double_0 +double_1)) +double_0 (lambda (&ignore) mark)))
+	(member-tube solid (apply (const vec3-of) from) (apply (const vec3-of) to) (n2d radius) 8 (const (doubles 0d 0d 1d)) 0d (lambda (&ignore) mark)))
 
 (defun bearing (x y z radius half)
 	; (bearing x y z radius half)
@@ -148,7 +148,7 @@
 	; (eye radius z)
 	;a glass one, looking ahead from so far on, its back in what holds it
 	(solid-turned solid 24 2 (vec3-of 0 0 z) (map (lambda (part) (defq r (* radius part))
-			(list (if (= (!) 0) +double_0 (n2d r)) (n2d (* 0.35 (- (sqrt (- (* 1.2 radius radius) (* r r))) (* 0.447 radius)))))) '(1.0 1.0 0.86 0.7 0.5 0.3 0.0))
+			(list (if (= (!) 0) 0d (n2d r)) (n2d (* 0.35 (- (sqrt (- (* 1.2 radius radius) (* r r))) (* 0.447 radius)))))) '(1.0 1.0 0.86 0.7 0.5 0.3 0.0))
 		(hide +hide_eye +wear_flat) :t))
 
 (defun hood (radius from to)
@@ -236,13 +236,13 @@
 	(pipe +hide_rubber 0.004 '(0.135 0.25 -0.39) '(0.165 0.41 -0.43))
 	(drum 1 +hide_lamp 0.165 0.41 -0.43 '(0.0 -0.012) '(0.011 -0.006) '(0.011 0.006) '(0.0 0.012))
 	;the bellows of its neck
-	(solid-turned solid 16 2 (vec3-of 0 0.055 0) (map (lambda (z) (list (cond ((find (!) '(0 11)) +double_0) ((odd? (!)) +double_1/20) (0.037d)) (n2d z))) '(0.37 0.37 0.385 0.4 0.415 0.43 0.445 0.46 0.475 0.49 0.505 0.505))
+	(solid-turned solid 16 2 (vec3-of 0 0.055 0) (map (lambda (z) (list (cond ((find (!) '(0 11)) 0d) ((odd? (!)) 0.05d) (0.037d)) (n2d z))) '(0.37 0.37 0.385 0.4 0.415 0.43 0.445 0.46 0.475 0.49 0.505 0.505))
 		(hide +hide_rubber +wear_flat)))
 
 (defun worker-head ()
 	;a can with its eye in the end of it, a brow, a jaw, and an ear each side
 	(drum 2 +hide_coat 0 0 0 '(0.0 -0.075) '(0.07 -0.075 0 0.55) '(0.1 -0.055) '(0.108 0.1 2 0.4) '(0.12 0.1 2 0.55) '(0.124 0.106 2) '(0.124 0.142 2 0.55) '(0.117 0.15 3) '(0.09 0.15 3) '(0.086 0.13 3) '(0.0 0.13))
-	(solid-turned solid 24 2 (vec3-of 0 0 0.128) (map (lambda (r) (list (if (= (!) 0) +double_0 (n2d r)) (n2d (- (sqrt (- 0.0225 (* r r))) 0.123)))) '(0.086 0.086 0.074 0.06 0.044 0.026 0.0))
+	(solid-turned solid 24 2 (vec3-of 0 0 0.128) (map (lambda (r) (list (if (= (!) 0) 0d (n2d r)) (n2d (- (sqrt (- 0.0225 (* r r))) 0.123)))) '(0.086 0.086 0.074 0.06 0.044 0.026 0.0))
 		(hide +hide_eye +wear_flat) :t)
 	(hull 2 +hide_coat '(0.02 0.1 0.075 0.075 0.118 0.012) '(0.05 0.115 0.085 0.075 0.136 0.014) '(0.19 0.108 0.08 0.094 0.13 0.012) '(0.215 0.095 0.07 0.1 0.12 0.008))
 	(hull 2 +hide_steel '(-0.05 0.05 0.06 -0.135 -0.09 0.01) '(0.0 0.07 0.082 -0.158 -0.1 0.014) '(0.16 0.078 0.092 -0.166 -0.118 0.014) '(0.19 0.06 0.078 -0.156 -0.124 0.01))
@@ -861,8 +861,8 @@
 	;a drum that a weapon is in however it turns and tilts, but for what of its
 	;barrels is further ahead than it goes behind
 	(defq corners (# (partition (nums-convert %0 (doubles)) 12)) meshes (looks-made (slice +arm_makers (* weapon +mount_size) (* (inc weapon) +mount_size)))
-		house (corners (elem-get meshes +mount_house)) gun (corners (elem-get meshes +mount_gun)) back (reduce (# (min %0 (third %1))) gun +double_0)
-		wide (reduce (# (max %0 (vec-length (doubles (first %1) (third %1))))) house +double_0) high (reduce (# (max %0 (second %1))) house +double_0)
+		house (corners (elem-get meshes +mount_house)) gun (corners (elem-get meshes +mount_gun)) back (reduce (# (min %0 (third %1))) gun 0d)
+		wide (reduce (# (max %0 (vec-length (doubles (first %1) (third %1))))) house 0d) high (reduce (# (max %0 (second %1))) house 0d)
 		round (reduce (# (if (> (third %1) (neg back)) %0 (max %0 (vec-length (slice %1 0 3))))) gun wide) top (+ high round))
 	(first (looks-made (list (lambda () (drum 1 +hide_steel 0 0 0 (list 0.0 0.0) (list round 0.0) (list round top) (list 0.0 top)))))))
 
@@ -888,7 +888,7 @@
 	; (look-argb kind [team]) -> argb
 	;the paint of one of the crew, or a side's, (look-coat), a little lighter, for a line of a graph or a
 	;name of a board
-	(reduce (# (+ (* %0 256) (n2i (* 255d (min +double_1 (+ (* %1 0.8d) +double_1/5)))))) (look-coat kind team) 0xff))
+	(reduce (# (+ (* %0 256) (n2i (* 255d (min 1d (+ (* %1 0.8d) 0.2d)))))) (look-coat kind team) 0xff))
 
 (defun drone-row (side)
 	; (drone-row side) -> doubles

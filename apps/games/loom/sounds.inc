@@ -16,7 +16,6 @@
 
 (import "service/audio/app.inc")
 (import "./wad.inc")
-(import "lib/consts/numbers.inc")
 (import "lib/files/cache.inc")
 
 ;module
@@ -81,9 +80,9 @@
 	;window while Freedoom is still being fetched fires it
 	(when (and sounds (defq handle (. sounds :pick what)))
 		(defq dx (- x eye_x) dy (- y eye_y) far (sqrt (+ (* dx dx) (* dy dy)))
-			loud (max +double_0 (min +double_1 (- +double_1 (/ (- far +sounds_near) +sounds_fade)))))
-		(when (> loud +double_0)
-			(defq side (if (> far +double_1) (sin (- (atan2 dy dx) yaw)) +double_0))
+			loud (max 0d (min 1d (- 1d (/ (- far +sounds_near) +sounds_fade)))))
+		(when (> loud 0d)
+			(defq side (if (> far 1d) (sin (- (atan2 dy dx) yaw)) 0d))
 			(sfx-play handle :pan (neg side) :volume loud))))
 
 ;module

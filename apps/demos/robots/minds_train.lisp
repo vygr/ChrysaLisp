@@ -85,7 +85,7 @@
 	;each ground twice, once as either side; again on others
 	(map! (lambda ()
 		(defq which (+ (/ (!) 2) (if again +minds_bouts 0)))
-		(list :measure params (cat "measure " (str which)) (+ 1 (% which 4)) 6 +minds_bout_secs (% (!) 2) :nearest +double_0 0)) '() 0 +minds_bouts))
+		(list :measure params (cat "measure " (str which)) (+ 1 (% which 4)) 6 +minds_bout_secs (% (!) 2) :nearest 0d 0)) '() 0 +minds_bouts))
 
 (defun minds-lesson (params past copying)
 	; (minds-lesson params past copying) -> job
@@ -106,7 +106,7 @@
 	(minds-start)
 	(defq began (pii-time) given 0 done 0 best :nil past (list) params (if from (tree-load (file-stream from)) (chooser-params *threat_models*)) copies (if from 0 +minds_copies)
 		;what is measured: which it is, how many of its bouts are done, and their marks
-		judged :nil marks (list) before :nil lessons (list) losses +double_0 choices 0 next-one (lambda () (minds-give (minds-lesson params past (< given copies))) (++ given)))
+		judged :nil marks (list) before :nil lessons (list) losses 0d choices 0 next-one (lambda () (minds-give (minds-lesson params past (< given copies))) (++ given)))
 	;one gone on from is measured first, to be bettered
 	(if from (each (const minds-give) (minds-measures (setq judged (cat params)) :nil)))
 	(times +minds_kids (next-one))
@@ -140,7 +140,7 @@
 						(push past params)
 						(if (> (length past) +minds_past) (setq past (slice past 1 -1))))
 					(minds-tell "T " (/ (- (pii-time) began) +second) " s bouts " done " loss " (n2i (* 1000d (/ losses (n2d +minds_keeps)))) " choices " choices " marks " (minds-sum lessons))
-					(setq lessons (list) losses +double_0 choices 0))
+					(setq lessons (list) losses 0d choices 0))
 				;those that measure go before any more lessons
 				(and (not judged) (or (= done (max copies +minds_kids)) (= (% done +minds_measured) 0))
 					(each (const minds-give) (minds-measures (setq judged (cat params)) :nil)))))

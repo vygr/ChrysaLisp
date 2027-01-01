@@ -1,7 +1,6 @@
 (report-header "Held turns")
 
 (import "lib/physics/collide.inc")
-(import "lib/consts/numbers.inc")
 
 ;the one type of the bodies here
 (bits +type 0
@@ -13,15 +12,15 @@
 (defun th-at (x y z) (doubles (n2d x) (n2d y) (n2d z)))
 (defun th-spin (axis angle)
 	;a Mover's spin, its last four the quaternion
-	(cat (doubles +double_0 +double_0 +double_0) (quat-axis-angle axis angle)))
+	(cat (doubles 0d 0d 0d) (quat-axis-angle axis angle)))
 (defq +th_tumble 0.7d th_fit (quat-axis-angle (th-at 1 0 0) 0.4d)
-	th_bounds (list (list :box +double_3 +double_1 +double_1/2) (list :box +double_2 +double_2 +double_1/5)
-		(list :sphere 1.5d) (list :box +double_1 +double_4 +double_1))
+	th_bounds (list (list :box 3d 1d 0.5d) (list :box 2d 2d 0.2d)
+		(list :sphere 1.5d) (list :box 1d 4d 1d))
 	th_fits (list th_fit :nil :nil th_fit)
-	th_spins (list (th-spin (th-at 0 0 1) +double_1/2) (th-spin (th-at 0 1 0) 1.1d)
-		(th-spin (th-at 1 1 0) 0.3d) (th-spin (th-at 1 0 1) +double_2))
+	th_spins (list (th-spin (th-at 0 0 1) 0.5d) (th-spin (th-at 0 1 0) 1.1d)
+		(th-spin (th-at 1 1 0) 0.3d) (th-spin (th-at 1 0 1) 2d))
 	th_centres (list (th-at 10 10 10) (th-at 14 10 10) (th-at 10 15 10) (th-at 30 30 30))
-	th_held (Collide +double_8 (th-at 100 100 100)) th_hand (Collide +double_8 (th-at 100 100 100)))
+	th_held (Collide 8d (th-at 100 100 100)) th_hand (Collide 8d (th-at 100 100 100)))
 (each (lambda (c b f s)
 		(defq id (. th_held :add c b +type_a))
 		(. th_held :hold id s f)
@@ -78,16 +77,16 @@
 (assert-error "nor one under 0" (th-turns (nums -1)) th_sig)
 (assert-error "held that is a list" (th-turns (list 0)) th_sig)
 (assert-error "fits not as many as the sources" (th-turns (nums 0) :fits (list)) th_sig)
-(assert-error "flat turns not four a body" (th-turns (nums 0) :flat_turns (doubles +double_0)) th_sig)
-(assert-error "flat sizes not three a body" (th-turns (nums 0) :flat_sizes (doubles +double_0)) th_sig)
+(assert-error "flat turns not four a body" (th-turns (nums 0) :flat_turns (doubles 0d)) th_sig)
+(assert-error "flat sizes not three a body" (th-turns (nums 0) :flat_sizes (doubles 0d)) th_sig)
 (assert-error "a source that is a nums"
 	(th-turns (nums 0) :srcs (cat (list (nums 1 2 3 4)) (rest (get :srcs th_held)))) th_sig)
 (assert-error "a turn too short to write to"
-	(th-turns (nums 0) :turns (cat (list (doubles +double_0 +double_0 +double_0)) (rest (get :turns th_held)))) th_sig)
+	(th-turns (nums 0) :turns (cat (list (doubles 0d 0d 0d)) (rest (get :turns th_held)))) th_sig)
 (assert-error "an extent too short to write to"
-	(th-turns (nums 0) :extents (cat (list (doubles +double_0)) (rest (get :extents th_held)))) th_sig)
+	(th-turns (nums 0) :extents (cat (list (doubles 0d)) (rest (get :extents th_held)))) th_sig)
 (assert-error "a bound that is no list"
-	(th-turns (nums 0) :bounds (cat (list (doubles +double_0 +double_0)) (rest (get :bounds th_held)))) th_sig)
+	(th-turns (nums 0) :bounds (cat (list (doubles 0d 0d)) (rest (get :bounds th_held)))) th_sig)
 (assert-error "a bound not of doubles" (progn (elem-set (get :bounds th_held) 0 '(:box 1 2 3)) (. th_held :refile))
 	{(collide-turns held srcs fits bounds turns extents flat_turns flat_sizes offsets bases centres)})
 
@@ -95,10 +94,10 @@
 ;origin, its middle at 1 0 0, half sizes 2 1 1/2
 (defq th_verts (apply (const cat) (map (lambda ((x y z)) (th-at x y z))
 		'((-1 -1 -0.5) (3 -1 -0.5) (-1 1 -0.5) (3 1 -0.5) (-1 -1 0.5) (3 -1 0.5) (-1 1 0.5) (3 1 0.5))))
-	th_world (Collide +double_8 (th-at 100 100 100)) th_shape (. th_world :bake th_verts)
+	th_world (Collide 8d (th-at 100 100 100)) th_shape (. th_world :bake th_verts)
 	th_place (th-at 50 50 50) th_spin (th-spin (th-at 0 0 1) 0.6d)
-	th_id (. th_world :add_shape :rock th_place th_shape :scale +double_2 :spin th_spin :type +type_a))
-(assert-true "scaled" (eql (str (. th_world :bound th_id)) (str (list :box +double_4 +double_2 +double_1))))
+	th_id (. th_world :add_shape :rock th_place th_shape :scale 2d :spin th_spin :type +type_a))
+(assert-true "scaled" (eql (str (. th_world :bound th_id)) (str (list :box 4d 2d 1d))))
 (defq th_q (quat-axis-angle (th-at 1 1 1) 1.3d))
 (each! (lambda (v) (elem-set th_spin (+ +whirl_turn_first (!)) v)) (list th_q))
 (elem-set th_place 0 60d)

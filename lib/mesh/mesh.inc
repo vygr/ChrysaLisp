@@ -101,8 +101,8 @@
 	(for 1 eps
 		(task-slice)
 		(defq ya (* (n2d (!)) step) yv (* radius (cos ya)) r (* radius (sin ya)))
-		(each! (# (push verts (* r %0) yv (* r %1) +double_1)) (list x_sins x_coses)))
-	(push verts +double_0 radius +double_0 +double_1 +double_0 (neg radius) +double_0 +double_1)
+		(each! (# (push verts (* r %0) yv (* r %1) 1d)) (list x_sins x_coses)))
+	(push verts 0d radius 0d 1d 0d (neg radius) 0d 1d)
 	; gen norms and tris for mid section strips
 	(for 1 (dec eps)
 		(task-slice)
@@ -149,14 +149,14 @@
 	; (Mesh-cylinder radius height eps) -> mesh
 	;a cylinder that stands on the y axis, its middle at the origin, eps
 	;sides round, with its two ends closed
-	(defq step (/ +double_2pi (n2d eps)) half (* height +double_1/2)
+	(defq step (/ +double_2pi (n2d eps)) half (* height 0.5d)
 		verts (doubles) tris (nums)
 		xs (map! (# (* radius (sin (* (n2d (!)) step)))) '() 0 eps)
 		zs (map! (# (* radius (cos (* (n2d (!)) step)))) '() 0 eps))
 	;a ring at the top, a ring at the bottom, then the middle of each end
-	(each! (# (push verts %0 half %1 +double_1)) (list xs zs))
-	(each! (# (push verts %0 (neg half) %1 +double_1)) (list xs zs))
-	(push verts +double_0 half +double_0 +double_1 +double_0 (neg half) +double_0 +double_1)
+	(each! (# (push verts %0 half %1 1d)) (list xs zs))
+	(each! (# (push verts %0 (neg half) %1 1d)) (list xs zs))
+	(push verts 0d half 0d 1d 0d (neg half) 0d 1d)
 	(for 0 eps
 		(defq t0 (!) t1 (% (inc (!)) eps) b0 (+ t0 eps) b1 (+ t1 eps))
 		;the side, two faces, then a slice of each end
@@ -180,7 +180,7 @@
 		(task-slice)
 		(defq ya (* (n2d (!)) y_step) yv (* radius_body (cos ya))
 			r (+ radius_ring (* radius_body (sin ya))))
-		(each! (# (push verts (* r %0) yv (* r %1) +double_1)) (list x_sins x_coses)))
+		(each! (# (push verts (* r %0) yv (* r %1) 1d)) (list x_sins x_coses)))
 	; gen norms and tris
 	(for 0 eps
 		(task-slice)
@@ -241,7 +241,7 @@
 				(each (lambda ((v0 v1 v2))
 						(defq i (/ (length verts) +vec4_size) in (/ (length norms) +vec3_size))
 						(push tris i (+ i 2) (inc i) in)
-						(push verts v0 +double_1 v1 +double_1 v2 +double_1)
+						(push verts v0 1d v1 1d v2 1d)
 						(push norms (Normal v0 v2 v1)))
 					(iso-surface (list
 							(elem-get slice_z1 idx_00)

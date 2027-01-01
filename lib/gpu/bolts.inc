@@ -24,7 +24,7 @@
 ;	(. render :mesh +mesh_bolt (bolt-verts 3) (first +bolt_files))
 ;	(. render :mesh +mesh_missile (missile-verts) (first +bolt_files))
 ;	(bolt-draw +mesh_bolt lens eye at way wide long colour +bolt_files (* spin age))
-;	(bolt-draw +mesh_missile lens eye at way wide long colour +bolt_files (* spin age) +double_-1)
+;	(bolt-draw +mesh_missile lens eye at way wide long colour +bolt_files (* spin age) -1d)
 ;
 ; Its glow, softening its edges, is a flat strip facing the eye, wider
 ; than it and past its ends, its colour fading out, seen through,
@@ -55,7 +55,7 @@
 	;bolt's width as it is drawn, so as big as the bolt at any distance,
 	;and how much of what is behind it it hides at the bolt's edge, fading
 	;out
-	+glow_more +double_1 +glow_most 0.6d
+	+glow_more 1d +glow_most 0.6d
 	;where along a missile its body begins and ends, and how wide its tail is
 	+missile_body -0.3d +missile_tail -0.85d +missile_end 0.55d)
 
@@ -65,19 +65,19 @@
 	;the line to it and its way; any side square to way where the two are one
 	;line, a bolt of your own seen from the cockpit
 	(vec-unit (vec-cross-3d to way)
-		(vec-unit (vec-cross-3d way (const (doubles +double_1 +double_0 +double_0)))
-			(const (doubles +double_0 +double_1 +double_0)))))
+		(vec-unit (vec-cross-3d way (const (doubles 1d 0d 0d)))
+			(const (doubles 0d 1d 0d)))))
 
 (defun bolt-verts (&optional sides)
 	; (bolt-verts [sides]) -> floats
 	;a bolt, a box a unit out across and up, or of so many sides a unit
 	;round, 3 a triangle, 6 a hexagon, along from 0 to minus 1, each
 	;corner where it is, 1 and its normal, lib/mesh/member.inc's
-	(defq s (solid-make) from (const (doubles +double_0 +double_0 +double_0)) to (const (doubles +double_0 +double_0 +double_-1))
-		up (const (doubles +double_0 +double_1 +double_0)) bare (const (lambda (&ignore) (doubles))))
+	(defq s (solid-make) from (const (doubles 0d 0d 0d)) to (const (doubles 0d 0d -1d))
+		up (const (doubles 0d 1d 0d)) bare (const (lambda (&ignore) (doubles))))
 	(if sides
-		(member-tube s from to +double_1 sides up +double_0 bare)
-		(member-box s from to +double_2 +double_2 up +double_0 bare))
+		(member-tube s from to 1d sides up 0d bare)
+		(member-box s from to 2d 2d up 0d bare))
 	(nums-convert (solid-verts s) (floats)))
 
 (defun missile-verts (&optional sides)
@@ -88,26 +88,26 @@
 	;where it is, 1 and its normal, three to a triangle, counter clockwise
 	;from outside
 	(setd sides 6)
-	(defq out (list) rings (list (list +double_0 +double_0) (list +missile_body +double_1)
-			(list +missile_tail +double_1) (list +double_-1 +missile_end))
+	(defq out (list) rings (list (list 0d 0d) (list +missile_body 1d)
+			(list +missile_tail 1d) (list -1d +missile_end))
 		ring (lambda ((z r) j) (defq a (+ (/ (* +double_2pi (n2d j)) (n2d sides)) (/ +double_pi (n2d sides))))
 			(doubles (* r (cos a)) (* r (sin a)) z))
 		tri (lambda (a b c)
 			;the normal, turned out from the axis if it is not
-			(defq n (vec-unit (vec-cross-3d (nums-sub b a) (nums-sub c a)) (const (doubles +double_0 +double_0 +double_-1)))
-				mid (nums-scale (nums-add a (nums-add b c)) (const (/ +double_1 +double_3))))
+			(defq n (vec-unit (vec-cross-3d (nums-sub b a) (nums-sub c a)) (const (doubles 0d 0d -1d)))
+				mid (nums-scale (nums-add a (nums-add b c)) (const (/ 1d 3d))))
 			(defq order (list a b c))
-			(when (< (nums-dot n (doubles (first mid) (second mid) (+ (third mid) +double_1/2))) +double_0)
-				(setq n (nums-scale n +double_-1) order (list a c b)))
-			(each (lambda (p) (push out (first p) (second p) (third p) +double_1 (first n) (second n) (third n))) order)))
+			(when (< (nums-dot n (doubles (first mid) (second mid) (+ (third mid) 0.5d))) 0d)
+				(setq n (nums-scale n -1d) order (list a c b)))
+			(each (lambda (p) (push out (first p) (second p) (third p) 1d (first n) (second n) (third n))) order)))
 	(each (lambda (r0 r1)
 			(times sides
 				(defq j (!) p0 (ring r0 j) p1 (ring r0 (inc j)) q0 (ring r1 j) q1 (ring r1 (inc j)))
-				(if (> (second r0) +double_0) (tri p0 q0 p1))
+				(if (> (second r0) 0d) (tri p0 q0 p1))
 				(tri p1 q0 q1)))
 		(slice rings 0 3) (slice rings 1 -1))
 	;the tail's end
-	(times sides (tri (doubles +double_0 +double_0 +double_-1) (ring (last rings) (inc (!))) (ring (last rings) (!))))
+	(times sides (tri (doubles 0d 0d -1d) (ring (last rings) (inc (!))) (ring (last rings) (!))))
 	(nums-convert (apply (const doubles) out) (floats)))
 
 (defun bolt-draw (mesh lens eye at way wide long colour files &optional angle tip)
@@ -119,25 +119,25 @@
 	;to the eye; white hot at its head, or at its tail, a missile's motor,
 	;if tip is -1, nowhere if 0. Its own x y z are the world's way round,
 	;so its faces are not turned inside out
-	(defq side (streak-side (if angle (const (doubles +double_0 +double_0 +double_0)) (nums-sub at eye)) way) up (vec-cross-3d way side) half (* wide +double_1/2))
+	(defq side (streak-side (if angle (const (doubles 0d 0d 0d)) (nums-sub at eye)) way) up (vec-cross-3d way side) half (* wide 0.5d))
 	(when angle
 		(defq c (cos angle) s (sin angle) turned (nums-add (nums-scale side c) (nums-scale up s)))
 		(setq up (nums-sub (nums-scale up c) (nums-scale side s)) side turned))
 	(list mesh
 		(list (list 'model (mat4x4-axes (nums-scale side half) (nums-scale up half) (nums-scale way long) at))
 			(list 'lens lens))
-		(list (list 'colour colour) (list 'eye eye) (list 'tip (ifn tip +double_1))) '() files))
+		(list (list 'colour colour) (list 'eye eye) (list 'tip (ifn tip 1d))) '() files))
 
 (defun glow-verts ()
 	; (glow-verts) -> floats
 	;a bolt's glow, a flat strip a unit out either side across, along from
 	;0 to minus 1, both its faces, each corner where it is, 1 and its normal
-	(defq c (lambda (x z y) (list x +double_0 z +double_1 +double_0 y +double_0)))
+	(defq c (lambda (x z y) (list x 0d z 1d 0d y 0d)))
 	(nums-convert (apply (const doubles) (cat
-			(c +double_-1 +double_0 +double_1) (c +double_1 +double_-1 +double_1) (c +double_1 +double_0 +double_1)
-			(c +double_-1 +double_0 +double_1) (c +double_-1 +double_-1 +double_1) (c +double_1 +double_-1 +double_1)
-			(c +double_-1 +double_0 +double_-1) (c +double_1 +double_0 +double_-1) (c +double_1 +double_-1 +double_-1)
-			(c +double_-1 +double_0 +double_-1) (c +double_1 +double_-1 +double_-1) (c +double_-1 +double_-1 +double_-1)))
+			(c -1d 0d 1d) (c 1d -1d 1d) (c 1d 0d 1d)
+			(c -1d 0d 1d) (c -1d -1d 1d) (c 1d -1d 1d)
+			(c -1d 0d -1d) (c 1d 0d -1d) (c 1d -1d -1d)
+			(c -1d 0d -1d) (c 1d -1d -1d) (c -1d -1d -1d)))
 		(floats)))
 
 (defun bolt-glow (mesh lens eye at way wide long colour files &optional most)
@@ -149,16 +149,16 @@
 	;the eye, its colour fading out from the bolt's edge to +glow_more of
 	;its width past it, round the line it is seen as, hiding most of what
 	;is behind it at the bolt's edge, +glow_most if not said
-	(defq mid (nums-sub at (nums-scale way (* long +double_1/2))) to (vec-norm (nums-sub mid eye))
+	(defq mid (nums-sub at (nums-scale way (* long 0.5d))) to (vec-norm (nums-sub mid eye))
 		seen (nums-sub way (nums-scale to (nums-dot way to))) along (vec-length seen)
-		inner (* wide +double_1/2) half (+ inner (* wide +glow_more)))
-	(defq seg (* long +double_1/2 along) len (+ seg half)
-		axis (if (> along 0.001d) (nums-scale seen (/ +double_1 along))
-			(vec-norm (vec-cross-3d to (const (doubles +double_1 +double_0 +double_0)))))
+		inner (* wide 0.5d) half (+ inner (* wide +glow_more)))
+	(defq seg (* long 0.5d along) len (+ seg half)
+		axis (if (> along 0.001d) (nums-scale seen (/ 1d along))
+			(vec-norm (vec-cross-3d to (const (doubles 1d 0d 0d)))))
 		side (vec-norm (vec-cross-3d to axis)) up (vec-cross-3d axis side))
 	(list mesh
 		(list (list 'model (mat4x4-axes (nums-scale side half) (nums-scale up half)
-				(nums-add (nums-scale way long) (nums-scale axis (* half +double_2))) (nums-add at (nums-scale axis half))))
+				(nums-add (nums-scale way long) (nums-scale axis (* half 2d))) (nums-add at (nums-scale axis half))))
 			(list 'lens lens))
 		(list (list 'colour colour) (list 'most (ifn most +glow_most)) (list 'half half) (list 'len len) (list 'seg seg) (list 'inner inner)) '() files))
 
@@ -167,7 +167,7 @@
 	;is a bolt at a place, flying along way, coming toward the eye: its
 	;trail then is behind it, further off than its glow, so drawn before
 	;it, and one going away the other way round
-	(> (nums-dot way (nums-sub eye at)) +double_0))
+	(> (nums-dot way (nums-sub eye at)) 0d))
 
 (defun bolts-draws (shots lens eye files)
 	; (bolts-draws shots lens eye files) -> draws
@@ -196,9 +196,9 @@
 	;given, by the root of how much further, so one sent a long way is not
 	;lobbed too high nor long
 	(defq way (nums-sub to from) how_far (vec-length way)
-		took (max 0.01d (/ how_far speed (if far (sqrt (max +double_1 (/ how_far far))) +double_1))))
-	(if pull (setq way (nums-sub way (nums-scale pull (* +double_1/2 took took)))))
-	(list (nums-scale way (/ +double_1 took)) took))
+		took (max 0.01d (/ how_far speed (if far (sqrt (max 1d (/ how_far far))) 1d))))
+	(if pull (setq way (nums-sub way (nums-scale pull (* 0.5d took took)))))
+	(list (nums-scale way (/ 1d took)) took))
 
 (defun lead-at (at vel from speed &optional far)
 	; (lead-at at vel from speed [far]) -> doubles
@@ -214,7 +214,7 @@
 	;where one launched from a place is after t seconds, pull :nil if
 	;straight
 	(defq at (nums-add from (nums-scale vel t)))
-	(if pull (nums-add at (nums-scale pull (* +double_1/2 t t))) at))
+	(if pull (nums-add at (nums-scale pull (* 0.5d t t))) at))
 
 (defun arc-vel (vel pull t)
 	; (arc-vel vel pull t) -> doubles

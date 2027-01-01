@@ -20,13 +20,13 @@
 	;the bedspring. How hard nodes push apart, how stiff a link is and how
 	;long it would be, how much a busy link is more, the pull to the
 	;middle, what is lost each step, and the step
-	+k_push 0.02d +k_spring +double_4 +rest +double_1/2 +k_heat +double_1
-	+k_middle 0.3d +damp 0.85d +dt +double_1/20
+	+k_push 0.02d +k_spring 4d +rest 0.5d +k_heat 1d
+	+k_middle 0.3d +damp 0.85d +dt 0.05d
 	;the bytes a link carries between polls that is no more than idle
 	+quiet 4096
 	;how much of the way a link's flow goes, each poll, to what it carried
 	;in that poll. A fifth, at 4 polls a second, is a second or so
-	+ease +double_1/5
+	+ease 0.2d
 	;how far out the furthest node is drawn. The window is 2 from the
 	;middle to an edge, where the middle of it all is
 	+fit 1.65d
@@ -69,15 +69,15 @@
 	;the color at a hue. It is kept bright, and not too deep, it is
 	;whitened by how hard a node works
 	(defq f (/ (n2d (% h +hue_step)) +hue_sector)
-		lo +double_1/4 up (+ lo (* f +hue_ramp))
-		down (- +double_1 (* f +hue_ramp)))
+		lo 0.25d up (+ lo (* f +hue_ramp))
+		down (- 1d (* f +hue_ramp)))
 	(case (/ h +hue_step)
-		(0 (list +double_1 up lo))
-		(1 (list down +double_1 lo))
-		(2 (list lo +double_1 up))
-		(3 (list lo down +double_1))
-		(4 (list up lo +double_1))
-		(:t (list +double_1 lo down))))
+		(0 (list 1d up lo))
+		(1 (list down 1d lo))
+		(2 (list lo 1d up))
+		(3 (list lo down 1d))
+		(4 (list up lo 1d))
+		(:t (list 1d lo down))))
 
 (defun machine-color (system)
 	; (machine-color system) -> (r g b)
@@ -114,7 +114,7 @@
 	;flicker. A node that gives no time, time of 0, is left as it is
 	(defq span (- time (get :time node)))
 	(and (/= (get :time node) 0) (> span 0)
-		(def node :busy (* +double_1/2 (+ (get :busy node)
+		(def node :busy (* 0.5d (+ (get :busy node)
 					(/ (n2d (max 0 (min span (- span (- idle (get :idle node)))))) (n2d span))))))
 	(def node :idle idle :time time)
 	node)
@@ -143,7 +143,7 @@
 			(unless (defq link (. old :find name))
 				(setq changed :t)
 				(def (setq link (env 1)) :a (slice name 0 +node_id_size) :b (slice name +node_id_size -1)
-					:sent sent :flow +double_0 :heat +double_0
+					:sent sent :flow 0d :heat 0d
 					:bar (make-bar)))
 			;the most there has been is of what a poll carried, not of the
 			;flow, or the busiest link would be white the moment it began
@@ -178,12 +178,12 @@
 			(when (and (defq a (. global_tasks :find (get :a link)))
 					(defq b (. global_tasks :find (get :b link))))
 				(defq d (nums-sub (get :pos b) (get :pos a)) len (sqrt (+ (nums-dot d d) +spring_least))
-					warm (+ +double_1 (* +k_heat (get :heat link)))
+					warm (+ 1d (* +k_heat (get :heat link)))
 					f (nums-scale d (/ (* +k_spring warm (- len (/ +rest warm))) len))
 					fa (elem-get forces (find a nodes)) fb (elem-get forces (find b nodes)))
 				(nums-add fa f fa)
 				(nums-sub fb f fb))))
-	(defq reach +spring_reach middle (doubles +double_0 +double_0 +double_0))
+	(defq reach +spring_reach middle (doubles 0d 0d 0d))
 	(each (lambda (node force)
 			(defq vel (get :vel node) pos (get :pos node))
 			(nums-scale (nums-add vel (nums-scale force +dt) vel) +damp vel)
@@ -192,10 +192,10 @@
 		nodes forces)
 	;kept about its own middle, it does not drift off
 	(when (nempty? nodes)
-		(nums-scale middle (/ +double_1 (n2d (length nodes))) middle)
+		(nums-scale middle (/ 1d (n2d (length nodes))) middle)
 		(each (lambda (node)
 				(defq pos (get :pos node))
 				(nums-sub pos middle pos)
 				(setq reach (max reach (nums-dot pos pos)))) nodes))
 	;how big it all is, so that it can be drawn to fit, eased
-	(setq zoom (+ zoom (* (- (/ +fit (sqrt reach)) zoom) +double_1/10))))
+	(setq zoom (+ zoom (* (- (/ +fit (sqrt reach)) zoom) 0.1d))))

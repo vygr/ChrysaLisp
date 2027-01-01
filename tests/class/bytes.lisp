@@ -1,6 +1,5 @@
 ;assures class/shorts class/ints
 (report-header "Raw kinds: bytes, shorts and ints, storage of raw bits at their width")
-(import "lib/consts/numbers.inc")
 
 ;an element is its bits: read as a num, never sign extended; written, its
 ;low bits. They are arrays and not nums, no maths
@@ -49,10 +48,10 @@
 	(str (nums-convert (bytes 1 255 128 127) (nums) :t)) "(1 -1 -128 127)"
 	(str (nums-convert (ints 1 -1) (nums) :t)) "(1 -1)"
 	(str (nums-convert (shorts 3 -2) (fixeds) :t)) "(3.00000 -2.00000)"
-	(str (nums-convert (shorts 3 -2) (floats) :t)) (str (floats +float_3 +float_-2))
+	(str (nums-convert (shorts 3 -2) (floats) :t)) (str (floats 3f -2f))
 	(str (nums-convert (nums 1 -1 70000) (shorts))) "(1 65535 4464)"
 	(str (nums-convert (fixeds 1.5 300.0) (bytes))) "(1 44)"
-	(str (nums-convert (floats 1.5f +float_-2) (ints))) "(1 4294967294)")
+	(str (nums-convert (floats 1.5f -2f) (ints))) "(1 4294967294)")
 (assert-error "raw to raw is refused" (nums-convert (shorts 1) (bytes)) {(nums-convert src dst [signed]) wrong_types})
 (assert-error "and a list" (nums-convert (list 1 2) (nums)) {(nums-convert src dst [signed]) wrong_types})
 

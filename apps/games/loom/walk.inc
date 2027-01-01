@@ -18,7 +18,6 @@
 (import "lib/physics/world.inc")
 (import "lib/math/quaternion.inc")
 (import "lib/math/bsp.inc")
-(import "lib/consts/numbers.inc")
 (import "./level.inc")
 
 ;module
@@ -52,7 +51,7 @@
 ;step of the world, so far short of its reach that it is never pushed
 ;past the middle of a wall's box, and so out of its far side
 (defq +walk_radius 16 +walk_step 24 +walk_room 56 +walk_eye 41d
-	+walk_fall 1000d +walk_thin +double_1 +walk_cell 128d
+	+walk_fall 1000d +walk_thin 1d +walk_cell 128d
 	+walk_stride 4d)
 
 (defq +walk_middle (n2d (/ (+ +walk_step +walk_room) 2)) +walk_reach (n2d (/ (- +walk_room +walk_step) 2)))
@@ -64,13 +63,13 @@
 	;fixed in a group, of a type, +walk_type_wall if not said
 	(when (< z0 z1)
 		(defq dx (- bx ax) dy (- by ay) len (sqrt (+ (* dx dx) (* dy dy))))
-		(when (> len +double_0)
+		(when (> len 0d)
 			(defq ux (/ dx len) uy (/ dy len))
 			(. world :fix group :wall
-				(doubles (* (+ ax bx) +double_1/2) (* (n2d (+ z0 z1)) +double_1/2) (neg (* (+ ay by) +double_1/2)))
-				(list :box (* len +double_1/2) (n2d (/ (- z1 z0) 2)) +walk_thin)
-				:turn (quat-axes-turn (doubles ux +double_0 (neg uy)) (doubles +double_0 +double_1 +double_0)
-					(doubles uy +double_0 ux))
+				(doubles (* (+ ax bx) 0.5d) (* (n2d (+ z0 z1)) 0.5d) (neg (* (+ ay by) 0.5d)))
+				(list :box (* len 0.5d) (n2d (/ (- z1 z0) 2)) +walk_thin)
+				:turn (quat-axes-turn (doubles ux 0d (neg uy)) (doubles 0d 1d 0d)
+					(doubles uy 0d ux))
 				:type (ifn type +walk_type_wall) :mask +walk_meets))))
 
 (defun walk-line (world level line group)
@@ -181,8 +180,8 @@
 	(walk-walls world level sector_lines)
 	(defq bodies (walk-things world level leaf_sectors things)
 		player (. world :add :player (doubles x (+ z +walk_middle) (neg y))
-			(list :sphere +walk_reach) :bounce +double_0 :grind +double_0 :type +walk_type_player))
-	(list world player z +double_0 level leaf_sectors sector_lines bodies (Fmap 7)))
+			(list :sphere +walk_reach) :bounce 0d :grind 0d :type +walk_type_player))
+	(list world player z 0d level leaf_sectors sector_lines bodies (Fmap 7)))
 
 (defun walk-shot (walk from way far)
 	; (walk-shot walk from way far) -> :nil | (thing along)
@@ -192,7 +191,7 @@
 	(enum-bind +walk_state walk world bodies)
 	;the Collide's own, its body's number: the world's says :fixed of any
 	;fixed thing
-	(when (defq hit (. (. world :collide) :cast from way far +double_0 +walk_shot_meets))
+	(when (defq hit (. (. world :collide) :cast from way far 0d +walk_shot_meets))
 		(bind '(body along) hit)
 		(list (. bodies :find body) along)))
 
@@ -202,7 +201,7 @@
 	;of length 1, meets first, no further than far, and how far along:
 	;:player, a thing by its number, or :wall; :nil if it meets nothing
 	(enum-bind +walk_state walk world player bodies)
-	(when (defq hit (. (. world :collide) :cast from way far +double_0 +walk_missile_meets))
+	(when (defq hit (. (. world :collide) :cast from way far 0d +walk_missile_meets))
 		(bind '(body along) hit)
 		(list (cond ((= body (. world :body player)) :player) ((. bodies :find body)) (:wall)) along)))
 
@@ -228,9 +227,9 @@
 	(elem-set at 0 x)
 	(elem-set at 1 (+ floor +walk_middle))
 	(elem-set at 2 (neg y))
-	(each (# (elem-set v %0 +double_0)) '(0 1 2))
+	(each (# (elem-set v %0 0d)) '(0 1 2))
 	(elem-set walk +walk_state_floor floor)
-	(elem-set walk +walk_state_fall +double_0)
+	(elem-set walk +walk_state_fall 0d)
 	(doubles x (+ floor +walk_eye) (neg y)))
 
 (defun walk-run-place (walk thing x y)
@@ -244,7 +243,7 @@
 		(elem-set at 0 x)
 		(elem-set at 1 (+ (walk-ground level leaf_sectors x y) +walk_middle))
 		(elem-set at 2 (neg y))
-		(each (# (elem-set v %0 +double_0)) '(0 1 2))))
+		(each (# (elem-set v %0 0d)) '(0 1 2))))
 
 (defun walk-wake (walk thing x y)
 	; (walk-wake walk thing x y)
@@ -254,9 +253,9 @@
 	(enum-bind +walk_state walk world level leaf_sectors bodies runners)
 	(. world :unfix (walk-group thing))
 	(defq at (. world :add :runner (doubles x (+ (walk-ground level leaf_sectors x y) +walk_middle) (neg y))
-		(list :sphere +walk_reach) :bounce +double_0 :grind +double_0 :type +walk_type_thing))
+		(list :sphere +walk_reach) :bounce 0d :grind 0d :type +walk_type_thing))
 	(. bodies :insert (. world :body at) thing)
-	(. runners :insert thing (list at +double_0 +double_0)))
+	(. runners :insert thing (list at 0d 0d)))
 
 (defun walk-run (walk thing vx vy)
 	; (walk-run walk thing vx vy)
@@ -279,8 +278,8 @@
 	;other: a thing, what moves or stands in the way, hides nothing, a door
 	;shut, a wall, does
 	(defq way (nums-sub to from) far (sqrt (nums-dot way way)))
-	(or (<= far +double_0)
-		(not (. (. (elem-get walk +walk_state_world) :collide) :cast from (nums-scale way (recip far)) far +double_0 +walk_type_wall))))
+	(or (<= far 0d)
+		(not (. (. (elem-get walk +walk_state_world) :collide) :cast from (nums-scale way (recip far)) far 0d +walk_type_wall))))
 
 (defun walk-step (walk vx vy dt)
 	; (walk-step walk vx vy dt) -> eye
@@ -294,12 +293,12 @@
 	(defq steps (max 1 (n2i (ceil (/ (* fast dt) +walk_stride)))) part (/ dt (n2d steps)))
 	(times steps
 		(elem-set drift 0 vx)
-		(elem-set drift 1 +double_0)
+		(elem-set drift 1 0d)
 		(elem-set drift 2 (neg vy))
 		(. runners :each (lambda (& (at rx ry))
 			(defq v (. mover :vel at))
 			(elem-set v 0 rx)
-			(elem-set v 1 +double_0)
+			(elem-set v 1 0d)
 			(elem-set v 2 (neg ry))))
 		(. world :step part))
 	;each that moves on the floor under it
@@ -308,7 +307,7 @@
 		(elem-set p 1 (+ (walk-ground level leaf_sectors (first p) (neg (third p))) +walk_middle))))
 	(defq at (. mover :place player) ground (walk-ground level leaf_sectors (first at) (neg (third at))))
 	(cond
-		((>= ground floor) (setq floor ground fall +double_0))
+		((>= ground floor) (setq floor ground fall 0d))
 		(:t (setq fall (+ fall (* +walk_fall dt)) floor (max ground (- floor (* fall dt))))))
 	(elem-set at 1 (+ floor +walk_middle))
 	(elem-set walk +walk_state_floor floor)

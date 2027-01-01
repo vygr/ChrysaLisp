@@ -41,10 +41,10 @@
 ;proud of an engine its band is, and its chamfer's share of its half
 ;width; how far down a bell its plasma starts and how wide and long that
 ;is; how many pieces a bell is of, and an engine's bays across
-(defq +hull_thick 0.4d +hull_collar +double_2 +hull_in +double_1/10
+(defq +hull_thick 0.4d +hull_collar 2d +hull_in 0.1d
 	;how far into a hull a band round it goes
-	+band_sunk +double_1/2
-	+band_proud +double_1/4 +band_cut 0.4d
+	+band_sunk 0.5d
+	+band_proud 0.25d +band_cut 0.4d
 	+plasma_back 0.15d +plasma_wide 8d +plasma_long 3.5d +bell_pieces 12 +engine_nj 5)
 
 (defun metres (v)
@@ -55,14 +55,14 @@
 	; (hull-cut form) -> double
 	;the chamfer of a hull of a form
 	(enum-bind +hullform form half nj)
-	(/ (* (n2d half) +double_2) (n2d nj)))
+	(/ (* (n2d half) 2d) (n2d nj)))
 
 (defun hull-decks (form tall)
 	; (hull-decks form tall) -> (double ...)
 	;the tops of the decks of a hull of a form between its chamfers, up
 	;from its lower face, as near so far apart as go evenly
 	(enum-bind +hullform form deep)
-	(defq from (hull-cut form) span (- (* +double_2 (n2d deep)) (* +double_2 from)) n (max 1 (n2i (floor (+ (/ span (n2d tall)) +double_1/2)))))
+	(defq from (hull-cut form) span (- (* 2d (n2d deep)) (* 2d from)) n (max 1 (n2i (floor (+ (/ span (n2d tall)) 0.5d)))))
 	(map! (# (+ from (* span (/ (n2d (!)) (n2d n))))) '() 1 n))
 
 (defun hull-block (form ni long decks sides rooms seed)
@@ -71,7 +71,7 @@
 	;how far apart they are, its rooms of the kinds rooms by the seed
 	(enum-bind +hullform form half deep nj)
 	(block-make ni nj (n2d half) (n2d deep) (n2d long) +hull_thick (if (num? decks) (hull-decks form decks) (metres decks))
-		+hull_collar +double_0 sides '(2 1 1) '(2 1 1)
+		+hull_collar 0d sides '(2 1 1) '(2 1 1)
 		(fit-rooms rooms seed) (const fit-strip) (const fit-deck)))
 
 (defun hull-section (at block &optional taper extras)
@@ -88,8 +88,8 @@
 	(enum-bind +hullform form half deep)
 	(bind '(half deep long thick) (metres (list half deep long thick)))
 	(defq cut (hull-cut form))
-	(cat (if front (vessel-collar +double_0 half deep cut thick) '())
-		(if back (vessel-collar (- long (const +double_1) +double_1/2) half deep cut thick) '())))
+	(cat (if front (vessel-collar 0d half deep cut thick) '())
+		(if back (vessel-collar (- long 1d 0.5d) half deep cut thick) '())))
 
 (defun hull-bands (form kind proud wide xs)
 	; (hull-bands form kind proud wide xs) -> (leaf ...)
@@ -107,8 +107,8 @@
 	;bay each, so thick, braced square across at every bay's end and corner
 	;to corner along each side of it
 	(bind '(long half deep thick) (metres (list long half deep thick)))
-	(defq out (list) step (/ long (n2d bays)) rod (* thick +double_1/2) thin (* rod +double_1/2)
-		size_y (* +double_2 deep) size_z (* +double_2 half))
+	(defq out (list) step (/ long (n2d bays)) rod (* thick 0.5d) thin (* rod 0.5d)
+		size_y (* 2d deep) size_z (* 2d half))
 	(times bays
 		(defq x (* step (n2d (!))) x1 (+ x step))
 		(each (lambda (y) (each (lambda (z)
@@ -131,11 +131,11 @@
 	;escape pods in rows along each flank of a hull so wide, n to a row, so
 	;far apart, their hatches out
 	(bind '(half step) (metres (list half step)))
-	(defq out (list) size (. *fit_sizes* :find :escape) mid (* (n2d (dec rows)) +double_1/2))
+	(defq out (list) size (. *fit_sizes* :find :escape) mid (* (n2d (dec rows)) 0.5d))
 	(times rows
-		(defq y (* (- (n2d (!)) mid) (* (second size) +double_2)))
+		(defq y (* (- (n2d (!)) mid) (* (second size) 2d)))
 		(times n
-			(defq x (- (* step (n2d (inc (!)))) (* (first size) +double_1/2)) tall (* (second size) +double_1/2))
+			(defq x (- (* step (n2d (inc (!)))) (* (first size) 0.5d)) tall (* (second size) 0.5d))
 			(push out (vessel-piece :escape (doubles x (- y tall) (- half +hull_in)) size)
 				(vessel-piece :escape (doubles x (+ y tall) (- +hull_in half)) size +double_pi))))
 	out)
@@ -153,20 +153,20 @@
 	; (hull-cells deep xs) -> (leaf ...)
 	;banks of launch cells in the back of a hull so deep, along it at xs
 	(defq silo (. *fit_sizes* :find :silo))
-	(map (# (vessel-piece :silo (doubles (n2d %0) (- (n2d deep) +hull_in) (* (third silo) +double_-1/2)) silo)) xs))
+	(map (# (vessel-piece :silo (doubles (n2d %0) (- (n2d deep) +hull_in) (* (third silo) -0.5d)) silo)) xs))
 
 (defun hull-mast (x deep tall thick)
 	; (hull-mast x deep tall thick) -> (leaf)
 	;a mast on the back of a hull so deep, x its far face along
 	(bind '(x deep tall thick) (metres (list x deep tall thick)))
-	(list (vessel-box (- x thick) x deep (+ deep tall) (* thick +double_-1/2) (* thick +double_1/2) +kind_white)))
+	(list (vessel-box (- x thick) x deep (+ deep tall) (* thick -0.5d) (* thick 0.5d) +kind_white)))
 
 (defun hull-dock (radius long)
 	; (hull-dock radius long) -> (leaf ...)
 	;a docking collar out ahead of a prow, its mouth rimmed red
 	(bind '(radius long) (metres (list radius long)))
-	(cat (vessel-tube (neg long) +double_1/2 radius +double_1 +kind_hull)
-		(vessel-tube (neg long) (- +double_1 long) (+ radius +double_1/3) +double_1/2 +kind_red)))
+	(cat (vessel-tube (neg long) 0.5d radius 1d +kind_hull)
+		(vessel-tube (neg long) (- 1d long) (+ radius +double_1/3) 0.5d +kind_red)))
 
 (defun engine-make (engine)
 	; (engine-make engine) -> engine
@@ -190,16 +190,16 @@
 	;hull's axis: its pylon in to the hull, its red band, and at its back
 	;its bell and its plasma in that
 	(enum-bind +engine engine half long band_from band_to pylon_from pylon_to thick root tip pieces bell)
-	(defq far (lambda (t) (list (* up (- t +double_1)) (* across (- t +double_1)))) size (nums-scale *bell_size* bell)
-		tall (* (third size) +double_1/2) foot (* +bell_throat bell (cos (const (/ +double_pi (n2d +bell_pieces))))) out (+ half +band_proud)
+	(defq far (lambda (t) (list (* up (- t 1d)) (* across (- t 1d)))) size (nums-scale *bell_size* bell)
+		tall (* (third size) 0.5d) foot (* +bell_throat bell (cos (const (/ +double_pi (n2d +bell_pieces))))) out (+ half +band_proud)
 		wide (* +plasma_wide bell))
 	(cat (vessel-plate pylon_from pylon_to (far root) (far tip) thick pieces +kind_hull)
-		(vessel-ring band_from band_to out out (* out +band_cut) +double_1/2 +kind_red)
+		(vessel-ring band_from band_to out out (* out +band_cut) 0.5d +kind_red)
 		(map! (lambda ()
 				(defq a (* +double_2pi (/ (n2d (!)) (const (n2d +bell_pieces)))) c (cos a) s (sin a))
 				(vessel-piece :bell (doubles long (+ (* foot c) (* tall s)) (- (* foot s) (* tall c))) size a))
 			'() 0 +bell_pieces)
-		(list (vessel-piece :plasma (doubles (+ long (* +plasma_back bell)) (* wide +double_-1/2) (* wide +double_-1/2)) (doubles (* +plasma_long bell) wide wide)))))
+		(list (vessel-piece :plasma (doubles (+ long (* +plasma_back bell)) (* wide -0.5d) (* wide -0.5d)) (doubles (* +plasma_long bell) wide wide)))))
 
 (defun hull-engines (engine ups seed)
 	; (hull-engines engine ups seed) -> (section ...)

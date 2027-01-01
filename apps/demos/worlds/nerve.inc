@@ -32,10 +32,10 @@
 
 (defq ;how near the black ball is for it to have a hand, cells, how many steps of
 	;the ball each of its acts is for, how hard it brakes for how fast it goes
-	+nerve_near 1.9d +nerve_holds 30 +nerve_brakes +double_2
+	+nerve_near 1.9d +nerve_holds 30 +nerve_brakes 2d
 	;how many numbers it sees, and gives, one for each tilt and what it
 	;expects to earn; and how much likelier the bot's own is as it starts
-	+nerve_size 43 +nerve_outs (inc +nerve_act_size) +nerve_heads `'((:choice ,+nerve_act_size)) +nerve_own +double_3
+	+nerve_size 43 +nerve_outs (inc +nerve_act_size) +nerve_heads `'((:choice ,+nerve_act_size)) +nerve_own 3d
 	;a drill: seconds, how many steps of the way past where it began it is
 	;done, and how many of the next steps have in them what is to be met
 	+drill_secs 25 +drill_steps 10 +drill_looks 5
@@ -71,7 +71,7 @@
 	(defq try (get :try bot) steps (get :steps bot) i (get :i bot) way (ifn (some! (# (if (< (first %0) +go_flip) (first %0))) (list steps) :nil i (min (length steps) (+ i 3))) +go_north))
 	(bind '(x z) (map (const n2d) (elem-get *roll_ways* way)))
 	(defq foe (get :foe try) at (. try :place) by (. foe :place)
-		side (if (< (+ (* (neg z) (- (first by) (first at))) (* x (- (third by) (third at)))) +double_0) +double_-1 +double_1))
+		side (if (< (+ (* (neg z) (- (first by) (first at))) (* x (- (third by) (third at)))) 0d) -1d 1d))
 	(list way (list x z) (list (* side (neg z)) (* side x))))
 
 (defun nerve-sight (bot frame lean)
@@ -81,13 +81,13 @@
 	(defq try (get :try bot) board (get :board bot) steps (get :steps bot) i (get :i bot) foe (get :foe try) at (. try :place) by (. foe :place) vel (. try :vel) foe_vel (. foe :vel) cell (. try :cell) w (first board) mid (roll-at w cell)
 		on (get :on try) world (. try :world) walls (elem-get board +board_walls) open (elem-get (get :play try) +play_open) clock (get :clock try) out (cap +nerve_size (doubles))
 		step (elem-get steps i) next (if (< (inc i) (length steps)) (first (elem-get steps (inc i))) (first step)) mood (get :mood foe)
-		sees (lambda (x z by) (push out (nerve-hold (* by (+ (* ax x) (* az z))) +double_2) (nerve-hold (* by (+ (* sx x) (* sz z))) +double_2)))
-		is (# (push out (if %0 +double_1 +double_0)))
-		to_side (if (= (+ (* sx (neg az)) (* sz ax)) +double_1) (way-right way) (way-left way))
+		sees (lambda (x z by) (push out (nerve-hold (* by (+ (* ax x) (* az z))) 2d) (nerve-hold (* by (+ (* sx x) (* sz z))) 2d)))
+		is (# (push out (if %0 1d 0d)))
+		to_side (if (= (+ (* sx (neg az)) (* sz ax)) 1d) (way-right way) (way-left way))
 		ways (list way to_side (way-back way) (way-back to_side)))
-	(sees (- (first at) (first mid)) (- (third at) (third mid)) +double_2)
+	(sees (- (first at) (first mid)) (- (third at) (third mid)) 2d)
 	(sees (first vel) (third vel) 0.4d)
-	(sees (- (first by) (first at)) (- (third by) (third at)) +double_1)
+	(sees (- (first by) (first at)) (- (third by) (third at)) 1d)
 	(sees (first foe_vel) (third foe_vel) 0.4d)
 	(is (get :meets foe)) (is (. foe :touches? try))
 	(times +mood_size (is (= mood (!))))
@@ -96,17 +96,17 @@
 			(defq far (cell-by w to cell) shut (or (wall-stops? walls cell to world open) (not (< -1 far (length on)))) item (if shut :nil (item-at on far world)) timed (if shut :nil (play-timed? on far world)))
 			(is (and item (or (= (first item) +trick_gap) (item-is? item +trait_ends))))
 			(is timed)
-			(push out (if timed (nerve-hold (timed-left timed far clock) +double_2) +double_0)))
+			(push out (if timed (nerve-hold (timed-left timed far clock) 2d) 0d)))
 		ways)
 	(defq timed (play-timed? on cell world))
-	(is timed) (push out (if timed (nerve-hold (timed-left timed cell clock) +double_2) +double_0))
+	(is timed) (push out (if timed (nerve-hold (timed-left timed cell clock) 2d) 0d))
 	(is (and (< -1 (defq ahead (cell-by w way cell)) (length on)) (trick-at? +trick_furnace on ahead world)))
 	(push out (. try :heat) (n2d (. try :weight)))
 	(is (= (first step) +go_flip)) (is (. bot :waits?))
-	(sees (first lean) (second lean) +double_1)
+	(sees (first lean) (second lean) 1d)
 	(bind '(x z) (map (const n2d) (if (< next +go_flip) (elem-get *roll_ways* next) '(0 0))))
-	(sees x z +double_1)
-	(push out (/ (. try :top) +double_3))
+	(sees x z 1d)
+	(push out (/ (. try :top) 3d))
 	out)
 
 (defclass Nerve (agent &optional learns) :nil
@@ -116,7 +116,7 @@
 	(def this :agent agent :learns learns
 		;the tilt it has now, :nil the bot's own, and for how many steps yet, and
 		;the act that is of, what it saw and what that has earned so far
-		:tilt :nil :held 0 :act :nil :saw :nil :earned +double_0)
+		:tilt :nil :held 0 :act :nil :saw :nil :earned 0d)
 
 	(defmethod :near? (try)
 		; (. nerve :near? try) -> :t | :nil
@@ -133,7 +133,7 @@
 		(when (get :act this)
 			(rl-keep (get :agent this) (get :saw this) (get :act this) (get :earned this))
 			(set this :act :nil))
-		(set this :earned +double_0))
+		(set this :earned 0d))
 
 	(defmethod :end (value)
 		; (. nerve :end value)
@@ -141,13 +141,13 @@
 		(when (get :act this)
 			(. this :keep)
 			(rl-end (get :agent this) value))
-		(set this :held 0 :earned +double_0))
+		(set this :held 0 :earned 0d))
 
 	(defmethod :lean (bot)
 		; (. nerve :lean bot) -> (lean_x lean_z)
 		;the bot's tilt, or its own if the black ball is near and it so chooses
 		(bind '(x z) (. bot :lean))
-		(defq try (get :try bot) far (max +double_1 (sqrt (+ (* x x) (* z z)))) x (/ x far) z (/ z far))
+		(defq try (get :try bot) far (max 1d (sqrt (+ (* x x) (* z z)))) x (/ x far) z (/ z far))
 		(cond
 			((not (. this :near? try)) (set this :held 0))
 			(:t (when (<= (get :held this) 0)
@@ -172,7 +172,7 @@
 				(case (defq tilt (get :tilt this))
 					(:nil)
 					(:brake (bind '(vx & vz) (. try :vel))
-						(setq x (nerve-hold (* vx (const (neg +nerve_brakes))) +double_1) z (nerve-hold (* vz (const (neg +nerve_brakes))) +double_1)))
+						(setq x (nerve-hold (* vx (const (neg +nerve_brakes))) 1d) z (nerve-hold (* vz (const (neg +nerve_brakes))) 1d)))
 					(:t (setq x (first tilt) z (second tilt))))))
 		(list x z))
 	)
@@ -197,7 +197,7 @@
 							(and (< -1 far (length on)) (not (wall-stops? walls cell to world 0)) (defq item (item-at on far world))
 								(or (= (first item) +trick_gap) (item-is? item +trait_ends)) (++ out)))
 						(list +go_north +go_east +go_south +go_west)))))
-		(list (bot-cells board (board-start board) way +double_0)) 0 (min +drill_looks (length way)))
+		(list (bot-cells board (board-start board) way 0d)) 0 (min +drill_looks (length way)))
 	out)
 
 (defun drill-made (boards grade seed)
@@ -228,7 +228,7 @@
 		earn (# (if nerve (. nerve :earn %0))))
 	(set try :foe (Foe try (last board) home grade super))
 	(until (or how (> (++ n) (const (* +roll_rate +drill_secs))))
-		(bind '(x z) (cond ((not bot) (if (. try :lip?) (bot-off try) (list +double_0 +double_0))) (nerve (. nerve :lean bot)) ((. bot :lean))))
+		(bind '(x z) (cond ((not bot) (if (. try :lip?) (bot-off try) (list 0d 0d))) (nerve (. nerve :lean bot)) ((. bot :lean))))
 		(defq said (. try :step +roll_dt x z) out (if bot (. bot :on said +roll_dt)))
 		(cond
 			((find +said_lost said) (setq how :lost) (earn +earn_lost))
@@ -248,7 +248,7 @@
 					(when (<= left done) (setq how :done) (earn +earn_done))))))
 	;cut short: what it thinks is to come yet
 	(and nerve (get :learns nerve)
-		(. nerve :end (if (or how (not (get :act nerve))) +double_0 (third (get :act nerve)))))
+		(. nerve :end (if (or how (not (get :act nerve))) 0d (third (get :act nerve)))))
 	(list (ifn how :slow) (/ n +roll_rate)))
 
 ;module

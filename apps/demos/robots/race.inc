@@ -17,13 +17,13 @@
 
 ;how long they stand at the grid, how long after the first the rest are waited
 ;for, and how long who won is on show, seconds
-(defq +ready_long +double_3 +late_most 60d +over_long +double_8)
+(defq +ready_long 3d +late_most 60d +over_long 8d)
 ;module
 
 (defclass Race (squad laps) :nil
 	; (Race squad laps) -> race
 	;of a squad as it is at the start, so many times round
-	(def this :squad squad :laps laps :number 1 :stage +heat_ready :left +ready_long :clock +double_0 :home (list))
+	(def this :squad squad :laps laps :number 1 :stage +heat_ready :left +ready_long :clock 0d :home (list))
 
 	(defmethod :order ()
 		; (. race :order) -> (num ...)
@@ -48,7 +48,7 @@
 		;they are in now the other way round
 		(raise :squad :number)
 		(. squad :grid (ifn order (reverse (. this :order))))
-		(def this :number (inc number) :stage +heat_ready :left +ready_long :clock +double_0 :home (list))
+		(def this :number (inc number) :stage +heat_ready :left +ready_long :clock 0d :home (list))
 		this)
 
 	(defmethod :step (dt)
@@ -62,7 +62,7 @@
 				(each (# (and (>= (get :laps %0) laps) (not (. this :time_of (!))) (push home (list (!) clock)))) (get :runners squad))
 				(if (or (= (length home) (length (get :runners squad))) (and (nempty? home) (> clock (+ (second (first home)) +late_most))))
 					(setq stage +heat_over left +over_long)))
-			(if (<= (setq left (- left dt)) +double_0) (setq stage (if (= stage +heat_ready) +heat_on +heat_ready))))
+			(if (<= (setq left (- left dt)) 0d) (setq stage (if (= stage +heat_ready) +heat_on +heat_ready))))
 		(lower :stage :left :clock)
 		;what came of the last is there till the next is at the grid
 		(and (= was +heat_over) (= stage +heat_ready) (. this :again))
@@ -72,7 +72,7 @@
 (defun time-text (seconds)
 	; (time-text seconds) -> str
 	;to a tenth, and with its minutes if there are any: 41.2, 1:04.5
-	(defq n (n2i (* seconds +double_10)) whole (/ n 10))
+	(defq n (n2i (* seconds 10d)) whole (/ n 10))
 	(if (>= whole 60) (cat (time-as-clock whole) "." (str (% n 10))) (tenths n)))
 
 ;module

@@ -4,7 +4,6 @@
 ; of lib/table/ goes by these names, as lib/gpu/app_view.inc does by its.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "././consts/scodes.inc")
 (import "././nest/lit.inc")
 (import "./sets.inc")
@@ -82,13 +81,13 @@
 	board :nil lit :nil set_on 0
 	;the eye: how far round and up it is, how far off of what has all in the frame, and which view it is; and
 	;where that is, for what it was worked out
-	round_by +chair_round up_by +chair_up near_by +double_1 flat_by +double_0 unflat :nil from +seat_white swing :nil fit :nil fit_of :nil
+	round_by +chair_round up_by +chair_up near_by 1d flat_by 0d unflat :nil from +seat_white swing :nil fit :nil fit_of :nil
 	;the chair last sat in, and how far round and up the eye is from a chair, as it was last dragged: the same
 	;from either, and come back to from over the board
 	seat +seat_white sat_round +chair_round sat_up +chair_up
 	;how much of the way off it is to where the board is in the frame whichever way it is turned, as it comes
 	;right round: once out, round, and once in, not out and in for each corner that goes by
-	round_off +double_0
+	round_off 0d
 	;how many rays a pixel has had, held still, and is it moving
 	still_time 0 moving :t
 	;the picture moves till then, and the men that are on their way, (own man from to began takes high over between) each,
@@ -100,14 +99,14 @@
 	match :nil sides (list +by_person +by_machine) level 1 think :nil think_till :nil
 	;the day as it is, (day-on), how long it has gone on here, seconds, and when that was last seen to, and when
 	;a picture held still is next to have more of it
-	day :nil day_at +double_0 day_seen (pii-time) day_due 0 sun_at :nil moon_way :nil sun :nil haze :nil above :nil daylight :nil shine :nil night +double_0 lamp_on :nil
+	day :nil day_at 0d day_seen (pii-time) day_due 0 sun_at :nil moon_way :nil sun :nil haze :nil above :nil daylight :nil shine :nil night 0d lamp_on :nil
 	;what each side has used of its time, white's and then black's, us; what the clock shows of it, secs, and what
 	;it was as the last move was made; and of a game that tells, what it was at each place in it, (pgn-used)
 	used (list 0 0) clock_shows :nil clock_moved :nil timed_at :nil
 	;the square that is picked, the moves that wait for the one playing to say which, and the pointer: its
 	;buttons, where it was, where it was pressed, was that on the man picked already, was it on a square he may go
 	;to, and is the board turned by it
-	picked :nil made :nil pressed 0 pointer '(0 0) pressed_at '(0 0) again :nil aimed :nil turning :nil drag_by +double_-1
+	picked :nil made :nil pressed 0 pointer '(0 0) pressed_at '(0 0) again :nil aimed :nil turning :nil drag_by -1d
 	;does the machine play on, (table-run-flip)
 	running :t
 	;does the game play itself, when its next move is due

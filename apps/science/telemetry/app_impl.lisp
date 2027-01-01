@@ -24,7 +24,6 @@
 ;debug options
 (case :nil
 (0 (import "lib/debug/frames.inc")))
-(import "lib/consts/numbers.inc")
 (import "usr/env.inc")
 (import "gui/lisp.inc")
 (import "lib/task/watch.inc")

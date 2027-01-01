@@ -135,7 +135,7 @@ values into `vp-ddef` registers.
 ```vdu
 ; Load 2.0 into register 'two' and 65536.0 into register 'bail'
 (load-fields consts
-    (fn-consts +double_2 (n2d 65536)) ; The definition to calculate offsets
+    (fn-consts 2d (n2d 65536)) ; The definition to calculate offsets
     `(,two ,bail))                  ; The destination registers
 ```
 

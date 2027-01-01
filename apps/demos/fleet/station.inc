@@ -59,14 +59,14 @@
 ;a hull panel round, metres, ./station_lit.shader's hull_panel's, each
 ;face of plain hull laid from a whole one, so the panels' seams are where
 ;the wreck of a section of the ring is cut, ./section.inc
-(defq +hull_round +double_4)
+(defq +hull_round 4d)
 
 ;the spindle, its radius and half height; the hub, its radius and half
 ;height; the spokes, one to each section, how wide round and how deep
 ;along the axis, how many sections each, and how much bigger the flange
 ;at each end of one is
 (defq +spindle_radius 45d +spindle_half 320d +hub_radius 120d +hub_half 60d
-	+spoke_wide 20d +spoke_deep 30d +spoke_pieces 3 +flange_more +double_2)
+	+spoke_wide 20d +spoke_deep 30d +spoke_pieces 3 +flange_more 2d)
 
 ;the docks round the spindle's top, ./dock.inc: how far out the corners
 ;of the eight sides of them are, half as high as they are and how far up
@@ -81,16 +81,16 @@
 ;many sides it has, the spindle's; the piers between its mouths, how wide,
 ;and from how far out, the stalk's; and how wide a strip of light is, and
 ;the red lip round the foot of it all high
-(defq +bay_deep 30d +bay_lap +double_8 +bay_thick +double_2 +bay_in 43.8d +bay_sides 16
-	+pier_wide +double_5 +pier_from 18d +bay_strip 0.8d +bay_lip +double_2)
+(defq +bay_deep 30d +bay_lap 8d +bay_thick 2d +bay_in 43.8d +bay_sides 16
+	+pier_wide 5d +pier_from 18d +bay_strip 0.8d +bay_lip 2d)
 
 ;the solar wings: how far up, where each starts and ends out from the
 ;axis, how wide and how thin, and their masts' width
-(defq +solar_up 250d +solar_from 120d +solar_to 560d +solar_wide 140d +solar_thin +double_2
+(defq +solar_up 250d +solar_from 120d +solar_to 560d +solar_wide 140d +solar_thin 2d
 	+mast_wide 14d)
 
-(defq +station_x (doubles +double_1 +double_0 +double_0) +station_y (doubles +double_0 +double_1 +double_0)
-	+station_z (doubles +double_0 +double_0 +double_1))
+(defq +station_x (doubles 1d 0d 0d) +station_y (doubles 0d 1d 0d)
+	+station_z (doubles 0d 0d 1d))
 
 (defun station-marks (along d kind)
 	; (station-marks along d kind) -> doubles
@@ -117,12 +117,12 @@
 			e1 (nums-sub (at o1) p0) e2 (nums-sub (at o2) p0)
 			u0 (along o) w0 (d o) du1 (- (along o1) u0) dw1 (- (d o1) w0) du2 (- (along o2) u0) dw2 (- (d o2) w0)
 			det (- (* du1 dw2) (* du2 dw1)) way (nums-sub (nums-scale e1 dw2) (nums-scale e2 dw1))
-			round (nums-sub (nums-scale e2 du1) (nums-scale e1 du2)) hand +double_1 flat :nil)
+			round (nums-sub (nums-scale e2 du1) (nums-scale e1 du2)) hand 1d flat :nil)
 		(cond
-			((> (* det det) (const (/ +double_1 1000000d)))
+			((> (* det det) (const (/ 1d 1000000d)))
 				(setq way (vec-norm (nums-scale way (recip det))) round (nums-scale round (recip det)))
-				(if (< (nums-dot (vec-cross-3d n way) round) +double_0) (setq hand +double_2)))
-			((setq way (vec-norm (vec-cross-3d n (if (> (* (third n) (third n)) +double_1/2) +station_x +station_z)))
+				(if (< (nums-dot (vec-cross-3d n way) round) 0d) (setq hand 2d)))
+			((setq way (vec-norm (vec-cross-3d n (if (> (* (third n) (third n)) 0.5d) +station_x +station_z)))
 				flat (vec-cross-3d n way))))
 		(setq way (nums-scale way hand))
 		(times 3
@@ -148,14 +148,14 @@
 	;each edge its own kind and how far round it goes from and to; a wall
 	;of windows from 0 across it, so its decks are laid from its edge, one
 	;of plain hull from the next whole panel round on, +hull_round
-	(defq round +double_0)
+	(defq round 0d)
 	(map (lambda ((d drop kind))
 			(bind '(d1 drop1 &ignore) (elem-get pts (% (inc (!)) (length pts))))
 			(defq dd (- d1 d) dy (- drop1 drop) wide (sqrt (+ (* dd dd) (* dy dy))))
 			(cond
 				((= kind +kind_windows)
 					(setq round (+ round wide))
-					(list d drop kind +double_0 wide))
+					(list d drop kind 0d wide))
 				(:t (defq from (* +hull_round (neg (floor (/ (neg round) +hull_round)))))
 					(setq round (+ from wide))
 					(list d drop kind from round))))
@@ -165,8 +165,8 @@
 	; (station-spoke-from) -> (from long)
 	;where a spoke starts out from the axis, in the hub, and how long each
 	;of its sections is, to the ring's inner face
-	(defq from (- +hub_radius +double_2))
-	(list from (/ (- (+ (- +ring_radius +ring_half_deep) +double_2) from) (n2d +spoke_pieces))))
+	(defq from (- +hub_radius 2d))
+	(list from (/ (- (+ (- +ring_radius +ring_half_deep) 2d) from) (n2d +spoke_pieces))))
 
 (defun station-hub ()
 	; (station-hub) -> floats
@@ -189,14 +189,14 @@
 	;the way between two or not
 	(map! (lambda ()
 			(defq a (/ (* +double_2pi (+ (n2d (!)) half)) (n2d n)))
-			(list a (doubles (cos a) (sin a) +double_0)))
+			(list a (doubles (cos a) (sin a) 0d)))
 		'() 0 n))
 
 (defun bay-wide ()
 	; (bay-wide) -> double
 	;how wide a side of its wall is, its outer faces edge to edge
 	(defq a (/ +double_pi (n2d +bay_sides)))
-	(/ (* +double_2 (+ +bay_in +bay_thick) (sin a)) (cos a)))
+	(/ (* 2d (+ +bay_in +bay_thick) (sin a)) (cos a)))
 
 (defun station-bay ()
 	; (station-bay) -> floats
@@ -206,42 +206,42 @@
 	;foot of it all, the wall and the piers ending inside it, so no two of
 	;their faces are in one plane; and over each track, on the spindle's
 	;foot, the dark of a dock's mouth, its rim lit
-	(defq s (solid-make) foot (neg (+ +spindle_half +bay_deep)) end (+ foot (* +bay_lip +double_1/2)) wide (bay-wide) mid (+ +bay_in (* +bay_thick +double_1/2))
-		up_to (- +bay_lap +spindle_half) strip_from (+ foot +bay_lip +double_1) strip_to (- (neg +spindle_half) +double_1)
+	(defq s (solid-make) foot (neg (+ +spindle_half +bay_deep)) end (+ foot (* +bay_lip 0.5d)) wide (bay-wide) mid (+ +bay_in (* +bay_thick 0.5d))
+		up_to (- +bay_lap +spindle_half) strip_from (+ foot +bay_lip 1d) strip_to (- (neg +spindle_half) 1d)
 		at (lambda (out r z &optional across) (nums-add (nums-add (nums-scale out r) (nums-scale +station_z z))
-			(if across (nums-scale (doubles (neg (second out)) (first out) +double_0) across) (const (doubles +double_0 +double_0 +double_0)))))
+			(if across (nums-scale (doubles (neg (second out)) (first out) 0d) across) (const (doubles 0d 0d 0d)))))
 		bar (lambda (out r low high wide deep kind &optional across)
 			(member-box s (at out r low across) (at out r high across) wide deep out kind (const station-marks))))
 	(each (lambda ((& out))
-			(defq hw (* wide +double_1/2) hd (* +bay_thick +double_1/2)
+			(defq hw (* wide 0.5d) hd (* +bay_thick 0.5d)
 				section (station-round (list (list hw (neg hd) +kind_hull) (list (neg hw) (neg hd) +kind_hull) (list (neg hw) hd +kind_white_leaf) (list hw hd +kind_hull))))
 			(sweep-along s (member-spine (at out mid end) (at out mid up_to) out) 0 1 (lambda (i) section) (const station-marks))
-			(bar out mid foot (+ foot +bay_lip) (+ wide +double_1/2) (+ +bay_thick +double_1) +kind_red)
-			(bar out +bay_in strip_from strip_to +bay_strip +double_1/2 +kind_strip))
-		(bay-ways +bay_sides +double_1/2))
+			(bar out mid foot (+ foot +bay_lip) (+ wide 0.5d) (+ +bay_thick 1d) +kind_red)
+			(bar out +bay_in strip_from strip_to +bay_strip 0.5d +kind_strip))
+		(bay-ways +bay_sides 0.5d))
 	(each (lambda ((& out))
-			(defq long (- +bay_in +pier_from) mid (* (+ +bay_in +pier_from) +double_1/2))
+			(defq long (- +bay_in +pier_from) mid (* (+ +bay_in +pier_from) 0.5d))
 			(bar out mid end (neg +spindle_half) +pier_wide long +kind_white_leaf)
-			(bar out mid foot (+ foot +bay_lip) (+ +pier_wide +double_1) (+ long +double_1/2) +kind_red)
-			(each (# (bar out mid strip_from strip_to +double_1/2 (* +bay_strip +double_2) +kind_strip %0))
-				(list (* +pier_wide +double_1/2) (* +pier_wide +double_-1/2))))
-		(bay-ways 3 +double_0))
+			(bar out mid foot (+ foot +bay_lip) (+ +pier_wide 1d) (+ long 0.5d) +kind_red)
+			(each (# (bar out mid strip_from strip_to 0.5d (* +bay_strip 2d) +kind_strip %0))
+				(list (* +pier_wide 0.5d) (* +pier_wide -0.5d))))
+		(bay-ways 3 0d))
 	(each (lambda ((& out))
-			(defq z (- (neg +spindle_half) +double_1/10))
-			(member-box s (at out 29.5d z -20d) (at out 29.5d z 20d) 19d +double_1/2
-				(nums-scale +station_z +double_-1) +kind_dock (const station-marks)))
-		(bay-ways 3 +double_1/2))
+			(defq z (- (neg +spindle_half) 0.1d))
+			(member-box s (at out 29.5d z -20d) (at out 29.5d z 20d) 19d 0.5d
+				(nums-scale +station_z -1d) +kind_dock (const station-marks)))
+		(bay-ways 3 0.5d))
 	(station-solid s))
 
 (defun bay-walls ()
 	; (bay-walls) -> ((centre turn box) ...)
 	;the bay's wall and its piers as boxes, as (drum-walls) gives a drum's
-	(defq high (* +bay_deep +double_1/2) z (nums-scale +station_z (neg (+ +spindle_half high)))
+	(defq high (* +bay_deep 0.5d) z (nums-scale +station_z (neg (+ +spindle_half high)))
 		walls (lambda (ways from to wide)
-			(map (lambda ((a out)) (list (nums-add (nums-scale out (* (+ from to) +double_1/2)) z) (quat-axis-angle +station_z a)
-				(list :box (* (- to from) +double_1/2) (* wide +double_1/2) high))) ways)))
-	(cat (walls (bay-ways +bay_sides +double_1/2) +bay_in (+ +bay_in +bay_thick) (bay-wide))
-		(walls (bay-ways 3 +double_0) +pier_from +bay_in +pier_wide)))
+			(map (lambda ((a out)) (list (nums-add (nums-scale out (* (+ from to) 0.5d)) z) (quat-axis-angle +station_z a)
+				(list :box (* (- to from) 0.5d) (* wide 0.5d) high))) ways)))
+	(cat (walls (bay-ways +bay_sides 0.5d) +bay_in (+ +bay_in +bay_thick) (bay-wide))
+		(walls (bay-ways 3 0d) +pier_from +bay_in +pier_wide)))
 
 (defun station-meshes ()
 	; (station-meshes) -> (floats ...)
@@ -256,8 +256,8 @@
 	;them is exotic matter, no mass to it: it goes by as if that is not there
 	(defq up (nums-dot at axis) out (nums-sub at (nums-scale axis up)) far (vec-length out)
 		wide (+ size (if (< (abs up) (+ +hub_half size)) +hub_radius +spindle_radius)))
-	(if (and (< (- (neg +spindle_half) size) up +core_top) (< +double_0 far wide) (< (defq in (/ (nums-dot vel out) far)) +double_0))
-		(nums-sub vel (nums-scale out (/ (* +double_2 in) far)))
+	(if (and (< (- (neg +spindle_half) size) up +core_top) (< 0d far wide) (< (defq in (/ (nums-dot vel out) far)) 0d))
+		(nums-sub vel (nums-scale out (/ (* 2d in) far)))
 		vel))
 
 (defun station-turned (frame a &optional out)
@@ -268,7 +268,7 @@
 	(bind '(x y z) frame)
 	(defq c (cos a) s (sin a) tx (nums-add (nums-scale x c) (nums-scale y s)))
 	(mat4x4-axes tx (nums-sub (nums-scale y c) (nums-scale x s)) z
-		(if out (nums-scale tx out) (const (doubles +double_0 +double_0 +double_0)))))
+		(if out (nums-scale tx out) (const (doubles 0d 0d 0d)))))
 
 (defun station-wing-turn (sun a)
 	; (station-wing-turn sun a) -> (c s)
@@ -278,7 +278,7 @@
 	;turned to the sun's way square to the mast
 	(bind '(x y z) sun)
 	(defq along (- (* y (cos a)) (* x (sin a))) far (sqrt (+ (* along along) (* z z))))
-	(if (< far 0.001d) (list +double_1 +double_0) (list (/ z far) (/ (neg along) far))))
+	(if (< far 0.001d) (list 1d 0d) (list (/ z far) (/ (neg along) far))))
 
 (defun station-parts (frame seconds &optional stalk)
 	; (station-parts frame seconds [stalk]) -> ((mesh model) ...)
@@ -286,6 +286,6 @@
 	;(station-meshes) and its model: the hub turned as far as the time has
 	;turned it, the rest fixed; none with no stalk, its core all vessels
 	;then, ./core.inc
-	(if stalk (list (list +part_spindle (defq still (station-turned frame +double_0)))
+	(if stalk (list (list +part_spindle (defq still (station-turned frame 0d)))
 			(list +part_hub (station-turned frame (* seconds +ring_turn))) (list +part_bay still))
 		'()))

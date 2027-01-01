@@ -4,7 +4,6 @@
 ; bands, each the same part of an octave, and each band's power in decibels
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 
 (ffi "lib/media/media_spectrum" media-spectrum)
 
@@ -17,7 +16,7 @@
 	;reversal and a Hann window, and the bins of each of so many bands from
 	;low Hz, 40 if not said, to half the rate
 	(defq bits 0 two_pi 6.283185307179586d
-		hz (/ (n2d rate) (n2d n)) lo (n2d (ifn low 40)) hi (/ (n2d rate) +double_2)
+		hz (/ (n2d rate) (n2d n)) lo (n2d (ifn low 40)) hi (/ (n2d rate) 2d)
 		ratio (/ (log (/ hi lo)) (n2d bands)) edges (list))
 	(while (< (<< 1 bits) n) (setq bits (inc bits)))
 	;each band's first bin, the last the end
@@ -25,8 +24,8 @@
 		'() 0 bands)
 	(push edges (/ n 2))
 	(scatter (Emap) :n n :bands bands
-		:x (fill (doubles) (* 2 n) +double_0)
-		:pow (fill (doubles) (/ n 2) +double_0)
+		:x (fill (doubles) (* 2 n) 0d)
+		:pow (fill (doubles) (/ n 2) 0d)
 		:tw (apply (const doubles) (apply (const cat) (map! (lambda ()
 				(defq a (/ (* two_pi (n2d (!))) (n2d n)))
 				(list (cos a) (neg (sin a)))) '() 0 (/ n 2))))
@@ -34,8 +33,8 @@
 				(defq k (!) r 0)
 				(times bits (setq r (logior (<< r 1) (logand k 1)) k (>> k 1)))
 				r) '() 0 n))
-		:win (apply (const doubles) (map! (# (* +double_1/2
-				(- +double_1 (cos (/ (* two_pi (n2d (!))) (n2d (dec n))))))) '() 0 n))
+		:win (apply (const doubles) (map! (# (* 0.5d
+				(- 1d (cos (/ (* two_pi (n2d (!))) (n2d (dec n))))))) '() 0 n))
 		:edges edges))
 
 (defun spectrum-bands (spectrum pcm from)
@@ -44,9 +43,9 @@
 	;the loudest a full scale sine wave about 90, nothing 0
 	(defq pow (media-spectrum pcm from (. spectrum :find :x) (. spectrum :find :tw)
 			(. spectrum :find :rev) (. spectrum :find :win) (. spectrum :find :pow))
-		edges (. spectrum :find :edges) ten +double_10 tenth (/ +double_1 (log +double_10)))
+		edges (. spectrum :find :edges) ten 10d tenth (/ 1d (log 10d)))
 	(map! (lambda (lo)
-			(defq hi (max (inc lo) (elem-get edges (inc (!)))) sum +double_1)
+			(defq hi (max (inc lo) (elem-get edges (inc (!)))) sum 1d)
 			(each! (# (setq sum (+ sum %0))) (list pow) lo hi)
-			(max +double_0 (- (* ten (log sum) tenth) +spectrum_floor)))
+			(max 0d (- (* ten (log sum) tenth) +spectrum_floor)))
 		(list edges) 0 (. spectrum :find :bands)))

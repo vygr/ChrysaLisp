@@ -34,7 +34,7 @@
 	; (Gait apart stride lift high) -> gait
 	;a walk of feet so far either side of the middle, steps of stride, each
 	;foot lifted so high and the hips high over them
-	(def this :apart apart :stride stride :lift lift :high high :feet :nil :swing :nil :pace +double_0)
+	(def this :apart apart :stride stride :lift lift :high high :feet :nil :swing :nil :pace 0d)
 
 	(defmethod :home (side x z yaw)
 		; (. gait :home side x z yaw) -> (x z)
@@ -48,7 +48,7 @@
 		;both feet set down under a body there. The ground, (ground x z), is
 		;run in the env of who asked, (callback), so it sees its own names
 		(setd caller (penv))
-		(def this :swing :nil :pace +double_0
+		(def this :swing :nil :pace 0d
 			:feet (map (lambda (side)
 					(bind '(fx fz) (. this :home side x z yaw))
 					(list (doubles fx (callback ground caller fx fz) fz) yaw)) '(0 1)))
@@ -69,32 +69,32 @@
 					(bind '(hx hz) (. this :home (!) x z yaw))
 					(+ (/ (vec-length (doubles (- (first at) hx) (- (third at) hz))) (* stride +gait_near))
 						(/ (abs (angle-near (- yaw foot_yaw))) +gait_turned))) feet))
-			(when (or (> rate +double_1/20) (> (max (first off) (second off)) +double_1))
-				(defq side (if (> rate +double_1/20) (logxor (ifn (get :last this) 0) 1) (if (> (first off) (second off)) 0 1))
+			(when (or (> rate 0.05d) (> (max (first off) (second off)) 1d))
+				(defq side (if (> rate 0.05d) (logxor (ifn (get :last this) 0) 1) (if (> (first off) (second off)) 0 1))
 					foot (elem-get feet side) stood (first (elem-get feet (logxor side 1)))
 					;as long as till the foot that stands is half a stride
 					;behind: half a step, the first from where both stood
 					on (- (* (- (first stood) x) (sin yaw)) (* (- (third stood) z) (cos yaw)))
-					long (max (* stride +gait_least) (min stride (+ (* stride +double_1/2) (if (< speed +double_0) (neg on) on)))))
-				(def this :swing (list side +double_0 (first foot) (second foot) (second (first foot)) long))))
+					long (max (* stride +gait_least) (min stride (+ (* stride 0.5d) (if (< speed 0d) (neg on) on)))))
+				(def this :swing (list side 0d (first foot) (second foot) (second (first foot)) long))))
 		(when (defq swing (get :swing this))
 			(bind '(side k from from_yaw & long) swing)
 			(setq rate (/ (abs speed) long))
-			(setq k (min +double_1 (+ k (* dt (max rate +gait_shuffle)))))
+			(setq k (min 1d (+ k (* dt (max rate +gait_shuffle)))))
 			;where it lands: under the body as it will be then, and half a
 			;stride on the way it goes
-			(defq left (/ (- +double_1 k) (max rate +gait_shuffle))
-				on (+ (* speed left) (cond ((> speed +double_1/20) (* stride +double_1/2)) ((< speed (const (neg +double_1/20))) (* stride (const (neg +double_1/2)))) (+double_0))))
+			(defq left (/ (- 1d k) (max rate +gait_shuffle))
+				on (+ (* speed left) (cond ((> speed 0.05d) (* stride 0.5d)) ((< speed (const (neg 0.05d))) (* stride (const (neg 0.5d)))) (0d))))
 			(bind '(hx hz) (. this :home side (+ x (* on (sin yaw))) (- z (* on (cos yaw))) yaw))
 			(defq to (doubles hx (callback ground caller hx hz) hz)
-				f (/ (max +double_0 (- k +gait_both)) (const (- +double_1 +gait_both))) e (ease-unit f)
+				f (/ (max 0d (- k +gait_both)) (const (- 1d +gait_both))) e (ease-unit f)
 				;over what is between, higher for a step up
-				rise (* (+ (get :lift this) (max +double_0 (- (second to) (second from)))) (sin (* +double_pi f)))
-				at (nums-add (vec-lerp from to e) (doubles +double_0 rise +double_0)))
+				rise (* (+ (get :lift this) (max 0d (- (second to) (second from)))) (sin (* +double_pi f)))
+				at (nums-add (vec-lerp from to e) (doubles 0d rise 0d)))
 			(elem-set swing 1 k)
 			(elem-set swing 4 (+ (second from) (* e (- (second to) (second from)))))
 			(elem-set feet side (list at (+ from_yaw (* e (angle-near (- yaw from_yaw))))))
-			(when (>= k +double_1)
+			(when (>= k 1d)
 				(elem-set feet side (list to yaw))
 				(def this :swing :nil :last side)
 				(setq landed (list side to))))
@@ -105,7 +105,7 @@
 		;the left foot's and the right's place, how it faces, and how far
 		;through its step it is, 0 standing to 1, for its toe
 		(defq swing (get :swing this))
-		(map (lambda ((at yaw)) (list at yaw (if (and swing (= (first swing) (!))) (second swing) +double_0))) (get :feet this)))
+		(map (lambda ((at yaw)) (list at yaw (if (and swing (= (first swing) (!))) (second swing) 0d))) (get :feet this)))
 
 	(defmethod :hips (x z)
 		; (. gait :hips x z) -> (at lean)
@@ -113,14 +113,14 @@
 		;right, -1 to 1: over the ground the feet are on, dipped as a foot
 		;comes down, toward the foot that stands
 		(raise :feet :swing :high)
-		(defq k (if swing (second swing) +double_0) s (sin (* +double_pi k))
+		(defq k (if swing (second swing) 0d) s (sin (* +double_pi k))
 			;the ground under them, going from the foot lifted to where it
 			;comes down, as it is lifted over
 			low (map (lambda ((at &ignore)) (if (and swing (= (first swing) (!))) (elem-get swing 4) (second at))) feet)
 			;no higher over the lower foot than the legs reach
-			y (min (* (+ (first low) (second low)) +double_1/2) (+ (min (first low) (second low)) (* high +gait_reach))))
-		(list (doubles x (+ y high (* high +gait_dip (- s +double_1))) z)
-			(if swing (if (= (first swing) 0) s (neg s)) +double_0)))
+			y (min (* (+ (first low) (second low)) 0.5d) (+ (min (first low) (second low)) (* high +gait_reach))))
+		(list (doubles x (+ y high (* high +gait_dip (- s 1d))) z)
+			(if swing (if (= (first swing) 0) s (neg s)) 0d)))
 	)
 
 ;module

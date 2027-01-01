@@ -2,15 +2,15 @@
 (import "lib/mesh/rock.inc")
 (import "lib/consts/numbers.inc")
 
-(defq ro_seed (doubles +double_1 +double_2 +double_3) ro_squash (list +double_1 +double_1/2 +double_1/4)
-	ro_cut (list +double_1 +double_0 +double_0 +double_1/2) ro_chip (cat ro_cut ro_cut))
+(defq ro_seed (doubles 1d 2d 3d) ro_squash (list 1d 0.5d 0.25d)
+	ro_cut (list 1d 0d 0d 0.5d) ro_chip (cat ro_cut ro_cut))
 (defun ro-val (name vals) (second (some (# (if (eql (first %0) name) %0)) vals)))
 (defun ro-many (n item) (map! (lambda () item) '() 0 n))
 
 (bind '(ro_vals ro_bufs) (rock-form ro_seed ro_squash (list ro_cut ro_cut) (list ro_cut)))
 (assert-list-eq "how many cuts, bites and chips, none if not said" '(2 1 0)
 	(map (# (ro-val %0 ro_vals)) '(rock_cuts_n rock_bites_n rock_chips_n)))
-(assert-true "its three axes a doubles" (eql (ro-val 'rock_squash ro_vals) (doubles +double_1 +double_1/2 +double_1/4)))
+(assert-true "its three axes a doubles" (eql (ro-val 'rock_squash ro_vals) (doubles 1d 0.5d 0.25d)))
 (assert-list-eq "its lumps 0.55 out if not said, and as said" (list 0.55d +double_1/3) (list
 	(ro-val 'rock_mid ro_vals)
 	(ro-val 'rock_mid (first (rock-form ro_seed ro_squash '() '() +double_1/3)))))

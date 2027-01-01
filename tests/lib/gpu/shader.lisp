@@ -3,7 +3,6 @@
 ;assures lib/gpu/glsl lib/gpu/msl lib/gpu/spirv lib/gpu/vp
 (report-header "GPU: shader language, type checker")
 
-(import "lib/consts/numbers.inc")
 
 (import "lib/gpu/glsl.inc")
 (import "lib/gpu/msl.inc")
@@ -573,7 +572,7 @@
 (assert-list-eq "values packed" '(0x3f400000 0 0 0 0x3f800000 0xc0200000 0x4b800000 9 0x3e99999a 0x42800000 0x3e4ccccd)
 	(map! (# (get-uint blk (* (!) 4))) '() 0 11))
 (defq vals (shader-unpack prog blk))
-(assert-list-eq "unpacked names, unpacked ints, unpacked float, unpacked vector" (list '(a b c d e f g) '(9 7) +sh_0_75 (doubles +double_1 -2.5d +sh_16777216)) (list
+(assert-list-eq "unpacked names, unpacked ints, unpacked float, unpacked vector" (list '(a b c d e f g) '(9 7) +sh_0_75 (doubles 1d -2.5d +sh_16777216)) (list
 	(map (const first) vals)
 	(list (second (third vals)) (second (last vals)))
 	(second (first vals))
@@ -584,19 +583,19 @@
 ;packed from the draw before, only what is not the same of it: the same
 ;block as packed whole, of a name given twice the first still, and of
 ;other names packed whole
-(defq rp_b (doubles +double_1 +double_2 +double_3)
-	rp_had (list (list 'b rp_b) (list 'a +double_1/2) (list 'c 4) (list 'a +double_1/4))
-	rp_vals (list (list 'b rp_b) (list 'a +double_1/2) (list 'c 5) (list 'a +sh_0_75))
+(defq rp_b (doubles 1d 2d 3d)
+	rp_had (list (list 'b rp_b) (list 'a 0.5d) (list 'c 4) (list 'a 0.25d))
+	rp_vals (list (list 'b rp_b) (list 'a 0.5d) (list 'c 5) (list 'a +sh_0_75))
 	rp_blk (shader-pack prog rp_had))
 (assert-list-eq "repacked, as packed whole, of a name given twice, the first still" '(:t :t) (list
 	(eql (shader-repack prog rp_blk rp_had rp_vals) (shader-pack prog rp_vals))
-	(= (n2d (get-float (shader-repack prog rp_blk rp_had rp_vals) 0)) +double_1/2)))
+	(= (n2d (get-float (shader-repack prog rp_blk rp_had rp_vals) 0)) 0.5d)))
 (assert-true "the block before as it was" (eql rp_blk (shader-pack prog rp_had)))
-(defq rp_other (list (list 'd (doubles +double_1 +double_2)) (list 'a +double_1/2) (list 'c 5) (list 'g 1)))
+(defq rp_other (list (list 'd (doubles 1d 2d)) (list 'a 0.5d) (list 'c 5) (list 'g 1)))
 (assert-true "of other names, packed whole" (eql (shader-repack prog rp_blk rp_had rp_other) (shader-pack prog rp_other)))
 
 (assert-eq "none of them other, the block itself" rp_blk (shader-repack prog rp_blk rp_had (cat rp_had)))
-(defq im_a (list 'a +double_1) im_b (list 'b rp_b) im_sig {(inputs-moved had vals) wrong_types})
+(defq im_a (list 'a 1d) im_b (list 'b rp_b) im_sig {(inputs-moved had vals) wrong_types})
 (assert-list-eq "none moved, none of none, those that are, the last first, with one after it its name's first, but not one after it" (list (nums) (nums) (nums 2 0) (nums 2 0) (nums 0)) (list
 	(inputs-moved (list im_a im_b) (list (list 'a (second im_a)) im_b))
 	(inputs-moved (list) (list))
@@ -617,7 +616,7 @@
 (defq prog (sh-src "(definput :float k 4.0)" "(definput :int n 2)"
 		"(defun main :vec4 (:vec2 frag) (return (vec4 (/ frag k) (float n) -1.0)))")
 	native (shader-vp prog) frame (shader-vp-frame prog native))
-(assert-list-eq "frame holds the inputs, a float as the 32 bit float it is, frame holds the ints" (list +double_4 2) (list
+(assert-list-eq "frame holds the inputs, a float as the 32 bit float it is, frame holds the ints" (list 4d 2) (list
 	(sh-float-to-double (get-uint frame 0))
 	(get-long frame 8)))
 (defq out (shader-vp-argb native frame 0 0 2 2))
@@ -792,10 +791,10 @@
 ;another, and comes out as where it is, then its varyings. The matrices
 ;are those of the matrix library, and where a vertex is put is where the
 ;library puts it
-(defq model (mat4x4-mul (mat4x4-translate +double_1 +double_2 +double_3) (mat4x4-rotx +double_1/2))
-	view (mat4x4-frustum +double_-1 +double_1 +double_1 +double_-1 +double_2 +double_10)
-	verts (list (list (doubles +double_1/2 +double_-1/4 +double_2) (doubles +double_0 +double_0 +double_1))
-		(list (doubles +double_-3 +double_1 +sh_0_75) (doubles +double_0 +double_1 +double_0)))
+(defq model (mat4x4-mul (mat4x4-translate 1d 2d 3d) (mat4x4-rotx 0.5d))
+	view (mat4x4-frustum -1d 1d 1d -1d 2d 10d)
+	verts (list (list (doubles 0.5d -0.25d 2d) (doubles 0d 0d 1d))
+		(list (doubles -3d 1d +sh_0_75) (doubles 0d 1d 0d)))
 	both (mat4x4-mul view model)
 	vnative (shader-vp-vertex vert)
 	vvals (list (list 'model model) (list 'view view) '(tint (1.0 0.5 0.25)))
@@ -805,7 +804,7 @@
 (assert-list-eq "where each vertex is as the matrix library has it, its varyings, and 0 for one not set" '((:t :t :t (0.0 0.0)) (:t :t :t (0.0 0.0)))
 	(map (lambda ((position normal))
 		(defq at (* (!) 10) want (max (n2q (third (mat4x4-vec3-mul model normal))) 0.0) got (map! (const n2q) (list out) at (+ at 10)))
-		(list (if (sh-near? (slice got 0 4) (map (const n2q) (mat4x4-vec4-mul both (cat position (doubles +double_1))))) :t)
+		(list (if (sh-near? (slice got 0 4) (map (const n2q) (mat4x4-vec4-mul both (cat position (doubles 1d))))) :t)
 			(if (sh-near? (slice got 4 5) (list want)) :t)
 			(if (sh-near? (slice got 5 8) (list want (* want 0.5) (* want 0.25))) :t)
 			(slice got 8 10))) verts))
@@ -839,7 +838,7 @@
 		"	(setq turned (* m (:xyz p)))"
 		"	(+ (* m p) (* n p) (* a b p)))")
 	vvals (list (list 'a model) (list 'b view))
-	pts (list (list (doubles +double_1 +double_2 +double_3 +double_1)) (list (doubles +double_-1/2 +double_1/4 +double_4 +double_1)))
+	pts (list (list (doubles 1d 2d 3d 1d)) (list (doubles -0.5d 0.25d 4d 1d)))
 	vnative (shader-vp-vertex vert2)
 	out (shader-vp-place vnative (shader-vp-frame vert2 vnative vvals)
 		(nums-convert (apply (const cat) (map (const first) pts)) (floats)))
@@ -867,9 +866,9 @@
 		"	(defq q (* a p))"
 		"	(if (> k 1.5) (return (vec4 (:zyx q) far)))"
 		"	(+ q (vec4 (:y wave) (bend k) (:w q) far)))")
-	pts3 (list (list (doubles +double_1 +double_2 +double_3 +double_1) +double_1/2)
-		(list (doubles +double_-1/2 +double_1/4 +double_4 +double_1) +double_2)
-		(list (doubles +sh_0_3 -1.25d +double_-2 +double_1) 1.25d))
+	pts3 (list (list (doubles 1d 2d 3d 1d) 0.5d)
+		(list (doubles -0.5d 0.25d 4d 1d) 2d)
+		(list (doubles +sh_0_3 -1.25d -2d 1d) 1.25d))
 	vvals3 (list (list 'a model))
 	vnative3 (shader-vp-vertex vert3)
 	out3 (shader-vp-place vnative3 (shader-vp-frame vert3 vnative3 vvals3)
@@ -1139,10 +1138,10 @@
 		"(defun bend :float (:float x) (wave x twice))"
 		"(defun count :int (:int n :float x) (defq c n) (for (i 0 5) (if (> x 0.5) (setq c (+ c i)))) c)"
 		"(defun none :float () (* half twice))")
-	fn_a (mat4x4-rotx +double_1/2)
-	fn_b (mat4x4-frustum +double_-1 +double_1 +double_1 +double_-1 +double_2 +double_6)
-	fn_p (doubles +double_1/10 +double_1/5 +double_-3 +double_1)
-	fn_n (doubles +double_0 0.6d 0.8d))
+	fn_a (mat4x4-rotx 0.5d)
+	fn_b (mat4x4-frustum -1d 1d 1d -1d 2d 6d)
+	fn_p (doubles 0.1d 0.2d -3d 1d)
+	fn_n (doubles 0d 0.6d 0.8d))
 (assert-list-eq "what a function gives and takes, all its functions" (list '(place :vec4 ((m :mat4) (p :vec4))) 9) (list
 	(shader-func fn_prog 'place)
 	(length (shader-funcs fn_prog))))
@@ -1151,7 +1150,7 @@
 	(map (const n2q) (if (doubles? v) v (list v))))
 (defun fn-wave (x k)
 	;a power of 1.5 is a number times its root
-	(+ (sin (* x k)) (* (abs x) (sqrt (abs x))) +double_1/2))
+	(+ (sin (* x k)) (* (abs x) (sqrt (abs x))) 0.5d))
 (assert-list-eq "native code of each kind of function: those that give other, and what" '() (reduce (lambda (out (name args want))
 	(defq got (fn-nums (apply (shader-vp-func fn_prog name) args)))
 	(if (sh-near? (fn-nums want) got) out (push out (list name got))))
@@ -1159,12 +1158,12 @@
 		(list 'place (list fn_b fn_p) (mat4x4-vec4-mul fn_b fn_p))
 		(list 'turn (list fn_a fn_n) (mat4x4-vec3-mul fn_a fn_n))
 		(list 'same (list fn_b) fn_b)
-		(list 'wave (list 0.7d +double_3) (fn-wave 0.7d +double_3))
-		(list 'mix3 (list fn_n (doubles +double_1 +double_2 +double_3) +double_1/4)
-			(nums-add (nums-scale fn_n +sh_0_75) (nums-scale (doubles +double_1 +double_2 +double_3) +double_1/4)))
-		(list 'bend (list +sh_0_3) (fn-wave +sh_0_3 +double_2))
-		(list 'count (list 5 0.9d) 15) (list 'count (list 5 +double_1/10) 5)
-		(list 'none (list) +double_1)) (list)))
+		(list 'wave (list 0.7d 3d) (fn-wave 0.7d 3d))
+		(list 'mix3 (list fn_n (doubles 1d 2d 3d) 0.25d)
+			(nums-add (nums-scale fn_n +sh_0_75) (nums-scale (doubles 1d 2d 3d) 0.25d)))
+		(list 'bend (list +sh_0_3) (fn-wave +sh_0_3 2d))
+		(list 'count (list 5 0.9d) 15) (list 'count (list 5 0.1d) 5)
+		(list 'none (list) 1d)) (list)))
 (defq fn_mul (shader-vp-func fn_prog 'mul) fn_place (shader-vp-func fn_prog 'place)
 	fn_turn (shader-vp-func fn_prog 'turn))
 ;a float is a 32 bit float, as a GPU has it, each sum the nearest one
@@ -1173,16 +1172,16 @@
 (defun fn-single (r)
 	;the double that is the nearest 32 bit float to r
 	(sh-float-to-double (sh-double-to-float r)))
-(assert-list-eq "a float is 32 bits, 2^24 and 1 is 2^24, a third is the nearest 32 bit float to it, a tenth, a constant, is the nearest 32 bit float to it, an arg is made the nearest 32 bit float to it" (list +sh_16777216 (fn-single (/ +double_1 +double_3)) (fn-single 0.1d) (fn-single 0.1d)) (list
-	((shader-vp-func fn_single 'add) +sh_16777216 +double_1)
-	((shader-vp-func fn_single 'over) +double_3)
+(assert-list-eq "a float is 32 bits, 2^24 and 1 is 2^24, a third is the nearest 32 bit float to it, a tenth, a constant, is the nearest 32 bit float to it, an arg is made the nearest 32 bit float to it" (list +sh_16777216 (fn-single (/ 1d 3d)) (fn-single 0.1d) (fn-single 0.1d)) (list
+	((shader-vp-func fn_single 'add) +sh_16777216 1d)
+	((shader-vp-func fn_single 'over) 3d)
 	((shader-vp-func fn_single 'tenth))
-	((shader-vp-func fn_single 'add) 0.1d +double_0)))
+	((shader-vp-func fn_single 'add) 0.1d 0d)))
 ;what comes back is new each time, and the args are as they were
 (defq fn_before (cat fn_b) fn_one (fn_mul fn_a fn_b) fn_two (fn_mul fn_a fn_b))
 (elem-set fn_one 0 99d)
 (assert-true "new each time" (nql (str fn_one) (str fn_two)))
-(assert-true "an int comes back as a num" (num? ((shader-vp-func fn_prog 'count) 1 +double_0)))
+(assert-true "an int comes back as a num" (num? ((shader-vp-func fn_prog 'count) 1 0d)))
 ;only what it calls has room in its frame, that is on the stack
 (defq fn_big (sh-src "(defun big :float (:vec4 a b c d) (return (+ (dot a b) (dot c d))))" "(defun lone :float (:float x) (return (* x 2.0)))"))
 (assert-eq "one that calls nothing is the same with others by it"
@@ -1197,15 +1196,15 @@
 		"(defun four :vec4 (:vec4 a b c d :float k) (+ (* a k) b (* c d)))"
 		"(defun chain :mat4 (:mat4 a b c) (* a b c))"
 		"(defun keeps :mat4 (:mat4 a b) (defq m (* a b)) (setq m (* m a)) m)")
-	fn_v (doubles +double_1 +double_2 +double_3 +double_4) fn_w (doubles +double_1/2 +double_-1 +double_2 +double_1/4)
-	fn_n3 (doubles +double_0 0.6d 0.8d))
-(defq fn_s (sin +double_2))
+	fn_v (doubles 1d 2d 3d 4d) fn_w (doubles 0.5d -1d 2d 0.25d)
+	fn_n3 (doubles 0d 0.6d 0.8d))
+(defq fn_s (sin 2d))
 (assert-list-eq "args where they are, native code: those that give other, or change an arg" '() (reduce (lambda (out (name args want))
 	(defq before (map (const str) args) got (apply (shader-vp-func fn_more name) args))
 	(if (and (sh-near? (fn-nums want) (fn-nums got)) (eql (str before) (str (map (const str) args)))) out (push out (list name (fn-nums got)))))
-	(list (list 'sets (list fn_n3 +double_2) (nums-add (nums-scale fn_n3 +double_2) (doubles fn_s fn_s fn_s)))
-		(list 'part (list fn_n3) (doubles (first fn_n3) +double_9 (third fn_n3)))
-		(list 'four (list fn_v fn_w fn_v fn_w +double_3) (nums-add (nums-add (nums-scale fn_v +double_3) fn_w) (nums-mul fn_v fn_w)))
+	(list (list 'sets (list fn_n3 2d) (nums-add (nums-scale fn_n3 2d) (doubles fn_s fn_s fn_s)))
+		(list 'part (list fn_n3) (doubles (first fn_n3) 9d (third fn_n3)))
+		(list 'four (list fn_v fn_w fn_v fn_w 3d) (nums-add (nums-add (nums-scale fn_v 3d) fn_w) (nums-mul fn_v fn_w)))
 		(list 'chain (list fn_a fn_b fn_a) (mat4x4-mul (mat4x4-mul fn_a fn_b) fn_a))
 		(list 'keeps (list fn_a fn_b) (mat4x4-mul (mat4x4-mul fn_a fn_b) fn_a))) (list)))
 (assert-true "the same doubles as two args"
@@ -1225,7 +1224,7 @@
 ;and by the native code
 (assert-error "too few args" (fn_mul fn_a) {(mul a b) wrong_types})
 (assert-error "a doubles of the wrong length" (fn_place fn_b fn_n) {(place m p) wrong_types})
-(assert-error "a number where a doubles should be" (fn_place fn_b +double_1) {(place m p) wrong_types})
+(assert-error "a number where a doubles should be" (fn_place fn_b 1d) {(place m p) wrong_types})
 (assert-error "a fixed where a double should be" ((shader-vp-func fn_prog 'bend) 0.5) {(bend x) wrong_types})
 
 (report-header "GPU: shader language, a file is known by a hash of it")

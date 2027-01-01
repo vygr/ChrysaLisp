@@ -6,11 +6,10 @@
 ; ahead of it, what a follower steers at
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "././math/vector.inc")
 
 ;up, the way of a thing of no way
-(defq +nav_up (doubles +double_0 +double_1 +double_0))
+(defq +nav_up (doubles 0d 1d 0d))
 
 ;module
 (env-push)
@@ -34,7 +33,7 @@
 		(when (> (length pts) 2)
 			(defq out (list (first pts)))
 			(each (lambda (a p b)
-					(push out (nums-scale (nums-add (nums-add a b) (nums-scale p +double_2)) +double_1/4)))
+					(push out (nums-scale (nums-add (nums-add a b) (nums-scale p 2d)) 0.25d)))
 				(slice pts 0 -3) (slice pts 1 -2) (slice pts 2 -1))
 			(setq pts (push out (last pts)))))
 	pts)
@@ -47,7 +46,7 @@
 (defun nav-path-length (pts)
 	; (nav-path-length pts) -> double
 	(reduce! (lambda (n a b) (+ n (sqrt (nums-dot (defq d (nums-sub b a)) d))))
-		(list (slice pts 0 -2) (slice pts 1 -1)) +double_0))
+		(list (slice pts 0 -2) (slice pts 1 -1)) 0d))
 
 (defun nav-path-on (pts at cursor look)
 	; (nav-path-on pts at cursor look) -> cursor
@@ -60,7 +59,7 @@
 			(if (< (defq dd (nums-dot (defq d (nums-sub p at)) d)) near) (setq near dd out (!))))
 		(list pts) (inc cursor) (min (length pts) (+ cursor look 1)))
 	(if (and (> out cursor) (< (inc out) (length pts))
-			(< (nums-dot (nums-sub at (elem-get pts out)) (nums-sub (elem-get pts (inc out)) (elem-get pts out))) +double_0))
+			(< (nums-dot (nums-sub at (elem-get pts out)) (nums-sub (elem-get pts (inc out)) (elem-get pts out))) 0d))
 		(dec out) out))
 
 (defun nav-path-past (pts cursor at)
@@ -71,10 +70,10 @@
 	(cond
 		((< (inc cursor) (length pts))
 			(defq a (elem-get pts cursor) ab (nums-sub (elem-get pts (inc cursor)) a) ll (nums-dot ab ab))
-			(if (> ll +double_0)
-				(* (max +double_0 (min +double_1 (/ (nums-dot (nums-sub at a) ab) ll))) (sqrt ll))
-				+double_0))
-		(+double_0)))
+			(if (> ll 0d)
+				(* (max 0d (min 1d (/ (nums-dot (nums-sub at a) ab) ll))) (sqrt ll))
+				0d))
+		(0d)))
 
 (defun nav-path-ahead (pts cursor far)
 	; (nav-path-ahead pts cursor far) -> doubles
@@ -83,7 +82,7 @@
 	(defq i cursor n (length pts) out :nil)
 	(while (and (not out) (< (inc i) n))
 		(defq a (elem-get pts i) b (elem-get pts (inc i)) d (sqrt (nums-dot (defq ab (nums-sub b a)) ab)))
-		(if (and (> d +double_0) (<= far d))
+		(if (and (> d 0d) (<= far d))
 			(setq out (nums-add a (nums-scale ab (/ far d))))
 			(setq far (- far d) i (inc i))))
 	(ifn out (cat (elem-get pts (dec n)))))

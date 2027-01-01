@@ -26,10 +26,10 @@
 	;of sub-frames, lib/gpu/sub_frames.inc, one the CPU draws is not; the
 	;mesh of the square their mean is drawn on, and the count of frames
 	canvas_size +min_size canvas_scale 1 +mesh_square 1000000 frames 0
-	+stage_depth +double_4 +focal_dist +double_2
+	+stage_depth 4d +focal_dist 2d
 	+near +focal_dist +far (+ +near +stage_depth)
-	+top (* +focal_dist +double_1/2) +bottom (* +focal_dist +double_-1/2)
-	+left (* +focal_dist +double_-1/2) +right (* +focal_dist +double_1/2)
+	+top (* +focal_dist 0.5d) +bottom (* +focal_dist -0.5d)
+	+left (* +focal_dist -0.5d) +right (* +focal_dist 0.5d)
 	*auto_mode* :nil *render_mode* :nil *use_gpu* :t
 	;the size of picture that is wanted, the last a window being sized
 	;said. And while a canvas of a new size has no whole frame yet, the
@@ -78,8 +78,8 @@
 			("sphere.1" "(Mesh-iso (Iso-sphere 40 40 40) (n2d 0.25))")
 			("cube.1" "(Mesh-iso (Iso-cube 10 10 10) (n2d 0.45))")
 			("capsule" "(Mesh-iso (Iso-capsule 40 40 40) (n2d 0.25))")
-			("torus.1" "(Mesh-torus +double_1 +double_1/3 40)")
-			("sphere.2" "(Mesh-sphere +double_1/2 20)")
+			("torus.1" "(Mesh-torus 1d +double_1/3 40)")
+			("sphere.2" "(Mesh-sphere 0.5d 20)")
 			("teapot.1" ,(cat "(Mesh-obj (file-stream {" *app_root* "data/teapot.obj}))"))))
 	;create scene graph
 	(defq scene (Scene "root")
@@ -90,19 +90,19 @@
 		torus_obj (Scene-object :nil (fixeds 1.0 0.0 1.0 0.0) "torus.1")
 		sphere2_obj (Scene-object :nil (fixeds 0.8 1.0 0.0 1.0) "sphere.2")
 		teapot_obj (Scene-object :nil (fixeds 1.0 1.0 1.0 1.0) "teapot.1"))
-	(. sphere_obj :set_translation (const (+ +double_-1/3 +double_-1/3)) (const (+ +double_-1/3 +double_-1/3)) (const (- +double_0 +focal_dist +double_1)))
-	(. torus_obj :set_translation (const (- +double_1/2 +double_1/3)) (const (+ +double_1/2 +double_1/3)) (const (- +double_0 +focal_dist +double_2)))
-	(. sphere2_obj :set_translation +double_0 +double_1/2 +double_0)
-	(. cube_obj :set_translation +double_0 +double_-1/2 +double_0)
+	(. sphere_obj :set_translation (const (+ +double_-1/3 +double_-1/3)) (const (+ +double_-1/3 +double_-1/3)) (const (- 0d +focal_dist 1d)))
+	(. torus_obj :set_translation (const (- 0.5d +double_1/3)) (const (+ 0.5d +double_1/3)) (const (- 0d +focal_dist 2d)))
+	(. sphere2_obj :set_translation 0d 0.5d 0d)
+	(. cube_obj :set_translation 0d -0.5d 0d)
 	(.-> capsule1_obj
-		(:set_translation +double_0 +double_1/2 +double_0)
-		(:set_rotation +double_0 +double_hpi +double_0))
-	(. capsule2_obj :set_translation +double_0 +double_-1/2 +double_0)
+		(:set_translation 0d 0.5d 0d)
+		(:set_rotation 0d +double_hpi 0d))
+	(. capsule2_obj :set_translation 0d -0.5d 0d)
 	(.-> torus_obj (:add_node sphere2_obj) (:add_node cube_obj))
 	(.-> sphere_obj (:add_node capsule1_obj) (:add_node capsule2_obj))
 	(.-> teapot_obj
-		(:set_translation (const (- +double_1/2 +double_-1/3)) (const (+ +double_-1/2 +double_-1/3)) (const (- +double_0 +focal_dist +double_1)))
-		(:set_rotation +double_0 +double_hpi +double_0))
+		(:set_translation (const (- 0.5d +double_-1/3)) (const (+ -0.5d +double_-1/3)) (const (- 0d +focal_dist 1d)))
+		(:set_rotation 0d +double_hpi 0d))
 	;all of it shines, a highlight where a face is turned half way between
 	;the light and the eye. What is round is lit smooth, a normal a
 	;vertex. The cube is not, its faces are flat
@@ -150,8 +150,8 @@
 
 (defun frame-rotate ()
 	(bind '(rotx roty rotz) (. *turn* :get_turn))
-	(. scene :set_rotation +double_0 +double_0 rotz)
-	(each (# (. %0 :set_rotation rotx roty +double_0)) (. scene :children)))
+	(. scene :set_rotation 0d 0d rotz)
+	(each (# (. %0 :set_rotation rotx roty 0d)) (. scene :children)))
 
 (defun config-load ()
 	;the toolbar as it was when last closed, or as it is the first time

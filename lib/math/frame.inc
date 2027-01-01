@@ -33,7 +33,7 @@
 	; (frame-back frame) -> frame
 	;what a frame is in, in it
 	(defq back (quat-conj turn))
-	(list (quat-vec3-rot back (nums-scale at +double_-1)) back))
+	(list (quat-vec3-rot back (nums-scale at -1d)) back))
 
 (defun frame-model ((at turn))
 	; (frame-model frame) -> mat4

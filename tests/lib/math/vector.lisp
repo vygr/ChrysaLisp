@@ -18,7 +18,7 @@
 
 (assert-list-eq "the makers: fixeds, and doubles" (list (fixeds 1.0 2.0) (fixeds 1.0 2.0 3.0) (fixeds 1.0 2.0 3.0 4.0) (tv-d 1 2 3) (tv-d 1 2 3 4) :t :t)
 	(cat (defq tv_made (list (Vec2-q 1.0 2.0) (Vec3-q 1.0 2.0 3.0) (Vec4-q 1.0 2.0 3.0 4.0)
-			(Vec3-d +double_1 +double_2 +double_3) (Vec4-d +double_1 +double_2 +double_3 +double_4)))
+			(Vec3-d 1d 2d 3d) (Vec4-d 1d 2d 3d 4d)))
 		(list (every (const fixeds??) (list (first tv_made) (second tv_made) (third tv_made))) (and (doubles?? (elem-get tv_made 3)) (doubles?? (last tv_made))))))
 
 ; --- kept between two, and to an out ---
@@ -181,4 +181,4 @@
 (assert-list-eq "the box of places" (list (vec3-of 1 -5 3) (vec3-of 4 2 9)) (vec-box-of (list (vec3-of 1 2 3) (vec3-of 4 -5 9))))
 (assert-list-eq "the box round boxes" (list (vec3-of -1 0 0) (vec3-of 5 6 7))
 	(vec-box-round (list (list (vec3-of 0 0 0) (vec3-of 5 1 1)) (list (vec3-of -1 1 1) (vec3-of 0 6 7)))))
-(assert-eq "numbers of any kind as doubles" (doubles +double_1 +double_1/2) (doubles-of '(1 0.5)))
+(assert-eq "numbers of any kind as doubles" (doubles 1d 0.5d) (doubles-of '(1 0.5)))

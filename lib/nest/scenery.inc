@@ -39,8 +39,8 @@
 	;how far on a box is to be put as well as where it is, itself first: a round for
 	;each side of the world it is over
 	(defq ways (map (lambda (r low high)
-			(filter (# (or (= %0 +double_0) (and (< (+ low %0) (* r +double_1/2)) (> (+ high %0) (* r (const (neg +double_1/2)))))))
-				(if (> r +double_0) (list +double_0 r (neg r)) (list +double_0)))) round lo hi) out (list))
+			(filter (# (or (= %0 0d) (and (< (+ low %0) (* r 0.5d)) (> (+ high %0) (* r (const (neg 0.5d)))))))
+				(if (> r 0d) (list 0d r (neg r)) (list 0d)))) round lo hi) out (list))
 	(each (lambda (x) (each (lambda (y) (each (# (push out (doubles x y %0))) (third ways))) (second ways))) (first ways))
 	out)
 
@@ -48,7 +48,7 @@
 	; (Scenery [num (x y z)]) -> scenery
 	;nothing there yet, its shapes to be so many floats on among those that are sent, of a
 	;world that goes round so far each way, 0 one it does not
-	(def this :base (ifn base 0) :round (ifn round (doubles +double_0 +double_0 +double_0)) :shapes (floats) :kinds (list) :puts (list) :spans (list) :things (list) :lamp_spans (list) :lamps (list))
+	(def this :base (ifn base 0) :round (ifn round (doubles 0d 0d 0d)) :shapes (floats) :kinds (list) :puts (list) :spans (list) :things (list) :lamp_spans (list) :lamps (list))
 
 	(defmethod :shape (shape)
 		; (. scenery :shape shape) -> id
@@ -66,7 +66,7 @@
 		;one of a shape at a place, turned, so big, all of it of a stuff if not what
 		;its shape says, with the app's own two numbers, the first how many are there
 		;if not said
-		(defq turn (quat-unity) big +double_1 stuff :nil own (length (get :things this)) also :nil)
+		(defq turn (quat-unity) big 1d stuff :nil own (length (get :things this)) also :nil)
 		(each (lambda ((key val))
 				(case key
 					(:turn (setq turn val))

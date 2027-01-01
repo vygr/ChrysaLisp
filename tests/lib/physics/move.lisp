@@ -1,13 +1,12 @@
 (report-header "Mover")
 
 (import "lib/physics/move.inc")
-(import "lib/consts/numbers.inc")
 (defq +m_0_001 0.001d +m_0_01 0.01d)
 
 ;places, near, and a frame step
-(defq +m_dt (/ +double_1 60d)
+(defq +m_dt (/ 1d 60d)
 	m_at (lambda (x y z) (doubles (n2d x) (n2d y) (n2d z)))
-	m_near (lambda (a b e) (< (reduce max (map (lambda (x y) (abs (- x y))) a b) +double_0) e))
+	m_near (lambda (a b e) (< (reduce max (map (lambda (x y) (abs (- x y))) a b) 0d) e))
 	m_len (lambda (v) (sqrt (nums-dot v v))))
 
 ;a body goes on by its velocity, the app's own doubles moved
@@ -18,17 +17,17 @@
 (assert-true "the app's own place" (eql m_place (. m :place m_a)))
 
 ;out of one side of the box and in at the other
-(. m :set m_a :mass +double_1)
+(. m :set m_a :mass 1d)
 (elem-set (. m :vel m_a) 0 -1200d)
 (. m :step +m_dt)
 (assert-true "in at the other side" (> (first m_place) 90d))
 
 ;a kick by its mass, at once, or taken up at its rate
 (defq m (Mover) m_a (. m :add (m_at 0 0 0)) m_b (. m :add (m_at 0 0 0)))
-(. m :set m_a :mass +double_2)
+(. m :set m_a :mass 2d)
 (. m :impulse m_a (m_at 4 0 0))
 (assert-true "a kick over its mass" (m_near (. m :vel m_a) (m_at 2 0 0) +m_0_001))
-(. m :set m_b :take +double_4)
+(. m :set m_b :take 4d)
 (. m :push m_b (m_at 4 0 0))
 (assert-true "taken up, not yet" (m_near (. m :vel m_b) (m_at 0 0 0) +m_0_001))
 (. m :step +m_dt)
@@ -37,21 +36,21 @@
 
 ;damped by its drag, and no faster than its top
 (defq m (Mover) m_a (. m :add (m_at 0 0 0) (m_at 10 0 0)) m_b (. m :add (m_at 0 0 0) (m_at 10 0 0)))
-(. m :set m_a :drag +double_1)
-(. m :set m_b :top +double_4)
+(. m :set m_a :drag 1d)
+(. m :set m_b :top 4d)
 (times 60 (. m :step +m_dt))
 (assert-true "no faster than its top" (m_near (. m :vel m_b) (m_at 4 0 0) +m_0_001))
 
 ;a cruise: its drag takes down only the speed over it, the way kept
 (defq m (Mover) m_a (. m :add (m_at 0 0 0) (m_at 0 10 0)) m_b (. m :add (m_at 0 0 0) (m_at 0 2 0)))
-(. m :set m_a :drag +double_1 :cruise +double_3)
-(. m :set m_b :drag +double_1 :cruise +double_3)
+(. m :set m_a :drag 1d :cruise 3d)
+(. m :set m_b :drag 1d :cruise 3d)
 (. m :step +m_dt)
 (assert-true "over it, the speed over it damped a step, c + (s - c) (1 - drag dt), to the bit"
-	(= (second (. m :vel m_a)) (+ +double_3 (* +double_7 (- +double_1 +m_dt)))))
+	(= (second (. m :vel m_a)) (+ 3d (* 7d (- 1d +m_dt)))))
 (times 600 (. m :step +m_dt))
 (assert-list-eq "its way kept, under it, not damped at all" '(:t :t) (list
-	(and (= (first (. m :vel m_a)) +double_0) (= (third (. m :vel m_a)) +double_0) :t)
+	(and (= (first (. m :vel m_a)) 0d) (= (third (. m :vel m_a)) 0d) :t)
 	(eql (. m :vel m_b) (m_at 0 2 0))))
 
 ;a shove eased in, never a jump
@@ -68,23 +67,23 @@
 ;two meeting head on: bounced apart, the lighter the more, and shoved
 ;apart; going apart, no bounce
 (defq m (Mover) m_a (. m :add (m_at 0 0 0) (m_at 2 0 0)) m_b (. m :add (m_at 3 0 0) (m_at -2 0 0)))
-(. m :set m_b :mass +double_8)
-(defq m_closing (. m :hit m_a m_b (m_at 1 0 0) +double_1 1.5d 1.5d))
+(. m :set m_b :mass 8d)
+(defq m_closing (. m :hit m_a m_b (m_at 1 0 0) 1d 1.5d 1.5d))
 (assert-list-eq "both turned back, the lighter turned the more" '(:t :t) (list
-	(and (< (first (. m :vel m_a)) +double_0) (< (first (. m :vel m_b)) +double_0) :t)
-	(> (- +double_2 (first (. m :vel m_a))) (* +double_4 (- (first (. m :vel m_b)) +double_-2)))))
+	(and (< (first (. m :vel m_a)) 0d) (< (first (. m :vel m_b)) 0d) :t)
+	(> (- 2d (first (. m :vel m_a))) (* 4d (- (first (. m :vel m_b)) -2d)))))
 (times 60 (. m :step +m_dt))
-(assert-true "and shoved apart" (> (- (first (. m :place m_b)) (first (. m :place m_a))) +double_3))
-(assert-eq "going apart, no bounce" +double_0 (. m :hit m_a m_b (m_at 1 0 0) +double_0 +double_1 +double_1))
+(assert-true "and shoved apart" (> (- (first (. m :place m_b)) (first (. m :place m_a))) 3d))
+(assert-eq "going apart, no bounce" 0d (. m :hit m_a m_b (m_at 1 0 0) 0d 1d 1d))
 
 ;a kinematic body is not moved by a kick nor a hit, but moves the other
 (defq m (Mover) m_a (. m :add (m_at 0 0 0) (m_at 2 0 0)) m_b (. m :add (m_at 3 0 0)))
 (. m :set m_a :kinematic :t)
 (. m :impulse m_a (m_at -9 0 0))
 (assert-true "a kick does not move it" (m_near (. m :vel m_a) (m_at 2 0 0) +m_0_001))
-(. m :hit m_a m_b (m_at 1 0 0) +double_1 +double_1 +double_1)
+(. m :hit m_a m_b (m_at 1 0 0) 1d 1d 1d)
 (assert-true "nor a hit" (m_near (. m :vel m_a) (m_at 2 0 0) +m_0_001))
-(assert-true "the other moved off it" (> (first (. m :vel m_b)) +double_2))
+(assert-true "the other moved off it" (> (first (. m :vel m_b)) 2d))
 
 ;one following another has its velocity
 (defq m (Mover) m_a (. m :add (m_at 0 0 0) (m_at 5 0 0)) m_b (. m :add (m_at 0 0 0)))
@@ -96,9 +95,9 @@
 (assert-eq "a number used again" m_a (. m :add (m_at 0 0 0)))
 
 ;a spin, no faster than its top, its turn kept of length 1
-(defq m (Mover) m_spin (doubles +double_0 +double_0 +double_0 +double_1 +double_0 +double_0 +double_0)
+(defq m (Mover) m_spin (doubles 0d 0d 0d 1d 0d 0d 0d)
 	m_a (. m :add (m_at 0 0 0) :nil m_spin))
-(. m :set m_a :spin_top +double_1)
+(. m :set m_a :spin_top 1d)
 (. m :spin m_a (m_at 0 3 0))
 (assert-true "no faster than its top" (m_near (slice m_spin +whirl_rate_first +whirl_turn_first) (m_at 0 1 0) +m_0_001))
 (times 60 (. m :step +m_dt))
@@ -112,11 +111,11 @@
 ;The middle of the box and how far round it, how fast, the least rate and
 ;its spread, a take and a mass, a kick, a follow rate, a way faced and how
 ;fast, gravity, a drag, a flow and a flow function's, a top
-(defq +m_mid 50d +m_spread 49d +m_fast 30d +m_rate_least +double_2 +m_rate_spread +double_8
-	+m_take 5d +m_mass +double_3 +m_kick_x +double_4 +m_kick_z -2d +m_follow +double_4
-	+m_face (doubles 0.6d 0.8d +double_0) +m_align +double_3
-	+m_gravity (doubles +double_0 -9.8d +double_1) +m_drag 1.5d
-	+m_flow (doubles +double_3 +double_0 +double_-1) +m_flow_x 0.01d +m_flow_z +double_1/2 +m_top 5d)
+(defq +m_mid 50d +m_spread 49d +m_fast 30d +m_rate_least 2d +m_rate_spread 8d
+	+m_take 5d +m_mass 3d +m_kick_x 4d +m_kick_z -2d +m_follow 4d
+	+m_face (doubles 0.6d 0.8d 0d) +m_align 3d
+	+m_gravity (doubles 0d -9.8d 1d) +m_drag 1.5d
+	+m_flow (doubles 3d 0d -1d) +m_flow_x 0.01d +m_flow_z 0.5d +m_top 5d)
 
 (defun m-world ()
 	; (m-world) -> mover
@@ -125,25 +124,25 @@
 			(defq i (!) id (. m :add (doubles (+ +m_mid (* +m_spread (r i))) (+ +m_mid (* +m_spread (r (+ i 1000))))
 						(+ +m_mid (* +m_spread (r (+ i 2000)))))
 					(doubles (* +m_fast (r (+ i 3000))) (* +m_fast (r (+ i 4000))) (* +m_fast (r (+ i 5000))))
-					(if (= (% i 3) 1) (doubles (r (+ i 6000)) (r (+ i 7000)) (r (+ i 8000)) +double_1 +double_0 +double_0 +double_0))
+					(if (= (% i 3) 1) (doubles (r (+ i 6000)) (r (+ i 7000)) (r (+ i 8000)) 1d 0d 0d 0d))
 					(doubles (r (+ i 9000)) (r (+ i 9100)) (r (+ i 9200)))))
 			(. m :set id :rate (+ +m_rate_least (* +m_rate_spread (abs (r (+ i 9300))))))
 			(when (= (% i 2) 0)
 				(. m :set id :take +m_take :mass +m_mass)
 				(. m :impulse id (doubles +m_kick_x (r i) +m_kick_z)))
-			(and (= (% i 3) 0) (> i 0) (. m :set id :follows (dec i) :follow_rate (if (= (% i 9) 0) +double_0 +m_follow)))
+			(and (= (% i 3) 0) (> i 0) (. m :set id :follows (dec i) :follow_rate (if (= (% i 9) 0) 0d +m_follow)))
 			(when (= (% i 4) 0)
 				(. m :face id +m_face)
 				(. m :set id :align +m_align))
 			(if (= (% i 5) 0) (. m :set id :accel +m_gravity))
 			(if (= (% i 6) 0) (. m :set id :drag +m_drag :flow +m_flow))
-			(if (= (% i 6) 1) (. m :set id :drag +double_2))
+			(if (= (% i 6) 1) (. m :set id :drag 2d))
 			(if (= (% i 7) 0) (. m :set id :top +m_top))
 			(if (= i 11) (. m :set id :kinematic :t))
-			(. m :spin id (doubles (r (+ i 9400)) +double_0 +double_0)))
+			(. m :spin id (doubles (r (+ i 9400)) 0d 0d)))
 		'() 0 60)
 	(. m :remove 13)
-	(def m :flow_fn (lambda (p) (doubles (* (first p) +m_flow_x) +double_0 +m_flow_z)))
+	(def m :flow_fn (lambda (p) (doubles (* (first p) +m_flow_x) 0d +m_flow_z)))
 	m)
 
 (defun m-digest (m)
@@ -162,8 +161,8 @@
 (assert-list-eq "the VP step gives the Lisp's, every double" '(860 8204111639649753356) (m-digest m_v))
 ;its caller has names the step has too, and the flow sees the caller's
 (defun m-flow-sees ()
-	(defq dt :mine flows :mine out (list) m (Mover) id (. m :add (doubles +double_0 +double_0 +double_0)))
-	(. m :set id :drag +double_1)
+	(defq dt :mine flows :mine out (list) m (Mover) id (. m :add (doubles 0d 0d 0d)))
+	(. m :set id :drag 1d)
 	(def m :flow_fn (lambda (p) (push out dt flows) :nil))
 	(. m :step +m_dt)
 	out)
@@ -178,9 +177,9 @@
 	; (m-settle num num num num) -> (num num)
 	;how far up it goes in a step, and what of its shove is left, thousandths
 	(defq m (Mover) id (. m :add (m_at 0 0 0) (m_at 0 vel 0) :nil (m_at 0 shove 0)))
-	(. m :set id :settle (n2d settle) :rate (/ +double_1 +m_dt) :lift (n2d lift))
+	(. m :set id :settle (n2d settle) :rate (/ 1d +m_dt) :lift (n2d lift))
 	(. m :step +m_dt)
-	(map (# (n2i (floor (+ (* (second %0) 1000d) +double_1/2)))) (list (. m :place id) (elem-get (get :shoves m) id))))
+	(map (# (n2i (floor (+ (* (second %0) 1000d) 0.5d)))) (list (. m :place id) (elem-get (get :shoves m) id))))
 (assert-list-eq "one that never settles goes up by all its shove, one at rest not at all, one that falls is held where it was, by no more than its shove"
 	'((1000 0) (0 0) (0 0) (-10 0)) (map (# (apply m-settle %0)) '((0 1 0 0) (0 1 0 2) (-1.2 1 0 2) (-1.2 0.01 0 2))))
 (assert-list-eq "one on its way up goes on, one quick has all its shove, one in what is fixed comes up out of that, and is put down as it was"
@@ -190,12 +189,12 @@
 ;sums in Lisp have it, to the bit; no further than the reach; round the
 ;box; a pair of two that both pull the once; a kick if a body takes one
 ;up; one the app moves not pulled
-(defq +tm_tiny (/ +double_1 1000000d) +tm_box 100d)
+(defq +tm_tiny (/ 1d 1000000d) +tm_box 100d)
 (defun tm-pull (m a b stands reach soft k)
 	;the pull of one pair, as (. mover :attract) is to do it
 	(defq wrap (get :wrap m) d (nums-sub (. m :place b) (. m :place a)))
-	(if wrap (each! (lambda (w v) (if (> w +double_0)
-		(elem-set d (!) (- v (* w (floor (+ (/ v w) +double_1/2))))))) (list wrap d)))
+	(if wrap (each! (lambda (w v) (if (> w 0d)
+		(elem-set d (!) (- v (* w (floor (+ (/ v w) 0.5d))))))) (list wrap d)))
 	(defq d2 (nums-dot d d))
 	(when (and (< d2 (* reach reach))
 			(nand (= (elem-get (get :pulls_back m) a) 1) (= (elem-get (get :pulls_back m) b) 1) (< b a)))
@@ -207,11 +206,11 @@
 	(each (lambda ((x y z pull both))
 			(. m :set (. m :add (doubles (n2d x) (n2d y) (n2d z))) :pull (n2d pull) :pulls_back both))
 		'((10 10 10 27 :t) (14.5 11 9 8 :nil) (97 10 12 64 :t) (40 40 40 1 :nil) (12 13 10 3.5 :nil) (11 10 10 5 :nil)))
-	(. m :set 4 :take +double_2)
+	(. m :set 4 :take 2d)
 	(. m :set 5 :kinematic :t)
 	m)
 (defq tm_a (tm-world) tm_b (tm-world) tm_pairs (nums 0 1 1  0 2 3  2 0 3  0 3 1  0 4 2  0 5 1  2 1 12)
-	tm_reach 20d tm_soft +double_4 tm_k +double_1/20)
+	tm_reach 20d tm_soft 4d tm_k 0.05d)
 (. tm_a :attract tm_pairs tm_reach tm_soft tm_k)
 (each (lambda ((a b stands)) (tm-pull tm_b a b stands tm_reach tm_soft tm_k)) (partition tm_pairs 3))
 (assert-true "each pulled as the sums in Lisp have it, to the bit"
@@ -224,26 +223,26 @@
 ;a hit is all in VP, move-hit: what it is given checked
 (defq m_h (Mover) m_ha (. m_h :add (m_at 0 0 0) (m_at 1 0 0)) m_hb (. m_h :add (m_at 2 0 0) (m_at -1 0 0))
 	m_hit_sig {(move-hit block a b way depth ra rb ease arm_a arm_b)})
-(assert-true "two coming together, how fast they were closing" (= (. m_h :hit m_ha m_hb (m_at 1 0 0) +double_0 +double_1 +double_1) +double_-2))
-(assert-error "a body there is not" (. m_h :hit m_ha 99 (m_at 1 0 0) +double_0 +double_1 +double_1) m_hit_sig)
-(assert-error "nor one under 0" (. m_h :hit -1 m_hb (m_at 1 0 0) +double_0 +double_1 +double_1) m_hit_sig)
-(assert-error "a way of two numbers" (. m_h :hit m_ha m_hb (doubles +double_1 +double_0) +double_0 +double_1 +double_1) m_hit_sig)
-(assert-error "an ease that is no double" (. m_h :hit m_ha m_hb (m_at 1 0 0) +double_0 +double_1 +double_1 1) m_hit_sig)
+(assert-true "two coming together, how fast they were closing" (= (. m_h :hit m_ha m_hb (m_at 1 0 0) 0d 1d 1d) -2d))
+(assert-error "a body there is not" (. m_h :hit m_ha 99 (m_at 1 0 0) 0d 1d 1d) m_hit_sig)
+(assert-error "nor one under 0" (. m_h :hit -1 m_hb (m_at 1 0 0) 0d 1d 1d) m_hit_sig)
+(assert-error "a way of two numbers" (. m_h :hit m_ha m_hb (doubles 1d 0d) 0d 1d 1d) m_hit_sig)
+(assert-error "an ease that is no double" (. m_h :hit m_ha m_hb (m_at 1 0 0) 0d 1d 1d 1) m_hit_sig)
 (assert-error "an arm of two numbers"
-	(. m_h :hit m_ha m_hb (m_at 1 0 0) +double_0 +double_1 +double_1 :nil (doubles +double_1 +double_0)) m_hit_sig)
+	(. m_h :hit m_ha m_hb (m_at 1 0 0) 0d 1d 1d :nil (doubles 1d 0d)) m_hit_sig)
 (assert-error "a Mover's own of nine"
-	(move-hit (slice (. m_h :block) 0 9) m_ha m_hb (m_at 1 0 0) +double_0 +double_1 +double_1 :nil :nil :nil) m_hit_sig)
+	(move-hit (slice (. m_h :block) 0 9) m_ha m_hb (m_at 1 0 0) 0d 1d 1d :nil :nil :nil) m_hit_sig)
 
 ;two boxes meeting, (:boxes), all in VP, move-boxes: the same doubles, to
 ;the bit, as the sums in Lisp, kept here as they were, on random boxes,
 ;both free, either the app's to move, or the one a fixed thing
 (import "lib/math/quaternion.inc")
-(defq +tb_least +double_1/2 +tb_rounds 4 +tb_gyre (/ +double_2 9d)
-	*tb_signs* (list +double_-1 +double_1))
+(defq +tb_least 0.5d +tb_rounds 4 +tb_gyre (/ 2d 9d)
+	*tb_signs* (list -1d 1d))
 (defun tb-body (mover id h)
 	(defq spin (elem-get (get :spins mover) id))
 	(cond
-		((= (elem-get (get :kinematic mover) id) 1) (list (elem-get (get :vels mover) id) spin +double_0 +double_0))
+		((= (elem-get (get :kinematic mover) id) 1) (list (elem-get (get :vels mover) id) spin 0d 0d))
 		(:t (bind '(hx hy hz) h)
 			(defq inv_m (elem-get (get :inv_mass mover) id))
 			(list (elem-get (get :vels mover) id) spin inv_m (/ inv_m (* (+ (* hx hx) (* hy hy) (* hz hz)) +tb_gyre))))))
@@ -260,7 +259,7 @@
 	(filter (# (> (vec-dot %0 n) floor)) out))
 (defun tb-kicks (contacts way a b bounce grind)
 	(bind '(va sa ma ia) a)
-	(defq wa (slice sa 0 3) wb (const (doubles +double_0 +double_0 +double_0)) vb wb mb +double_0 ib +double_0)
+	(defq wa (slice sa 0 3) wb (const (doubles 0d 0d 0d)) vb wb mb 0d ib 0d)
 	(when b (bind '(vb sb mb ib) b) (setq wb (slice sb 0 3)))
 	(defq at (lambda (ra rb) (nums-sub (nums-add va (vec-cross-3d wa ra)) (nums-add vb (vec-cross-3d wb rb))))
 		kick (lambda (ra rb n j)
@@ -272,16 +271,16 @@
 		share (lambda (ra rb n)
 			(defq an (vec-cross-3d ra n) bn (vec-cross-3d rb n))
 			(+ ma mb (* (vec-dot an an) ia) (* (vec-dot bn bn) ib)))
-		es (map (lambda ((ra rb)) (if (> (vec-dot (at ra rb) way) +tb_least) bounce +double_0)) contacts))
-	(when (> (+ ma mb) +double_0)
+		es (map (lambda ((ra rb)) (if (> (vec-dot (at ra rb) way) +tb_least) bounce 0d)) contacts))
+	(when (> (+ ma mb) 0d)
 		(times +tb_rounds
 			(each (lambda ((ra rb) e)
 					(defq in (vec-dot (at ra rb) way))
-					(when (> in +double_0)
-						(defq j (/ (* (+ +double_1 e) in) (share ra rb way)))
+					(when (> in 0d)
+						(defq j (/ (* (+ 1d e) in) (share ra rb way)))
 						(kick ra rb way j)
 						(defq vc (at ra rb) vt (nums-sub vc (nums-scale way (vec-dot vc way))) st (vec-length vt))
-						(when (> st +double_0)
+						(when (> st 0d)
 							(defq t (nums-scale vt (recip st)))
 							(kick ra rb t (min (/ st (share ra rb t)) (* grind j))))))
 				contacts es))
@@ -290,15 +289,15 @@
 (defun tb-boxes (m a b way depth ha hb bounce grind)
 	(defq ba (tb-body m a ha))
 	(cond
-		(b (defq pa (. m :place a) pb (. m :place b) back (nums-scale way +double_-1)
+		(b (defq pa (. m :place a) pb (. m :place b) back (nums-scale way -1d)
 				contacts (cat (map (# (list %0 (nums-sub (nums-add pa %0) pb))) (tb-corners m a ha way depth))
 					(map (# (list (nums-sub (nums-add pb %0) pa) %0)) (tb-corners m b hb back depth)))
 				bb (tb-body m b hb) ma (third ba) mb (third bb))
 			(tb-kicks contacts way ba bb bounce grind)
-			(when (> (+ ma mb) +double_0)
-				(if (> ma +double_0) (. m :shove a (nums-scale way (/ (* depth ma) (neg (+ ma mb)))) :t))
-				(if (> mb +double_0) (. m :shove b (nums-scale way (/ (* depth mb) (+ ma mb))) :t))))
-		((> (third ba) +double_0)
+			(when (> (+ ma mb) 0d)
+				(if (> ma 0d) (. m :shove a (nums-scale way (/ (* depth ma) (neg (+ ma mb)))) :t))
+				(if (> mb 0d) (. m :shove b (nums-scale way (/ (* depth mb) (+ ma mb))) :t))))
+		((> (third ba) 0d)
 			(tb-kicks (map (# (list %0 %0)) (tb-corners m a ha way depth)) way ba :nil bounce grind)
 			(. m :shove a (nums-scale way (neg depth)) :t))))
 
@@ -309,23 +308,23 @@
 	(+ lo (* (- hi lo) (/ (n2d tb_seed) (const (n2d 0x7fffffff))))))
 (defun tb-unit (n)
 	(defq v (doubles))
-	(times n (push v (tb-num +double_-1 +double_1)))
+	(times n (push v (tb-num -1d 1d)))
 	(nums-scale v (recip (sqrt (nums-dot v v)))))
 (defun tb-vec (k) (doubles (tb-num (neg k) k) (tb-num (neg k) k) (tb-num (neg k) k)))
 
 ;a case: the two, their numbers, made the same in two movers
 (defun tb-case (kind)
-	(defq h (list (tb-vec +double_2) (tb-vec +double_2)) h (map (# (map (const abs) %0)) h)
+	(defq h (list (tb-vec 2d) (tb-vec 2d)) h (map (# (map (const abs) %0)) h)
 		bodies (map (lambda (_)
-				(list (tb-vec +double_2) (tb-vec +double_4) (cat (tb-vec +double_2) (tb-unit 4)) (tb-num +double_1/4 +double_4)))
+				(list (tb-vec 2d) (tb-vec 4d) (cat (tb-vec 2d) (tb-unit 4)) (tb-num 0.25d 4d)))
 			'(0 1))
-		way (tb-unit 3) depth (tb-num +double_0 +double_1/2) bounce (tb-num +double_0 +double_1) grind (tb-num +double_0 +double_1))
+		way (tb-unit 3) depth (tb-num 0d 0.5d) bounce (tb-num 0d 1d) grind (tb-num 0d 1d))
 	(list kind h bodies way depth bounce grind))
 (defun tb-mover (c)
 	(bind '(kind h bodies &ignore) c)
 	(defq m (Mover))
 	(each (lambda ((p v s mass))
-			(. m :set (. m :add (cat p) (cat v) (cat s) (doubles +double_0 +double_0 +double_0)) :mass mass))
+			(. m :set (. m :add (cat p) (cat v) (cat s) (doubles 0d 0d 0d)) :mass mass))
 		bodies)
 	(if (or (= kind 1) (= kind 4)) (. m :set 0 :kinematic :t))
 	(if (= kind 2) (. m :set 1 :kinematic :t))
@@ -345,6 +344,6 @@
 	tb_same
 	(> tb_moved (/ (* tb_cases 3) 5))))
 (defq tb_sig {(move-boxes block places a b way depth ha hb bounce grind)})
-(assert-error "a body there is not" (. m_h :boxes m_ha 99 (m_at 1 0 0) +double_0 (list +double_1 +double_1 +double_1) :nil +double_0 +double_0) tb_sig)
-(assert-error "half sizes of two" (. m_h :boxes m_ha m_hb (m_at 1 0 0) +double_0 (list +double_1 +double_1) :nil +double_0 +double_0) tb_sig)
-(assert-error "a way of two numbers" (. m_h :boxes m_ha :nil (doubles +double_1 +double_0) +double_0 (list +double_1 +double_1 +double_1) :nil +double_0 +double_0) tb_sig)
+(assert-error "a body there is not" (. m_h :boxes m_ha 99 (m_at 1 0 0) 0d (list 1d 1d 1d) :nil 0d 0d) tb_sig)
+(assert-error "half sizes of two" (. m_h :boxes m_ha m_hb (m_at 1 0 0) 0d (list 1d 1d) :nil 0d 0d) tb_sig)
+(assert-error "a way of two numbers" (. m_h :boxes m_ha :nil (doubles 1d 0d) 0d (list 1d 1d 1d) :nil 0d 0d) tb_sig)

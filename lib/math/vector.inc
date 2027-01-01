@@ -41,8 +41,7 @@
 	+fixeds_tmp3 (cat +fixeds_zero3) +fixeds_tmp4 (cat +fixeds_zero4)
 	+doubles_tmp3 (cat +doubles_zero3) +doubles_tmp4 (cat +doubles_zero4))
 
-;the double and float constants, +double_1 and the like
-(import "././consts/numbers.inc")
+;the double and float constants, 1d and the like
 
 (defun doubles-of (vals)
 	; (doubles-of (num ...)) -> doubles
@@ -139,8 +138,8 @@
 	; (vec-nearest-on-line p p1 p2) -> doubles
 	;what of a line from p1 to p2 is nearest a place, p1 if it has no length
 	(defq lv (nums-sub p2 p1) long (nums-dot lv lv))
-	(if (> long +double_0)
-		(nums-add p1 (nums-scale lv (max +double_0 (min +double_1 (/ (nums-dot (nums-sub p p1) lv) long)))))
+	(if (> long 0d)
+		(nums-add p1 (nums-scale lv (max 0d (min 1d (/ (nums-dot (nums-sub p p1) lv) long)))))
 		(cat p1)))
 
 (ffi "lib/math/vec_box" vec-dist-to-box)
@@ -293,9 +292,9 @@
 	;three of each: the middle of their box, out to the furthest of them,
 	;(vec-extents) and (vec-far)
 	(setd stride +vec3_size)
-	(defq ext (vec-extents verts stride (const (doubles +double_1 +double_0 +double_0 +double_0 +double_1
-			+double_0 +double_0 +double_0 +double_1)) (fill (doubles) 6 +double_0))
-		centre (vec-scale (vec-add (slice ext 0 3) (slice ext 3 6)) +double_1/2))
+	(defq ext (vec-extents verts stride (const (doubles 1d 0d 0d 0d 1d
+			0d 0d 0d 1d)) (fill (doubles) 6 0d))
+		centre (vec-scale (vec-add (slice ext 0 3) (slice ext 3 6)) 0.5d))
 	(list centre (sqrt (vec-far verts stride centre))))
 
 (defun vec-bounds-box (verts &optional stride)
@@ -303,8 +302,8 @@
 	;the box vertices a stride apart in a doubles are in, x y z the first
 	;three of each, its least corner and its most, (vec-extents)
 	(setd stride +vec3_size)
-	(defq ext (vec-extents verts stride (const (doubles +double_1 +double_0 +double_0 +double_0 +double_1
-			+double_0 +double_0 +double_0 +double_1)) (fill (doubles) 6 +double_0)))
+	(defq ext (vec-extents verts stride (const (doubles 1d 0d 0d 0d 1d
+			0d 0d 0d 1d)) (fill (doubles) 6 0d)))
 	(list (slice ext 0 3) (slice ext 3 6)))
 
 (defun vec-box-of (places)
@@ -326,7 +325,7 @@
 	;doubles first and its answer singles
 	(setd stride +vec3_size)
 	(defq single (floats?? verts)
-		out (vec-ritter (if single (nums-convert verts (doubles)) verts) stride (fill (doubles) 4 +double_0))
+		out (vec-ritter (if single (nums-convert verts (doubles)) verts) stride (fill (doubles) 4 0d))
 		center (slice out 0 3))
 	(if single
 		(list (nums-convert center (floats)) (n2f (elem-get out 3)))
@@ -416,10 +415,10 @@
 	; (ray-span from way lo hi) -> :nil | (in out)
 	;how far along a way a line from a place goes into the box lo to hi and
 	;comes out, 0 if it starts in it; :nil if it never meets it ahead
-	(defq in +double_0 out :nil)
+	(defq in 0d out :nil)
 	(each (lambda (o d l h)
 			(cond
-				((< (abs d) (const (/ +double_1 1000000d))) (unless (<= l o h) (setq in +double_1 out +double_0)))
+				((< (abs d) (const (/ 1d 1000000d))) (unless (<= l o h) (setq in 1d out 0d)))
 				(:t (defq s0 (/ (- l o) d) s1 (/ (- h o) d) s (max s0 s1))
 					(setq in (max in (min s0 s1)) out (if out (min out s) s)))))
 		from way lo hi)

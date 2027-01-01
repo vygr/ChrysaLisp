@@ -2,7 +2,6 @@
 ;CPU as a function, where (field-load) would have the node's GPU do it
 
 (import "lib/mesh/field.inc")
-(import "lib/consts/numbers.inc")
 
 ;the finest size Drive samples a crown at, the floats of a corner, x y z 1
 ;and its normal, and the places a side of the grid of (pk-open?)
@@ -28,16 +27,16 @@
 	(defq side +pk_faces ends (list 0 (dec side)))
 	(some (lambda (v)
 			(defq i (!))
-			(and (<= v +float_0)
+			(and (<= v 0f)
 				(or (find (% i side) ends) (find (% (/ i side) side) ends) (find (/ i (* side side)) ends)) :t))
-		(pk-grid field +double_-1 +double_1/4 side)))
+		(pk-grid field -1d 0.25d side)))
 
 (defun pk-crown (field)
 	; (pk-crown field) -> (islands (x0 x1) (y0 y1) (z0 z1))
 	;its mesh as (field-corners) samples it: how many pieces it is, and how
 	;far it goes each way
 	(defq step (recip (n2d +pk_size)) side (+ +pk_size 2) x (neg (inc +pk_size))
-		corners (field-march (pk-grid field (* (n2d x) step) (* +double_2 step) side) side x x x 2 step)
+		corners (field-march (pk-grid field (* (n2d x) step) (* 2d step) side) side x x x 2 step)
 		n (/ (length corners) +pk_corner))
 	(cat (list (length (mesh-islands corners)))
 		(map (lambda (axis)

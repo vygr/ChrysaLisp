@@ -25,12 +25,12 @@
 (defun sc-frame (smooth files)
 	;a red ball in the middle of a frame, drawn here
 	(defq size 128 canvas (Canvas size size) scene (Scene "root")
-		ball (Scene-object (Mesh-sphere +double_1 12) (fixeds 1.0 0.8 0.1 0.1)))
+		ball (Scene-object (Mesh-sphere 1d 12) (fixeds 1.0 0.8 0.1 0.1)))
 	(if smooth (def ball :smooth :t))
 	(if files (def ball :shaders files))
-	(. ball :set_translation +double_0 +double_0 +double_-4)
+	(. ball :set_translation 0d 0d -4d)
 	(. scene :add_node ball)
-	(defq draws (. scene :draws +double_-1 +double_1 +double_1 +double_-1 +double_2 +double_6 size))
+	(defq draws (. scene :draws -1d 1d 1d -1d 2d 6d size))
 	(. scene :draw canvas draws)
 	(list draws (sc-pixels canvas size)))
 

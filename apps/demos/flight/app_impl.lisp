@@ -76,21 +76,21 @@
 	;the flight, a figure of eight: how far it reaches across and along,
 	;how fast, how high, how it looks down, and how hard it leans into a
 	;turn, as a plane does for a pull of so much
-	+reach_x 640d +reach_z 320d +speed 24d +altitude 85d +pull +double_9
+	+reach_x 640d +reach_z 320d +speed 24d +altitude 85d +pull 9d
 	+pitch_eight 0.18d
 	;the flight along the valleys, as a jet low down: how fast at most it
 	;turns, a second, and how slowly the pointer's turn comes to what it
 	;wants, how far over the land it keeps, how it looks down, how fast it
 	;may climb and come down, a second, and how slowly it comes to that
-	+turn_most +double_1/4 +turn_ease +double_1/2
-	+clearance 24d +pitch_valley +double_1/10 +climb 16d +sink +double_8 +rise_ease 0.8d
+	+turn_most 0.25d +turn_ease 0.5d
+	+clearance 24d +pitch_valley 0.1d +climb 16d +sink 8d +rise_ease 0.8d
 	;flown by the pointer: the middle of the picture it does nothing in, how
 	;fast at most it turns and climbs or dives for the pointer at an edge,
 	;how near the land it may go whatever the pointer says, and how high
-	+dead 0.12d +stick_turn +double_1/2 +stick_climb 24d +floor 14d +ceiling 260d
+	+dead 0.12d +stick_turn 0.5d +stick_climb 24d +floor 14d +ceiling 260d
 	;how high the frame is at a distance of 1, its width of its shape, and
 	;how near and far it sees
-	+spread_y +double_1/2 +near +double_1 +far 700d
+	+spread_y 0.5d +near 1d +far 700d
 	+land_vertex (cat *app_root* "land_vertex.shader") +land_lit (cat *app_root* "land_lit.shader")
 	sky_files (list "lib/gpu/shaders/sky_vertex.shader" "lib/gpu/shaders/day_sky.shader")
 	moon_files (list "lib/gpu/shaders/moon_vertex.shader" "lib/gpu/shaders/moon_lit.shader")
@@ -114,8 +114,8 @@
 	;the day: where the sun is, the light that lights the land, the sun's by
 	;day and the moon's by night, its colour, and how it shines off water;
 	;and where in the day it is, (Day)
-	sun_at sun daylight (doubles +double_1 +double_1 +double_1) shine (doubles +double_1 +double_1 +double_1)
-	day :nil night +double_0
+	sun_at sun daylight (doubles 1d 1d 1d) shine (doubles 1d 1d 1d)
+	day :nil night 0d
 	select :nil id :t render :nil frames 0 since (pii-time) began (pii-time) frame_last (pii-time)
 	;when the last frame was given, how long this task took over it, and
 	;when the next tick of the timer is due
@@ -124,32 +124,32 @@
 	;on show till a frame of a new one is whole
 	want +small size +small shown :nil zoom 0
 	;where round the eight it was taken up
-	round_at +double_0
+	round_at 0d
 	;the flight, the eight or along the valleys: where it is and its way,
 	;level, how high, how fast it turns, and the middle of the eight; and
 	;whether it flies on or is held
-	flying :t path :eight place (doubles +double_0 +double_0) way (doubles +double_0 +double_1)
+	flying :t path :eight place (doubles 0d 0d) way (doubles 0d 1d)
 	;how far out a flight may start, and how high over the water the land
 	;must be there
-	+launch_reach 4000d +launch_over +double_2 +launch_steps 10000d +launch_turns 3600d
-	height +altitude rising +double_0 turning +double_0 middle (doubles +double_0 +double_0)
+	+launch_reach 4000d +launch_over 2d +launch_steps 10000d +launch_turns 3600d
+	height +altitude rising 0d turning 0d middle (doubles 0d 0d)
 	;where the pointer is over the picture, -1 to 1 across and up, or :nil
 	;when it is not
 	stick :nil
 	;the lean and the pitch, as eased to what the way of flying wants, and
 	;how long yet the flight is coming onto the eight, and how long it takes
-	lean +double_0 pitch +double_0
+	lean 0d pitch 0d
 	;how fast the lean and the pitch move, and how stiff their spring is
-	lean_v +double_0 pitch_v +double_0 +spring_k 3.5d
+	lean_v 0d pitch_v 0d +spring_k 3.5d
 	;the eight and the valleys a path a Nav follows, lib/nav: how many places
 	;a turn of the eight is; the valleys' route, a grid of so many rows and so
 	;many across laid over the land ahead, so far apart, how much more a
 	;way costs for each so much higher its end is than the lowest, and how
 	;stiff its turn is, how far ahead it aims, seconds and at least
 	path_nav :nil +eight_steps 96 +route_n 9 +route_step 60d +route_rise 10d +valley_k 0.8d
-	+valley_lead 2.5d +valley_lead_least 40d +valley_up (doubles +double_0 +double_1 +double_0)
+	+valley_lead 2.5d +valley_lead_least 40d +valley_up (doubles 0d 1d 0d)
 	;the lean the way of flying wanted last, what turn it was in
-	lean_want +double_0
+	lean_want 0d
 	;how much less detail it draws, 0 all of it to 4 least, for a GPU too
 	;slow for all of it, and how many sub-frames a frame is the mean of,
 	;lib/gpu/sub_frames.inc, their rungs on top of these; and the ladders
@@ -158,7 +158,7 @@
 	;over +rate_most, frames a second
 	detail 4 sub_frames 1 ladder :nil +rate_least 28 +rate_most 50
 	;how the eight lies, the cosine and sine of its turn on the land
-	eight_lie (doubles +double_1 +double_0)
+	eight_lie (doubles 1d 0d)
 	;the height of the land at a place, of land.shader, the shaders' own
 	land_height :nil
 	;the music, the user's Jukebox favourites, apps/media/jukebox/music.inc,
@@ -178,7 +178,7 @@
 (defq +land_tile (* (n2d (/ +cells +tiles)) +cell) +land_half (* (n2d (/ +cells 2)) +cell)
 	tiles_x (apply (const doubles) (map! (lambda () (n2d (% (!) +tiles))) '() 0 (* +tiles +tiles)))
 	tiles_z (apply (const doubles) (map! (lambda () (n2d (/ (!) +tiles))) '() 0 (* +tiles +tiles)))
-	tiles_one (fill (doubles) (* +tiles +tiles) +double_1))
+	tiles_one (fill (doubles) (* +tiles +tiles) 1d))
 
 ;the numbers of the functions below: a second, of (pii-time); how a beam's
 ;tube flares; the most of a colour's channel; the steps of the day's
@@ -242,12 +242,12 @@
 (defun eight-point (at)
 	; (eight-point at) -> doubles
 	;where on the eight, across and along, for its middle at 0 0
-	(apply (const doubles) (eight-lie (* +reach_x (sin at)) (* +reach_z (sin (* +double_2 at))))))
+	(apply (const doubles) (eight-lie (* +reach_x (sin at)) (* +reach_z (sin (* 2d at))))))
 
 (defun rise-toward (want dt)
 	;the height on by how fast it rises, eased toward how fast it would: a
 	;climb and a dive in a curve, not at a corner
-	(setq rising (+ rising (* (- want rising) (min +double_1 (* dt +rise_ease))))
+	(setq rising (+ rising (* (- want rising) (min 1d (* dt +rise_ease))))
 		height (+ height (* rising dt))))
 
 (defun ease-height (target dt)
@@ -263,7 +263,7 @@
 (defun land-at (x z)
 	; (land-at x z) -> double
 	;the land's height there, or the water's where it is under
-	(max +double_-4 (land_height (doubles x z))))
+	(max -4d (land_height (doubles x z))))
 
 (defun launch-place ()
 	; (launch-place) -> doubles
@@ -271,8 +271,8 @@
 	;the land's noise keeps its detail in singles
 	(defq out :nil)
 	(until out
-		(defq x (* (- (/ (n2d (random 20000)) +launch_steps) +double_1) +launch_reach)
-			z (* (- (/ (n2d (random 20000)) +launch_steps) +double_1) +launch_reach))
+		(defq x (* (- (/ (n2d (random 20000)) +launch_steps) 1d) +launch_reach)
+			z (* (- (/ (n2d (random 20000)) +launch_steps) 1d) +launch_reach))
 		(if (> (land-at x z) +launch_over) (setq out (doubles x z))))
 	out)
 
@@ -331,10 +331,10 @@
 		(list (slice (first g) far_row -1)))
 	(defq nodes (graph-route g half goal (lambda (g a b)
 			(* (vec-dist (graph-place g a) (graph-place g b))
-				(+ +double_1 (/ (- (second (graph-place g b)) low) +route_rise))))))
+				(+ 1d (/ (- (second (graph-place g b)) low) +route_rise))))))
 	(nav-path-smooth (nav-path-resample
-		(map (# (doubles (first %0) +double_0 (third %0))) (cat (list (doubles px +double_0 pz)) (graph-places g (rest nodes))))
-		+double_10) 2))
+		(map (# (doubles (first %0) 0d (third %0))) (cat (list (doubles px 0d pz)) (graph-places g (rest nodes))))
+		10d) 2))
 
 (defun path-steer (dt)
 	; (path-steer dt) -> (fx fz lean)
@@ -344,10 +344,10 @@
 	;is positive
 	(bind '(fx fz) way)
 	(bind '(px pz) place)
-	(def path_nav :at (doubles px +double_0 pz) :speed +speed
-		:turn (quat-frame (doubles fx +double_0 fz) +valley_up))
+	(def path_nav :at (doubles px 0d pz) :speed +speed
+		:turn (quat-frame (doubles fx 0d fz) +valley_up))
 	(defq aim (nav-aim-follow path_nav dt) to (nums-sub aim (get :at path_nav)))
-	(elem-set to 1 +double_0)
+	(elem-set to 1 0d)
 	(nav-turn-to path_nav (quat-frame (vec-unit to +nav_up) +valley_up) dt)
 	(bind '(wx wy wz) (get :way path_nav))
 	(defq wl (sqrt (+ (* wx wx) (* wz wz))) nx (/ wx wl) nz (/ wz wl))
@@ -361,7 +361,7 @@
 	(unless path_nav
 		(bind '(fx fz) way)
 		(bind '(px pz) place)
-		(setq path_nav (Nav (doubles px +double_0 pz) (doubles fx +double_0 fz)))
+		(setq path_nav (Nav (doubles px 0d pz) (doubles fx 0d fz)))
 		(def path_nav :k +valley_k :turn_most +turn_most :lead +valley_lead :lead_least +valley_lead_least))
 	path_nav)
 
@@ -370,7 +370,7 @@
 	;a turn of the eight as places, level, from where it crosses itself
 	(map! (lambda ()
 			(bind '(ex ez) (eight-point (+ round_at (/ (* +double_2pi (n2d (!))) (n2d +eight_steps)))))
-			(doubles (+ (first middle) ex) +double_0 (+ (second middle) ez)))
+			(doubles (+ (first middle) ex) 0d (+ (second middle) ez)))
 		'() 0 (inc +eight_steps)))
 
 (defun eight-pose (dt)
@@ -404,14 +404,14 @@
 	;the picture. But never nearer the land under it and ahead than the
 	;floor, whatever the pointer says: into a hill it pulls up of itself;
 	;and never over the ceiling
-	(bind '(sx sy) (ifn stick (list +double_0 +double_0) stick))
-	(setq turning (+ turning (* (- (* (neg (helm-stick sx +dead)) +stick_turn) turning) (min +double_1 (* dt +turn_ease +double_2)))))
+	(bind '(sx sy) (ifn stick (list 0d 0d) stick))
+	(setq turning (+ turning (* (- (* (neg (helm-stick sx +dead)) +stick_turn) turning) (min 1d (* dt +turn_ease 2d)))))
 	(bind '(nx nz) (fly-on dt))
 	(defq low (+ +floor (land-ahead nx nz +mouse_look_near +mouse_look_mid +mouse_look_far))
 		want (* (helm-stick sy +dead) +stick_climb))
 	(cond
 		((< height (+ low +floor_margin)) (setq want (max want (* (- (+ low +floor_margin) height) +floor_climb))))
-		((> height +ceiling) (setq want (min want (* (- +ceiling height) +double_1/2)))))
+		((> height +ceiling) (setq want (min want (* (- +ceiling height) 0.5d)))))
 	(rise-toward want dt)
 	;the floor itself is never gone under, an easing can not be late for it
 	(setq height (max height low))
@@ -432,13 +432,13 @@
 		;way the flight turns, and the eight turned to lie along the flight's
 		;way there: the first thing is on, straight ahead
 		(bind '(wx wz) way)
-		(defq at (if (>= turn +double_0) +double_0 +double_pi)
-			tx (* +reach_x (cos at)) tz (* +double_2 +reach_z (cos (* +double_2 at)))
+		(defq at (if (>= turn 0d) 0d +double_pi)
+			tx (* +reach_x (cos at)) tz (* 2d +reach_z (cos (* 2d at)))
 			tn (sqrt (+ (* tx tx) (* tz tz))) tx (/ tx tn) tz (/ tz tn))
 		(setq eight_lie (doubles (+ (* wx tx) (* wz tz)) (- (* wz tx) (* wx tz)))
-			round_at at middle (blend place (eight-point at) +double_1 +double_-1)))
+			round_at at middle (blend place (eight-point at) 1d -1d)))
 	;the eight and the valleys a path again from here
-	(if path_nav (def path_nav :path :nil :cursor 0 :spin (doubles +double_0 +double_0 +double_0)))
+	(if path_nav (def path_nav :path :nil :cursor 0 :spin (doubles 0d 0d 0d)))
 	(setq path to turning turn))
 
 (defun land-seen (eye forward right up spread_x shift)
@@ -456,17 +456,17 @@
 	(each (lambda ((n far))
 			(bind '(nx ny nz) n)
 			(defq v (nums-add-scaled (nums-add-scaled (nums-scale tiles_x (* nx +land_tile)) tiles_z (* nz +land_tile))
-				tiles_one (+ (* nx x0) (* ny y0) (* nz z0) (* (max +double_0 nx) +land_tile)
-					(* (max +double_0 ny) +land_tall) (* (max +double_0 nz) +land_tile) far)))
+				tiles_one (+ (* nx x0) (* ny y0) (* nz z0) (* (max 0d nx) +land_tile)
+					(* (max 0d ny) +land_tall) (* (max 0d nz) +land_tile) far)))
 			(setq least (if least (nums-min least v) v)))
 		;its left and right, under and over, and its far end
-		(list (list (nums-add-scaled right forward spread_x) +double_4)
-			(list (nums-add-scaled (nums-scale right +double_-1) forward spread_x) +double_4)
-			(list (nums-add-scaled up forward +spread_y) +double_4)
-			(list (nums-add-scaled (nums-scale up +double_-1) forward +spread_y) +double_4)
-			(list (nums-scale forward +double_-1) +far)))
+		(list (list (nums-add-scaled right forward spread_x) 4d)
+			(list (nums-add-scaled (nums-scale right -1d) forward spread_x) 4d)
+			(list (nums-add-scaled up forward +spread_y) 4d)
+			(list (nums-add-scaled (nums-scale up -1d) forward +spread_y) 4d)
+			(list (nums-scale forward -1d) +far)))
 	(defq seen (list))
-	(each (# (if (>= %0 +double_0) (push seen (!)))) least)
+	(each (# (if (>= %0 0d) (push seen (!)))) least)
 	seen)
 
 ;the frame log, for tuning, on with +frame_log, lib/debug/frame_log.inc:
@@ -475,14 +475,14 @@
 ;for the Test user the app quits after a minute. The log, the way it
 ;turned, when the last line was, and whether to quit
 (defq +frame_log :nil frame_log (if +frame_log (FrameLog "tests/scratch/flight/frames.log" '()))
-	sway_way +double_0 +sway_least 0.01d log_at 0 log_quit :nil)
+	sway_way 0d +sway_least 0.01d log_at 0 log_quit :nil)
 
 (defun flight-log (now)
 	; (flight-log now) -> :t | :nil
 	;a sway counted, a second's line written; :t to quit
 	(when frame_log
 		(when (> (abs turning) +sway_least)
-			(if (< (* turning sway_way) +double_0) (. frame_log :add :sways))
+			(if (< (* turning sway_way) 0d) (. frame_log :add :sways))
 			(setq sway_way turning))
 		(. frame_log :frame)
 		(if (= log_at 0) (setq log_at now))
@@ -499,7 +499,7 @@
 		(each (lambda (at)
 				(bind '(side far) (sfx-side (nums-sub at eye) right))
 				(. sounds :play :moo
-					:pan side :volume (min +double_1 (/ +moo_near (max +double_1 far)))))
+					:pan side :volume (min 1d (/ +moo_near (max 1d far)))))
 			moos))
 	(clear moos))
 
@@ -524,11 +524,11 @@
 	;the craft about fly, each by its own rules
 	(if flying (fleet-fly dt))
 	;the nose up a little as it climbs and down as it comes down
-	(bind '(p pv) (spring-step pitch pitch_v (- (if (eql path :eight) +pitch_eight +pitch_valley) (* +double_1/2 (/ rising +speed))) dt +spring_k))
+	(bind '(p pv) (spring-step pitch pitch_v (- (if (eql path :eight) +pitch_eight +pitch_valley) (* 0.5d (/ rising +speed))) dt +spring_k))
 	(setq pitch p pitch_v pv)
 	(defq pitch_cos (cos pitch) pitch_sin (sin pitch)
-		lean_cos (recip (sqrt (+ +double_1 (* lean lean)))) lean_sin (* lean lean_cos)
-		level (doubles (neg fz) +double_0 fx)
+		lean_cos (recip (sqrt (+ 1d (* lean lean)))) lean_sin (* lean lean_cos)
+		level (doubles (neg fz) 0d fx)
 		forward (doubles (* fx pitch_cos) (neg pitch_sin) (* fz pitch_cos))
 		upward (doubles (* fx pitch_sin) pitch_cos (* fz pitch_sin))
 		right (blend level upward lean_cos (neg lean_sin)) up (blend upward level lean_cos lean_sin)
@@ -550,13 +550,13 @@
 	;of it, which the render then packs the once. The GPU's land is its
 	;tiles that are seen, the other all of it
 	(defq land_v (list (list 'lens view) (list 'shift shift) (list 'eye eye)
-			(list 'quick (if fine +double_0 +double_1)))
+			(list 'quick (if fine 0d 1d)))
 		land_p (cat (list (list 'sun sun) (list 'sun_way sun_at) (list 'moon_way moon_way)
 				(list 'haze haze) (list 'above above) (list 'eye eye)
 				(list 'daylight daylight) (list 'shine shine) (list 'night night)
-				(list 'time seconds) (list 'rough (if (< detail 2) +double_1 +double_0))
+				(list 'time seconds) (list 'rough (if (< detail 2) 1d 0d))
 				(list 'shadows (elem-get '(12 6 0 0 0) detail))
-				(list 'plain (if (< detail 4) +double_0 +double_1)))
+				(list 'plain (if (< detail 4) 0d 1d)))
 			;the craft about, their shadows and their lights on the land
 			(fleet-lights seconds)))
 	;as many sub-frames as the rung says, the frame their mean, if the GPU
@@ -573,7 +573,7 @@
 						(mat4x4-roty (* seconds +moon_turn)))))))
 				(list 'spin spin) (list 'lens view))
 			(list (list 'sun sun_at) (list 'haze haze) (list 'above above) (list 'rise (second moon_way))
-				(list 'bright (+ +sky_bright (* +double_3 night))))
+				(list 'bright (+ +sky_bright (* 3d night))))
 			(list moon_map) moon_files))
 		;the craft about, fleet.inc
 		(fleet-draws view eye forward seconds)
@@ -582,7 +582,7 @@
 			(list (list 'forward forward) (list 'right right) (list 'up up)
 				(list 'spread (doubles spread_x +spread_y)) (list 'sun sun_at) (list 'haze haze) (list 'above above)
 				(list 'moon moon_way) (list 'night night) (list 'time seconds)
-				(list 'starry (if (< detail 4) +double_1 +double_0)))
+				(list 'starry (if (< detail 4) 1d 0d)))
 			'() sky_files))
 		;the clouds over them, seen through, and last the craft's beams, added
 		;to all else
@@ -673,7 +673,7 @@
 	(. jobs :add (map (lambda ((command flat))
 			(cat (setf-> (str-alloc +part_size) (+part_num (!)) (+part_flat (if flat 1 0))) command)) craft_parts))
 	;the day goes on from where it was when last closed, seconds into it
-	(setq day (Day *day* (n2d (. *config* :find :day)) +double_1)
+	(setq day (Day *day* (n2d (. *config* :find :day)) 1d)
 		;the detail it had, the least the first time, to go up from
 		ladder (Details 0 (+ 4 +sub_frames_rungs) 0 (. *config* :find :gpu_rung) +rate_least +rate_most))
 	(detail-set)

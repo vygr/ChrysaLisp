@@ -2,7 +2,6 @@
 
 (import "lib/collections/tree.inc")
 (import "lib/collections/lset.inc")
-(import "lib/consts/numbers.inc")
 
 (defun tl-text (tree)
 	; the tree as it is written
@@ -32,4 +31,4 @@
 
 (assert-list-eq "tree-str and str-tree, a tree as a text and back" '("a" 1 ("b" 2)) (str-tree (tree-str (list "a" 1 (list "b" 2)))))
 (assert-eq "nums-width, the bytes of one of each kind" "8 8 4 2 1"
-	(join (map (# (str (nums-width %0))) (list (nums 1) (doubles +double_1) (ints 1) (shorts 1) (bytes 1))) " "))
+	(join (map (# (str (nums-width %0))) (list (nums 1) (doubles 1d) (ints 1) (shorts 1) (bytes 1))) " "))

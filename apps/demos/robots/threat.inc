@@ -47,13 +47,13 @@
 	;of them is with it, metres
 	+near_far 70d +core_watch 22d +crowd_by 9d
 	;of how many more, or how many, is all there is to say
-	+many_all +double_3
+	+many_all 3d
 	;what the one that can take most can in a battle, a bruiser
 	+armour_all 108d
 	;and how fast is as fast as any, metres a second
-	+fast_all +double_8
+	+fast_all 8d
 	;how high over the middle of one it is seen from, and seen by
-	+sight_up (doubles +double_0 0.3d +double_0))
+	+sight_up (doubles 0d 0.3d 0d))
 ;module
 
 ;a weight, for bolts and for missiles, of each +rival it goes by: how big a threat it is
@@ -66,7 +66,7 @@
 (defun threat-rule (weights)
 	; (threat-rule weights) -> (doubles doubles)
 	;a weight for each +rival, for bolts and for missiles, 0 of one that is not in the list
-	(defq out (map (const (lambda (&ignore) (fill (cap +rival_size (doubles)) +rival_size +double_0))) '(0 1)))
+	(defq out (map (const (lambda (&ignore) (fill (cap +rival_size (doubles)) +rival_size 0d))) '(0 1)))
 	(each (lambda ((which bolts missiles)) (each (# (elem-set %0 which (n2d %1))) out (list bolts missiles))) weights)
 	out)
 
@@ -74,23 +74,23 @@
 	; (threat-ruled weights) -> decide
 	;what (Threats) decides by, of the weights of a rule, (threat-rule)
 	(list (lambda (weights which senses)
-		(map (lambda (weigh) (map (# (if %0 (nums-dot weigh %0) +double_0)) senses)) weights)) weights))
+		(map (lambda (weigh) (map (# (if %0 (nums-dot weigh %0) 0d)) senses)) weights)) weights))
 
 (defun gunners-charge (gunners homes)
 	; (gunners-charge gunners homes) -> double
 	;the most any has of those that shoot what homes, or of those that do not: 0 if
 	;none can fire, there is none, or it is spent and waits to be charged again
-	(reduce (lambda (most gunner) (if (and (not (get :spent gunner)) (eql (gun-homes? (get :weapon gunner)) homes)) (max most (min +double_1 (get :level (get :charge gunner)))) most)) gunners +double_0))
+	(reduce (lambda (most gunner) (if (and (not (get :spent gunner)) (eql (gun-homes? (get :weapon gunner)) homes)) (max most (min 1d (get :level (get :charge gunner)))) most)) gunners 0d))
 
 (defun gunners-reach (gunners homes)
 	; (gunners-reach gunners homes) -> double
 	;how far the furthest goes of those that shoot what homes, or of those that do not, 0 of none
-	(reduce (lambda (most gunner) (if (eql (gun-homes? (get :weapon gunner)) homes) (max most (elem-get (elem-get +weapons (get :weapon gunner)) +gun_far)) most)) gunners +double_0))
+	(reduce (lambda (most gunner) (if (eql (gun-homes? (get :weapon gunner)) homes) (max most (elem-get (elem-get +weapons (get :weapon gunner)) +gun_far)) most)) gunners 0d))
 
 (defun part-of (n all)
 	; (part-of n all) -> double
 	;0 to 1, of a double
-	(max +double_0 (min +double_1 (/ n all))))
+	(max 0d (min 1d (/ n all))))
 
 (defclass Threats (battle drones &optional decide) :nil
 	; (Threats battle drones [decide]) -> threats
@@ -114,11 +114,11 @@
 					(filter (# (get :mark %0)) gunners))))
 		(cat (map (lambda (runner)
 				(defq gunners (get :gunners runner))
-				(list (if (= (get :wreck runner) +double_0) (. runner :place)) (. (get :world runner) :vel 0) (get :side runner) (get :armour runner)
+				(list (if (= (get :wreck runner) 0d) (. runner :place)) (. (get :world runner) :vel 0) (get :side runner) (get :armour runner)
 					(gunners-charge gunners :nil) (gunners-charge gunners :t) (on-whom gunners (get :side runner)))) runners)
 			(map (lambda (flier target)
 				(defq gunners (list (elem-get flier +flier_gunner)))
-				(list (if target (first target)) (elem-get flier +flier_vel) (get :side drones) (elem-get flier +flier_armour) (gunners-charge gunners :nil) +double_0 (on-whom gunners (get :side drones))))
+				(list (if target (first target)) (elem-get flier +flier_vel) (get :side drones) (elem-get flier +flier_armour) (gunners-charge gunners :nil) 0d (on-whom gunners (get :side drones))))
 				(get :fliers drones) (. drones :targets))))
 
 	(defmethod :senses (which against)
@@ -129,7 +129,7 @@
 		(defq ground (get :world drones) runners (get :runners battle) many (length runners) runner (elem-get runners which) me (elem-get seen which) side (elem-get me +seen_side) other (other-side side) here (elem-get me +seen_at) eye (nums-add here +sight_up)
 			cores (get :cores battle) core (. battle :core_at side) their_core (. battle :core_at other) thief (second (elem-get cores side)) carrier (second (elem-get cores other)) carrying (eql carrier which)
 			of-side (lambda (whose) (filter (# (and (elem-get %0 +seen_at) (= (elem-get %0 +seen_side) whose))) seen)) mates (of-side side) others (of-side other)
-			by (lambda (at to all) (- +double_1 (part-of (ground-dist at to) all))) yes (# (if %0 +double_1 +double_0)) part (# (part-of (n2d %0) +many_all))
+			by (lambda (at to all) (- 1d (part-of (ground-dist at to) all))) yes (# (if %0 1d 0d)) part (# (part-of (n2d %0) +many_all))
 			by-core (lambda (them) (length (filter (# (< (ground-dist (elem-get %0 +seen_at) core) +core_watch)) them)))
 			bolts_far (gunners-reach (get :gunners runner) :nil) missiles_far (gunners-reach (get :gunners runner) :t)
 			more (part (- (by-core others) (by-core mates))) theirs (map (# (elem-get %0 +seen_at)) others)
@@ -140,12 +140,12 @@
 				(enum-bind +seen them at vel side armour bolts missiles on)
 				(when at
 					(defq near (by here at +near_far) by_core (by at core +core_watch) by_theirs (by at their_core +core_watch))
-					(nums-convert (cat (doubles +double_1 near (yes (not (. ground :cast eye (nums-scale (defq way (nums-sub (nums-add at +sight_up) eye)) (recip (defq far (max +double_1/4 (vec-length way))))) far))) (- +double_1 (part-of armour +armour_all)) bolts missiles (part-of (vec-length vel) +fast_all)
+					(nums-convert (cat (doubles 1d near (yes (not (. ground :cast eye (nums-scale (defq way (nums-sub (nums-add at +sight_up) eye)) (recip (defq far (max 0.25d (vec-length way))))) far))) (- 1d (part-of armour +armour_all)) bolts missiles (part-of (vec-length vel) +fast_all)
 						(yes (eql thief num)) by_core by_theirs (* by_core more)
-						(if (< num many) (part (dec (length (filter (# (< (ground-dist %0 at) +crowd_by)) theirs)))) +double_0)
+						(if (< num many) (part (dec (length (filter (# (< (ground-dist %0 at) +crowd_by)) theirs)))) 0d)
 						(yes (find which on)) (yes (>= num many)) (part (length (filter (# (find num (elem-get %0 +seen_on))) mates))) (yes (find num mine_on))
-						(if (and carrier (not carrying)) by_theirs +double_0)
-						(* defends by_core) (* attacks by_theirs) (if carrying near +double_0)) of_me (doubles (yes (< far bolts_far)) (yes (< far missiles_far)))) (doubles))))
+						(if (and carrier (not carrying)) by_theirs 0d)
+						(* defends by_core) (* attacks by_theirs) (if carrying near 0d)) of_me (doubles (yes (< far bolts_far)) (yes (< far missiles_far)))) (doubles))))
 			against))
 
 	(defmethod :judge (which against)
@@ -163,14 +163,14 @@
 		(each (lambda (runner long)
 				(when (= (get :side runner) side)
 					(setq long (- long dt))
-					(when (<= long +double_0)
+					(when (<= long 0d)
 						(setq long (+ long +judge_every))
-						(if (= (get :wreck runner) +double_0) (push due (!))))
+						(if (= (get :wreck runner) 0d) (push due (!))))
 					(elem-set left (!) long))) runners left)
 		;fewer drones, and the numbers of those left are others: all look again
 		(when (/= many_fliers (defq now (length (get :fliers drones))))
 			(def this :many_fliers now)
-			(setq due (filter (# (= (get :wreck (elem-get runners %0)) +double_0)) (. battle :side side))))
+			(setq due (filter (# (= (get :wreck (elem-get runners %0)) 0d)) (. battle :side side))))
 		(when (nempty? due)
 			(def this :seen (. this :see foes))
 			(defq against (cat (elem-get foes side) (if (= (get :side drones) side) '() (map! (# (+ many (!))) '() 0 (length (get :fliers drones))))))

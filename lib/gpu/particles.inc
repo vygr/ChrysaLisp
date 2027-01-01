@@ -25,7 +25,6 @@
 ;	(cat draws (. parts :draws seconds vvals pvals pictures files))
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "././math/vector.inc")
 (import "././mesh/member.inc")
 (import "././math/random.inc")
@@ -67,9 +66,9 @@
 	; (particle-triangle-mesh form [one]) -> floats
 	;a triangle a unit from its middle to each corner, both its faces, or
 	;one face if one, drawn with no cull, of a form
-	(defq a (list +double_0 +double_1 +double_0) b (list -0.87d +double_-1/2 +double_0)
-		c (list 0.87d +double_-1/2 +double_0) up (list +double_0 +double_0 +double_1)
-		down (list +double_0 +double_0 +double_-1) corner (# (cat %0 (list +double_1) %1)))
+	(defq a (list 0d 1d 0d) b (list -0.87d -0.5d 0d)
+		c (list 0.87d -0.5d 0d) up (list 0d 0d 1d)
+		down (list 0d 0d -1d) corner (# (cat %0 (list 1d) %1)))
 	(particle-mesh (apply (const doubles) (cat (corner a up) (corner b up) (corner c up)
 		(if one '() (cat (corner a down) (corner c down) (corner b down))))) form))
 
@@ -109,13 +108,13 @@
 	;embers.
 	(defq far (vec-dist to from))
 	(cond
-		((or (<= dt +double_0) (<= far (* dt (ifn least +double_0)))) gone)
-		(:t (defq way (nums-scale (nums-sub to from) (/ +double_1 far)) d (- apart gone) n 0
-				least_size (if spread (- +double_1 (* spread +double_1/2))))
+		((or (<= dt 0d) (<= far (* dt (ifn least 0d)))) gone)
+		(:t (defq way (nums-scale (nums-sub to from) (/ 1d far)) d (- apart gone) n 0
+				least_size (if spread (- 1d (* spread 0.5d))))
 			(while (and (<= d far) (< n most))
 				(push out (particle-piece (nums-add from (nums-scale way d))
-					(if drift (nums-scale (rnd-way) (* drift (rnd-unit))) (const (doubles +double_0 +double_0 +double_0)))
-					way +double_0 (if spread (* size (+ least_size (* spread (rnd-unit)))) size) (- seconds (* dt (- +double_1 (/ d far))))))
+					(if drift (nums-scale (rnd-way) (* drift (rnd-unit))) (const (doubles 0d 0d 0d)))
+					way 0d (if spread (* size (+ least_size (* spread (rnd-unit)))) size) (- seconds (* dt (- 1d (/ d far))))))
 				(setq d (+ d apart) n (inc n)))
 			(min apart (- far (- d apart))))))
 
@@ -124,7 +123,7 @@
 	;puff_lit.shader's values for grains of rock and their dust in the
 	;light of a sun and a glow, Space's and Trench's: lit, each its own
 	;shade, held as they fade
-	(list (list 'colour +grain_colour) (list 'lit +double_1) (list 'vary +grain_vary) (list 'hold +double_1)
+	(list (list 'colour +grain_colour) (list 'lit 1d) (list 'vary +grain_vary) (list 'hold 1d)
 		(list 'soft +grain_soft) (list 'light (nums-add (nums-add (nums-scale sun_light 1.1d) pillars_light)
 			(const (doubles 0.08d 0.08d 0.08d))))))
 
@@ -133,16 +132,16 @@
 	;a streak, a box from -1 to 1 across and up, along from 0 back to -1,
 	;lib/mesh/member.inc's
 	(defq s (solid-make))
-	(member-box s (const (doubles +double_0 +double_0 +double_0)) (const (doubles +double_0 +double_0 +double_-1))
-		+double_2 +double_2 (const (doubles +double_0 +double_1 +double_0)) +double_0 (const (lambda (&ignore) (doubles))))
+	(member-box s (const (doubles 0d 0d 0d)) (const (doubles 0d 0d -1d))
+		2d 2d (const (doubles 0d 1d 0d)) 0d (const (lambda (&ignore) (doubles))))
 	(particle-mesh (solid-verts s) +particle_streak))
 
 (defun particle-speck-mesh ()
 	; (particle-speck-mesh) -> floats
 	;a speck, a square from -1 to 1 across and up, facing the eye
-	(defq n (list +double_0 +double_0 +double_1) corner (# (cat (list %0 %1 +double_0 +double_1) n)))
-	(particle-mesh (apply (const doubles) (cat (corner +double_-1 +double_-1) (corner +double_1 +double_-1)
-		(corner +double_1 +double_1) (corner +double_-1 +double_-1) (corner +double_1 +double_1) (corner +double_-1 +double_1)))
+	(defq n (list 0d 0d 1d) corner (# (cat (list %0 %1 0d 1d) n)))
+	(particle-mesh (apply (const doubles) (cat (corner -1d -1d) (corner 1d -1d)
+		(corner 1d 1d) (corner -1d -1d) (corner 1d 1d) (corner -1d 1d)))
 		+particle_speck))
 
 (defclass Particles (meshes life) :nil

@@ -9109,7 +9109,9 @@ makes a thing, so not at all if that was kept, (cache-made). Nothing
 once the canvas has no pixmap, (hold-done), but after (hold-again),
 when one that has goes on show in place of it; nor again within a
 tenth of a second, as each waits for the GUI. Its window can be moved
-meanwhile, as often as this is called, (hold-events)
+meanwhile, as often as this is called, (hold-events), and the others of
+its node, the GUI, have their turn: what makes a thing calls this as it
+goes and does not give way itself
 ```
 
 ### hold-show
@@ -26970,7 +26972,7 @@ a view on its way is kept as what it was going to, and what an older one had her
 ### table-drag-way
 
 ```code
-(table-drag-way msg) -> +double_1 | +double_-1
+(table-drag-way msg) -> 1d | -1d
 
 which way the board turns as it is dragged to the right by where a mouse event is, so that what is held
 goes with the hand: the half of it beyond its middle one way, and the half this side of that the other

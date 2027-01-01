@@ -1,7 +1,6 @@
 (report-header "Streams: the tables of MP3, held to what a book and a window are")
 (import "lib/media/mp3_tables.inc")
 
-(import "lib/consts/numbers.inc")
 (import "./huff.inc")
 
 ;a book of w by w values for each of the tables 1 2 3 5 6 7 8 9 10 11 12 13
@@ -11,7 +10,7 @@
 (assert-list-eq "the two of the quads, 16 each, whole too" '((32 :t) (32 :t)) (map (# (list (length %0) (huff-whole? %0))) *mp3_quads*))
 
 ;the window, D of ISO/IEC 11172-3 by 65536, at each quarter of its half
-(assert-list-eq "half the window and its middle, D 0, 64, 128, 192 and 256 of the standard" (cat '(257) (map (# (n2i (+ (* (str-to-double %0) 65536d) +double_1/2)))
+(assert-list-eq "half the window and its middle, D 0, 64, 128, 192 and 256 of the standard" (cat '(257) (map (# (n2i (+ (* (str-to-double %0) 65536d) 0.5d)))
 		'("0.0" "0.003250122" "0.031082153" "0.100311279" "1.144989014")))
 	(cat (list (length *mp3_window*)) (map (# (elem-get *mp3_window* %0)) '(0 64 128 192 256))))
 ;the filters of the bank pass between them all there is of any frequency:
@@ -20,5 +19,5 @@
 		(defq at (!) sum 0)
 		(each (# (defq d (elem-get *mp3_window* (if (> %0 256) (- 512 %0) %0))) (setq sum (+ sum (* d d))))
 			(map! (# (+ at (* 32 (!)))) '() 0 16))
-		(< (abs (- (/ (n2d sum) (const (n2d (<< 1 32)))) +double_2)) (const (recip 20000d))))
+		(< (abs (- (/ (n2d sum) (const (n2d (<< 1 32)))) 2d)) (const (recip 20000d))))
 	'() :t 0 32))

@@ -28,7 +28,7 @@
 	+come_far 470d +come_aside 110d +gone_far 620d
 	;how far over the land a craft keeps, what it climbs to clear ahead of
 	;it, and how near it may ever be, should that not be in time
-	+craft_floor +double_8 +craft_last +double_3)
+	+craft_floor 8d +craft_last 3d)
 
 ;the crafts, each its own, but the parts of the scout and the triangle,
 ;which are craft.inc's, (craft-scout) (craft-triangle): how it turns, how fast it cruises and dashes,
@@ -39,28 +39,28 @@
 ;lag down the chain, and how they fade
 (defq +scout_cruise 55d +scout_dash 130d +scout_turn_most 1.1d
 	+scout_pull 30d
-	+orb_ease +double_3 +orb_wait_lo 1300000d +orb_wait_hi 2400000d
+	+orb_ease 3d +orb_wait_lo 1300000d +orb_wait_hi 2400000d
 	+orb_light_hues 1.3d +orb_shell_film 1.3d +orb_shell_spin 0.4d
-	+orb_shell_tumble +double_1/4 +orb_core_hues 1.3d +orb_core_scale 0.42d
+	+orb_shell_tumble 0.25d +orb_core_hues 1.3d +orb_core_scale 0.42d
 	+orb_lights_spin 2.2d +orb_shard_film 1.2d +orb_shard_spin 3.1d
-	+orb_shard_tumble 2.3d +orb_shard_scale +double_1/5 +orb_shard_out 1.35d
+	+orb_shard_tumble 2.3d +orb_shard_scale 0.2d +orb_shard_out 1.35d
 	+orb_shard_x -0.675d +orb_shard_z 1.17d +orb_shard_z_neg -1.17d
-	+blob_spin +double_1/4 +blob_cruise 38d +blob_dash 90d +blob_turn_most 0.7d
+	+blob_spin 0.25d +blob_cruise 38d +blob_dash 90d +blob_turn_most 0.7d
 	+blob_pull 18d +blob_film 1.6d +blob_breathe 0.07d +blob_ball_scale 0.12d
 	+blob_ball_1_x 0.75d +blob_ball_1_y 0.15d +blob_ball_2_x -0.4d
-	+blob_ball_2_y +double_1/10 +blob_ball_2_z 0.65d
+	+blob_ball_2_y 0.1d +blob_ball_2_z 0.65d
 	+tri_cruise 28d +tri_dash 170d +tri_turn_most 0.6d +tri_pull 14d
 	+tri_show 0.7d
-	+jelly_ease 0.6d +jelly_wait_lo (* 2.5d +double_second) +jelly_wait_hi (* +double_4 +double_second)
-	+jelly_spin +double_1/5 +jelly_bell_film 1.5d +jelly_core_hues 0.8d
-	+jelly_core_scale 0.3d +jelly_core_rise +double_1/4 +jelly_hem_drop -0.12d
-	+jelly_link_drop +double_-1/5 +jelly_sway 0.35d +jelly_sway_rate 1.7d
-	+jelly_sway_lag 0.7d +jelly_fade 0.15d +jelly_film +double_1
-	+jelly_link_scale 0.07d +jelly_hem_out +double_1/2 +jelly_hem_out_neg +double_-1/2
-	+jelly_hem_x +double_1/4 +jelly_hem_x_neg +double_-1/4 +jelly_hem_z 0.433d
+	+jelly_ease 0.6d +jelly_wait_lo (* 2.5d +double_second) +jelly_wait_hi (* 4d +double_second)
+	+jelly_spin 0.2d +jelly_bell_film 1.5d +jelly_core_hues 0.8d
+	+jelly_core_scale 0.3d +jelly_core_rise 0.25d +jelly_hem_drop -0.12d
+	+jelly_link_drop -0.2d +jelly_sway 0.35d +jelly_sway_rate 1.7d
+	+jelly_sway_lag 0.7d +jelly_fade 0.15d +jelly_film 1d
+	+jelly_link_scale 0.07d +jelly_hem_out 0.5d +jelly_hem_out_neg -0.5d
+	+jelly_hem_x 0.25d +jelly_hem_x_neg -0.25d +jelly_hem_z 0.433d
 	+jelly_hem_z_neg -0.433d
-	+top_ease +double_6 +top_wait_lo (* 0.5d +double_second) +top_wait_hi +double_second +top_film 0.8d
-	+top_panels +double_3 +top_spin +double_7 +top_tilt +double_1/5)
+	+top_ease 6d +top_wait_lo (* 0.5d +double_second) +top_wait_hi +double_second +top_film 0.8d
+	+top_panels 3d +top_spin 7d +top_tilt 0.2d)
 
 ;and how they fly: the chance of skimming the land, the most and the
 ;least, and the height over it at which it falls by one; where a craft
@@ -88,14 +88,14 @@
 ;fast, and its spin and tumble; and the cone and reach a craft is seen in
 (defq +skim_most 0.75d +skim_low 1.1d +skim_fall 80d
 	+come_nearer 30d +come_further 40d +come_aside_most 1.4d +up_least -12d
-	+up_most 45d +ahead_least (* +double_9 +double_second) +ahead_most (* 15d +double_second)
-	+come_over_least +double_5 +come_over_most 40d +gone_snatch_least (* +double_2 +double_second)
-	+gone_snatch_most (* +double_5 +double_second) +gone_least (* +double_3 +double_second) +gone_most (* +double_9 +double_second)
+	+up_most 45d +ahead_least (* 9d +double_second) +ahead_most (* 15d +double_second)
+	+come_over_least 5d +come_over_most 40d +gone_snatch_least (* 2d +double_second)
+	+gone_snatch_most (* 5d +double_second) +gone_least (* 3d +double_second) +gone_most (* 9d +double_second)
 	+along_three_quarters 0.75d +out_ahead -300d +out_aside 420d +out_up 150d
-	+pass_ahead -80d +pass_aside 14d +pass_up +double_3 +stop_ahead 230d
-	+stop_aside +double_10 +stop_up 14d +weave_ahead 85d +weave_ahead_swing 25d
+	+pass_ahead -80d +pass_aside 14d +pass_up 3d +stop_ahead 230d
+	+stop_aside 10d +stop_up 14d +weave_ahead 85d +weave_ahead_swing 25d
 	+weave_ahead_rate 0.4d +weave_aside 45d +weave_aside_rate 0.6d +skim_up 14d
-	+skim_bob +double_4 +bob_rate 0.9d +up_bob +double_7 +stop_secs 3.5d +stop_low 24d
+	+skim_bob 4d +bob_rate 0.9d +up_bob 7d +stop_secs 3.5d +stop_low 24d
 	+stop_higher 60d +shore -2.5d +spot_ahead 90d +spot_near 76d
 	+spot_far 106d +spot_nearest 72d +spot_furthest 120d +spot_aside_near 13d
 	+spot_aside_near_neg -13d +spot_aside_far 15d +spot_aside_far_neg -15d
@@ -103,29 +103,29 @@
 	+stop_high_most 46d +sight_near 0.3d +sight_mid 0.7d +sight_far 0.85d
 	+sight_end 0.95d +hover_ease 2.2d +wet_beam_least +double_second
 	+wet_beam_most 1300000d +beam_least 2400000d +beam_most 3200000d
-	+wet_pace_speed 15d +wet_pace_least (* +double_6 +double_second) +wet_pace_most (* +double_10 +double_second)
+	+wet_pace_speed 15d +wet_pace_least (* 6d +double_second) +wet_pace_most (* 10d +double_second)
 	+away_speed 45d +d_least 0.001d +pace_along 0.9d
 	+zoom_ease 1.8d +speed_ease 0.8d +reach_least 30d +reach_secs 1.8d
 	+climb_least -15d +climb_most 30d +climb_pull 0.9d +climb_ease 1.5d
 	;a craft's turn a Nav's, lib/nav: how stiff, level about the world's up
-	+craft_k 1.6d +craft_up (doubles +double_0 +double_1 +double_0)
+	+craft_k 1.6d +craft_up (doubles 0d 1d 0d)
 	;the craft moved and kept apart, lib/physics: the world of them and of
 	;the flight, its cells so big, the flight's thing in it, how big it
 	;is, and a craft's, of its size, and how fast a craft is shoved off
 	;another
-	fleet_world :nil +fleet_cell 64d flight_thing :nil +flight_room +double_4 +craft_room 0.7d
+	fleet_world :nil +fleet_cell 64d flight_thing :nil +flight_room 4d +craft_room 0.7d
 	+craft_shove 20d
 	;where cows have just been lifted off the ground, to be heard
 	moos (list)
 	+show_rate 0.7d +near_enough 3600d +last_wait 1200000d +dart_ahead_least 50d
 	+dart_ahead_most 140d +dart_aside_least -60d +dart_aside_most 60d
-	+dart_low_least +double_9 +dart_low_most 20d +dart_pass_ahead -90d
-	+dart_pass_aside +double_10 +dart_pass_up +double_4 +dart_gone_ahead -60d
+	+dart_low_least 9d +dart_low_most 20d +dart_pass_ahead -90d
+	+dart_pass_aside 10d +dart_pass_up 4d +dart_gone_ahead -60d
 	+dart_gone_up 900d +gone_up 400d +hue_mid 0.55d +hue_swing 0.45d
 	+third_turn 2.094d +two_thirds_turn 4.189d +sway_cross 0.7d
 	+sway_cross_rate 0.8d +breathe_rate 2.3d +beam_snap 14d +light_reach 0.85d
 	+pool_size 0.4d +beam_least_power 0.02d +beam_top 0.12d +beam_wide 0.33d
-	+cow_ground 1.2d +cow_size 1.6d +cow_shrink_at 0.8d +cow_shrink_rate +double_5
+	+cow_ground 1.2d +cow_size 1.6d +cow_shrink_at 0.8d +cow_shrink_rate 5d
 	+cow_spin 1.3d +cow_tumble 0.6d +seen_cone 0.9d +seen_reach 1.4d)
 
 (defun fleet-time ()
@@ -138,8 +138,8 @@
 	; (craft-node kind size wait) -> scene_node
 	;a craft, its kind, how big, and when it first comes, in microseconds
 	(def (defq craft (Scene-node (str kind))) :kind kind :size (n2d size) :live :nil
-		:wait (+ (fleet-time) wait) :at (doubles +double_0 +double_0 +double_0)
-		:head (doubles +double_1 +double_0) :lean +double_0 :turn +double_0 :climb +double_0)
+		:wait (+ (fleet-time) wait) :at (doubles 0d 0d 0d)
+		:head (doubles 1d 0d) :lean 0d :turn 0d :climb 0d)
 	craft)
 
 (defun make-scout ()
@@ -161,7 +161,7 @@
 		:light_hues +orb_light_hues)
 	(def (defq shell (part-node +craft_lattice (rgb 0.32 0.27 0.2) dark +orb_shell_film))
 		:spin +orb_shell_spin :tumble +orb_shell_tumble)
-	(def (defq core (part-node +craft_ball (rgb 0.1 0.1 0.1) dark +double_0)) :hues +orb_core_hues)
+	(def (defq core (part-node +craft_ball (rgb 0.1 0.1 0.1) dark 0d)) :hues +orb_core_hues)
 	(. orb :add_node shell)
 	(. orb :add_node (. core :set_scale +orb_core_scale +orb_core_scale +orb_core_scale))
 	(def lights :spin +orb_lights_spin)
@@ -170,8 +170,8 @@
 				:spin +orb_shard_spin :tumble +orb_shard_tumble)
 			(. lights :add_node (.-> shard
 				(:set_scale +orb_shard_scale +orb_shard_scale +orb_shard_scale)
-				(:set_translation x +double_0 z))))
-		(list (list +orb_shard_out +double_0) (list +orb_shard_x +orb_shard_z)
+				(:set_translation x 0d z))))
+		(list (list +orb_shard_out 0d) (list +orb_shard_x +orb_shard_z)
 			(list +orb_shard_x +orb_shard_z_neg)))
 	(. orb :add_node lights)
 	orb)
@@ -187,10 +187,10 @@
 		:breathe +blob_breathe)
 	(. blob :add_node body)
 	(each (lambda ((x y z))
-			(. blob :add_node (.-> (part-node +craft_ball (rgb 0.2 0.2 0.2) (rgb 0.6 1.0 0.3) +double_0)
+			(. blob :add_node (.-> (part-node +craft_ball (rgb 0.2 0.2 0.2) (rgb 0.6 1.0 0.3) 0d)
 				(:set_scale +blob_ball_scale +blob_ball_scale +blob_ball_scale)
 				(:set_translation x y z))))
-		(list (list +blob_ball_1_x +blob_ball_1_y +double_0)
+		(list (list +blob_ball_1_x +blob_ball_1_y 0d)
 			(list +blob_ball_2_x +blob_ball_2_y +blob_ball_2_z)))
 	blob)
 
@@ -215,23 +215,23 @@
 	(def jelly :flies :dart :ease +jelly_ease :wait_lo +jelly_wait_lo :wait_hi +jelly_wait_hi :hops_most 4
 		:spin +jelly_spin :light (rgb 1.3 0.35 1.0))
 	(. jelly :add_node (part-node +craft_bell (rgb 0.45 0.55 0.7) (rgb 0.06 0.12 0.2) +jelly_bell_film))
-	(def (defq core (part-node +craft_ball (rgb 0.1 0.1 0.1) (rgb 0 0 0) +double_0)) :hues +jelly_core_hues)
+	(def (defq core (part-node +craft_ball (rgb 0.1 0.1 0.1) (rgb 0 0 0) 0d)) :hues +jelly_core_hues)
 	(. jelly :add_node (.-> core (:set_scale +jelly_core_scale +jelly_core_scale +jelly_core_scale)
-		(:set_translation +double_0 +jelly_core_rise +double_0)))
+		(:set_translation 0d +jelly_core_rise 0d)))
 	(each (lambda ((x z))
 			(defq up (. (Scene-node) :set_translation x +jelly_hem_drop z) at up)
 			(. jelly :add_node up)
 			(each (lambda (k)
-					(def (defq link (. (Scene-node) :set_translation +double_0 +jelly_link_drop +double_0))
+					(def (defq link (. (Scene-node) :set_translation 0d +jelly_link_drop 0d))
 						:sway (list +jelly_sway +jelly_sway_rate (+ (* (n2d k) +jelly_sway_lag) x z)))
 					(. link :add_node (. (part-node +craft_shard (rgb 0.3 0.2 0.3)
-							(nums-scale (rgb 1.4 0.35 1.0) (- +double_1 (* +jelly_fade (n2d k)))) +jelly_film)
+							(nums-scale (rgb 1.4 0.35 1.0) (- 1d (* +jelly_fade (n2d k)))) +jelly_film)
 						:set_scale +jelly_link_scale +jelly_link_scale +jelly_link_scale))
 					(. at :add_node link)
 					(setq at link))
 				'(0 1 2 3 4)))
-		(list (list +jelly_hem_out +double_0) (list +jelly_hem_x +jelly_hem_z) (list +jelly_hem_x_neg +jelly_hem_z)
-			(list +jelly_hem_out_neg +double_0) (list +jelly_hem_x_neg +jelly_hem_z_neg)
+		(list (list +jelly_hem_out 0d) (list +jelly_hem_x +jelly_hem_z) (list +jelly_hem_x_neg +jelly_hem_z)
+			(list +jelly_hem_out_neg 0d) (list +jelly_hem_x_neg +jelly_hem_z_neg)
 			(list +jelly_hem_x +jelly_hem_z_neg)))
 	jelly)
 
@@ -255,8 +255,8 @@
 	;with it, where it is; but always a quarter or more of each, so the land
 	;has its craft seen from high and the sky its seen from low
 	(defq over (- height (land-at (first place) (second place)))
-		chance (max +double_1/4 (min +skim_most (- +skim_low (/ over +skim_fall)))))
-	(< (rnd-between +double_0 +double_1) chance))
+		chance (max 0.25d (min +skim_most (- +skim_low (/ over +skim_fall)))))
+	(< (rnd-between 0d 1d) chance))
 
 (defun fleet-world ()
 	; (fleet-world) -> physics
@@ -267,7 +267,7 @@
 	;from the flight, so none passes through another nor through the eye
 	(unless fleet_world
 		(setq fleet_world (Physics :nil +fleet_cell)
-			flight_thing (. fleet_world :add :flight (doubles +double_0 +double_0 +double_0)
+			flight_thing (. fleet_world :add :flight (doubles 0d 0d 0d)
 				(list :sphere +flight_room) :kinematic :t :type +type_fleet)))
 	fleet_world)
 
@@ -285,9 +285,9 @@
 	;a craft comes: far ahead in the haze, off to a side, coming this way
 	(bind '(px pz) place)
 	(bind '(fx fz) way)
-	(defq side (if (= (random 2) 0) +double_1 (neg +double_1))
+	(defq side (if (= (random 2) 0) 1d (neg 1d))
 		far (rnd-between (- +come_far +come_nearer) (+ +come_far +come_further))
-		off (* side (rnd-between (* +come_aside +double_1/2) (* +come_aside +come_aside_most)))
+		off (* side (rnd-between (* +come_aside 0.5d) (* +come_aside +come_aside_most)))
 		x (+ px (* fx far) (* (neg fz) off)) z (+ pz (* fz far) (* fx off)))
 	;low over the land this time, its light on it, or up with the flight,
 	;the more of them up the higher the flight is
@@ -298,13 +298,13 @@
 		:skim (or beam (skim?)) :up (rnd-between +up_least +up_most)
 		:until (+ (fleet-time) (n2i (rnd-between +ahead_least +ahead_most)))
 		:at (doubles x (+ (max height (land-at x z)) (rnd-between +come_over_least +come_over_most)) z)
-		:head (doubles (neg fx) (neg fz)) :speed (ifn (get :cruise craft) +double_0)
-		:lean +double_0 :turn +double_0 :climb +double_0)
+		:head (doubles (neg fx) (neg fz)) :speed (ifn (get :cruise craft) 0d)
+		:lean 0d :turn 0d :climb 0d)
 	;how it turns, a Nav's spring, damped just enough never to swing past
 	(unless (get :nav craft)
-		(def craft :nav (defq nav (Nav (get :at craft) (doubles (neg fx) +double_0 (neg fz)))))
-		(def nav :k +craft_k :zeta +double_1))
-	(def (get :nav craft) :spin (doubles +double_0 +double_0 +double_0))
+		(def craft :nav (defq nav (Nav (get :at craft) (doubles (neg fx) 0d (neg fz)))))
+		(def nav :k +craft_k :zeta 1d))
+	(def (get :nav craft) :spin (doubles 0d 0d 0d))
 	;about, a thing of the fleet's world, meeting the others and the flight
 	(craft-thing craft))
 
@@ -331,8 +331,8 @@
 	;a time: what a craft going that way has to clear
 	(defq dx (- tx x) dz (- tz z))
 	(max (land-at x z)
-		(land-at (+ x (* dx +double_1/4)) (+ z (* dz +double_1/4)))
-		(land-at (+ x (* dx +double_1/2)) (+ z (* dz +double_1/2)))
+		(land-at (+ x (* dx 0.25d)) (+ z (* dz 0.25d)))
+		(land-at (+ x (* dx 0.5d)) (+ z (* dz 0.5d)))
 		(land-at (+ x (* dx +along_three_quarters)) (+ z (* dz +along_three_quarters)))
 		(land-at tx tz)))
 
@@ -340,7 +340,7 @@
 	; (near-land ahead aside up) -> (x y z)
 	;a place by the flight, so far along its way and to its right, and so
 	;far over the land there: low, for its light to fall on the land
-	(bind '(x y z) (near-flight ahead aside +double_0))
+	(bind '(x y z) (near-flight ahead aside 0d))
 	(list x (+ (land-at x z) up) z))
 
 (defun swoop-goal (craft t)
@@ -368,7 +368,7 @@
 	;the eye then, turning or not
 	(bind '(px pz) place)
 	(bind '(fx fz) way)
-	(defq turn (neg (/ (* lean_want +pull) +speed)) dt (/ secs +double_10)
+	(defq turn (neg (/ (* lean_want +pull) +speed)) dt (/ secs 10d)
 		a (* turn dt) ca (cos a) sa (sin a))
 	(each! (lambda ()
 			(setq px (+ px (* fx +speed dt)) pz (+ pz (* fz +speed dt)))
@@ -388,15 +388,15 @@
 	;under the nose. :nil if there is no land in front to be had
 	(bind '(ex ez fx fz) (flight-ahead +stop_secs))
 	(defq wet (= (random 8) 0) at :nil
-		far (max +double_1 (min +double_2 (+ +double_1
+		far (max 1d (min 2d (+ 1d
 			(/ (- height (land-at (first place) (second place)) +stop_low) +stop_higher)))))
 	(some (lambda ((ahead aside))
 			(setq ahead (* ahead far) aside (* aside far))
 			(defq x (+ ex (* fx ahead) (* (neg fz) aside)) z (+ ez (* fz ahead) (* fx aside)))
 			(if (or wet (> (land_height (doubles x z)) +shore)) (setq at (list x z))))
-		(list (list +spot_ahead +double_0) (list +spot_near +spot_aside_near)
+		(list (list +spot_ahead 0d) (list +spot_near +spot_aside_near)
 			(list +spot_near +spot_aside_near_neg) (list +spot_far +spot_aside_far)
-			(list +spot_far +spot_aside_far_neg) (list +spot_nearest +double_0) (list +spot_furthest +double_0)
+			(list +spot_far +spot_aside_far_neg) (list +spot_nearest 0d) (list +spot_furthest 0d)
 			(list +spot_ahead +spot_aside_wide) (list +spot_ahead +spot_aside_wide_neg)))
 	(when at
 		(bind '(x z) at)
@@ -404,10 +404,10 @@
 		(defq low (+ (land-at x z) +stop_over) y low)
 		(each (lambda (f)
 				(defq lx (+ ex (* (- x ex) f)) lz (+ ez (* (- z ez) f))
-					over (+ (land-at lx lz) +double_3))
+					over (+ (land-at lx lz) 3d))
 				;the line from the eye to the craft clears the land here
 				(setq y (max y (+ height (/ (- over height) f)))))
-			(list +sight_near +double_1/2 +sight_mid +sight_far +sight_end))
+			(list +sight_near 0.5d +sight_mid +sight_far +sight_end))
 		(list x (min y (+ low +stop_high_most)) z water)))
 
 (defun craft-go (craft x y z dt)
@@ -417,9 +417,9 @@
 	;afresh somewhere
 	(defq mover (. (fleet-world) :mover) id (get :thing craft) place (. mover :place id))
 	(unless (eql (get :at craft) place)
-		(nums-scale (get :at craft) +double_1 place)
+		(nums-scale (get :at craft) 1d place)
 		(def craft :at place))
-	(if (> dt +double_0) (nums-scale (nums-sub (doubles x y z) place) (recip dt) (. mover :vel id))))
+	(if (> dt 0d) (nums-scale (nums-sub (doubles x y z) place) (recip dt) (. mover :vel id))))
 
 (defun hover-fly (craft dt)
 	; (hover-fly craft dt)
@@ -431,17 +431,17 @@
 	(bind '(gx gy gz) (get :stop craft))
 	;over a hill between it and its place it climbs, as one on the move
 	;does, and is never under the land it is over
-	(defq k (min +double_1 (* dt +hover_ease)) now (fleet-time)
+	(defq k (min 1d (* dt +hover_ease)) now (fleet-time)
 		over (max gy (+ (land-along cx cz gx gz) +craft_floor))
 		x (+ cx (* (- gx cx) k)) z (+ cz (* (- gz cz) k))
 		y (max (+ cy (* (- over cy) k)) (+ (land-at x z) +craft_last)))
 	(craft-go craft x y z dt)
-	(def craft :speed +double_0 :climb +double_0
-		:turn (* (get :turn craft) (- +double_1 k)) :lean (* (get :lean craft) (- +double_1 k)))
-	(def (get :nav craft) :spin (doubles +double_0 +double_0 +double_0))
+	(def craft :speed 0d :climb 0d
+		:turn (* (get :turn craft) (- 1d k)) :lean (* (get :lean craft) (- 1d k)))
+	(def (get :nav craft) :spin (doubles 0d 0d 0d))
 	(case (get :phase craft)
 		(:stopping
-			(when (< (+ (* (- gx x) (- gx x)) (* (- gy y) (- gy y)) (* (- gz z) (- gz z))) +double_6)
+			(when (< (+ (* (- gx x) (- gx x)) (* (- gy y) (- gy y)) (* (- gz z) (- gz z))) 6d)
 				;over land a cow comes up the beam, mooing as it leaves the
 				;ground; over water nothing does, and it gives up the sooner
 				(unless (get :wet craft) (push moos (apply (const doubles) (get :stop craft))))
@@ -473,31 +473,31 @@
 	(bind '(gx gy gz) goal)
 	(defq dx (- gx cx) dz (- gz cz) d (+ (sqrt (+ (* dx dx) (* dz dz))) +d_least)
 		along (+ (* hx dx) (* hz dz)) nav (get :nav craft))
-	(def nav :turn_most (get :turn_most craft) :turn (quat-frame (doubles hx +double_0 hz) +craft_up))
-	(nav-turn-to nav (quat-frame (doubles (/ dx d) +double_0 (/ dz d)) +craft_up) dt)
+	(def nav :turn_most (get :turn_most craft) :turn (quat-frame (doubles hx 0d hz) +craft_up))
+	(nav-turn-to nav (quat-frame (doubles (/ dx d) 0d (/ dz d)) +craft_up) dt)
 	;its way level, and how fast it turns about up, to the left more
 	(bind '(wx wy wz) (get :way nav))
 	(defq wl (+ (sqrt (+ (* wx wx) (* wz wz))) +d_least) nx (/ wx wl) nz (/ wz wl)
 		turn (second (get :spin nav))
 		pace (case phase
 			(:in (get :cruise craft))
-			(:pace (max +double_10 (min (get :cruise craft) (+ +speed (* along +pace_along)))))
+			(:pace (max 10d (min (get :cruise craft) (+ +speed (* along +pace_along)))))
 			(:t (get :dash craft)))
 		;away from a stop it zooms, quicker to its dash
-		speed (+ (get :speed craft) (* (- pace (get :speed craft)) (min +double_1 (* dt (if (get :beam craft) +zoom_ease +speed_ease)))))
+		speed (+ (get :speed craft) (* (- pace (get :speed craft)) (min 1d (* dt (if (get :beam craft) +zoom_ease +speed_ease)))))
 		;what it makes for, but over the land it will be over in a while, so
 		;it climbs to clear a hill in a curve before it is there, as the
 		;flight does
 		reach (max +reach_least (* speed +reach_secs))
 		over (max gy (+ (land-along cx cz (+ cx (* nx reach)) (+ cz (* nz reach))) +craft_floor))
 		climb (+ (get :climb craft) (* (- (max +climb_least (min +climb_most (* (- over cy) +climb_pull))) (get :climb craft))
-			(min +double_1 (* dt +climb_ease))))
+			(min 1d (* dt +climb_ease))))
 		x (+ cx (* nx speed dt)) z (+ cz (* nz speed dt))
 		y (max (+ cy (* climb dt)) (+ (land-at x z) +craft_last)))
 	(craft-go craft x y z dt)
 	(def craft :head (doubles nx nz) :turn turn :speed speed :climb climb
-		:lean (max +double_-2 (min +double_2 (+ (neg (/ (* speed turn) (get :pull craft)))
-			(* (ifn (get :show craft) +double_0) (sin (* t +show_rate)))))))
+		:lean (max -2d (min 2d (+ (neg (/ (* speed turn) (get :pull craft)))
+			(* (ifn (get :show craft) 0d) (sin (* t +show_rate)))))))
 	;what it is about next
 	(bind '(fx fz) way)
 	(defq rx (- x (first place)) rz (- z (second place)))
@@ -510,7 +510,7 @@
 				(def craft :phase :stopping :stop (most stop) :wet (last stop))
 				(def craft :phase :pace :beam :nil))))
 		(:pace (if (> now (get :until craft)) (def craft :phase :pass)))
-		(:pass (if (< (+ (* rx fx) (* rz fz)) +double_-10) (def craft :phase :out)))
+		(:pass (if (< (+ (* rx fx) (* rz fz)) -10d) (def craft :phase :out)))
 		(:out (if (> (+ (* rx rx) (* rz rz)) (* +gone_far +gone_far)) (craft-gone craft)))))
 
 
@@ -538,10 +538,10 @@
 						(near-flight (rnd-between +dart_ahead_least +dart_ahead_most) (rnd-between +dart_aside_least +dart_aside_most)
 							(rnd-between +up_least +up_most))))
 				((= hops most) (near-flight +dart_pass_ahead (* (get :side craft) +dart_pass_aside) +dart_pass_up))
-				((near-flight +dart_gone_ahead +double_0 +dart_gone_up)))))
+				((near-flight +dart_gone_ahead 0d +dart_gone_up)))))
 	(bind '(cx cy cz) (get :at craft))
 	(bind '(gx gy gz) (get :goal craft))
-	(defq k (min +double_1 (* dt (if (>= hops most) +double_3 (get :ease craft))))
+	(defq k (min 1d (* dt (if (>= hops most) 3d (get :ease craft))))
 		;over the land between here and there, risen to as it goes
 		over (max gy (+ (land-along cx cz gx gz) +craft_floor))
 		x (+ cx (* (- gx cx) k)) z (+ cz (* (- gz cz) k))
@@ -559,13 +559,13 @@
 	(bind '(x y z) (get :at craft))
 	(bind '(hx hz) (get :head craft))
 	(defq lean (get :lean craft) s (get :size craft)
-		c (recip (sqrt (+ +double_1 (* lean lean)))) sn (* lean c)
+		c (recip (sqrt (+ 1d (* lean lean)))) sn (* lean c)
 		lx (* hz c) ly sn lz (* (neg hx) c)
 		ux (* (neg hz) sn) uy c uz (* hx sn))
 	(doubles (* lx s) (* ux s) (* hx s) x
-		(* ly s) (* uy s) +double_0 y
+		(* ly s) (* uy s) 0d y
 		(* lz s) (* uz s) (* hz s) z
-		+double_0 +double_0 +double_0 +double_1))
+		0d 0d 0d 1d))
 
 (defun hues (seconds rate)
 	; (hues seconds rate) -> doubles
@@ -590,14 +590,14 @@
 				((def? :sway node)
 					(bind '(amount speed phase) (get :sway node))
 					(defq at (+ (* seconds speed) phase))
-					(. node :set_rotation (* amount (sin at)) +double_0
+					(. node :set_rotation (* amount (sin at)) 0d
 						(* amount +sway_cross (cos (* at +sway_cross_rate)))))
 				((or (def? :spin node) (def? :tumble node) (def? :tilt node))
-					(. node :set_rotation (+ (ifn (get :tilt node) +double_0) (* seconds (ifn (get :tumble node) +double_0)))
-						(* seconds (ifn (get :spin node) +double_0)) +double_0)))
+					(. node :set_rotation (+ (ifn (get :tilt node) 0d) (* seconds (ifn (get :tumble node) 0d)))
+						(* seconds (ifn (get :spin node) 0d)) 0d)))
 			(when (def? :breathe node)
-				(defq b (+ +double_1 (* (get :breathe node) (sin (* seconds +breathe_rate)))))
-				(. node :set_scale b (/ +double_1 b) b))
+				(defq b (+ 1d (* (get :breathe node) (sin (* seconds +breathe_rate)))))
+				(. node :set_scale b (/ 1d b) b))
 			(if (def? :hues node) (def node :glow (hues seconds (get :hues node))))
 			(push mats (defq m (mat4x4-mul (last mats) (. node :get_matrix))))
 			(and (def? :part node) (elem-get parts_had (defq part (get :part node)))
@@ -605,7 +605,7 @@
 					(list (list 'model m) lens eye)
 					(cat pvals (list (list 'tint (get :tint node)) (list 'glow (get :glow node))
 						(list 'film (get :film node)) (list 'panels (get :panels node))
-						(list 'lamps (get :lamps node)) (list 'patches +double_0)))
+						(list 'lamps (get :lamps node)) (list 'patches 0d)))
 					'() craft_files)))
 			:nil)
 		(lambda (&ignore) (pop mats)))
@@ -620,9 +620,9 @@
 	; (beam-ease craft dt)
 	;how far its beam is on, 0 to 1, eased to whether it is, quickly: it
 	;snaps on, and off
-	(defq power (ifn (get :beam_power craft) +double_0))
-	(def craft :beam_power (+ power (* (- (if (beaming? craft) +double_1 +double_0) power)
-		(min +double_1 (* dt +beam_snap))))))
+	(defq power (ifn (get :beam_power craft) 0d))
+	(def craft :beam_power (+ power (* (- (if (beaming? craft) 1d 0d) power)
+		(min 1d (* dt +beam_snap))))))
 
 (defun fleet-fly (dt)
 	; (fleet-fly dt)
@@ -640,7 +640,7 @@
 		crafts)
 	;all moved on and kept apart, the flight where the app has it
 	(defq world (fleet-world))
-	(nums-scale (doubles (first place) height (second place)) +double_1 (. (. world :mover) :place flight_thing))
+	(nums-scale (doubles (first place) height (second place)) 1d (. (. world :mover) :place flight_thing))
 	(. world :step dt))
 
 (defun craft-light (craft seconds)
@@ -662,17 +662,17 @@
 				;its own light at half while its beam is on, the beam's draw
 				(push out (list cn (doubles x y z (* (get :size craft) +light_reach)))
 					(list ln (nums-scale (craft-light craft seconds)
-						(- +double_1 (* +double_1/2 (ifn (get :beam_power craft) +double_0))))))
+						(- 1d (* 0.5d (ifn (get :beam_power craft) 0d))))))
 				(++ i)))
 		crafts)
 	(while (< i 3)
 		(bind '(cn ln) (elem-get names i))
-		(push out (list cn (doubles +double_0 +double_0 +double_0 +double_0)) (list ln (rgb 0 0 0)))
+		(push out (list cn (doubles 0d 0d 0d 0d)) (list ln (rgb 0 0 0)))
 		(++ i))
 	;the pool of the brightest beam on, where its column meets the land
-	(defq pool (doubles +double_0 +double_0 +double_0 +double_0) brightest +double_0)
+	(defq pool (doubles 0d 0d 0d 0d) brightest 0d)
 	(each (lambda (craft)
-			(when (and (get :live craft) (> (defq power (ifn (get :beam_power craft) +double_0)) brightest))
+			(when (and (get :live craft) (> (defq power (ifn (get :beam_power craft) 0d)) brightest))
 				(bind '(x y z) (get :at craft))
 				(setq brightest power pool (doubles x z (* (get :size craft) +pool_size) power))))
 		crafts)
@@ -684,11 +684,11 @@
 	;down to the land, as wide as a third of the craft, white,
 	;not the colour of the craft's own light; drawn after all else, added
 	(reduce (lambda (draws craft)
-			(when (and (get :live craft) (> (defq power (ifn (get :beam_power craft) +double_0)) +beam_least_power))
+			(when (and (get :live craft) (> (defq power (ifn (get :beam_power craft) 0d)) +beam_least_power))
 				;as far down and as bright as it is on
 				(bind '(x y z) (get :at craft))
 				(defq top (- y (* (get :size craft) +beam_top)) long (* (- top (land-at x z)) power))
-				(when (> long +double_1)
+				(when (> long 1d)
 					(defq wide (* (get :size craft) +beam_wide))
 					(push draws (list +mesh_beam
 						(list (list 'model (mat4x4-mul (mat4x4-translate x top z) (mat4x4-scale wide long wide)))
@@ -710,16 +710,16 @@
 				(bind '(x y z) (get :at craft))
 				(defq from (get :beamed craft) t (/ (n2d (- (fleet-time) from)) (n2d (- (get :until craft) from)))
 					t (ease-unit t)
-					ground (+ (land-at x z) +cow_ground) top (- y (* (get :size craft) +double_1/4))
-					s (* +cow_size (- +double_1 (* +double_1/2 (max +double_0 (- t +cow_shrink_at)) +cow_shrink_rate))))
+					ground (+ (land-at x z) +cow_ground) top (- y (* (get :size craft) 0.25d))
+					s (* +cow_size (- 1d (* 0.5d (max 0d (- t +cow_shrink_at)) +cow_shrink_rate))))
 				(push draws (list (+ +mesh_craft +craft_cow)
 					(list (list 'model (mat4x4-mul (mat4x4-translate x (+ ground (* (- top ground) t)) z)
 							(mat4x4-mul (mat4x4-roty (* seconds +cow_spin)) (mat4x4-mul (mat4x4-rotx (* t +cow_tumble))
 								(mat4x4-scale s s s)))))
 						lens eye)
 					(cat pvals (list (list 'tint (rgb 0.92 0.9 0.86)) (list 'glow (rgb 0 0 0))
-						(list 'film +double_0) (list 'panels +double_0) (list 'lamps (rgb 0 0 0))
-						(list 'patches +double_1)))
+						(list 'film 0d) (list 'panels 0d) (list 'lamps (rgb 0 0 0))
+						(list 'patches 1d)))
 					'() craft_files)))
 			draws)
 		crafts (list)))
@@ -734,9 +734,9 @@
 	(bind '(ex ey ez) eye)
 	(bind '(fx fy fz) forward)
 	(defq dx (- x ex) dy (- y ey) dz (- z ez) along (+ (* dx fx) (* dy fy) (* dz fz))
-		reach (* (get :size craft) +double_2))
+		reach (* (get :size craft) 2d))
 	(and (> along (neg reach))
-		(<= (- (sqrt (max +double_0 (- (+ (* dx dx) (* dy dy) (* dz dz)) (* along along)))) (* along +seen_cone))
+		(<= (- (sqrt (max 0d (- (+ (* dx dx) (* dy dy) (* dz dz)) (* along along)))) (* along +seen_cone))
 			(* reach +seen_reach))))
 
 (defun fleet-draws (view eye forward seconds)

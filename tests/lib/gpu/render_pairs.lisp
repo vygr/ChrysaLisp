@@ -31,19 +31,19 @@
 (defq rp_size 96 rp_vfile "lib/gpu/shaders/mesh_vertex.shader" rp_pfile "lib/gpu/shaders/mesh_lit.shader"
 	rp_shiny '("lib/gpu/shaders/shiny_vertex.shader" "lib/gpu/shaders/shiny_lit.shader")
 	rp_flat '("lib/gpu/shaders/frame_vertex.shader" "tests/gpu/test_flat.shader")
-	rp_lens (mat4x4-frustum +double_-1/2 +double_1/2 +double_1/2 +double_-1/2 +double_1 +double_6)
+	rp_lens (mat4x4-frustum -0.5d 0.5d 0.5d -0.5d 1d 6d)
 	;a ball by the render's own pair, a ring that shines by a pair of its
 	;own, and in a corner a square of one colour, two triangles of corners
 	;of 2 numbers each, by a pair whose vertex is not the render's
 	rp_draws (list
-		(list 0 (list (list 'model (mat4x4-mul (mat4x4-translate 0.3d +double_0 -2.2d) (mat4x4-rotx 0.4d)))
+		(list 0 (list (list 'model (mat4x4-mul (mat4x4-translate 0.3d 0d -2.2d) (mat4x4-rotx 0.4d)))
 				(list 'lens rp_lens)) '((color (1.0 0.2 0.2 1.0))))
-		(list 1 (list (list 'model (mat4x4-mul (mat4x4-translate -0.3d +double_1/10 +double_-3) (mat4x4-rotx 1.1d)))
+		(list 1 (list (list 'model (mat4x4-mul (mat4x4-translate -0.3d 0.1d -3d) (mat4x4-rotx 1.1d)))
 				(list 'lens rp_lens)) '((color (0.2 0.8 1.0 1.0))) '() rp_shiny)
 		(list 2 '() '((tint (1.0 0.9 0.1))) '() rp_flat))
-	rp_meshes (list (rp-corners (Mesh-sphere +double_1/2 8)) (rp-corners (Mesh-torus +double_1/3 0.12d 8))
-		(floats +float_1/2 +float_1/2 +rp_0_9f +float_1/2 +rp_0_9f +rp_0_9f
-			+float_1/2 +float_1/2 +rp_0_9f +rp_0_9f +float_1/2 +rp_0_9f)))
+	rp_meshes (list (rp-corners (Mesh-sphere 0.5d 8)) (rp-corners (Mesh-torus +double_1/3 0.12d 8))
+		(floats 0.5f 0.5f +rp_0_9f 0.5f +rp_0_9f +rp_0_9f
+			0.5f 0.5f +rp_0_9f +rp_0_9f 0.5f +rp_0_9f)))
 
 (defun rp-render (canvas)
 	;a render of the mesh pair, the three meshes told to it, the square's by

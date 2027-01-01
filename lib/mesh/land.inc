@@ -56,7 +56,7 @@
 ;past them; a bound that is none, under and over any land
 (defq +land_far 1000000000d
 	;a step of a cut less than this, a centimetre, is welded, the one point
-	+land_weld (/ +double_1 100d) +land_no_lo -1000000d +land_no_hi 1000000d
+	+land_weld (/ 1d 100d) +land_no_lo -1000000d +land_no_hi 1000000d
 	;each number of a +land_up
 	+land_ups `'(,+land_up_y ,+land_up_nx ,+land_up_ny ,+land_up_nz))
 
@@ -84,7 +84,7 @@
 			(defq ltx (elem-get line_txs i) ltz (elem-get line_tzs i) lnx (neg ltz) lnz ltx lk (elem-get line_ks i)
 				la (% (+ i line_n -1) line_n) lb (% (inc i) line_n)
 				lak (max (abs lk) (abs (/ (- (* (elem-get line_txs la) (elem-get line_tzs lb)) (* (elem-get line_tzs la) (elem-get line_txs lb)))
-					(* +double_2 line_step))))
+					(* 2d line_step))))
 				ctx (start i)
 				;the places of the grid its slab may hold
 				lrx (+ (* (abs lnx) lreach) line_step) lrz (+ (* (abs lnz) lreach) line_step)
@@ -98,7 +98,7 @@
 							(defq dx (- (+ x0 (* (n2d (!)) cell)) lx)
 								a (+ (* dx ltx) (* dz ltz)) d (+ (* dx lnx) (* dz lnz)) ad (abs d))
 							(and (<= ad lreach) (<= (abs a) (* line_step (+ line_spread (* lak ad))))
-								(or (<= (* d lk) +double_0) (< (* ad lak) line_inside))
+								(or (<= (* d lk) 0d) (< (* ad lak) line_inside))
 								(visit ctx i (+ (* j v) (!)) a d ad dx dz)))
 						'() gi0 (inc gi1)))
 				'() gj0 (inc gj1))))))
@@ -120,7 +120,7 @@
 	;((across height) ...) each side, to the left first, :nil if nothing
 	;does there, (land-mesh)
 	(when edges
-		(defq tops (elem-get edges (if (> across +double_0) 0 1)) l (abs across))
+		(defq tops (elem-get edges (if (> across 0d) 0 1)) l (abs across))
 		(when (and (> (length tops) 1) (<= (first (first tops)) l (first (last tops))))
 			(defq k (some (lambda ((at &ignore)) (if (> at l) (!))) tops))
 			(cond ((not k) (second (last tops)))
@@ -140,7 +140,7 @@
 	; (land-normals hs v cell) -> doubles
 	;of a grid with a place more all round, each inner place's height and
 	;its normal of the slope across it, a +land_up each, row by row
-	(defq out (doubles) two (* +double_2 cell))
+	(defq out (doubles) two (* 2d cell))
 	(each! (lambda ()
 			(defq j (!))
 			(each! (lambda ()
@@ -174,7 +174,7 @@
 	;Its
 	;vertices, and the least and most of its heights, fine and coarse
 	(defq up (if coarse :t :nil) half (/ cells 2) cw (inc half) size (* (n2d cells) cell)
-		none (fill (doubles) (length extras) +double_0))
+		none (fill (doubles) (length extras) 0d))
 	;the mesh: two triangles a cell, then the skirts. Each place's vertex
 	;made the once, its height, its normal, its gravel and verge, and the
 	;height and normal up, and one under it for a skirt at the edges, not
@@ -186,14 +186,14 @@
 		(times w (defq i (!) q (* +land_up_size (+ (* j w) i)) g (+ (* (inc j) (+ cells 3)) (inc i)))
 			(bind '(cy cnx cny cnz) (if up
 				(progn (defq a (* +land_up_size (+ (* (>> j 1) cw) (>> i 1))) b (* +land_up_size (+ (* (+ (>> j 1) (logand j 1)) cw) (+ (>> i 1) (logand i 1)))))
-					(map (# (* +double_1/2 (+ (elem-get coarse (+ a %0)) (elem-get coarse (+ b %0))))) +land_ups))
+					(map (# (* 0.5d (+ (elem-get coarse (+ a %0)) (elem-get coarse (+ b %0))))) +land_ups))
 				(map (# (elem-get fine (+ q %0))) +land_ups)))
 			(defq x (+ x0 (* (n2d i) cell)) z (+ z0 (* (n2d j) cell)) y (elem-get fine (+ q +land_up_y))
 				nx (elem-get fine (+ q +land_up_nx)) ny (elem-get fine (+ q +land_up_ny)) nz (elem-get fine (+ q +land_up_nz))
 				more (apply (const doubles) (map (# (elem-get %0 g)) extras)))
-			(push verts (cat (doubles x y z +double_1 nx ny nz) more (doubles cy cnx cny cnz)))
+			(push verts (cat (doubles x y z 1d nx ny nz) more (doubles cy cnx cny cnz)))
 			(push skirts (if (or (= i 0) (= j 0) (= i edge_i) (= j edge_i))
-				(cat (doubles x (max (- y skirt) (defq foot (elem-get floors g))) z +double_1 nx ny nz) more
+				(cat (doubles x (max (- y skirt) (defq foot (elem-get floors g))) z 1d nx ny nz) more
 					(doubles (max (- cy skirt) foot) cnx cny cnz))))))
 	(defq corners (list) put (lambda (i j) (push corners (elem-get verts (+ (* j w) i))))
 		;where in a vertex the height and normal up are
@@ -213,7 +213,7 @@
 			(- (* (- (+ z0 (* (n2d j) cell)) fz) wx) (* (- (+ x0 (* (n2d i) cell)) fx) wz)))
 		;a place within +land_weld of the cut is on it, so no point of the cut
 		;is a hair from a place of the grid
-		weld-s (lambda (d) (if (< (abs d) +land_weld) +double_0 d))
+		weld-s (lambda (d) (if (< (abs d) +land_weld) 0d d))
 		cell-ss (lambda (i j wx wz fx fz)
 			(map (lambda ((u v)) (weld-s (cut-s (+ i u) (+ j v) wx wz fx fz))) '((0 0) (0 1) (1 1) (1 0))))
 		cell-hit? (lambda (i j (fx fz wx wz near &ignore))
@@ -222,8 +222,8 @@
 			(defq ss (cell-ss i j wx wz fx fz)
 				ls (map (lambda ((u v)) (abs (cut-l (+ i u) (+ j v) wx wz fx fz))) '((0 0) (0 1) (1 1) (1 0))))
 			(and (< (reduce (const min) ls (first ls)) near)
-				(or (find +double_0 ss)
-					(and (< (reduce (const min) ss (first ss)) +double_0) (> (reduce (const max) ss (first ss)) +double_0)))))
+				(or (find 0d ss)
+					(and (< (reduce (const min) ss (first ss)) 0d) (> (reduce (const max) ss (first ss)) 0d)))))
 		cut-cell (lambda (i j)
 			;the face that cuts cell i j, if one does, its corners and their
 			;places along it, those on the cut 0
@@ -249,11 +249,11 @@
 						raws (map (lambda ((i j)) (cut-s i j wx wz fx fz)) cs) ss (map weld-s raws))
 					(each (lambda ((i j) raw sq)
 							(defq k (!) way_d (n2d way))
-							(when (if (= sq +double_0)
-									(= (if (> raw +double_0) 1 -1) way)
-									(and (> (* way_d sq) +double_0)
-										(or (<= (* way_d (elem-get ss (% (inc k) 4))) +double_0)
-											(<= (* way_d (elem-get ss (% (+ k 3) 4))) +double_0))))
+							(when (if (= sq 0d)
+									(= (if (> raw 0d) 1 -1) way)
+									(and (> (* way_d sq) 0d)
+										(or (<= (* way_d (elem-get ss (% (inc k) 4))) 0d)
+											(<= (* way_d (elem-get ss (% (+ k 3) 4))) 0d))))
 								(unless (find (defq key (+ (* (+ j 2) 100000) i 2)) seen)
 									(push seen key)
 									(push pts (list (cut-l i j wx wz fx fz) (rim-at i j))))))
@@ -272,7 +272,7 @@
 			;is l across the face past all that stands along it that side,
 			;the wings' ends, or the mouth where none: no step there, the
 			;land the grid's on both sides of the cut
-			(defq tops (if edges (elem-get edges (if (> l +double_0) 0 1))))
+			(defq tops (if edges (elem-get edges (if (> l 0d) 0 1))))
 			(> (abs l) (if (nempty? tops) (first (last tops)) side_reach)))
 		cut-point (lambda (m y)
 			;m at height y, brought to the level up as it is
@@ -291,9 +291,9 @@
 			(cond
 				((and (not (past? (elem-get face +land_face_edges) lp)) (every (lambda ((ci cj)) (cell-hit? ci cj face)) around))
 					(defq edges (elem-get face +land_face_edges)
-						fy (if (<= raw +double_0) py (ifn (cut-smooth around -1 wx wz fx fz lp) py))
-						by (cond ((land-edge edges lp)) ((> raw +double_0) py) ((ifn (cut-smooth around 1 wx wz fx fz lp) py))))
-					(when (< (abs (- by fy)) +land_weld) (if (> raw +double_0) (setq fy by) (setq by fy))))
+						fy (if (<= raw 0d) py (ifn (cut-smooth around -1 wx wz fx fz lp) py))
+						by (cond ((land-edge edges lp)) ((> raw 0d) py) ((ifn (cut-smooth around 1 wx wz fx fz lp) py))))
+					(when (< (abs (- by fy)) +land_weld) (if (> raw 0d) (setq fy by) (setq by fy))))
 				((defq fy py by py)))
 			(list (cut-point p fy) (cut-point p by)))
 		cut-at (lambda (a b sa sb wx wz fx fz edges)
@@ -306,13 +306,13 @@
 			;less than +land_weld apart
 			(defq t (/ sa (- sa sb)) m (vec-lerp a b t)
 				x (first m) z (third m) lm (- (* (- z fz) wx) (* (- x fx) wz))
-				ai (n2i (floor (+ (/ (- (first a) x0) cell) +double_1/2))) aj (n2i (floor (+ (/ (- (third a) z0) cell) +double_1/2)))
-				bi (n2i (floor (+ (/ (- (first b) x0) cell) +double_1/2))) bj (n2i (floor (+ (/ (- (third b) z0) cell) +double_1/2)))
+				ai (n2i (floor (+ (/ (- (first a) x0) cell) 0.5d))) aj (n2i (floor (+ (/ (- (third a) z0) cell) 0.5d)))
+				bi (n2i (floor (+ (/ (- (first b) x0) cell) 0.5d))) bj (n2i (floor (+ (/ (- (third b) z0) cell) 0.5d)))
 				around (if (= ai bi)
 					(list (list (dec ai) (min aj bj)) (list ai (min aj bj)))
 					(list (list (min ai bi) (dec aj)) (list (min ai bi) aj)))
-				fy (ifn (cut-smooth around -1 wx wz fx fz lm) (second (if (< sa +double_0) a b)))
-				by (cond ((land-edge edges lm)) ((cut-smooth around 1 wx wz fx fz lm)) ((second (if (< sa +double_0) b a)))))
+				fy (ifn (cut-smooth around -1 wx wz fx fz lm) (second (if (< sa 0d) a b)))
+				by (cond ((land-edge edges lm)) ((cut-smooth around 1 wx wz fx fz lm)) ((second (if (< sa 0d) b a)))))
 			(if (< (abs (- by fy)) +land_weld) (setq by fy))
 			;past all that stands along the face, (past?), the one point on
 			;the side as the grid has it
@@ -320,8 +320,8 @@
 		fan-put (lambda (p0 p1 p2)
 			(defq e (nums-sub (slice p1 0 +solid_vert_w) (slice p0 0 +solid_vert_w)) g (nums-sub (slice p2 0 +solid_vert_w) (slice p0 0 +solid_vert_w))
 				own (vec-cross-3d e g))
-			(if (and (> (nums-dot own own) +double_0)
-					(some (lambda (p) (< (nums-dot own (slice p +solid_vert_normal_first +solid_vert_size)) +double_0)) (list p0 p1 p2)))
+			(if (and (> (nums-dot own own) 0d)
+					(some (lambda (p) (< (nums-dot own (slice p +solid_vert_normal_first +solid_vert_size)) 0d)) (list p0 p1 p2)))
 				(progn (setq own (vec-norm own))
 					(each (lambda (p) (push corners (cat (slice p 0 +solid_vert_normal_first) own (slice p +solid_vert_size ce) (slice p ce (+ ce +land_up_nx)) own))) (list p0 p1 p2)))
 				(push corners p0 p1 p2)))
@@ -341,13 +341,13 @@
 					(defq k (!))
 					;a place on the cut its two points, each on its side
 					(cond
-						((= sa +double_0)
+						((= sa 0d)
 							(bind '(u v) (elem-get '((0 0) (0 1) (1 1) (1 0)) k))
 							(bind '(pf pb) (corner-pair a (+ ci u) (+ cj v) face))
 							(push front pf) (push back pb) (push crossed (list pf pb k)))
-						((< sa +double_0) (push front a))
+						((< sa 0d) (push front a))
 						((push back a)))
-					(when (< (* sa sb) +double_0)
+					(when (< (* sa sb) 0d)
 						(bind '(fv bv mv) (cut-at a b sa sb wx wz fx fz edges))
 						;welded, the one point, where its step is less than
 						;+land_weld, or the cell over the side is not cut, the cut
@@ -385,9 +385,9 @@
 					(defq s1 (- (second ba) (second fa)) s2 (- (second bc) (second fc))
 						run (sqrt (+ (* (- (first fc) (first fa)) (- (first fc) (first fa)))
 							(* (- (third fc) (third fa)) (- (third fc) (third fa)))))
-						at (if (< (* s1 s2) +double_0) (* run (/ s1 (- s1 s2))) +double_0))
+						at (if (< (* s1 s2) 0d) (* run (/ s1 (- s1 s2))) 0d))
 					(cond
-						((and (< (* s1 s2) +double_0) (> at +land_weld) (> (- run at) +land_weld))
+						((and (< (* s1 s2) 0d) (> at +land_weld) (> (- run at) +land_weld))
 							(defq mid (between fa fc (/ s1 (- s1 s2))))
 							(setq front (insert-on front fa fc mid) back (insert-on back ba bc mid))
 							(push on_cut mid)
@@ -412,27 +412,27 @@
 				;to f2, none if ta is not less than tb
 				(defq lat (# (- (* (- (third %0) fz) wx) (* (- (first %0) fx) wz))) l1 (lat f1) l2 (lat f2))
 				(bind '(ta tb) (cond
-					((= l1 l2) (if (< (abs l1) side_reach) (list +double_0 +double_1) (list +double_1 +double_1)))
+					((= l1 l2) (if (< (abs l1) side_reach) (list 0d 1d) (list 1d 1d)))
 					(:t (defq ua (/ (- (neg side_reach) l1) (- l2 l1)) ub (/ (- side_reach l1) (- l2 l1)))
-						(list (max +double_0 (min ua ub)) (min +double_1 (max ua ub))))))
+						(list (max 0d (min ua ub)) (min 1d (max ua ub))))))
 				;an end of the mouth within +land_weld of an end of the cut is
 				;that end, so no point is made a hair from another
 				(defq span (abs (- l2 l1))
-					ta (cond ((< (* ta span) +land_weld) +double_0) ((< (* (- +double_1 ta) span) +land_weld) +double_1) (ta))
-					tb (cond ((< (* tb span) +land_weld) +double_0) ((< (* (- +double_1 tb) span) +land_weld) +double_1) (tb)))
+					ta (cond ((< (* ta span) +land_weld) 0d) ((< (* (- 1d ta) span) +land_weld) 1d) (ta))
+					tb (cond ((< (* tb span) +land_weld) 0d) ((< (* (- 1d tb) span) +land_weld) 1d) (tb)))
 				(cond
 					((>= ta tb) (wall-over f1 b1 f2 b2))
 					(:t (defq fa f1 ba b1 fb f2 bb b2)
-						(when (> ta +double_0)
+						(when (> ta 0d)
 							(setq fa (between f1 f2 ta) ba (between b1 b2 ta)
 								front (insert-on front f1 f2 fa) back (insert-on back b1 b2 ba))
 							(push on_cut fa ba))
-						(when (< tb +double_1)
+						(when (< tb 1d)
 							(setq fb (between f1 f2 tb) bb (between b1 b2 tb)
 								front (insert-on front fa f2 fb) back (insert-on back ba b2 bb))
 							(push on_cut fb bb))
-						(if (> ta +double_0) (wall-over f1 b1 fa ba))
-						(if (< tb +double_1) (wall-over fb bb f2 b2))))
+						(if (> ta 0d) (wall-over f1 b1 fa ba))
+						(if (< tb 1d) (wall-over fb bb f2 b2))))
 				(unless own_walls (setq walls (list))))
 			;each a fan from a corner of the cell, not one on the cut, so none
 			;of its triangles lies flat along the cut; one facing away from the
@@ -451,7 +451,7 @@
 			(each (lambda ((p0 p1 p2))
 					(defq e (nums-sub (slice p1 0 +solid_vert_w) (slice p0 0 +solid_vert_w)) g (nums-sub (slice p2 0 +solid_vert_w) (slice p0 0 +solid_vert_w))
 						way_n (vec-cross-3d e g)
-						way_n (if (> (nums-dot way_n way_n) +double_0) (vec-norm way_n) (doubles (neg wx) +double_0 (neg wz)))
+						way_n (if (> (nums-dot way_n way_n) 0d) (vec-norm way_n) (doubles (neg wx) 0d (neg wz)))
 						wall (lambda (v) (cat (slice v 0 +solid_vert_normal_first) way_n none (slice v +solid_vert_y +solid_vert_z) way_n)))
 					(push corners (wall p0) (wall p1) (wall p2)))
 				walls)))
@@ -499,7 +499,7 @@
 					(unless same (elem-set locked p :t) (elem-set locked q :t)))
 				(list (list a b) (list b c) (list c a))))
 		plain)
-	(if (> flat +double_0) (setq plain (mesh-reduce verts plain locked flat (list +solid_vert_x +solid_vert_z) (list +solid_vert_y (+ ce +land_up_y)))))
+	(if (> flat 0d) (setq plain (mesh-reduce verts plain locked flat (list +solid_vert_x +solid_vert_z) (list +solid_vert_y (+ ce +land_up_y)))))
 	(each (lambda ((a b c)) (push corners (elem-get verts a) (elem-get verts b) (elem-get verts c))) plain)
 	;the skirts, each edge of a cell at the chunk's edge hung down; one a
 	;face crosses hung in two, each side's part from its own height, the
@@ -515,29 +515,29 @@
 	(times cells (defq k (!))
 		(each (lambda ((ai aj bi bj ci cj back))
 				(defq a (vert-at ai aj) b (vert-at bi bj) ha (skirt-at ai aj) hb (skirt-at bi bj)
-					hit (if (nempty? faces) (cut-cell ci cj)) sa +double_0 sb +double_0)
+					hit (if (nempty? faces) (cut-cell ci cj)) sa 0d sb 0d)
 				(when hit
 					(enum-bind +land_cut hit wx wz fx fz edges)
 					(defq sa (- (+ (* (- (first a) fx) wx) (* (- (third a) fz) wz)) eps)
 						sb (- (+ (* (- (first b) fx) wx) (* (- (third b) fz) wz)) eps)))
 				(if hit (setq sa (weld-s sa) sb (weld-s sb)))
 				(cond
-					((< (* sa sb) +double_0)
+					((< (* sa sb) 0d)
 						(bind '(fv bv on_side) (cut-at a b sa sb wx wz fx fz edges))
 						;the cell over the chunk's edge not cut, the cut ended
 						;there, the one point on the side as the grid has it, as
 						;the cell's own cut has it
 						(unless (cell-hit? (+ ci (cond ((/= ai bi) 0) ((= ai 0) -1) (1))) (+ cj (cond ((/= aj bj) 0) ((= aj 0) -1) (1))) (elem-get hit +land_cut_face))
 							(setq fv on_side bv on_side))
-						(defq pa (if (< sa +double_0) fv bv) pb (if (< sa +double_0) bv fv))
+						(defq pa (if (< sa 0d) fv bv) pb (if (< sa 0d) bv fv))
 						(skirt-seg a pa ha (hung pa ha) back) (skirt-seg pb b (hung pb hb) hb back))
-					((and hit (or (= sa +double_0) (= sb +double_0)))
+					((and hit (or (= sa 0d) (= sb 0d)))
 						;a place on the cut its point of the side the land along
 						;the edge is on
-						(defq way (cond ((/= sa +double_0) sa) ((/= sb +double_0) sb)
-								((some (# (if (/= %0 +double_0) %0)) (elem-get hit +land_cut_ss))) (+double_-1))
-							pick (lambda (p i j) (bind '(pf pb) (corner-pair p i j (elem-get hit +land_cut_face))) (if (< way +double_0) pf pb))
-							va (if (= sa +double_0) (pick a ai aj) a) vb (if (= sb +double_0) (pick b bi bj) b))
+						(defq way (cond ((/= sa 0d) sa) ((/= sb 0d) sb)
+								((some (# (if (/= %0 0d) %0)) (elem-get hit +land_cut_ss))) (-1d))
+							pick (lambda (p i j) (bind '(pf pb) (corner-pair p i j (elem-get hit +land_cut_face))) (if (< way 0d) pf pb))
+							va (if (= sa 0d) (pick a ai aj) a) vb (if (= sb 0d) (pick b bi bj) b))
 						(skirt-seg va vb (hung va ha) (hung vb hb) back))
 					((skirt-seg a b ha hb back))))
 			(list (list k 0 (inc k) 0 k 0 :nil) (list k cells (inc k) cells k (dec cells) :t)

@@ -7,6 +7,6 @@
 (bind '(pn_isles pn_x pn_y pn_z) (pk-crown pn_field))
 (assert-list-eq "its crown is the one piece, and closed, none of it at the faces of the cube it is made in" '(1 :nil) (list pn_isles (pk-open? pn_field)))
 (assert-true "its trunk, 0.45 up, ends in the crown"
-	(< (pn_field (doubles +double_0 0.45d +double_0)) +double_0))
-(assert-true "all of it over the middle, the trunk bare under it" (> (first pn_y) +double_0))
+	(< (pn_field (doubles 0d 0.45d 0d)) 0d))
+(assert-true "all of it over the middle, the trunk bare under it" (> (first pn_y) 0d))
 (assert-true "wider than it is tall, both ways" (< (pk-long pn_y) (min (pk-long pn_x) (pk-long pn_z))))

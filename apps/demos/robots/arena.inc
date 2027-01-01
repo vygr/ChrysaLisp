@@ -60,7 +60,7 @@
 			(push out (list kind seed hard held on_it east north way level rise))
 			(unless (and (= east (- last_east east)) (= north (- last_north north)))
 				(push out (list kind seed hard (if (= held 0) 0 (- (+ +held_from +held_from 1) held)) on_it (- last_east east) (- last_north north) (way-back way) level rise))))
-		hard (lambda (lane) (min +double_1 (+ (* +link_grade hard_of) (* +link_chance (pick)) (if (= lane lane_mid) +link_middle +double_0))))
+		hard (lambda (lane) (min 1d (+ (* +link_grade hard_of) (* +link_chance (pick)) (if (= lane lane_mid) +link_middle 0d))))
 		link (lambda () (+ +kind_ramp (some-of kinds)))
 		;how high each row of nodes is, the same from either end
 		levels (list (some-of +levels)) row_mid (/ along 2))
@@ -72,12 +72,12 @@
 			(defq base (and (= row 0) (= (!) lane_mid)))
 			;a charge pack at one end of each row but the bases', and at both of the
 			;middle one
-			(lay (if base +kind_base +kind_flat) +double_0 (if base +held_from 0) (* 2 (!)) north +way_north level 0
+			(lay (if base +kind_base +kind_flat) 0d (if base +held_from 0) (* 2 (!)) north +way_north level 0
 				(if (and (= (!) 0) (> row 0)) +state_pack +state_none)))
 		;the ways across, always there by a base
 		(times (if (= row row_mid) lane_mid (dec across))
 			(if (or (= row 0) (> (pick) +link_none))
-				(lay (if (= row 0) +kind_ramp (link)) (if (= row 0) +double_0 (hard 0)) 0 (inc (* 2 (!))) north +way_east level 0)))
+				(lay (if (= row 0) +kind_ramp (link)) (if (= row 0) 0d (hard 0)) 0 (inc (* 2 (!))) north +way_east level 0)))
 		(when (< row row_mid)
 			(defq rise (- (elem-get levels (inc row)) level))
 			(times across
@@ -95,10 +95,10 @@
 	(each (lambda (piece)
 			(when (= (elem-get piece +piece_kind) +kind_block)
 				(bind '(x y z) (piece-middle piece))
-				(defq turn (* (const (/ +double_pi +double_2)) (n2d (elem-get piece +piece_way))) c (cos turn) s (sin turn) out_to (* +piece_half 0.96d)
+				(defq turn (* (const (/ +double_pi 2d)) (n2d (elem-get piece +piece_way))) c (cos turn) s (sin turn) out_to (* +piece_half 0.96d)
 					foot (doubles (+ x (* out_to c)) y (- z (* out_to s))))
 				;on the side of its square, over the way beside it
-				(push out (list (list (nums-add foot (doubles (* +lamp_arm c) (- +post_high +double_1/4) (neg (* +lamp_arm s)))) +lamp_reach +post_tone)
+				(push out (list (list (nums-add foot (doubles (* +lamp_arm c) (- +post_high 0.25d) (neg (* +lamp_arm s)))) +lamp_reach +post_tone)
 					(list foot +post_high turn)))))
 		pieces)
 	out)

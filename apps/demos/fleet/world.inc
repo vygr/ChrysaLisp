@@ -30,7 +30,7 @@
 	;station at one named for what planet it is
 	(cond
 		((eql (rnd-name-key name) (rnd-name-key *world_first*)) (list (planet-row +planet_earth) :t :t))
-		(:t (bind '(stalk station) (if (planet-named name) (list +double_0 +double_1)
+		(:t (bind '(stalk station) (if (planet-named name) (list 0d 1d)
 				(map (# (elem-get (planet-picks name) %0)) '(1 3))))
 			(defq planet (planet-of name) station (>= (* station +world_hundred) +world_alone))
 			(list planet (and station (< (* stalk +world_hundred) (n2d (elem-get *world_stalks* (first planet))))) station))))

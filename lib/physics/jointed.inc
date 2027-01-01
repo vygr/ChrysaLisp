@@ -95,8 +95,8 @@
 	; (joint-aim joint) -> doubles
 	;what the kernel is told of a joint's motor, no strength for none
 	(enum-bind +joint joint a b arm_a arm_b axis_a axis_b ref_a ref_b low high aim most stiff damp ball)
-	(if aim (cat (slice (cat (if ball aim (doubles aim)) (const (doubles +double_0 +double_0))) 0 +aim_row_most) (doubles most stiff damp))
-		(doubles +double_0 +double_0 +double_0 +double_0 +double_1 damp)))
+	(if aim (cat (slice (cat (if ball aim (doubles aim)) (const (doubles 0d 0d))) 0 +aim_row_most) (doubles most stiff damp))
+		(doubles 0d 0d 0d 0d 1d damp)))
 
 (defun joint-add (world a b at axis ref low high ball)
 	; (joint-add world a b at axis ref low high ball) -> id
@@ -104,7 +104,7 @@
 	(defq joints (get :joints world) qa (quat-conj (. world :turn a)) qb (quat-conj (. world :turn b)))
 	(def world :design :nil)
 	(push joints (list a b (quat-vec3-rot qa (nums-sub at (. world :place a))) (quat-vec3-rot qb (nums-sub at (. world :place b)))
-		(quat-vec3-rot qa axis) (quat-vec3-rot qb axis) (quat-vec3-rot qa ref) (quat-vec3-rot qb ref) low high :nil +double_0 +double_0 +double_0 ball))
+		(quat-vec3-rot qa axis) (quat-vec3-rot qb axis) (quat-vec3-rot qa ref) (quat-vec3-rot qb ref) low high :nil 0d 0d 0d ball))
 	(dec (length joints)))
 
 (defun floats-of (parts)
@@ -116,7 +116,7 @@
 	;a solid, and the box square to the world that it is in
 	(bind '(at half turn) solid)
 	(defq turn (ifn turn (quat-unity))
-		reach (reduce! (lambda (out axis along) (nums-add-scaled out (nums-abs axis) along)) (list (quat-axes turn) half) (doubles +double_0 +double_0 +double_0)))
+		reach (reduce! (lambda (out axis along) (nums-add-scaled out (nums-abs axis) along)) (list (quat-axes turn) half) (doubles 0d 0d 0d)))
 	(list (nums-sub at reach) (nums-add at reach) at half turn))
 
 (defun stands-floats (stands)
@@ -138,16 +138,16 @@
 		;a box, half its sizes, of so many kilograms, 0 one that nothing
 		;moves: it stands, or goes as (:send) says, and what it meets gives way
 		(bind '(hx hy hz) half)
-		(defq third_of (/ mass +double_3) inert (# (if (> mass +double_0) (recip (* third_of (+ (* %0 %0) (* %1 %1)))) +double_0)))
+		(defq third_of (/ mass 3d) inert (# (if (> mass 0d) (recip (* third_of (+ (* %0 %0) (* %1 %1)))) 0d)))
 		(push (get :places this) (cat place))
 		(push (get :turns this) (if turn (cat turn) (quat-unity)))
-		(push (get :vels this) (doubles +double_0 +double_0 +double_0))
-		(push (get :spins this) (doubles +double_0 +double_0 +double_0))
-		(push (get :lights this) (if (> mass +double_0) (recip mass) +double_0))
-		(push (get :stands_on this) (if (> mass +double_0) +double_1 +double_0))
+		(push (get :vels this) (doubles 0d 0d 0d))
+		(push (get :spins this) (doubles 0d 0d 0d))
+		(push (get :lights this) (if (> mass 0d) (recip mass) 0d))
+		(push (get :stands_on this) (if (> mass 0d) 1d 0d))
 		(push (get :inerts this) (doubles (inert hy hz) (inert hx hz) (inert hx hy)))
-		(push (get :shapes this) (list (list (doubles +double_0 +double_0 +double_0) (cat half) :nil :nil)))
-		(push (get :presses this) +double_0)
+		(push (get :shapes this) (list (list (doubles 0d 0d 0d) (cat half) :nil :nil)))
+		(push (get :presses this) 0d)
 		(def this :design :nil)
 		(dec (length (get :places this))))
 
@@ -158,9 +158,9 @@
 		;nothing and stands on nothing, but what meets it is met as by the
 		;whole thing, and gives way as that would. 0 for one that gives none
 		(def this :design :nil)
-		(elem-set (get :lights this) part (if (> mass +double_0) (recip mass) +double_0))
-		(elem-set (get :inerts this) part (doubles +double_0 +double_0 +double_0))
-		(elem-set (get :stands_on this) part +double_0)
+		(elem-set (get :lights this) part (if (> mass 0d) (recip mass) 0d))
+		(elem-set (get :inerts this) part (doubles 0d 0d 0d))
+		(elem-set (get :stands_on this) part 0d)
 		this)
 
 	(defmethod :shapes (part shapes)
@@ -178,7 +178,7 @@
 		;length 1, both in the world as the parts are now, and that its angle
 		;0; from low to high if said
 		(bind '(x y z) axis)
-		(joint-add this a b at axis (vec-norm (nums-cross axis (if (< (abs x) 0.7d) (doubles +double_1 +double_0 +double_0) (doubles +double_0 +double_1 +double_0))))
+		(joint-add this a b at axis (vec-norm (nums-cross axis (if (< (abs x) 0.7d) (doubles 1d 0d 0d) (doubles 0d 1d 0d))))
 			(ifn low (neg +double_pi)) (ifn high +double_pi) :nil))
 
 	(defmethod :ball (a b at axis across &optional lean twist)
@@ -199,11 +199,11 @@
 		;ball joint is two angles, a doubles: its second part leant about the
 		;way across, and about the way ahead, that is across x axis; and a third
 		;if it is one that does not twist all the way, how far, 0 if not said
-		(defq joint (elem-get (get :joints this) joint) new? (= (elem-get joint +joint_stiff) +double_0))
+		(defq joint (elem-get (get :joints this) joint) new? (= (elem-get joint +joint_stiff) 0d))
 		(elem-set joint +joint_aim aim)
 		(if most (elem-set joint +joint_most most))
 		(if (or stiff new?) (elem-set joint +joint_stiff (ifn stiff +motor_stiff)))
-		(if (or damp new? (not aim)) (elem-set joint +joint_damp (ifn damp (if aim +motor_damp +double_0))))
+		(if (or damp new? (not aim)) (elem-set joint +joint_damp (ifn damp (if aim +motor_damp 0d))))
 		this)
 
 	(defmethod :roll (joint speed most)
@@ -213,7 +213,7 @@
 		(defq joint (elem-get (get :joints this) joint))
 		(elem-set joint +joint_aim speed)
 		(elem-set joint +joint_most most)
-		(elem-set joint +joint_stiff +double_0)
+		(elem-set joint +joint_stiff 0d)
 		this)
 
 	(defmethod :angle (joint)
@@ -244,12 +244,12 @@
 		(each (lambda (((x0 & z0) (x1 y1 z1) at half turn))
 				(when (and (<= x0 x x1) (<= z0 z z1) (<= least y1))
 					(defq axes (quat-axes turn) off (nums-sub place at) in (# (apply (const doubles) (map (lambda (axis) (nums-dot axis %0)) axes)))
-						from (in off) way (in (const (doubles +double_0 +double_-1 +double_0))) far (ray-box from way (nums-scale half +double_-1) half most))
+						from (in off) way (in (const (doubles 0d -1d 0d))) far (ray-box from way (nums-scale half -1d) half most))
 					(when (and far (or (not best) (< far (first best))))
 						;the face it is on, or that it is the least way in by
 						(defq hit (nums-add-scaled from way far) deep (nums-sub (nums-abs hit) half) face 0)
 						(each! (# (if (> %0 (elem-get deep face)) (setq face (!)))) (list deep) 1)
-						(setq best (list far (nums-scale (elem-get axes face) (if (< (elem-get hit face) +double_0) +double_-1 +double_1)))))))
+						(setq best (list far (nums-scale (elem-get axes face) (if (< (elem-get hit face) 0d) -1d 1d)))))))
 			(get :stands this))
 		best)
 
@@ -303,7 +303,7 @@
 		;meets then is as nothing
 		(raise :design :lights :inerts :stands_on :shapes :joints :grip)
 		(unless design
-			(defq many (length lights) none (doubles +double_0 +double_0 +double_0) flat (list) firsts (list) pairs (list)
+			(defq many (length lights) none (doubles 0d 0d 0d) flat (list) firsts (list) pairs (list)
 				;each two that a joint holds, both ways round, as the one number
 				held (reduce (lambda (held (a b &ignore)) (. (. held :insert (+ (* a many) b)) :insert (+ (* b many) a))) joints (Fset 101)))
 			(if (> many +jointed_parts_most) (throw "Jointed, too many parts !" many))
@@ -320,17 +320,17 @@
 			(each (lambda (a)
 				(defq stands (elem-get stands_on a))
 				(each! (lambda (b)
-					(and (> (+ stands (elem-get stands_on b)) +double_0) (not (. held :find (+ (* a many) b)))
+					(and (> (+ stands (elem-get stands_on b)) 0d) (not (. held :find (+ (* a many) b)))
 						(push pairs (doubles (n2d a) (n2d b))))) (list solid) (inc (!)))) solid)
 			;any past those would go through each other, and nothing say so
 			(if (> (length pairs) +jointed_pairs_most) (throw "Jointed, too many pairs of parts !" (length pairs)))
 			(. this :forget)
 			(def this :design (setq design (floats-of (cat (list (doubles (n2d many) (n2d (length joints)) (n2d (length flat)) (n2d (length pairs)))) (map (lambda (light inert stands own from)
 						(cat (doubles light) inert (doubles stands (n2d from) (n2d (length own))
-							(reduce (lambda (far (at half &ignore)) (max far (+ (vec-length at) (vec-length half)))) own +double_0)))) lights inerts stands_on shapes firsts)
+							(reduce (lambda (far (at half &ignore)) (max far (+ (vec-length at) (vec-length half)))) own 0d)))) lights inerts stands_on shapes firsts)
 					(map (lambda (joint)
 						(cat (reduce! (const cat) (list joint) (doubles (n2d (first joint)) (n2d (second joint))) +joint_arm_a +joint_low)
-							(doubles (elem-get joint +joint_low) (elem-get joint +joint_high) (if (elem-get joint +joint_ball) +double_1 +double_0)))) joints)
+							(doubles (elem-get joint +joint_low) (elem-get joint +joint_high) (if (elem-get joint +joint_ball) 1d 0d)))) joints)
 					flat pairs)))))
 		design)
 
@@ -339,7 +339,7 @@
 		;how its parts are, as the kernel has it, floats: places are from the
 		;first part's, as near as a single is, so they are small and exact
 		(raise :places :turns :vels :spins :presses)
-		(defq middles (floats-of (list (first places))) middle (nums-convert middles (doubles)) none (const (doubles +double_0 +double_0 +double_0)))
+		(defq middles (floats-of (list (first places))) middle (nums-convert middles (doubles)) none (const (doubles 0d 0d 0d)))
 		(list (floats-of (map (lambda (place turn vel spin press) (cat (nums-sub place middle) none turn vel spin turn (doubles press))) places turns vels spins
 				presses)) middles))
 
@@ -371,11 +371,11 @@
 		;its parts are as a state that was run, (:run)
 		(raise :places :turns :vels :spins :lights :presses)
 		(bind '(state middles) state_of)
-		(defq now (nums-convert state (doubles)) middle (nums-convert middles (doubles)) still (const (doubles +double_0 +double_0 +double_0)))
+		(defq now (nums-convert state (doubles)) middle (nums-convert middles (doubles)) still (const (doubles 0d 0d 0d)))
 		;one that is never moved is where it was put, to the bit
 		(each (lambda (light vel spin)
 			(elem-set presses (!) (elem-get now (+ (* (!) +state_row_size) +state_row_press)))
-			(when (or (> light +double_0) (nql vel still) (nql spin still))
+			(when (or (> light 0d) (nql vel still) (nql spin still))
 				(defq i (!) at (* i +state_row_size) some-of (# (slice now (+ at %0) (+ at %1))))
 				(elem-set places i (nums-add middle (nums-add (some-of +state_row_at +state_row_on) (some-of +state_row_on +state_row_turn))))
 				(elem-set turns i (some-of +state_row_turn +state_row_vel))

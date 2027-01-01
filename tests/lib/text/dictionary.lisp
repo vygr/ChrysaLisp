@@ -1,7 +1,6 @@
 (report-header "Dictionary")
 
 (import "lib/text/dictionary.inc")
-(import "lib/consts/numbers.inc")
 
 ; --- Words: each once, in order, whatever order they went in ---
 (defq dict (Dictionary 31))
@@ -38,6 +37,6 @@
 (assert-list-eq "none loaded of none" '() (. (. (Dictionary 7) :load_words (string-stream (cat "")) 1 9) :words))
 
 ; --- Picked by a number from 0 to 1, along the words in order ---
-(assert-eq "picked at 0" "cat" (. loaded :pick +double_0))
-(assert-eq "picked at a half" "horse" (. loaded :pick +double_1/2))
+(assert-eq "picked at 0" "cat" (. loaded :pick 0d))
+(assert-eq "picked at a half" "horse" (. loaded :pick 0.5d))
 (assert-eq "picked near 1" "mule" (. loaded :pick 0.999d))

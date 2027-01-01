@@ -5,7 +5,7 @@
 (import "./set_kit.inc")
 
 ;a pane cut unevenly, what is let go of a ball and nothing else
-(defq vg_across '(-30d -8d 30d) vg_up '(-40d -10d 12d 40d) +vg_thick +double_1 vg_kit (glass-kit '(1) +vg_thick vg_across vg_up)
+(defq vg_across '(-30d -8d 30d) vg_up '(-40d -10d 12d 40d) +vg_thick 1d vg_kit (glass-kit '(1) +vg_thick vg_across vg_up)
 	vg_shapes (cat (list (list (nest-shape (nest-part +nest_kind_ball 1 '(5))) :ball)) (map (# (list %0 :thing)) (second vg_kit))) +vg_ball 0 +vg_pane 1
 	+vg_shards 6 +vg_area (n2d (* 60 80)) +vg_near 0.001d)
 
@@ -15,7 +15,7 @@
 (defun vg-area (from n)
 	; (vg-area from n) -> double
 	;how much of the pane the boxes of so many pieces cover, by what they are to what meets them
-	(reduce! (lambda (sum (a b)) (+ sum (* (- (first b) (first a)) (- (second b) (second a))))) (list vg_boxes) +double_0 from (+ from n)))
+	(reduce! (lambda (sum (a b)) (+ sum (* (- (first b) (first a)) (- (second b) (second a))))) (list vg_boxes) 0d from (+ from n)))
 (defun vg-all? (area)
 	; (vg-all? area) -> :t | :nil
 	(< (abs (- area +vg_area)) (const (* +vg_area 0.02d))))
@@ -36,16 +36,16 @@
 	;two panes, one that faces z and one that faces x, over a floor at 100
 	(defq d (. tumble :glaze vg_kit +vg_pane))
 	(. this :pane_of d +vg_pane (sk-at 0 142 0) (quat-unity))
-	(. this :pane_of d +vg_pane (sk-at 100 142 0) (quat-axis-angle (doubles +double_0 +double_1 +double_0) (/ +double_pi +double_2))))
+	(. this :pane_of d +vg_pane (sk-at 100 142 0) (quat-axis-angle (doubles 0d 1d 0d) (/ +double_pi 2d))))
 
 (defq vg_tumble (sk-tumble vg_shapes 100) vg_set (Vg-set vg_tumble) vg_one (first (get :sets vg_set)) vg_two (second (get :sets vg_set))
 	vg_up? (# (= (elem-get %0 +stood_at) +set_up)) vg_ball (lambda (from vel) (. vg_tumble :fire +vg_ball from vel)))
-(def vg_set :down_for +double_4)
+(def vg_set :down_for 4d)
 (sk-on vg_set vg_tumble 120)
 (assert-list-eq "left alone they stay in the air they were put in, asleep" (list 0 (sk-at 0 142 0)) (list (length (. vg_tumble :pieces)) (elem-get (first (first vg_one)) +tumbled_at)))
 (vg_ball (sk-at 0 150 28) (sk-at 0 0 -55))
 (sk-on vg_set vg_tumble 60)
-(assert-true "a ball too slow to break one is turned back by it" (and (vg_up? vg_one) (> (third (elem-get (last (get :things vg_tumble)) +tumbled_at)) +double_5)))
+(assert-true "a ball too slow to break one is turned back by it" (and (vg_up? vg_one) (> (third (elem-get (last (get :things vg_tumble)) +tumbled_at)) 5d)))
 (vg_ball (sk-at 48 170 -92) (sk-at 0 0 400))
 (vg_ball (sk-at 88 170 -92) (sk-at 0 0 400))
 (sk-on vg_set vg_tumble 60)
@@ -60,7 +60,7 @@
 	(every (# (< (abs (- (first (elem-get %0 +tumbled_at)) 100d)) 60d)) (. vg_tumble :pieces))))
 (sk-on vg_set vg_tumble 180)
 (assert-true "some break again as they land, and all lie flat by then, none under the floor" (and (> (length (. vg_tumble :pieces)) +vg_shards)
-	(every (# (and (> (second (elem-get %0 +tumbled_at)) 98d) (> (abs (second (quat-vec3-rot (slice (elem-get %0 +tumbled_spin) +whirl_turn_first +whirl_size) (const (doubles +double_0 +double_0 +double_1))))) 0.7d)))
+	(every (# (and (> (second (elem-get %0 +tumbled_at)) 98d) (> (abs (second (quat-vec3-rot (slice (elem-get %0 +tumbled_spin) +whirl_turn_first +whirl_size) (const (doubles 0d 0d 1d))))) 0.7d)))
 		(. vg_tumble :pieces))))
 (sk-on vg_set vg_tumble 300)
 (assert-list-eq "and a while after there is one pane there, and nothing over" (list :t 0 (sk-at 100 142 0))

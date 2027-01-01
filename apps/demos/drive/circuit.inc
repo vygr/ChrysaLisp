@@ -86,7 +86,7 @@
 	;along the straights between them and a long segment's few steps put a
 	;zigzag of centimetres into a tight bend, which a car following the road
 	;shook to; how many seeds are tried
-	+circuit_step 2d +circuit_fine 40 +circuit_fine_most +double_1/4 +circuit_tries 40
+	+circuit_step 2d +circuit_fine 40 +circuit_fine_most 0.25d +circuit_tries 40
 	;how many picks a knot is tried with before it steps down a lobe
 	+lobe_tries 6
 	;how far either way the sharpness is smoothed, in samples; how far a
@@ -125,7 +125,7 @@
 	;over, in samples, how many passes of the box that is, and what its
 	;picks are seeded from, past the seed
 	+reverse_share 0.2d +reverse_most 2 +reverse_ease 12 +reverse_passes 2
-	+lean_least -0.3d +lean_most +double_1 +lean_bias +double_1/2 +lean_floor 0.001d
+	+lean_least -0.3d +lean_most 1d +lean_bias 0.5d +lean_floor 0.001d
 	+reverse_seed 104729
 	;how far one road clears another where it crosses over it, a bridge's
 	;deck and the room under it, and how much of the grade the bumps that
@@ -239,16 +239,16 @@
 	;how long the straight before is, (circuit-gravel-depth); and the
 	;straights (i0 i1)
 	(defq n (length ks) kerbs (list) chevrons (list) gravel (list)
-		k_kerb (/ +double_1 +kerb_radius) k_sharp (/ +double_1 +sharp_radius) k_straight (/ +double_1 +straight_radius)
+		k_kerb (/ 1d +kerb_radius) k_sharp (/ 1d +sharp_radius) k_straight (/ 1d +straight_radius)
 		long (n2i (/ +straight_long step))
 		straights (filter (lambda ((i0 i1)) (>= (- i1 i0) long)) (circuit-runs ks (# (< (abs %0) k_straight)))))
 	(each (lambda ((i0 i1))
-			(defq side (if (> (elem-get ks (% (/ (+ i0 i1) 2) n)) +double_0) 1 -1))
+			(defq side (if (> (elem-get ks (% (/ (+ i0 i1) 2) n)) 0d) 1 -1))
 			(push kerbs (list (- i0 4) (+ i1 4) side) (list (- i0 4) (+ i1 4) (neg side))))
 		(circuit-runs ks (# (> (abs %0) k_kerb))))
 	(each (lambda ((i0 i1))
 			;the straight before it, by how far back the bend before ends
-			(defq side (if (> (elem-get ks (% (/ (+ i0 i1) 2) n)) +double_0) -1 1) back 0)
+			(defq side (if (> (elem-get ks (% (/ (+ i0 i1) 2) n)) 0d) -1 1) back 0)
 			(while (and (< back n) (< (abs (elem-get ks (% (+ (- i0 back) n n) n))) k_sharp)) (setq back (inc back)))
 			(each! (lambda () (if (= 0 (% (- (!) i0) +chevron_apart)) (push chevrons (list (% (!) n) side)))) '() i0 i1)
 			(push gravel (list (- i0 6) (+ i1 8) side
@@ -263,7 +263,7 @@
 	;+lean_least and +lean_most of it, nearer the most by +lean_bias, at
 	;most +reverse_most and each kerbed bend so by +reverse_share, the lean
 	;turning over smoothly into and out of each
-	(defq n (length ks) flip (fill (doubles) n +double_1) picks (iso-picks (+ seed +reverse_seed) 64)
+	(defq n (length ks) flip (fill (doubles) n 1d) picks (iso-picks (+ seed +reverse_seed) 64)
 		leans (iso-picks (+ seed +reverse_seed 1) 64) reversed 0 banks (doubles))
 	(each (lambda ((i0 i1))
 			(when (and (< reversed +reverse_most) (< (elem-get picks (% (!) 64)) +reverse_share))
@@ -271,7 +271,7 @@
 				(defq lean (+ +lean_least (* (- +lean_most +lean_least)
 					(exp (* +lean_bias (log (max (elem-get leans (% (!) 64)) +lean_floor)))))))
 				(each! (lambda () (elem-set flip (% (!) n) lean)) '() i0 i1)))
-		(circuit-runs ks (# (> (abs %0) (const (/ +double_1 +kerb_radius))))))
+		(circuit-runs ks (# (> (abs %0) (const (/ 1d +kerb_radius))))))
 	(times +reverse_passes (setq flip (profile-box flip +reverse_ease)))
 	(each (# (push banks (* %1 (max (neg +bank_max) (min +bank_max (* +bank_gain (neg %0))))))) ks flip)
 	banks)
@@ -284,11 +284,11 @@
 	(bind '(i0 i1 side deep) trap)
 	(defq at (% (+ (- i i0) n n) n) span (- i1 i0))
 	(cond
-		((> at span) +double_0)
+		((> at span) 0d)
 		(:t (defq u (/ (n2d at) (n2d span))
-				ease (min +double_1 (/ (n2d at) (n2d +gravel_in)) (/ (n2d (- span at)) (n2d +gravel_out))))
+				ease (min 1d (/ (n2d at) (n2d +gravel_in)) (/ (n2d (- span at)) (n2d +gravel_out))))
 			(* (ease-unit ease)
-				(+ +gravel_exit (* (- deep +gravel_exit) (- +double_1 (* u u))))))))
+				(+ +gravel_exit (* (- deep +gravel_exit) (- 1d (* u u))))))))
 
 ;;;;;;;;;;;;;;;;
 ; a circuit
@@ -302,7 +302,7 @@
 (defun circuit-size (shape lobes)
 	; (circuit-size shape lobes) -> double
 	;how big a circuit of a shape of so many lobes is, of a loop's size
-	(cond ((eql shape :ring) +ring_size) ((= lobes 0) +double_1) ((= lobes 2) +eight_size) (+knot_size)))
+	(cond ((eql shape :ring) +ring_size) ((= lobes 0) 1d) ((= lobes 2) +eight_size) (+knot_size)))
 
 (defun circuit-crossings (shape lobes)
 	; (circuit-crossings shape lobes) -> num
@@ -320,7 +320,7 @@
 		shape (cond ((< kind +rings) :ring) ((< kind +eights) :knot) (:loop))
 		lobes (cond
 			((eql shape :ring) (if (< (elem-get picks 3) +ring_threes) 3 5))
-			((< kind +knots) (if (< (elem-get picks 3) +double_1/2) 3 4))
+			((< kind +knots) (if (< (elem-get picks 3) 0.5d) 3 4))
 			((eql shape :knot) 2) (0))
 		size (circuit-size shape lobes))
 	(list seed shape lobes
@@ -328,7 +328,7 @@
 			(max (* +ring_points lobes) (* 2 (n2i (circuit-pick +tight_points tight))))
 			(max (* +knot_points lobes) (n2i (circuit-pick +tight_points tight))))
 		(* size (circuit-pick +tight_radius tight)) (circuit-pick +tight_spread tight)
-		(* +double_hpi (+ +double_1 (* +knot_skew (- (* +double_2 (elem-get picks 4)) +double_1))))
+		(* +double_hpi (+ 1d (* +knot_skew (- (* 2d (elem-get picks 4)) 1d))))
 		(circuit-pick +hilly_hills hilly) (circuit-pick +hilly_grade hilly)
 		(circuit-pick +tight_width tight)
 		(if (> lobes 2) (min +lobe_least (circuit-pick +tight_least tight)) (circuit-pick +tight_least tight))))
@@ -375,9 +375,9 @@
 	;at a place of the seed or the first after it with room for it, kept
 	;+structure_clear from the crossings, the start, the traps and each
 	;other; one with no room nowhere
-	(defq busy (fill (doubles) n +double_0) out (list) picks (iso-picks (+ seed +structure_seed) (* 6 +structures_most))
+	(defq busy (fill (doubles) n 0d) out (list) picks (iso-picks (+ seed +structure_seed) (* 6 +structures_most))
 		mark (lambda (i0 i1)
-			(each! (lambda () (elem-set busy (% (+ (!) n n) n) +double_1)) '() (- i0 +structure_clear) (+ i1 +structure_clear 1))))
+			(each! (lambda () (elem-set busy (% (+ (!) n n) n) 1d)) '() (- i0 +structure_clear) (+ i1 +structure_clear 1))))
 	(each (lambda ((i j)) (mark i i) (mark j j)) crosses)
 	(mark start start)
 	(each (lambda ((i0 i1 &ignore)) (mark i0 i1)) gravel)
@@ -389,7 +389,7 @@
 			;how many free samples from each on, round the loop
 			(defq k (* 2 n))
 			(while (> k 0)
-				(setq k (dec k) run (if (> (elem-get busy (% k n)) +double_0) 0 (min n (inc run))))
+				(setq k (dec k) run (if (> (elem-get busy (% k n)) 0d) 0 (min n (inc run))))
 				(elem-set runs (% k n) run))
 			(while (and (< k n) (< (elem-get runs (% (+ from k) n)) long)) (setq k (inc k)))
 			(when (< k n)
@@ -424,9 +424,9 @@
 		(task-slice)
 		(defq n (length xs) cell +circuit_cell grid (curve-grid xs zs cell)
 			far (n2i (/ +clear_far step)) crosses (curve-crosses xs zs grid cell far)
-			sharpest (reduce (# (max %0 (abs %1))) ks +double_0))
+			sharpest (reduce (# (max %0 (abs %1))) ks 0d))
 		(task-slice)
-		(when (and (<= sharpest (/ +double_1 least))
+		(when (and (<= sharpest (/ 1d least))
 				(curve-smooth? xs zs +kink_cos)
 				(= (length crosses) (circuit-crossings shape lobes))
 				(circuit-steep? txs tzs crosses)
@@ -442,7 +442,7 @@
 					(setq start (% (/ (+ i0 i1) 2) n)))
 				(:t (defq best :nil)
 					(times n
-						(defq i (!) sum +double_0)
+						(defq i (!) sum 0d)
 						(each! (lambda () (setq sum (+ sum (abs (elem-get ks (% (+ i n (!)) n))))))
 							'() (neg +start_span) (inc +start_span))
 						(when (or (not best) (< sum best)) (setq best sum start i)))))

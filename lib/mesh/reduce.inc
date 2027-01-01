@@ -21,7 +21,7 @@
 (env-push)
 
 ;the least twice the area of a triangle seen from over the plane
-(defq +reduce_tiny (/ +double_1 1000000d))
+(defq +reduce_tiny (/ 1d 1000000d))
 
 (defun mesh-reduce (verts tris locked tol plan held)
 	; (mesh-reduce verts tris locked tol plan held) -> tris
@@ -42,7 +42,7 @@
 			(push us (elem-get v u)) (push ws (elem-get v w))
 			(each (lambda (k h) (push h (elem-get v k))) held hs))
 		verts)
-	(defq tri_v (list) covers (list) around (list) s0 +double_0 tiny +reduce_tiny
+	(defq tri_v (list) covers (list) around (list) s0 0d tiny +reduce_tiny
 		area2 (lambda (a b c)
 			(defq ua (elem-get us a) wa (elem-get ws a))
 			(- (* (- (elem-get us b) ua) (- (elem-get ws c) wa))
@@ -86,7 +86,7 @@
 			(defq t (length tri_v))
 			(push tri_v (list a b c)) (push covers (list))
 			(push (elem-get around a) t) (push (elem-get around b) t) (push (elem-get around c) t)
-			(if (= s0 +double_0) (setq s0 (if (> (area2 a b c) +double_0) +double_1 +double_-1))))
+			(if (= s0 0d) (setq s0 (if (> (area2 a b c) 0d) 1d -1d))))
 		tris)
 	(times 2
 		(times (length verts)

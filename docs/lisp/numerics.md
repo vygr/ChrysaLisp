@@ -118,10 +118,9 @@ Useful constants defined in `root.inc`.
 These are 64 bit IEEE doubles. The VP class, `class/double/`, holds a double
 value in the `num_value` field.
 
-Useful constants defined in `lib/math/vector.inc`.
+Useful constants defined in `lib/consts/numbers.inc`.
 
-`+double_0 to +double_10 +double_-1 to +double_-10 +double_1/2 to +double_1/20 +double_-1/2 to
-+double_-1/20 +double_pi +double_hpi +double_2pi`
+`+double_pi +double_hpi +double_2pi +double_1/3 +double_-1/3 +double_second`
 
 ### Float
 

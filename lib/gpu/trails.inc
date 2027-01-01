@@ -13,14 +13,13 @@
 ; those going away and of those coming, (bolt-coming?).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "././math/vector.inc")
 (import "./particles.inc")
 (import "./bolts.inc")
 
 ;what a missile's motor burns like, and how fast one spins as it flies, radians
 ;a second
-(defq +motor_colour (doubles +double_1 0.55d 0.15d) +motor_spin +double_9)
+(defq +motor_colour (doubles 1d 0.55d 0.15d) +motor_spin 9d)
 
 ;module
 (env-push)
@@ -28,8 +27,8 @@
 ;how long a disc lasts, seconds; how far apart they are and how big, of how long
 ;the missile is; the most of one a frame; the fewest pixels one is across; what
 ;pulls them; how much they hide, and their colour
-(defq +trail_life 0.35d +trail_apart 0.1125d +trail_size 0.09375d +trail_most 24 +trail_pixels +double_2
-	+trail_pull (doubles +double_0 +double_0 +double_0) +trail_hide +double_1 +trail_colour (doubles 0.55d 0.75d +double_1))
+(defq +trail_life 0.35d +trail_apart 0.1125d +trail_size 0.09375d +trail_most 24 +trail_pixels 2d
+	+trail_pull (doubles 0d 0d 0d) +trail_hide 1d +trail_colour (doubles 0.55d 0.75d 1d))
 ;module
 
 (defclass Trails (mesh) :nil
@@ -48,7 +47,7 @@
 		;what the motor of one so long, its nose now at a place and going the unit
 		;way, has left in the last dt, (particle-trail): last what this said of it the
 		;time before, :nil if it is new, and that for the next
-		(defq size (* long +trail_size) tail (nums-sub at (nums-scale way (+ long size))) puffs (list) gone +double_0)
+		(defq size (* long +trail_size) tail (nums-sub at (nums-scale way (+ long size))) puffs (list) gone 0d)
 		(when last
 			(bind '(from had) last)
 			(setq gone (particle-trail puffs from tail had seconds dt (* long +trail_apart) +trail_most size))

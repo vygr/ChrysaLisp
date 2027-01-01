@@ -17,7 +17,7 @@
 	(nk-near fw_sums (fw-run (list 'act +nn_act_none))))
 (assert-list-eq "a ReLU, none under 0" (nk-floats '(1.5 0 0 0 0 0)) (fw-run (list 'act +nn_act_relu)))
 (assert-list-eq "a ReLU if none is said" (nk-floats '(1.5 0 0 0 0 0)) (fw-run))
-(defq fw_want (nk-floats (fw-of (# (recip (+ +double_1 (exp (neg %0))))))))
+(defq fw_want (nk-floats (fw-of (# (recip (+ 1d (exp (neg %0))))))))
 (assert-list-eq "a sigmoid" fw_want (nk-near fw_want (fw-run (list 'act +nn_act_sigmoid))))
 (defq fw_want (nk-floats (fw-of (const tanh))))
 (assert-list-eq "a tanh" fw_want (nk-near fw_want (fw-run (list 'act +nn_act_tanh))))

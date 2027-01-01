@@ -916,7 +916,7 @@ valve is always where the code says.
 A conversion of a number written in the source is done once, never each
 time the code runs: `(const (n2d 0.5))`, or better a `+name` of what it
 means at the top of the file, or a constant of `lib/consts/numbers.inc`,
-`+double_1` and its kind. `check`'s `conv` finds an `n2d`, `n2f`, `n2i` or
+`1d` and its kind. `check`'s `conv` finds an `n2d`, `n2f`, `n2i` or
 `n2q` of a written number left to run. It is prebind's dictionary again,
 family 7: the value worked out as it is read.
 

@@ -14,13 +14,13 @@ a limb goes down from its joint, minus y along it.
 ```lisp
 (import "lib/physics/bones.inc")
 (defq bones (bones-make (list
-		(list :hull :nil (doubles +double_0 +double_0 +double_0))
-		(list :turret :hull (doubles +double_0 +double_2 +double_0))
-		(list :gun :turret (doubles +double_0 +double_1 +double_-1))))
+		(list :hull :nil (doubles 0d 0d 0d))
+		(list :turret :hull (doubles 0d 2d 0d))
+		(list :gun :turret (doubles 0d 1d -1d))))
 	rig (Rig bones))
 (. rig :turn :turret (quat-axis-angle +rig_up +double_hpi))
-(. rig :pose (doubles +double_5 +double_0 +double_5) (quat-unity))
-(print "the muzzle is at " (. rig :place :gun (doubles +double_0 +double_0 +double_-4)))
+(. rig :pose (doubles 5d 0d 5d) (quat-unity))
+(print "the muzzle is at " (. rig :place :gun (doubles 0d 0d -4d)))
 ```
 
 ## Bones

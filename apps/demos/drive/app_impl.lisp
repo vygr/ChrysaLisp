@@ -79,7 +79,7 @@
 (defq +pace 4
 	;how high the frame is at a distance of 1, its width of its shape, and
 	;how near and far it sees
-	+spread_y 0.42d +near +double_1 +far 9000d
+	+spread_y 0.42d +near 1d +far 9000d
 	land_files (list (cat *app_root* "land_vertex.shader") (cat *app_root* "land_lit.shader"))
 	road_files (list (cat *app_root* "road_vertex.shader") (cat *app_root* "road_lit.shader"))
 	tree_files (list (cat *app_root* "tree_vertex.shader") (cat *app_root* "tree_lit.shader"))
@@ -105,7 +105,7 @@
 	;and past it the sky's far hills round the horizon, how high they
 	;reach, of up, and their green, and the line of far trees before them,
 	;how high, and its green, lib/gpu/shaders/day_sky.shader
-	flat_y +double_0 +flat_past 1.5d +sky_hills 0.035d +hill_green (doubles 0.16d 0.24d 0.10d)
+	flat_y 0d +flat_past 1.5d +sky_hills 0.035d +hill_green (doubles 0.16d 0.24d 0.10d)
 	+sky_trees 0.008d +tree_line_green (doubles 0.09d 0.17d 0.08d)
 	+sky_bright 0.7d
 	;the land's tree: the level of its roots, the four of them round the
@@ -130,7 +130,7 @@
 	;way to the picture's edge, all of it, at its edges; left alone, the
 	;wheel stays where it was; still a little either side of the middle,
 	;and gentle near it, of the cube of how far out, so a straight is held
-	+mouse_reach +double_1 +mouse_dead 0.05d +mouse_expo 0.7d
+	+mouse_reach 1d +mouse_dead 0.05d +mouse_expo 0.7d
 	;and only over the picture's bottom half, where up and down it is the
 	;foot: a flat band in its middle, +mouse_flat of the picture's height,
 	;coasting, above it the throttle to all of it at the picture's middle,
@@ -161,7 +161,7 @@
 	+cpu_rungs ''((2 1.7) (2 1.4) (1 1.4) (1 1.15) (0 1.15))
 	+gpu_rungs ''((1.0 1.0 1.0 1 4) (1.0 1.0 1.0 1 3) (1.0 1.0 1.0 1 2) (0.5 1.0 0.5 1 2) (0.5 0.0 0.5 1 2) (0.5 0.0 0.5 1 1)
 		(0.0 0.0 0.0 1 1) (0.0 0.0 0.0 0 1))
-	detail :nil grain_reach +double_1 sheen_on +double_1 dapple_reach +double_1 sun_on :t sub_frames 1
+	detail :nil grain_reach 1d sheen_on 1d dapple_reach 1d sun_on :t sub_frames 1
 	trees_to 2 split_at 1.7d
 	;how far below the eye the headlights are, how much of night it is when
 	;they come on, and how quickly they come on full
@@ -192,9 +192,9 @@
 	;foot, and it moves with the car, not a pixel at a time, so the car
 	;stays still in it and the steps of its shade's edge do not crawl
 	+fine_texels 2048 +fine_size 8d +fine_deep 40d +fine_up 0.5d
-	sun_map :nil sun_drawn_at (doubles +double_0 +double_0 +double_0)
-	sun_drawn_way (doubles +double_0 +double_0 +double_0) sun_drawn_time 0
-	sun_drawn_look (doubles +double_0 +double_0)
+	sun_map :nil sun_drawn_at (doubles 0d 0d 0d)
+	sun_drawn_way (doubles 0d 0d 0d) sun_drawn_time 0
+	sun_drawn_look (doubles 0d 0d)
 	;when the GPU draws the frames, the sun's map is a pass of the frame
 	;that wants it, drawn on the GPU and kept there, nothing read back,
 	;(:frame): the pass to give, (lens pass), the view the one drawn was
@@ -244,8 +244,8 @@
 	;the way to where that takes its place, car_vertex.shader
 	car_morphs (list (doubles (* +morph_from +car_fine) (* +morph_to +car_fine))
 		(doubles (* +morph_from +car_coarse) (* +morph_to +car_coarse))
-		(doubles +morph_never (+ +morph_never +double_1)))
-	+wheelbase 3.6d +steer_show +double_3
+		(doubles +morph_never (+ +morph_never 1d)))
+	+wheelbase 3.6d +steer_show 3d
 	;the colours of the cars, each its paint and its second colour
 	+liveries ''(((0.72 0.02 0.02) (0.95 0.95 0.95)) ((0.02 0.07 0.40) (0.95 0.75 0.05))
 		((1.0 0.42 0.02) (0.03 0.35 0.85)) ((0.0 0.52 0.48) (0.04 0.04 0.05))
@@ -280,20 +280,20 @@
 	;the circuit, :nil while a child makes it, its seed, and how far round
 	;it the ride is; and where round the first the ride was when the app
 	;closed, and was it held, to be there again as it comes
-	circuit :nil seed 0 ride +double_0 ride_was -1 riding_was :t
+	circuit :nil seed 0 ride 0d ride_was -1 riding_was :t
 	;the chunks known, by key, each a +chunk_held; the keys of those
 	;asked by their mesh numbers; the bytes of the meshes
 	chunks (Fmap 101) outs (Fmap 101) mesh_bytes 0
 	;the eye, its ways, and the view's sides
-	eye (doubles +double_0 +double_0 +double_0) forward (doubles +double_0 +double_0 +double_1)
-	right (doubles +double_1 +double_0 +double_0) up (doubles +double_0 +double_1 +double_0)
+	eye (doubles 0d 0d 0d) forward (doubles 0d 0d 1d)
+	right (doubles 1d 0d 0d) up (doubles 0d 1d 0d)
 	;the day: how many times slower it goes than lib/gpu/day.inc's, so the
 	;light is much the same for a lap; where in it it is, (Day), and what
 	;it is, (day-state)
 	+day_slow 8d
 	day :nil
-	sun_at (doubles +double_0 +double_1 +double_0) moon_way (doubles +double_0 +double_1 +double_0)
-	sun sun_at haze (doubles +double_1 +double_1 +double_1) above haze daylight haze shine haze night +double_0
+	sun_at (doubles 0d 1d 0d) moon_way (doubles 0d 1d 0d)
+	sun sun_at haze (doubles 1d 1d 1d) above haze daylight haze shine haze night 0d
 	select :nil id :t render :nil jobs :nil frames 0 since (pii-time) began (pii-time) frame_last (pii-time)
 	given 0 frame_took 0 due 0
 	want +small size +small shown :nil zoom 0
@@ -314,7 +314,7 @@
 	mode :auto
 	;driven by hand, its two settings where the pointer has put them, its
 	;steering wheel and its foot, each -1 to 1, (mouse-wheel) (mouse-foot)
-	wheel_want +double_0 foot_want +double_0
+	wheel_want 0d foot_want 0d
 	;the modes, in the order of their buttons
 	+modes ''(:auto :manual :train)
 	;watching the drivers trained race, :train, the race the training kept,
@@ -343,7 +343,7 @@
 	;what the game shows said to any that watch it, ./cast.inc, a Telemetry
 	;app as a pit's monitor: the run it is, this app's race's cast and its
 	;clock
-	my_run :nil my_cast :nil my_clock +double_0
+	my_run :nil my_cast :nil my_clock 0d
 	;this game's session, a code none other has, and how many races it has
 	;begun, each race's code the two, (cast-start)
 	my_session (hex-encode (random-bytes 4)) my_races 0
@@ -353,13 +353,13 @@
 	;the step a driver is driven at, the step it learnt at, train.inc's
 	;+trial_dt: a frame as many of them as its time takes, so a slow frame
 	;drives no car further at a time than its driver knows
-	+driver_step (/ +double_1 30d)
+	+driver_step (/ 1d 30d)
 	;the colours of the roster's drivers, each its own, the training's, in
 	;the roster's order
 	driver_argbs (list)
-	across +double_0 angle +double_0 slide +double_0 yaw +double_0 steer +double_0 throttle +double_0 brake +double_0
-	my_spin +double_0 me :nil
-	me_at (doubles +double_0 +double_0 +double_0)
+	across 0d angle 0d slide 0d yaw 0d steer 0d throttle 0d brake 0d
+	my_spin 0d me :nil
+	me_at (doubles 0d 0d 0d)
 	;the land's chunks of the last frame, (land-cover), for (config-save)
 	land_drawn (list)
 	;the car's gears, race.inc's *gear_tops*, the engine's pitch at each's
@@ -370,7 +370,7 @@
 	;and how sharp the line bends, at each sample, how far it has gone since the grid, the way the view looks, its speed,
 	;its gear, how long its clutch is still out, its engine's pitch now,
 	;whether it is braking, and how long since it last changed down
-	plan :nil line :nil line_ks :nil ridden +double_0 heading :nil speed +double_0 gear 0 clutch +double_0 pitch +pitch_idle braking :nil shifted +double_0
+	plan :nil line :nil line_ks :nil ridden 0d heading :nil speed 0d gear 0 clutch 0d pitch +pitch_idle braking :nil shifted 0d
 	;the other cars, in front of this one, the nearest first: each (round
 	;speed gone spin skill side colours gap rate breath shift), how far round it
 	;is, its speed, how far it has gone since the grid, how far its wheels
@@ -385,7 +385,7 @@
 	;the circuit and where its crowd is; the spots going, each its voice,
 	;its place, how loud it is there, how loud it was last made, its kind
 	;and when it ends, and when they were last changed
-	engine :nil engine_gain +double_0
+	engine :nil engine_gain 0d
 	cheers (list) crowds (list) spots (list) spots_changed 0
 	*config* :nil +config_version 100 +config_file (cat (get :home *env*) "drive.tre")
 	;centimetres to the metre, :eye and :look
@@ -585,7 +585,7 @@
 	;none
 	(. *hands* :fill 0)
 	(when (hand-mode?)
-		(defq wheel (* wheel_want (race-lock speed)) gas (max +double_0 foot_want) stop (max +double_0 (neg foot_want)))
+		(defq wheel (* wheel_want (race-lock speed)) gas (max 0d foot_want) stop (max 0d (neg foot_want)))
 		(defq s (n2q (n2d map_px)) cx (* s 0.4) cy (* s 0.5) r (* s 0.3) w (* s +hands_ring)
 			a (* wheel +hands_turn) in (- r w) hub (* r 0.22)
 			bx (* s 0.8) bw (* s 0.1) top (* s 0.15) mid (* s 0.5) half (* s 0.35))
@@ -618,7 +618,7 @@
 	;start line seen ahead past the other cars
 	(defq round (. c :find :length)
 		at (- (* (n2d (. c :find :start)) (. c :find :step)) +grid_front (* (n2d +cars) +grid_gap)))
-	(if (< at +double_0) (+ at round) at))
+	(if (< at 0d) (+ at round) at))
 
 (defun crowds-of (c)
 	; (crowds-of c) -> ((sample place share armed) ...)
@@ -630,17 +630,17 @@
 	;whether it is to cheer as the car comes to it, (crowds-cheer)
 	(bind '(xs zs hs txs tzs) (map (# (. c :find %0)) '(:xs :zs :hs :txs :tzs)))
 	(defq n (length xs) runs (list)
-		reach (+ (* (. c :find :width) +double_1/2) +cheer_aside))
+		reach (+ (* (. c :find :width) 0.5d) +cheer_aside))
 	(each (lambda (flags side)
 			;each run of a stand's samples, from a sample of none, so one
 			;round the circuit's end is whole
 			(defq none -1 from :nil to :nil)
-			(times n (and (< none 0) (<= (elem-get flags (!)) +double_0) (setq none (!))))
+			(times n (and (< none 0) (<= (elem-get flags (!)) 0d) (setq none (!))))
 			(when (>= none 0)
 				(times (inc n)
 					(defq k (% (+ none (!)) n))
 					(cond
-						((> (elem-get flags k) +double_0) (setq to k) (or from (setq from k)))
+						((> (elem-get flags k) 0d) (setq to k) (or from (setq from k)))
 						(from
 							(if (defq twin (some (lambda (run) (and (= (first run) from) (= (second run) to) run)) runs))
 								(elem-set twin 2 0)
@@ -651,7 +651,7 @@
 			(defq long (% (+ (- i1 i0) n) n) m (% (+ i0 (/ long 2)) n) d (* (n2d side) reach)
 				tx (elem-get txs m) tz (elem-get tzs m))
 			(list i0 (doubles (- (elem-get xs m) (* tz d)) (+ (elem-get hs m) +cheer_up) (+ (elem-get zs m) (* tx d)))
-				(min +double_1 (/ (n2d (inc long)) +cheer_longest)) :t))
+				(min 1d (/ (n2d (inc long)) +cheer_longest)) :t))
 		runs))
 
 (defun spot-heard (place loud)
@@ -660,7 +660,7 @@
 	;the side of the way the eye looks it is on
 	(bind '(side far) (sfx-side (nums-sub place eye) right))
 	(setq far (/ far +spot_half))
-	(list (/ loud (+ +double_1 (* far far))) side))
+	(list (/ loud (+ 1d (* far far))) side))
 
 (defun spot-play (sound place loud kind long)
 	; (spot-play sound place loud kind long)
@@ -676,7 +676,7 @@
 	; (spot-loud? kind) -> :nil | spot
 	;a spot of the kind going that was last made more than half as loud as
 	;it is at its place
-	(some (# (and (eql (elem-get %0 +spot_kind) kind) (> (elem-get %0 +spot_heard) (* (elem-get %0 +spot_loud) +double_1/2)) %0))
+	(some (# (and (eql (elem-get %0 +spot_kind) kind) (> (elem-get %0 +spot_heard) (* (elem-get %0 +spot_loud) 0.5d)) %0))
 		spots))
 
 (defun spots-move (inside)
@@ -685,7 +685,7 @@
 	;eye, (spot-heard), every one quieter while the eye is in a tunnel,
 	;inside; let go of once it has ended
 	(and (nempty? spots) (> (- (defq now (pii-time)) spots_changed) +spot_every)
-		(defq muffle (if inside +spot_tunnel +double_1))
+		(defq muffle (if inside +spot_tunnel 1d))
 		(setq spots_changed now spots (filter (# (> (elem-get %0 +spot_ends) now)) spots))
 		(each (lambda (spot)
 				(enum-bind +spot spot voice at loud)
@@ -708,9 +708,9 @@
 			(enum-bind +stand_crowd crowd i at share armed)
 			(defq ahead (- (* (n2d i) step) ride) ahead (- ahead (* round (floor (/ ahead round)))))
 			(cond
-				((> ahead (* round +double_1/2)) (elem-set crowd +stand_crowd_armed :t))
+				((> ahead (* round 0.5d)) (elem-set crowd +stand_crowd_armed :t))
 				((and armed (> many 0))
-					(bind '(sound rise long) (elem-get cheers (n2i (floor (+ (* share (n2d (dec many))) +double_1/2)))))
+					(bind '(sound rise long) (elem-get cheers (n2i (floor (+ (* share (n2d (dec many))) 0.5d)))))
 					(when (and (<= ahead (* speed rise)) (not (spot-loud? :cheer)))
 						(elem-set crowd +stand_crowd_armed :nil)
 						(spot-play sound at +cheer_loud :cheer long)))))
@@ -749,7 +749,7 @@
 	;their colours and this car by its user's name, a race of no laps; not
 	;while it plays the race the training kept, which is said as it plays
 	(unless (eql mode :train)
-		(setq my_clock +double_0 my_races (inc my_races)
+		(setq my_clock 0d my_races (inc my_races)
 			my_cast (cast-start my_run (. *name* :get_text) 0 race
 				(cat (map (const argb-name) car_argbs) (list (me-name)))
 				(cat car_argbs (list my_argb)) (length cars) (cat my_session "-" (str my_races))))))
@@ -810,15 +810,15 @@
 			(defq car (car-make (+ ride (* (n2d (- n (!))) +grid_gap))
 				(grid-side slot)
 				(live-colours argb)
-				(+ +gap_least (* (- +gap_most +gap_least) (/ (n2d (% (* k 5) 7)) +double_6)))
-				(+ +breath_slow (* (- +breath_fast +breath_slow) (/ (n2d (% (* k 3) 7)) +double_6)))))
+				(+ +gap_least (* (- +gap_most +gap_least) (/ (n2d (% (* k 5) 7)) 6d)))
+				(+ +breath_slow (* (- +breath_fast +breath_slow) (/ (n2d (% (* k 3) 7)) 6d)))))
 			(elem-set car +car_breath (n2d k))
 			car)
 		others)
 		my_car (car-make ride (grid-side +cars) (live-colours mine) +eye_gap +eye_rate))
 	(race-field race (cat cars (list my_car)))
 	;the hand's wheel straight
-	(setq wheel_want +double_0)
+	(setq wheel_want 0d)
 	(setq my_colours (live-colours mine) my_argb mine car_argbs others)
 	(cast-begin))
 
@@ -827,9 +827,9 @@
 	;the car on the grid: still, in first, the engine at its idle, in the
 	;middle of the road, the view along it at once; and the others in
 	;front of it
-	(setq speed +double_0 gear 0 clutch +double_0 braking :nil pitch +pitch_idle ridden +double_0 heading :nil
-		angle (road-angle ride) slide +double_0 yaw +double_0 steer +double_0
-		throttle +double_0 brake +double_0)
+	(setq speed 0d gear 0 clutch 0d braking :nil pitch +pitch_idle ridden 0d heading :nil
+		angle (road-angle ride) slide 0d yaw 0d steer 0d
+		throttle 0d brake 0d)
 	;its slot across the road the last of the grid's
 	(cars-grid)
 	(setq across (grid-side +cars)))
@@ -878,7 +878,7 @@
 			(bind '(shift hills) (. c :find :land_of))
 			(. c :insert :land (circuit-land shift hills))
 			(defq hs (. c :find :hs))
-			(setq flat_y (/ (reduce (const +) hs +double_0) (n2d (length hs))))
+			(setq flat_y (/ (reduce (const +) hs 0d) (n2d (length hs))))
 			(setq circuit c race (race-make c) ride (ride-start c) crowds (crowds-of c) line (. c :find :line)
 				line_ks (. c :find :line_ks) plan (. c :find :plan))
 			(grid)
@@ -888,7 +888,7 @@
 				(setq ride (n2d ride_was) ridden +line_merge riding riding_was ride_was -1)
 				(cars-grid)
 				(elem-set my_car +car_gone ridden)
-				(elem-set my_car +car_across (setq across +double_0))
+				(elem-set my_car +car_across (setq across 0d))
 				(elem-set my_car +car_angle (setq angle (road-angle ride)))
 				(app-run-show *ride* riding))
 			(defq asks (list))
@@ -911,7 +911,7 @@
 	(when (> level 0)
 		(bind '(ex & ez) eye)
 		(defq size (land-size level) x0 (* (n2d cx) size) z0 (* (n2d cz) size)
-			dx (max +double_0 (- x0 ex) (- ex (+ x0 size))) dz (max +double_0 (- z0 ez) (- ez (+ z0 size))))
+			dx (max 0d (- x0 ex) (- ex (+ x0 size))) dz (max 0d (- z0 ez) (- ez (+ z0 size))))
 		(< (sqrt (+ (* dx dx) (* dz dz))) (* split_at size))))
 
 (defun land-morphs ()
@@ -1003,15 +1003,15 @@
 	(defq kind (getf job +chunk_kind) x (getf job +chunk_x))
 	(cond
 		;the circuit itself first of all, the rest is of it
-		((= kind +chunk_kind_circuit) (- +double_0 +road_first +road_first +road_first))
+		((= kind +chunk_kind_circuit) (- 0d +road_first +road_first +road_first))
 		(:t (defq at (if (= kind +chunk_kind_road)
 					(road-at (* (n2d (+ (* x +road_piece) (/ +road_piece 2)))
-						(. circuit :find :step)) +double_0)
+						(. circuit :find :step)) 0d)
 					(defq size (land-size (getf job +chunk_level))
-						at (doubles (* (+ (n2d x) +double_1/2) size) (second eye) (* (+ (n2d (getf job +chunk_z)) +double_1/2) size))))
+						at (doubles (* (+ (n2d x) 0.5d) size) (second eye) (* (+ (n2d (getf job +chunk_z)) 0.5d) size))))
 				d (nums-sub at eye) far (sqrt (nums-dot d d)))
-			(if (< (nums-dot d forward) +double_0) (setq far (+ far +behind)))
-			(cond ((= kind +chunk_kind_unit) (- +double_0 +road_first +road_first)) ((= kind +chunk_kind_road) (- far +road_first)) (far)))))
+			(if (< (nums-dot d forward) 0d) (setq far (+ far +behind)))
+			(cond ((= kind +chunk_kind_unit) (- 0d +road_first +road_first)) ((= kind +chunk_kind_road) (- far +road_first)) (far)))))
 
 (defun moving? ()
 	; (moving?) -> :t | :nil
@@ -1066,11 +1066,11 @@
 	;let go of would be asked for again at once, over and over, the farm
 	;never done and a hole where it is
 	(while (> mesh_bytes +cache_most)
-		(defq far +double_-1 furthest :nil)
+		(defq far -1d furthest :nil)
 		(. chunks :each (lambda (key held)
 			(enum-bind +chunk_held held state kind box)
 			(when (and (eql state :mesh) (= kind +chunk_kind_land) (not (. wanted :find key)) (not (find key drawn)))
-				(defq d (nums-sub (nums-scale (nums-add (slice box 0 3) (slice box 3 6)) +double_1/2) eye))
+				(defq d (nums-sub (nums-scale (nums-add (slice box 0 3) (slice box 3 6)) 0.5d) eye))
 				(if (> (defq d2 (nums-dot d d)) far) (setq far d2 furthest key)))))
 		(unless furthest (setq mesh_bytes 0))
 		(when furthest
@@ -1146,7 +1146,7 @@
 	(setq engine (Loop +engine_file)
 		sounds (Sounds +recordings)
 		cheers (if (. sounds :pick :cheer) (map (# (list (. sounds :pick :cheer (!)) %0 %1))
-				(list +cheer_quick +double_3 +cheer_quick) '(8700000 14700000 16800000)) (list))))
+				(list +cheer_quick 3d +cheer_quick) '(8700000 14700000 16800000)) (list))))
 
 (defun sounds-close ()
 	; (sounds-close)
@@ -1160,13 +1160,13 @@
 	;walls; and the spots, where the eye is to them
 	(when (and engine circuit)
 		(defq n (. circuit :find :n) i (num-wrap (n2i (floor (/ ride (. circuit :find :step)))) n)
-			inside (> (elem-get (first (chunk-tunnels circuit)) i) +double_0)
-			loud (* (cond ((not riding) +double_0) ((> clutch +double_0) (* +engine_loud +engine_clutch))
+			inside (> (elem-get (first (chunk-tunnels circuit)) i) 0d)
+			loud (* (cond ((not riding) 0d) ((> clutch 0d) (* +engine_loud +engine_clutch))
 					(braking (* +engine_loud +engine_overrun)) (:t +engine_loud))
-				(if inside +engine_tunnel +double_1)))
-		(setq engine_gain (+ engine_gain (* (min +double_1 (* dt +sfx_follow)) (- loud engine_gain))))
+				(if inside +engine_tunnel 1d)))
+		(setq engine_gain (+ engine_gain (* (min 1d (* dt +sfx_follow)) (- loud engine_gain))))
 		(spots-move inside)
-		(. engine :feed engine_gain pitch (if inside +echo_loud +double_0) dt)))
+		(. engine :feed engine_gain pitch (if inside +echo_loud 0d) dt)))
 
 (defun gear-pitch (v g)
 	; (gear-pitch v g) -> double
@@ -1202,14 +1202,14 @@
 						(race-steer race car x y h))
 					cars car_brains))
 			(if my_cast (each (# (cast-asked my_cast (!) (elem-get %0 +car_asked))) cars)))
-		((each (# (elem-set %0 +car_v +double_0)) cars))))
+		((each (# (elem-set %0 +car_v 0d)) cars))))
 
 (defun my-frame ()
 	; (my-frame) -> (at forward up right)
 	;this car, so far round and across, pointing its way: where it stands
 	;on the road, and its three ways, forward its way laid on the road's
 	;bank, up from the road and to its right
-	(defq at (road-at ride across) way (doubles (cos angle) +double_0 (sin angle))
+	(defq at (road-at ride across) way (doubles (cos angle) 0d (sin angle))
 		up (road-up ride across) forward (vec-norm (nums-sub way (nums-scale up (nums-dot way up)))))
 	(list at forward up (vec-norm (vec-cross-3d forward up))))
 
@@ -1233,7 +1233,7 @@
 			(defq wa (nums-sub (nums-scale f c) (nums-scale up s)) wu (nums-add (nums-scale f s) (nums-scale up c))
 				mid (nums-add spot (nums-add (nums-scale forward ax) (nums-scale up +wheel_r))))
 			(car-piece groups (+ id level) wa wu r (nums-add mid (nums-scale right track)) colours)
-			(car-piece groups (+ id level) (nums-scale wa +double_-1) wu (nums-scale r +double_-1)
+			(car-piece groups (+ id level) (nums-scale wa -1d) wu (nums-scale r -1d)
 				(nums-sub mid (nums-scale right track)) colours))
 		(list (list +axle_front +track_front +mesh_front :t) (list +axle_rear +track_rear +mesh_rear :nil))))
 
@@ -1283,14 +1283,14 @@
 	(setq shifted (+ shifted dt))
 	(cond
 		((and auto (> (abs (elem-get line_ks i)) +shift_k)))
-		((> clutch +double_0))
+		((> clutch 0d))
 		((and braking (> gear (if auto (bend-gear i) 0)) (> shifted +down_gap)
 				(<= speed (* +down_room (elem-get *gear_tops* (dec gear)))))
-			(setq gear (dec gear) clutch +down_clutch shifted +double_0))
+			(setq gear (dec gear) clutch +down_clutch shifted 0d))
 		((and (not braking) (< gear (dec (length *gear_tops*))) (>= speed (elem-get *gear_tops* gear)))
-			(setq gear (inc gear) clutch +clutch_time shifted +double_0))
+			(setq gear (inc gear) clutch +clutch_time shifted 0d))
 		((and (> gear 0) (< (gear-pitch speed gear) +pitch_down))
-			(setq gear (dec gear) clutch +down_clutch shifted +double_0))))
+			(setq gear (dec gear) clutch +down_clutch shifted 0d))))
 
 (defun race-gear-on ()
 	; (race-gear-on)
@@ -1307,11 +1307,11 @@
 	;across, its speed, its way, how far it has gone, its front wheels
 	;steered as far as its wheel turns them at its speed
 	(race-steer race my_car wheel foot dt)
-	(if (> clutch +double_0) (setq clutch (- clutch dt)))
+	(if (> clutch 0d) (setq clutch (- clutch dt)))
 	(setq ride (elem-get my_car +car_s) across (elem-get my_car +car_across) speed (elem-get my_car +car_v)
 		angle (elem-get my_car +car_angle) ridden (elem-get my_car +car_gone) braking (elem-get my_car +car_braking)
 		steer (* wheel +wheel_lock (race-lock (elem-get my_car +car_v)))
-		slide +double_0 yaw +double_0))
+		slide 0d yaw 0d))
 
 (defun my-car-is ()
 	; (my-car-is)
@@ -1321,7 +1321,7 @@
 	(elem-set my_car +car_across across)
 	(elem-set my_car +car_v speed)
 	(elem-set my_car +car_angle angle)
-	(elem-set my_car +car_slope (max +double_-1 (min +double_1 (sin (- angle (road-angle ride))))))
+	(elem-set my_car +car_slope (max -1d (min 1d (sin (- angle (road-angle ride))))))
 	(elem-set my_car +car_gone ridden)
 	(elem-set my_car +car_foot (- throttle brake))
 	(elem-set my_car +car_route :nil)
@@ -1334,10 +1334,10 @@
 	;middle, the throttle above it to all at the picture's middle, the
 	;brake below it to all at its bottom
 	;the picture 2 high, y -1 to 1, so the band's half is +mouse_flat
-	(defq u (+ y +double_1/2) band +mouse_flat far (- +double_1/2 band))
+	(defq u (+ y 0.5d) band +mouse_flat far (- 0.5d band))
 	(cond
-		((> (abs u) band) (max +double_-1 (min +double_1 (/ (- u (if (> u +double_0) band (neg band))) far))))
-		(+double_0)))
+		((> (abs u) band) (max -1d (min 1d (/ (- u (if (> u 0d) band (neg band))) far))))
+		(0d)))
 
 (defun mouse-wheel (x)
 	; (mouse-wheel x) -> wheel
@@ -1345,9 +1345,9 @@
 	;+mouse_reach either side of the middle, still within +mouse_dead of it,
 	;gentle near it, +mouse_expo of the cube; how much lock that is less the
 	;faster the car goes, race.inc's (race-lock)
-	(defq w (max +double_-1 (min +double_1 (/ x +mouse_reach)))
-		out (if (> (abs w) +mouse_dead) (/ (- w (if (> w +double_0) +mouse_dead (neg +mouse_dead))) (- +double_1 +mouse_dead)) +double_0))
-	(+ (* out (- +double_1 +mouse_expo)) (* +mouse_expo out out out)))
+	(defq w (max -1d (min 1d (/ x +mouse_reach)))
+		out (if (> (abs w) +mouse_dead) (/ (- w (if (> w 0d) +mouse_dead (neg +mouse_dead))) (- 1d +mouse_dead)) 0d))
+	(+ (* out (- 1d +mouse_expo)) (* +mouse_expo out out out)))
 
 (defun live-start ()
 	; (live-start)
@@ -1370,7 +1370,7 @@
 	; (mode-set to)
 	;who drives this car from now: taken from where it is, the auto pilot
 	;planning its path from there back to its line, (race-drive)
-	(and (eql to :auto) (nql mode :auto) (setq slide +double_0 yaw +double_0 steer +double_0))
+	(and (eql to :auto) (nql mode :auto) (setq slide 0d yaw 0d steer 0d))
 	;the race of the drivers trained watched, or no longer
 	(cond
 		((and (eql to :train) (nql mode :train)) (live-start))
@@ -1389,14 +1389,14 @@
 		;its lane from where it is across the road by hand, the wheel moving
 		;it from there, (race-wheel); the middle for the auto pilot
 		(elem-set my_car +car_lane (if (eql to :manual)
-			(max +double_-1 (min +double_1 (/ (elem-get my_car +car_across) (race-edge race)))) +double_0))
+			(max -1d (min 1d (/ (elem-get my_car +car_across) (race-edge race)))) 0d))
 		;steered by its wheel by hand, by its path else, (race-wheel)
-		(elem-set my_car +car_wheel (if (eql to :manual) +double_0))
+		(elem-set my_car +car_wheel (if (eql to :manual) 0d))
 		(elem-set my_car +car_route :nil)
 		(elem-set my_car +car_gear gear)
 		;the buttons take the foot from where it is
 		(setq foot_want (elem-get my_car +car_foot)))
-	(setq wheel_want +double_0))
+	(setq wheel_want 0d))
 
 (defun live-read ()
 	; (live-read) -> (thing ...)
@@ -1479,27 +1479,27 @@
 		;behind it, never past the newest
 		(setq live_play (cond
 			((or (not live_play) (> (abs (- want live_play)) +live_drift)) want)
-			((+ live_play (* dt +live_ms (+ +double_1 (max (neg +double_1/4) (min +double_1/4 (/ (- want live_play) +live_drift)))))))))
+			((+ live_play (* dt +live_ms (+ 1d (max (neg 0.25d) (min 0.25d (/ (- want live_play) +live_drift)))))))))
 		(setq live_play (min live_play newest))
 		;the frames either side of it, and how far between
 		(defq i (ifn (some (lambda ((t &ignore)) (if (> t live_play) (!))) frames) (dec (length frames))) i (max 1 i)
 			f0 (elem-get frames (dec i)) f1 (elem-get frames i)
-			u (max +double_0 (min +double_1 (/ (- live_play (first f0)) (max +double_1 (- (first f1) (first f0))))))
+			u (max 0d (min 1d (/ (- live_play (first f0)) (max 1d (- (first f1) (first f0))))))
 			len (. circuit :find :length)
 			follow (ifn (and live_follow (find live_follow live_names)) 0) k -1)
 		(each (lambda (c0 c1 argb)
 				;so far round, across, its way and its speed, the way the
 				;shorter way round, the lap's end crossed
-				(defq s0 (/ (n2d (elem-get c0 +racer_along)) +double_10) s1 (/ (n2d (elem-get c1 +racer_along)) +double_10)
+				(defq s0 (/ (n2d (elem-get c0 +racer_along)) 10d) s1 (/ (n2d (elem-get c1 +racer_along)) 10d)
 					a0 (* (n2d (elem-get c0 +racer_angle)) +live_turn) a1 (* (n2d (elem-get c1 +racer_angle)) +live_turn)
-					x0 (/ (n2d (elem-get c0 +racer_across)) +double_10) x1 (/ (n2d (elem-get c1 +racer_across)) +double_10))
-				(cond ((< (- s1 s0) (neg (/ len +double_2))) (setq s1 (+ s1 len))) ((> (- s1 s0) (/ len +double_2)) (setq s1 (- s1 len))))
+					x0 (/ (n2d (elem-get c0 +racer_across)) 10d) x1 (/ (n2d (elem-get c1 +racer_across)) 10d))
+				(cond ((< (- s1 s0) (neg (/ len 2d))) (setq s1 (+ s1 len))) ((> (- s1 s0) (/ len 2d)) (setq s1 (- s1 len))))
 				(defq at_s (+ s0 (* (- s1 s0) u)) at_x (+ x0 (* (- x1 x0) u)) at_a (+ a0 (* (angle-near (- a1 a0)) u))
 					v (/ (+ (n2d (elem-get c0 +racer_kmh)) (* (n2d (- (elem-get c1 +racer_kmh) (elem-get c0 +racer_kmh))) u)) +kmh))
 				(cond
 					((= (!) follow)
 						(setq ride at_s across at_x angle at_a speed v braking (= (elem-get c1 +racer_braking) 1)
-							ridden (n2d (elem-get c1 +racer_gone)) steer +double_0 slide +double_0 yaw +double_0
+							ridden (n2d (elem-get c1 +racer_gone)) steer 0d slide 0d yaw 0d
 							my_colours (live-colours argb) my_argb argb)
 						(my-car-is))
 					(:t (defq car (elem-get cars (setq k (inc k))))
@@ -1527,12 +1527,12 @@
 			;no race to show yet, its circuit being made or no frame of it
 			;come: the car still, its engine at idle
 			(unless (live-place dt)
-				(setq speed +double_0 braking :nil gear 0 clutch +double_0 pitch +pitch_idle))
+				(setq speed 0d braking :nil gear 0 clutch 0d pitch +pitch_idle))
 			;the clutch back in after a change, as driving it has it, (my-drive)
-			(if (> clutch +double_0) (setq clutch (- clutch dt)))
+			(if (> clutch 0d) (setq clutch (- clutch dt)))
 			(gears-on dt :t i))
 		((not riding)
-			(setq speed +double_0 gear 0 clutch +double_0 braking :nil slide +double_0 yaw +double_0 throttle +double_0 brake +double_0))
+			(setq speed 0d gear 0 clutch 0d braking :nil slide 0d yaw 0d throttle 0d brake 0d))
 		((eql mode :auto)
 			;the roster's last driver, in steps of +driver_step, as it learnt
 			(defq n (max 1 (n2i (ceil (/ dt +driver_step)))) h (/ dt (n2d n)) xy :nil)
@@ -1546,7 +1546,7 @@
 		(:t (if my_cast (cast-asked my_cast (length cars) (list wheel_want foot_want)))
 			(my-drive wheel_want foot_want dt)
 			(race-gear-on)))
-	(setq pitch (+ pitch (* (min +double_1 (* dt (if (> clutch +double_0) +pitch_shift +pitch_follow))) (- (gear-pitch speed gear) pitch)))))
+	(setq pitch (+ pitch (* (min 1d (* dt (if (> clutch 0d) +pitch_shift +pitch_follow))) (- (gear-pitch speed gear) pitch)))))
 
 (defun ride-on (dt)
 	; (ride-on dt)
@@ -1563,13 +1563,13 @@
 	(setq me (my-frame))
 	(bind '(at f u &ignore) me)
 	(setq me_at at)
-	(defq a (+ angle (if (> speed +double_2) (atan2 slide speed) +double_0)) way (doubles (cos a) +double_0 (sin a))
+	(defq a (+ angle (if (> speed 2d) (atan2 slide speed) 0d)) way (doubles (cos a) 0d (sin a))
 		way (vec-norm (nums-sub way (nums-scale u (nums-dot way u)))))
-	(setq heading (if heading (vec-norm (vec-lerp heading way (min +double_1 (* dt +look_ease)))) way))
+	(setq heading (if heading (vec-norm (vec-lerp heading way (min 1d (* dt +look_ease)))) way))
 	(defq ahead (nums-add at (nums-add (nums-scale heading +chase_ahead) (nums-scale u +chase_look))))
 	(setq eye (nums-add at (nums-sub (nums-scale u +chase_over) (nums-scale heading +chase_back)))
 		forward (vec-norm (nums-sub ahead eye))
-		right (vec-norm (doubles (neg (third forward)) +double_0 (first forward)))
+		right (vec-norm (doubles (neg (third forward)) 0d (first forward)))
 		up (vec-cross-3d right forward)))
 
 (defun draw-frame ()
@@ -1615,9 +1615,9 @@
 		fine_lens (if fine_car (sun-lens (nums-add (first fine_car) (nums-scale (third fine_car) +fine_up))
 			(if map_lens sun_drawn_way sun_at) +fine_size +fine_deep :nil) (mat4x4-unity))
 		near_pics (list (first sun_pics) (if near_on "p cars" near_blank) (if near_on "p fine" near_blank))
-		sun_vals (cat (list (list 'sun_on (if (and sun_on map_lens (> (second sun_at) +sun_low)) +double_1 +double_0)))
+		sun_vals (cat (list (list 'sun_on (if (and sun_on map_lens (> (second sun_at) +sun_low)) 1d 0d)))
 			(sun-vals "sun" +sun_texels +sun_size +sun_deep)
-			(list (list 'near_on (if near_on +double_1 +double_0))) (sun-vals "near" +near_texels +near_size +near_deep)
+			(list (list 'near_on (if near_on 1d 0d))) (sun-vals "near" +near_texels +near_size +near_deep)
 			(sun-vals "fine" +fine_texels +fine_size +fine_deep)))
 	(defq spread_x (view-spread +spread_y (first size) (second size))
 		look (view-look right up forward)
@@ -1636,13 +1636,13 @@
 		;the headlights, below the eye, on through dusk as the light goes
 		lit (list (list 'sun sun) (list 'daylight daylight) (list 'above above) (list 'haze haze) (list 'eye eye)
 			(list 'lamp (nums-sub eye (nums-scale up +lamp_under))) (list 'lamp_way forward) (list 'lamp_side right)
-			(list 'lamp_up up) (list 'lamps (max +double_0 (min +double_1 (* (- night +lamps_from) +lamps_rise))))
+			(list 'lamp_up up) (list 'lamps (max 0d (min 1d (* (- night +lamps_from) +lamps_rise))))
 			;the land's noise, for the woods far off
 			(list 'land_shift (first (. circuit :find :land)))
 			;the detail, (detail-set)
 			(list 'grain_reach grain_reach) (list 'sheen_on sheen_on) (list 'dapple_reach dapple_reach))
 		lit (cat lit sun_vals)
-		road_p (cat lit (list (list 'half (* (. circuit :find :width) +double_1/2))
+		road_p (cat lit (list (list 'half (* (. circuit :find :width) 0.5d))
 			(list 'start (* (n2d (. circuit :find :start)) (. circuit :find :step))) (list 'round (. circuit :find :length))
 			;the grid behind the start, its slots, how far back the first, how
 			;far apart, and how far across the first is
@@ -1685,12 +1685,12 @@
 						(mat4x4-roty (* seconds +moon_turn)))))))
 				(list 'spin spin) (list 'lens view))
 			(list (list 'sun sun_at) (list 'haze haze) (list 'above above) (list 'rise (second moon_way))
-				(list 'bright (+ +sky_bright (* +double_3 night))))
+				(list 'bright (+ +sky_bright (* 3d night))))
 			(list moon_map) moon_files))
 		(list (list +mesh_sky '()
 			(list (list 'forward forward) (list 'right right) (list 'up up)
 				(list 'spread (doubles spread_x +spread_y)) (list 'sun sun_at) (list 'haze haze) (list 'above above)
-				(list 'moon moon_way) (list 'night night) (list 'time seconds) (list 'starry +double_1)
+				(list 'moon moon_way) (list 'night night) (list 'time seconds) (list 'starry 1d)
 				;the far hills and the line of trees before them
 				(list 'hills +sky_hills) (list 'hill_green (apply (const doubles) (map (const *) +hill_green daylight)))
 				(list 'trees +sky_trees) (list 'tree_green (apply (const doubles) (map (const *) +tree_line_green daylight))))
@@ -1732,8 +1732,8 @@
 	; (config-metres v) -> str
 	;a doubles of places as text, each to the centimetre, for :eye and :look
 	(join (map (lambda (x)
-			(defq cm (n2i (floor (+ (* (abs x) +config_cm) +double_1/2))) frac (str (% cm 100)))
-			(cat (if (and (< x +double_0) (> cm 0)) "-" "") (str (/ cm 100)) "." (if (< (length frac) 2) (cat "0" frac) frac)))
+			(defq cm (n2i (floor (+ (* (abs x) +config_cm) 0.5d))) frac (str (% cm 100)))
+			(cat (if (and (< x 0d) (> cm 0)) "-" "") (str (/ cm 100)) "." (if (< (length frac) 2) (cat "0" frac) frac)))
 		v) " "))
 
 (defun config-sample (c)
@@ -1771,7 +1771,7 @@
 	(cond
 		(circuit
 			(defq riding :nil asks (list))
-			(ride-on +double_0)
+			(ride-on 0d)
 			(land-cover asks)
 			(if (nempty? asks) (. jobs :add asks))
 			(. jobs :order (const job-far))
@@ -1793,7 +1793,7 @@
 				(setq frame_last (pii-time))
 				(if (getf *canvas* +canvas_pixmap 0) (map-off)))
 			;those that come to watch are told all the same
-			((app-still? (moving?)) (cast-on +double_0))
+			((app-still? (moving?)) (cast-on 0d))
 			(circuit
 				;the map over the new canvas again
 				(when (or again was_held)
@@ -1815,7 +1815,7 @@
 		((= id (. *hands* :get_id))
 			(setq rx (+ rx +map_in) ry (+ ry +map_in)))
 		((setq w :nil)))
-	(if w (list (- (/ (n2d (* 2 rx)) (n2d w)) +double_1) (- +double_1 (/ (n2d (* 2 ry)) (n2d h))))))
+	(if w (list (- (/ (n2d (* 2 rx)) (n2d w)) 1d) (- 1d (/ (n2d (* 2 ry)) (n2d h))))))
 
 (defun main ()
 	;one of it on this system, ./app.lisp: what is sent to it is not read
@@ -1919,7 +1919,7 @@
 					((= id +event_ride)
 						(setq riding (not riding))
 						;held, the engine halts at once; let go, it pulls away
-						(unless riding (setq engine_gain +double_0 pitch +pitch_idle))
+						(unless riding (setq engine_gain 0d pitch +pitch_idle))
 						(app-run-show *ride* riding))
 					((= id +event_mode)
 						(mode-set (elem-get +modes (. *mode* :get_selected))))
@@ -1929,7 +1929,7 @@
 					;buttons nothing to them
 					((and (= (getf msg +ev_msg_type) +ev_type_mouse)
 							(defq at (pointer-at id (getf msg +ev_msg_mouse_rx) (getf msg +ev_msg_mouse_ry))))
-						(and (hand-mode?) (<= (second at) +double_0)
+						(and (hand-mode?) (<= (second at) 0d)
 							(setq wheel_want (mouse-wheel (first at)) foot_want (mouse-foot (second at))))
 						(. *window* :event msg))
 					((. *window* :event msg)))

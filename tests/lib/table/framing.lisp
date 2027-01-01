@@ -6,9 +6,9 @@
 ;and up, of the half of the frame, the foot and the head, and the left and the right, as far as each other
 (defun tf-framed (round up_by flat)
 	; (tf-framed round up flat) -> (left right low top)
-	(defq round (n2d round) up_by (n2d up_by) lens 0.42d spread (/ (* lens +double_4) +double_3)
+	(defq round (n2d round) up_by (n2d up_by) lens 0.42d spread (/ (* lens 4d) 3d)
 		forward (doubles (neg (* (sin round) (cos up_by))) (neg (sin up_by)) (* (cos round) (cos up_by)))
-		right (vec-norm (vec-cross-3d forward (doubles +double_0 +double_1 +double_0))) up (vec-cross-3d right forward))
+		right (vec-norm (vec-cross-3d forward (doubles 0d 1d 0d))) up (vec-cross-3d right forward))
 	(bind '(across high off) (table-fit right up forward spread lens flat))
 	(defq wide (lambda (place) (if flat (/ (* off spread) lens) (* spread (+ off (vec-dot place forward)))))
 		tall (lambda (place) (if flat off (* lens (+ off (vec-dot place forward))))))
@@ -24,7 +24,7 @@
 (defq tf_offs (map (lambda (round)
 	(defq round (n2d round) up_by 0.62d lens 0.42d
 		forward (doubles (neg (* (sin round) (cos up_by))) (neg (sin up_by)) (* (cos round) (cos up_by)))
-		right (vec-norm (vec-cross-3d forward (doubles +double_0 +double_1 +double_0))) up (vec-cross-3d right forward))
-	(third (table-fit right up forward (/ (* lens +double_4) +double_3) lens :nil *fit_round*))) '(0.0 0.2 0.45 0.785 1.1 1.3)))
+		right (vec-norm (vec-cross-3d forward (doubles 0d 1d 0d))) up (vec-cross-3d right forward))
+	(third (table-fit right up forward (/ (* lens 4d) 3d) lens :nil *fit_round*))) '(0.0 0.2 0.45 0.785 1.1 1.3)))
 (bind '(tf_least tf_most) (table-fit-ends tf_offs))
 (assert-true "fitted all the way round, the board is as far off whichever way it is turned" (< (/ tf_most tf_least) 1.003d))

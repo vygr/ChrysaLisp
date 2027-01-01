@@ -4,7 +4,6 @@
 ;seq_ modules, raw kinds in bytes
 (report-header "Arrays: made, filled, pushed, popped, cleared, set, sorted, and as they grow")
 
-(import "lib/consts/numbers.inc")
 
 ;what a release binds in root.inc as elem-erase
 (defq ta_erase (ffi "class/array/lisp_erase"))
@@ -59,7 +58,7 @@
 ; --- each is of its own class, and is told from the rest ---
 
 (assert-list-eq "the class of each" '(:nums :fixeds :path :doubles :list)
-	(map (# (last (type-of %0))) (list (nums 1) (fixeds 1.0) (path 1.0) (doubles +double_1) (list 1))))
+	(map (# (last (type-of %0))) (list (nums 1) (fixeds 1.0) (path 1.0) (doubles 1d) (list 1))))
 (test-cases
 	(eql (nums 1 2) (nums 1 3)) :nil
 	(eql (nums 1 2) (nums 1 2 3)) :nil

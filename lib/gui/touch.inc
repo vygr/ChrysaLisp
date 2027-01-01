@@ -10,7 +10,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "gui/lisp.inc")
-(import "././consts/numbers.inc")
 (import "././math/vector.inc")
 
 ;module
@@ -19,7 +18,7 @@
 ;the fingers down, each (id place), the first to land first; and have there
 ;been two since the last time there were none, so what is left of a pinch as
 ;one is lifted is no drag; and the nearest two are taken as, pixels
-(defq *touches* (list) *touch_pinch* :nil +touch_least +double_8)
+(defq *touches* (list) *touch_pinch* :nil +touch_least 8d)
 
 (defun touch-apart ()
 	; (touch-apart) -> double

@@ -88,8 +88,8 @@
 	;the blur's colour at a place on it, 0 to 1 across and down, the four
 	;pixels round it mixed by how near it is to each
 	(bind '(w h &ignore) blur)
-	(defq fx (max +double_0 (min (n2d (dec w)) (- (* u (n2d w)) +double_1/2)))
-		fy (max +double_0 (min (n2d (dec h)) (- (* v (n2d h)) +double_1/2)))
+	(defq fx (max 0d (min (n2d (dec w)) (- (* u (n2d w)) 0.5d)))
+		fy (max 0d (min (n2d (dec h)) (- (* v (n2d h)) 0.5d)))
 		x0 (n2i fx) y0 (n2i fy) x1 (min (inc x0) (dec w)) y1 (min (inc y0) (dec h))
 		tx (- fx (n2d x0)) ty (- fy (n2d y0))
 		a (+ x0 (* y0 w)) b (+ x1 (* y0 w)) c (+ x0 (* y1 w)) d (+ x1 (* y1 w)))
@@ -102,8 +102,8 @@
 (defun vivid (rgb)
 	; (vivid (r g b)) -> (r g b)
 	;a colour made twice as far from its grey, and a little brighter
-	(defq grey (/ (reduce (const +) rgb +double_0) +double_3))
-	(map (# (max +double_0 (* +vivid_bright (+ grey (* +double_2 (- %0 grey)))))) rgb))
+	(defq grey (/ (reduce (const +) rgb 0d) 3d))
+	(map (# (max 0d (* +vivid_bright (+ grey (* 2d (- %0 grey)))))) rgb))
 
 (defun channel (v)
 	; (channel v) -> num
@@ -117,7 +117,7 @@
 		wisp (shader-vp-func program 'wisp) dust (shader-vp-func program 'dust)
 		;the far nebula's two colours, the picture's amber and its teal, their
 		;colour made stronger, a blur greys it
-		amber (vivid (blur-at coarse +double_1/5 +amber_v))
+		amber (vivid (blur-at coarse 0.2d +amber_v))
 		teal (vivid (blur-at coarse +teal_u +teal_v))
 		;the mean of the picture's colours, the glow over all of the sky
 		mean (map! (# (/ (nums-sum %0) +coarse_pixels)) (list coarse) 2 -1)
@@ -129,10 +129,10 @@
 	(bind '(bx by bz) band_pole)
 	(bind '(fx fy fz) far_at)
 	(each! (lambda ()
-			(defq row (!) lat (* +double_pi (- +double_1/2 (/ (+ (n2d row) +double_1/2) (n2d +map_h))))
+			(defq row (!) lat (* +double_pi (- 0.5d (/ (+ (n2d row) 0.5d) (n2d +map_h))))
 				cl (cos lat) sl (sin lat))
 			(each! (lambda ()
-					(defq col (!) lon (* +double_2pi (- (/ (+ (n2d col) +double_1/2) (n2d +map_w)) +double_1/2))
+					(defq col (!) lon (* +double_2pi (- (/ (+ (n2d col) 0.5d) (n2d +map_w)) 0.5d))
 						dx (* cl (sin lon)) dy sl dz (* (neg cl) (cos lon))
 						toward (+ (* dx px) (* dy py) (* dz pz))
 						across (+ (* dx ax) (* dy ay) (* dz az)) up (+ (* dx ux) (* dy uy) (* dz uz))
@@ -147,33 +147,33 @@
 						;moved in and out by the nebula's thickness, so its edge is uneven
 						out_by (if (> toward +toward_edge)
 							(+ (* box +out_box) (* +out_round (sqrt (+ (* x x) (* y y))))
-								(* +out_wisp (- w +double_1/2)))
+								(* +out_wisp (- w 0.5d)))
 							+out_none)
 						;outside it the nebula goes on as the edge has it, then thins out,
 						;less far than it is wide, and further in thick ways
 						outside (ease +outside_from +outside_to box)
-						spread (- +double_1 (ease +spread_from (+ +spread_to (* +spread_wisp w)) out_by))
+						spread (- 1d (ease +spread_from (+ +spread_to (* +spread_wisp w)) out_by))
 						far (* spread spread (+ +far_least (* +far_wisp w)))
-						glow (* +glow_wisp w (+ +double_1/4 (* +glow_toward (max toward +double_0))))
-						u (+ +double_1/2 (* +double_1/2 x)) v (- +double_1/2 (* +double_1/2 y))
+						glow (* +glow_wisp w (+ 0.25d (* +glow_toward (max toward 0d))))
+						u (+ 0.5d (* 0.5d x)) v (- 0.5d (* 0.5d y))
 						;the galaxy's band, wide and faint with a brighter core, dark
 						;lanes of dust in it, uneven along it
 						from_band (abs (+ (* dx bx) (* dy by) (* dz bz)))
 						lanes (dust (doubles dx dy dz))
-						galaxy (* (+ (* +double_1/20 (- +double_1 (ease +double_0 +band_wide from_band)))
-								(* +core_bright (- +double_1 (ease +double_0 +core_wide from_band))))
+						galaxy (* (+ (* 0.05d (- 1d (ease 0d +band_wide from_band)))
+								(* +core_bright (- 1d (ease 0d +core_wide from_band))))
 							(+ +lanes_least (* +lanes_deep lanes))
-							(+ +band_uneven_least (* +band_uneven (wisp (doubles (+ (* dx +band_scale) +double_4)
-								(+ (* dy +band_scale) +double_1) (+ (* dz +band_scale) +double_7))))))
+							(+ +band_uneven_least (* +band_uneven (wisp (doubles (+ (* dx +band_scale) 4d)
+								(+ (* dy +band_scale) 1d) (+ (* dz +band_scale) 7d))))))
 						;the far nebula, a cloud round its way, its edge and its body
 						;moved by noise of their own, amber into teal
-						w3 (wisp (doubles (+ (* dx +cloud_scale) +double_7) (+ (* dy +cloud_scale) +double_3)
-							(+ (* dz +cloud_scale) +double_9)))
-						cloud (* +double_1/2 (+ +double_1/4 (* +cloud_wisp w3))
+						w3 (wisp (doubles (+ (* dx +cloud_scale) 7d) (+ (* dy +cloud_scale) 3d)
+							(+ (* dz +cloud_scale) 9d)))
+						cloud (* 0.5d (+ 0.25d (* +cloud_wisp w3))
 							(ease +cloud_from +cloud_to
-								(+ (* dx fx) (* dy fy) (* dz fz) (* +cloud_edge_wisp (- w3 +double_1/2)))))
-						hue (ease +double_1/4 +hue_to (wisp (doubles (+ (* dx +hue_scale) +double_1)
-							(+ (* dy +hue_scale) +hue_off_y) (+ (* dz +hue_scale) +double_4)))))
+								(+ (* dx fx) (* dy fy) (* dz fz) (* +cloud_edge_wisp (- w3 0.5d)))))
+						hue (ease 0.25d +hue_to (wisp (doubles (+ (* dx +hue_scale) 1d)
+							(+ (* dy +hue_scale) +hue_off_y) (+ (* dz +hue_scale) 4d)))))
 					;the fine blur within the picture, the coarse one past it, and
 					;between them the one into the other
 					(bind '(r g b) (map (lambda (in out) (+ in (* outside (- (* out far) in))))

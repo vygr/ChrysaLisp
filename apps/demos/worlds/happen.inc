@@ -32,7 +32,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "service/audio/app.inc")
-(import "lib/consts/numbers.inc")
 (import "./board.inc")
 
 ;what may happen: a power taken, its use begun; a wind, switches filled or
@@ -218,7 +217,7 @@
 	;what is heard as it happens, side -1 the left to 1 the right, loud 1 if
 	;not said, all doubles; no two the same, a little up or down,
 	;but for a note, that is as much higher as it is
-	(setd loud +double_1)
+	(setd loud 1d)
 	(when happen_sounds
 		(defq vary (ifn note (+ 0.95d (/ (n2d (random 100)) 1000d))))
 		(each (lambda (row)
@@ -244,14 +243,14 @@
 	(when (> (- now happen_knocked) +knock_every)
 		(defq note (if (= what +hap_carol) (happen-note now)))
 		(setq happen_knocked now)
-		(happen-heard what pan (min +double_1 (* hard hard +double_2)) note))
+		(happen-heard what pan (min 1d (* hard hard 2d)) note))
 	what)
 
 (defun happen-pool? (at)
 	; (happen-pool? at) -> :t | :nil
 	;is a place in a puddle, where it rains: ./rain.shader's (pool-at) has
 	;the same cells, the two are to be changed together
-	(defq x (n2i (first at)) z (n2i (third at)) dx (- (first at) (n2d x) +double_1/2) dz (- (third at) (n2d z) +double_1/2))
+	(defq x (n2i (first at)) z (n2i (third at)) dx (- (first at) (n2d x) 0.5d) dz (- (third at) (n2d z) 0.5d))
 	(and (< (% (+ (* 7 x) (* 5 z) (* x z)) 11) 3) (< (+ (* dx dx) (* dz dz)) +pool_wide2)))
 
 (defun happen-joint? (floor at &optional used)
@@ -272,7 +271,7 @@
 	;a joint of the floor heard, if one is gone over
 	(when (happen-joint? floor at used)
 		(defq row (elem-get *floors* floor))
-		(. happen_sounds :play (elem-get row +rolled_joint) :volume (* (n2d (elem-get row +rolled_knock)) (min +double_1 (+ +double_1/4 speed)))
+		(. happen_sounds :play (elem-get row +rolled_joint) :volume (* (n2d (elem-get row +rolled_knock)) (min 1d (+ 0.25d speed)))
 			:pitch (+ 0.93d (/ (n2d (random 140)) 1000d)) :pan pan)))
 
 (defun happen-around (floor &optional much)
@@ -280,7 +279,7 @@
 	;what is heard all the time where a +floor is, if anything, the rain, or
 	;water, much of it 0 to 1, all if not said, and what is heard now and
 	;then: said each frame, of what is seen, not of where the ball is
-	(setd much +double_1)
+	(setd much 1d)
 	(when happen_sounds
 		(defq row (elem-get *floors* floor) always (if (> (length row) +rolled_always) (elem-get row +rolled_always)))
 		(cond
@@ -297,11 +296,11 @@
 	;is, for the joints there are in it, and is there anything on that cell
 	(when happen_sounds
 		(bind '(sound most low high &ignore) (elem-get *floors* floor))
-		(defq roar (. happen_sounds :pick 'roar) loud (* (n2d most) (min +double_1 speed)))
+		(defq roar (. happen_sounds :pick 'roar) loud (* (n2d most) (min 1d speed)))
 		(cond
 			((> loud 0.01d)
 				(if at (happen-joint floor speed pan at used))
-				(setq happen_rolling :t happen_roller (sfx-hold happen_roller (. happen_sounds :pick sound) :volume loud :pitch (+ (n2d low) (* (n2d high) (min +double_2 speed))) :pan pan)))
+				(setq happen_rolling :t happen_roller (sfx-hold happen_roller (. happen_sounds :pick sound) :volume loud :pitch (+ (n2d low) (* (n2d high) (min 2d speed))) :pan pan)))
 			(happen_rolling (sfx-release happen_roller 0.08) (setq happen_rolling :nil)))
 		(cond
 			(blown (setq happen_blowing :t happen_wind (sfx-hold happen_wind roar :volume +wind_loud :pitch +wind_pitch :pan pan)))
@@ -313,8 +312,8 @@
 	;melting: said each frame
 	(when happen_sounds
 		(cond
-			((> heat +double_1/10)
-				(setq happen_hot :t happen_hiss (sfx-hold happen_hiss (. happen_sounds :pick 'sift) :volume (* heat heat +hiss_loud) :pitch (+ +hiss_pitch (* heat +double_1/2)) :pan pan)))
+			((> heat 0.1d)
+				(setq happen_hot :t happen_hiss (sfx-hold happen_hiss (. happen_sounds :pick 'sift) :volume (* heat heat +hiss_loud) :pitch (+ +hiss_pitch (* heat 0.5d)) :pan pan)))
 			(happen_hot (sfx-release happen_hiss 0.3) (setq happen_hot :nil)))))
 
 (defun happen-bit (what)

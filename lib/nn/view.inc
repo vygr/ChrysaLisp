@@ -218,13 +218,13 @@
 	(each (lambda ((rows &ignore) from to figs)
 			(task-slice)
 			(defq paths (map (lambda (&ignore) (list)) figs)
-				top (reduce (lambda (m row) (reduce (# (max %0 (abs (n2d %1)))) row m)) rows +double_0))
-			(and from to (> top +double_0)
+				top (reduce (lambda (m row) (reduce (# (max %0 (abs (n2d %1)))) row m)) rows 0d))
+			(and from to (> top 0d)
 				(each (lambda (row dst)
 						;the strongest few into this unit, a pass for each
 						(defq best (list))
 						(times +nn_view_into
-							(defq i -1 w +double_0)
+							(defq i -1 w 0d)
 							(each (# (and (> (abs (n2d %0)) w) (not (find (!) best)) (setq i (!) w (abs (n2d %0))))) row)
 							(if (>= i 0) (push best i)))
 						(bind '(dx dy) (nn-view-unit dst))
@@ -232,7 +232,7 @@
 								(bind '(sx sy) (nn-view-unit (elem-get from i)))
 								(defq v (n2d (elem-get row i))
 									level (min (dec n_levels) (n2i (* (/ (abs v) top) (n2d n_levels))))
-									k (+ level (if (< v +double_0) n_levels 0)))
+									k (+ level (if (< v 0d) n_levels 0)))
 								(push (elem-get paths k) (list :nil (path (n2q sx) (n2q sy) (n2q dx) (n2q dy)))))
 							best))
 					rows to))
@@ -253,14 +253,14 @@
 	(def stage :nn_view_dirty :t)
 	(when (and (nempty? units) (last units))
 		(defq from (last units) rows (first (last net)) at 0
-			top (reduce (lambda (m row) (reduce (# (max %0 (n2d %1))) row m)) rows +double_0))
+			top (reduce (lambda (m row) (reduce (# (max %0 (n2d %1))) row m)) rows 0d))
 		(each (lambda (row bar)
 				;an app's own task, on the node the GUI is on: it is let in
 				(task-slice)
 				(defq best (list))
 				;the strongest few, a pass for each
 				(times +nn_view_strong
-					(defq i -1 w +double_0)
+					(defq i -1 w 0d)
 					(each (# (and (> (n2d %0) w) (not (find (!) best)) (setq i (!) w (n2d %0)))) row)
 					(push best i))
 				(each (lambda (i)
@@ -288,9 +288,9 @@
 	(each (lambda (layer a)
 			(task-slice)
 			(when layer
-				(defq top (max (reduce (# (max %0 (n2d %1))) a +double_0) +nn_view_top_least))
+				(defq top (max (reduce (# (max %0 (n2d %1))) a 0d) +nn_view_top_least))
 				(each (lambda (fig v)
-						(defq k (n2i (* (/ (max (n2d v) +double_0) top) +nn_view_grey_most)))
+						(defq k (n2i (* (/ (max (n2d v) 0d) top) +nn_view_grey_most)))
 						(. fig :add (Tween :fig_fill (+ 0xff000000 (<< (+ 0x26 (/ (* k (- 0xff 0x26)) 255)) 16)
 							(<< (+ 0x2c (/ (* k (- 0xb0 0x2c)) 255)) 8) (+ 0x36 (/ (* k (- 0x40 0x36)) 255))) 0.25)))
 					layer a)))

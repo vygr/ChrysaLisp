@@ -55,7 +55,7 @@
 					(setq y (- backdrop_height h) yv -22)
 					;the bounce heard from where across the window it is, -1 at
 					;the left to 1 at the right
-					(sfx-play handle :pan (- (/ (n2d (+ (* x 2) w)) (n2d backdrop_width)) +double_1)))
+					(sfx-play handle :pan (- (/ (n2d (+ (* x 2) w)) (n2d backdrop_width)) 1d)))
 				(if (< x 0) (setq x 0 xv (abs xv)))
 				(if (> x (- backdrop_width w)) (setq x (- backdrop_width w) xv (neg (abs xv))))
 				(. frame :set_bounds x y w h)

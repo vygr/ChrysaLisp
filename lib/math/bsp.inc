@@ -46,7 +46,7 @@
 	(defq i (* node 4))
 	(< (- (* (elem-get lines (+ i 2)) (- y (elem-get lines (inc i))))
 			(* (elem-get lines (+ i 3)) (- x (elem-get lines i))))
-		+double_0))
+		0d))
 
 (defun bsp-leaf (bsp x y)
 	; (bsp-leaf bsp x y) -> leaf

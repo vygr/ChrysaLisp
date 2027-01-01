@@ -59,13 +59,13 @@
 	; (floats-buffer n [val]) -> buffer
 	;of so many floats, each val if said, else each 0
 	(defq b (gpu-buffer (* n +int_size)))
-	(gpu-write b 0 (fill (cap n (floats)) n (ifn val +float_0)))
+	(gpu-write b 0 (fill (cap n (floats)) n (ifn val 0f)))
 	b)
 
 (defun adam-go (rlg vals to bufs rate least most)
 	; (adam-go rlg vals to bufs rate least most)
 	(enum-bind +rlg rlg beta1 beta2)
-	(go rlg +rl_kernel_adam (cat vals (list (list 'rate (/ rate (- +double_1 beta1))) (list 'unsquash (recip (- +double_1 beta2)))
+	(go rlg +rl_kernel_adam (cat vals (list (list 'rate (/ rate (- 1d beta1))) (list 'unsquash (recip (- 1d beta2)))
 		(list 'least least) (list 'most most))) to bufs))
 
 (defun forward-go (rlg n in from)
@@ -110,14 +110,14 @@
 						(defq n (+ (* ins outs) outs))
 						(map (const floats-buffer) (list (* ins outs) outs n n (* (max batch actors) outs) (* batch outs)))) (nn-layers model))
 				(list (floats-buffer 1) (floats-buffer acts (const (n2f +rl_spread))) (floats-buffer acts) (floats-buffer acts))
-				+double_1 +double_1 0))
+				1d 1d 0))
 			(rl-gpu-params rlg params spreads))))
 
 (defun rl-gpu-read (rlg)
 	; (rl-gpu-read rlg) -> (params spreads)
 	;its network and spreads as they are, the params of the model's kind,
 	;the spreads doubles
-	(defq back (# (gpu-read %0 0 (fill (cap %1 (floats)) %1 +float_0))))
+	(defq back (# (gpu-read %0 0 (fill (cap %1 (floats)) %1 0f))))
 	(list (nums-convert (reduce (lambda (out ((& ins outs &ignore) (w b &ignore))) (cat out (back w (* ins outs)) (back b outs)))
 			(map (const list) (nn-layers (elem-get rlg +rlg_model)) (elem-get rlg +rlg_layers)) (floats)) (nn-vector (elem-get rlg +rlg_model)))
 		(nums-convert (back (elem-get (elem-get rlg +rlg_spreads) +rl_layer_b) (elem-get rlg +rlg_acts)) (doubles))))
@@ -177,7 +177,7 @@
 	(enum-bind +rlg rlg model actors run batch acts bufs layers spreads)
 	(enum-bind +rl_buf bufs obs told earned sums batch_obs batch_told ds says)
 	(defq tickets (list) many (* actors run) row (rl-gpu-row rlg) descr (nn-layers model) ins (nn-ins model) outs (nn-outs model)
-		back (# (gpu-read %0 0 (fill (cap %1 (floats)) %1 +float_0))) of (# (nums-convert (slice %0 (* %1 %2) (* (inc %1) %2)) (doubles))))
+		back (# (gpu-read %0 0 (fill (cap %1 (floats)) %1 0f))) of (# (nums-convert (slice %0 (* %1 %2) (* (inc %1) %2)) (doubles))))
 	;what they see after the last step is only for its value
 	(rl-gpu-wait (rl-gpu-act rlg run seed :t))
 	(go rlg +rl_kernel_gain (list (list 'acts acts) (list 'run run) (list 'actors actors) (list 'keep gamma) (list 'lambda lambda_)) actors (list earned told sums))

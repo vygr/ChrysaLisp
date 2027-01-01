@@ -497,16 +497,16 @@
 	;scene's own, some spinning, those that meet bounced by a handler that
 	;counts them on the scene
 	(setq stage (Rostrum 640 480 :nil 11))
-	(defq world (Physics (doubles +mo_world_w +mo_world_h +double_0) +mo_world_cell))
+	(defq world (Physics (doubles +mo_world_w +mo_world_h 0d) +mo_world_cell))
 	(def stage :ros_world world :met 0)
 	(. world :on :ball :ball (lambda (a b way depth stands)
 		(def stage :met (inc (get :met stage)))
 		(. (. (get :ros_world stage) :mover) :hit a b way depth +mo_world_r +mo_world_r)))
 	(times 24
 		(defq rnd (lambda (n) (n2d (- (. stage :random (* 2 n)) n)))
-			thing (. world :add :ball (doubles (n2d (. stage :random 640)) (n2d (. stage :random 480)) +double_0)
-				(list :sphere +mo_world_r) :type +mo_type_ball :vel (doubles (rnd 120) (rnd 120) +double_0)
-				:spin (doubles +double_0 +double_0 (rnd 3) +double_1 +double_0 +double_0 +double_0))
+			thing (. world :add :ball (doubles (n2d (. stage :random 640)) (n2d (. stage :random 480)) 0d)
+				(list :sphere +mo_world_r) :type +mo_type_ball :vel (doubles (rnd 120) (rnd 120) 0d)
+				:spin (doubles 0d 0d (rnd 3) 1d 0d 0d 0d))
 			fig (Figure "ball"))
 		(. fig :set_outline (list (list :t (path-gen-ellipse 0.0 0.0 12.0 12.0 (path)))))
 		(. fig :add (Body world thing))

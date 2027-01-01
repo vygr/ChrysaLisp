@@ -46,14 +46,14 @@
 	;how near its beam, or its turret, must be to the way to the walker to
 	;see it, how long between two looks, and how long it is sure with no
 	;sight of it; how long a clue lasts
-	+pilot_cone +double_1/4 +pilot_turret +double_1 +pilot_look 0.3d +pilot_sure 1.5d +pilot_clue 30d
+	+pilot_cone 0.25d +pilot_turret 1d +pilot_look 0.3d +pilot_sure 1.5d +pilot_clue 30d
 	;one going round it: which ways it tries, and how much nearer or
 	;further off than its distance it may
-	+pilot_tries `'(,+double_1 ,+double_1 ,+double_1 ,+double_-1 ,+double_-1 ,+double_-1 ,+double_1/4 ,+double_-1/4)
+	+pilot_tries `'(1d 1d 1d -1d -1d -1d 0.25d -0.25d)
 	+pilot_nearer 0.6d +pilot_further 1.5d
 	;how long between two thoughts, how near a place it is there, and how
 	;far a goal moves before it is routed to again
-	+pilot_think +double_1/2 +pilot_there +double_6 +pilot_moved 24d
+	+pilot_think 0.5d +pilot_there 6d +pilot_moved 24d
 	;how far about where it is one with no clue goes, how much of the way
 	;to the walker besides, or away from it, so many mechs within so far of
 	;it being enough, and how fast; how far off a tank is heard by the
@@ -62,15 +62,15 @@
 	;how many of each kind, squads of scouts, are kept on their way to the
 	;walker, how often that is seen to, and how far ahead of it they are
 	;told, and how wide of that
-	*hunt_many* '(3 2 1 3) +hunt_every +double_1 +hunt_ahead 110d +hunt_about 10d
+	*hunt_many* '(3 2 1 3) +hunt_every 1d +hunt_ahead 110d +hunt_about 10d
 	;how far ahead along the road's middle a tank makes for, so it is back
 	;on it soon, and how near a junction's middle it is there; how far off
 	;its way it stops to turn, how near it is turned, and how long it is
 	;still either side of that
-	+tank_ahead 14d +tank_there +double_2 +tank_off 0.4d +tank_on 0.06d +tank_still 0.35d +track_turning 0.4d
+	+tank_ahead 14d +tank_there 2d +tank_off 0.4d +tank_on 0.06d +tank_still 0.35d +track_turning 0.4d
 	;how far from the walker it goes round, how fast then, how long it
 	;waits for one in its way, and how much of which way is chance
-	+tank_rounds 100d +tank_fights 0.6d +tank_waits +double_2 +tank_stray 40d
+	+tank_rounds 100d +tank_fights 0.6d +tank_waits 2d +tank_stray 40d
 	;a squad's: how near two of it is too near, and how hard one keeps
 	;apart beside 1 of where it goes; their places about its first, by
 	;which of it each is, how far behind and to the right, and how far
@@ -84,8 +84,8 @@
 	;and the turns it tries from its way, each way, the least first; how
 	;many thoughts of getting nowhere one is stuck after, how little is
 	;nowhere, and how far it then steps aside
-	+post_near 18d +post_ahead +double_10 *post_wide* '(1.8d 3.1d)
-	+post_turns `'(0.2d 0.4d 0.6d 0.8d 1.0d 1.2d 1.4d) +stuck_after 4 +stuck_by +double_1/2 +stuck_aside 22d)
+	+post_near 18d +post_ahead 10d *post_wide* '(1.8d 3.1d)
+	+post_turns `'(0.2d 0.4d 0.6d 0.8d 1.0d 1.2d 1.4d) +stuck_after 4 +stuck_by 0.5d +stuck_aside 22d)
 
 (defun pilot-yaw (dx dz)
 	; (pilot-yaw dx dz) -> double
@@ -106,7 +106,7 @@
 	(defq fx (sin way) fz (neg (cos way)))
 	(some (lambda ((px pz))
 			(defq dx (- px x) dz (- pz z) side (- (* dz fx) (* dx fz)))
-			(and (< +double_0 (+ (* dx fx) (* dz fz)) far) (< (abs side) wide) (neg side)))
+			(and (< 0d (+ (* dx fx) (* dz fz)) far) (< (abs side) wide) (neg side)))
 		posts))
 
 (defun post-round (posts x z way wide far side)
@@ -117,7 +117,7 @@
 	;it was if none is clear
 	(if (defq off (post-in-way? posts x z way wide far))
 		(progn
-			(setd side (if (> off +double_0) +double_-1 +double_1))
+			(setd side (if (> off 0d) -1d 1d))
 			(or (some (lambda (turn)
 					(some (lambda (s) (defq to (+ way (* turn s))) (unless (post-in-way? posts x z to wide far) (list to s)))
 						(list side (neg side))))
@@ -136,7 +136,7 @@
 	;(. pilots :came) when it is found, (sight from to) is nothing between
 	;two places, and (posts x z r) is where the trees and lamps standing so
 	;near one are, ((x z) ...)
-	(def this :walls walls :ask ask :asks 0 :sight sight :posts posts :at (list +double_0 +double_0 +double_0))
+	(def this :walls walls :ask ask :asks 0 :sight sight :posts posts :at (list 0d 0d 0d))
 
 	(defmethod :walker (units x y z)
 		; (. pilots :walker units x y z) -> pilots
@@ -152,12 +152,12 @@
 		;is, and cut off, not followed: now and then, of a kind that has too
 		;few with a clue, the nearest to a place ahead of it, the way it
 		;faces, is told about that
-		(when (>= now (ifn (get :hunt_at this) +double_0))
+		(when (>= now (ifn (get :hunt_at this) 0d))
 			(def this :hunt_at (+ now +hunt_every))
 			(bind '(px & pz) (get :at this))
 			(setq px (+ px (* +hunt_ahead (sin way))) pz (- pz (* +hunt_ahead (cos way))))
 			(each (lambda (many)
-					(defq design (!) near :nil best +double_0)
+					(defq design (!) near :nil best 0d)
 					(. units :each (lambda (unit)
 						(when (and (= (get :design unit) design) (not (get :leader unit)))
 							(defq far (+ (abs (- (get :x unit) px)) (abs (- (get :z unit) pz))))
@@ -165,8 +165,8 @@
 								((get :clue unit) (-- many))
 								((or (not near) (< far best)) (setq near unit best far))))))
 					(and near (> many 0)
-						(def near :clue (list (+ px (* +hunt_about (rnd-between +double_-1 +double_1))) (+ pz (* +hunt_about (rnd-between +double_-1 +double_1))) now :nil)
-							:think_at +double_0)))
+						(def near :clue (list (+ px (* +hunt_about (rnd-between -1d 1d))) (+ pz (* +hunt_about (rnd-between -1d 1d))) now :nil)
+							:think_at 0d)))
 				*hunt_many*))
 		this)
 
@@ -186,7 +186,7 @@
 		;a machine told of something at x z: its clue, unless it has seen the
 		;walker itself not long ago and this is but heard
 		(defq was (get :clue unit))
-		(if (or seen (not was) (not (elem-get was +clue_seen)) (> (- now (elem-get was +clue_at)) +double_5))
+		(if (or seen (not was) (not (elem-get was +clue_seen)) (> (- now (elem-get was +clue_at)) 5d))
 			(def unit :clue (list x z now seen)))
 		this)
 
@@ -199,7 +199,7 @@
 		(. units :each (lambda (other)
 			(when (or (eql other unit) (and squad (eql (get :squad other) squad)))
 				(. me :told other px pz now :t)
-				(unless (. me :sure? other now) (def other :way_asked :nil :route '() :think_at +double_0)))))
+				(unless (. me :sure? other now) (def other :way_asked :nil :route '() :think_at 0d)))))
 		this)
 
 	(defmethod :heard (units x z far now)
@@ -224,7 +224,7 @@
 			seen_at (ifn (get :seen_at unit) -100d))
 		(def unit :far far :way way)
 		;not before it has stood a moment, posed, nor all at once
-		(unless (get :look_at unit) (def unit :look_at (+ now +double_1/10 (* (rnd-unit) +pilot_look))))
+		(unless (get :look_at unit) (def unit :look_at (+ now 0.1d (* (rnd-unit) +pilot_look))))
 		(when (and (< far (pilot-sight (get :design unit))) (>= now (get :look_at unit))
 				(or (and mech (< (- now seen_at) +pilot_sure))
 					(< (abs (angle-near (- way (if mech (- (get :aim unit) (get :spin unit)) (get :aim unit))))) (if mech +pilot_cone +pilot_turret))))
@@ -238,8 +238,8 @@
 					(. me :told %0 px pz now :t)))))))
 		;its beam its colour; a route it had let go of as it first sees it
 		(defq sure (< (- now seen_at) +pilot_sure))
-		(and sure (not (get :was_sure unit)) (def unit :way_asked :nil :route '() :think_at +double_0))
-		(def unit :was_sure sure :lit (if sure +float_1 +float_0)))
+		(and sure (not (get :was_sure unit)) (def unit :way_asked :nil :route '() :think_at 0d))
+		(def unit :was_sure sure :lit (if sure 1f 0f)))
 
 	(defmethod :sure? (unit now)
 		; (. pilots :sure? unit now) -> :t | :nil
@@ -284,12 +284,12 @@
 				;further off as it finds room, else up to it; one with a post
 				;still to come to goes on to it
 				(when (empty? route)
-					(defq side (ifn (get :side unit) (if (> (get :hash unit) +float_1/2) +double_1 +double_-1)) from (+ (get :way unit) +double_pi)
-						post (some (# (defq turn (* %0 side round (rnd-between +double_1/2 +double_1)) far (* ring (rnd-between +pilot_nearer +pilot_further))
+					(defq side (ifn (get :side unit) (if (> (get :hash unit) 0.5f) 1d -1d)) from (+ (get :way unit) +double_pi)
+						post (some (# (defq turn (* %0 side round (rnd-between 0.5d 1d)) far (* ring (rnd-between +pilot_nearer +pilot_further))
 								gx (in_city (+ px (* far (sin (+ from turn))))) gz (in_city (- pz (* far (cos (+ from turn))))))
 							(if (. walls :clear? x z gx gz) (list gx gz (* %0 side)))) +pilot_tries))
 					(cond
-						(post (def unit :goal (slice post 0 2) :route (list (slice post 0 2)) :side (if (< (third post) +double_0) +double_-1 +double_1)))
+						(post (def unit :goal (slice post 0 2) :route (list (slice post 0 2)) :side (if (< (third post) 0d) -1d 1d)))
 						((> (get :far unit) ring) (go px pz)))))
 			(first_of
 				;its place beside the first of its squad, or in its tracks, if it
@@ -297,7 +297,7 @@
 				(defq slot (ifn (get :slot unit) 1) place (some (lambda (place)
 						(bind '(gx gz) (squad-place first_of place))
 						(and (< (+ (abs (- gx x)) (abs (- gz z))) +squad_far) (. walls :clear? x z gx gz) place))
-					(list (elem-get *squad_places* (% slot (length *squad_places*))) (list (* +squad_behind (n2d (inc slot))) +double_0))))
+					(list (elem-get *squad_places* (% slot (length *squad_places*))) (list (* +squad_behind (n2d (inc slot))) 0d))))
 				(if place (def unit :beside place :way_asked :nil :route '())
 					(go (get :x first_of) (get :z first_of))))
 			(clue
@@ -309,8 +309,8 @@
 			((empty? route)
 				;nearer the walker a little each time, unless there are enough by it
 				(defq k (if (< (get :many this) +pilot_many) +pilot_drawn (neg +pilot_drawn)))
-				(if (defq to (some (lambda (&ignore) (defq gx (in_city (+ x (* k (- px x)) (* +pilot_about (rnd-between +double_-1 +double_1))))
-							gz (in_city (+ z (* k (- pz z)) (* +pilot_about (rnd-between +double_-1 +double_1)))))
+				(if (defq to (some (lambda (&ignore) (defq gx (in_city (+ x (* k (- px x)) (* +pilot_about (rnd-between -1d 1d))))
+							gz (in_city (+ z (* k (- pz z)) (* +pilot_about (rnd-between -1d 1d)))))
 						(if (. walls :clear? gx gz gx gz) (list gx gz))) +pilot_tries))
 					(go (first to) (second to))))))
 
@@ -324,29 +324,29 @@
 		(defq yaw (get :yaw first_of) fx (sin yaw) fz (neg (cos yaw)) fast (get :speed first_of)
 			vx (+ (* fx fast) (* +squad_pull (- gx (get :x unit)))) vz (+ (* fz fast) (* +squad_pull (- gz (get :z unit))))
 			go (sqrt (+ (* vx vx) (* vz vz))))
-		(if (< go +double_1) (list (doubles fx +double_0 fz) +double_0)
-			(list (doubles (/ vx go) +double_0 (/ vz go)) (min +double_1 (/ go (first (last (get :made unit))))))))
+		(if (< go 1d) (list (doubles fx 0d fz) 0d)
+			(list (doubles (/ vx go) 0d (/ vz go)) (min 1d (/ go (first (last (get :made unit))))))))
 
 	(defmethod :mech (units unit now)
 		; (. pilots :mech units unit now) -> (want yaw)
 		;a mech's way and speed: along its route, schooling if of a squad
-		(when (>= now (ifn (get :think_at unit) +double_0))
-			(def unit :think_at (+ now +pilot_think (* (rnd-unit) +double_1/10)))
+		(when (>= now (ifn (get :think_at unit) 0d))
+			(def unit :think_at (+ now +pilot_think (* (rnd-unit) 0.1d)))
 			(. this :think units unit now)
 			(if (within (get :design unit) +design_small) (def unit :trunks ((get :posts this) (get :x unit) (get :z unit) +post_near))))
 		(defq route (ifn (get :route unit) '()) x (get :x unit) z (get :z unit) sure (. this :sure? unit now)
-			speed (cond (sure (elem-get (elem-get *pilot_kinds* (get :design unit)) +pilot_kind_fast)) ((get :clue unit) +double_1) (+pilot_stroll)))
+			speed (cond (sure (elem-get (elem-get *pilot_kinds* (get :design unit)) +pilot_kind_fast)) ((get :clue unit) 1d) (+pilot_stroll)))
 		(when (nempty? route)
 			(defq dx (- (first (first route)) x) dz (- (second (first route)) z))
 			(when (< (+ (* dx dx) (* dz dz)) (const (* +pilot_there +pilot_there)))
 				(def unit :route (setq route (rest route)))
-				(and sure (empty? route) (def unit :think_at +double_0))))
+				(and sure (empty? route) (def unit :think_at 0d))))
 		(defq first_of (get :leader unit) beside (and first_of (not sure) (get :beside unit)) want (cond
 			(beside (bind '(to go) (. this :beside unit first_of beside)) (setq speed go) to)
-			((nempty? route) (vec-norm (doubles (- (first (first route)) x) +double_0 (- (second (first route)) z))))))
+			((nempty? route) (vec-norm (doubles (- (first (first route)) x) 0d (- (second (first route)) z))))))
 		(and (get :squad unit) (not first_of) (not sure) (setq speed (min speed +squad_pace)))
 		(cond
-			((not want) (list +double_0 (get :yaw unit)))
+			((not want) (list 0d (get :yaw unit)))
 			(:t ;kept apart from the rest of its squad
 				(when (defq flock (if (get :squad unit) (. units :school unit +squad_near)))
 					(setq want (nums-add want (nums-scale (last flock) +squad_apart))))
@@ -385,29 +385,29 @@
 		;a corner: stopped, still a moment, turned where it stands, still
 		;again, and off
 		(defq held (. units :ahead? unit (first (get :at this)) (third (get :at this))) want (cond
-				(held +double_0)
+				(held 0d)
 				((and (. this :sure? unit now) (< (get :far unit) (const (* +tank_rounds 1.5d)))) +tank_fights)
-				(clue +double_1)
+				(clue 1d)
 				(+pilot_stroll))
 			way (pilot-yaw dx dz) yaw (get :yaw unit) off (abs (angle-near (- way yaw))) corner (get :corner unit) speed (get :speed unit)
-			till (lambda (next) (def unit :corner next :corner_at (+ now +tank_still))) turned +double_0)
+			till (lambda (next) (def unit :corner next :corner_at (+ now +tank_still))) turned 0d)
 		(cond
-			((and (find corner '(:stopped :turned)) (< now (get :corner_at unit))) (setq want +double_0 way yaw))
-			((eql corner :stopped) (def unit :corner :turning) (setq want +double_0 turned +track_turning))
-			((eql corner :turning) (setq want +double_0 turned +track_turning) (if (< off +tank_on) (till :turned)))
+			((and (find corner '(:stopped :turned)) (< now (get :corner_at unit))) (setq want 0d way yaw))
+			((eql corner :stopped) (def unit :corner :turning) (setq want 0d turned +track_turning))
+			((eql corner :turning) (setq want 0d turned +track_turning) (if (< off +tank_on) (till :turned)))
 			((eql corner :turned) (def unit :corner :nil))
 			((> off +tank_off)
-				(setq want +double_0 way yaw)
-				(if (< speed +double_1/10) (till :stopped))))
+				(setq want 0d way yaw)
+				(if (< speed 0.1d) (till :stopped))))
 		;held up too long, back the way it came
 		(cond
 			((not held) (def unit :held_at :nil))
-			((not (get :held_at unit)) (def unit :held_at (+ now (* +tank_waits (rnd-between +double_1 +double_2)))))
+			((not (get :held_at unit)) (def unit :held_at (+ now (* +tank_waits (rnd-between 1d 2d)))))
 			((and (not corner) (> now (get :held_at unit)))
 				(def unit :held_at :nil :to (get :from unit) :from (get :to unit))))
 		;how loud its tracks are, rolling or turning, easing to it
-		(defq roll (max turned (/ speed (first (last (get :made unit))))) was (ifn (get :rolling unit) +double_0))
-		(def unit :rolling (+ was (* (- roll was) +double_1/4)))
+		(defq roll (max turned (/ speed (first (last (get :made unit))))) was (ifn (get :rolling unit) 0d))
+		(def unit :rolling (+ was (* (- roll was) 0.25d)))
 		(list want way))
 
 	(defmethod :next (unit)
@@ -422,7 +422,7 @@
 		(each (lambda ((ni nj))
 				(when (and (<= 0 ni +blocks) (<= 0 nj +blocks))
 					(bind '(lx lz) (city-block-at ni nj))
-					(defq back (if (and from (= ni (first from)) (= nj (second from))) 100000d +double_0)
+					(defq back (if (and from (= ni (first from)) (= nj (second from))) 100000d 0d)
 						cost (+ back (* (rnd-unit) +tank_stray) (if clue
 							(abs (- (vec-length (doubles (- lx (elem-get clue +clue_x)) (- lz (elem-get clue +clue_z)))) +tank_rounds))
 							(* +block (n2d (max 0 (- (min ni nj (- +blocks ni) (- +blocks nj)) +tank_zone)))))))
@@ -440,9 +440,9 @@
 		(defq clue (get :clue unit) own (* (n2d (get :hash unit)) +double_2pi))
 		(cond
 			((. this :sure? unit now)
-				(list want yaw (get :way unit) (atan2 (- (second (get :at this)) (second (. unit :eye))) (max +double_1 (get :far unit)))))
+				(list want yaw (get :way unit) (atan2 (- (second (get :at this)) (second (. unit :eye))) (max 1d (get :far unit)))))
 			(clue (list want yaw (+ (pilot-yaw (- (elem-get clue +clue_x) (get :x unit)) (- (elem-get clue +clue_z) (get :z unit)))
-					(* +double_1/2 (sin (+ own (* now 0.9d))))) +double_0))
+					(* 0.5d (sin (+ own (* now 0.9d))))) 0d))
 			(:t (list want yaw (+ (get :yaw unit) (* (if (get :gait unit) 0.8d +double_hpi) (sin (+ own (* now 0.35d)))))
 					(* 0.08d (sin (+ own (* now 0.23d))))))))
 	)

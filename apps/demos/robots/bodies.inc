@@ -81,7 +81,7 @@
 				;which packs are there is written in this in its place
 				(cat (elem-get mind +mind_pieces)) (ifn (elem-get mind +mind_solids) "")) had (const shader-verts-str))
 			(blobs-pack (list (shader-verts-str state) (shader-verts-str middles) (shader-verts-str (elem-get mind +mind_keeps)) (shader-verts-str (elem-get mind +mind_told))
-				(doubles-str (doubles (elem-get mind +mind_since))) (doubles-str (doubles go (ifn firm +double_-1)))))))
+				(doubles-str (doubles (elem-get mind +mind_since))) (doubles-str (doubles go (ifn firm -1d)))))))
 
 	(defmethod :told (runner body at)
 		; (. bodies :told runner body at) -> at
@@ -144,7 +144,7 @@
 	; (body-made who ground) -> body
 	;one of the crew, a +body_who, that has its parts, its joints and its net, and how it is made is
 	;still to be said
-	(defq kind (getf who +body_who_kind) world (Jointed) robot (robot-make world kind (const (doubles +double_0 +double_0 +double_0)) (quat-unity)))
+	(defq kind (getf who +body_who_kind) world (Jointed) robot (robot-make world kind (const (doubles 0d 0d 0d)) (quat-unity)))
 	(robot-mate world)
 	(def world :solids ground)
 	(list world robot (mind-make kind :nil (memoize (cat "net_" who) (robot-net kind) 11)) -1 (nones +body_kept_size)))
@@ -168,7 +168,7 @@
 	(elem-set mind +mind_keeps (floats-in keeps))
 	(elem-set mind +mind_told (floats-in told))
 	(elem-set mind +mind_since (first (push (doubles) since)))
-	(bind '(state middles) (robot-on mind world robot dt go (if (>= firm +double_0) firm) (list state middles)))
+	(bind '(state middles) (robot-on mind world robot dt go (if (>= firm 0d) firm) (list state middles)))
 	(blobs-pack (list state middles (shader-verts-str (elem-get mind +mind_keeps)) (shader-verts-str (elem-get mind +mind_told)) (doubles-str (doubles (elem-get mind +mind_since))))))
 
 (defun squad-kept ()

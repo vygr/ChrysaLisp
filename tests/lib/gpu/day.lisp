@@ -1,21 +1,20 @@
 (report-header "GPU: a day that goes round, lib/gpu/day.inc")
 
-(import "lib/consts/numbers.inc")
 (import "lib/gpu/day.inc")
 
 ;the day, dusk, night and dawn, and that it goes round
 (defun dy-state (at) (day-state (n2d at)))
 (assert-list-eq "by day the light is the sun's and it is not night, by night it is the moon's, the sun down" '(:t :t) (list
-	(and (= (elem-get (dy-state 150) 7) +double_0) (> (second (first (dy-state 150))) +double_1/4) :t)
-	(and (= (elem-get (dy-state 480) 7) +double_1) (< (second (first (dy-state 480))) +double_0)
-		(> (second (second (dy-state 480))) +double_0) :t)))
-(defq dy_ways (map (lambda (_) (third (dy-state (!)))) (str-alloc 661)) dy_most +double_0 dy_low +double_1)
+	(and (= (elem-get (dy-state 150) 7) 0d) (> (second (first (dy-state 150))) 0.25d) :t)
+	(and (= (elem-get (dy-state 480) 7) 1d) (< (second (first (dy-state 480))) 0d)
+		(> (second (second (dy-state 480))) 0d) :t)))
+(defq dy_ways (map (lambda (_) (third (dy-state (!)))) (str-alloc 661)) dy_most 0d dy_low 1d)
 (reduce (lambda (was way)
 	(setq dy_most (max dy_most (vec-length (nums-sub way was))) dy_low (min dy_low (second way))) way) dy_ways (first dy_ways))
 (assert-list-eq "the light never races over the sky, from the sun to the moon it is out first, it never comes from under the land, it is all there by day and by night, and all but gone as the sun is down" '(:t :t :t) (list
-	(< dy_most +double_1/10)
+	(< dy_most 0.1d)
 	(> dy_low -0.01d)
-	(and (every (# (< (abs (- (vec-length (third (dy-state %0))) +double_1)) 0.01d)) '(150 480)) (< (reduce (# (min %0 (vec-length %1))) dy_ways +double_1) +double_1/10) :t)))
+	(and (every (# (< (abs (- (vec-length (third (dy-state %0))) 1d)) 0.01d)) '(150 480)) (< (reduce (# (min %0 (vec-length %1))) dy_ways 1d) 0.1d) :t)))
 (assert-eq "a day before is the same" (str (dy-state 100)) (str (dy-state -560)))
 (assert-list-eq "the clock's time: 07:00, 13:00, 19:00, 21:00, 05:00, round again" '(420 780 1140 1260 300 420)
 	(map (# (day-clock (n2d %0))) '(0 150 300 360 600 660)))
@@ -26,26 +25,26 @@
 (defclass Dy-slider () :nil
 	(def this :value 0 :drawn 0)
 	(defmethod :dirty () (def this :drawn (inc (get :drawn this))) this))
-(defq dy_slider (Dy-slider) dy_day (Day dy_slider +dy_start +double_10))
+(defq dy_slider (Dy-slider) dy_day (Day dy_slider +dy_start 10d))
 (assert-list-eq "it starts where it is told, ten times slower, 60 s on is 6 s, the slider is put there, 100 of 1000" (list +dy_start 66d 100) (list
 	(. dy_day :at)
 	(. dy_day :tick +dy_start)
 	(get :value dy_slider)))
 (. dy_day :tick +dy_start)
 (assert-eq "and drawn only as it moves" 1 (get :drawn dy_slider))
-(assert-eq "it goes round" +double_6 (. dy_day :tick +dy_round))
+(assert-eq "it goes round" 6d (. dy_day :tick +dy_round))
 ;a hand
 (def dy_slider :value 500)
 (. dy_day :drag)
 (assert-eq "it goes on from where a hand puts it" 330d (. dy_day :tick +dy_round))
-(assert-eq "on, and round" +double_0 (. dy_day :tick 9360d))
+(assert-eq "on, and round" 0d (. dy_day :tick 9360d))
 (assert-eq "the slider left to the hand for a second" 500 (get :value dy_slider))
 (def dy_day :dragged 0)
 (. dy_day :tick +dy_round)
 (. dy_day :tick 6126d)
 (assert-eq "then with the day again" 510 (get :value dy_slider))
 ;a day of an app's own
-(assert-eq "a day of its own, 1 all of it" +double_1/4 (. (Day (Dy-slider) +double_0 1800d +double_1) :tick 2250d))
+(assert-eq "a day of its own, 1 all of it" 0.25d (. (Day (Dy-slider) 0d 1800d 1d) :tick 2250d))
 ;the day put in an app's own vars
 (defq dy_seconds 4321d day dy_day sun_at :nil moon_way :nil sun :nil haze :nil above :nil daylight :nil shine :nil night :nil)
 (day-on dy_seconds)

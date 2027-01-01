@@ -26,7 +26,6 @@
 ;	(cat draws (. fires :draws seconds lens eye +fire_files))
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "././math/vector.inc")
 (import "././math/random.inc")
 (import "./particles.inc")
@@ -47,12 +46,12 @@
 ;it falls the faster, and how high in it its light is
 (defq +fire_files ''("lib/gpu/shaders/fire_vertex.shader" "lib/gpu/shaders/fire_lit.shader")
 	+fire_reversed_files ''("lib/gpu/shaders/fire_reversed_vertex.shader" "lib/gpu/shaders/fire_lit.shader")
-	+fire_colour (doubles +double_1 0.45d 0.12d) +fire_catch +double_1 +fire_out +double_1/4 +fire_dying 0.4d
+	+fire_colour (doubles 1d 0.45d 0.12d) +fire_catch 1d +fire_out 0.25d +fire_dying 0.4d
 	+fire_fall -9.81d +fire_lit_at 0.6d
 	;an ember of a spark's, how big, how far apart they are left, how many
 	;a step at most, how fast it must go to leave any and how fast they
 	;drift
-	+ember_size 0.16d +ember_apart 0.35d +ember_most 10 +ember_least +double_2 +ember_drift 0.7d
+	+ember_size 0.16d +ember_apart 0.35d +ember_most 10 +ember_least 2d +ember_drift 0.7d
 	;how high in a fire its smoke begins, of its size, and how fast it goes up
 	+smoke_from 0.9d +smoke_rise 3.2d)
 
@@ -60,7 +59,7 @@
 	; (fire-heat lit born life seconds) -> double
 	;how hot a fire is, 0 to 1: as much as it has caught, dying down at the
 	;end of its life
-	(* lit (max +double_0 (min +double_1 (/ (- life (- seconds born)) (* life +fire_dying))))))
+	(* lit (max 0d (min 1d (/ (- life (- seconds born)) (* life +fire_dying))))))
 
 (defclass Fires (mesh most) :nil
 	; (Fires mesh most) -> fires
@@ -72,7 +71,7 @@
 		;one lit, on what its key says, or :nil to fall, thrown at vel if
 		;given, till it is on something; the first lit let go of if there are too many
 		(defq all (get :all this))
-		(push all (list at extent seconds life (rnd-unit) key (ifn vel (doubles +double_0 +double_0 +double_0)) +double_0 +double_0))
+		(push all (list at extent seconds life (rnd-unit) key (ifn vel (doubles 0d 0d 0d)) 0d 0d))
 		(if (> (length all) (get :most this)) (def this :all (slice all 1 -1)))
 		this)
 
@@ -84,22 +83,22 @@
 		(defq embers (list))
 		(def this :embers embers :all (filter (lambda (fire)
 				(enum-bind +fire fire at born life key vel lit gone)
-				(defq more (min +double_1 (+ lit (/ dt +fire_catch))) less (max +double_0 (- lit (/ dt +fire_out))))
+				(defq more (min 1d (+ lit (/ dt +fire_catch))) less (max 0d (- lit (/ dt +fire_out))))
 				(cond
 					((>= (- seconds born) life) :nil)
 					((eql key :ground) (elem-set fire +fire_lit more))
 					((and key (defq now_at (where key)))
 						(elem-set fire +fire_at (first now_at))
 						(elem-set fire +fire_lit (if (second now_at) more less))
-						(unless (second now_at) (elem-set fire +fire_gone (particle-trail embers at (first now_at) gone seconds dt +ember_apart +ember_most +ember_size +ember_drift +double_1 +ember_least)))
+						(unless (second now_at) (elem-set fire +fire_gone (particle-trail embers at (first now_at) gone seconds dt +ember_apart +ember_most +ember_size +ember_drift 1d +ember_least)))
 						:t)
 					(:t (elem-set fire +fire_key :nil)
-						(setq vel (nums-add vel (doubles +double_0 (* +fire_fall dt) +double_0)))
+						(setq vel (nums-add vel (doubles 0d (* +fire_fall dt) 0d)))
 						(defq now_at (nums-add at (nums-scale vel dt)))
-						(elem-set fire +fire_gone (particle-trail embers at now_at gone seconds dt +ember_apart +ember_most +ember_size +ember_drift +double_1 +ember_least))
+						(elem-set fire +fire_gone (particle-trail embers at now_at gone seconds dt +ember_apart +ember_most +ember_size +ember_drift 1d +ember_least))
 						(elem-set fire +fire_at now_at) (elem-set fire +fire_vel vel) (elem-set fire +fire_lit less)
 						(when (defq on (under now_at))
-							(elem-set fire +fire_at (first on)) (elem-set fire +fire_key (second on)) (elem-set fire +fire_vel (doubles +double_0 +double_0 +double_0)))
+							(elem-set fire +fire_at (first on)) (elem-set fire +fire_key (second on)) (elem-set fire +fire_vel (doubles 0d 0d 0d)))
 						:t)))
 			(get :all this)))
 		this)
@@ -114,9 +113,9 @@
 				(enum-bind +fire fire at extent born life lit)
 				(when (< (rnd-unit) (* dt rate (fire-heat lit born life seconds)))
 					(push out (particle-piece
-						(nums-add at (doubles (* extent (rnd-between +double_-1/4 +double_1/4)) (* extent +smoke_from) (* extent (rnd-between +double_-1/4 +double_1/4))))
-						(doubles (rnd-between +double_-1/2 +double_1/2) (* +smoke_rise (rnd-between 0.7d 1.3d)) (rnd-between +double_-1/2 +double_1/2))
-						(rnd-way) +double_0 (* extent (rnd-between 0.4d 0.75d)) seconds)))
+						(nums-add at (doubles (* extent (rnd-between -0.25d 0.25d)) (* extent +smoke_from) (* extent (rnd-between -0.25d 0.25d))))
+						(doubles (rnd-between -0.5d 0.5d) (* +smoke_rise (rnd-between 0.7d 1.3d)) (rnd-between -0.5d 0.5d))
+						(rnd-way) 0d (* extent (rnd-between 0.4d 0.75d)) seconds)))
 				out)
 			(get :all this) (list)))
 
@@ -144,7 +143,7 @@
 	(defmethod :draws (seconds lens eye files)
 		; (. fires :draws seconds lens eye files) -> draws
 		;all of them that have caught a draw, if there are any
-		(if (empty? (defq all (filter (# (> (elem-get %0 +fire_lit) +double_0)) (get :all this)))) (list)
+		(if (empty? (defq all (filter (# (> (elem-get %0 +fire_lit) 0d)) (get :all this)))) (list)
 			(list (list (list (get :mesh this) (nums-convert (apply (const cat) (map (lambda (fire)
 						(enum-bind +fire fire at extent born life own lit)
 						(cat at (doubles extent (fire-heat lit born life seconds) own))) all)) (floats)))
@@ -157,12 +156,12 @@
 		;be among the nearest does not jump
 		(map (lambda (fire)
 				(enum-bind +fire fire at extent born life own lit)
-				(defq w (* own 100d) off (- +double_1 (/ (vec-dist at eye) far)))
-				(light-of eye (nums-add at (doubles +double_0 (* extent +fire_lit_at) +double_0))
-					(* bright extent (fire-heat lit born life seconds) (max +double_0 off)
-						(+ 0.8d (* 0.13d (sin (+ w (* seconds 11d)))) (* +double_1/10 (sin (+ w w (* seconds 23d))))))
+				(defq w (* own 100d) off (- 1d (/ (vec-dist at eye) far)))
+				(light-of eye (nums-add at (doubles 0d (* extent +fire_lit_at) 0d))
+					(* bright extent (fire-heat lit born life seconds) (max 0d off)
+						(+ 0.8d (* 0.13d (sin (+ w (* seconds 11d)))) (* 0.1d (sin (+ w w (* seconds 23d))))))
 					+fire_colour))
-			(filter (# (> (elem-get %0 +fire_lit) +double_0)) (get :all this))))
+			(filter (# (> (elem-get %0 +fire_lit) 0d)) (get :all this))))
 	)
 
 ;module

@@ -38,10 +38,10 @@
 (defq +spark_files `'(,+particle_vertex "lib/gpu/shaders/spark_lit.shader")
 	;what pulls the sparks down, how few pixels a streak is; how big a shard and
 	;a streak of a hit are, of a blast's
-	+spark_pull (doubles +double_0 -9.81d +double_0) +spark_pixels +double_2 +shard_small 0.7d +streak_small 0.3d
+	+spark_pull (doubles 0d -9.81d 0d) +spark_pixels 2d +shard_small 0.7d +streak_small 0.3d
 	;a ball of fire's specks, how far out they start, how fast and how big, how
 	;long they last, their colour and how much they hide
-	+ball_specks 90d +ball_out +double_4 +ball_fast 22d +ball_size 2.2d +ball_life 0.7d +ball_colour (doubles +double_1 0.55d 0.15d) +ball_hide 0.8d +ball_pull (doubles +double_0 +double_0 +double_0)
+	+ball_specks 90d +ball_out 4d +ball_fast 22d +ball_size 2.2d +ball_life 0.7d +ball_colour (doubles 1d 0.55d 0.15d) +ball_hide 0.8d +ball_pull (doubles 0d 0d 0d)
 	;how bright one is to what is round it, and how long; and a fire, a metre of
 	;its size, and how far off it is then none
 	+ball_shines 4.5d +ball_flash 0.7d +fire_shines 1.8d +fire_shines_to 160d
@@ -58,8 +58,8 @@
 	; (puff-light sun daylight above) -> doubles
 	;the day's light on smoke, the sun's where it is up and the sky's, the same
 	;all over a frame, puff_lit.shader's light
-	(defq grey (nums-dot above +grey_of) sky (nums-add (nums-scale above 0.4d) (nums-scale (const (doubles +double_1 +double_1 +double_1)) (* grey 0.6d))))
-	(nums-add (nums-add (nums-scale daylight (* 1.2d (max (second sun) +double_0))) (nums-scale sky 1.4d)) (const (doubles 0.06d 0.06d 0.06d))))
+	(defq grey (nums-dot above +grey_of) sky (nums-add (nums-scale above 0.4d) (nums-scale (const (doubles 1d 1d 1d)) (* grey 0.6d))))
+	(nums-add (nums-add (nums-scale daylight (* 1.2d (max (second sun) 0d))) (nums-scale sky 1.4d)) (const (doubles 0.06d 0.06d 0.06d))))
 ;module
 
 (defclass Blasts (scale mesh) :nil
@@ -101,10 +101,10 @@
 		; (. blasts :blow tone at seconds big) -> blasts
 		;a thing blown up, so big: a ball of fire, its paint in shards, and streaks
 		(defq size (* big (get :scale this)) pieces (list))
-		(times (n2i (* +ball_specks (min +double_1 (max +double_1/3 big))))
+		(times (n2i (* +ball_specks (min 1d (max +double_1/3 big))))
 			(defq way (rnd-way))
 			(push pieces (particle-piece (nums-add at (nums-scale way (* +ball_out size (rnd-unit)))) (nums-scale way (* +ball_fast size (rnd-unit)))
-				way +double_0 (* +ball_size size (+ +double_1/2 (rnd-unit))) seconds)))
+				way 0d (* +ball_size size (+ 0.5d (rnd-unit))) seconds)))
 		(. (get :ball this) :add 0 seconds pieces)
 		(push (get :flashes this) (list at seconds big))
 		(. this :shards tone at seconds (n2i (* +blow_shards big)))
@@ -127,8 +127,8 @@
 		;the smoke a thing hurt gives off in dt, from a place, puffs so big, the
 		;more the more it is hurt, 0 to 1
 		(if (< (rnd-unit) (* dt much +smoke_rate))
-			(. (get :smoke this) :add 0 seconds (list (particle-piece at (nums-scale (doubles (- (rnd-unit) +double_1/2) (+ +double_1 (rnd-unit)) (- (rnd-unit) +double_1/2)) 0.9d)
-				(rnd-way) +double_0 (* big (+ +double_1/2 (rnd-unit))) seconds))))
+			(. (get :smoke this) :add 0 seconds (list (particle-piece at (nums-scale (doubles (- (rnd-unit) 0.5d) (+ 1d (rnd-unit)) (- (rnd-unit) 0.5d)) 0.9d)
+				(rnd-way) 0d (* big (+ 0.5d (rnd-unit))) seconds))))
 		this)
 
 	(defmethod :step (seconds dt where under)
@@ -144,7 +144,7 @@
 		; (. blasts :lights seconds eye) -> lights
 		;what is blown up lights all round it, dying away, and so do the fires,
 		;(light-of)
-		(cat (map (lambda ((at born big)) (light-of eye at (* big +ball_shines (max +double_0 (- +double_1 (/ (- seconds born) +ball_flash)))) +ball_colour)) (get :flashes this))
+		(cat (map (lambda ((at born big)) (light-of eye at (* big +ball_shines (max 0d (- 1d (/ (- seconds born) +ball_flash)))) +ball_colour)) (get :flashes this))
 			(. (get :fires this) :lights seconds eye +fire_shines +fire_shines_to)))
 
 	(defmethod :clear ()
@@ -161,7 +161,7 @@
 		;all there is of it, the smoke behind the fires, and the sparks before
 		;both: how it is seen, how wide a pixel is a metre off, and the day's light
 		(defq scale (get :scale this) spots (list (list 'lens lens) (list 'eye eye) (list 'right right) (list 'up up) (list 'pixel pixel) (list 'pixels +spark_pixels))
-			puffs (list (list 'soft +smoke_soft) (list 'light (puff-light sun daylight above)) (list 'lit +double_1) (list 'most +smoke_thick) (list 'colour +smoke_grey)))
+			puffs (list (list 'soft +smoke_soft) (list 'light (puff-light sun daylight above)) (list 'lit 1d) (list 'most +smoke_thick) (list 'colour +smoke_grey)))
 		(cat (. (get :smoke this) :draws seconds (cat spots (list (list 'gravity +smoke_pull))) puffs '() +puff_files :none)
 			(. (get :fires this) :draws seconds lens eye +fire_files)
 			(. (get :ball this) :draws seconds (cat spots (list (list 'gravity +ball_pull))) (list (list 'colour +ball_colour) (list 'most +ball_hide)) '() +puff_files :none)

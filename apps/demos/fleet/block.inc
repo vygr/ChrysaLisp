@@ -43,18 +43,18 @@
 	; (block-leaf-mesh) -> floats
 	;a box a unit across from its corner, ./section_vertex.shader's: each
 	;corner where it is, 1, and its face's normal
-	(defq out (list) corners (list (doubles +double_0 +double_0) (doubles +double_1 +double_0) (doubles +double_1 +double_1) (doubles +double_0 +double_1)))
+	(defq out (list) corners (list (doubles 0d 0d) (doubles 1d 0d) (doubles 1d 1d) (doubles 0d 1d)))
 	(each (lambda ((n u v))
 			;the face's middle, half out along n from the box's
-			(defq mid (nums-add (const (doubles +double_1/2 +double_1/2 +double_1/2)) (nums-scale n +double_1/2))
+			(defq mid (nums-add (const (doubles 0.5d 0.5d 0.5d)) (nums-scale n 0.5d))
 				ps (map (lambda ((a b))
-					(cat (nums-add mid (nums-add (nums-scale u (- a +double_1/2)) (nums-scale v (- b +double_1/2))))
-						(const (doubles +double_1)) n)) corners))
+					(cat (nums-add mid (nums-add (nums-scale u (- a 0.5d)) (nums-scale v (- b 0.5d))))
+						(const (doubles 1d)) n)) corners))
 			(each (lambda (i) (push out (elem-get ps i)))
-				(if (> (vec-dot (vec-cross-3d u v) n) +double_0) '(0 1 2 0 2 3) '(0 2 1 0 3 2))))
-		(list (list +station_z +station_x +station_y) (list (nums-scale +station_z +double_-1) +station_x +station_y)
-			(list +station_x +station_z +station_y) (list (nums-scale +station_x +double_-1) +station_z +station_y)
-			(list +station_y +station_x +station_z) (list (nums-scale +station_y +double_-1) +station_x +station_z)))
+				(if (> (vec-dot (vec-cross-3d u v) n) 0d) '(0 1 2 0 2 3) '(0 2 1 0 3 2))))
+		(list (list +station_z +station_x +station_y) (list (nums-scale +station_z -1d) +station_x +station_y)
+			(list +station_x +station_z +station_y) (list (nums-scale +station_x -1d) +station_z +station_y)
+			(list +station_y +station_x +station_z) (list (nums-scale +station_y -1d) +station_x +station_z)))
 	(nums-convert (apply (const cat) out) (floats)))
 
 (defun block-leaf (name lo hi kind id wide deep)
@@ -65,7 +65,7 @@
 	;its turn as it stood about x, (qx qw), as its vertex shader lays its
 	;panels, ./section_vertex.shader for the ring's
 	(list name '() 0 lo hi '() '() (list +block_key (wreck-inst lo (quat-unity) (nums-sub hi lo) kind id lo
-		wide deep +double_0 +double_1))))
+		wide deep 0d 1d))))
 
 (defun block-plate (name x0 x1 p1 p2 thick kind id wide deep mid)
 	; (block-plate name x0 x1 p1 p2 thick kind id wide deep mid) -> node
@@ -76,10 +76,10 @@
 	(bind '(y2 z2) p2)
 	(defq dy (- y2 y1) dz (- z2 z1) wide_p (sqrt (+ (* dy dy) (* dz dz))) uy (/ dy wide_p) uz (/ dz wide_p))
 	;in toward the middle, the way the turn takes y, else the other way
-	(when (< (+ (* uz (- mid y1)) (* uy z1)) +double_0)
+	(when (< (+ (* uz (- mid y1)) (* uy z1)) 0d)
 		(setq y1 y2 z1 z2 uy (neg uy) uz (neg uz)))
 	;its corners across, the turn taking z along it and y in
-	(defq q (quat-axis-angle (const (doubles +double_1 +double_0 +double_0)) (atan2 (neg uy) uz))
+	(defq q (quat-axis-angle (const (doubles 1d 0d 0d)) (atan2 (neg uy) uz))
 		ys (list y1 (+ y1 (* uy wide_p)) (+ y1 (* uz thick)) (+ y1 (* uy wide_p) (* uz thick)))
 		zs (list z1 (+ z1 (* uz wide_p)) (- z1 (* uy thick)) (- (+ z1 (* uz wide_p)) (* uy thick))))
 	(list name '() 0 (doubles x0 (reduce min ys) (reduce min zs)) (doubles x1 (reduce max ys) (reduce max zs)) '() '()
@@ -93,7 +93,7 @@
 	;side if right, or the other: what fills a corner of a bulkhead under a
 	;chamfer
 	(defq size (doubles (- x1 x0) cut cut) at (doubles x0 y z)
-		q (quat-axis-angle +station_x (cond (up (if right +double_0 (neg +double_hpi))) (right +double_hpi) (+double_pi)))
+		q (quat-axis-angle +station_x (cond (up (if right 0d (neg +double_hpi))) (right +double_hpi) (+double_pi)))
 		lo (doubles x0 (if up y (- y cut)) (if right z (- z cut))))
 	(list :fill '() 0 lo (nums-add lo size) '() '()
 		(list :gusset (wreck-inst at q size +kind_hull id at wide deep (second q) (first q)))))
@@ -121,10 +121,10 @@
 	;the chamfer a wall of storey j is, the outer's under the first, the
 	;inner's over the last, its two ends, on the axis's +z side if right
 	(enum-bind +block block wide deep cut)
-	(defq c cut h (* deep +double_2) w (if right wide (neg wide))
+	(defq c cut h (* deep 2d) w (if right wide (neg wide))
 		in (if right (neg c) c))
 	(if (= j 0)
-		(list (list +double_0 (+ w in)) (list c w))
+		(list (list 0d (+ w in)) (list c w))
 		(list (list (- h c) w) (list h (+ w in)))))
 
 (defun block-side (block j a right id)
@@ -137,7 +137,7 @@
 	(cond
 		((or (= j 0) (= j (dec floors)))
 			(bind '(p1 p2) (block-chamfer block j right))
-			(defq am (* (+ a a1) +double_1/2))
+			(defq am (* (+ a a1) 0.5d))
 			(block-node :wall (block-plate :chamfer a am p1 p2 thick +kind_hull id wide deep deep)
 				(block-plate :chamfer am a1 p1 p2 thick +kind_hull id wide deep deep)))
 		(:t (bind '(y0 y1) (elem-get walls j))
@@ -153,7 +153,7 @@
 	;filling it and a box over it
 	(enum-bind +block block floors wide deep cut nj walls)
 	(defq c cut mid deep wide (+ wide more) deep (+ deep more) ylo (- mid deep) yhi (+ mid deep)
-		bay (/ (- (* wide +double_2) (* c +double_2)) (n2d (- nj 2)))
+		bay (/ (- (* wide 2d) (* c 2d)) (n2d (- nj 2)))
 		z0 (if (= col 0) (neg wide) (+ (neg wide) c (* (n2d (dec col)) bay)))
 		z1 (if (or (= col 0) (= col (dec nj))) (+ z0 c) (+ z0 bay))
 		y0 (if (= j 0) ylo (first (elem-get walls j)))
@@ -184,7 +184,7 @@
 				((< c ni)
 					(block-side block j (+ x0 (* (n2d c) bay)) :t id))
 				((< c (+ ni nj))
-					(block-end block j (- (+ ni nj -1) c) (- x1 thick) x1 +double_0 end id))
+					(block-end block j (- (+ ni nj -1) c) (- x1 thick) x1 0d end id))
 				((< c (+ ni ni nj))
 					(block-side block j (- x1 (* (n2d (- c ni nj -1)) bay)) :nil id))
 				(:t (block-end block j (- c ni ni nj) x0 (+ x0 collar) more +kind_hull id))))
@@ -199,7 +199,7 @@
 	;the light under it
 	(task-slice)
 	(enum-bind +block block floors wide deep long ni nj thick tops collar hull_cuts fit strip deck)
-	(defq bay_x (/ long (n2d ni)) bay_z (/ (* +double_2 wide) (n2d nj)) y1 (elem-get tops j) y0 (- y1 thick)
+	(defq bay_x (/ long (n2d ni)) bay_z (/ (* 2d wide) (n2d nj)) y1 (elem-get tops j) y0 (- y1 thick)
 		under (or (= j 0) (= j (dec floors))))
 	(map! (lambda ()
 			(defq col (/ (!) ni) i (% (!) ni) a (+ x0 (* (n2d i) bay_x)) a1 (+ a bay_x)
@@ -207,7 +207,7 @@
 			(cond
 				((and under (or (= col 0) (= col (dec nj))))
 					(bind '(p1 p2) (block-chamfer block j (/= col 0)))
-					(defq y (* (+ (first p1) (first p2)) +double_1/2) z (* (+ (second p1) (second p2)) +double_1/2)
+					(defq y (* (+ (first p1) (first p2)) 0.5d) z (* (+ (second p1) (second p2)) 0.5d)
 						in (* thick 0.35d) r (* thick 0.15d))
 					(setq y (+ y (if (= j 0) in (neg in))) z (+ z (if (= col 0) in (neg in))))
 					(block-node :floor (block-leaf :rod (doubles a (- y r) (- z r)) (doubles a1 (+ y r) (+ z r)) +kind_hull id wide deep)))
@@ -232,8 +232,8 @@
 	;chamfers, up from its lower face, if any: a storey under each, one
 	;over them and the chamfers' two. Its chamfer is a bay across, or its
 	;floors' leaves and its chamfers' would not meet
-	(defq high (* +double_2 deep) cut (/ (* +double_2 wide) (n2d nj)) tops (cat (list thick) decks (list (- high cut) high))
-		ends (cat (list +double_0 cut) decks (list (- high cut) high)))
+	(defq high (* 2d deep) cut (/ (* 2d wide) (n2d nj)) tops (cat (list thick) decks (list (- high cut) high))
+		ends (cat (list 0d cut) decks (list (- high cut) high)))
 	(list ni nj (length tops) wide deep cut long thick tops (map (const list) (most ends) (rest ends))
 		collar more sides wall_cuts hull_cuts fit strip deck :nil (ifn end +kind_hull)))
 
@@ -242,14 +242,14 @@
 	;a block of one storey and of no decks, its bays' leaves and those of
 	;the walls round them what (make block x0 id) says, a flat thing, a
 	;floor so thick
-	(list ni nj 1 wide deep (* thick +double_1/20) long thick (list thick) (list (list +double_0 (* deep +double_2)))
-		+double_0 +double_0 +kind_hull :nil :nil :nil :nil :nil make +kind_hull))
+	(list ni nj 1 wide deep (* thick 0.05d) long thick (list thick) (list (list 0d (* deep 2d)))
+		0d 0d +kind_hull :nil :nil :nil :nil :nil make +kind_hull))
 
 (defun block-box (block x0)
 	; (block-box block x0) -> (lo hi)
 	;the box of a block from x0 along, but for its collar
 	(enum-bind +block block wide deep long)
-	(list (doubles x0 +double_0 (neg wide)) (doubles (+ x0 long) (* +double_2 deep) wide)))
+	(list (doubles x0 0d (neg wide)) (doubles (+ x0 long) (* 2d deep) wide)))
 
 (defun block-building (block x0 id)
 	; (block-building block x0 id) -> (node ...)
@@ -267,11 +267,11 @@
 	;how a block from x0 along is cut into storeys and bays, for
 	;(wreck-tree)
 	(enum-bind +block block ni nj floors wide long thick tops)
-	(defq bay_x (/ long (n2d ni)) bay_z (/ (* +double_2 wide) (n2d nj)) n (* ni nj))
+	(defq bay_x (/ long (n2d ni)) bay_z (/ (* 2d wide) (n2d nj)) n (* ni nj))
 	(list floors (* 2 (+ ni nj))
 		(map! (lambda ()
 				(defq c (% (!) n) a (+ x0 (* (n2d (% c ni)) bay_x)) b (+ (neg wide) (* (n2d (/ c ni)) bay_z)))
-				(list (doubles (+ a (* bay_x +double_1/2)) (- (elem-get tops (/ (!) n)) (* thick +double_1/2)) (+ b (* bay_z +double_1/2)))
+				(list (doubles (+ a (* bay_x 0.5d)) (- (elem-get tops (/ (!) n)) (* thick 0.5d)) (+ b (* bay_z 0.5d)))
 					(doubles bay_x thick bay_z) (doubles a b)))
 			'() 0 (* floors n))
 		ni nj))

@@ -24,6 +24,7 @@
 ; are made of the two, apps/demos/drive/circuit.inc.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "././consts/numbers.inc")
 (import "./vector.inc")
 
 ;module
@@ -48,19 +49,19 @@
 	;its points moved half as much out and in. Each point's angle wanders
 	;up to wander of the step between them, and how far out it is up to
 	;spread of radius, by two picks each from 0 to 1
-	(defq out (list) lobes (n2d lobes) turns (if (eql shape :ring) +double_2 +double_1))
+	(defq out (list) lobes (n2d lobes) turns (if (eql shape :ring) 2d 1d))
 	(times n
-		(defq i (!) t (* turns +double_2pi (/ (+ (n2d i) (* (- (elem-get picks (* 2 i)) +double_1/2) wander)) (n2d n)))
-			k (+ +double_1 (* spread (- (* +double_2 (elem-get picks (inc (* 2 i)))) +double_1))))
+		(defq i (!) t (* turns +double_2pi (/ (+ (n2d i) (* (- (elem-get picks (* 2 i)) 0.5d) wander)) (n2d n)))
+			k (+ 1d (* spread (- (* 2d (elem-get picks (inc (* 2 i)))) 1d))))
 		(cond
 			((eql shape :loop)
 				(push out (list (* radius k (cos t)) (* radius k (sin t)))))
 			((eql shape :ring)
-				(defq r (* radius (+ +double_1 (* (- k +double_1) +double_1/2))
-						(+ +double_1 (* swell (cos (* lobes t +double_1/2))))))
+				(defq r (* radius (+ 1d (* (- k 1d) 0.5d))
+						(+ 1d (* swell (cos (* lobes t 0.5d))))))
 				(push out (list (* r (cos (+ t skew))) (* r (sin (+ t skew))))))
 			(:t (defq x (* wide radius (sin (+ t skew))) z (* radius (sin (* lobes t)))
-					w (min +double_1 (/ (abs x) radius)) k (+ +double_1 (* (- k +double_1) w)))
+					w (min 1d (/ (abs x) radius)) k (+ 1d (* (- k 1d) w)))
 				(push out (list (* x k) (* z k))))))
 	out)
 
@@ -77,7 +78,7 @@
 	;a point between two at knots ta tb, at knot t
 	(bind '(ax az) a)
 	(bind '(bx bz) b)
-	(defq u (/ (- t ta) (- tb ta)) v (- +double_1 u))
+	(defq u (/ (- t ta) (- tb ta)) v (- 1d u))
 	(list (+ (* v ax) (* u bx)) (+ (* v az) (* u bz))))
 
 (defun curve-dense (controls fine fine_most)
@@ -89,7 +90,7 @@
 	(times n
 		(defq i (!) p0 (elem-get controls (% (+ i n -1) n)) p1 (elem-get controls i)
 			p2 (elem-get controls (% (inc i) n)) p3 (elem-get controls (% (+ i 2) n))
-			t0 +double_0 t1 (+ t0 (curve-knot p0 p1)) t2 (+ t1 (curve-knot p1 p2)) t3 (+ t2 (curve-knot p2 p3))
+			t0 0d t1 (+ t0 (curve-knot p0 p1)) t2 (+ t1 (curve-knot p1 p2)) t3 (+ t2 (curve-knot p2 p3))
 			fine (max least (inc (n2i (/ (* (- t2 t1) (- t2 t1)) fine_most)))))
 		(times fine
 			(defq t (+ t1 (* (- t2 t1) (/ (n2d (!)) (n2d fine))))
@@ -110,12 +111,12 @@
 		(defq i (!) a (elem-get keys (max 0 (dec i))) b (elem-get keys i) c (elem-get keys (inc i)) d (elem-get keys (min (dec n) (+ i 2)))
 			;what t, its square and its cube are times
 			k1 (nums-sub c a)
-			k2 (nums-add (nums-sub (nums-scale a +double_2) (nums-scale b +double_5)) (nums-sub (nums-scale c +double_4) d))
-			k3 (nums-add (nums-sub (nums-scale b +double_3) a) (nums-sub d (nums-scale c +double_3)))
-			k0 (nums-scale b +double_2))
+			k2 (nums-add (nums-sub (nums-scale a 2d) (nums-scale b 5d)) (nums-sub (nums-scale c 4d) d))
+			k3 (nums-add (nums-sub (nums-scale b 3d) a) (nums-sub d (nums-scale c 3d)))
+			k0 (nums-scale b 2d))
 		(times sub
 			(defq t (/ (n2d (!)) (n2d sub)) t2 (* t t))
-			(push out (nums-scale (nums-add k0 (nums-add (nums-scale k1 t) (nums-add (nums-scale k2 t2) (nums-scale k3 (* t2 t))))) +double_1/2))))
+			(push out (nums-scale (nums-add k0 (nums-add (nums-scale k1 t) (nums-add (nums-scale k2 t2) (nums-scale k3 (* t2 t))))) 0.5d))))
 	(push out (last keys)))
 
 ;;;;;;;;;;;;;;;;
@@ -149,7 +150,7 @@
 	; (curve-lengths xs zs) -> (lens total)
 	;how far along the closed line each point is, and the last back to the
 	;first, and how far round it is
-	(defq n (length xs) lens (doubles +double_0) total +double_0)
+	(defq n (length xs) lens (doubles 0d) total 0d)
 	(times n
 		(defq i (!) j (% (inc i) n) dx (- (elem-get xs j) (elem-get xs i)) dz (- (elem-get zs j) (elem-get zs i)))
 		(setq total (+ total (sqrt (+ (* dx dx) (* dz dz)))))
@@ -181,8 +182,8 @@
 		mix (lambda (vs f)
 			(defq p0 (elem-get vs (% (+ at n -1) n)) p1 (elem-get vs at)
 				p2 (elem-get vs (% (inc at) n)) p3 (elem-get vs (% (+ at 2) n)) f2 (* f f) f3 (* f2 f))
-			(+ (* p1 (+ (- (* +double_2 f3) (* +double_3 f2)) +double_1)) (* p2 (- (* +double_3 f2) (* +double_2 f3)))
-				(* (- p2 p0) +double_1/2 (+ (- f3 (* +double_2 f2)) f)) (* (- p3 p1) +double_1/2 (- f3 f2)))))
+			(+ (* p1 (+ (- (* 2d f3) (* 3d f2)) 1d)) (* p2 (- (* 3d f2) (* 2d f3)))
+				(* (- p2 p0) 0.5d (+ (- f3 (* 2d f2)) f)) (* (- p3 p1) 0.5d (- f3 f2)))))
 	(times m
 		(defq s (* step (n2d (!))))
 		(while (and (< at (dec n)) (> s (elem-get lens (inc at)))) (setq at (inc at)))
@@ -204,7 +205,7 @@
 		ax (- (elem-get xs i) (elem-get xs a)) az (- (elem-get zs i) (elem-get zs a))
 		bx (- (elem-get xs b) (elem-get xs i)) bz (- (elem-get zs b) (elem-get zs i)))
 	(/ (atan2 (- (* ax bz) (* az bx)) (+ (* ax bx) (* az bz)))
-		(* +double_1/2 (+ (sqrt (+ (* ax ax) (* az az))) (sqrt (+ (* bx bx) (* bz bz)))))))
+		(* 0.5d (+ (sqrt (+ (* ax ax) (* az az))) (sqrt (+ (* bx bx) (* bz bz)))))))
 
 (defun curve-round (xs zs step step_most least span look passes)
 	; (curve-round xs zs step step_most least span look passes) -> (xs zs step)
@@ -217,7 +218,7 @@
 	;passes, or passes; then sampled again along the curve through it, no
 	;more than most apart, (curve-resample-spline). A line with none as it
 	;was, xs and zs eased in place
-	(defq n (length xs) tight (/ +double_1 least) runs (list))
+	(defq n (length xs) tight (/ 1d least) runs (list))
 	(times n
 		(when (> (abs (curve-turn xs zs (!))) tight)
 			(if (and (nempty? runs) (<= (- (!) (second (last runs))) (* 2 span)))
@@ -240,12 +241,12 @@
 						(defq i (num-wrap (+ lo (!)) n))
 						(push rx (elem-get xs i))
 						(push rz (elem-get zs i))
-						(push shares (* +double_1/2 (defq u (sin (/ (* +double_pi (n2d (!))) (n2d len)))) u)))
+						(push shares (* 0.5d (defq u (sin (/ (* +double_pi (n2d (!))) (n2d len)))) u)))
 					(defq inner (slice shares 1 len)
 						ease (lambda (r)
 							(defq at (slice r 1 len))
 							(cat (slice r 0 1)
-								(nums-add at (nums-mul inner (nums-sub (nums-scale (nums-add (slice r 0 (dec len)) (slice r 2 (inc len))) +double_1/2) at)))
+								(nums-add at (nums-mul inner (nums-sub (nums-scale (nums-add (slice r 0 (dec len)) (slice r 2 (inc len))) 0.5d) at)))
 								(slice r len (inc len)))))
 					(while (and (< pass passes)
 							(or (/= (% pass look) 0)
@@ -272,10 +273,10 @@
 		(defq i (!) a (% (+ i n -1) n) b (% (inc i) n))
 		;the turn from the way before to the way after, over two steps
 		(push raw (/ (- (* (elem-get txs a) (elem-get tzs b)) (* (elem-get tzs a) (elem-get txs b)))
-			(* +double_2 step))))
+			(* 2d step))))
 	(defq w smooth span (n2d (inc (* 2 w))))
 	(times n
-		(defq i (!) sum +double_0)
+		(defq i (!) sum 0d)
 		(each! (lambda () (setq sum (+ sum (elem-get raw (% (+ i n (!)) n))))) '() (neg w) (inc w))
 		(push ks (/ sum span)))
 	(list txs tzs ks))
@@ -347,10 +348,10 @@
 						dx (elem-get xs j1) dz (elem-get zs j1)
 						rx (- bx ax) rz (- bz az) sx (- dx cx) sz (- dz cz)
 						den (- (* rx sz) (* rz sx)))
-					(when (/= den +double_0)
+					(when (/= den 0d)
 						(defq qx (- cx ax) qz (- cz az)
 							u (/ (- (* qx sz) (* qz sx)) den) v (/ (- (* qx rz) (* qz rx)) den))
-						(and (>= u +double_0) (< u +double_1) (>= v +double_0) (< v +double_1)
+						(and (>= u 0d) (< u 1d) (>= v 0d) (< v 1d)
 							(notany (lambda ((a b)) (and (< (curve-apart a i n) far) (< (curve-apart b j n) far))) out)
 							(push out (list i j))))))
 			(curve-near grid cell ax az)))

@@ -24,6 +24,7 @@
 ; three, then two, then one from there on down, (sub-frames-rung).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "././consts/numbers.inc")
 (import "./render_farm.inc")
 (import "./shapes.inc")
 
@@ -53,7 +54,7 @@
 	; (sub-frames-turns n frame) -> (angle ...)
 	;the way round the ring of each of n sub-frames, frame the count of
 	;frames, whose oddness turns them half the way between two
-	(defq step (/ +double_2pi (n2d n)) turn (+ +sub_frames_tilt (* (n2d (% frame 2)) step +double_1/2)))
+	(defq step (/ +double_2pi (n2d n)) turn (+ +sub_frames_tilt (* (n2d (% frame 2)) step 0.5d)))
 	(map! (lambda () (+ turn (* (n2d (!)) step))) '() 0 n))
 
 (defun sub-frames-mesh (render mesh)
@@ -68,8 +69,8 @@
 		;those past n not counted: what each last drew is read but not drawn
 		;again. A picture is named the once in a draw, one named twice and
 		;the GPU draws none of it
-		(list (list 'third (if (>= n 3) +double_1 +double_0))
-			(list 'fourth (if (>= n 4) +double_1 +double_0)))
+		(list (list 'third (if (>= n 3) 1d 0d))
+			(list 'fourth (if (>= n 4) 1d 0d)))
 		+sub_frames_pictures +sub_frames_files))
 
 (defun over-draw (mesh n over)
@@ -78,7 +79,7 @@
 	;counted, and its own pictures after the four
 	(bind '(files pvals pictures &ignore) over)
 	(list mesh '()
-		(cat (map (# (list %0 (if (> n (inc (!))) +double_1 +double_0))) '(second third fourth)) pvals)
+		(cat (map (# (list %0 (if (> n (inc (!))) 1d 0d))) '(second third fourth)) pvals)
 		(cat +sub_frames_pictures pictures) files))
 
 (defun sub-frames-frame (render draws passes n frame mesh &optional over)

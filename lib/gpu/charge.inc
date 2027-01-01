@@ -34,7 +34,6 @@
 ; under it, fired on the move.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "././math/vector.inc")
 (import "././math/matrix.inc")
 
@@ -46,28 +45,28 @@
 	;how long a bar is of the view's width, so thick and so far in from its
 	;edges, pixels, and its colours
 	+bar_long 0.3d +bar_thick 7d +bar_in 18d
-	+bar_red (doubles +double_1 0.1d 0.05d) +bar_amber (doubles +double_1 0.6d 0.05d)
-	+bar_green (doubles 0.15d +double_1 0.25d) +bar_held (doubles 0.2d 0.9d +double_1) +bar_spent (doubles 0.07d 0.07d 0.09d)
+	+bar_red (doubles 1d 0.1d 0.05d) +bar_amber (doubles 1d 0.6d 0.05d)
+	+bar_green (doubles 0.15d 1d 0.25d) +bar_held (doubles 0.2d 0.9d 1d) +bar_spent (doubles 0.07d 0.07d 0.09d)
 	;what of a bar each colour is, from and to, of a gun's, and of what is
 	;gathered
-	+bar_levels `'((,+double_0 ,+double_1/4 ,+bar_red) (,+double_1/4 ,+double_1/2 ,+bar_amber) (,+double_1/2 ,+double_1 ,+bar_green) (,+double_0 ,+double_1 ,+bar_spent))
-	+bar_gathered `'((,+double_0 ,+double_1 ,+bar_held) (,+double_0 ,+double_1 ,+bar_spent))
+	+bar_levels `'((0d 0.25d ,+bar_red) (0.25d 0.5d ,+bar_amber) (0.5d 1d ,+bar_green) (0d 1d ,+bar_spent))
+	+bar_gathered `'((0d 1d ,+bar_held) (0d 1d ,+bar_spent))
 	;how thick a count's bar is, and how far under the last, pixels
-	+count_thick +double_5 +count_down 13d
+	+count_thick 5d +count_down 13d
 	;a sight's arms, how far from its middle they begin, how long and how
 	;thick, pixels, and its colour
-	+sight_gap +double_10 +sight_arm 14d +sight_thick +double_2 +sight_colour (doubles 0.35d +double_1 0.55d)
+	+sight_gap 10d +sight_arm 14d +sight_thick 2d +sight_colour (doubles 0.35d 1d 0.55d)
 	;a gun not fired yet last was so long ago
 	+charge_never -1000d
 	;the share a second of the way there a bar's scale goes
-	+charge_ease +double_8)
+	+charge_ease 8d)
 
 (defclass Charge (cost every pause back) :nil
 	; (Charge cost every pause back) -> charge
 	;a gun's, full: what a shot takes of it, how long at least from one to
 	;the next, how long after the last it begins to come back and how fast
 	;then, a second
-	(def this :level +double_1 :scale +double_1 :fired +charge_never :cost cost :every every :pause pause :back back)
+	(def this :level 1d :scale 1d :fired +charge_never :cost cost :every every :pause pause :back back)
 
 	(defmethod :ready? (seconds &optional shots)
 		; (. charge :ready? seconds [shots]) -> :t | :nil
@@ -78,7 +77,7 @@
 	(defmethod :spend (seconds)
 		; (. charge :spend seconds) -> charge
 		;a shot of it fired
-		(def this :fired seconds :level (max +double_0 (- (get :level this) (get :cost this))))
+		(def this :fired seconds :level (max 0d (- (get :level this) (get :cost this))))
 		this)
 
 	(defmethod :step (seconds dt)
@@ -86,10 +85,10 @@
 		;it comes back by dt, if it has been still long enough and is not
 		;full, or over it; and what its bar stands for eased to what it
 		;has while over full, or to 1
-		(and (< (get :level this) +double_1) (> (- seconds (get :fired this)) (get :pause this))
-			(def this :level (min +double_1 (+ (get :level this) (* (get :back this) dt)))))
-		(defq scale (get :scale this) to (max +double_1 (get :level this)))
-		(def this :scale (if (< (abs (- to scale)) 0.01d) to (+ scale (* (- to scale) (min +double_1 (* dt +charge_ease))))))
+		(and (< (get :level this) 1d) (> (- seconds (get :fired this)) (get :pause this))
+			(def this :level (min 1d (+ (get :level this) (* (get :back this) dt)))))
+		(defq scale (get :scale this) to (max 1d (get :level this)))
+		(def this :scale (if (< (abs (- to scale)) 0.01d) to (+ scale (* (- to scale) (min 1d (* dt +charge_ease))))))
 		this)
 	)
 
@@ -103,25 +102,25 @@
 	;height there, and at how far in front of it they are, no nearer than
 	;the view begins; scales what the whole of each stands for, 1 if not
 	;said, its last colour on to that
-	(defq wx (* at spread_x) wy (* at spread_y) px (* at pixel) h (* px +bar_thick +double_1/2)
-		long (* +double_2 wx +bar_long) top (- wy (* px (+ +bar_in +bar_thick)))
+	(defq wx (* at spread_x) wy (* at spread_y) px (* at pixel) h (* px +bar_thick 0.5d)
+		long (* 2d wx +bar_long) top (- wy (* px (+ +bar_in +bar_thick)))
 		ahead (nums-add eye (nums-scale forward at)) out (list))
 	(each (lambda (level s rows scale)
 			;the edge the bar grows in from, and the way in
-			(defq edge (if (= (!) 2) (* long +double_-1/2) (* s (- wx (* px +bar_in)))))
+			(defq edge (if (= (!) 2) (* long -0.5d) (* s (- wx (* px +bar_in)))))
 			(if level (each (lambda ((from to colour))
-					(defq a (/ (* long from) scale) b (/ (* long (min (if (= to +double_1) scale to) level)) scale))
+					(defq a (/ (* long from) scale) b (/ (* long (min (if (= to 1d) scale to) level)) scale))
 					(if (eql colour +bar_spent) (setq a (/ (* long level) scale) b long))
 					(when (> b a)
 						(defq along (nums-scale right (- b a)) mid (nums-add ahead (nums-add (nums-scale up top)
-							(nums-scale right (- edge (* s (+ a (* (- b a) +double_1/2))))))))
+							(nums-scale right (- edge (* s (+ a (* (- b a) 0.5d))))))))
 						(push out (list mesh (list (list 'model (mat4x4-axes (nums-scale up h) (nums-scale forward (neg h)) along
-									(nums-add mid (nums-scale along +double_1/2))))
+									(nums-add mid (nums-scale along 0.5d))))
 								(list 'lens lens))
 							(list (list 'colour colour)) '() files))))
 				rows)))
-		levels (list +double_-1 +double_1 +double_-1) (list +bar_levels +bar_levels +bar_gathered)
-		(ifn scales (list +double_1 +double_1 +double_1)))
+		levels (list -1d 1d -1d) (list +bar_levels +bar_levels +bar_gathered)
+		(ifn scales (list 1d 1d 1d)))
 	out)
 
 (defun count-bars (counts colours mesh files lens eye right up forward pixel spread_x spread_y at)
@@ -131,19 +130,19 @@
 	;each from its left as far as what is left is of what it was counted
 	;from, and past that; none left, all of it lit; colours, (left past
 	;lit). The rest as (charge-bars) has it
-	(defq px (* at pixel) h (* px +count_thick +double_1/2) long (* +double_2 at spread_x +bar_long)
+	(defq px (* at pixel) h (* px +count_thick 0.5d) long (* 2d at spread_x +bar_long)
 		top (- (* at spread_y) (* px (+ +bar_in +bar_thick))) ahead (nums-add eye (nums-scale forward at)) out (list))
 	(bind '(held past lit) colours)
 	(each (lambda ((left from))
 			(setq top (- top (* px +count_down)))
-			(defq part (if (> left 0) (* long (min +double_1 (/ (n2d left) (n2d from)))) +double_0))
+			(defq part (if (> left 0) (* long (min 1d (/ (n2d left) (n2d from)))) 0d))
 			(each (lambda ((a b colour))
 					(when (> b a)
 						(push out (list mesh (list (list 'model (mat4x4-axes (nums-scale up h) (nums-scale forward (neg h)) (nums-scale right (- b a))
-									(nums-add ahead (nums-add (nums-scale up top) (nums-scale right (- b (* long +double_1/2)))))))
+									(nums-add ahead (nums-add (nums-scale up top) (nums-scale right (- b (* long 0.5d)))))))
 								(list 'lens lens))
 							(list (list 'colour colour)) '() files))))
-				(list (list +double_0 part held) (list part long (if (> left 0) past lit)))))
+				(list (list 0d part held) (list part long (if (> left 0) past lit)))))
 		counts)
 	out)
 
@@ -153,7 +152,7 @@
 	;leaves it at speed and passes through to: its host's speed is in it, so
 	;what of that is across the way is aimed off, as far as speed can
 	(defq way (vec-norm (nums-sub to from)) along (nums-dot way own))
-	(nums-scale way (+ along (sqrt (max +double_0 (+ (- (* along along) (nums-dot own own)) (* speed speed)))))))
+	(nums-scale way (+ along (sqrt (max 0d (+ (- (* along along) (nums-dot own own)) (* speed speed)))))))
 
 (defun gun-sight (way mesh files lens eye right up forward pixel at)
 	; (gun-sight way mesh files lens eye right up forward pixel at) -> draws
@@ -162,15 +161,15 @@
 	;far ahead at the view's edges; pixel how big one is at 1 from the eye;
 	;files lib/gpu/bolts.inc's, and the mesh its box
 	(defq out (list) mid (nums-add eye (nums-scale way at)) k (* at pixel)
-		len (* k +sight_arm) th (* k +sight_thick +double_1/2) from (* k (+ +sight_gap +sight_arm)))
+		len (* k +sight_arm) th (* k +sight_thick 0.5d) from (* k (+ +sight_gap +sight_arm)))
 	(each (lambda ((ax side))
 			(defq z (nums-scale ax (* side len)) start (nums-add mid (nums-scale ax (* side from)))
 				x (if (eql ax right) (nums-scale up th) (nums-scale right th))
 				y (nums-scale forward (if (eql ax right) (neg th) th)))
-			(if (< side +double_0) (setq y (nums-scale y +double_-1)))
+			(if (< side 0d) (setq y (nums-scale y -1d)))
 			(push out (list mesh (list (list 'model (mat4x4-axes x y z start)) (list 'lens lens))
 				(list (list 'colour +sight_colour) (list 'eye eye)) '() files)))
-		(list (list right +double_1) (list right +double_-1) (list up +double_1) (list up +double_-1)))
+		(list (list right 1d) (list right -1d) (list up 1d) (list up -1d)))
 	out)
 
 ;module

@@ -101,7 +101,7 @@
 	;far round and up from it; where in the day it is; and the game as text, :nil for a new one, how far on in it is
 	;looked at, :nil the last of it, what each side has used of its time, and had at each place of it if it tells
 	(scatter (Emap) :version (get :version game) :zoom 1 :sides (list +by_person +by_machine) :level 1 :set 0
-		:view +seat_white :eye (doubles +chair_round +chair_up +double_0 +double_1) :seat +seat_white :sat (doubles +chair_round +chair_up)
+		:view +seat_white :eye (doubles +chair_round +chair_up 0d 1d) :seat +seat_white :sat (doubles +chair_round +chair_up)
 		:day (n2i +day_first) :game :nil :at :nil :used (list 0 0) :times :nil
 		;whose games were last asked for
 		:player ""))
@@ -132,7 +132,7 @@
 (defun table-config-save ()
 	; (table-config-save)
 	;a view on its way is kept as what it was going to, and what an older one had here is not kept on
-	(bind '(round up flat) (if swing (third swing) (list round_by up_by (if unflat +double_0 flat_by))))
+	(bind '(round up flat) (if swing (third swing) (list round_by up_by (if unflat 0d flat_by))))
 	(setq *config* (scatter (table-config) :zoom zoom :spot (hold-spot) :sides sides :level level :set set_on
 		:view from :eye (doubles round up flat near_by) :seat seat :sat (doubles sat_round sat_up) :day (n2i (. day :at)) :used used :times timed_at :game (. match :write) :at (if (. match :last?) :nil (get :at match))
 		:player (get :clear_text *player*)))
@@ -259,11 +259,11 @@
 									turning (or (not (bits? buttons +button_left)) (not (defq square (table-square-seen msg)))
 										(nor (setq aimed (and picked (nempty? (. match :to picked square)))) (setq again (eql square picked)) (table-click square)))))
 							;from straight over it takes a drag, and no press that shakes, and then it is seen as by an eye
-							((and (/= buttons 0) turning (or (< flat_by +double_1) (table-dragged? at)))
+							((and (/= buttons 0) turning (or (< flat_by 1d) (table-dragged? at)))
 								(setq swing :nil)
-								(and (> flat_by +double_0) (not unflat) (setq unflat (list (pii-time) flat_by)))
+								(and (> flat_by 0d) (not unflat) (setq unflat (list (pii-time) flat_by)))
 								(setq round_by (+ round_by (* drag_by +drag_turn (- (first at) (first pointer))))
-									up_by (max +eye_low (min (max +eye_high up_by) (- up_by (* +drag_turn +double_1/2 (- (second at) (second pointer)))))))
+									up_by (max +eye_low (min (max +eye_high up_by) (- up_by (* +drag_turn 0.5d (- (second at) (second pointer)))))))
 								(table-seat-keep)
 								(table-stir))
 							((and (= buttons 0) (/= pressed 0) picked (not turning))

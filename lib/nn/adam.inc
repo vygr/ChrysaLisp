@@ -10,7 +10,6 @@
 ; the kind of its params.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 
 ;how much of each mean is its last, of the gradient and of its square,
 ;and the least the root of the second is taken as, so none divides by 0
@@ -21,9 +20,9 @@
 	; (adam-make params) -> state
 	;the state of Adam for params, (means squares beta1^t beta2^t), the
 	;means 0 and of the params' kind
-	(defq zero (if (floats? params) +float_0 +double_0))
+	(defq zero (if (floats? params) 0f 0d))
 	(list (fill (cat params) (length params) zero) (fill (cat params) (length params) zero)
-		+double_1 +double_1))
+		1d 1d))
 
 (defun adam-step (params grads state rate)
 	; (adam-step params grads state rate) -> params
@@ -33,8 +32,8 @@
 	(setq b1 (* b1 +adam_beta1) b2 (* b2 +adam_beta2))
 	(elem-set state 2 b1)
 	(elem-set state 3 b2)
-	(defq kind (if (floats? params) (const n2f) (const n2d)) rest_b1 (- +double_1 +adam_beta1)
-		rest_b2 (- +double_1 +adam_beta2) to_square (recip (- +double_1 b2)) least +adam_least)
+	(defq kind (if (floats? params) (const n2f) (const n2d)) rest_b1 (- 1d +adam_beta1)
+		rest_b2 (- 1d +adam_beta2) to_square (recip (- 1d b2)) least +adam_least)
 	(nums-scale means (kind +adam_beta1) means)
 	(nums-add-scaled means grads (kind rest_b1) means)
 	(nums-scale squares (kind +adam_beta2) squares)
@@ -42,4 +41,4 @@
 	;each param's step, its mean made up for over the root of its square's
 	(each (# (elem-set by (!) (kind (+ (sqrt (* (n2d %0) to_square)) least)))) squares)
 	(nums-div means by by)
-	(nums-add-scaled params by (kind (neg (/ rate (- +double_1 b1)))) params))
+	(nums-add-scaled params by (kind (neg (/ rate (- 1d b1)))) params))

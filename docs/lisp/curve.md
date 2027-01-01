@@ -10,9 +10,9 @@ A curve is two doubles, its xs and zs, the samples in turn round it.
 ```vdu
 (import "lib/math/curve.inc")
 (import "lib/math/profile.inc")
-(bind '(xs zs) (curve-dense (curve-controls :knot 3 12 radius spread skew picks wander wide swell) 40 +double_1/4))
-(bind '(xs zs step) (curve-resample xs zs (n2d 2)))
-(bind '(xs zs step) (curve-round xs zs step (n2d 2) (n2d 15) 60 8 4000))
+(bind '(xs zs) (curve-dense (curve-controls :knot 3 12 radius spread skew picks wander wide swell) 40 0.25d))
+(bind '(xs zs step) (curve-resample xs zs 2d))
+(bind '(xs zs step) (curve-round xs zs step 2d 15d 60 8 4000))
 (bind '(txs tzs ks) (curve-ways xs zs step 12))
 (defq hs (profile-make (length xs) step high grade crosses clears picks shape))
 ```

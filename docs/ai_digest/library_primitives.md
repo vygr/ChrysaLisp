@@ -2041,18 +2041,13 @@ Detail: `docs/ai_digest/gui_views.md`, `docs/ai_digest/gui_composition.md`.
 
 ## Number Constants
 
-The constants of the two real kinds, the same set of each, a double's and a
-float's, in `lib/consts/numbers.inc`, so a library has them without the rest
-of the maths: a `+name` is put into the code where it is used.
-
-*	**`+double_0` to `+double_10`, `+double_-1` to `+double_-10`**: The whole
-	numbers as doubles, and `+float_0` and the rest as floats.
-
-*	**`+double_1/2` to `+double_1/20`, `+double_-1/2` to `+double_-1/20`**:
-	Their fractions, and the floats' the same, `+float_1/2` on.
+The doubles and floats a name says better than their digits, in
+`lib/consts/numbers.inc`. Any other is written as it is, `1d` `0.5d` `2f`.
 
 *	**`+double_pi` / `+double_hpi` / `+double_2pi`**: Pi, half and twice it,
 	as near as each kind holds it, and `+float_pi` and the rest.
+
+*	**`+double_1/3` / `+double_-1/3`**: A third, and its negative.
 
 *	**`+double_second`**: `+second` as a double, to make a time in microseconds
 	one in seconds.
@@ -2105,7 +2100,7 @@ of the maths: a `+name` is put into the code where it is used.
 *	**`Iso-field`**: The base of a shape's field: size cubed samples, each at its
 	place in the cube -1 to 1, the shape a method `(:field x y z)`, a near
 	distance to its surface, less than 0 inside, made a mesh by `(Mesh-iso iso
-	+double_0)`. The demos' shapes are fields written as shaders instead,
+	0d)`. The demos' shapes are fields written as shaders instead,
 	`lib/mesh/field.inc` below, run on the GPU or as native code.
 
 	*	`(iso-smooth-min a b k)`: the least of two distances blended over `k`,

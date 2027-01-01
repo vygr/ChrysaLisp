@@ -12,7 +12,7 @@
 	;how high a man of each kind is, and half how wide, for one to be picked by where he is seen; the words
 	;for how a game ends, by +ended; is a1 a light square; and its famous games, a file, the folder of downloads/ its others go in, and
 	;how the name of such a file ends
-	(def this :name name :version version :mboxes 0 :man_highs '() :man_half +double_0 :ended_texts '()
+	(def this :name name :version version :mboxes 0 :man_highs '() :man_half 0d :ended_texts '()
 		:famous "" :folder "" :ending "" :light_a1 :nil)
 
 	(defmethod :men ()

@@ -30,13 +30,12 @@
 ;	(lamps-vals lamps at)
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "././math/vector.inc")
 
 ;module
 (env-push)
 
-(defq +light_none `'(,+double_0 ,(doubles +double_0 +double_0 +double_0) ,+double_0 ,(doubles +double_0 +double_0 +double_0)))
+(defq +light_none `'(0d ,(doubles 0d 0d 0d) 0d ,(doubles 0d 0d 0d)))
 
 (defun light-of (eye at bright colour)
 	; (light-of eye at bright colour) -> light
@@ -52,7 +51,7 @@
 	; (flashes-lights flashes eye seconds [colour]) -> lights
 	;each as a light, (light-of), dying away, of its own colour or of one
 	(map (lambda ((at born life bright &optional own))
-			(light-of eye at (* bright (- +double_1 (/ (- seconds born) life))) (ifn own colour))) flashes))
+			(light-of eye at (* bright (- 1d (/ (- seconds born) life))) (ifn own colour))) flashes))
 
 (defun lights-near (lights n)
 	; (lights-near lights n) -> lights
@@ -68,7 +67,7 @@
 			'(light0 light1 light2 light3 light4 light5 light6 light7) lights)
 		(map (lambda (name (& & & colour)) (list name colour))
 			'(hue0 hue1 hue2 hue3 hue4 hue5 hue6 hue7) lights)
-		(list (list 'lights_on (if (some (lambda ((& & k &ignore)) (> k +double_0)) lights) +double_1 +double_0)))))
+		(list (list 'lights_on (if (some (lambda ((& & k &ignore)) (> k 0d)) lights) 1d 0d)))))
 
 (defun beacons-vals (beacons)
 	; (beacons-vals beacons) -> ((name val) ...)
@@ -80,7 +79,7 @@
 			'(beam0 beam1 beam2 beam3) beacons)
 		(map (lambda (name (& & & beam &optional colour)) (list name (ifn colour beam)))
 			'(tone0 tone1 tone2 tone3) beacons)
-		(list (list 'beacons_on (if (some (lambda ((& & k &ignore)) (> k +double_0)) beacons) +double_1 +double_0)))))
+		(list (list 'beacons_on (if (some (lambda ((& & k &ignore)) (> k 0d)) beacons) 1d 0d)))))
 
 (defun beacons-as (beacons names)
 	; (beacons-as beacons ((at_name beam_name tone_name) ...)) -> ((name val) ...)

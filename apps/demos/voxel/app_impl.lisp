@@ -44,7 +44,7 @@
 	;how high the frame is at a distance of 1, at each step of the wheel,
 	;the first of them, and how quickly it comes to one; and how far is seen,
 	;all of it air by then
-	*lenses* '(1.0d 0.84d 0.7d 0.6d 0.5d 0.42d 0.35d 0.29d 0.24d 0.2d 0.17d 0.14d 0.12d 0.1d 0.084d 0.07d 0.06d) +lens_first 4 +lens_ease +double_8
+	*lenses* '(1.0d 0.84d 0.7d 0.6d 0.5d 0.42d 0.35d 0.29d 0.24d 0.2d 0.17d 0.14d 0.12d 0.1d 0.084d 0.07d 0.06d) +lens_first 4 +lens_ease 8d
 	;how many mirrors are seen each in the one before it, at first
 	+mirrors_first 2
 	+far (n2d +vox_far) +far_round (n2d +vox_far_round)
@@ -54,51 +54,51 @@
 	;picture's middle does neither, how long it takes to come to a turn, how
 	;fast it comes level again by hand, slower than by itself, and how upright
 	;it is, the up of its top, at the least for a turn not to lean it at all
-	*speeds* '(12d 24d 48d 96d 192d 384d) +speed_first 3 +speed_change +double_1 +speed_ease 0.6d
+	*speeds* '(12d 24d 48d 96d 192d 384d) +speed_first 3 +speed_change 1d +speed_ease 0.6d
 	;the keys that fly it, and so take it over
 	*fly_keys* (list +sc_w +sc_s +sc_a +sc_d +sc_q +sc_e +sc_left +sc_right)
-	+turn_most 1.2d +roll_most 1.8d +stick_dead 0.08d +turn_ease 0.15d +level_hand 0.35d +level_over +double_1/2
+	+turn_most 1.2d +roll_most 1.8d +stick_dead 0.08d +turn_ease 0.15d +level_hand 0.35d +level_over 0.5d
 	;finding its own way: how far it looks ahead, how far to a side that is, and
 	;how fast it turns
 	+ahead 192d +turn_auto 0.7d +side_look 0.7d +auto_ease 0.6d +level_most 0.7d
 	+wander 0.12d
 	;how near a thing it may come, and how far out of all there is it may go,
 	;and does before it turns back by itself
-	+clear +double_5 +out_most 1000d +out_auto 120d
+	+clear 5d +out_most 1000d +out_auto 120d
 	;the craft's own lamp: its light at night, how much of that it has by
 	;day, when all of it would be too much, how far to the right of the eye it
 	;hangs, as one at the eye has every shadow of its own hidden behind what
 	;casts it, how near a wall it does, and how soon it is put out to where there is room, a second
-	*lamp_light* '(1.25d 1.15d 1.0d) +lamp_day 0.3d +lamp_right +double_10 +lamp_clear +double_1 +lamp_ease 40d
+	*lamp_light* '(1.25d 1.15d 1.0d) +lamp_day 0.3d +lamp_right 10d +lamp_clear 1d +lamp_ease 40d
 	;how soon it turns to go back
-	+home_turn +double_3
+	+home_turn 3d
 	;how far ahead a ball is thrown from, how fast, and how much of that is up
-	+fire_ahead +double_10 +fire_fast 360d +fire_up 20d
+	+fire_ahead 10d +fire_fast 360d +fire_up 20d
 	;how far a ray goes in space; the planet there, a place of a name, its middle from the world's in its radii, its
 	;pole, how fast it turns and its weather goes by, times a day; the sun's
 	;light, and what little there is from all about
 	+far_out 6000d +planet_name "Voxel" *planet_at* (doubles 0.95d 0.12d 1.45d)
-	*planet_pole* (doubles 0.3d 0.92d -0.25d) +planet_turns +double_1/10 +planet_weather +double_4
+	*planet_pole* (doubles 0.3d 0.92d -0.25d) +planet_turns 0.1d +planet_weather 4d
 	*space_light* (doubles 1.15d 1.1d 1.0d) *space_level* (doubles 0.16d 0.2d 0.28d) *space_above* (doubles 0.1d 0.12d 0.17d))
 
 (defq
 	;the day, (day-on)
 	sun (doubles 0.55d 0.42d -0.72d) sun_at sun moon_way sun
 	haze (doubles 0.74d 0.80d 0.86d) above haze
-	daylight (doubles +double_1 +double_1 +double_1) shine daylight night +double_0 day :nil
+	daylight (doubles 1d 1d 1d) shine daylight night 0d day :nil
 	;where the eye is, how it is turned, how it spins and how fast it goes
 	;its own ways, lib/nav/helm.inc, and the pointer over the picture
-	eye (doubles +double_0 +double_0 +double_0) turn (quat-unity)
-	spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0) stick :nil pressed 0
+	eye (doubles 0d 0d 0d) turn (quat-unity)
+	spin (doubles 0d 0d 0d) vel (doubles 0d 0d 0d) stick :nil pressed 0
 	fly +fly_auto speed +speed_first
 	;the craft's own lamp, is it on, and how much of the way out it hangs
-	lamp_on :t lamp_out +double_0
+	lamp_on :t lamp_out 0d
 	;the step of the lens, and the lens, on its way to it
 	lens_step +lens_first lens (elem-get *lenses* +lens_first)
 	;the scene, the one wanted, what is loose in it, its set of that, and all that is of it
 	scene :nil scene_want +vox_scene_shapes tumble (Tumble (cat *works_shapes* *castle_shapes* *clock_shapes* *traffic_shapes*)) works :nil world_low :nil world_high :nil world_round :nil
 	;its recordings, and how long since any were last played
-	sounds :nil heard_for +double_0
+	sounds :nil heard_for 0d
 	look +vox_look_all smooth +lit_smooth_edges lit :nil
 	;the pictures of space, the stars' and the planet's three, once they are
 	;wanted, and what the frame's shader is told of the planet's look
@@ -141,7 +141,7 @@
 (defun eye-ways ()
 	; (eye-ways) -> (forward right up)
 	(bind '(right up back) (quat-axes turn))
-	(list (nums-scale back +double_-1) right up))
+	(list (nums-scale back -1d) right up))
 
 (defun in-space? ()
 	; (in-space?) -> :t | :nil
@@ -151,7 +151,7 @@
 (defun out-by (at)
 	; (out-by at) -> double
 	;how far out of all there is of a scene a place is, 0 in it
-	(vec-length (nums-max (nums-max (nums-sub world_low at) (nums-sub at world_high)) (const (doubles +double_0 +double_0 +double_0)))))
+	(vec-length (nums-max (nums-max (nums-sub world_low at) (nums-sub at world_high)) (const (doubles 0d 0d 0d)))))
 
 (defun solid-at? (at)
 	; (solid-at? at) -> :t | :nil
@@ -169,12 +169,12 @@
 	;the eye on by so much, each way it can: one that has something too near
 	;it is not gone, so it slides along a wall. 1 for each way it went, 0
 	;for one it could not
-	(defq went (doubles +double_1 +double_1 +double_1) free (not (solid-at? eye)))
+	(defq went (doubles 1d 1d 1d) free (not (solid-at? eye)))
 	(each (lambda (d)
 			(defq near (cat eye))
 			(elem-set near (!) (+ (elem-get near (!)) d))
-			(if (and free (/= d +double_0) (solid-at? near))
-				(elem-set went (!) +double_0)
+			(if (and free (/= d 0d) (solid-at? near))
+				(elem-set went (!) 0d)
 				(setq eye near)))
 		by)
 	went)
@@ -199,14 +199,14 @@
 	; (lamp-light) -> doubles
 	;the light of it, more as the night comes on, none if it is off
 	(nums-scale (apply (const doubles) *lamp_light*)
-		(if lamp_on (+ +lamp_day (* night (- +double_1 +lamp_day))) +double_0)))
+		(if lamp_on (+ +lamp_day (* night (- 1d +lamp_day))) 0d)))
 
 (defun lamp-hang (dt)
 	; (lamp-hang dt) -> doubles
 	;where the lamp hangs: in at once for a wall, and out again gently. It is
 	;at the eye's side, where tilting the eye does not move it
 	(bind '(forward right up) (eye-ways))
-	(setq lamp_out (min (max +double_0 (- (open-to right (const (+ +lamp_right +lamp_clear))) +lamp_clear)) (+ lamp_out (* dt +lamp_ease))))
+	(setq lamp_out (min (max 0d (- (open-to right (const (+ +lamp_right +lamp_clear))) +lamp_clear)) (+ lamp_out (* dt +lamp_ease))))
 	(nums-add eye (nums-scale right lamp_out)))
 
 (defun level-asked (across most)
@@ -219,18 +219,18 @@
 	(bind '(forward right up) (eye-ways))
 	(defq lean (second right) over (second up) far (sqrt (+ (* lean lean) (* over over))))
 	(- (/ (* (neg across) (second forward) over) (max (* over over) (const (* +level_over +level_over))))
-		(* most (cond ((>= over +double_0) lean) ((>= lean +double_0) far) ((neg far))))))
+		(* most (cond ((>= over 0d) lean) ((>= lean 0d) far) ((neg far))))))
 
 (defun home-asked ()
 	; (home-asked) -> (spin vel)
 	;what it asks of the helm from out of the scene: to face its middle, and go to it
 	(bind '(forward right up) (eye-ways))
-	(defq to (vec-norm (nums-sub (nums-scale (nums-add world_low world_high) +double_1/2) eye)) behind (< (nums-dot to forward) +double_0)
+	(defq to (vec-norm (nums-sub (nums-scale (nums-add world_low world_high) 0.5d) eye)) behind (< (nums-dot to forward) 0d)
 		;all it turns if that is behind it, else less the nearer it is to it
-		hard (lambda (x) (max +double_-1 (min +double_1 (if behind (if (< x +double_0) +double_-1 +double_1) (* x +home_turn))))))
+		hard (lambda (x) (max -1d (min 1d (if behind (if (< x 0d) -1d 1d) (* x +home_turn))))))
 	(defq across (* (neg (hard (nums-dot to right))) +turn_auto))
 	(list (doubles (* (hard (nums-dot to up)) +turn_auto) across (level-asked across +level_most))
-		(doubles +double_0 +double_0 (elem-get *speeds* speed))))
+		(doubles 0d 0d (elem-get *speeds* speed))))
 
 (defun auto-asked ()
 	; (auto-asked) -> (spin vel)
@@ -239,22 +239,22 @@
 	;open furthest; level again, by itself, and the right way up
 	(bind '(forward right up) (eye-ways))
 	(defq look_to (lambda (way k) (open-to (vec-norm (nums-add forward (nums-scale way k))) +ahead))
-		on (open-to forward +ahead) across (* +wander (sin (/ (n2d (- (pii-time) began)) (const (* +double_5 +double_second)))))
+		on (open-to forward +ahead) across (* +wander (sin (/ (n2d (- (pii-time) began)) (const (* 5d +double_second)))))
 		rise (neg (second forward)))
 	(when (< on +ahead)
 		(defq east (look_to right +side_look) west (look_to right (neg +side_look))
 			top (look_to up +side_look) foot (look_to up (neg +side_look))
-			hard (- +double_1 (/ on (const (* +double_2 +ahead)))))
+			hard (- 1d (/ on (const (* 2d +ahead)))))
 		(setq across (cond ((>= east (max west on)) hard) ((>= west on) (neg hard)) (across))
 			rise (cond ((> top (max foot on)) hard) ((> foot on) (neg hard)) (rise))))
 	(setq across (* (neg across) +turn_auto))
 	(list (doubles (* rise +turn_auto) across (level-asked across +level_most))
-		(doubles +double_0 +double_0 (elem-get *speeds* speed))))
+		(doubles 0d 0d (elem-get *speeds* speed))))
 
 (defun held-way (more less most)
 	; (held-way more less most) -> double
 	;which way the keys held ask for, most, that back, or 0 for none or both
-	(- (if (app-held? more) most +double_0) (if (app-held? less) most +double_0)))
+	(- (if (app-held? more) most 0d) (if (app-held? less) most 0d)))
 
 (defun hand-asked ()
 	; (hand-asked) -> (spin vel)
@@ -263,9 +263,9 @@
 	;neither held it comes slowly level, W and S thrust it on and back, A and
 	;D to the sides, E and Q up and down
 	(defq most (elem-get *speeds* speed) k (* +turn_most (/ lens (elem-get *lenses* +lens_first))))
-	(bind '(sx sy) (ifn stick (list +double_0 +double_0)))
+	(bind '(sx sy) (ifn stick (list 0d 0d)))
 	(defq across (* (neg k) (helm-stick sx +stick_dead)) roll (held-way +sc_left +sc_right +roll_most))
-	(list (doubles (* k (helm-stick sy +stick_dead)) across (if (= roll +double_0) (level-asked across +level_hand) roll))
+	(list (doubles (* k (helm-stick sy +stick_dead)) across (if (= roll 0d) (level-asked across +level_hand) roll))
 		(doubles (held-way +sc_d +sc_a most) (held-way +sc_e +sc_q most) (held-way +sc_w +sc_s most))))
 
 (defun fly-on (dt)
@@ -278,7 +278,7 @@
 	(setq turn to spin round vel (helm-vel vel thrust (* most +speed_change dt) (* most +speed_ease dt)))
 	(defq way (helm-way turn vel) went (eye-go (nums-scale way dt)))
 	(setq eye (eye-home eye))
-	(when (some (# (= %0 +double_0)) went)
+	(when (some (# (= %0 0d)) went)
 		(bind '(forward right up) (eye-ways))
 		(setq way (nums-mul way went) vel (doubles (nums-dot way right) (nums-dot way up) (nums-dot way forward)))))
 
@@ -336,9 +336,9 @@
 	(. tumble :world scenery (= sky +vox_sky_air))
 	(setq works (if loose (loose tumble)))
 	(if (in-space?) (space-made))
-	(when (or was (every (# (= %0 +double_0)) eye) (solid-at? eye))
-		(setq eye (apply (const scene-at) place) turn (quat-frame (vec-norm (apply (const scene-at) facing)) (const (doubles +double_0 +double_1 +double_0)))
-			spin (doubles +double_0 +double_0 +double_0) vel (doubles +double_0 +double_0 +double_0))))
+	(when (or was (every (# (= %0 0d)) eye) (solid-at? eye))
+		(setq eye (apply (const scene-at) place) turn (quat-frame (vec-norm (apply (const scene-at) facing)) (const (doubles 0d 1d 0d)))
+			spin (doubles 0d 0d 0d) vel (doubles 0d 0d 0d))))
 
 (defun ball-fire ()
 	; (ball-fire)
@@ -346,17 +346,17 @@
 	;over the picture, once there is a scene. In one that goes round up and down, with no floor, it
 	;falls the way that is down as it is thrown
 	(bind '(forward right up) (eye-ways))
-	(bind '(sx sy) (ifn stick (list +double_0 +double_0)))
+	(bind '(sx sy) (ifn stick (list 0d 0d)))
 	(bind '(w h) size)
 	(defq way (vec-norm (nums-add forward (nums-add (nums-scale right (* sx (view-spread lens w h))) (nums-scale up (* sy lens))))))
 	(if scene (. tumble :fire +works_steel (nums-add eye (nums-scale way +fire_ahead)) (nums-add (nums-scale way +fire_fast) (nums-scale up +fire_up))
-		(and world_round (> (second world_round) +double_0) (not (in-space?)) (nums-scale up +double_-1)))))
+		(and world_round (> (second world_round) 0d) (not (in-space?)) (nums-scale up -1d)))))
 
 (defun knocks-heard (dt)
 	; (knocks-heard dt)
 	;what knocked, played every so often, from where it was
 	(when (>= (setq heard_for (+ heard_for dt)) +heard_every)
-		(setq heard_for +double_0)
+		(setq heard_for 0d)
 		(heard-play sounds (heard-knocks (. tumble :heard) eye (second (eye-ways))))))
 
 (defun draw-frame ()
@@ -368,7 +368,7 @@
 	(.-> tumble (:step dt) (:send eye))
 	(knocks-heard dt)
 	;held still there is no time for it to go by, so it is there at once
-	(setq lens (+ lens (* (- (elem-get *lenses* lens_step) lens) (if running (min +double_1 (* dt +lens_ease)) +double_1))))
+	(setq lens (+ lens (* (- (elem-get *lenses* lens_step) lens) (if running (min 1d (* dt +lens_ease)) 1d))))
 	(bind '(w h) size)
 	(bind '(forward right up) (eye-ways))
 	;the frame, and once more over a picture of it if its edges are smoothed
@@ -383,7 +383,7 @@
 		;by names of their own, as a Voxel before this kept a place in a cube by others
 		:stage +vox_scene_shapes :look +vox_look_all :smooth +lit_smooth_edges :mirrors +mirrors_first :fly +fly_auto :speed +speed_first :lamp :t
 		;no place yet, so the world is entered where it is
-		:place (doubles +double_0 +double_0 +double_0) :faced (quat-unity) :lens_step +lens_first))
+		:place (doubles 0d 0d 0d) :faced (quat-unity) :lens_step +lens_first))
 
 (defun view-back ()
 	; (view-back)
@@ -443,12 +443,12 @@
 	(setq select (task-mboxes +select_size) render (lit-render *canvas*))
 	(hold-ready '())
 	(setq lit (Lit render)
-		day (Day *day* (n2d (. *config* :find :day)) +double_1)
+		day (Day *day* (n2d (. *config* :find :day)) 1d)
 		ladder (Details 0 +sub_frames_rungs 0 (. *config* :find :gpu_rung) +rate_least +rate_most)
 		sub_frames (sub-frames-rung (. (. ladder :gpu) :rung)))
 	(scene-ask (. *config* :find :stage))
 	(view-back)
-	(day-on +double_0)
+	(day-on 0d)
 	(setq sounds (Sounds *heard_files*) music (Music select +select_music) music_on (. *config* :find :music))
 	(if music_on (. music :start))
 	(app-music-show)

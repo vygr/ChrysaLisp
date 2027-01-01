@@ -37,7 +37,7 @@
 	;how far before a kerb what comes to it is lifted, and how far it takes
 	+kerb_before 1.7d +kerb_rise 0.8d
 	;what going over the rubble of a building costs, of the way round it
-	+rubble_cost +double_2
+	+rubble_cost 2d
 	;the places of the ground's graph about one
 	+pilot_round ''((0 0) (1 0) (-1 0) (0 1) (0 -1) (1 1) (-1 1) (1 -1) (-1 -1)))
 
@@ -50,15 +50,15 @@
 			(defq u (/ (+ v +city_half) +block) i (max 0 (min (const (dec +blocks)) (n2i (floor u)))) at (* (- u (n2d i)) +block))
 			(min (- at (city-half-road (elem-get lanes i))) (- +block at (city-half-road (elem-get lanes (inc i))))))
 		in (progn (enum-bind +plan plan lanes_x lanes_z) (min (across x lanes_x) (across z lanes_z))))
-	(if (> in (neg +kerb_before)) (+ h (* +kerb (min +double_1 (/ (+ in +kerb_before) +kerb_rise)))) h))
+	(if (> in (neg +kerb_before)) (+ h (* +kerb (min 1d (/ (+ in +kerb_before) +kerb_rise)))) h))
 
 (defun line-box? (x0 z0 x1 z1 m)
 	; (line-box? x0 z0 x1 z1 m) -> :t | :nil
 	;does a line over the ground meet a mass's box, as near as a mech keeps
 	(bind '(bx0 bz0 bx1 bz1 &ignore) m)
-	(defq near +double_0 far +double_1 slab (lambda (o d lo hi)
+	(defq near 0d far 1d slab (lambda (o d lo hi)
 		(cond
-			((< (abs d) 0.001d) (if (or (< o lo) (> o hi)) (setq far +double_-1)))
+			((< (abs d) 0.001d) (if (or (< o lo) (> o hi)) (setq far -1d)))
 			(:t (defq a (/ (- lo o) d) b (/ (- hi o) d))
 				(setq near (max near (min a b)) far (min far (max a b)))))))
 	(slab x0 (- x1 x0) (- bx0 +wall_keep) (+ bx1 +wall_keep))
@@ -77,7 +77,7 @@
 		(raise :walls :masses)
 		(unless (defq got (. walls :find b))
 			(bind '(x z) (city-block-at (% b +blocks) (/ b +blocks)))
-			(defq over (+ (city-height (get :plan this) (+ x (const (* +block +double_1/2))) (+ z (const (* +block +double_1/2)))) +wall_under))
+			(defq over (+ (city-height (get :plan this) (+ x (const (* +block 0.5d))) (+ z (const (* +block 0.5d)))) +wall_under))
 			(. walls :insert b (setq got (filter (# (< (elem-get %0 +box_y0) over)) (masses b)))))
 		got)
 
@@ -109,7 +109,7 @@
 	(defq places (graph) links (list))
 	(times +ground_side
 		(defq z (- (* (n2d (!)) +ground_apart) +city_half))
-		(times +ground_side (graph-node places (doubles (- (* (n2d (!)) +ground_apart) +city_half) +double_0 z))))
+		(times +ground_side (graph-node places (doubles (- (* (n2d (!)) +ground_apart) +city_half) 0d z))))
 	(times (* +ground_side +ground_side)
 		(defq n (!) i (% n +ground_side) j (/ n +ground_side))
 		(each (lambda ((di dj))
@@ -151,7 +151,7 @@
 		;none, '(), if there is no way
 		(raise :places :crossed :broken?)
 		(defq me this node_at (lambda (x z)
-				(defq side (# (max 0 (min (const (dec +ground_side)) (n2i (floor (+ (/ (+ %0 +city_half) +ground_apart) +double_1/2)))))))
+				(defq side (# (max 0 (min (const (dec +ground_side)) (n2i (floor (+ (/ (+ %0 +city_half) +ground_apart) 0.5d)))))))
 				(+ (side x) (* (side z) +ground_side)))
 			cost (lambda (g a b)
 				(defq lo (min a b) d (abs (- a b)) at (graph-place g lo)
@@ -159,7 +159,7 @@
 					bx (min (const (dec +blocks)) (/ (if (= d (const (dec +ground_side))) (dec (% lo +ground_side)) (% lo +ground_side)) +ground_per))
 					bz (min (const (dec +blocks)) (/ (/ lo +ground_side) +ground_per)))
 				(. me :block (+ bx (* bz +blocks)))
-				(defq ids (. crossed :find (+ (* lo 2000) (max a b))) far (if (or (= d 1) (= d +ground_side)) +ground_apart (const (* +ground_apart (sqrt +double_2)))))
+				(defq ids (. crossed :find (+ (* lo 2000) (max a b))) far (if (or (= d 1) (= d +ground_side)) +ground_apart (const (* +ground_apart (sqrt 2d)))))
 				(cond
 					((not ids) far)
 					((every broken? ids) (* far +rubble_cost))
@@ -173,7 +173,7 @@
 						(when (and (< -1 i +ground_side) (< -1 j +ground_side))
 							(defq k (+ i (* j +ground_side)) at (graph-place places k) ax (first at) az (third at) dx (- ax x) dz (- az z))
 							(when (. me :clear? ax az ax az)
-								(defq dd (+ (* dx dx) (* dz dz) (if (. me :clear? x z ax az) +double_0 (const (* 128d 128d)))))
+								(defq dd (+ (* dx dx) (* dz dz) (if (. me :clear? x z ax az) 0d (const (* 128d 128d)))))
 								(if (or (not least) (< dd least)) (setq least dd best k)))))
 					+pilot_round)
 				best)

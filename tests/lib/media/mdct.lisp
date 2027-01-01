@@ -1,4 +1,5 @@
 (report-header "Media: mdct, the transform back to samples by its sum, and its windows")
+(import "lib/consts/numbers.inc")
 (import "lib/media/mdct.inc")
 
 ;the DCT-IV under it is in tests/lib/media/fft
@@ -13,11 +14,11 @@
 	; (md-sum doubles) -> doubles
 	;the IMDCT as ISO/IEC 14496-3 defines it: of a window of N, twice the
 	;lines, 2/N by the sum of each by cos 2pi/N (i + 1/2 + N/4)(k + 1/2)
-	(defq n (* 2 (length lines)) by (/ +double_2pi (n2d n)) shift (+ +double_1/2 (n2d (/ n 4))))
+	(defq n (* 2 (length lines)) by (/ +double_2pi (n2d n)) shift (+ 0.5d (n2d (/ n 4))))
 	(reduce! (lambda (out)
-			(defq sum +double_0 at (* by (+ (n2d (!)) shift)))
-			(each (# (setq sum (+ sum (* %0 (cos (* at (+ (n2d (!)) +double_1/2))))))) lines)
-			(push out (/ (* +double_2 sum) (n2d n))))
+			(defq sum 0d at (* by (+ (n2d (!)) shift)))
+			(each (# (setq sum (+ sum (* %0 (cos (* at (+ (n2d (!)) 0.5d))))))) lines)
+			(push out (/ (* 2d sum) (n2d n))))
 		'() (cap n (doubles)) 0 n))
 (defun md-power (window)
 	; (md-power doubles) -> doubles
@@ -34,9 +35,9 @@
 	(md-same? (md-sum md_lines) (mdct-imdct md-dct4 (list md_tw md_rev) md_lines 16)))
 
 (assert-list-eq "the sine window and the Kaiser-Bessel derived: the halves' powers are 1, it rises, from over 0 to under 1" '((:t :t :t) (:t :t :t))
-	(map (# (list (md-same? (fill (doubles) 128 +double_1) (md-power %0)) (every (const <) (slice %0 0 -2) (slice %0 1 -1))
-		(< +double_0 (first %0) (last %0) +double_1))) (list (mdct-sine 128) (mdct-kbd 128 4))))
-(assert-true "the sine's first is sin pi/4n" (< (abs (- (first (mdct-sine 2)) (sin (/ +double_pi +double_8)))) md_near))
+	(map (# (list (md-same? (fill (doubles) 128 1d) (md-power %0)) (every (const <) (slice %0 0 -2) (slice %0 1 -1))
+		(< 0d (first %0) (last %0) 1d))) (list (mdct-sine 128) (mdct-kbd 128 4))))
+(assert-true "the sine's first is sin pi/4n" (< (abs (- (first (mdct-sine 2)) (sin (/ +double_pi 8d)))) md_near))
 ;AC-3's window, alpha 5, by table 7.33 of ATSC A/52, to its 5 places
 (assert-list-eq "AC-3's window is the table of its standard" '(14 24 37 51 67 86 107 130)
-	(map! (# (n2i (+ (* %0 100000d) +double_1/2))) (list (mdct-kbd 256 5)) 0 8))
+	(map! (# (n2i (+ (* %0 100000d) 0.5d))) (list (mdct-kbd 256 5)) 0 8))

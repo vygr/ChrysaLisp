@@ -28,7 +28,7 @@
 			(bind '(z y) wheel)
 			(while (and (> (length out) 1) (progn
 					(bind '((z0 y0) (z1 y1)) (slice out -3 -1))
-					(>= (- (* (- z1 z0) (- y y1)) (* (- y1 y0) (- z z1))) +double_0)))
+					(>= (- (* (- z1 z0) (- y y1)) (* (- y1 y0) (- z z1))) 0d)))
 				(pop out))
 			(push out wheel)) wheels)
 	(most out))
@@ -39,14 +39,14 @@
 	;the way round some wheels, doubles, two or more, out from their middles. One
 	;that is inside of the others is not touched
 	(defq along (sort (cat wheels) (# (cond ((< (first %0) (first %1)) -1) ((> (first %0) (first %1)) 1) (0))))
-		ws (cat (track-half along) (track-half (reverse along))) parts (list) all +double_0)
+		ws (cat (track-half along) (track-half (reverse along))) parts (list) all 0d)
 	(each (lambda ((z0 y0))
 			(bind '(z1 y1) (elem-get ws (% (inc (!)) (length ws))))
 			(bind '(z2 y2) (elem-get ws (% (+ (!) 2) (length ws))))
 			(defq dz (- z1 z0) dy (- y1 y0) far (sqrt (+ (* dz dz) (* dy dy))) az (/ dz far) ay (/ dy far)
 				ez (- z2 z1) ey (- y2 y1) e (sqrt (+ (* ez ez) (* ey ey)))
 				;how far it turns round the next wheel
-				turn (acos (max +double_-1 (min +double_1 (/ (+ (* az ez) (* ay ey)) e)))))
+				turn (acos (max -1d (min 1d (/ (+ (* az ez) (* ay ey)) e)))))
 			;straight, then round the wheel it comes to
 			(push parts (list all far :nil z0 y0 az ay) (list (+ all far) (* turn out) :t z1 y1 az ay))
 			(setq all (+ all far (* turn out))))
@@ -64,7 +64,7 @@
 	(defq t (- s from))
 	(when round
 		(defq a (/ t out) c (cos a) n (sin a))
-		(setq az (+ (* (defq was az) c) (* ay n)) ay (- (* ay c) (* was n)) t +double_0))
+		(setq az (+ (* (defq was az) c) (* ay n)) ay (- (* ay c) (* was n)) t 0d))
 	(list (+ z (* az t) (* (neg ay) out)) (+ y (* ay t) (* az out)) az ay))
 
 (defun track-links (way many gone)

@@ -13,7 +13,7 @@
 	(bind '(board way feel home grade super) drill)
 	(defq try (Roll board (elem-get *feels* feel)))
 	(set try :foe (Foe try (last board) home grade super))
-	(Bot board try way +double_0))
+	(Bot board try way 0d))
 
 (defq wn_drills (list) wn_seed 7)
 (times 4
@@ -26,9 +26,9 @@
 (assert-true "each is begun where there is a way on, longer than the drill, the black ball some cells off"
 	(every (# (and (> (length (second %0)) 10) (nql (elem-get %0 3) (board-start (first %0))))) wn_drills))
 
-(defq wn_seen (map (lambda (drill) (defq bot (wn-begun drill)) (nerve-sight bot (nerve-frame bot) (list +double_0 +double_0))) wn_drills))
+(defq wn_seen (map (lambda (drill) (defq bot (wn-begun drill)) (nerve-sight bot (nerve-frame bot) (list 0d 0d))) wn_drills))
 (assert-true "it sees as many numbers as its network takes, each of them small"
-	(every (lambda (saw) (and (= (length saw) (second (first (nn-description wn_model)))) (every (# (<= +double_-4 %0 +double_4)) saw))) wn_seen))
+	(every (lambda (saw) (and (= (length saw) (second (first (nn-description wn_model)))) (every (# (<= -4d %0 4d)) saw))) wn_seen))
 
 ;as it starts it is as the bot is, or nearly
 (defq wn_agent (nerve-agent wn_model wn_params))

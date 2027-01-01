@@ -14,7 +14,7 @@
 	; (rows-worths senses worth_of) -> (worths worths)
 	;of each of what is sensed, that may be :nil, by (worth_of num which), its number of
 	;those that are there, for bolts, 0, and for missiles, 1
-	(map (lambda (which) (defq at -1) (map (# (if %0 (worth_of (++ at) which) +double_0)) senses)) '(0 1)))
+	(map (lambda (which) (defq at -1) (map (# (if %0 (worth_of (++ at) which) 0d)) senses)) '(0 1)))
 
 (defun threat-worths (net senses)
 	; (threat-worths net senses) -> (worths worths)
@@ -27,8 +27,8 @@
 	;which of those there are may be chosen for bolts, and which for missiles: those no
 	;further off than they go, and :nil if there is none or no charge
 	(map (lambda (mine near)
-		(when (> (elem-get (first senses) mine) +double_0)
-			(defq may (map (# (= (elem-get %0 near) +double_1)) senses))
+		(when (> (elem-get (first senses) mine) 0d)
+			(defq may (map (# (= (elem-get %0 near) 1d)) senses))
 			(if (some (const identity) may) may))) (list +rival_my_bolts +rival_my_missiles) (list +rival_bolts_on +rival_missiles_on)))
 
 (defun threat-choose (net senses rnd)

@@ -9,21 +9,21 @@
 
 (assert-true "a way is a unit long, whatever it is made of" (progn
 	(bind '(x y z) (sky-way 3.0 0.0 -4.0))
-	(and (ks-near? x 0.6d) (= y +double_0) (ks-near? z -0.8d))))
+	(and (ks-near? x 0.6d) (= y 0d) (ks-near? z -0.8d))))
 (assert-list-eq "each thing's is, the Pillars' ways are square to one another, their across level and to the right, their up up, seen by an eye down z" '(:t :t :t) (list
-	(if (every (# (ks-near? (vec-length %0) +double_1))
+	(if (every (# (ks-near? (vec-length %0) 1d))
 	(list pillars_at pillars_across pillars_up sun_at band_pole far_at)) :t)
-	(if (every (# (ks-near? (nums-dot %0 %1) +double_0))
+	(if (every (# (ks-near? (nums-dot %0 %1) 0d))
 	(list pillars_at pillars_at pillars_across) (list pillars_across pillars_up pillars_up)) :t)
-	(and (ks-near? (second pillars_across) +double_0) (> (first pillars_across) +double_0) (> (second pillars_up) +double_0) (< (third pillars_at) +double_0) :t)))
+	(and (ks-near? (second pillars_across) 0d) (> (first pillars_across) 0d) (> (second pillars_up) 0d) (< (third pillars_at) 0d) :t)))
 ;half of 51 degrees has a tangent of 0.47698, and the picture is 6780 by 7071
 (defq ks_half (* +double_pi (/ 25.5d 180d)))
 (assert-true "they fill 51 degrees up, and their picture's shape across" (and
 	(< (abs (- (second pillars_size) (/ (sin ks_half) (cos ks_half)))) 0.0005d)
 	(ks-near? (* (first pillars_size) 7071d) (* (second pillars_size) 6780d))))
 (assert-list-eq "the sun is behind, as they are seen, the far nebula is on the other side of the galaxy's band, away from them, the sun's light is warm, the nebula's cool and under half of it" '(:t :t :t) (list
-	(< (nums-dot sun_at pillars_at) +double_0)
-	(and (< (nums-dot far_at pillars_at) +double_0)
-	(< (* (nums-dot far_at band_pole) (nums-dot pillars_at band_pole)) +double_0) :t)
+	(< (nums-dot sun_at pillars_at) 0d)
+	(and (< (nums-dot far_at pillars_at) 0d)
+	(< (* (nums-dot far_at band_pole) (nums-dot pillars_at band_pole)) 0d) :t)
 	(and (> (first sun_light) (second sun_light) (third sun_light))
-	(< (first pillars_light) (second pillars_light) (third pillars_light)) (< (third pillars_light) (* +double_1/2 (first sun_light))) :t)))
+	(< (first pillars_light) (second pillars_light) (third pillars_light)) (< (third pillars_light) (* 0.5d (first sun_light))) :t)))

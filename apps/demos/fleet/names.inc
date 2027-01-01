@@ -84,10 +84,10 @@
 	;along the name its middle is, metres, how many metres a cell of the
 	;sheet is, and how long the name is, metres; widths and high the
 	;sheet's, (name-sheet)
-	(defq cells (map (# (find %0 +name_letters)) name) at +double_0 middles (doubles))
+	(defq cells (map (# (find %0 +name_letters)) name) at 0d middles (doubles))
 	(each (lambda (k)
 			(defq w (n2d (elem-get widths k)))
-			(push middles (+ at (* w +double_1/2)))
+			(push middles (+ at (* w 0.5d)))
 			(setq at (+ at w (const (n2d +name_gap)))))
 		cells)
 	(defq px (- at (const (n2d +name_gap))) metre (min (/ most (n2d high)) (/ long px)))

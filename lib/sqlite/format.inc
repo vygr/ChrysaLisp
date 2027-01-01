@@ -23,7 +23,6 @@
 ; the writer of sqlite.inc can rewrite a whole file.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "./consts.inc")
 
 ;module

@@ -22,12 +22,12 @@
 	;stray rock n of three, lib/mesh/rock.inc, a squashed lump broken by
 	;three planes with two bites out of it, of numbers of its own
 	(bind '(a b c d e f g h) (rnd-picks (+ 77 n) 8))
-	(rock-corners 40 (doubles (* a +double_10) (* b +double_10) (* c +double_10))
-		(list +double_1 (+ 0.7d (* +double_1/5 d)) (+ 0.6d (* +double_1/5 e)))
-		(map (lambda (u) (bind '(x y z) (vec-norm (doubles (- u +double_1/2) (- f +double_1/2) (- (* u g) +double_1/2))))
+	(rock-corners 40 (doubles (* a 10d) (* b 10d) (* c 10d))
+		(list 1d (+ 0.7d (* 0.2d d)) (+ 0.6d (* 0.2d e)))
+		(map (lambda (u) (bind '(x y z) (vec-norm (doubles (- u 0.5d) (- f 0.5d) (- (* u g) 0.5d))))
 				(list x y z 0.55d))
 			(list a c e))
-		(list (list (- h +double_1/2) +double_1/2 +double_0 0.3d) (list +double_0 (- b +double_1/2) +double_1/2 +double_1/4))))
+		(list (list (- h 0.5d) 0.5d 0d 0.3d) (list 0d (- b 0.5d) 0.5d 0.25d))))
 
 (defun chunk-made (seed k)
 	; (chunk-made seed k) -> str

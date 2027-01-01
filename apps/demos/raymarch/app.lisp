@@ -27,7 +27,7 @@
 	+film_bits 24
 	+width 600 +height 600 +line_batch 8
 	+timer_rate (/ +second 60)
-	+num_frames 40 frame_idx 0 z_start +double_-3 z_dist +double_2
+	+num_frames 40 frame_idx 0 z_start -3d z_dist 2d
 	select :nil render :nil film :nil
 	film_time 0 frame_time 0 frame_us 0 save_us 0 first_frame :nil
 	;the film is made
@@ -49,7 +49,7 @@
 	(defq fraction (/ (n2d frame_idx) (const (n2d +num_frames))))
 	(list (list 'resolution (list +width +height))
 		(list 'cam_z (+ z_start (* z_dist fraction)))
-		(list 'light_x (+ +double_-1/10 (* (sin (* fraction +double_2pi)) +light_swing)))))
+		(list 'light_x (+ -0.1d (* (sin (* fraction +double_2pi)) +light_swing)))))
 
 ;the film is made in a file of its own, and is the film only once it is
 ;whole: one stopped part way does not leave half a film in the tree,

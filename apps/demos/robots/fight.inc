@@ -23,7 +23,7 @@
 (env-push)
 
 ;how hard one brought down by no shot is hit, newton seconds
-(defq +drop_push (doubles +double_0 -8d +double_0))
+(defq +drop_push (doubles 0d -8d 0d))
 ;module
 
 (defclass Fight (squad drones &optional packs colours judges) :nil
@@ -73,7 +73,7 @@
 		;one of the squad made whole, (. runner :mend), and was it hurt
 		(raise :squad :deeds)
 		(defq runner (elem-get (get :runners squad) which) mended (. runner :mend))
-		(if mended (push deeds (list +deed_mends (. runner :place) (const (doubles +double_0 +double_1 +double_0)) (get :side runner) runner)))
+		(if mended (push deeds (list +deed_mends (. runner :place) (const (doubles 0d 1d 0d)) (get :side runner) runner)))
 		mended)
 
 	(defmethod :many (many far)
@@ -117,13 +117,13 @@
 					(and runner ends (push deeds (list +deed_downed at way (get :side runner) runner)))))
 			(. shots :step dt marks world))
 		(each (lambda (runner)
-				(if (defq at (get :blown runner)) (push deeds (list +deed_blows at (const (doubles +double_0 +double_1 +double_0)) (get :side runner) runner)))
+				(if (defq at (get :blown runner)) (push deeds (list +deed_blows at (const (doubles 0d 1d 0d)) (get :side runner) runner)))
 				(if (get :blown runner) (. runner :count +tally_wrecks))
-				(if (defq at (get :crashed runner)) (push deeds (list +deed_downed at (const (doubles +double_0 +double_-1 +double_0)) (get :side runner) runner)))) runners)
+				(if (defq at (get :crashed runner)) (push deeds (list +deed_downed at (const (doubles 0d -1d 0d)) (get :side runner) runner)))) runners)
 		(each (lambda ((fate flier))
 				(push deeds (list (if (= fate +fate_lies) +deed_lies +deed_blows) (first flier) (second flier) side flier)))
 			(get :fates drones))
-		(if packs (each (# (push deeds (list +deed_charges (. %0 :place) (const (doubles +double_0 +double_1 +double_0)) (get :side %0) %0))) (. packs :step dt runners)))
+		(if packs (each (# (push deeds (list +deed_charges (. %0 :place) (const (doubles 0d 1d 0d)) (get :side %0) %0))) (. packs :step dt runners)))
 		(when packs
 			(defq spots (. packs :spots))
 			(each (# (. %0 :packs spots)) runners))

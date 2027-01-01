@@ -41,9 +41,9 @@
 ;reaches and how high
 (defq +kind_bark (n2d +skin_bark) +kind_leaves (n2d +skin_leaves) +tree_hue 0.4d
 	+tree_kerb 1.2d +lamp_apart 30d
-	+tree_kept (doubles 0.35d 0.45d 0.7d 0.25d +double_0)
+	+tree_kept (doubles 0.35d 0.45d 0.7d 0.25d 0d)
 	+park_clumps ''(3 4 5 9) +yard_clumps ''(1 3 3 5)
-	+park_in 10d +tree_gap 4.5d +tree_clear +double_3 +tree_round +double_8 +tree_high 20d)
+	+park_in 10d +tree_gap 4.5d +tree_clear 3d +tree_round 8d +tree_high 20d)
 
 ;a lamp's post's kind and its head's, lit and broken, ./kinds.inc's;
 ;how far in from the kerb its post, how high its head and how far out
@@ -51,7 +51,7 @@
 ;its head's size along the road's way, up and across; the lamps' picture's
 ;side, of 4 sides of each block one way and 4 lamps the other
 (defq +kind_post (n2d +skin_post) +kind_head (n2d +skin_head) +kind_head_dark (n2d +skin_head_dark)
-	+post_in 0.3d +lamp_high +double_8 +lamp_out +double_1 +post_wide 0.22d +arm_wide 0.12d
+	+post_in 0.3d +lamp_high 8d +lamp_out 1d +post_wide 0.22d +arm_wide 0.12d
 	+head_long 0.7d +head_high 0.2d +head_across 0.4d +lamp_texels (* +blocks 4))
 
 ;the kinds of tree there are; of a hundred in a park, and along a pavement,
@@ -61,7 +61,7 @@
 (enums +treekind 0
 	(enum round tall conifer small))
 (defq +park_kinds ''(48 62 88 100) +street_kinds ''(62 84 84 100)
-	+tree_talls (doubles +double_1 1.35d 1.25d 0.62d) +tree_wides (doubles 0.29d 0.14d 0.2d 0.36d)
+	+tree_talls (doubles 1d 1.35d 1.25d 0.62d) +tree_wides (doubles 0.29d 0.14d 0.2d 0.36d)
 	+tree_stems (doubles 0.72d 0.7d 0.75d 0.6d) +tree_copper 0.07d
 	;shares of a crown's width or a clump's that its shape is by
 	+tree_most 0.95d +tree_part 0.8d)
@@ -80,18 +80,18 @@
 	; (lamp-insts plan x z dx dz id) -> ((key inst) ...)
 	;a lamp at x z on the pavement, its arm out along dx dz over the road:
 	;its post first, as a tree's trunk, its arm and its head
-	(defq g (city-height plan x z) y (+ g +kerb) head_y (+ g +lamp_high) top (+ head_y +double_1/4)
-		reach (+ +post_in +lamp_out +double_1/4)
-		q (quat-axis-angle (doubles dz +double_0 (neg dx)) +double_hpi)
-		arm_at (nums-sub (doubles x (- top 0.06d) z) (quat-vec3-rot q (doubles (* +arm_wide +double_1/2) +double_0 (* +arm_wide +double_1/2))))
-		dims (if (= dx +double_0) (doubles +head_across +head_high +head_long) (doubles +head_long +head_high +head_across))
-		head_at (nums-sub (doubles (+ x (* dx (+ +post_in +lamp_out))) (- head_y (* +head_high +double_1/2)) (+ z (* dz (+ +post_in +lamp_out))))
-			(doubles (* (first dims) +double_1/2) +double_0 (* (third dims) +double_1/2)))
-		post_at (doubles (- x (* +post_wide +double_1/2)) (- y +tree_sink) (- z (* +post_wide +double_1/2))))
+	(defq g (city-height plan x z) y (+ g +kerb) head_y (+ g +lamp_high) top (+ head_y 0.25d)
+		reach (+ +post_in +lamp_out 0.25d)
+		q (quat-axis-angle (doubles dz 0d (neg dx)) +double_hpi)
+		arm_at (nums-sub (doubles x (- top 0.06d) z) (quat-vec3-rot q (doubles (* +arm_wide 0.5d) 0d (* +arm_wide 0.5d))))
+		dims (if (= dx 0d) (doubles +head_across +head_high +head_long) (doubles +head_long +head_high +head_across))
+		head_at (nums-sub (doubles (+ x (* dx (+ +post_in +lamp_out))) (- head_y (* +head_high 0.5d)) (+ z (* dz (+ +post_in +lamp_out))))
+			(doubles (* (first dims) 0.5d) 0d (* (third dims) 0.5d)))
+		post_at (doubles (- x (* +post_wide 0.5d)) (- y +tree_sink) (- z (* +post_wide 0.5d))))
 	(list (list "trunk" (wreck-inst post_at (quat-unity) (doubles +post_wide (- top (second post_at)) +post_wide) +kind_post id
-			post_at +double_0 +double_0 +double_0 +double_0))
-		(list "trunk" (wreck-inst arm_at q (doubles +arm_wide reach +arm_wide) +kind_post id arm_at +double_0 +double_0 +double_0 +double_0))
-		(list "box" (wreck-inst head_at (quat-unity) dims +kind_head id head_at +double_0 +double_0 +double_0 +double_0))))
+			post_at 0d 0d 0d 0d))
+		(list "trunk" (wreck-inst arm_at q (doubles +arm_wide reach +arm_wide) +kind_post id arm_at 0d 0d 0d 0d))
+		(list "box" (wreck-inst head_at (quat-unity) dims +kind_head id head_at 0d 0d 0d 0d))))
 
 (defun lamp-side (out slot a0 a1 c along in)
 	; (lamp-side out slot a0 a1 c along in)
@@ -99,11 +99,11 @@
 	;along x if along is 0 else z, the pavement in from the kerb the way
 	;in, each (x z dx dz slot), its slot the side's first lamp's, the next
 	;a row of the picture on
-	(defq len (- a1 a0) k (max 1 (n2i (floor (+ (/ len +lamp_apart) +double_1/2)))) s (/ len (n2d k))
+	(defq len (- a1 a0) k (max 1 (n2i (floor (+ (/ len +lamp_apart) 0.5d)))) s (/ len (n2d k))
 		c (+ c (* in +post_in)))
 	(times (min k 4)
-		(defq a (+ a0 (* s (+ (n2d (!)) +double_1/2))) slot (+ slot (* (!) +lamp_texels)))
-		(push out (if (= along 0) (list a c +double_0 (neg in) slot) (list c a (neg in) +double_0 slot)))))
+		(defq a (+ a0 (* s (+ (n2d (!)) 0.5d))) slot (+ slot (* (!) +lamp_texels)))
+		(push out (if (= along 0) (list a c 0d (neg in) slot) (list c a (neg in) 0d slot)))))
 
 (defun block-lamps (plan bi bj)
 	; (block-lamps plan bi bj) -> ((x z dx dz slot) ...)
@@ -115,10 +115,10 @@
 	(defq out (list) slot (+ (* bi 4) (* bj 4 +lamp_texels))
 		x1 (+ x0 (city-half-road (elem-get lanes_x bi))) x2 (- (+ x0 +block) (city-half-road (elem-get lanes_x (inc bi))))
 		z1 (+ z0 (city-half-road (elem-get lanes_z bj))) z2 (- (+ z0 +block) (city-half-road (elem-get lanes_z (inc bj)))))
-	(lamp-side out slot z1 z2 x1 1 +double_1)
-	(lamp-side out (+ slot 1) z1 z2 x2 1 +double_-1)
-	(lamp-side out (+ slot 2) x1 x2 z1 0 +double_1)
-	(lamp-side out (+ slot 3) x1 x2 z2 0 +double_-1)
+	(lamp-side out slot z1 z2 x1 1 1d)
+	(lamp-side out (+ slot 1) z1 z2 x2 1 -1d)
+	(lamp-side out (+ slot 2) x1 x2 z1 0 1d)
+	(lamp-side out (+ slot 3) x1 x2 z2 0 -1d)
 	out)
 
 (defun tree-pick (h n)
@@ -130,14 +130,14 @@
 	; (tree-round out bough clump top tall wide hue)
 	;a full crown: a big clump, five or so about it lower down, each its
 	;own way out, how low and how big, and a bough up to two of them
-	(clump +double_0 (- top (* wide +tree_part)) +double_0 (* wide 1.6d) +tree_most hue)
+	(clump 0d (- top (* wide +tree_part)) 0d (* wide 1.6d) +tree_most hue)
 	(defq n (+ 4 (tree-pick (roll) 2)) turned (* +double_2pi (some-of)))
 	(times n
-		(defq a (+ turned (/ (* +double_2pi (+ (n2d (!)) (* +double_1/2 (some-of)))) (n2d n)))
-			out_by (* wide (+ 0.55d (* +double_1/5 (some-of))))
+		(defq a (+ turned (/ (* +double_2pi (+ (n2d (!)) (* 0.5d (some-of)))) (n2d n)))
+			out_by (* wide (+ 0.55d (* 0.2d (some-of))))
 			cx (* out_by (sin a)) cz (* out_by (cos a)) cy (- top (* wide (+ +tree_most (* 0.55d (some-of))))))
 		(clump cx cy cz (* wide (+ +tree_most (* 0.4d (some-of)))) +tree_part hue)
-		(if (< (!) 2) (bough (* tall (+ 0.3d (* +double_1/10 (n2d (!))))) cx cy cz))))
+		(if (< (!) 2) (bough (* tall (+ 0.3d (* 0.1d (n2d (!))))) cx cy cz))))
 
 (defun tree-tall (out bough clump top tall wide hue)
 	; (tree-tall out bough clump top tall wide hue)
@@ -145,9 +145,9 @@
 	;than it is wide, a little off the trunk
 	(defq long (* tall 0.44d))
 	(each (lambda (up size)
-			(clump (* wide 0.12d (- (some-of) +double_1/2)) (- top (* long up)) (* wide 0.12d (- (some-of) +double_1/2))
+			(clump (* wide 0.12d (- (some-of) 0.5d)) (- top (* long up)) (* wide 0.12d (- (some-of) 0.5d))
 				(* wide size) (/ long (* wide size)) hue))
-		(const `'(,+double_1/2 1.05d 1.5d)) (const `'(0.8d ,+double_1 0.9d))))
+		(const `'(0.5d 1.05d 1.5d)) (const `'(0.8d 1d 0.9d))))
 
 (defun tree-tiers (out bough clump top tall wide hue)
 	; (tree-tiers out bough clump top tall wide hue)
@@ -155,7 +155,7 @@
 	;one over it
 	(defq from (* tall 0.14d) step (/ (- tall from) 4.6d))
 	(times 4
-		(clump +double_0 (+ from (* step (n2d (!)) ) (* step +tree_part)) +double_0
+		(clump 0d (+ from (* step (n2d (!)) ) (* step +tree_part)) 0d
 			(* wide (- 1.7d (* 0.36d (n2d (!)))) (+ 0.92d (* 0.16d (some-of))))
 			(* step 1.6d) hue "tier")))
 
@@ -172,26 +172,26 @@
 	;how wide and how many times that high, or high metres of a tier, and
 	;(bough up cx cy cz), from so far up the trunk
 	(defq y (+ (city-height plan x z) +kerb) roll (lambda () (setq h (rnd-hash-next h))) some-of (lambda () (rnd-hash-unit (roll)))
-		kind (some (# (if (< %0 0) (!) :nil)) (map (# (- (tree-pick h 100) %0)) (if (> big +double_0) +park_kinds +street_kinds)))
-		tall (* (+ +double_6 (* +double_5 big) (* +double_3 (some-of))) (elem-get +tree_talls kind))
+		kind (some (# (if (< %0 0) (!) :nil)) (map (# (- (tree-pick h 100) %0)) (if (> big 0d) +park_kinds +street_kinds)))
+		tall (* (+ 6d (* 5d big) (* 3d (some-of))) (elem-get +tree_talls kind))
 		wide (* tall (+ (elem-get +tree_wides kind) (* 0.08d (some-of))))
 		;some a copper beech or a plum
 		shade (some-of) copper (and (/= kind +treekind_conifer) (< (some-of) +tree_copper))
-		hue (* +tree_hue (cond ((= kind +treekind_conifer) (* shade +double_1/10)) (copper +double_1) ((+ +double_1/5 (* shade 0.6d)))))
-		id (some-of) bole (+ +double_1/5 (* tall 0.026d)) out (list)
+		hue (* +tree_hue (cond ((= kind +treekind_conifer) (* shade 0.1d)) (copper 1d) ((+ 0.2d (* shade 0.6d)))))
+		id (some-of) bole (+ 0.2d (* tall 0.026d)) out (list)
 		put (lambda (key at q dims kind)
-			(push out (list key (wreck-inst at q dims kind id at +double_0 +double_0 +double_0 +double_0))))
+			(push out (list key (wreck-inst at q dims kind id at 0d 0d 0d 0d))))
 		clump (lambda (cx cy cz size high hue &optional key)
-			(defq q (quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) (* +double_2pi (some-of)))
+			(defq q (quat-axis-angle (const (doubles 0d 1d 0d)) (* +double_2pi (some-of)))
 				dims (doubles size (if key high (* size high)) size))
-			(put (ifn key "crown") (nums-sub (doubles (+ x cx) (+ y cy) (+ z cz)) (quat-vec3-rot q (nums-scale dims +double_1/2))) q dims (+ +kind_leaves hue)))
+			(put (ifn key "crown") (nums-sub (doubles (+ x cx) (+ y cy) (+ z cz)) (quat-vec3-rot q (nums-scale dims 0.5d))) q dims (+ +kind_leaves hue)))
 		boughs (list) bough (lambda (up cx cy cz)
-			(defq way (doubles cx (- cy up) cz) long (vec-length way) r (* bole +double_1/2)
-				axis (vec-cross-3d (const (doubles +double_0 +double_1 +double_0)) way) q (quat-axis-angle (vec-norm axis) (acos (/ (second way) long)))
+			(defq way (doubles cx (- cy up) cz) long (vec-length way) r (* bole 0.5d)
+				axis (vec-cross-3d (const (doubles 0d 1d 0d)) way) q (quat-axis-angle (vec-norm axis) (acos (/ (second way) long)))
 				dims (doubles r (* long 0.9d) r))
-			(push boughs (list "trunk" (nums-sub (doubles x (+ y up) z) (quat-vec3-rot q (doubles (* r +double_1/2) +double_0 (* r +double_1/2)))) q dims +kind_bark)))
+			(push boughs (list "trunk" (nums-sub (doubles x (+ y up) z) (quat-vec3-rot q (doubles (* r 0.5d) 0d (* r 0.5d)))) q dims +kind_bark)))
 		stem (* tall (elem-get +tree_stems kind)))
-	(put "trunk" (doubles (- x (* bole +double_1/2)) (- y +tree_sink) (- z (* bole +double_1/2))) (quat-unity)
+	(put "trunk" (doubles (- x (* bole 0.5d)) (- y +tree_sink) (- z (* bole 0.5d))) (quat-unity)
 		(doubles bole (+ stem +tree_sink) bole) +kind_bark)
 	((elem-get *tree_makers* kind) out bough clump tall tall wide hue)
 	(each (# (apply put %0)) boughs)
@@ -202,13 +202,13 @@
 	;the trees along a side of a block from a0 to a1, c across it, along x
 	;if along is 0 else z, each a quarter of a lamp's share either side of
 	;it, kept so many of them
-	(defq len (- a1 a0) k (max 1 (n2i (floor (+ (/ len +lamp_apart) +double_1/2))))
+	(defq len (- a1 a0) k (max 1 (n2i (floor (+ (/ len +lamp_apart) 0.5d))))
 		s (/ len (n2d k)))
 	(times (* k 2)
-		(defq a (+ a0 (* s (+ (n2d (/ (!) 2)) (if (= (% (!) 2) 0) +double_1/4 0.75d))))
-			h (rnd-hash seed (n2i (* a +double_10)) (n2i (* c +double_10))))
+		(defq a (+ a0 (* s (+ (n2d (/ (!) 2)) (if (= (% (!) 2) 0) 0.25d 0.75d))))
+			h (rnd-hash seed (n2i (* a 10d)) (n2i (* c 10d))))
 		(if (< (rnd-hash-unit h) kept)
-			(push out (if (= along 0) (list a c h +double_0) (list c a h +double_0))))))
+			(push out (if (= along 0) (list a c h 0d) (list c a h 0d))))))
 
 (defun block-trees (plan bi bj)
 	; (block-trees plan bi bj) -> ((x z h big) ...)
@@ -220,7 +220,7 @@
 		kept (elem-get +tree_kept district)
 		x1 (+ x0 (city-half-road (elem-get lanes_x bi))) x2 (- (+ x0 +block) (city-half-road (elem-get lanes_x (inc bi))))
 		z1 (+ z0 (city-half-road (elem-get lanes_z bj))) z2 (- (+ z0 +block) (city-half-road (elem-get lanes_z (inc bj)))))
-	(when (> kept +double_0)
+	(when (> kept 0d)
 		(tree-side out seed kept x1 x2 (+ z1 +tree_kerb) 0)
 		(tree-side out seed kept x1 x2 (- z2 +tree_kerb) 0)
 		(tree-side out seed kept z1 z2 (+ x1 +tree_kerb) 1)
@@ -240,17 +240,17 @@
 			(setq h (rnd-hash-next h))
 			(defq cx (+ lx0 (* (- lx1 lx0) (rnd-hash-unit h))) h (rnd-hash-next h)
 				cz (+ lz0 (* (- lz1 lz0) (rnd-hash-unit h))) h (rnd-hash-next h)
-				many (+ clump_least (tree-pick h clump_more)) reach (+ +double_4 (* 0.9d (n2d many))) tries 0)
+				many (+ clump_least (tree-pick h clump_more)) reach (+ 4d (* 0.9d (n2d many))) tries 0)
 			(while (and (> many 0) (< tries 60))
 				(++ tries)
 				(setq h (rnd-hash-next h))
 				(defq a (* +double_2pi (rnd-hash-unit h)) h (rnd-hash-next h)
-					r (* reach (+ (rnd-hash-unit h) (rnd-hash-unit (rnd-hash-next h))) +double_1/2)
+					r (* reach (+ (rnd-hash-unit h) (rnd-hash-unit (rnd-hash-next h))) 0.5d)
 					x (+ cx (* r (sin a))) z (+ cz (* r (cos a))))
 				(when (and (< (- lx0 +park_in) x (+ lx1 +park_in)) (< (- lz0 +park_in) z (+ lz1 +park_in))
 						(notany (lambda ((px pz &ignore)) (< (vec-length (doubles (- px x) (- pz z))) +tree_gap)) park)
 						(notany (lambda ((mx0 mz0 mx1 mz1)) (and (< mx0 x mx1) (< mz0 z mz1))) masses))
-					(push park (list x z h (- +double_1 (/ r reach))))
+					(push park (list x z h (- 1d (/ r reach))))
 					(-- many))))
 		(setq out (cat out park)))
 	out)
@@ -271,7 +271,7 @@
 							(push g inst)
 							(list key (dec (length g)) inst))
 						insts) slot))
-					(defq y (city-height plan x z) a (doubles (- x +tree_round) (- y +double_1) (- z +tree_round))
+					(defq y (city-height plan x z) a (doubles (- x +tree_round) (- y 1d) (- z +tree_round))
 						b (doubles (+ x +tree_round) (+ y +tree_high) (+ z +tree_round)))
 					(setq lo (if lo (nums-min lo a) a) hi (if hi (nums-max hi b) b))))
 			(each (lambda ((x z h big)) (plant x z (tree-insts plan x z big h) :nil)) (block-trees plan bi bj))

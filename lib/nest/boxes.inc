@@ -19,7 +19,7 @@
 
 ;the box of none; and how many moves of each till they are put in order again
 (defq +boxes_far 1000000000d +boxes_none_lo (doubles +boxes_far +boxes_far +boxes_far)
-	+boxes_none_hi (nums-scale +boxes_none_lo +double_-1) +boxes_moves 64)
+	+boxes_none_hi (nums-scale +boxes_none_lo -1d) +boxes_moves 64)
 
 (defclass Nest () :nil
 	; (Nest) -> nest
@@ -32,7 +32,7 @@
 		(unless id
 			(setq id (length spans))
 			(push spans :nil)
-			(times +nest_box_size (push (get :boxes this) +float_0)))
+			(times +nest_box_size (push (get :boxes this) 0f)))
 		(def this :old :order)
 		(. this :move id lo hi)
 		id)

@@ -3,9 +3,9 @@
 (import "apps/demos/robots/minds.inc")
 
 (defq mi_file "tests/scratch/minds_test.tre" mi-save (lambda (kept) (tree-save (file-stream mi_file +file_open_write) kept))
-	mi_rows (map! (# (fill (cap +rival_size (doubles)) +rival_size +double_1)) '() 0 3))
+	mi_rows (map! (# (fill (cap +rival_size (doubles)) +rival_size 1d)) '() 0 3))
 (assert-eq "with no file there is none" :nil (threat-read mi_file))
-(mi-save (doubles +double_1 +double_2))
+(mi-save (doubles 1d 2d))
 (assert-eq "one of another shape is none" :nil (threat-read mi_file))
 (mi-save (list :threat 1))
 (assert-eq "nor is what is no numbers at all" :nil (threat-read mi_file))

@@ -6,7 +6,6 @@
 ; kept to it.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
 (import "service/audio/app.inc")
 (import "lib/media/struct.inc")
 (import "lib/media/aac.inc")
@@ -51,7 +50,7 @@
 				:make (lambda (sound) sound)
 				:decode (lambda (sound packet)
 					(cond
-						((not packet) (list (defq quiet (fill (doubles) 1024 +double_0)) quiet))
+						((not packet) (list (defq quiet (fill (doubles) 1024 0d)) quiet))
 						((and (= (. sound :find :bits) 16) (= (. sound :find :channels) 2)) packet)
 						((adpcm-pcm packet (. sound :find :channels) (. sound :find :bits)))))))
 		((eql codec "adpcm_ms")
@@ -60,13 +59,13 @@
 				:make (lambda (sound) sound)
 				:decode (lambda (sound packet)
 					(if packet (adpcm-ms-block packet (. sound :find :channels) (. sound :find :coefs))
-						(list (defq quiet (fill (doubles) (. sound :find :size) +double_0)) quiet)))))
+						(list (defq quiet (fill (doubles) (. sound :find :size) 0d)) quiet)))))
 		((eql codec "adpcm_ima")
 			(scatter sound :size (if (> per 0) per (inc (/ (* 2 (- align (* 4 channels))) channels))) :packet align
 				:make (lambda (sound) sound)
 				:decode (lambda (sound packet)
 					(if packet (adpcm-ima-block packet (. sound :find :channels))
-						(list (defq quiet (fill (doubles) (. sound :find :size) +double_0)) quiet)))))
+						(list (defq quiet (fill (doubles) (. sound :find :size) 0d)) quiet)))))
 		((eql codec "ac-3")
 			(stream-seek in 0 +from_start)
 			(when (defq head (ac3-header (bits-of (ifn (read-blk in 16) ""))))
@@ -127,7 +126,7 @@
 								;a frame not read is heard as nothing
 								:decode (lambda (decoder packet)
 									(defq pcm (if packet (catch (mp3-frame decoder packet) :t)))
-									(if (list? pcm) pcm (list (defq quiet (fill (doubles) (. decoder :find :samples) +double_0)) quiet))))))
+									(if (list? pcm) pcm (list (defq quiet (fill (doubles) (. decoder :find :samples) 0d)) quiet))))))
 					((eql (. track :find :codec) "flac")
 						;a FLAC's frames as they are heard, lossless, of a FLAC its reel's
 						;packets, of a film's track its own, its metadata the track's setup
@@ -139,7 +138,7 @@
 								:decode (lambda (info packet)
 									(defq got (if packet (catch (flac-frame info packet) :t)))
 									(if (list? got) (flac-pcm info (first got))
-										(list (defq quiet (fill (doubles) (. info :find :max_block) +double_0)) quiet))))))
+										(list (defq quiet (fill (doubles) (. info :find :max_block) 0d)) quiet))))))
 					((eql (. track :find :codec) "mp4a")
 						(and (defq config (aac-track-config track)) (= (elem-get config +aac_config_type) +aac_type_lc)
 							;HE-AAC's SBR at twice the rate of its core, packets of 2048 and

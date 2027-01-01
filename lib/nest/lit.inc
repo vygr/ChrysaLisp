@@ -70,7 +70,7 @@
 	;a world in the air has nothing in the places of what space is drawn of: a blank
 	;for each of space, and one for the frame when it is not to be read
 	(times (inc +lit_space) (push blanks (vox-shared 1 1)))
-	(def this :render render :blanks blanks :sheets (map (const shader-picture) *lit_sheets*) :frames 0 :still 0 :sun_wide +lit_sun_wide :beam_far +lit_beam_far :beam_big +double_0 :beam_cone +lit_beam_cone)
+	(def this :render render :blanks blanks :sheets (map (const shader-picture) *lit_sheets*) :frames 0 :still 0 :sun_wide +lit_sun_wide :beam_far +lit_beam_far :beam_big 0d :beam_cone +lit_beam_cone)
 	(. this :materials materials)
 
 	(defmethod :materials (names)

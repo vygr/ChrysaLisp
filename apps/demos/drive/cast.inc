@@ -22,7 +22,7 @@
 (defq
 	;how often the cars are said, s; ms in a second, decimetres in a metre,
 	;a turn in 1000ths, km/h in m/s; the least speed a gap is of
-	+cast_every +double_1/4 +cast_milli 1000d +cast_dm +double_10
+	+cast_every 0.25d +cast_milli 1000d +cast_dm 10d
 	+cast_turn (/ 1000d +double_2pi) +cast_kmh 3.6d +cast_least_v 5d)
 
 (defun cast-recorder (out)
@@ -63,9 +63,9 @@
 		(first (elem-get plan +map_plan_lo)) (second (elem-get plan +map_plan_lo))
 		;each car's laps and sectors not yet seen, -2, and when each lap was
 		;first begun, the leader's crossing, by its number
-		(fill (list) (length cars) -2) (fill (list) (length cars) +double_0) (cat none) (cat none)
-		(map (lambda (&ignore) :nil) cars) (map (lambda (&ignore) (list +double_0 +double_0)) cars) +double_0
-		(fill (list) (length cars) -2) (fill (list) (length cars) +double_0) (Fmap 11)))
+		(fill (list) (length cars) -2) (fill (list) (length cars) 0d) (cat none) (cat none)
+		(map (lambda (&ignore) :nil) cars) (map (lambda (&ignore) (list 0d 0d)) cars) 0d
+		(fill (list) (length cars) -2) (fill (list) (length cars) 0d) (Fmap 11)))
 
 (defun cast-asked (cast i xy)
 	; (cast-asked cast i xy)
@@ -85,13 +85,13 @@
 	(enum-bind +cast cast voice laps lap_len line laps_done lap_start lap_last lap_best finish sectors_done sector_start lead_at)
 	(each (lambda (car)
 			(defq i (!) rel (- (elem-get car +car_s) line)
-				k (n2i (floor (/ rel lap_len))) q (n2i (floor (/ (* rel +double_3) lap_len)))
+				k (n2i (floor (/ rel lap_len))) q (n2i (floor (/ (* rel 3d) lap_len)))
 				done (elem-get laps_done i) sector (elem-get sectors_done i))
 			(cond
-				((= done -2) (elem-set laps_done i k) (elem-set lap_start i +double_-1))
+				((= done -2) (elem-set laps_done i k) (elem-set lap_start i -1d))
 				((> k done)
 					(unless (. lead_at :find k) (. lead_at :insert k clock))
-					(when (>= (elem-get lap_start i) +double_0)
+					(when (>= (elem-get lap_start i) 0d)
 						(defq lap (n2i (* (- clock (elem-get lap_start i)) +cast_milli)))
 						(elem-set lap_last i lap)
 						(elem-set lap_best i (if (= (elem-get lap_best i) 0) lap (min lap (elem-get lap_best i))))
@@ -100,9 +100,9 @@
 					(elem-set laps_done i k)
 					(and (> laps 0) (>= k laps) (not (elem-get finish i)) (elem-set finish i clock))))
 			(cond
-				((= sector -2) (elem-set sectors_done i q) (elem-set sector_start i +double_-1))
+				((= sector -2) (elem-set sectors_done i q) (elem-set sector_start i -1d))
 				((> q sector)
-					(if (>= (elem-get sector_start i) +double_0)
+					(if (>= (elem-get sector_start i) 0d)
 						(cast-say voice (list :sector i (% (+ q 2) 3)
 							(n2i (* (- clock (elem-get sector_start i)) +cast_milli)) q)))
 					(elem-set sector_start i clock)

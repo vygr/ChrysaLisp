@@ -14,7 +14,6 @@
 ;	(. gunner :stick)
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
 (import "lib/math/vector.inc")
 (import "./units.inc")
 
@@ -24,25 +23,25 @@
 (defq
 	;how often it looks about, how far off it takes on a machine, how long
 	;it stays with one it has lost sight of
-	+gunner_look +double_1/4 +gunner_far 220d +gunner_keep +double_2
+	+gunner_look 0.25d +gunner_far 220d +gunner_keep 2d
 	;how quick the hand is, of what is left to go a second, and at most, the
 	;view 2 across, and how near the view's edge it goes
-	+hand_quick +double_6 +hand_most +double_3 +hand_edge 0.95d
+	+hand_quick 6d +hand_most 3d +hand_edge 0.95d
 	;how high on a machine it aims, of its eye's height, and how near a
 	;shot is near enough, of its width
-	+gunner_high 0.65d +gunner_near +double_1
+	+gunner_high 0.65d +gunner_near 1d
 	;a gun spent rests till its charge is this; how long at least between
 	;missiles
 	+gunner_rest 0.55d +missile_every 0.7d
 	;with no machine in sight so long, a building, once a gun has the
 	;charge for it: from how near to how far, how long at most at one, and
 	;how long after till the next
-	+idle_for 1.5d +building_near 40d +building_far 200d +building_for +double_6 +building_again +double_3)
+	+idle_for 1.5d +building_near 40d +building_far 200d +building_for 6d +building_again 3d)
 
 (defclass Gunner () :nil
 	; (Gunner) -> gunner
-	(def this :across +double_0 :high +double_0 :unit :nil :seen +double_-10 :looked +double_-10 :busy +double_0
-		:place :nil :place_at +double_0 :shots 0 :bolts_rest :nil :missiles_rest :nil :missile_at +double_-10)
+	(def this :across 0d :high 0d :unit :nil :seen -10d :looked -10d :busy 0d
+		:place :nil :place_at 0d :shots 0 :bolts_rest :nil :missiles_rest :nil :missile_at -10d)
 
 	(defmethod :stick ()
 		; (. gunner :stick) -> (across up)
@@ -60,12 +59,12 @@
 		;not long ago, else the nearest in sight, one behind as if further
 		(defq mine (get :unit this) in_sight (# (seen eye (. %0 :eye))))
 		(cond
-			((and mine (> (get :life mine) +double_0) (find mine (get :all units)) (in_sight mine)) (def this :seen seconds))
-			((and mine (> (get :life mine) +double_0) (find mine (get :all units)) (< (- seconds (get :seen this)) +gunner_keep)))
+			((and mine (> (get :life mine) 0d) (find mine (get :all units)) (in_sight mine)) (def this :seen seconds))
+			((and mine (> (get :life mine) 0d) (find mine (get :all units)) (< (- seconds (get :seen this)) +gunner_keep)))
 			(:t (defq near (reduce (lambda (out u)
 						(defq to (nums-sub (. u :eye) eye) far (vec-length to))
-						(and (> (get :life u) +double_0) (< far +gunner_far)
-							(push out (list (* far (- 1.5d (* +double_1/2 (/ (nums-dot to way) (max +double_1 far))))) u)))
+						(and (> (get :life u) 0d) (< far +gunner_far)
+							(push out (list (* far (- 1.5d (* 0.5d (/ (nums-dot to way) (max 1d far))))) u)))
 						out)
 					(get :all units) (list)))
 				(sort near (# (if (< (first %0) (first %1)) -1 1)))
@@ -90,7 +89,7 @@
 		(raise :across :bolts_rest :missiles_rest)
 		;looked for every so often, or at once if the one it had is gone
 		(when (or (> (- seconds (get :looked this)) +gunner_look)
-				(and (defq mine (get :unit this)) (<= (get :life mine) +double_0)))
+				(and (defq mine (get :unit this)) (<= (get :life mine) 0d)))
 			(def this :looked seconds)
 			(. this :choose seconds units eye way seen))
 		(defq unit (get :unit this) place (get :place this)
@@ -108,25 +107,25 @@
 			((and (not unit) (> (- seconds (get :busy this)) +idle_for) (or (and (not missiles_rest) (> (get :level missiles) +gunner_rest)) (> (get :level bolts) 0.95d)))
 				(if (setq place (building)) (def this :place place :place_at seconds :shots 3)
 					;none that way, and not asked again at once
-					(def this :busy (- seconds (const (- +idle_for +double_1)))))))
-		(defq at (cond (unit (. this :aimed unit)) (place)) to_x +double_0 to_y +double_0 on :nil)
+					(def this :busy (- seconds (const (- +idle_for 1d)))))))
+		(defq at (cond (unit (. this :aimed unit)) (place)) to_x 0d to_y 0d on :nil)
 		(when at
 			(defq to (nums-sub at eye) ahead (nums-dot to way) x (nums-dot to right) y (nums-dot to up))
 			(cond
-				((> ahead +double_1)
+				((> ahead 1d)
 					(setq to_x (/ x (* ahead wide)) to_y (/ y (* ahead tall))
 						on (and (< (abs to_x) +hand_edge) (< (abs to_y) +hand_edge))))
 				;behind: the sight to that side, and the body round after it
-				((setq to_x (if (< x +double_0) +double_-1 +double_1))))
+				((setq to_x (if (< x 0d) -1d 1d))))
 			(setq to_x (max (neg +hand_edge) (min +hand_edge to_x)) to_y (max (neg +hand_edge) (min +hand_edge to_y))))
 		;the hand, the slower the nearer it is
-		(defq k (min +double_1 (* +hand_quick dt)) most (* +hand_most dt)
+		(defq k (min 1d (* +hand_quick dt)) most (* +hand_most dt)
 			across (+ across (max (neg most) (min most (* k (- to_x across)))))
 			high_at (+ (get :high this) (max (neg most) (min most (* k (- to_y (get :high this)))))))
 		;is the sight on it, near enough, and it in sight
 		(if on (setq on (and (or place (= (get :seen this) (get :looked this)))
 			(< (max (* (abs (- to_x across)) ahead wide) (* (abs (- to_y high_at)) ahead tall))
-				(if unit (* +gunner_near (elem-get *unit_wide* (get :design unit))) +double_3)))))
+				(if unit (* +gunner_near (elem-get *unit_wide* (get :design unit))) 3d)))))
 		(setq missile (and on missile))
 		(when missile
 			(def this :missile_at seconds :shots (dec (get :shots this))))

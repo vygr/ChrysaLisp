@@ -29,7 +29,7 @@
 	;the normal of a triangle, the way it faces when its corners go round
 	;counter clockwise
 	;one with no area faces up
-	(vec-face-normal p0 p1 p2 (doubles +double_0 +double_0 +double_1)))
+	(vec-face-normal p0 p1 p2 (doubles 0d 0d 1d)))
 
 (defun obj-index (text count)
 	; (obj-index text count) -> index
@@ -73,7 +73,7 @@
 					("v" (push positions (str-to-double (second words)) (str-to-double (third words))
 							(str-to-double (elem-get words 3))))
 					("vt" (push places (str-to-double (second words))
-							(if (> (length words) 2) (str-to-double (third words)) +double_0)))
+							(if (> (length words) 2) (str-to-double (third words)) 0d)))
 					("vn" (push normals (str-to-double (second words)) (str-to-double (third words))
 							(str-to-double (elem-get words 3))))
 					("f" (when (>= (length words) 4)
@@ -100,12 +100,12 @@
 			(when (nempty? (defq words (split (trim line) (const (char-class " \t\r")))))
 				(case (first words)
 					("newmtl" (when (> (length words) 1)
-							(scatter (setq now (Emap)) :colour (list +double_1 +double_1 +double_1) :seen +double_1)
+							(scatter (setq now (Emap)) :colour (list 1d 1d 1d) :seen 1d)
 							(. out :insert (second words) now)))
 					("Kd" (and now (> (length words) 3)
 							(. now :insert :colour (map! (const str-to-double) (list words) 1 4))))
 					("d" (and now (> (length words) 1) (. now :insert :seen (str-to-double (second words)))))
-					("Tr" (and now (> (length words) 1) (. now :insert :seen (- +double_1 (str-to-double (second words))))))
+					("Tr" (and now (> (length words) 1) (. now :insert :seen (- 1d (str-to-double (second words))))))
 					;the file is the last word, options before it
 					("map_Kd" (and now (> (length words) 1) (. now :insert :map (last words))))))
 			:nil) stream)
@@ -126,12 +126,12 @@
 					(defq p (* 3 (elem-get corners (+ at (* i 3)))) t (elem-get corners (+ at (* i 3) 1))
 						n (elem-get corners (+ at (* i 3) 2)))
 					(list (slice positions p (+ p 3))
-						(if (>= t 0) (doubles (elem-get places (* t 2)) (- +double_1 (elem-get places (inc (* t 2))))) (doubles +double_0 +double_0))
+						(if (>= t 0) (doubles (elem-get places (* t 2)) (- 1d (elem-get places (inc (* t 2))))) (doubles 0d 0d))
 						(if (>= n 0) (slice normals (* n 3) (+ (* n 3) 3)) :nil)))
 				'(0 1 2))
 			face (obj-normal (first (first tri)) (first (second tri)) (first (third tri))))
 		(each (lambda ((p t n))
-				(if matrix (setq p (slice (mat4x4-vec4-mul matrix (cat p (doubles +double_1)) (doubles +double_0 +double_0 +double_0 +double_0)) 0 3)))
+				(if matrix (setq p (slice (mat4x4-vec4-mul matrix (cat p (doubles 1d)) (doubles 0d 0d 0d 0d)) 0 3)))
 				(push out (first p) (second p) (third p) (first t) (second t))
 				(defq n (ifn n face))
 				(push out (first n) (second n) (third n)))
@@ -144,7 +144,7 @@
 	;its positions each x y z 1, as a matrix takes them
 	(defq positions (. obj :find :positions) fours (doubles))
 	(each! (# (push fours (elem-get positions (* (!) 3)) (elem-get positions (inc (* (!) 3)))
-				(elem-get positions (+ (* (!) 3) 2)) +double_1)) '() 0 (/ (length positions) 3))
+				(elem-get positions (+ (* (!) 3) 2)) 1d)) '() 0 (/ (length positions) 3))
 	fours)
 
 (defun obj-fit (obj &optional fours)
@@ -152,12 +152,12 @@
 	;the matrix that puts the whole of it in a ball of radius 1 about 0;
 	;fours its positions each x y z 1, (obj-fours), if they are made already
 	(bind '((cx cy cz) scale) (vec-bounds-sphere (ifn fours (obj-fours obj)) +vec4_size))
-	(defq scale (if (> scale +double_0) (recip scale) +double_1))
+	(defq scale (if (> scale 0d) (recip scale) 1d))
 	(doubles
-		scale +double_0 +double_0 (* scale (neg cx))
-		+double_0 scale +double_0 (* scale (neg cy))
-		+double_0 +double_0 scale (* scale (neg cz))
-		+double_0 +double_0 +double_0 +double_1))
+		scale 0d 0d (* scale (neg cx))
+		0d scale 0d (* scale (neg cy))
+		0d 0d scale (* scale (neg cz))
+		0d 0d 0d 1d))
 
 ;module
 (export-symbols '(obj-read mtl-read obj-flat obj-fours obj-fit))

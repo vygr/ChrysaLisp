@@ -22,13 +22,13 @@
 
 ;the least twice the area, square metres, of a section or a triangle of
 ;one that is not flat
-(defq +sweep_flat (/ +double_1 1000000d))
+(defq +sweep_flat (/ 1d 1000000d))
 
 (defun sweep-area (pts)
 	; (sweep-area pts) -> double
 	;twice the area of a section, more than 0 if it goes counter clockwise,
 	;d to the left and up
-	(defq a +double_0 n (length pts))
+	(defq a 0d n (length pts))
 	(each (lambda ((d0 y0 &ignore))
 			(bind '(d1 y1 &ignore) (elem-get pts (% (inc (!)) n)))
 			(setq a (+ a (- (* d1 (neg y0)) (* d0 (neg y1))))))
@@ -47,8 +47,8 @@
 (defun sweep-inside? (pts p a b c)
 	; (sweep-inside? pts p a b c) -> :t | :nil
 	;is point p of a section in the triangle a b c of it, or on its edge
-	(and (>= (sweep-turn pts a b p) +double_0) (>= (sweep-turn pts b c p) +double_0)
-		(>= (sweep-turn pts c a p) +double_0)))
+	(and (>= (sweep-turn pts a b p) 0d) (>= (sweep-turn pts b c p) 0d)
+		(>= (sweep-turn pts c a p) 0d)))
 
 (defun sweep-ears (pts)
 	; (sweep-ears pts) -> (((d drop kind) ...) ...)
@@ -82,7 +82,7 @@
 	;the place d across and drop under the path t of the way from sample k
 	;to the next, (path-at) at each, the straight between
 	(defq p (first (path-at spine k d drop)))
-	(if (= t +double_0) p (vec-lerp p (first (path-at spine (inc k) d drop)) t)))
+	(if (= t 0d) p (vec-lerp p (first (path-at spine (inc k) d drop)) t)))
 
 (defun sweep-section (section k t)
 	; (sweep-section section k t) -> ((d drop kind [from to]) ...)
@@ -90,7 +90,7 @@
 	;straight between its two, of the kind it is at k, and its across from
 	;and to if it has them; caller, of (sweep-along), its caller's scope
 	(defq a (callback section caller k) after (+ k 1))
-	(if (= t +double_0) a
+	(if (= t 0d) a
 		(map (lambda (p q)
 				(defq mix (lambda (j) (+ (elem-get p j) (* t (- (elem-get q j) (elem-get p j))))))
 				(if (> (length p) 3)
@@ -107,10 +107,10 @@
 	;of the path's frame, each place the very sum the sides' is, all of the
 	;kind of the section's first point; a section of no area, the sides
 	;meeting in a line, none
-	(defq f (if (< t +double_1/2) k (inc k)) out (nums-scale (path-way spine f) (n2d way))
-		left (path-out spine f 1) up (second (path-at spine f +double_0 +double_0))
+	(defq f (if (< t 0.5d) k (inc k)) out (nums-scale (path-way spine f) (n2d way))
+		left (path-out spine f 1) up (second (path-at spine f 0d 0d))
 		lu (vec-cross-3d left up)
-		ccw_out (> (nums-dot lu out) +double_0)
+		ccw_out (> (nums-dot lu out) 0d)
 		lift (lambda (d) (+ (path-lift spine k d) (* t (- (path-lift spine (inc k) d) (path-lift spine k d)))))
 		banked (map (lambda ((d drop kind &ignore)) (list d (- drop (lift d)) kind drop)) pts))
 	(when (> (sweep-area banked) +sweep_flat)
@@ -128,8 +128,8 @@
 	;point of the section is t of the way from sample k to the next, the
 	;first again after the last: worked out the once for all the faces that
 	;meet there
-	(defq f (if (< t +double_1/2) k (inc k)) places (map (lambda ((d drop &ignore)) (sweep-at spine k t d drop)) section))
-	(list (path-out spine f 1) (second (path-at spine f +double_0 +double_0)) (push places (first places))))
+	(defq f (if (< t 0.5d) k (inc k)) places (map (lambda ((d drop &ignore)) (sweep-at spine k t d drop)) section))
+	(list (path-out spine f 1) (second (path-at spine f 0d 0d)) (push places (first places))))
 
 (defun sweep-along (s spine i0 i1 section attrs &optional open t0 t1)
 	; (sweep-along s spine i0 i1 section attrs [open t0 t1])
@@ -147,13 +147,13 @@
 	;functions run in the caller's scope, never this one's, so no name
 	;here hides one of theirs, (callback)
 	(defq caller (penv) open (cond ((list? open) open) (open '(:t :t)) ('(:nil :nil)))
-		t0 (ifn t0 +double_0) t1 (ifn t1 +double_1)
+		t0 (ifn t0 0d) t1 (ifn t1 1d)
 		stations (list (list i0 t0)))
-	(each! (lambda () (push stations (list (!) +double_0))) '() (inc i0) i1)
-	(push stations (if (>= t1 +double_1) (list i1 +double_0) (list (dec i1) t1)))
+	(each! (lambda () (push stations (list (!) 0d))) '() (inc i0) i1)
+	(push stations (if (>= t1 1d) (list i1 0d) (list (dec i1) t1)))
 	(bind '(k t) (first stations))
 	(defq prev (sweep-section section k t) at (list k t) along0 (path-along spine k t) ring0 (sweep-ring spine k t prev))
-	(if (< (sweep-area prev) +double_0) (throw "sweep: a section must go counter clockwise" prev))
+	(if (< (sweep-area prev) 0d) (throw "sweep: a section must go counter clockwise" prev))
 	(unless (first open) (sweep-cap s spine k t prev -1 attrs (path-along spine k t)))
 	(each! (lambda ((k1 t1))
 			(defq next (sweep-section section k1 t1) along1 (path-along spine k1 t1) ring1 (sweep-ring spine k1 t1 next) m (length prev))
@@ -173,9 +173,9 @@
 					;the world at each end of the path's frame there
 					(defq ex (- d1 d0) ey (- y0 y1) len (sqrt (+ (* ex ex) (* ey ey))))
 					;of no length here, its way out of the other end's
-					(when (= len +double_0)
+					(when (= len 0d)
 						(setq ex (- e1 e0) ey (- z0 z1) len (sqrt (+ (* ex ex) (* ey ey)))))
-					(when (> len +double_0)
+					(when (> len 0d)
 						(defq nd (/ ey len) nu (neg (/ ex len))
 							n0 (vec-norm (nums-add (nums-scale left0 nd) (nums-scale up0 nu)))
 							n1 (vec-norm (nums-add (nums-scale left1 nd) (nums-scale up1 nu))))

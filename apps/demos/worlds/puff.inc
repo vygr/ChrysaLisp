@@ -74,12 +74,12 @@
 	;whose middle is there and that goes at vel: from the floor under it, all
 	;ways, and back from where it goes
 	(enum-bind +puffed (elem-get *puffs* kind) colour as life pull big out up)
-	(defq pieces (list) low (+ +puff_low (max +double_0 (- (second at) +ball_radius))) hard (+ +puff_least (* (- +double_1 +puff_least) hard)) out (* out hard) up (* up hard))
+	(defq pieces (list) low (+ +puff_low (max 0d (- (second at) +ball_radius))) hard (+ +puff_least (* (- 1d +puff_least) hard)) out (* out hard) up (* up hard))
 	(times many
 		(defq a (* +double_2pi (rnd-unit)) c (cos a) s (sin a) off (* out (sqrt (rnd-unit))))
 		(push pieces (particle-piece (doubles (+ (first at) (* +puff_round c)) low (+ (third at) (* +puff_round s)))
-			(doubles (+ (* off c) (* +puff_back (first vel))) (* up (+ +double_1/4 (* 0.75d (rnd-unit)))) (+ (* off s) (* +puff_back (third vel))))
-			(rnd-way) +double_0 (* big (+ +double_1/2 (rnd-unit))) seconds)))
+			(doubles (+ (* off c) (* +puff_back (first vel))) (* up (+ 0.25d (* 0.75d (rnd-unit)))) (+ (* off s) (* +puff_back (third vel))))
+			(rnd-way) 0d (* big (+ 0.5d (rnd-unit))) seconds)))
 	(. (elem-get puffs kind) :add 0 seconds pieces))
 
 (defun puff-roll (floor far left)
@@ -90,7 +90,7 @@
 	(cond
 		(row (defq due (+ left (* far (n2d (second row)))) many (n2i due))
 			(list (first row) many (- due (n2d many))))
-		((list 0 0 +double_0))))
+		((list 0 0 0d))))
 
 (defun puff-hap (what)
 	; (puff-hap what) -> :nil | (kind many)
@@ -104,12 +104,12 @@
 	;are off and of its light, and its pictures
 	(reduce! (lambda (draws kind row)
 			(enum-bind +puffed row colour as life pull big out up most soft)
-			(defq view (cat (list (list 'gravity (doubles +double_0 pull +double_0))) view))
+			(defq view (cat (list (list 'gravity (doubles 0d pull 0d))) view))
 			(cat draws (if (= (!) +puff_stone)
 				(. kind :draws seconds view chips pictures *chip_files* :none)
 				(. kind :draws seconds view
 					;a spark is as bright in any light
-					(list (list 'colour colour) (list 'light (if (= (!) +puff_spark) (const (doubles +double_2 +double_2 +double_2)) light)) (list 'most most) (list 'soft soft) (list 'what as))
+					(list (list 'colour colour) (list 'light (if (= (!) +puff_spark) (const (doubles 2d 2d 2d)) light)) (list 'most most) (list 'soft soft) (list 'what as))
 					'() *puff_files* :none))))
 		(list puffs *puffs*) (list)))
 

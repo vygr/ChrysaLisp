@@ -32,9 +32,9 @@
 	;each channel against the tone it was, at the best of a few starts, a
 	;block of the decoder late and the coder's own before it; in from the
 	;ends, the signal to the error
-	(defq best +double_0 w (/ (* +double_2 +double_pi (n2d hz)) +rate_48k))
+	(defq best 0d w (/ (* 2d +double_pi (n2d hz)) +rate_48k))
 	(each (lambda (start)
-			(defq sig +double_0 err +double_0)
+			(defq sig 0d err 0d)
 			(each! (lambda () (defq want (* +sine_peak (sin (* w (n2d (!))))) x (* +pcm_scale (elem-get got (+ (!) start))))
 					(setq sig (+ sig (* want want)) err (+ err (* (- x want) (- x want))))) '() 4800 19200)
 			(setq best (max best (/ sig err))))
@@ -48,7 +48,7 @@
 		(assert-list-eq (cat what ": each channel is the tone it was, L C R Ls Rs") '(:t :t :t :t :t)
 			(map (lambda (hz ch) (> (a3-ratio ch hz) +ratio_least)) a3_tones chans))
 		(assert-true (cat what ": made two channels, both heard")
-			(every (# (> (nums-sum (nums-mul %0 %0)) +double_0)) (ac3-stereo d (map (# (slice %0 4800 6336)) chans)))))
+			(every (# (> (nums-sum (nums-mul %0 %0)) 0d)) (ac3-stereo d (map (# (slice %0 4800 6336)) chans)))))
 	'(("tests/streams/data/six_eac3.mp4" 16 "E-AC-3") ("tests/streams/data/six_ac3.mp4" 8 "AC-3")))
 
 ;short_ac3.mp4 is half a second of stereo at 48000, AC-3 by Aften at 256
@@ -58,14 +58,14 @@
 ;is coded in short blocks
 (defun a3-click (ch i)
 	;what the signal was at sample i of channel ch, out of 16 bits
-	(defq at (+ i 19200 (if (= ch 0) 0 4800)) w (/ (* +double_2 +double_pi) +rate_48k))
+	(defq at (+ i 19200 (if (= ch 0) 0 4800)) w (/ (* 2d +double_pi) +rate_48k))
 	(* +click_peak (if (< (% at 12000) 96)
 			(* +click_tone (sin (* w (n2d (if (= ch 0) 3000 2000)) (n2d (+ i 19200)))))
 			(* +click_hum (sin (* w (n2d (if (= ch 0) 440 550)) (n2d (+ i 19200))))))))
 
 (defun a3-click-ratio (got ch lo hi)
 	;the signal to the error, samples lo to hi, a block of the decoder late
-	(defq sig +double_0 err +double_0)
+	(defq sig 0d err 0d)
 	(each! (lambda () (defq want (a3-click ch (!)) x (* +pcm_scale (elem-get got (+ (!) 256))))
 			(setq sig (+ sig (* want want)) err (+ err (* (- x want) (- x want))))) '() lo hi)
 	(/ sig err))

@@ -16,7 +16,6 @@
 (import "lib/nav/nav.inc")
 (import "lib/math/bsp.inc")
 (import "./walk.inc")
-(import "lib/consts/numbers.inc")
 (import "./level.inc")
 
 ;one that moves awake, (hunt-wake), what it does last, and what one does as
@@ -32,12 +31,12 @@
 ;a step a thing climbs and the room it needs, the flags of a line that
 ;keep what moves out, either of them, how far past an edge a neighbour is looked for, and
 ;how near a line a place is on it
-(defq +hunt_step 24 +hunt_room 56 +hunt_blocks (logior +lineflag_blocks +lineflag_blocks_monsters) +hunt_probe +double_1 +hunt_on +double_1/2
+(defq +hunt_step 24 +hunt_room 56 +hunt_blocks (logior +lineflag_blocks +lineflag_blocks_monsters) +hunt_probe 1d +hunt_on 0.5d
 	;how fast one goes, its path's places how far apart, how near is there
 	+hunt_cruise 90d +hunt_spacing 32d +hunt_near 32d
 	;how often its route is asked again, how near it shoots from, and how
 	;near it comes, no nearer, face to face, not in the player's face
-	+hunt_route_every +double_1 +hunt_reach 1536d +hunt_close 64d
+	+hunt_route_every 1d +hunt_reach 1536d +hunt_close 64d
 	;how long it aims, how long it rests after a shot at least and more at
 	;random, the chance a shot hits at no distance, and what one takes off
 	+hunt_aim_for 0.4d +hunt_rest_least 1.2d +hunt_rest_more 1.6d +hunt_hit 0.7d
@@ -94,7 +93,7 @@
 				x1 (elem-get corners v1) y1 (elem-get corners (inc v1))
 				dx (- (elem-get corners v2) x1) dy (- (elem-get corners (inc v2)) y1)
 				len (sqrt (+ (* dx dx) (* dy dy))))
-			(when (> len +double_0)
+			(when (> len 0d)
 				(defq along (/ (+ (* (- x x1) dx) (* (- y y1) dy)) len)
 					off (/ (abs (- (* (- x x1) dy) (* (- y y1) dx))) len))
 				(when (and (< off +hunt_on) (> along (neg +hunt_on)) (< along (+ len +hunt_on)))
@@ -115,7 +114,7 @@
 			(defq leaf (!))
 			(cond
 				((empty? cell) (push leaf_nodes -1))
-				(:t (defq n (/ (length cell) 2) cx +double_0 cy +double_0 sector (elem-get leaf_sectors leaf))
+				(:t (defq n (/ (length cell) 2) cx 0d cy 0d sector (elem-get leaf_sectors leaf))
 					(each! (lambda ()
 							(setq cx (+ cx (elem-get cell (* 2 (!)))) cy (+ cy (elem-get cell (inc (* 2 (!)))))))
 						'() 0 n)
@@ -130,9 +129,9 @@
 						(defq i (* 2 (!)) j (* 2 (% (inc (!)) n))
 							x0 (elem-get cell i) y0 (elem-get cell (inc i)) x1 (elem-get cell j) y1 (elem-get cell (inc j))
 							dx (- x1 x0) dy (- y1 y0) len (sqrt (+ (* dx dx) (* dy dy))))
-						(when (> len +double_1)
+						(when (> len 1d)
 							;out of a floor counter clockwise is to the right of its edges
-							(defq mx (* (+ x0 x1) +double_1/2) my (* (+ y0 y1) +double_1/2)
+							(defq mx (* (+ x0 x1) 0.5d) my (* (+ y0 y1) 0.5d)
 								b (elem-get leaf_nodes (bsp-leaf bsp (+ mx (/ (* dy +hunt_probe) len)) (- my (/ (* dx +hunt_probe) len)))))
 							(and (>= b 0) (/= a b) (hunt-open? level leaf mx my) (graph-link g a b))))
 					'() 0 n)))
@@ -149,8 +148,8 @@
 				(defq v1 (* 2 (elem-get lines (+ at +linedef_v1))) v2 (* 2 (elem-get lines (+ at +linedef_v2)))
 					ax (elem-get corners v1) ay (elem-get corners (inc v1))
 					dx (- (elem-get corners v2) ax) dy (- (elem-get corners (inc v2)) ay)
-					len (sqrt (+ (* dx dx) (* dy dy))) mx (+ ax (* dx +double_1/2)) my (+ ay (* dy +double_1/2)))
-				(when (> len +double_0)
+					len (sqrt (+ (* dx dx) (* dy dy))) mx (+ ax (* dx 0.5d)) my (+ ay (* dy 0.5d)))
+				(when (> len 0d)
 					;the front its right
 					(defq rx (/ (* dy +hunt_past) len) ry (/ (* (neg dx) +hunt_past) len)
 						a (elem-get leaf_nodes (bsp-leaf bsp (+ mx rx) (+ my ry)))
@@ -162,8 +161,8 @@
 									(elem-get leaf_nodes (bsp-leaf bsp x y))))
 							'() :nil 0 (/ (length things) +thingdef_size)))
 					(when (and (>= a 0) dest (>= dest 0))
-						(defq c (graph-node g (doubles (+ mx (* rx +double_1/2)) (n2d (elem-get (elem-get sectors front_sector) +sectordef_floor))
-							(neg (+ my (* ry +double_1/2))))))
+						(defq c (graph-node g (doubles (+ mx (* rx 0.5d)) (n2d (elem-get (elem-get sectors front_sector) +sectordef_floor))
+							(neg (+ my (* ry 0.5d))))))
 						(push node_sectors front_sector)
 						(graph-link g a c)
 						(graph-link g c dest :t)
@@ -199,7 +198,7 @@
 		;a teleport's jump, (hunt-graph)
 		((. jumps :find (+ (* a 65536) b)) +hunt_jump)
 		((= sa sb) far)
-		((or (/= 0 (elem-get doors sa)) (/= 0 (elem-get doors sb))) (* far +double_2))
+		((or (/= 0 (elem-get doors sa)) (/= 0 (elem-get doors sb))) (* far 2d))
 		(:t (bind '(fa ca &ignore) (elem-get sectors sa))
 			(bind '(fb cb &ignore) (elem-get sectors sb))
 			(and (<= (abs (- fb fa)) +hunt_step) (>= (- (min ca cb) (max fa fb)) +hunt_room) far))))
@@ -287,9 +286,9 @@
 	(def nav :graph g :cost_fn cost_fn :route_fn (const hunt-route) :move_fn (const hunt-move)
 		:walk walk :thing thing :cruise +hunt_cruise :step +hunt_spacing :smooth 1 :near +hunt_near
 		:stop :t :slow_from +hunt_spacing
-		:steer :lerp :rate +double_10 :turn_most +double_10 :predict +double_0 :speed_k +double_8
-		:lead +double_1/4 :lead_least +hunt_spacing)
-	(list nav :chase +double_0 +double_0))
+		:steer :lerp :rate 10d :turn_most 10d :predict 0d :speed_k 8d
+		:lead 0.25d :lead_least +hunt_spacing)
+	(list nav :chase 0d 0d))
 
 (defun hunt-face (from to)
 	; (hunt-face from to) -> double
@@ -321,7 +320,7 @@
 	;likely, less than 1 if the player is hard to see
 	(defq out 0)
 	(times pellets
-		(if (< (rnd-unit) (* +hunt_hit aim (- +double_1 (/ far +hunt_reach))))
+		(if (< (rnd-unit) (* +hunt_hit aim (- 1d (/ far +hunt_reach))))
 			(setq out (+ out (hunt-roll least most)))))
 	out)
 
@@ -354,7 +353,7 @@
 		angle :nil event :nil)
 	(cond
 		((eql mode :aim)
-			(walk-run walk thing +double_0 +double_0)
+			(walk-run walk thing 0d 0d)
 			(setq angle (hunt-face at player))
 			(when (>= now until)
 				(setq event (cond
@@ -368,14 +367,14 @@
 				(elem-set hunter +hunter_mode :chase)
 				(elem-set hunter +hunter_until (+ now +hunt_rest_least (* +hunt_rest_more (rnd-unit))))))
 		((and sees (>= now until))
-			(walk-run walk thing +double_0 +double_0)
+			(walk-run walk thing 0d 0d)
 			(setq angle (hunt-face at player))
 			(elem-set hunter +hunter_mode :aim)
 			(elem-set hunter +hunter_until (+ now +hunt_aim_for)))
 		;near enough, it stands and faces the player, resting till it shoots,
 		;one that only bites nearer
 		((< far (if (eql kind :melee) +hunt_bite_close +hunt_close))
-			(walk-run walk thing +double_0 +double_0)
+			(walk-run walk thing 0d 0d)
 			(setq angle (hunt-face at player)))
 		(:t (when (>= now next_route)
 				(. nav :go (doubles (first player) (second spot) (third player)))

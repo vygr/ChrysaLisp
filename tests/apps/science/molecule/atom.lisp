@@ -7,8 +7,8 @@
 
 ;the light an atom gets
 (assert-list-eq "all of the light at the front, two thirds of it at the back" '(:t :t) (list
-	(= (atom-light (dec +atom_levels)) +double_1)
-	(< (abs (- (atom-light 0) (/ +double_2 +double_3))) 0.0001d)))
+	(= (atom-light (dec +atom_levels)) 1d)
+	(< (abs (- (atom-light 0) (/ 2d 3d))) 0.0001d)))
 (assert-true "and more at each level between"
 	(some! (# (< (atom-light (!)) (atom-light (inc (!))))) '() :t 0 (dec +atom_levels)))
 
@@ -34,16 +34,16 @@
 		0 0 +ma_side +ma_side))
 (defun ma-at (x y) (elem-get ma_red (+ (* y +ma_side) x)))
 (assert-true "clear at each corner, all four of its numbers 0"
-	(every (# (every (# (= %0 +double_0)) %0)) (list (first ma_red) (ma-at (dec +ma_side) 0) (ma-at 0 (dec +ma_side)) (last ma_red))))
+	(every (# (every (# (= %0 0d)) %0)) (list (first ma_red) (ma-at (dec +ma_side) 0) (ma-at 0 (dec +ma_side)) (last ma_red))))
 (bind '(ma_r ma_g ma_b ma_a) (ma-at (/ +ma_side 2) (/ +ma_side 2)))
 (assert-true "solid in the middle, and red"
-	(and (= ma_a +double_1) (> ma_r +double_1/2) (< ma_g (* ma_r +double_1/2)) (= ma_g ma_b)))
+	(and (= ma_a 1d) (> ma_r 0.5d) (< ma_g (* ma_r 0.5d)) (= ma_g ma_b)))
 (assert-true "no more colour than cover, as a premultiplied pixel must"
 	(every (lambda ((r g b a)) (<= (max r g b) a)) ma_red))
 ;a ball of radius 8.5 is 0.785 of the frame, one a pixel less 0.611
-(defq ma_cover (/ (reduce (# (+ %0 (last %1))) ma_red +double_0) (n2d (* +ma_side +ma_side))))
+(defq ma_cover (/ (reduce (# (+ %0 (last %1))) ma_red 0d) (n2d (* +ma_side +ma_side))))
 (assert-true "its cover is that of a ball that fills the frame, or up to a pixel less for its smooth edge"
 	(< 0.611d ma_cover 0.786d))
 (assert-true "half the light is half the colour and the same cover"
 	(every (lambda (p q)
-			(and (= (last p) (last q)) (< (abs (- (* (first p) +double_1/2) (first q))) 0.0001d))) ma_red ma_half))
+			(and (= (last p) (last q)) (< (abs (- (* (first p) 0.5d) (first q))) 0.0001d))) ma_red ma_half))

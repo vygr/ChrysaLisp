@@ -1,5 +1,4 @@
 (defq *app_root* (path-to-file))
-(import "lib/consts/numbers.inc")
 (import "usr/env.inc")
 (import "gui/lisp.inc")
 (import "./app.inc")
@@ -58,7 +57,7 @@
 	;each epoch's check, the best of them and its params, the epochs since
 	;one was better, and what the rate is cut to, halved at each of them
 	+patience 3 valids (list) best_right -1 best_params :nil best_epoch 0 misses 0
-	factor +double_1 stopped :nil
+	factor 1d stopped :nil
 	;the GPU, if it is chosen: a farm too, of one task, as the CPU's is of
 	;many. What is out is its, and is to write its params back; the params
 	;here newer than its, its params newer than here, when they last came
@@ -308,7 +307,7 @@
 	(setq net (nn-net model params) dirty_loss :t)
 	;idle, the same digit again, to see what this step did to it
 	(unless training (show-sample))
-	(push losses (/ (reduce (# (+ %0 (getf %1 +digits_reply_loss))) answers +double_0) (n2d total))))
+	(push losses (/ (reduce (# (+ %0 (getf %1 +digits_reply_loss))) answers 0d) (n2d total))))
 
 (defun test-done ()
 	(push tests (list (length losses) right))
@@ -338,7 +337,7 @@
 				stopped (cat "  best epoch " (str best_epoch)))
 			(buttons)
 			(show-sample))
-		(:t (setq factor (* factor +double_1/2))))
+		(:t (setq factor (* factor 0.5d))))
 	(setq dirty_loss :t))
 
 (defun validated ()
@@ -431,7 +430,7 @@
 	(setq training :nil test_next :nil params (nn-init model) step 0 epoch 0 order :nil at 0
 		gpu_stale :t
 		losses (list) tests (list) confusion :nil right 0
-		valids (list) best_right -1 best_params :nil best_epoch 0 misses 0 factor +double_1 stopped :nil
+		valids (list) best_right -1 best_params :nil best_epoch 0 misses 0 factor 1d stopped :nil
 		dirty_loss :t dirty_features :t dirty_confusion :t)
 	;the farm wanted, it is had now, the new params are here
 	(if to_farm (setq gpu_mode :nil to_farm :nil))

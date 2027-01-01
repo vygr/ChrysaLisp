@@ -36,13 +36,13 @@
 ;looks, tracks once locked, and scans after, each least and most,
 ;seconds; and how fast its scan goes round
 (defq +lift_least -0.09d +lift_most 1.4d +lock_far 1500d +lock_share 0.35d
-	+scan_least +double_3 +scan_most 8d +track_least +double_4 +track_most 9d
+	+scan_least 3d +scan_most 8d +track_least 4d +track_most 9d
 	+rest_least 6d +rest_most 12d +scan_rate 0.35d)
 
 ;when a battery tracking fires, for now to be seen: its guns turned and
 ;lifted no further than so far off its aim, radians, and so long after it
 ;last fired, least and most, seconds
-(defq +fire_near 0.06d +fire_least 1.5d +fire_most +double_4)
+(defq +fire_near 0.06d +fire_least 1.5d +fire_most 4d)
 
 ;how far from a battery its line of fire is kept clear of its host, past
 ;the most of any host
@@ -62,7 +62,7 @@
 	; (battery-row at up type) -> row
 	;a row of a host's table, (battery-mount), of a place, metres, the way
 	;it stands out, a unit, and a type
-	(cat (map (# (n2i (* %0 +double_10))) at) (map (# (n2i (* %0 1000d))) up) (list type)))
+	(cat (map (# (n2i (* %0 10d))) at) (map (# (n2i (* %0 1000d))) up) (list type)))
 
 (defun battery-tub (s at up type)
 	; (battery-tub s at up type)
@@ -70,7 +70,7 @@
 	;way up, into the host's solid s, for what is to keep clear of it
 	(enum-bind +gun_type (elem-get +gun_types type) scale)
 	(member-tube s (nums-sub at (nums-scale up +tub_deep)) (nums-add at (nums-scale up (* +tub_high scale)))
-		(* +tub_radius scale) 8 (if (> (abs (third up)) +double_1/2) +battery_x (const (doubles +double_0 +double_0 +double_1)))
+		(* +tub_radius scale) 8 (if (> (abs (third up)) 0.5d) +battery_x (const (doubles 0d 0d 1d)))
 		+kind_hull (const station-marks)))
 
 (defun battery-make (type)
@@ -78,9 +78,9 @@
 	;a type as lib/physics/battery.inc has one, a +make: its house stands on its
 	;tub, and its guns reach to their lenses
 	(enum-bind +gun_type (elem-get +gun_types type) scale gun guns rate)
-	(defq axle (battery-axle type) line (- (battery-out type) (* +cradle_wide gun +double_1/2)) base (* +tub_high scale))
+	(defq axle (battery-axle type) line (- (battery-out type) (* +cradle_wide gun 0.5d)) base (* +tub_high scale))
 	(list type base axle rate (neg (third axle)) (+ (second axle) base) (* (+ +cradle_ahead +emitter_long) gun) (+ (* +lens_radius gun) +clear_margin)
-		(if (= guns 2) (list (neg line) line) (list +double_0)) +clear_near +lift_least +lift_most))
+		(if (= guns 2) (list (neg line) line) (list 0d)) +clear_near +lift_least +lift_most))
 (defq *battery_makes* (map! (lambda () (battery-make (!))) '() 0 +gun_size))
 
 (defun battery-type (b)
@@ -92,7 +92,7 @@
 	; (battery-scanner make at mount clear fire) -> battery
 	;a (battery-new) that scans, its phase its own
 	(battery-new make at mount clear fire
-		(list :nil +double_0 (* +double_2pi (rnd-unit)) +double_0 :nil (doubles +double_0 +double_0 +double_0))))
+		(list :nil 0d (* +double_2pi (rnd-unit)) 0d :nil (doubles 0d 0d 0d))))
 
 (defun battery-twin (b)
 	; (battery-twin b) -> battery
@@ -141,13 +141,13 @@
 	(unless tracking
 		(enum-bind +gun_type (elem-get +gun_types (battery-type b)) wide)
 		(setq aim (list (* wide (sin (+ (* seconds +scan_rate) phase)))
-			(+ 0.35d (* +double_1/4 (sin (+ (* seconds 0.21d) (* phase 1.7d))))))))
+			(+ 0.35d (* 0.25d (sin (+ (* seconds 0.21d) (* phase 1.7d))))))))
 	(battery-turn b (first aim) (second aim) dt)
 	(when (or tracking firing)
 		;tracking and on its aim, now and then it fires
 		(enum-bind +battery b fire yaw lift)
 		(setq firing (and tracking (> seconds next)
-			(< (abs (rig-slew +double_0 (- yaw (first aim)) +double_pi)) +fire_near)
+			(< (abs (rig-slew 0d (- yaw (first aim)) +double_pi)) +fire_near)
 			(< (abs (- lift (second aim))) +fire_near)
 			(>= lift (battery-least fire yaw))))
 		(if firing (setq next (+ seconds (rnd-between +fire_least +fire_most)) mark (battery-mark way)))
@@ -159,7 +159,7 @@
 (defun battery-bolt (b)
 	; (battery-bolt b) -> double
 	;how wide a battery's bolt is, its emitter's
-	(* +emitter_radius +double_2 (elem-get (elem-get +gun_types (battery-type b)) +gun_type_gun)))
+	(* +emitter_radius 2d (elem-get (elem-get +gun_types (battery-type b)) +gun_type_gun)))
 
 (defun battery-insts (guns host_at host_turn)
 	; (battery-insts guns host_at host_turn) -> (:nil | insts ...)
@@ -169,7 +169,7 @@
 	;battery_vertex.shader, or :nil if there are none. Each is posed in
 	;the host's frame and all of them moved as one, (quat-place)
 	(defq insts (list) inst (lambda (k (x y z) (qw qx qy qz))
-		(push (elem-get insts k) (doubles x y z +double_1 qx qy qz qw))))
+		(push (elem-get insts k) (doubles x y z 1d qx qy qz qw))))
 	(times +battery_meshes (push insts (list)))
 	(each (lambda (b)
 			(when b
@@ -187,7 +187,7 @@
 	;uz type), x y z its place, decimetres, and ux uy uz the way it stands
 	;out: its place, metres, and that way
 	(bind '(x y z ux uy uz &ignore) row)
-	(list (nums-scale (doubles (n2d x) (n2d y) (n2d z)) +double_1/10) (vec-norm (doubles (n2d ux) (n2d uy) (n2d uz)))))
+	(list (nums-scale (doubles (n2d x) (n2d y) (n2d z)) 0.1d) (vec-norm (doubles (n2d ux) (n2d uy) (n2d uz)))))
 
 (defun battery-tubs (s rows)
 	; (battery-tubs s rows)

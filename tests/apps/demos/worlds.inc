@@ -230,7 +230,7 @@
 					(assert-list-eq (cat "the bot plays them all in " (elem-get '("wood" "water" "gravel" "wet") feel) ", grade " (str grade)) (map! (lambda () :t) '() 0 +board_levels)
 						(map (lambda (made)
 								(task-slice)
-								(bot-play (first made) (elem-get *feels* feel) (elem-get (elem-get made +made_solved) +solved_route) +double_1))
+								(bot-play (first made) (elem-get *feels* feel) (elem-get (elem-get made +made_solved) +solved_route) 1d))
 							(ws-stack grade))))
 				grades))
 		pairs))

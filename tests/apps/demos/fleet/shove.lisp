@@ -5,7 +5,7 @@
 (import "apps/demos/fleet/hull_wreck.inc")
 (import "././untrue_kit.inc")
 
-(defq +tfo_90 90d +tfo_still (doubles +double_0 +double_0 +double_0) *tfo_box* (list (doubles +double_-10 +double_-10 +double_-10) (doubles +double_10 +double_10 +double_10)))
+(defq +tfo_90 90d +tfo_still (doubles 0d 0d 0d) *tfo_box* (list (doubles -10d -10d -10d) (doubles 10d 10d 10d)))
 (defun tfo-at (x y z) (list (doubles (n2d x) (n2d y) (n2d z)) (quat-unity)))
 (defun tfo-vel (x y z) (doubles (n2d x) (n2d y) (n2d z)))
 (defun tfo-momentum (shoves keys masses)
@@ -13,18 +13,18 @@
 (defq +tfo_near 0.0001d +tfo_heavy 100d)
 
 (defq tfo_shoves (Shoves))
-(. tfo_shoves :add 1 (tfo-at 0 0 0) (list (list *tfo_box*) :nil (list (list (doubles +double_10 +double_-10 +double_-10) (doubles 30d +double_10 +double_10)))) +double_10)
+(. tfo_shoves :add 1 (tfo-at 0 0 0) (list (list *tfo_box*) :nil (list (list (doubles 10d -10d -10d) (doubles 30d 10d 10d)))) 10d)
 (assert-list-eq "one of two sections, the box of both, and the end one gone, of what is left" '(((-10 -10 -10) (30 10 10)) ((-10 -10 -10) (10 10 10)))
 	(map (lambda (box) (map (# (map (const n2i) %0)) box)) (list (. tfo_shoves :box 1) (. (. tfo_shoves :left 1 (# (/= %0 2))) :box 1))))
 
 ;in the box of all of one, in the gap between its two sections: not met,
 ;till it is in one of them, the one turned a quarter and far from the start
-(defq tfo_shoves (Shoves) tfo_quarter (list (doubles 500d +double_0 +double_0) (quat-axis-angle (doubles +double_0 +double_0 +double_1) +double_hpi)) tfo_gap (lambda (y)
+(defq tfo_shoves (Shoves) tfo_quarter (list (doubles 500d 0d 0d) (quat-axis-angle (doubles 0d 0d 1d) +double_hpi)) tfo_gap (lambda (y)
 	(. tfo_shoves :place 2 (tfo-at 500 y 0) (cat +tfo_still) (cat +tfo_still))
-	(length (. tfo_shoves :meet +double_1/20))))
+	(length (. tfo_shoves :meet 0.05d))))
 (.-> tfo_shoves
-	(:add 1 tfo_quarter (list (list *tfo_box*) (list (list (doubles +tfo_90 +double_-10 +double_-10) (doubles 110d +double_10 +double_10)))) (* +double_10 +double_10))
-	(:add 2 (tfo-at 500 50 0) (list (list *tfo_box*)) +double_10))
+	(:add 1 tfo_quarter (list (list *tfo_box*) (list (list (doubles +tfo_90 -10d -10d) (doubles 110d 10d 10d)))) (* 10d 10d))
+	(:add 2 (tfo-at 500 50 0) (list (list *tfo_box*)) 10d))
 (assert-list-eq "in its box but in none of it, not met" '(0 1 1 0) (map tfo_gap '(50 85 15 130)))
 
 ;a section of two boxes, an L, one leg along x and one up y: what is in its
@@ -32,9 +32,9 @@
 ;the once
 (defq tfo_shoves (Shoves) tfo_corner (lambda (x y)
 	(. tfo_shoves :place 2 (tfo-at x y 0) (cat +tfo_still) (cat +tfo_still))
-	(length (. tfo_shoves :meet +double_1/20)))
-	tfo_ell (list (list (doubles +double_-10 +double_-10 +double_-10) (doubles +tfo_90 +double_10 +double_10)) (list (doubles +double_-10 +double_10 +double_-10) (doubles +double_10 +tfo_90 +double_10))))
-(.-> tfo_shoves (:add 1 (tfo-at 0 0 0) (list tfo_ell) (* +double_10 +double_10)) (:add 2 (tfo-at 60 60 0) (list (list *tfo_box*)) +double_10))
+	(length (. tfo_shoves :meet 0.05d)))
+	tfo_ell (list (list (doubles -10d -10d -10d) (doubles +tfo_90 10d 10d)) (list (doubles -10d 10d -10d) (doubles 10d +tfo_90 10d))))
+(.-> tfo_shoves (:add 1 (tfo-at 0 0 0) (list tfo_ell) (* 10d 10d)) (:add 2 (tfo-at 60 60 0) (list (list *tfo_box*)) 10d))
 (assert-list-eq "in the corner of an L, not met; on its legs, met the once; past it, not" '(0 1 1 1 0) (map tfo_corner '(60 60 15 5 120) '(60 15 60 5 5)))
 ;its leg up y shot away: what was on that is met no more, and it is no
 ;taller than what is left
@@ -42,77 +42,77 @@
 (assert-list-eq "a leg gone, what was on it not met, the other yet, and its box is of what is left" '((0 1) ((-10 -10 -10) (90 10 10))) (list (map tfo_corner '(15 60) '(60 15)) (map (# (map (const n2i) %0)) (. tfo_shoves :box 1))))
 ;the same L met by another, its own turned half round: leg to leg, or each
 ;in the other's corner
-(defq tfo_shoves (Shoves) tfo_half (quat-axis-angle (doubles +double_0 +double_0 +double_1) +double_pi) tfo_hook (lambda (x y)
+(defq tfo_shoves (Shoves) tfo_half (quat-axis-angle (doubles 0d 0d 1d) +double_pi) tfo_hook (lambda (x y)
 	(. tfo_shoves :place 2 (list (first (tfo-at x y 0)) tfo_half) (cat +tfo_still) (cat +tfo_still))
-	(length (. tfo_shoves :meet +double_1/20))))
-(.-> tfo_shoves (:add 1 (tfo-at 0 0 0) (list tfo_ell) (* +double_10 +double_10)) (:add 2 (tfo-at 70 70 0) (list tfo_ell) +double_10))
+	(length (. tfo_shoves :meet 0.05d))))
+(.-> tfo_shoves (:add 1 (tfo-at 0 0 0) (list tfo_ell) (* 10d 10d)) (:add 2 (tfo-at 70 70 0) (list tfo_ell) 10d))
 (assert-list-eq "two L's, each in the other's corner, not met; nearer, they are" '(0 1) (map tfo_hook '(120 95) '(120 95)))
 
 ;two as heavy, one coming on to the other, just in it
 (defq tfo_shoves (Shoves))
-(.-> tfo_shoves (:add 1 (tfo-at 0 0 0) (list (list *tfo_box*)) +double_10) (:add 2 (tfo-at 19 0 0) (list (list *tfo_box*)) +double_10))
+(.-> tfo_shoves (:add 1 (tfo-at 0 0 0) (list (list *tfo_box*)) 10d) (:add 2 (tfo-at 19 0 0) (list (list *tfo_box*)) 10d))
 (. tfo_shoves :place 1 (tfo-at 0 0 0) (tfo-vel 4 0 0) (cat +tfo_still))
-(defq tfo_met (. tfo_shoves :meet +double_1/20) tfo_one (first (. tfo_shoves :going 1)) tfo_two (first (. tfo_shoves :going 2)))
+(defq tfo_met (. tfo_shoves :meet 0.05d) tfo_one (first (. tfo_shoves :going 1)) tfo_two (first (. tfo_shoves :going 2)))
 (assert-list-eq "what is not so of two that meet square on" '() (untrue
-	"as fast as they closed" (< (abs (- (last (first tfo_met)) +double_4)) +tfo_near)
+	"as fast as they closed" (< (abs (- (last (first tfo_met)) 4d)) +tfo_near)
 	"the one it met goes on faster than it" (> (first tfo_two) (first tfo_one))
-	"what they had between them they have yet" (< (vec-dist (tfo-momentum tfo_shoves '(1 2) (list +double_10 +double_10)) (tfo-vel 40 0 0)) +tfo_near)
+	"what they had between them they have yet" (< (vec-dist (tfo-momentum tfo_shoves '(1 2) (list 10d 10d)) (tfo-vel 40 0 0)) +tfo_near)
 	"neither turns" (every (# (< (vec-length (second (. tfo_shoves :going %0))) +tfo_near)) '(1 2))
-	"parting, they are let go" (progn (defq tfo_was (cat (first (. tfo_shoves :going 2)))) (. tfo_shoves :meet +double_1/20) (< (vec-dist tfo_was (first (. tfo_shoves :going 2))) +tfo_near))))
+	"parting, they are let go" (progn (defq tfo_was (cat (first (. tfo_shoves :going 2)))) (. tfo_shoves :meet 0.05d) (< (vec-dist tfo_was (first (. tfo_shoves :going 2))) +tfo_near))))
 
 ;the lighter goes the more, and one met off its middle turns
 (defq tfo_shoves (Shoves))
-(.-> tfo_shoves (:add 1 (tfo-at 0 0 0) (list (list *tfo_box*)) +tfo_heavy) (:add 2 (tfo-at 19 12 0) (list (list *tfo_box*)) +double_10))
+(.-> tfo_shoves (:add 1 (tfo-at 0 0 0) (list (list *tfo_box*)) +tfo_heavy) (:add 2 (tfo-at 19 12 0) (list (list *tfo_box*)) 10d))
 (. tfo_shoves :place 2 (tfo-at 19 12 0) (tfo-vel -4 0 0) (cat +tfo_still))
-(. tfo_shoves :meet +double_1/20)
+(. tfo_shoves :meet 0.05d)
 (bind '(tfo_vel1 tfo_spin1) (. tfo_shoves :going 1))
 (bind '(tfo_vel2 tfo_spin2) (. tfo_shoves :going 2))
-(assert-true "the lighter is changed the more, and off their middles both turn, the lighter faster" (and (> (vec-dist tfo_vel2 (tfo-vel -4 0 0)) (* +double_5 (vec-length tfo_vel1)))
-	(> (vec-length tfo_spin2) (vec-length tfo_spin1) +double_0)))
+(assert-true "the lighter is changed the more, and off their middles both turn, the lighter faster" (and (> (vec-dist tfo_vel2 (tfo-vel -4 0 0)) (* 5d (vec-length tfo_vel1)))
+	(> (vec-length tfo_spin2) (vec-length tfo_spin1) 0d)))
 
 ;a wall, and one that is not moved, stay
 (defq tfo_shoves (Shoves))
-(.-> tfo_shoves (:wall -1 (list +tfo_still :nil (list :box +double_10 +double_10 +double_10)) (tfo-at 0 0 0)) (:add 3 (tfo-at 40 0 0) (list (list *tfo_box*)) :nil)
-	(:add 1 (tfo-at 20 0 0) (list (list (list (doubles +double_-10 +double_-2 +double_-2) (doubles +double_10 +double_2 +double_2)))) +double_10))
+(.-> tfo_shoves (:wall -1 (list +tfo_still :nil (list :box 10d 10d 10d)) (tfo-at 0 0 0)) (:add 3 (tfo-at 40 0 0) (list (list *tfo_box*)) :nil)
+	(:add 1 (tfo-at 20 0 0) (list (list (list (doubles -10d -2d -2d) (doubles 10d 2d 2d)))) 10d))
 (. tfo_shoves :place 1 (tfo-at 19 0 0) (tfo-vel -3 0 0) (cat +tfo_still))
-(. tfo_shoves :meet +double_1/20)
+(. tfo_shoves :meet 0.05d)
 (defq tfo_walled (first (first (. tfo_shoves :going 1))))
 (. tfo_shoves :place 1 (tfo-at 21 0 0) (tfo-vel 3 0 0) (cat +tfo_still))
-(. tfo_shoves :meet +double_1/20)
-(assert-true "thrown back by a wall, and by what is not moved, still where it is" (and (> tfo_walled +double_0) (< (first (first (. tfo_shoves :going 1))) +double_0) (eql (first (. tfo_shoves :going 3)) +tfo_still)))
-(assert-list-eq "two that never move do not meet" '() (progn (. tfo_shoves :place 3 (tfo-at 5 0 0) (cat +tfo_still) (cat +tfo_still)) (. tfo_shoves :gone 1) (. tfo_shoves :meet +double_1/20)))
+(. tfo_shoves :meet 0.05d)
+(assert-true "thrown back by a wall, and by what is not moved, still where it is" (and (> tfo_walled 0d) (< (first (first (. tfo_shoves :going 1))) 0d) (eql (first (. tfo_shoves :going 3)) +tfo_still)))
+(assert-list-eq "two that never move do not meet" '() (progn (. tfo_shoves :place 3 (tfo-at 5 0 0) (cat +tfo_still) (cat +tfo_still)) (. tfo_shoves :gone 1) (. tfo_shoves :meet 0.05d)))
 
 ;cut from another, let out of it, then met as any other
 (defq tfo_shoves (Shoves))
-(.-> tfo_shoves (:add 1 (tfo-at 0 0 0) (list (list *tfo_box*) :nil) +double_10) (:add 2 (tfo-at 5 0 0) (list (list *tfo_box*)) +double_10 '(1)))
-(assert-list-eq "in what it was cut from, not met, and clear of it once, then met" '(0 1) (list (length (. tfo_shoves :meet +double_1/20)) (progn
+(.-> tfo_shoves (:add 1 (tfo-at 0 0 0) (list (list *tfo_box*) :nil) 10d) (:add 2 (tfo-at 5 0 0) (list (list *tfo_box*)) 10d '(1)))
+(assert-list-eq "in what it was cut from, not met, and clear of it once, then met" '(0 1) (list (length (. tfo_shoves :meet 0.05d)) (progn
 	(. tfo_shoves :place 2 (tfo-at 30 0 0) (cat +tfo_still) (cat +tfo_still))
-	(. tfo_shoves :meet +double_1/20)
+	(. tfo_shoves :meet 0.05d)
 	(. tfo_shoves :place 2 (tfo-at 19 0 0) (tfo-vel -2 0 0) (cat +tfo_still))
-	(length (. tfo_shoves :meet +double_1/20)))))
+	(length (. tfo_shoves :meet 0.05d)))))
 (defq tfo_shoves (Shoves))
-(.-> tfo_shoves (:add 1 (tfo-at 0 0 0) (list (list *tfo_box*)) +double_10) (:add 2 (tfo-at 5 0 0) (list (list *tfo_box*)) +double_10 '(1)))
-(assert-list-eq "or let out for so long, then met, and eased out of it" '(0 1 :t) (list (length (. tfo_shoves :meet +double_2)) (length (. tfo_shoves :meet +double_3)) (> (first (first (. tfo_shoves :going 2))) +double_0)))
+(.-> tfo_shoves (:add 1 (tfo-at 0 0 0) (list (list *tfo_box*)) 10d) (:add 2 (tfo-at 5 0 0) (list (list *tfo_box*)) 10d '(1)))
+(assert-list-eq "or let out for so long, then met, and eased out of it" '(0 1 :t) (list (length (. tfo_shoves :meet 2d)) (length (. tfo_shoves :meet 3d)) (> (first (first (. tfo_shoves :going 2))) 0d)))
 (defq tfo_ints (lambda (box) (map (# (map (const n2i) %0)) box)))
 (. tfo_shoves :place 1 (tfo-at 50 0 0) (cat +tfo_still) (cat +tfo_still))
 (assert-list-eq "the box it is in goes with it, nothing left of it, none, nor of one never there" '(((40 -10 -10) (60 10 10)) :nil :nil) (list (tfo_ints (. tfo_shoves :box 1)) (progn (. tfo_shoves :drop 1 0) (. tfo_shoves :box 1)) (. tfo_shoves :box 99)))
 (. tfo_shoves :place 1 (tfo-at 0 0 0) (cat +tfo_still) (cat +tfo_still))
 (. tfo_shoves :place 2 (tfo-at 19 0 0) (tfo-vel -2 0 0) (cat +tfo_still))
-(assert-list-eq "a section gone is met no more" '() (. tfo_shoves :meet +double_1/20))
+(assert-list-eq "a section gone is met no more" '() (. tfo_shoves :meet 0.05d))
 
 ;lent to the world of what is loose, a thing its walls there are of: what
 ;flies into one knocks it, by the size of its boxes, about its middle
 (defq tfo_shoves (Shoves) tfo_loose (. (Hull-wreck :nil '("" "") 1 1) :build :nil) tfo_mover (. (get :world tfo_loose) :mover)
-	tfo_held (list (doubles +double_0 +double_0 +double_0) (doubles +double_0 +double_0 +double_0 +double_1 +double_0 +double_0 +double_0)
+	tfo_held (list (doubles 0d 0d 0d) (doubles 0d 0d 0d 1d 0d 0d 0d)
 		(. tfo_loose :vessel (first (tfo-at 0 0 0))) :nil))
-(. tfo_shoves :add 1 (tfo-at 0 0 0) (list (list *tfo_box*)) +double_10)
-(. tfo_loose :walls :hull (list (list (list (first (tfo-at 0 0 0)) :nil (list :box +double_10 +double_10 +double_10)) (tfo-at 0 0 0))) tfo_held)
+(. tfo_shoves :add 1 (tfo-at 0 0 0) (list (list *tfo_box*)) 10d)
+(. tfo_loose :walls :hull (list (list (list (first (tfo-at 0 0 0)) :nil (list :box 10d 10d 10d)) (tfo-at 0 0 0))) tfo_held)
 (assert-list-eq "what is at its walls is told from what is clear of them" '(:t :nil)
-	(map (# (. tfo_loose :at_wall? (first (tfo-at %0 0 0)) +double_1)) '(10 40)))
+	(map (# (. tfo_loose :at_wall? (first (tfo-at %0 0 0)) 1d)) '(10 40)))
 (defun tfo-flung (y)
 	; (tfo-flung y) -> (felt vel spin)
 	;a box thrown at it from the right, so high, as heavy as 1/8 of it
-	(defq thing (. (get :world tfo_loose) :add :part (first (tfo-at 14.9 y 0)) (list :box +double_5 +double_5 +double_5) :type +type_part :vel (tfo-vel -8 0 0)
+	(defq thing (. (get :world tfo_loose) :add :part (first (tfo-at 14.9 y 0)) (list :box 5d 5d 5d) :type +type_part :vel (tfo-vel -8 0 0)
 		:spin (cat (tfo-vel 0 0 0) (quat-unity)) :mass 2000d))
 	(. tfo_shoves :place 1 (tfo-at 0 0 0) (cat +tfo_still) (cat +tfo_still))
 	(defq lent (. tfo_shoves :lend 1 tfo_mover (third tfo_held)))
@@ -122,7 +122,7 @@
 	(cat (list (and lent felt)) (. tfo_shoves :going 1)))
 (bind '(tfo_felt tfo_vel1 tfo_spin1) (tfo-flung 0))
 (assert-list-eq "what is not so of a ship and what flies into it" '() (untrue
-	"knocked, but by no more than it brought, it is eight times as heavy" (and tfo_felt (< +double_-2 (first tfo_vel1) +double_0))
+	"knocked, but by no more than it brought, it is eight times as heavy" (and tfo_felt (< -2d (first tfo_vel1) 0d))
 	"high up, turned as well" (> (third (third (tfo-flung 8))) +tfo_near)
 	"clear of it, nothing felt" (not (first (tfo-flung 40)))))
 (. tfo_shoves :weigh 1 :nil)
@@ -130,7 +130,7 @@
 ;walls that go with it, once they are to
 (defq tfo_wall (. (. (get :world tfo_loose) :collide) :bodies :fixed) tfo_wall_at (lambda () (n2i (first (. (. (get :world tfo_loose) :collide) :centre (first tfo_wall))))))
 (. tfo_loose :walls_move :hull :t)
-(elem-set (first tfo_held) 0 +double_10)
+(elem-set (first tfo_held) 0 10d)
 (. (. (get :world tfo_loose) :collide) :refile)
 (assert-eq "its walls go with it" 10 (tfo_wall_at))
 
@@ -139,26 +139,26 @@
 (. tfo_off :knocked (tfo-vel 2 0 0) (tfo-vel 0 0 1))
 (assert-list-eq "it goes and turns as it was knocked" (list (tfo-vel 2 0 0) (tfo-vel 0 0 1)) (. tfo_off :going))
 (defq tfo_left 1000)
-(while (and (> tfo_left 0) (not (. tfo_off :steady +double_1/20))) (. tfo_off :step +double_1/20) (setq tfo_left (dec tfo_left)))
-(assert-true "it goes on a little, turned, and is still in time" (and (> tfo_left 0) (> (first (get :at tfo_off)) +double_1) (> (abs (nums-dot (get :turn tfo_off) (doubles +double_0 +double_0 +double_1 +double_1))) +double_0)))
+(while (and (> tfo_left 0) (not (. tfo_off :steady 0.05d))) (. tfo_off :step 0.05d) (setq tfo_left (dec tfo_left)))
+(assert-true "it goes on a little, turned, and is still in time" (and (> tfo_left 0) (> (first (get :at tfo_off)) 1d) (> (abs (nums-dot (get :turn tfo_off) (doubles 0d 0d 1d 1d))) 0d)))
 
 ;a part come away: it goes out the faster while in the field, and is to be
 ;let go of once it is out of it
-(defq tfv_box (list (doubles +double_-10 +double_-10 +double_-10) (doubles +double_10 +double_10 +double_10))
-	tfv_isle (Adrift 50 7 (list (doubles +double_0 +double_0 +double_0) (quat-unity)) tfv_box 900)
-	tfv_leaves (lambda (far) (. tfv_isle :leaves far (const (doubles +double_1 +double_0 +double_0)) +double_1)))
-(assert-list-eq "in the field it stays, and goes out the faster, and out of it, it goes" '(:nil :t :t) (list (tfv_leaves 100d) (> (first (get :vel tfv_isle)) +double_0) (if (tfv_leaves 601d) :t)))
+(defq tfv_box (list (doubles -10d -10d -10d) (doubles 10d 10d 10d))
+	tfv_isle (Adrift 50 7 (list (doubles 0d 0d 0d) (quat-unity)) tfv_box 900)
+	tfv_leaves (lambda (far) (. tfv_isle :leaves far (const (doubles 1d 0d 0d)) 1d)))
+(assert-list-eq "in the field it stays, and goes out the faster, and out of it, it goes" '(:nil :t :t) (list (tfv_leaves 100d) (> (first (get :vel tfv_isle)) 0d) (if (tfv_leaves 601d) :t)))
 
 ;the bomb draws one in, the bigger the slower, and it stops there
 (defq +tfv_200 200d tfv_from (lambda (parts off secs)
 	; (tfv_from parts off secs) -> metres
 	;how far from the bomb one of so many parts is, so far off, after so long
-	(defq isle (Adrift 50 7 (list (doubles off +double_0 +double_0) (quat-unity)) tfv_box parts) at (const (doubles +double_0 +double_0 +double_0)))
-	(times (* secs 20) (. isle :drawn at 400d +double_1/20) (. isle :step +double_1/20))
+	(defq isle (Adrift 50 7 (list (doubles off 0d 0d) (quat-unity)) tfv_box parts) at (const (doubles 0d 0d 0d)))
+	(times (* secs 20) (. isle :drawn at 400d 0.05d) (. isle :step 0.05d))
 	(vec-length (get :at isle))))
 (defq tfv_big (tfv_from 4500 +tfv_200 5))
 (assert-list-eq "what is not so of the bomb's draw" '() (untrue
 	"a big one is drawn in" (< tfv_big 160d)
 	"a smaller one faster" (< (tfv_from 300 +tfv_200 5) (- tfv_big 40d))
-	"and it stays there" (< (tfv_from 4500 +tfv_200 40) +double_1)
+	"and it stays there" (< (tfv_from 4500 +tfv_200 40) 1d)
 	"one too far off is not" (= (n2i (tfv_from 300 500d 5)) 500)))

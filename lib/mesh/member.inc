@@ -35,18 +35,18 @@
 	(defq way (vec-norm (nums-sub to from)))
 	;an up along the member's own way is no up: the world's x, or z, for it
 	(if (> (abs (nums-dot (vec-norm up) way)) 0.999d)
-		(setq up (if (< (abs (first way)) 0.9d) (const (doubles +double_1 +double_0 +double_0))
-			(const (doubles +double_0 +double_0 +double_1)))))
+		(setq up (if (< (abs (first way)) 0.9d) (const (doubles 1d 0d 0d))
+			(const (doubles 0d 0d 1d)))))
 	(defq up (vec-norm (nums-sub up (nums-scale way (nums-dot up way))))
-		across (vec-cross-3d way up) under (nums-scale up +double_-1))
+		across (vec-cross-3d way up) under (nums-scale up -1d))
 	(path-frames (list from to) (list across across) (list under under) (list way way) (list up up)
-		(doubles +double_0 +double_0) +double_0 (doubles +double_0 (vec-length (nums-sub to from)))))
+		(doubles 0d 0d) 0d (doubles 0d (vec-length (nums-sub to from)))))
 
 (defun member-round (pts kind)
 	; (member-round pts kind) -> ((d drop kind from to) ...)
 	;a section of points (d drop), counter clockwise across and up, each
 	;its kind and how far round it its edge goes from and to
-	(defq n (length pts) round +double_0)
+	(defq n (length pts) round 0d)
 	(map (lambda ((d drop))
 			(bind '(d1 drop1) (elem-get pts (% (inc (!)) n)))
 			(defq dd (- d1 d) dy (- drop1 drop) from round)
@@ -58,7 +58,7 @@
 	; (member-box s from to wide deep up kind attrs)
 	;a box section from to to, so wide across and deep up, its ends capped,
 	;into the solid s
-	(defq hw (* wide +double_1/2) hd (* deep +double_1/2)
+	(defq hw (* wide 0.5d) hd (* deep 0.5d)
 		member_section (member-round (list (list hw (neg hd)) (list (neg hw) (neg hd)) (list (neg hw) hd) (list hw hd)) kind))
 	(sweep-along s (member-spine from to up) 0 1 (lambda (i) member_section) attrs))
 

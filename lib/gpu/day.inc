@@ -56,8 +56,8 @@
 (defun day-mix (day night dusk d k)
 	; (day-mix day night dusk d k) -> doubles
 	;a colour of the day, from day to night by d, and to dusk's by k
-	(defq a (day-blend (doubles-of day) (doubles-of night) (- +double_1 d) d))
-	(day-blend a (doubles-of dusk) (- +double_1 k) k))
+	(defq a (day-blend (doubles-of day) (doubles-of night) (- 1d d) d))
+	(day-blend a (doubles-of dusk) (- 1d k) k))
 
 (defun day-state (at)
 	; (day-state at) -> (sun_at moon_way sun haze above daylight shine night)
@@ -66,17 +66,17 @@
 	;the moon's, as long as it is strong, 1 or less, the colours of the haze, the sky above, the light on the
 	;land and how it shines, and how much it is night, 0 to 1
 	(setq at (day-round at +day_total))
-	(defq d +double_0 g +double_0 e +double_0 r +double_0)
+	(defq d 0d g 0d e 0d r 0d)
 	(cond
 		((< at +day_long)
 			(setq e (+ +sun_low (* +sun_arc (sin (/ (* +double_pi at) +day_long))))))
 		((< at (+ +day_long +dusk_long))
-			(setq r (/ (- at +day_long) +dusk_long) d (ease-unit r) g (* +double_4 r (- +double_1 r)) e (- +sun_low (* +sun_dusk r))))
+			(setq r (/ (- at +day_long) +dusk_long) d (ease-unit r) g (* 4d r (- 1d r)) e (- +sun_low (* +sun_dusk r))))
 		((< at (+ +day_long +dusk_long +night_long))
-			(setq d +double_1 r +double_1 e +double_-1/4))
+			(setq d 1d r 1d e -0.25d))
 		(:t ;dawn is dusk gone back over
-			(setq r (- +double_1 (/ (- at +day_long +dusk_long +night_long) +dawn_long))
-				d (ease-unit r) g (* +double_4 r (- +double_1 r)) e (- +sun_low (* +sun_dusk r)))))
+			(setq r (- 1d (/ (- at +day_long +dusk_long +night_long) +dawn_long))
+				d (ease-unit r) g (* 4d r (- 1d r)) e (- +sun_low (* +sun_dusk r)))))
 	(defq az (+ +sun_az_start (/ (* +double_2pi at) +day_total)) ce (cos e)
 		k (* g +dusk_glow)
 		;the moon opposite the sun, full, up by night as the sun is down; by
@@ -85,8 +85,8 @@
 		moon_way (doubles (* mce (cos (+ az +double_pi))) (sin me) (* mce (sin (+ az +double_pi))))
 		sun_at (doubles (* ce (cos az)) (sin e) (* ce (sin az))))
 	(list sun_at moon_way (if (< r +sun_down)
-			(nums-scale sun_at (max +light_least (- +double_1 (ease-unit (/ r +sun_down)))))
-			(nums-scale moon_way (max +light_least (ease-unit (/ (- r +sun_down) (- +double_1 +sun_down))))))
+			(nums-scale sun_at (max +light_least (- 1d (ease-unit (/ r +sun_down)))))
+			(nums-scale moon_way (max +light_least (ease-unit (/ (- r +sun_down) (- 1d +sun_down))))))
 		(day-mix +haze_day +haze_night +haze_dusk d k)
 		(day-mix +above_day +above_night +above_dusk d k)
 		(day-mix +light_day +light_night +light_dusk d k)
@@ -100,7 +100,7 @@
 	;dawn to 07:00
 	(setq at (day-round at +day_total))
 	(bind '(from long start span) (cond
-		((< at +day_long) (list +double_0 +day_long 420 720))
+		((< at +day_long) (list 0d +day_long 420 720))
 		((< at (+ +day_long +dusk_long)) (list +day_long +dusk_long 1140 120))
 		((< at (+ +day_long +dusk_long +night_long)) (list (+ +day_long +dusk_long) +night_long 1260 480))
 		((list (+ +day_long +dusk_long +night_long) +dawn_long 300 120))))
@@ -113,7 +113,7 @@
 	;and goes slow times slower than the app's seconds: of (day-state)'s
 	;day, or one of its own, total long, once round
 	(def this :slider slider :start start :at start :slow slow :total (ifn total +day_total)
-		:seconds +double_0 :dragged 0)
+		:seconds 0d :dragged 0)
 
 	(defmethod :at ()
 		; (. day :at) -> at

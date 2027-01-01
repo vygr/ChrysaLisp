@@ -5,6 +5,7 @@
 ; another.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "././consts/numbers.inc")
 (import "././math/quaternion.inc")
 (import "./nest.inc")
 
@@ -19,7 +20,7 @@
 	;rounded, that is over its size
 	(cat (doubles (n2d kind) (n2d (ifn join +nest_join_add)) (n2d (ifn soft 0)) (n2d stuff))
 		(apply (const doubles) (map (const n2d) (ifn place '(0 0 0)))) (doubles (n2d (ifn round 0)))
-		(ifn turn (quat-unity)) (slice (cat (apply (const doubles) (map (const n2d) size)) (const (doubles +double_0 +double_0 +double_0))) 0 4)))
+		(ifn turn (quat-unity)) (slice (cat (apply (const doubles) (map (const n2d) size)) (const (doubles 0d 0d 0d))) 0 4)))
 
 (defun nest-block (stuff half &optional round)
 	; (nest-block stuff (x y z) [round]) -> doubles
@@ -37,10 +38,10 @@
 		((= kind +nest_kind_rod) (doubles x y x))
 		((= kind +nest_kind_cone) (doubles (max x z) y (max x z)))
 		((= kind +nest_kind_ring) (doubles (+ x y) y (+ x y)))
-		((= kind +nest_kind_gear) (defq out (+ x (* (/ (* x +double_2) z) +nest_tooth_out))) (doubles out y out))
+		((= kind +nest_kind_gear) (defq out (+ x (* (/ (* x 2d) z) +nest_tooth_out))) (doubles out y out))
 		((= kind +nest_kind_strands) (doubles (+ x y z) (+ y z) (+ x y z)))
 		((= kind +nest_kind_band) (defq reach (vec-length (doubles y z))) (doubles (+ x reach) reach (+ x reach)))
-		((= kind +nest_kind_twist) (defq corner (* x (const (sqrt +double_2)))) (doubles corner y corner))
+		((= kind +nest_kind_twist) (defq corner (* x (const (sqrt 2d)))) (doubles corner y corner))
 		((or (= kind +nest_kind_sheet) (= kind +nest_kind_sponge)) (doubles x x x))
 		((doubles x y z)))))
 
@@ -49,29 +50,29 @@
 	;a gear laid flat as boxes, half of each, how it is turned and its middle: one
 	;to a tooth, and its rim, or all of it in to the middle if inner is 0, one to
 	;two teeth, or one more if there is one over
-	(defq size (/ (* radius +double_2) (n2d teeth)) out (* size +nest_tooth_out) in (* size +nest_tooth_in) root (- radius in)
+	(defq size (/ (* radius 2d) (n2d teeth)) out (* size +nest_tooth_out) in (* size +nest_tooth_in) root (- radius in)
 		rims (/ (inc teeth) 2) step (/ +double_2pi (n2d teeth)) rim (/ +double_pi (n2d rims)) boxes (list)
 		place (lambda (a mid long wide)
-			(push boxes (list (doubles long half wide) (quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) (neg a))
-				(doubles (* mid (cos a)) +double_0 (* mid (sin a)))))))
-	(times teeth (place (* (n2d (!)) step) (+ radius (/ (- out in) +double_2)) (/ (+ out in) +double_2) (* size +nest_tooth_wide)))
-	(times rims (place (* (n2d (!)) rim +double_2) (/ (+ root inner) +double_2) (/ (- root inner) +double_2) (* root (/ (sin rim) (cos rim)))))
+			(push boxes (list (doubles long half wide) (quat-axis-angle (const (doubles 0d 1d 0d)) (neg a))
+				(doubles (* mid (cos a)) 0d (* mid (sin a)))))))
+	(times teeth (place (* (n2d (!)) step) (+ radius (/ (- out in) 2d)) (/ (+ out in) 2d) (* size +nest_tooth_wide)))
+	(times rims (place (* (n2d (!)) rim 2d) (/ (+ root inner) 2d) (/ (- root inner) 2d) (* root (/ (sin rim) (cos rim)))))
 	boxes)
 
 (defun nest-turned-half (turn half)
 	; (nest-turned-half turn half) -> doubles
 	;half the box square to the axes round one that is turned
 	(reduce (lambda (out i)
-			(defq way (doubles +double_0 +double_0 +double_0))
+			(defq way (doubles 0d 0d 0d))
 			(elem-set way i (elem-get half i))
 			(nums-add out (nums-abs (quat-vec3-rot turn way))))
-		'(0 1 2) (doubles +double_0 +double_0 +double_0)))
+		'(0 1 2) (doubles 0d 0d 0d)))
 
 (defun nest-whole? (parts)
 	; (nest-whole? (part ...)) -> :t | :nil
 	;are they all that is in the box round them, one box that is not turned, or one ball
 	(and (= (length parts) 1) (or (= (defq kind (n2i (first (first parts)))) +nest_kind_ball)
-		(and (= kind +nest_kind_box) (= (abs (elem-get (first parts) +nest_part_turn_w)) +double_1)))))
+		(and (= kind +nest_kind_box) (= (abs (elem-get (first parts) +nest_part_turn_w)) 1d)))))
 
 (defun nest-spans? (parts &optional join)
 	; (nest-spans? (part ...) [join]) -> :t | :nil
@@ -81,7 +82,7 @@
 	(every (lambda (part)
 			(defq kind (n2i (first part)))
 			(and (< kind +nest_kind_stepped_first) (= (n2i (elem-get part +nest_part_join)) (if (= (!) 0) +nest_join_add join))
-				(or (= join +nest_join_add) (= (elem-get part +nest_part_soft) +double_0)) (= (elem-get part +nest_part_round) +double_0)))
+				(or (= join +nest_join_add) (= (elem-get part +nest_part_soft) 0d)) (= (elem-get part +nest_part_round) 0d)))
 		parts))
 
 (defun nest-shape (&rest parts)
@@ -94,13 +95,13 @@
 	(each (lambda (part)
 			(defq join (n2i (elem-get part +nest_part_join)))
 			(when (or (= join +nest_join_add) (= join +nest_join_melt))
-				(defq mid (slice part +nest_part_x +nest_part_round) more (if (= join +nest_join_melt) (* (elem-get part +nest_part_soft) +double_1/4) +double_0)
+				(defq mid (slice part +nest_part_x +nest_part_round) more (if (= join +nest_join_melt) (* (elem-get part +nest_part_soft) 0.25d) 0d)
 					half (nums-add (nest-turned-half (slice part +nest_part_turn_w +nest_part_size_x) (nest-part-half part)) (doubles more more more))
 					low (nums-sub mid half) high (nums-add mid half))
 				;both it and what it runs into stand out more there
 				(setq lo (if lo (nums-min (nums-sub lo (doubles more more more)) low) low) hi (if hi (nums-max (nums-add hi (doubles more more more)) high) high))))
 		parts)
-	(nums-convert (cat (nums-scale (nums-add lo hi) +double_1/2) (doubles (n2d (length parts))) (nums-scale (nums-sub hi lo) +double_1/2) (doubles (n2d (cond ((nest-whole? parts) +nest_by_whole) ((nest-spans? parts) +nest_by_spans) ((nest-spans? parts +nest_join_both) +nest_by_shared) (+nest_by_steps))))
+	(nums-convert (cat (nums-scale (nums-add lo hi) 0.5d) (doubles (n2d (length parts))) (nums-scale (nums-sub hi lo) 0.5d) (doubles (n2d (cond ((nest-whole? parts) +nest_by_whole) ((nest-spans? parts) +nest_by_spans) ((nest-spans? parts +nest_join_both) +nest_by_shared) (+nest_by_steps))))
 		(apply (const cat) parts)) (floats)))
 
 (defun nest-shape-box (shape)
@@ -113,7 +114,7 @@
 	;shapes linked as one, all in the one place: those put together, running into each
 	;other so softly if said, with what is cut out of all of them, its edges so soft if
 	;said. Any number of either, as only those by a place are looked at
-	(defq cuts (ifn cuts '()) soft (n2d (ifn soft 0)) lo :nil hi :nil more (if (> (length adds) 2) soft (* soft +double_1/4)) more (doubles more more more)
+	(defq cuts (ifn cuts '()) soft (n2d (ifn soft 0)) lo :nil hi :nil more (if (> (length adds) 2) soft (* soft 0.25d)) more (doubles more more more)
 		boxes (# (reduce (lambda (out shape)
 				(bind '(mid half) (nest-shape-box shape))
 				(cat out (nums-sub mid half) (nums-add mid half))) %0 (doubles)))
@@ -126,7 +127,7 @@
 				(when (>= (defq which (nest-leaf rows (!))) 0)
 					(elem-set rows (+ (* (!) +nest_size) +nest_leaf) (n2f (inc (elem-get ats which))))))))
 	(each (lambda (shape)
-			(unless (> (elem-get shape +nest_shape_parts) +float_0) (throw "A solid in a solid !" (length shape))))
+			(unless (> (elem-get shape +nest_shape_parts) 0f) (throw "A solid in a solid !" (length shape))))
 		(cat adds cuts))
 	(each (lambda (shape)
 			(bind '(mid half) (nest-shape-box shape))
@@ -134,12 +135,12 @@
 			(setq lo (if lo (nums-min lo low) low) hi (if hi (nums-max hi high) high)))
 		adds)
 	;by its spans if all are, and no edge of it is soft
-	(defq by (if (and (= soft (n2d (ifn cut_soft 0)) +double_0) (every (# (nest-spans? (partition (nums-convert (slice %0 +nest_shape_size -1) (doubles)) +nest_part_size))) (cat adds cuts)))
+	(defq by (if (and (= soft (n2d (ifn cut_soft 0)) 0d) (every (# (nest-spans? (partition (nums-convert (slice %0 +nest_shape_size -1) (doubles)) +nest_part_size))) (cat adds cuts)))
 		+nest_by_spans +nest_by_steps))
 	(setq lo (nums-sub lo more) hi (nums-add hi more))
 	(lay add_rows adds)
 	(lay cut_rows cuts)
-	(apply (const cat) (cat (list (nums-convert (cat (nums-scale (nums-add lo hi) +double_1/2) (doubles +double_0) (nums-scale (nums-sub hi lo) +double_1/2)) (floats))
+	(apply (const cat) (cat (list (nums-convert (cat (nums-scale (nums-add lo hi) 0.5d) (doubles 0d) (nums-scale (nums-sub hi lo) 0.5d)) (floats))
 			(floats (n2f by) (n2f (nest-length add_rows)) (n2f (nest-length cut_rows)) (n2f soft) (n2f (ifn cut_soft 0))) add_rows cut_rows) adds cuts)))
 
 ;which of a part's sizes is how many there are of something and not how long it is, by its kind

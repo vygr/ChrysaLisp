@@ -1,16 +1,15 @@
 (report-header "Network Map: its links, their heat and the bedspring, with no desktop")
 
 (import "apps/system/netmap/map.inc")
-(import "lib/consts/numbers.inc")
 
 ;the app's own names, as it has them, and the thing a link is drawn with
-(defq global_tasks (Fmap 11) links (Fmap 11) top_rate (n2d +quiet) zoom +double_1 changed :nil)
+(defq global_tasks (Fmap 11) links (Fmap 11) top_rate (n2d +quiet) zoom 1d changed :nil)
 (defun make-bar () :bar)
 (defun nm-id (n) (cat (char n +long_size) (char 0 +long_size)))
 (defun nm-node (n &rest peers)
 	;a node, and what it says its links are to, each (peer sent)
 	(def (defq node (env 1)) :key (nm-id n) :system "" :tasks 0
-		:pos (doubles (n2d (* n 3)) (n2d n) (n2d (- 0 n))) :vel (doubles +double_0 +double_0 +double_0)
+		:pos (doubles (n2d (* n 3)) (n2d n) (n2d (- 0 n))) :vel (doubles 0d 0d 0d)
 		:links (map (lambda ((peer sent)) (list (nm-id peer) sent)) peers))
 	(. global_tasks :insert (nm-id n) node)
 	node)
@@ -25,7 +24,7 @@
 (defq nm_sys1 (cat (char 0x1234567 +long_size) (char 0x89abcd +long_size))
 	nm_sys2 (cat (char 0x7654321 +long_size) (char 0x1111 +long_size)))
 (assert-list-eq "a color is three parts, each between none and all of it, one all of it, the same every time, and one that has not said what machine has one" '((3 :t :t) (3 :t :t) (3 :t :t) :t)
-	(cat (map (# (list (length %0) (every (# (<= +double_0 %0 +double_1)) %0) (if (some (# (= %0 +double_1)) %0) :t))) (map (const machine-color) (list nm_sys1 nm_sys2 "")))
+	(cat (map (# (list (length %0) (every (# (<= 0d %0 1d)) %0) (if (some (# (= %0 1d)) %0) :t))) (map (const machine-color) (list nm_sys1 nm_sys2 "")))
 		(list (eql (str (machine-color nm_sys1)) (str (machine-color nm_sys1))))))
 
 ;two machines whose ids come to hues that are next to each other are told apart
@@ -58,7 +57,7 @@
 (links-gather)
 (assert-list-eq "two nodes that each say the other, one link, lower id first, and new, one to a node not known is none" '(1 :t :nil)
 	(list (. links :size) (and (nm-link 1 2) changed :t) (. links :find (cat (nm-id 2) (nm-id 9)))))
-(assert-list-eq "what it has carried is what both ends sent, it has the bar the app gave it, and only just seen is cold" (list 1500 :bar +double_0)
+(assert-list-eq "what it has carried is what both ends sent, it has the bar the app gave it, and only just seen is cold" (list 1500 :bar 0d)
 	(map (# (get %0 (nm-link 1 2))) '(:sent :bar :heat)))
 
 ;heat. A flow comes up smoothly, and goes down
@@ -66,14 +65,14 @@
 (times 6 (setq nm_sent (+ nm_sent 100000)) (nm-says 1 (list 2 nm_sent)) (nm-says 2 '(1 0))
 	(links-gather) (push nm_heats (get :heat (nm-link 1 2))))
 (assert-list-eq "a flow that lasts, the heat climbs each poll, does not jump to hot at once, is most of the way there after six, and never more than all" '(:t :t :t :t)
-	(list (every (const <) nm_heats (rest nm_heats)) (< (first nm_heats) +double_1/2) (> (last nm_heats) 0.7d) (<= (last nm_heats) +double_1)))
+	(list (every (const <) nm_heats (rest nm_heats)) (< (first nm_heats) 0.5d) (> (last nm_heats) 0.7d) (<= (last nm_heats) 1d)))
 (defq nm_top (last nm_heats))
 (times 6 (links-gather) (push nm_heats (get :heat (nm-link 1 2))))
-(assert-true "the flow stops, the heat falls" (< (last nm_heats) (* nm_top +double_1/2)))
+(assert-true "the flow stops, the heat falls" (< (last nm_heats) (* nm_top 0.5d)))
 (setq nm_sent (+ nm_sent 100)) (nm-says 1 (list 2 nm_sent))
 (times 40 (links-gather))
 (setq nm_sent (+ nm_sent 500)) (nm-says 1 (list 2 nm_sent)) (links-gather)
-(assert-true "a trickle on a quiet network is not hot" (< (get :heat (nm-link 1 2)) +double_1/10))
+(assert-true "a trickle on a quiet network is not hot" (< (get :heat (nm-link 1 2)) 0.1d))
 
 ;a link goes when an end stops saying it
 (nm-says 1) (nm-says 2)
@@ -88,35 +87,35 @@
 (defq nm_linked (nm-dist 1 2) nm_loose (nm-dist 1 3))
 (assert-true "two nodes with a link settle about the spring's own length apart, and one with no link is pushed further off than that"
 	(and (< (* +rest 0.8d) nm_linked (* +rest 1.2d)) (> nm_loose nm_linked)))
-(defq nm_mid (reduce (# (nums-add %0 (get :pos (. global_tasks :find (nm-id %1))))) '(1 2 3) (doubles +double_0 +double_0 +double_0)))
+(defq nm_mid (reduce (# (nums-add %0 (get :pos (. global_tasks :find (nm-id %1))))) '(1 2 3) (doubles 0d 0d 0d)))
 (assert-true "the middle of it all stays in the middle" (< (nums-dot nm_mid nm_mid) 0.0001d))
 (assert-true "it is drawn to fit, the furthest node is where it should be"
 	(< (abs (- (* zoom (sqrt (max (nums-dot (get :pos (. global_tasks :find (nm-id 3))) (get :pos (. global_tasks :find (nm-id 3))))
 							(nums-dot (get :pos (. global_tasks :find (nm-id 1))) (get :pos (. global_tasks :find (nm-id 1))))
 							(nums-dot (get :pos (. global_tasks :find (nm-id 2))) (get :pos (. global_tasks :find (nm-id 2))))))) +fit))
-		+double_1/20))
+		0.05d))
 (defq nm_before (nm-dist 1 2))
 (times 400 (map-spring-step))
 (assert-true "left alone it stays where it settled" (< (abs (- (nm-dist 1 2) nm_before)) 0.01d))
 ;a hot link pulls its ends together
-(def (nm-link 1 2) :heat +double_1)
+(def (nm-link 1 2) :heat 1d)
 (times 400 (map-spring-step))
 (assert-true "a hot link is shorter, and its ends are not on top of each other" (< (* nm_linked 0.3d) (nm-dist 1 2) (* nm_linked 0.8d)))
 
 ;how hard a node works, from how long it says it has been idle
-(defun nm-worker () (def (defq node (env 1)) :idle 0 :time 0 :busy +double_0) node)
+(defun nm-worker () (def (defq node (env 1)) :idle 0 :time 0 :busy 0d) node)
 (defq nm_work (nm-worker))
 (node-busy nm_work 5000 1000000)
 (defq nm_busy (list (get :busy nm_work)))
 (node-busy nm_work 5000 2000000)
-(assert-list-eq "a node that is first heard of is not at work, there is nothing to set it against, and one not idle at all since, is half way to all of it" (list +double_0 +double_1/2)
+(assert-list-eq "a node that is first heard of is not at work, there is nothing to set it against, and one not idle at all since, is half way to all of it" (list 0d 0.5d)
 	(push nm_busy (get :busy nm_work)))
 (each! (lambda () (node-busy nm_work 5000 (+ 3000000 (* (!) +second)))) '() 0 8)
 (defq nm_most (get :busy nm_work))
 (each! (lambda () (node-busy nm_work (+ 5000 (* (inc (!)) +second)) (+ 11000000 (* (!) +second)))) '() 0 8)
 (assert-true "and all but there if it goes on, and idle all of the time, it falls away to none" (and (> nm_most 0.99d) (< (get :busy nm_work) 0.01d)))
 (node-busy nm_work 12000000 19000000)
-(assert-true "it is never less than none, a clock is not that good" (>= (get :busy nm_work) +double_0))
+(assert-true "it is never less than none, a clock is not that good" (>= (get :busy nm_work) 0d))
 (defq nm_old (nm-worker))
 (node-busy nm_old 0 0) (node-busy nm_old 0 0)
-(assert-true "a node that gives no time is not shown as at work" (= (get :busy nm_old) +double_0))
+(assert-true "a node that gives no time is not shown as at work" (= (get :busy nm_old) 0d))

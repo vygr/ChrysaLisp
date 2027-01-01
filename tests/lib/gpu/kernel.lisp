@@ -1,6 +1,5 @@
 (report-header "GPU: shader language, kernels on the CPU, the VP and the GPU")
 
-(import "lib/consts/numbers.inc")
 
 (import "lib/gpu/vp.inc")
 (import "lib/gpu/kernel.inc")
@@ -57,7 +56,7 @@
 	(defq s (str-alloc (* kt_n 4)))
 	(for 0 (>> (inc kt_n) 1) (set-long s (<< (!) 3) 0))
 	s)
-(defun kt-fzeros () (fill (floats) kt_n +float_0))
+(defun kt-fzeros () (fill (floats) kt_n 0f))
 
 ;what it writes, worked out: in the range and less than n, the src by the
 ;scale and the square of the index xor 3, every one a whole number or a
@@ -93,7 +92,7 @@
 		"	(for (j 0 3) (setq at (+ at j)) (setq sum (+ sum (elem-get src at))))"
 		"	(elem-set dst (+ to 3) sum)"
 		"	(elem-set left i (+ twice (- next i) (elem-get cols i))))")
-	kt_native (shader-vp-kernel kt_moves) kt_mdst (fill (floats) 128 +float_0) kt_mleft (str-alloc 128)
+	kt_native (shader-vp-kernel kt_moves) kt_mdst (fill (floats) 128 0f) kt_mleft (str-alloc 128)
 	kt_msrc (apply (const floats) (map! (# (n2f (!))) '() 0 40)) kt_mcols (str-alloc 160))
 (each! (# (set-int kt_mcols (* (!) 4) (* (!) 10))) '() 0 40)
 (shader-vp-run kt_moves kt_native (shader-vp-frame kt_moves kt_native '()) 0 32 (list kt_mdst kt_msrc kt_mleft kt_mcols))
@@ -147,7 +146,7 @@
 	(defq prog (kt-src "(defbuffer dst :float :write) (defbuffer src :float :read)"
 			(cat "(defun main :void (:int i) (elem-set dst i (" op " (elem-get src i))))"))
 		n 64 src (apply (const floats) (map! (# (n2f (+ (n2d from) (* (n2d (!)) (n2d step))))) '() 0 n))
-		want (apply (const floats) (map (eval (sym op)) src)) got (fill (floats) n +float_0))
+		want (apply (const floats) (map (eval (sym op)) src)) got (fill (floats) n 0f))
 	(cond
 		(gpu (defq kernel (shader-gpu-kernel prog) bufs (map! (lambda () (gpu-buffer (* n 4))) '() 0 2))
 			(gpu-write (second bufs) 0 src)

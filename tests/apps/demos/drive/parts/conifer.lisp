@@ -7,16 +7,16 @@
 (bind '(cf_isles cf_x cf_y cf_z) (pk-crown cf_field))
 (assert-list-eq "its crown is the one piece, and closed, none of it at the faces of the cube it is made in" '(1 :nil) (list cf_isles (pk-open? cf_field)))
 (assert-true "its trunk, -0.6 up, ends in the crown"
-	(< (cf_field (doubles +double_0 -0.6d +double_0)) +double_0))
+	(< (cf_field (doubles 0d -0.6d 0d)) 0d))
 (defun cf-round (out up)
 	; (cf-round out up) -> doubles
 	;the field at places all round the trunk, so far out and up
 	(apply (const doubles) (map! (lambda ()
-			(defq a (/ (* +double_2pi (n2d (!))) +double_10))
+			(defq a (/ (* +double_2pi (n2d (!))) 10d))
 			(cf_field (doubles (* out (cos a)) (n2d up) (* out (sin a))))) '() 0 10)))
 (assert-true "0.3 out is in it all round near its foot"
-	(every (# (< %0 +double_0)) (cf-round 0.3d -0.7)))
+	(every (# (< %0 0d)) (cf-round 0.3d -0.7)))
 (assert-true "and out of it all round near its top"
-	(every (# (> %0 +double_0)) (cf-round 0.3d 0.4)))
+	(every (# (> %0 0d)) (cf-round 0.3d 0.4)))
 (assert-true "none of it under its foot, 0.75 down, nor over 0.84, its top"
 	(and (>= (first cf_y) -0.7501d) (<= (second cf_y) 0.84d)))

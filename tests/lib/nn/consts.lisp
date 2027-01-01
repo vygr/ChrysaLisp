@@ -4,8 +4,8 @@
 
 ;an activation by its number, of the native and by hand
 (test-cases
-	(nn-act +nn_act_none (doubles +double_-2 +double_0 +double_3)) (doubles +double_-2 +double_0 +double_3)
-	(nn-act-slope +nn_act_none (doubles +double_1/2) (doubles +double_4)) (doubles +double_4))
+	(nn-act +nn_act_none (doubles -2d 0d 3d)) (doubles -2d 0d 3d)
+	(nn-act-slope +nn_act_none (doubles 0.5d) (doubles 4d)) (doubles 4d))
 
 ;and by the word a model has for it
 (assert-list-eq "a number for each word of a model" (list +nn_act_none +nn_act_relu +nn_act_sigmoid +nn_act_tanh)

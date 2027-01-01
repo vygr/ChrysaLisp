@@ -1,5 +1,4 @@
 (report-header "Iteration Edges: empty, ranges, reversed ranges, multiple sequences")
-(import "lib/consts/numbers.inc")
 
 ; --- map, filter, reduce over nothing and over strings ---
 (test-cases
@@ -146,9 +145,9 @@
 	;cmp of syms and strs together, - of fixeds and of doubles
 	(sort (list :b "c" :a)) '(:a :b "c")
 	(map (const n2i) (sort (list 2.5 -1.0 0.5) (const -))) '(-1 0 2)
-	(map (const n2i) (sort (list 2.5d +double_-1 +double_1/2) (const -))) '(-1 0 2)
+	(map (const n2i) (sort (list 2.5d -1d 0.5d) (const -))) '(-1 0 2)
 	;- of floats as numbers, the sign of their difference
-	(map (const n2i) (sort (list 2.5f -1.5f +float_0 +float_-3) (const -))) '(-3 -1 0 2)
+	(map (const n2i) (sort (list 2.5f -1.5f 0f -3f) (const -))) '(-3 -1 0 2)
 	(pivot (const -) (list 1) 0 1) 0
 	(shuffle (list)) '()
 	(shuffle (list 1)) '(1))
@@ -160,7 +159,7 @@
 ;is for strings, so throws when given numbers
 (assert-error "sort compare throws" (sort (list 3 1 2) (lambda (a b) (throw "sort cmp threw" 1))) {sort cmp threw})
 (assert-list-eq "usort, each the once" '(1 2 3) (usort (list 3 1 3 2 1) (const -)))
-(assert-error "sort numbers and doubles by -" (sort (list 3 +double_1 2) (const -)) {(- num num ...) wrong_types})
+(assert-error "sort numbers and doubles by -" (sort (list 3 1d 2) (const -)) {(- num num ...) wrong_types})
 (assert-error "sort past its end" (sort (list 1 2) (const -) 1 3) {(sort list [fcmp start end]) not_valid_index})
 (assert-error "sort of a start past its end" (sort (list 3 2 1) (const -) 2 1) {(sort list [fcmp start end]) not_valid_index})
 (assert-error "sort of a start not a number" (sort (list 1 2) (const -) "x") {(sort list [fcmp start end]) wrong_types})

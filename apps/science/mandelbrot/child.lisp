@@ -48,7 +48,7 @@
 		pixels (str-alloc (* bw bh +int_size)) names (map (const first) (first program))
 		at_ox (* (find 'ox names) 8) at_oy (* (find 'oy names) 8) at_ow (* (find 'ow names) 8)
 		frame (shader-vp-frame program native (list
-				(list 'cx cx) (list 'cy cy) (list 'step (/ (* z +double_2) (n2d h)))
+				(list 'cx cx) (list 'cy cy) (list 'step (/ (* z 2d) (n2d h)))
 				(list 'w w) (list 'h h) (list 'top top) (list 'base +mandel_pal_base)
 				(list 'rate +mandel_pal_rate) (list 'pal_mask (dec +mandel_pal_size))
 				(list 'lbase +mandel_light_base)

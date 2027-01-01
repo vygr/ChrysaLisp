@@ -30,5 +30,5 @@
 (bind '(mx my) (map (const n2i) (. rm_map :point x z)))
 		(bind '(rx ry) (. rm_map :on_picture (. (second rm_views) :get_id) mx my))
 		(bind '(wx wz) (. rm_map :world rx ry))
-	(>= (max (abs (- wx (n2d x))) (abs (- wz (n2d z)))) +double_2)) '((100 200) (140 290) (112 271))))
+	(>= (max (abs (- wx (n2d x))) (abs (- wz (n2d z)))) 2d)) '((100 200) (140 290) (112 271))))
 (assert-eq "off the map is no place of it" :nil (. rm_map :world 0 0))

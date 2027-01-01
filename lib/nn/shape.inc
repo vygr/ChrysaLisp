@@ -39,7 +39,7 @@
 	;so many inputs more, after those it has, that it takes no notice of
 	;till it learns to, so whatever they are the network is as it was
 	(bind '(act rows biases) (first layers))
-	(cat (list (list act (map (# (cat %0 (fill (cap more (doubles)) more +double_0))) rows) biases)) (rest layers)))
+	(cat (list (list act (map (# (cat %0 (fill (cap more (doubles)) more 0d))) rows) biases)) (rest layers)))
 
 (defun nn-widen (layers l picks)
 	; (nn-widen layers l picks) -> layers
@@ -71,7 +71,7 @@
 	(bind '(act rows biases) (elem-get layers l))
 	(bind '(next_act next_rows next_biases) (elem-get layers (inc l)))
 	(defq n (length rows)
-		weighs (map! (lambda () (defq j (!)) (reduce (lambda (s row) (+ s (abs (elem-get row j)))) next_rows +double_0)) '() 0 n)
+		weighs (map! (lambda () (defq j (!)) (reduce (lambda (s row) (+ s (abs (elem-get row j)))) next_rows 0d)) '() 0 n)
 		order (sort (map! (const !) '() 0 n) (lambda (a b) (if (< (elem-get weighs a) (elem-get weighs b)) -1 1)))
 		gone (slice order 0 (min fewer (dec n))) keep (filter (# (not (find %0 gone))) (map! (const !) '() 0 n))
 		narrowed (cat layers))
@@ -89,8 +89,8 @@
 	(defq n (length (second (elem-get layers l))))
 	(cat (slice layers 0 (inc l))
 		(list (list :relu
-			(map! (lambda () (defq row (fill (doubles) n +double_0)) (elem-set row (!) +double_1) row) '() 0 n)
-			(fill (doubles) n +double_0)))
+			(map! (lambda () (defq row (fill (doubles) n 0d)) (elem-set row (!) 1d) row) '() 0 n)
+			(fill (doubles) n 0d)))
 		(slice layers (inc l) -1)))
 
 (defun nn-shallow (layers l)
@@ -104,7 +104,7 @@
 		(list (list next_act
 			(map (lambda (next_row)
 					(reduce (const nums-add) (map (const nums-scale) rows next_row)
-						(fill (doubles) (length (first rows)) +double_0)))
+						(fill (doubles) (length (first rows)) 0d)))
 				next_rows)
 			(apply (const doubles) (map (lambda (next_row b) (+ b (nums-dot next_row biases))) next_rows next_biases))))
 		(slice layers (+ l 2) -1)))

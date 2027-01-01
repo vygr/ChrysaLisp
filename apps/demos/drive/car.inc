@@ -57,7 +57,7 @@
 	;the canopy, from where to where along it and how far a normal points
 	;up where it is glass; and the stripe of its second colour
 	;down the middle of the rest, how far across one points at its edge
-	+glass_back -0.2d +glass_front 0.82d +glass_up 0.375d +stripe +double_1/4)
+	+glass_back -0.2d +glass_front 0.82d +glass_up 0.375d +stripe 0.25d)
 
 ;the airbox behind the canopy, front to back, as the body's: its mouth
 ;dark; and the exhaust, its ends, how far across and its middle's height
@@ -74,7 +74,7 @@
 	+pod_top 3.5d
 	;the band of its second colour along its shoulder, how far up a normal
 	;points at its lower edge and its upper
-	+pod_band_low +double_1/4 +pod_band_high 0.675d)
+	+pod_band_low 0.25d +pod_band_high 0.675d)
 
 ;the floor's outline, x and z, its underside and its top, and the
 ;diffuser up from its back
@@ -145,8 +145,8 @@
 ;bottom and so far into its side, of its half width; and how far down a
 ;normal of the body points for it to be of its underside
 (defq +rod 0.016d +bone_short 0.13d +bone_spread 0.28d
-	+bone_low 0.17d +bone_low_out +double_1/5 +bone_high 0.42d +bone_high_out 0.4d
-	+push_fore +double_1/10 +push_top 0.52d +mount_in 0.03d +mount_sink 0.85d
+	+bone_low 0.17d +bone_low_out 0.2d +bone_high 0.42d +bone_high_out 0.4d
+	+push_fore 0.1d +push_top 0.52d +mount_in 0.03d +mount_sink 0.85d
 	+under -0.55d)
 
 ;a tyre's profile, round from inside to out: how far from the axle and
@@ -179,29 +179,29 @@
 (defun car-box (s x y z hx hy hz part)
 	; (car-box s x y z hx hy hz part)
 	;a box square to the car, its middle and how far it reaches each way
-	(member-box s (doubles (- x hx) y z) (doubles (+ x hx) y z) (* hz +double_2) (* hy +double_2)
-		(const (doubles +double_0 +double_1 +double_0)) part (const car-drawn)))
+	(member-box s (doubles (- x hx) y z) (doubles (+ x hx) y z) (* hz 2d) (* hy 2d)
+		(const (doubles 0d 1d 0d)) part (const car-drawn)))
 
 (defun car-plate (s x0 y0 x1 y1 half thick part)
 	; (car-plate s x0 y0 x1 y1 half thick part)
 	;a plate of a wing, from its front edge x0 y0 to its back edge x1 y1,
 	;so far out each side, so thick
-	(member-box s (doubles x0 y0 +double_0) (doubles x1 y1 +double_0) (* half +double_2) thick
-		(const (doubles +double_0 +double_1 +double_0)) part (const car-drawn)))
+	(member-box s (doubles x0 y0 0d) (doubles x1 y1 0d) (* half 2d) thick
+		(const (doubles 0d 1d 0d)) part (const car-drawn)))
 
 (defun car-rod (s a b part)
 	; (car-rod s a b part)
 	;a rod from a to b, +rod thick either way, a side of it square to the
 	;height, or of one that stands, to the length of the car
-	(defq way (nums-sub b a) up (if (> (abs (second way)) (* (vec-length way) +double_1/2))
-		(const (doubles +double_1 +double_0 +double_0)) (const (doubles +double_0 +double_1 +double_0))))
-	(member-box s a b (const (* +rod +double_2)) (const (* +rod +double_2)) up part (const car-drawn)))
+	(defq way (nums-sub b a) up (if (> (abs (second way)) (* (vec-length way) 0.5d))
+		(const (doubles 1d 0d 0d)) (const (doubles 0d 1d 0d))))
+	(member-box s a b (const (* +rod 2d)) (const (* +rod 2d)) up part (const car-drawn)))
 
 (defun car-vane (s ax0 ay0 ax1 ay1 bx0 by0 bx1 by1 za zb thick part)
 	; (car-vane s ax0 ay0 ax1 ay1 bx0 by0 bx1 by1 za zb thick part)
 	;a plate of a swept wing, its front edge ax0 ay0 and its back ax1 ay1 at
 	;za across, and bx0 by0 and bx1 by1 at zb, so thick
-	(defq h (* thick +double_1/2)
+	(defq h (* thick 0.5d)
 		end (lambda (x0 y0 x1 y1 z) (list (doubles x0 (- y0 h) z) (doubles x0 (+ y0 h) z) (doubles x1 (+ y1 h) z) (doubles x1 (- y1 h) z))))
 	(solid-loft s (list (end ax0 ay0 ax1 ay1 za) (end bx0 by0 bx1 by1 zb)) part))
 
@@ -209,7 +209,7 @@
 	; (car-sheet s outline z thick part)
 	;a sheet of an outline in x and y, convex, at z, so thick
 	(solid-loft s (map (lambda (side) (map (lambda ((x y)) (doubles (n2d x) (n2d y) (+ z (* side thick)))) outline))
-		(list +double_1/2 +double_-1/2)) part))
+		(list 0.5d -0.5d)) part))
 
 (defun car-slab (s outline y0 y1 part)
 	; (car-slab s outline y0 y1 part)
@@ -242,8 +242,8 @@
 	;+mount_sink of the way out to it, so it is seen to go in
 	(bind '(w y0 y1) (car-body-at x))
 	(setq y (max (+ y0 +mount_in) (min (- y1 +mount_in) y)))
-	(defq yc (* (+ y0 y1) +double_1/2) h (* (- y1 y0) +double_1/2) n (if (>= y yc) +body_top +body_bottom))
-	(doubles x y (* s +mount_sink w (pow (- +double_1 (pow (abs (/ (- y yc) h)) n)) (recip n)))))
+	(defq yc (* (+ y0 y1) 0.5d) h (* (- y1 y0) 0.5d) n (if (>= y yc) +body_top +body_bottom))
+	(doubles x y (* s +mount_sink w (pow (- 1d (pow (abs (/ (- y yc) h)) n)) (recip n)))))
 
 (defun car-wishbones (s x track)
 	; (car-wishbones s x track)
@@ -258,7 +258,7 @@
 					(car-rod s (car-mount (- x +bone_spread) yi side) o +p_carbon))
 				(list (list +bone_low +bone_low_out) (list +bone_high +bone_high_out)))
 			(car-rod s (doubles x +bone_low_out zo) (car-mount (+ x +push_fore) +push_top side) +p_carbon))
-		(list +double_1 +double_-1)))
+		(list 1d -1d)))
 
 (defun car-floats (s)
 	; (car-floats s) -> str
@@ -282,21 +282,21 @@
 			((< (second nrm) +under) +p_carbon)
 			((> x +nose_accent) +p_accent)
 			((and (> x +glass_back) (< x +glass_front) (> (second nrm) +glass_up)) +p_glass)
-			((and (> (second nrm) +double_1/2) (< (abs (third nrm)) +stripe)) +p_accent)
+			((and (> (second nrm) 0.5d) (< (abs (third nrm)) +stripe)) +p_accent)
 			(+p_paint)))
 		+p_accent +p_carbon)
 	;the sidepods, dark in their mouths, a band of the second colour along
 	;their shoulders, in fewer cross sections than the body, straighter
 	(each (lambda (side)
 			(solid-skin s (map (lambda ((x zi zo y0 y1))
-					(car-ring m x (* (- zo zi) +double_1/2) y0 y1 +pod_top +body_bottom (* side (+ zi zo) +double_1/2)))
+					(car-ring m x (* (- zo zi) 0.5d) y0 y1 +pod_top +body_bottom (* side (+ zi zo) 0.5d)))
 					(curve-through +pod_keys (max 1 (dec sub))))
 				(lambda (nrm &ignore) (cond
 					((< (second nrm) +under) +p_carbon)
-					((and (> (* side (third nrm)) +double_0) (< +pod_band_low (second nrm) +pod_band_high)) +p_accent)
+					((and (> (* side (third nrm)) 0d) (< +pod_band_low (second nrm) +pod_band_high)) +p_accent)
 					(+p_paint)))
 				+p_dark +p_carbon))
-		(list +double_1 +double_-1))
+		(list 1d -1d))
 	;the floor, the plates of the wings and the diffuser, the sheets of
 	;the endplates, the pylons, the neck and the fin, and the boxes of the
 	;strakes and the light
@@ -321,8 +321,8 @@
 		;exhaust, dark in its end
 		(solid-skin s (map (lambda ((x w y0 y1)) (car-ring (/ m 2) x w y0 y1 +air_round +air_round))
 				(curve-through +air_keys (max 1 (/ sub 2))))
-			(lambda (nrm &ignore) (if (and (> (second nrm) +double_1/2) (< (abs (third nrm)) +double_1/2)) +p_accent +p_paint)) +p_dark +p_paint)
-		(solid-skin s (map (lambda ((x w y0 y1)) (car-ring +exhaust_sides (n2d x) (n2d w) (n2d y0) (n2d y1) +double_2 +double_2)) +exhaust)
+			(lambda (nrm &ignore) (if (and (> (second nrm) 0.5d) (< (abs (third nrm)) 0.5d)) +p_accent +p_paint)) +p_dark +p_paint)
+		(solid-skin s (map (lambda ((x w y0 y1)) (car-ring +exhaust_sides (n2d x) (n2d w) (n2d y0) (n2d y1) 2d 2d)) +exhaust)
 			(lambda (&ignore) +p_alloy) +p_alloy +p_dark)
 		(each (lambda (k)
 				(bind '(ax ay az bx by bz) (map (const n2d) k))
@@ -340,29 +340,29 @@
 	;alloy, and the alloy's lip, its barrel, its hub and its spokes, or of
 	;the coarsest a disc
 	(enum-bind +car_level (elem-get +car_levels level) segs spokes)
-	(defq s (solid-make :t) h (* wide +double_1/2) middle (const (doubles +double_0 +double_0 +double_0))
+	(defq s (solid-make :t) h (* wide 0.5d) middle (const (doubles 0d 0d 0d))
 		turned (lambda (sides profile part &optional soft) (solid-turned s sides 2 middle profile part soft))
 		;a disc facing out, so big, so far out from the middle
-		disc (lambda (r z sides part) (turned sides (list (list r z) (list +double_0 z)) part)))
+		disc (lambda (r z sides part) (turned sides (list (list r z) (list 0d z)) part)))
 	(turned segs (map (lambda ((r side off)) (list (n2d r) (+ (* (n2d side) h) (n2d off)) (if (= (!) +band_span) +p_band))) +tyre_profile) +p_rubber :t)
 	;the inside, dark, behind the spokes, and the back of it
 	(disc +rim_r (- h +back_in) segs +p_rubber)
-	(turned segs (list (list +double_0 (neg h)) (list +rim_r (neg h))) +p_rubber)
+	(turned segs (list (list 0d (neg h)) (list +rim_r (neg h))) +p_rubber)
 	;the alloy's lip round its edge, and its barrel in to the spokes
 	(turned segs (list (list +rim_r (- h +lip_in)) (list +lip_r (- h +lip_in)) (list +lip_r (- h +barrel_in))) +p_alloy)
 	(cond
 		((> spokes 0)
 			;the brake's disc, the hub and the nut in it, and its spokes out
 			;from it to the lip, in pairs, nearer at the hub
-			(defq z (- h +spoke_in) hub (+ z (* +spoke_deep +hub_out)) apart (/ (const (* +double_2 +double_2pi)) (n2d spokes))
+			(defq z (- h +spoke_in) hub (+ z (* +spoke_deep +hub_out)) apart (/ (const (* 2d +double_2pi)) (n2d spokes))
 				at (lambda (r a) (doubles (* r (cos a)) (* r (sin a)) z)))
 			(disc +brake_r (- h +brake_in) (/ segs 2) +p_carbon)
 			(disc +nut_r (+ hub +nut_out) +nut_sides +p_accent)
 			(disc +hub_r hub segs +p_alloy)
 			(times spokes
 				(defq mid (* apart (n2d (/ (!) 2))) way (if (= (logand (!) 1) 0) apart (neg apart)))
-				(member-box s (at +hub_r (+ mid (* way +pair_in))) (at +lip_r (+ mid (* way +pair_out))) (const (* +spoke_wide +double_2)) (const (* +spoke_deep +double_2))
-					(const (doubles +double_0 +double_0 +double_1)) +p_alloy (const car-drawn))))
+				(member-box s (at +hub_r (+ mid (* way +pair_in))) (at +lip_r (+ mid (* way +pair_out))) (const (* +spoke_wide 2d)) (const (* +spoke_deep 2d))
+					(const (doubles 0d 0d 1d)) +p_alloy (const car-drawn))))
 		(:t (disc +lip_r (- h +spoke_in) segs +p_alloy)))
 	(car-floats s))
 

@@ -9,7 +9,7 @@
 (import "lib/nav/race_plan.inc")
 
 (defq rc_course (course-plan "elm" 0) rc_race (Race (Squad rc_course (list (list +crew_crab) (list +crew_roller))) 1) rc_them (get :runners (get :squad rc_race))
-	rc_dt (const (/ +double_1 60d))
+	rc_dt (const (/ 1d 60d))
 	rc_watch (watch-open "tests robots cast") rc_cast (Cast rc_watch "code") rc_mbox (mail-mbox) rc_reader (watch-reader)
 	;what was said since, heard as it is heard
 	rc_heard (lambda () (defq out (list))
@@ -39,7 +39,7 @@
 ;what is counted of one is told
 (. (first rc_them) :count +tally_shots)
 (. (first rc_them) :count +tally_shots)
-(. rc_cast :step +double_1 "elm" rc_course rc_race 1 600 (list))
+(. rc_cast :step 1d "elm" rc_course rc_race 1 600 (list))
 (. rc_cast :step rc_dt "elm" rc_course rc_race 1 600 (list))
 (task-sleep 100000)
 (setq rc_said (rc_heard))

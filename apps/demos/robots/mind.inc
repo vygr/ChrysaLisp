@@ -28,7 +28,7 @@
 	(enum keeps told obs pieces plan grounds model net work since kind mate solids state))
 
 ;how long an act is, seconds; and the widths of its network
-(defq +robot_dt (const (/ +double_1 30d)) +robot_wide ''(256 192 128))
+(defq +robot_dt (const (/ 1d 30d)) +robot_wide ''(256 192 128))
 
 ;module
 (env-push)
@@ -53,12 +53,12 @@
 
 (defun zeros (n)
 	; (zeros n) -> floats
-	(fill (cap n (floats)) n +float_0))
+	(fill (cap n (floats)) n 0f))
 
 (defun keeps-new (far)
 	; (keeps-new far) -> floats
 	;what one keeps as it is put so far along: nothing, asked for all it can do
-	(elem-set (elem-set (zeros +keep_size) +keep_far (n2f far)) +keep_pace +float_1))
+	(elem-set (elem-set (zeros +keep_size) +keep_far (n2f far)) +keep_pace 1f))
 
 ;module
 
@@ -99,7 +99,7 @@
 			(defq own (solids_of piece) next (elem-get plan (min last_at (inc (!)))) from_solid (+ solid (length all)))
 			(setq rows (cat rows (piece-middle piece) (doubles-of (cat (elem-get +way_steps (elem-get piece +piece_way)) (elem-get +way_steps (elem-get next +piece_way))))
 					(doubles (* +level_high (n2d (elem-get piece +piece_rise))) (piece-bend piece) (piece-head piece)) (doubles-of (list from_solid (length own) from (+ from last_at)))
-					(cat (ifn (piece-pack piece) (const (doubles +double_0 +double_0 +double_0))) (if (piece-pack piece) (const (doubles +double_1)) (const (doubles +double_0))))))
+					(cat (ifn (piece-pack piece) (const (doubles 0d 0d 0d))) (if (piece-pack piece) (const (doubles 1d)) (const (doubles 0d))))))
 			(setq all (cat all own))) plan)
 	(list rows all))
 
@@ -107,7 +107,7 @@
 	; (mind-make kind [plan net]) -> mind
 	;the mind of one of the crew on a course, a list of pieces, or on none, to
 	;stand and trot straight on; net a (model params), (robot-net)
-	(list (keeps-new +double_0) (zeros (+ +act_size +rl_more_size)) (zeros +sense_size) (if plan (nums-convert (first (pieces-rows plan 0 0)) (floats))) (nums-convert (crew-plan kind) (floats)) (str-alloc (* +int_size +ground_row_size))
+	(list (keeps-new 0d) (zeros (+ +act_size +rl_more_size)) (zeros +sense_size) (if plan (nums-convert (first (pieces-rows plan 0 0)) (floats))) (nums-convert (crew-plan kind) (floats)) (str-alloc (* +int_size +ground_row_size))
 		(first net) (if net (nn-net (first net) (second net))) (if net (nn-scratch (first net))) +robot_dt kind :nil :nil :nil))
 
 (defun mind-keep (mind which)
@@ -126,8 +126,8 @@
 		(each! (lambda ()
 				(defq row (* (!) +tell_size) x (n2d (elem-get pieces (+ row +tell_pack))) y (elem-get pieces (+ row +tell_pack 1)) z (n2d (elem-get pieces (+ row +tell_pack 2))))
 				;over the floor, all of them, so none is at 0 0 0
-				(if (/= y +float_0)
-					(elem-set pieces (+ row +tell_there) (if (some (# (< (+ (abs (- (first %0) x)) (abs (- (third %0) z))) +double_1/10)) spots) +float_1 +float_0))))
+				(if (/= y 0f)
+					(elem-set pieces (+ row +tell_there) (if (some (# (< (+ (abs (- (first %0) x)) (abs (- (third %0) z))) 0.1d)) spots) 1f 0f))))
 			'() here (min many (+ here +packs_told))))
 	mind)
 
@@ -142,7 +142,7 @@
 	; (mind-put mind far [lane]) -> mind
 	;put somewhere else so far along its course, in a lane so far to its left, the
 	;middle one if not said: all it kept forgotten
-	(elem-set mind +mind_keeps (elem-set (keeps-new far) +keep_lane (n2f (ifn lane +double_0))))
+	(elem-set mind +mind_keeps (elem-set (keeps-new far) +keep_lane (n2f (ifn lane 0d))))
 	(elem-set mind +mind_told (zeros (+ +act_size +rl_more_size)))
 	(elem-set mind +mind_mate :nil)
 	(elem-set mind +mind_state :nil)
@@ -202,10 +202,10 @@
 	;told nothing; state_of its world's (:state), if that is had already
 	(enum-bind +mind mind keeps told obs pieces plan grounds model net work since kind mate solids state)
 	(when (and pieces (>= (+ since +robot_early) +robot_dt))
-		(setq since +double_0)
+		(setq since 0d)
 		(bind '(state middles) (or state_of (. world :state)))
 		(mind-run "robot_sense" (list (list 'how +how_look)) (list state middles (str-alloc (* +int_size +near_row_keys)) grounds (or solids (get :solids world)) pieces plan keeps told obs (zeros +rl_earned_size)))
-		(when (and net (> go +double_0))
+		(when (and net (> go 0d))
 			(defq outs (nn-forward model net obs work))
 			(times +act_size
 				(defq act (n2f (max (const (n2d (neg +act_most))) (min (const (n2d +act_most)) (tanh (n2d (elem-get outs (!))))))))
@@ -220,7 +220,7 @@
 				(bind '(a b twist most stiff damp) aim)
 				(defq kind (% (!) +leg_joint_size))
 				(defq joint (elem-get (elem-get joints kind) (/ (!) +leg_joint_size)))
-				(if (= stiff +double_0) (. world :roll joint a (* most firm))
+				(if (= stiff 0d) (. world :roll joint a (* most firm))
 					(. world :drive joint (if (= kind +leg_joint_ankle) (doubles a b twist) a) (* most firm) stiff damp)))
 			(partition (slice (nums-convert aims (doubles)) 0 (* (crew-legs (elem-get mind +mind_kind)) +leg_joint_size +aim_row_size)) +aim_row_size)))
 	mind)

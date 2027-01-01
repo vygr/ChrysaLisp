@@ -459,8 +459,8 @@
 	;how long since the last frame, a tenth of a second at the most, and what
 	;the clock says, a frame begun. Held, not going, nothing moves, dt is 0,
 	;and the clock waits
-	(defq now (pii-time) dt (min +double_1/10 (/ (n2d (- now frame_last)) +double_second)))
-	(unless going (setq began (+ began (- now frame_last)) dt +double_0))
+	(defq now (pii-time) dt (min 0.1d (/ (n2d (- now frame_last)) +double_second)))
+	(unless going (setq began (+ began (- now frame_last)) dt 0d))
 	(setq frame_last now)
 	(list dt (/ (n2d (- now began)) +double_second)))
 
@@ -521,8 +521,8 @@
 	;where the pointer of a mouse event of the canvas is over it, from its
 	;middle, 1 its right edge and its top
 	(bind '(w h) size)
-	(list (- (/ (n2d (* 2 (getf msg +ev_msg_mouse_rx))) (n2d w)) +double_1)
-		(- +double_1 (/ (n2d (* 2 (getf msg +ev_msg_mouse_ry))) (n2d h)))))
+	(list (- (/ (n2d (* 2 (getf msg +ev_msg_mouse_rx))) (n2d w)) 1d)
+		(- 1d (/ (n2d (* 2 (getf msg +ev_msg_mouse_ry))) (n2d h)))))
 
 (defun app-run-show (bar on)
 	; (app-run-show bar on)

@@ -45,13 +45,13 @@
 
 (defun corner (p n)
 	; (corner p n) -> doubles
-	(cat p (const (doubles +double_1)) n))
+	(cat p (const (doubles 1d)) n))
 
 (defun cross-of (a b)
 	; (cross-of a b) -> doubles
 	;a cross b, of length 1
 	(defq c (vec-cross-3d a b) cc (nums-dot c c))
-	(if (> cc +double_0) (nums-scale c (recip (sqrt cc))) (doubles +double_0 +double_1 +double_0)))
+	(if (> cc 0d) (nums-scale c (recip (sqrt cc))) (doubles 0d 1d 0d)))
 
 (defun weed-blade (out picks at form steps)
 	; (weed-blade out picks at form steps) -> out
@@ -63,14 +63,14 @@
 		lean_way (* (elem-get picks (+ at 2)) +double_2pi) lx (cos lean_way) lz (sin lean_way)
 		tall (+ high (* high_spread (elem-get picks (+ at 3))))
 		out_by (+ lean (* lean_spread (elem-get picks (+ at 4))))
-		twist (* turn (- (* +double_2 (elem-get picks (+ at 5))) +double_1))
+		twist (* turn (- (* 2d (elem-get picks (+ at 5))) 1d))
 		rows (map! (lambda ()
 				(defq h (/ (n2d (!)) (n2d steps)) bow (* out_by h (sqrt h))
 					c (doubles (+ bx (* lx bow)) (* tall h) (+ bz (* lz bow)))
 					;the way across it, square to the way it leans, turned
-					s (+ lean_way (const (* +double_pi +double_1/2)) (* twist h))
-					across (doubles (cos s) +double_0 (sin s))
-					w (* wide (+ +blade_foot (* +blade_belly h (- +double_1 h))) (- +double_1 (* +blade_point h h h)))
+					s (+ lean_way (const (* +double_pi 0.5d)) (* twist h))
+					across (doubles (cos s) 0d (sin s))
+					w (* wide (+ +blade_foot (* +blade_belly h (- 1d h))) (- 1d (* +blade_point h h h)))
 					;its way up, of the bow's slope
 					rise (* out_by +bow_slope (sqrt (max h +bow_least)))
 					up (doubles (* lx rise) tall (* lz rise))
@@ -105,14 +105,14 @@
 	; (weed-pick pick h r) -> (kind bulk grass)
 	;which kind of weed, how tall, and 0 kelp or 1 grass, of two numbers
 	;from 0 to 1 and a hash: as much grass as kelp
-	(if (< pick +double_1/2)
-		(list (% h +kelps) (+ +kelp_least (* +kelp_more r)) +double_0)
-		(list (+ +kelps (% h +grasses)) (+ +grass_least (* +grass_more r)) +double_1)))
+	(if (< pick 0.5d)
+		(list (% h +kelps) (+ +kelp_least (* +kelp_more r)) 0d)
+		(list (+ +kelps (% h +grasses)) (+ +grass_least (* +grass_more r)) 1d)))
 
 (defun weed-lie (n)
 	; (weed-lie n) -> doubles
 	;the way up of a clump growing on a floor of up n, near upright
-	(defq u (nums-add (doubles +double_0 +double_1 +double_0) (nums-scale n +weed_tilt)))
+	(defq u (nums-add (doubles 0d 1d 0d) (nums-scale n +weed_tilt)))
 	(nums-scale u (recip (sqrt (nums-dot u u)))))
 
 ;module

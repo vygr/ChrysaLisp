@@ -43,12 +43,12 @@
 	; (tt-some most) -> double
 	;a number either way of 0, of a seed, the same every time
 	(setq tt_state (rnd-hash-next tt_state))
-	(* (n2d most) (- (* (rnd-hash-unit tt_state) +double_2) +double_1)))
+	(* (n2d most) (- (* (rnd-hash-unit tt_state) 2d) 1d)))
 
 (defun tt-rays (n high)
 	; (tt-rays num num) -> floats
 	;from all round one so high, each to somewhere in it
-	(defq rays (floats) mid (doubles +double_0 (n2d (/ high 2)) +double_0))
+	(defq rays (floats) mid (doubles 0d (n2d (/ high 2)) 0d))
 	(times n
 		(defq from (nums-add mid (nums-scale (vec-norm (doubles (tt-some 1) (tt-some 1) (tt-some 1))) 40d))
 			to (nums-add mid (doubles (tt-some 5) (tt-some (/ high 2)) (tt-some 5))))
@@ -61,17 +61,17 @@
 	;them, going in or coming out, are told a way out that is not back at it, or are not on it. One that
 	;goes by an edge, in for less than is crept at a time, may be missed by that, and one right at
 	;an edge may be told the way out of the other side of it
-	(defq got (fill (floats) (* n 7) +float_0) in_off 0 out_off 0 faced 0 off 0 hits 0 near 0.02f)
-	(shader-vp-run tt_program tt_native (shader-vp-frame tt_program tt_native '()) 0 n (list shape (const (floats +float_0)) (tt-rays n high) got))
+	(defq got (fill (floats) (* n 7) 0f) in_off 0 out_off 0 faced 0 off 0 hits 0 near 0.02f)
+	(shader-vp-run tt_program tt_native (shader-vp-frame tt_program tt_native '()) 0 n (list shape (const (floats 0f)) (tt-rays n high) got))
 	(each (lambda ((in out begins ends faces leaves on))
-			(when (>= in +float_0)
+			(when (>= in 0f)
 				(++ hits)
 				(when (> (- out in) near)
 					(if (> (abs (- in begins)) near) (++ in_off))
 					(if (> (abs (- out ends)) near) (++ out_off)))
 				(if (or (> faces 0.001f) (< leaves -0.001f)) (++ faced))
 				(if (> (abs on) near) (++ off)))
-			(and (< in +float_0) (>= begins +float_0) (> (- ends begins) near) (++ in_off)))
+			(and (< in 0f) (>= begins 0f) (> (- ends begins) near) (++ in_off)))
 		(partition got 7))
 	(list (> hits (/ n 4)) in_off out_off (> faced 1) off))
 
@@ -92,18 +92,18 @@
 	(elem-set answers i (abs (- (thing-met from (normalize (- to from)) (int (:w (nest-four (* +nest_in_still +nest_run_size)))) 0.0 1000.0) (length (- to from))))))
 }))
 	;where the middle of its top is
-	tt_top (doubles 11d 5d -7d) tt_flat (nest-turned 1 2 '((:to 1 2) (:step 3) (:to 0.7 3))) tt_kit (Scenery) tt_many 2000 tt_by (floats) tt_off (fill (floats) 2000 +float_0))
-(. tt_kit :put (. tt_kit :shape tt_flat) (nums-sub tt_top (doubles +double_0 1.7d +double_0)))
+	tt_top (doubles 11d 5d -7d) tt_flat (nest-turned 1 2 '((:to 1 2) (:step 3) (:to 0.7 3))) tt_kit (Scenery) tt_many 2000 tt_by (floats) tt_off (fill (floats) 2000 0f))
+(. tt_kit :put (. tt_kit :shape tt_flat) (nums-sub tt_top (doubles 0d 1.7d 0d)))
 (times tt_many
 	;all over it but its very edge, from high enough over it that none comes to its side
 	(each (# (push tt_by (n2f %0))) (cat (nums-add tt_top (doubles (tt-some 40) (+ 45d (tt-some 20)) (tt-some 40)))
-		(nums-add tt_top (doubles (tt-some 2) +double_0 (tt-some 2))))))
+		(nums-add tt_top (doubles (tt-some 2) 0d (tt-some 2))))))
 (shader-vp-run tt_caps (defq tt_native (shader-vp-kernel tt_caps)) (shader-vp-frame tt_caps tt_native '()) 0 tt_many (list (get :shapes tt_kit) (nest-sent (list (scenery-run (get :spans tt_kit) (get :things tt_kit)) (scenery-run '() '()) (scenery-run '() '()))) tt_by tt_off))
 (assert-eq "rays that go by a flat top, from over it" 0 (reduce (# (if (> %1 0.01f) (inc %0) %0)) tt_off 0))
 
 (assert-list-eq "each stroke ends where it says, and one that is smooth has no edge in it" '(9.0 4.0 0 0) (progn
 	(defq tt_bands (nest-turned-bands 1 6 '((:ease 5 3 -1 0) (:ease 4 4 0 0.5))))
-	(defq tt_ends (lambda ((low high square slope curve &ignore)) (defq all (- high low)) (list (+ square (* all (+ slope (* all curve)))) (+ slope (* all curve +double_2)))))
+	(defq tt_ends (lambda ((low high square slope curve &ignore)) (defq all (- high low)) (list (+ square (* all (+ slope (* all curve)))) (+ slope (* all curve 2d)))))
 	(defq tt_last (last tt_bands))
 	(list (n2q (second tt_last)) (n2q (sqrt (first (tt_ends tt_last))))
 		(reduce! (lambda (n was band) (if (> (abs (- (first (tt_ends was)) (third band))) 0.001d) (inc n) n)) (list tt_bands (rest tt_bands)) 0)

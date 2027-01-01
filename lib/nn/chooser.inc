@@ -50,19 +50,19 @@
 (defun chooser-none (outs)
 	; (chooser-none outs) -> (doubles ...)
 	;no loss, of all the judge said
-	(map (# (fill (cap (length %0) (doubles)) (length %0) +double_0)) outs))
+	(map (# (fill (cap (length %0) (doubles)) (length %0) 0d)) outs))
 
 (defun back-in (net work ins)
 	; (back-in net work ins) -> doubles
 	;how a loss grows with what a net was given, after (nn-backward-error)
-	(defq out (fill (cap ins (doubles)) ins +double_0))
+	(defq out (fill (cap ins (doubles)) ins 0d))
 	(each (lambda (row e) (nums-add-scaled out row e out)) (first (first net)) (first (second work)))
 	out)
 
 (defun choice-chances (outs which may)
 	; (choice-chances outs which may) -> doubles
 	;the chance of none, and then of each, by what the judge said of it of one of the choices
-	(defq ps (apply (const doubles) (cat (list +double_0) (if (list? may) (map (# (if %1 (elem-get %0 which) +chooser_never)) outs may) (map (# (elem-get %0 which)) outs)))) top (reduce (const max) ps))
+	(defq ps (apply (const doubles) (cat (list 0d) (if (list? may) (map (# (if %1 (elem-get %0 which) +chooser_never)) outs may) (map (# (elem-get %0 which)) outs)))) top (reduce (const max) ps))
 	(each (# (elem-set ps (!) (exp (- %0 top)))) ps)
 	(nums-scale ps (recip (nums-sum ps)) ps))
 ;module
@@ -82,7 +82,7 @@
 	;the numbers of a new one, at random, the judge's last layer near 0, so any is as
 	;likely, or each worth about lean: at -4 none is chosen as often as fifty others
 	(defq parts (map (const nn-init) models) judge (elem-get parts +chooser_part_judge) last_layer (last (nn-layers (elem-get models +chooser_part_judge))))
-	(each! (# (elem-set judge (!) (* %0 +double_1/10))) (list judge) (elem-get last_layer +nn_layer_weights) (length judge))
+	(each! (# (elem-set judge (!) (* %0 0.1d))) (list judge) (elem-get last_layer +nn_layer_weights) (length judge))
 	(when lean
 		(defq from (elem-get last_layer +nn_layer_biases))
 		(times (elem-get last_layer +nn_layer_outs) (elem-set judge (+ from (!)) lean)))
@@ -100,7 +100,7 @@
 	(bind '(params models nets works &ignore) net)
 	(bind '(eye judge value) models)
 	(defq wide (nn-ins value))
-	(defq view (fill (cap wide (doubles)) wide +double_0)
+	(defq view (fill (cap wide (doubles)) wide 0d)
 		made (map (lambda (row) (cat (nn-forward eye (first nets) row (first works)))) rows))
 	(each (# (nums-add-scaled view %0 +chooser_view view)) made)
 	(list (map (# (cat (nn-forward judge (second nets) (cat %0 view) (second works)))) made)
@@ -112,14 +112,14 @@
 	;judge says of each row. may is what may be chosen for each: :t any, a list of :t or :nil
 	;for each row those, or :nil if that is no choice to make now
 	(bind '(outs value &ignore) (chooser-outs net rows))
-	(defq logp +double_0
+	(defq logp 0d
 		picks (map (lambda (may)
 			(when may
 				(defq r (rnd) ps (choice-chances outs (!) may) pick (dec (length ps)))
-				(some (# (if (< (setq r (- r %0)) +double_0) (setq pick (!)))) ps)
+				(some (# (if (< (setq r (- r %0)) 0d) (setq pick (!)))) ps)
 				(setq logp (+ logp (log (max (elem-get ps pick) +rl_least))))
 				(dec pick))) may))
-	(list (list rows picks logp value +double_0 may) outs))
+	(list (list rows picks logp value 0d may) outs))
 
 (defun chooser-back (net rows outs_e value_e made view)
 	; (chooser-back net rows outs_e value_e made view)
@@ -147,12 +147,12 @@
 	; (chooser-copy-error net rows picks [may]) -> loss
 	;how unlikely a choice is, taken back: to learn to do as another does
 	(bind '(outs value made view) (chooser-outs net rows))
-	(defq loss +double_0 outs_e (chooser-none outs))
+	(defq loss 0d outs_e (chooser-none outs))
 	(each (lambda (pick) (when pick
 			(defq which (!) ps (choice-chances outs which (if may (elem-get may which) :t)))
 			(setq loss (- loss (log (max (elem-get ps (inc pick)) +rl_least))))
-			(each (# (elem-set %0 which (- (elem-get ps (inc (!))) (if (= (!) pick) +double_1 +double_0)))) outs_e))) picks)
-	(chooser-back net rows outs_e +double_0 made view)
+			(each (# (elem-set %0 which (- (elem-get ps (inc (!))) (if (= (!) pick) 1d 0d)))) outs_e))) picks)
+	(chooser-back net rows outs_e 0d made view)
 	loss)
 
 (defun chooser-choice-error (net choice advantage return)
@@ -162,16 +162,16 @@
 	(bind '(rows picks logp_was & & may) choice)
 	(bind '(outs value made view) (chooser-outs net rows))
 	(defq all_ps (map (lambda (pick may) (if pick (choice-chances outs (!) may))) picks may)
-		logp (reduce (const +) (map (lambda (ps pick) (if pick (log (max (elem-get ps (inc pick)) +rl_least)) +double_0)) all_ps picks) +double_0)
-		ratio (exp (- logp logp_was)) gain (* ratio advantage) clipped (* (max (- +double_1 +rl_clip) (min (+ +double_1 +rl_clip) ratio)) advantage)
-		by (if (< clipped gain) +double_0 (neg gain)) off (- value return) loss (+ (neg (min gain clipped)) (* +rl_value +double_1/2 off off))
+		logp (reduce (const +) (map (lambda (ps pick) (if pick (log (max (elem-get ps (inc pick)) +rl_least)) 0d)) all_ps picks) 0d)
+		ratio (exp (- logp logp_was)) gain (* ratio advantage) clipped (* (max (- 1d +rl_clip) (min (+ 1d +rl_clip) ratio)) advantage)
+		by (if (< clipped gain) 0d (neg gain)) off (- value return) loss (+ (neg (min gain clipped)) (* +rl_value 0.5d off off))
 		outs_e (chooser-none outs))
 	(each (lambda (ps pick) (when pick
-			(defq which (!) h (neg (reduce (# (+ %0 (* %1 (log (max %1 +rl_least))))) ps +double_0)))
+			(defq which (!) h (neg (reduce (# (+ %0 (* %1 (log (max %1 +rl_least))))) ps 0d)))
 			(setq loss (- loss (* +chooser_entropy h)))
 			(each (lambda (e)
 					(defq p (elem-get ps (inc (!))))
-					(elem-set e which (+ (* by (- (if (= (!) pick) +double_1 +double_0) p)) (* +chooser_entropy p (+ (log (max p +rl_least)) h))))) outs_e))) all_ps picks)
+					(elem-set e which (+ (* by (- (if (= (!) pick) 1d 0d) p)) (* +chooser_entropy p (+ (log (max p +rl_least)) h))))) outs_e))) all_ps picks)
 	(chooser-back net rows outs_e (* +rl_value off) made view)
 	loss)
 
@@ -192,16 +192,16 @@
 	(defq out (list))
 	(each (lambda (run)
 			;one cut short goes on as it was to
-			(defq next (if (last run) (elem-get (last run) +choice_value) +double_0) gae +double_0)
+			(defq next (if (last run) (elem-get (last run) +choice_value) 0d) gae 0d)
 			(each! (lambda (choice)
 					(cond
-						((not choice) (setq next +double_0 gae +double_0))
+						((not choice) (setq next 0d gae 0d))
 						(:t (defq value (elem-get choice +choice_value))
 							(setq gae (+ (- (+ (elem-get choice +choice_earned) (* later next)) value) (* later trace gae)) next value)
 							(push out (list choice gae (+ gae value)))))) (list run) (length run) 0)) runs)
 	(when (nempty? out)
-		(defq many (n2d (length out)) mean (/ (reduce (# (+ %0 (second %1))) out +double_0) many)
-			spread (sqrt (+ (/ (reduce (# (+ %0 (* (- (second %1) mean) (- (second %1) mean)))) out +double_0) many) +rl_least)))
+		(defq many (n2d (length out)) mean (/ (reduce (# (+ %0 (second %1))) out 0d) many)
+			spread (sqrt (+ (/ (reduce (# (+ %0 (* (- (second %1) mean) (- (second %1) mean)))) out 0d) many) +rl_least)))
 		(each (# (elem-set %0 1 (/ (- (second %0) mean) spread))) out))
 	out)
 
@@ -209,7 +209,7 @@
 	; (chooser-learn net runs rate passes [copy later trace]) -> (net loss many)
 	;all that was chosen learnt from so many times over, in an order of chance; copy, to do
 	;as was done, whatever came of it
-	(defq samples (if copy (map (const list) (filter (const identity) (apply (const cat) runs))) (chooser-samples runs (ifn later +rl_gamma) (ifn trace +rl_lambda))) many (length samples) loss +double_0
+	(defq samples (if copy (map (const list) (filter (const identity) (apply (const cat) runs))) (chooser-samples runs (ifn later +rl_gamma) (ifn trace +rl_lambda))) many (length samples) loss 0d
 		adam (adam-make (first net)))
 	(times passes
 		(defq by (map (lambda (sample) (list (rnd-unit) sample)) samples) order (map (const second) (sort by (# (if (< (first %0) (first %1)) -1 1)))))
@@ -225,7 +225,7 @@
 	; (Choices many) -> choices
 	;what so many choose, one after another, and what each earns by it, as they are at it,
 	;to be learnt from
-	(def this :runs (map! (const list) '() 0 many) :earned (map! (const (lambda () +double_0)) '() 0 many))
+	(def this :runs (map! (const list) '() 0 many) :earned (map! (const (lambda () 0d)) '() 0 many))
 
 	(defmethod :pay (which much)
 		; (. choices :pay which much) -> choices
@@ -241,7 +241,7 @@
 		(defq run (elem-get runs which))
 		(if (nempty? run)
 			(if (defq choice (last run)) (elem-set choice +choice_earned (+ (elem-get earned which) (elem-get choice +choice_earned)))))
-		(elem-set earned which +double_0)
+		(elem-set earned which 0d)
 		run)
 
 	(defmethod :add (which choice)

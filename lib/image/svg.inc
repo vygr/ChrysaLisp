@@ -2,7 +2,6 @@
 ; svg loader
 ;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "././text/xml.inc")
 (import "././consts/colors.inc")
 (import "gui/path/lisp.inc")
@@ -215,7 +214,7 @@
 						(cond
 							((find name '("x" "width" "cx" "rx" "x1" "x2")) vw)
 							((find name '("y" "height" "cy" "ry" "y1" "y2")) vh)
-							((n2q (sqrt (/ (+ (* (n2d vw) (n2d vw)) (* (n2d vh) (n2d vh))) +double_2)))))))
+							((n2q (sqrt (/ (+ (* (n2d vw) (n2d vw)) (* (n2d vh) (n2d vh))) 2d)))))))
 				((num? l) l)
 				(size :nil)
 				(0.0)))
@@ -457,7 +456,7 @@
 				;a % of 1 of a box, of the viewport of the user's space, its
 				;width, its height, or for a radius its diagonal over root 2
 				sizes (if user
-					(list vw vh (n2q (sqrt (/ (+ (* (n2d vw) (n2d vw)) (* (n2d vh) (n2d vh))) +double_2))))
+					(list vw vh (n2q (sqrt (/ (+ (* (n2d vw) (n2d vw)) (* (n2d vh) (n2d vh))) 2d))))
 					'(1.0 1.0 1.0)))
 			(cond
 				;of no stops, its fallback, or nothing

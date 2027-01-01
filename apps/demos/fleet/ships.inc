@@ -73,14 +73,14 @@
 	;a design of vessel, +design, its box, its middle and its reach by what
 	;it is made of
 	(bind '(lo hi) (defq box (if (nempty? (sections 0)) (vec-bounds-box (vessel-corners (sections 0)) 3)
-		(const `'(,(doubles +double_0 +double_0 +double_0) ,(doubles +double_0 +double_0 +double_0))))))
-	(list sections box (frame-out (nums-scale (nums-add lo hi) +double_1/2) *vessel_own*)
-		(* (vec-dist lo hi) +double_1/2) plate mouths white turns pull (ifn held '()) moves))
+		(const `'(,(doubles 0d 0d 0d) ,(doubles 0d 0d 0d))))))
+	(list sections box (frame-out (nums-scale (nums-add lo hi) 0.5d) *vessel_own*)
+		(* (vec-dist lo hi) 0.5d) plate mouths white turns pull (ifn held '()) moves))
 
 (defq *designs* (list
-	(ship-design (const corvette-sections) (list 24d 34d +double_4) (const corvette-mouths))
-	(ship-design (const destroyer-sections) (list 42d 60d +double_5) (const destroyer-mouths))
-	(ship-design (const carrier-sections) (list 56d 70d +double_7) (const carrier-mouths))
+	(ship-design (const corvette-sections) (list 24d 34d 4d) (const corvette-mouths))
+	(ship-design (const destroyer-sections) (list 42d 60d 5d) (const destroyer-mouths))
+	(ship-design (const carrier-sections) (list 56d 70d 7d) (const carrier-mouths))
 	(ship-design (const capital-sections) (list 125d 130d 13d) (const capital-mouths))
 	(ship-design (const dock-sections) :nil (const (lambda () '())) :nil :nil :nil (dock-held))
 	(ship-design (const clamp-sections) :nil (const (lambda () '())) :nil :nil :nil (dock-held))
@@ -132,13 +132,13 @@
 	;which is in the middle itself
 	(bind '(round far up nose way) picks)
 	(enum-bind +design (elem-get *designs* ship) mid reach)
-	(defq a (* +double_2pi (/ (+ (n2d n) (* (- (* round +double_2) +double_1) +berth_off_round)) (n2d of)))
-		up (if (and lead (= n 0)) +double_1/2 up)
-		r (if (and lead (= n 0)) +double_0 (+ (ifn lead (const (+ +ring_radius +ring_half_deep))) reach +berth_off_least (* far +berth_off_more)))
-		b (+ a (if (< way +double_1/2) +double_hpi (neg +double_hpi)) (* (- (* nose +double_2) +double_1) +berth_off_nose))
+	(defq a (* +double_2pi (/ (+ (n2d n) (* (- (* round 2d) 1d) +berth_off_round)) (n2d of)))
+		up (if (and lead (= n 0)) 0.5d up)
+		r (if (and lead (= n 0)) 0d (+ (ifn lead (const (+ +ring_radius +ring_half_deep))) reach +berth_off_least (* far +berth_off_more)))
+		b (+ a (if (< way 0.5d) +double_hpi (neg +double_hpi)) (* (- (* nose 2d) 1d) +berth_off_nose))
 		degrees (n2i (* b (const (/ 180d +double_pi)))) b (/ (* (n2d degrees) +double_pi) 180d))
-	(cat (list ship) (map (const n2i) (nums-sub (doubles (* r (cos a)) (* r (sin a)) (* (- (* up +double_2) +double_1) +berth_off_up))
-		(quat-vec3-rot (quat-frame (doubles (cos b) (sin b) +double_0) +station_z) mid))) (list degrees)))
+	(cat (list ship) (map (const n2i) (nums-sub (doubles (* r (cos a)) (* r (sin a)) (* (- (* up 2d) 1d) +berth_off_up))
+		(quat-vec3-rot (quat-frame (doubles (cos b) (sin b) 0d) +station_z) mid))) (list degrees)))
 
 (defun fleet-of (name &optional alone stalk)
 	; (fleet-of name [alone stalk]) -> (docked (ship ...) [lifts])
@@ -179,7 +179,7 @@
 				(list (reduce (const nums-add) (map (const nums-scale) frame (map (const n2d) (list px py pz))))
 					(quat-frame (nums-add (nums-scale x (cos a)) (nums-scale y (sin a))) z)))
 			(second fleet))
-		(map! (# (list (doubles +double_0 +double_0 +double_0) (quat-axes-turn x y z))) '() 0 (fleet-lifts fleet))))
+		(map! (# (list (doubles 0d 0d 0d) (quat-axes-turn x y z))) '() 0 (fleet-lifts fleet))))
 
 (defun battery-ats (rows)
 	; (battery-ats rows) -> (doubles ...)
@@ -188,5 +188,5 @@
 	(defq frame *vessel_own*)
 	(map (lambda (row)
 			(bind '(at up) (battery-mount row))
-			(frame-in (nums-sub at (nums-scale up +double_1/5)) frame))
+			(frame-in (nums-sub at (nums-scale up 0.2d)) frame))
 		rows))

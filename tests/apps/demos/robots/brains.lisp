@@ -7,7 +7,7 @@
 (import "apps/demos/robots/brains.inc")
 
 (defq rb_at "tests/scratch/robot_brains/" rb_game (cat rb_at "game/") rb_new (cat rb_at "new/") rb_bench (cat rb_at "bench/")
-	rb_brain (lambda (n &rest notes) (cat (list :nn '(:a_net) :doubles (doubles (n2d n) +double_1)) notes))
+	rb_brain (lambda (n &rest notes) (cat (list :nn '(:a_net) :doubles (doubles (n2d n) 1d)) notes))
 	rb_files (lambda () (apply (const cat) (map (lambda (folder) (map (# (cat folder %0)) (filter (# (ends-with ".tre" %0)) (map (const first) (partition (split (pii-dirlist folder) ",") 2))))) (list rb_game rb_new rb_bench))))
 	rb_clean (lambda () (each (const pii-remove) (rb_files)))
 	;what is there of a list, whose and worth how much
@@ -26,7 +26,7 @@
 ;put in the game, the one that was there goes to the bench
 (brain-use (first rb_had) rb_bench rb_game)
 (setq rb_now (brains-game rb_game) rb_had (brains-offered rb_now (brains-bench rb_bench) rb_new))
-(assert-list-eq "one used is in the game, and offered no more, the one it took the place of is, to the bit" (list (list +crew_worker 60000 +brains_new_from) (list (list +crew_hound 40000 +brains_new_from) (list +crew_worker :nil :nil)) (list +double_1 +double_1))
+(assert-list-eq "one used is in the game, and offered no more, the one it took the place of is, to the bit" (list (list +crew_worker 60000 +brains_new_from) (list (list +crew_hound 40000 +brains_new_from) (list +crew_worker :nil :nil)) (list 1d 1d))
 	(list (first (rb_said rb_now)) (rb_said rb_had) (map (const identity) (elem-get (brain-read (elem-get (second rb_had) +kept_file)) +brain_params))))
 ;and back again
 (brain-use (second rb_had) rb_bench rb_game)

@@ -31,7 +31,6 @@
 ; come or gone is bounded again when asked, (:refit).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "././math/vector.inc")
 (import "././math/quaternion.inc")
 (import "././collections/fmap.inc")
@@ -49,10 +48,10 @@
 ;filled, not cut, if not said, of the mesh's size; and how much further
 ;off a box's corner is where planes so far off its faces meet, so what is
 ;near a corner is looked for as far
-(defq +hull_weld 1024d +hull_alike (- +double_1 (/ +double_1 1000000d)) +hull_lap 0.0001d +hull_tiny (/ +double_1 1000000000000d)
-	+hull_halves 4 +hull_fill 0.005d +hull_none (doubles +double_0 +double_0 +double_0) +hull_buckets 1021
-	+hull_corner (sqrt +double_3)
-	+hull_axes `'(,(list +double_1 +double_0 +double_0) ,(list +double_0 +double_1 +double_0) ,(list +double_0 +double_0 +double_1)))
+(defq +hull_weld 1024d +hull_alike (- 1d (/ 1d 1000000d)) +hull_lap 0.0001d +hull_tiny (/ 1d 1000000000000d)
+	+hull_halves 4 +hull_fill 0.005d +hull_none (doubles 0d 0d 0d) +hull_buckets 1021
+	+hull_corner (sqrt 3d)
+	+hull_axes `'(,(list 1d 0d 0d) ,(list 0d 1d 0d) ,(list 0d 0d 1d)))
 
 (defun mesh-solids (verts stride)
 	; (mesh-solids verts stride) -> (doubles ...)
@@ -63,7 +62,7 @@
 	(defq ids (Fmap +hull_buckets) up (list) at (list) out (list) slots (Fmap +hull_buckets)
 		root (lambda (i) (while (/= (defq j (elem-get up i)) i) (setq i j)) i))
 	(times (/ (length verts) stride)
-		(defq o (* (!) stride) key (str (map! (const (lambda (v) (n2i (floor (+ (* v +hull_weld) +double_1/2))))) (list verts) o (+ o 3)))
+		(defq o (* (!) stride) key (str (map! (const (lambda (v) (n2i (floor (+ (* v +hull_weld) 0.5d))))) (list verts) o (+ o 3)))
 			i (. ids :find key))
 		(unless i (. ids :insert key (setq i (length up))) (push up i))
 		(push at i))
@@ -88,15 +87,15 @@
 	;was, how deep a hollow so filled. A normal is taken as out from the
 	;solid's middle, whichever way round its triangles are
 	(bind '(lo hi) (vec-bounds-box solid 3))
-	(defq least (* (vec-dist lo hi) (vec-dist lo hi) +hull_tiny) mid (nums-scale (nums-add lo hi) +double_1/2)
+	(defq least (* (vec-dist lo hi) (vec-dist lo hi) +hull_tiny) mid (nums-scale (nums-add lo hi) 0.5d)
 		;the corners in columns, so all are asked of a plane at once
-		cols (unzip solid 3) px (first cols) py (second cols) pz (third cols) planes (cat cuts) deep +double_0)
+		cols (unzip solid 3) px (first cols) py (second cols) pz (third cols) planes (cat cuts) deep 0d)
 	(times (/ (length solid) 9)
 		(defq o (* (!) 9) p (slice solid o (+ o 3))
 			across (vec-cross-3d (nums-sub (slice solid (+ o 3) (+ o 6)) p) (nums-sub (slice solid (+ o 6) (+ o 9)) p))
 			long (vec-length across))
 		(when (> long least)
-			(setq across (nums-scale across (/ (if (< (nums-dot across (nums-sub p mid)) +double_0) +double_-1 +double_1) long)))
+			(setq across (nums-scale across (/ (if (< (nums-dot across (nums-sub p mid)) 0d) -1d 1d) long)))
 			(bind '(x y z) across)
 			(unless (defq plane (some (lambda (q) (bind '(qx qy qz &ignore) q) (if (> (+ (* x qx) (* y qy) (* z qz)) +hull_alike) q)) planes))
 				(push planes (setq plane (list x y z (reduce max (nums-add (nums-add (nums-scale px x) (nums-scale py y)) (nums-scale pz z)))))))
@@ -111,8 +110,8 @@
 		(defq o (* (!) 9) all (map (const (lambda (i) (slice solid (+ o i) (+ o i 3)))) '(0 3 6)) offs (map (# (- (nums-dot %0 way) d)) all) kept (list))
 		(times 3
 			(defq i (!) j (% (inc i) 3) a (elem-get all i) b (elem-get all j) oa (elem-get offs i) ob (elem-get offs j))
-			(if (<= oa +double_0) (push kept a))
-			(if (< (* oa ob) +double_0) (push kept (vec-lerp a b (/ oa (- oa ob))))))
+			(if (<= oa 0d) (push kept a))
+			(if (< (* oa ob) 0d) (push kept (vec-lerp a b (/ oa (- oa ob))))))
 		(if (> (length kept) 2)
 			(for 2 (length kept) (push out (first kept) (elem-get kept (dec (!))) (elem-get kept (!))))))
 	(if (nempty? out) (apply (const cat) out) (doubles)))
@@ -134,7 +133,7 @@
 				(bind '(lo hi) (vec-bounds-box solid 3))
 				(defq lap (* (vec-dist lo hi) +hull_lap) least :nil best :nil)
 				(each (lambda (axis l h)
-						(defq at (* (+ l h) +double_1/2) halves (list) worst +double_0)
+						(defq at (* (+ l h) 0.5d) halves (list) worst 0d)
 						(each (lambda (cut)
 								(when (nempty? (defq half (hull-behind solid cut)))
 									(bind '(planes hollow) (hull-faces half (defq under (push (cat cuts) cut))))
@@ -160,12 +159,12 @@
 	;the planes, 0 if it starts so
 	(bind '(xs ys zs &ignore) planes)
 	(bind '(x y z) way)
-	(defq in +double_0 out +double_1)
+	(defq in 0d out 1d)
 	(each (lambda (off by)
 			(cond
-				((< by +double_0) (setq in (max in (/ (neg off) by))))
-				((> by +double_0) (setq out (min out (/ (neg off) by))))
-				((> off +double_0) (setq out +double_-1))))
+				((< by 0d) (setq in (max in (/ (neg off) by))))
+				((> by 0d) (setq out (min out (/ (neg off) by))))
+				((> off 0d) (setq out -1d))))
 		(planes-off planes from) (nums-add (nums-add (nums-scale xs x) (nums-scale ys y)) (nums-scale zs z)))
 	(if (<= in out) in))
 
@@ -199,12 +198,12 @@
 	(each (lambda ((mid half &optional turn))
 			(bind '(x y z) (quat-axes (ifn turn (const (quat-unity)))))
 			(defq out (nums-add (nums-add (nums-abs (nums-scale x (first half))) (nums-abs (nums-scale y (second half)))) (nums-abs (nums-scale z (third half))))
-				ways (list x y z (nums-scale x +double_-1) (nums-scale y +double_-1) (nums-scale z +double_-1)) a (nums-sub mid out) b (nums-add mid out))
+				ways (list x y z (nums-scale x -1d) (nums-scale y -1d) (nums-scale z -1d)) a (nums-sub mid out) b (nums-add mid out))
 			(push shapes (list mid turn (cat '(:box) (map (const identity) half))))
 			(push planes (push (unzip (apply (const cat) ways) 3) (nums-add (apply (const doubles) (map (# (nums-dot %0 mid)) ways)) (cat half half))))
 			(setq lo (if lo (nums-min lo a) a) hi (if hi (nums-max hi b) b)))
 		boxes)
-	(list (list (nums-scale (nums-add lo hi) +double_1/2) :nil (cat '(:box) (map (const identity) (nums-scale (nums-sub hi lo) +double_1/2)))) shapes planes))
+	(list (list (nums-scale (nums-add lo hi) 0.5d) :nil (cat '(:box) (map (const identity) (nums-scale (nums-sub hi lo) 0.5d)))) shapes planes))
 
 (defclass Hull (solids &optional deep baked) :nil
 	; (Hull solids [deep baked]) -> hull
@@ -233,7 +232,7 @@
 		; (. hull :meet from way) -> :nil | t
 		;how far of its way, 0 to 1, a line from a place first meets a solid
 		;of the mesh, in the mesh's own space
-		(defq planes (get :planes this) rows (. (get :world this) :rows) row 0 best :nil far +double_1)
+		(defq planes (get :planes this) rows (. (get :world this) :rows) row 0 best :nil far 1d)
 		(while (setq row (nest-met rows row from way far))
 			(if (defq t (planes-meet (elem-get planes (nest-leaf rows row)) from way)) (if (or (not best) (< t best)) (setq best t far t)))
 			(++ row))
@@ -243,7 +242,7 @@
 		; (. hull :near at r) -> :nil | (depth out)
 		;how far in r of a solid of the mesh a place is, of the one it is
 		;most in, and the way out, square to the face it is nearest
-		(defq planes (get :planes this) most +double_0 out :nil rows (. (get :world this) :rows) row 0 reach (* r +hull_corner) about (doubles reach reach reach) lo (nums-sub at about) hi (nums-add at about))
+		(defq planes (get :planes this) most 0d out :nil rows (. (get :world this) :rows) row 0 reach (* r +hull_corner) about (doubles reach reach reach) lo (nums-sub at about) hi (nums-add at about))
 		(while (setq row (nest-touch rows row lo hi))
 			(defq p (elem-get planes (nest-leaf rows row)) off (planes-off p at) far (reduce max off))
 			(when (> (- r far) most)
@@ -262,13 +261,13 @@
 		; (. hulls :shape) -> (centre :nil bound)
 		;the one bound of all that is in it now, square to its axes
 		(bind '(lo hi) (ifn (. (get :world this) :box) (const `'(,+hull_none ,+hull_none))))
-		(list (nums-scale (nums-add lo hi) +double_1/2) :nil
-			(cat '(:box) (map (const identity) (nums-scale (nums-sub hi lo) +double_1/2)))))
+		(list (nums-scale (nums-add lo hi) 0.5d) :nil
+			(cat '(:box) (map (const identity) (nums-scale (nums-sub hi lo) 0.5d)))))
 
 	(defmethod :round ()
 		; (. hulls :round) -> (centre :nil bound)
 		;the one bound of all that is in it however it is turned about its z
-		(defq far +double_0)
+		(defq far 0d)
 		(bind '(& & bound) (defq shape (. this :shape)))
 		(each (lambda (id)
 				(bind '(mid fit (kind hx &optional hy hz) &ignore) (elem-get (get :shapes this) id))
@@ -281,7 +280,7 @@
 							(setq far (max far (vec-length (slice at 0 2)))))
 						'((-1 -1 -1) (1 -1 -1) (-1 1 -1) (1 1 -1) (-1 -1 1) (1 -1 1) (-1 1 1) (1 1 1)))))
 			(. (get :world this) :ids))
-		(list (doubles +double_0 +double_0 (third (first shape))) :nil (list :box far far (last bound))))
+		(list (doubles 0d 0d (third (first shape))) :nil (list :box far far (last bound))))
 
 	(defmethod :put (hull model &optional round)
 		; (. hulls :put hull model [round]) -> id
@@ -345,7 +344,7 @@
 		;how far of its way, 0 to 1, a line from a place first meets a hull,
 		;and which, its path: exact, however far it goes and however thin what
 		;it meets
-		(defq rows (. (get :world this) :rows) row 0 best :nil far +double_1)
+		(defq rows (. (get :world this) :rows) row 0 best :nil far 1d)
 		(while (setq row (nest-met rows row from way far))
 			(defq id (nest-leaf rows row))
 			(bind '(at & back) (elem-get (get :places this) id))

@@ -1,7 +1,6 @@
 (report-header "Streams: the tables of parametric stereo, held to the laws they are made by")
 (import "lib/media/ps_tables.inc")
 
-(import "lib/consts/numbers.inc")
 (import "./huff.inc")
 
 (defq pt_one (<< 1 30) pt_near 8)

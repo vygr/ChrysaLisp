@@ -54,8 +54,8 @@
 	(defq out (list) at :nil)
 	(each (lambda (f)
 			(cond
-				((and (> f +double_0) (not at)) (setq at (!)))
-				((and (<= f +double_0) at) (push out (list at (dec (!)))) (setq at :nil))))
+				((and (> f 0d) (not at)) (setq at (!)))
+				((and (<= f 0d) at) (push out (list at (dec (!)))) (setq at :nil))))
 		flags)
 	(if at (push out (list at (dec (length flags)))))
 	out)
@@ -64,7 +64,7 @@
 	; (circuit-plan c) -> plan
 	;the plan of a circuit, (:plan width height layers), lib/nav/race_plan.inc
 	(defq xs (. c :find :xs) zs (. c :find :zs) n (. c :find :n) width (. c :find :width)
-		w (n2q width) hw (* +double_1/2 width)
+		w (n2q width) hw (* 0.5d width)
 		lo_x (- (reduce (const min) xs) +plan_pad) lo_z (- (reduce (const min) zs) +plan_pad)
 		hi_x (+ (reduce (const max) xs) +plan_pad) hi_z (+ (reduce (const max) zs) +plan_pad)
 		step (max 1 (/ n 400)) layers (list)
@@ -86,16 +86,16 @@
 			(reach (lambda ((x y)) (push out x y)) back)
 			(push layers (list :fill +plan_gravel out)))
 		(chunk-traps c))
-	(road (plan-line c 0 n step +double_0 lo_x lo_z) +plan_edge)
+	(road (plan-line c 0 n step 0d lo_x lo_z) +plan_edge)
 	;the bridges, a red edge
-	(each (lambda ((i0 i1)) (road (plan-line c i0 i1 1 +double_0 lo_x lo_z) +plan_bridge)) (plan-runs bridges))
+	(each (lambda ((i0 i1)) (road (plan-line c i0 i1 1 0d lo_x lo_z) +plan_bridge)) (plan-runs bridges))
 	;the tunnels, the road dim, dashes along its middle
 	(each (lambda ((i0 i1))
-			(push layers (list :stroke +plan_tunnel w 0.0 +plan_road_least :round :butt (plan-line c i0 i1 1 +double_0 lo_x lo_z)))
+			(push layers (list :stroke +plan_tunnel w 0.0 +plan_road_least :round :butt (plan-line c i0 i1 1 0d lo_x lo_z)))
 			(defq i i0)
 			(while (<= i i1)
 				(push layers (list :stroke +plan_road (* w +plan_dash_wide) 0.0 (* +plan_road_least +plan_dash_wide) :round :butt
-					(plan-line c i (min i1 (+ i +plan_dash)) 1 +double_0 lo_x lo_z)))
+					(plan-line c i (min i1 (+ i +plan_dash)) 1 0d lo_x lo_z)))
 				(setq i (+ i +plan_dash_apart))))
 		(plan-runs tunnels))
 	;the kerbs, red and white dashes along the road's edge through each bend
@@ -111,8 +111,8 @@
 	;the road over at each crossing, again on top
 	(each (lambda ((i j))
 			(defq hs (. c :find :hs) over (if (>= (elem-get hs i) (elem-get hs j)) i j))
-			(road (plan-line c (- over +plan_over) (+ over +plan_over) 1 +double_0 lo_x lo_z)
-				(if (> (elem-get bridges (% (+ over n) n)) +double_0) +plan_bridge +plan_edge)))
+			(road (plan-line c (- over +plan_over) (+ over +plan_over) 1 0d lo_x lo_z)
+				(if (> (elem-get bridges (% (+ over n) n)) 0d) +plan_bridge +plan_edge)))
 		(. c :find :crosses))
 	;the start, a bar across the road
 	(defq s (. c :find :start) across (* width +plan_start_wide))

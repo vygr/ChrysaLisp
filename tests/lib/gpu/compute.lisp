@@ -2,7 +2,6 @@
 
 (import "lib/gpu/compute.inc")
 (import "lib/gpu/shader.inc")
-(import "lib/consts/numbers.inc")
 
 ;a run, a draw of a list of meshes and of their instances, is the frame of
 ;a draw of each, to the byte
@@ -74,10 +73,10 @@
 				(gpu-write gc_src 0 gc_in)
 				(assert-list-eq "a kernel run over 256 floats, each one doubled" (list :t (gc-floats (map! (# (n2d (* 2 (- (!) 100)))) '() 0 gc_n))) (list
 					(if (gpu-run gc_double (list gc_src gc_dst) :nil (list (/ gc_n 64) 1 1)) :t)
-					(gpu-read gc_dst 0 (fill (floats) gc_n +float_0))))
+					(gpu-read gc_dst 0 (fill (floats) gc_n 0f))))
 				(assert-list-eq "a kernel with uniforms, each one times 3 and plus 1" (list :t (gc-floats (map! (# (n2d (+ 1 (* 3 (- (!) 100))))) '() 0 gc_n))) (list
-					(if (gpu-run gc_scale (list gc_src gc_dst) (gc-floats (list +double_3 +double_1)) (list (/ gc_n 64) 1 1)) :t)
-					(gpu-read gc_dst 0 (fill (floats) gc_n +float_0))))
+					(if (gpu-run gc_scale (list gc_src gc_dst) (gc-floats (list 3d 1d)) (list (/ gc_n 64) 1 1)) :t)
+					(gpu-read gc_dst 0 (fill (floats) gc_n 0f))))
 ;a ticket's work said over by mail, (gpu-notify), on a host that can
 				(when (host-new? +host_can_post)
 					(defq gc_mbox (mail-mbox) gc_t (gpu-dispatch gc_double (list gc_src gc_dst) :nil (list (/ gc_n 64) 1 1)))

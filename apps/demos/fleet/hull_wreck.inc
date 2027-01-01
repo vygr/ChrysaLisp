@@ -30,7 +30,7 @@
 ;the kind of a turret come off, how far off a thing is let go of, and how long a piece a
 ;missile flies past; and the energy cells, that no blast makes dust of, and
 ;how near one is flown through
-(defq +hull_keys `',(hull-keys) +hull_kind +double_1 +hull_lost 600d +spoke_lost 1000d +hull_small +double_3 +turret_ids 1000 +turret_out +double_2 +turret_part +double_4 +cell_keys ''(:cell) +pod_keys ''(:craft_pod) +spare_keys ''(:cell :craft_pod) +cell_near +double_8 +scoop_ease +double_4 +scoop_least 0.05d
+(defq +hull_keys `',(hull-keys) +hull_kind 1d +hull_lost 600d +spoke_lost 1000d +hull_small 3d +turret_ids 1000 +turret_out 2d +turret_part 4d +cell_keys ''(:cell) +pod_keys ''(:craft_pod) +spare_keys ''(:cell :craft_pod) +cell_near 8d +scoop_ease 4d +scoop_least 0.05d
 	;what comes off a fighter, its number
 	+craft_id 900d
 	;one pulled, a spoke, whose frame is at the axis, loses what goes
@@ -44,7 +44,7 @@
 	;how many of those holds them yet
 	+links_most 64 +links_hold 8
 	;the pull at the foot of a spoke, as built
-	+hull_gravity (doubles +double_0 -9.8d +double_0))
+	+hull_gravity (doubles 0d -9.8d 0d))
 
 (defun hull-meshes ()
 	; (hull-meshes) -> (floats ...)
@@ -102,14 +102,14 @@
 		;to going, how fast what takes them goes, and toward it, the faster
 		;and the harder the nearer it is, speed right by it and hardly at
 		;all at far, so many of them thin out as they come, no chain
-		(defq recs (get :recs this) mover (. (get :world this) :mover) keys (if pods +pod_keys +cell_keys) ease (min +double_1 (* dt +scoop_ease)))
+		(defq recs (get :recs this) mover (. (get :world this) :mover) keys (if pods +pod_keys +cell_keys) ease (min 1d (* dt +scoop_ease)))
 		(each (lambda (thing)
 				(defq rec (elem-get recs thing))
 				(and (= (first rec) +rung_leaf) (< (defq off (vec-length (defq way (nums-sub p (. mover :place thing))))) far)
-						(> off +double_1) (find (first (first (wreck-groups this rec))) keys)
-					(defq near (- +double_1 (/ off far)))
+						(> off 1d) (find (first (first (wreck-groups this rec))) keys)
+					(defq near (- 1d (/ off far)))
 					(. mover :push thing (nums-scale (nums-sub (nums-add going (nums-scale way (/ (* speed (+ +scoop_least (* near near))) off))) (. mover :vel thing))
-						(* ease (min +double_1 (+ +double_1/4 near)))))))
+						(* ease (min 1d (+ 0.25d near)))))))
 			(get :moving this))
 		this)
 
@@ -238,12 +238,12 @@
 		;how far in r of what is left of it a place in its frame is, of what
 		;it is most in, and the way out: its parts standing and the pieces
 		;at rest, none that flies
-		(defq world (get :world this) recs (get :recs this) most +double_0 out :nil)
+		(defq world (get :world this) recs (get :recs this) most 0d out :nil)
 		(each (lambda ((thing depth way))
 				(and (> depth most) (or (elem-get (elem-get recs thing) +rec_mass) (. world :asleep? thing))
 					(setq most depth out way)))
 			(. world :near p r (get :loose_types this)))
-		(if out (list most (nums-scale out +double_-1))))
+		(if out (list most (nums-scale out -1d))))
 
 	(defmethod :adrift (p r least)
 		; (. hull :adrift p r least) -> :nil | (thing depth out)
@@ -252,7 +252,7 @@
 		(defq recs (get :recs this) moving (get :moving this) got :nil)
 		(each (lambda ((thing depth way))
 				(and (or (not got) (> depth (second got))) (>= (reduce (const max) (elem-get (elem-get recs thing) +rec_dims)) least) (find thing moving)
-					(setq got (list thing depth (nums-scale way +double_-1)))))
+					(setq got (list thing depth (nums-scale way -1d)))))
 			(. (get :world this) :near p r (get :loose_types this)))
 		got)
 
@@ -265,10 +265,10 @@
 		(defq mover (. (get :world this) :mover) dims (elem-get (elem-get (get :recs this) thing) +rec_dims) heavy (. mover :mass thing)
 			arm (nums-sub at (. mover :place thing)) round (slice (elem-get (get :spins mover) thing) +whirl_rate_first +whirl_turn_first) across (vec-cross-3d arm out)
 			;how far out its mass is, squared, as the box it is
-			gyre (* (nums-dot dims dims) (const (/ +double_1 18d)))
+			gyre (* (nums-dot dims dims) (const (/ 1d 18d)))
 			closing (nums-dot out (nums-sub (nums-add (. mover :vel thing) (vec-cross-3d round arm)) vel)))
-		(when (and (> closing +double_0) (> heavy +double_0))
-			(defq knock (/ (* closing +hull_bounce) (+ (/ +double_1 mass) (/ (+ +double_1 (/ (nums-dot across across) gyre)) heavy))))
+		(when (and (> closing 0d) (> heavy 0d))
+			(defq knock (/ (* closing +hull_bounce) (+ (/ 1d mass) (/ (+ 1d (/ (nums-dot across across) gyre)) heavy))))
 			(. mover :push thing (nums-scale out (/ (neg knock) heavy)))
 			(. mover :spin thing (nums-scale across (/ (neg knock) (* heavy gyre))))
 			(list (nums-add vel (nums-scale out (/ knock mass))) closing)))
@@ -289,7 +289,7 @@
 		;part of it wherever a part of it is in one of some boxes,
 		;(vessel-held)
 		(. this :floor :nil (if pull +spoke_lost +hull_lost))
-		(. this :gravity (if pull +hull_gravity (const (doubles +double_0 +double_0 +double_0))) pull)
+		(. this :gravity (if pull +hull_gravity (const (doubles 0d 0d 0d))) pull)
 		(when (and tree (nempty? (first tree)))
 			(defq joints (third tree))
 			(def this :joints joints :held (map (# (vessel-held tree %0)) (ifn boxes '())) :standing (apply (const nums) (map (# (length (. %0 :tolist))) joints)))
@@ -353,7 +353,7 @@
 		;walls may be of, (:walls) (:joins): a ship, knocked by what meets
 		;those
 		(. (get :world this) :add :vessel (cat at) :nil :type +type_station
-			:spin (doubles +double_0 +double_0 +double_0 +double_1 +double_0 +double_0 +double_0) :kinematic :t))
+			:spin (doubles 0d 0d 0d 1d 0d 0d 0d) :kinematic :t))
 
 	(defmethod :walls (key walls &optional held)
 		; (. hull :walls key walls [held]) -> hull
@@ -502,7 +502,7 @@
 			q (. mover :turned lead))
 		(enum-bind +rec (elem-get recs lead) lay)
 		(defq axis (quat-vec3-rot (if lay (quat-mul q (quat-conj (second lay))) q) up)
-			mean (nums-scale (reduce (# (nums-add %0 (. mover :vel %1))) parts (const (doubles +double_0 +double_0 +double_0))) (/ +double_1 (n2d (length parts))))
+			mean (nums-scale (reduce (# (nums-add %0 (. mover :vel %1))) parts (const (doubles 0d 0d 0d))) (/ 1d (n2d (length parts))))
 			mean (nums-sub mean (nums-scale axis (nums-dot mean axis)))
 			;which storey each is of, and the guns if two, and the way from the
 			;one to the other

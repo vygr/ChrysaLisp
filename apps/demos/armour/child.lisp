@@ -55,7 +55,7 @@
 	(setq *leaf_box* (lambda (x0 y0 z0 x1 y1 z1 kind id &)
 		(defq lo (doubles x0 y0 z0))
 		(add "box" (wreck-mask (wreck-inst lo (quat-unity) (doubles (- x1 x0) (- y1 y0) (- z1 z0)) kind id lo
-			+double_0 +double_0 +double_0 +double_0) +plinth_faces))))
+			0d 0d 0d 0d) +plinth_faces))))
 	(each (# (box-plinth :nil %0)) ms)
 	(setq *leaf_box* hook)
 	(defq groups (map (# (. groups :find %0)) keys))
@@ -71,7 +71,7 @@
 	(bind '(plan ms tree) (tree-of seed k))
 	(cache-made "armour" (cat "tree " (str seed) " " (str k)) code (# (parts-tree-str plan ms tree)) +cache_kept)
 	(defq out (string-stream (cat "")))
-	(setq *plan_making* plan *far_mark* +double_0)
+	(setq *plan_making* plan *far_mark* 0d)
 	(tree-save out (object-leaves ms tree) :nil :t)
 	(str out))
 

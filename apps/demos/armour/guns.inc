@@ -61,14 +61,14 @@
 	;long after a look found the player it holds it there
 	+gun_lay 0.6d +gun_holds 1.5d
 	;one that is hidden, not posed, fires from this far ahead of its eye
-	+gun_ahead +double_3
+	+gun_ahead 3d
 	;how many of its bolts, and of its missiles, are aimed to hit, how
 	;close by the rest go at least, how far out along the player's view
 	;and how much more, most near the least, how far about that line at
 	;most, and how far down a missile that is to miss; and how far in, for
 	;each metre, the barrels of a pair are set to meet
-	+gun_true 0.05d +gun_true_missile 0.1d +gun_close 2.5d +gun_wide +double_4 +gun_first +double_4 +gun_more +double_4
-	+gun_wander +double_1 +gun_short +double_-7 +gun_meet 0.03d)
+	+gun_true 0.05d +gun_true_missile 0.1d +gun_close 2.5d +gun_wide 4d +gun_first 4d +gun_more 4d
+	+gun_wander 1d +gun_short -7d +gun_meet 0.03d)
 
 (defun gun-wide (unit from at way &optional blast)
 	; (gun-wide unit from at way [blast]) -> doubles
@@ -85,19 +85,19 @@
 		((< (rnd-unit) (if blast +gun_true_missile +gun_true))
 			(bolt-near (* (vec-dist from at) (elem-get (elem-get *gun_bolts* (get :design unit)) +gun_bolt_wide))))
 		(:t (defq ahead (if blast
-					(nums-scale (vec-norm (doubles (first way) +double_0 (third way)))
+					(nums-scale (vec-norm (doubles (first way) 0d (third way)))
 						(* blast (rnd-between 1.15d 1.7d)))
 					(bolt-past way +gun_first +gun_more +gun_wander))
 				;on the flat, the way it would go, and how far that passes by
-				dx (- (+ (first at) (first ahead)) (first from)) dz (- (+ (third at) (third ahead)) (third from)) flat (max +double_1 (sqrt (+ (* dx dx) (* dz dz))))
-				rx (- (first at) (first from)) rz (- (third at) (third from)) by (/ (- (* dx rz) (* dz rx)) flat) along (max +double_1 (/ (+ (* dx rx) (* dz rz)) flat)))
+				dx (- (+ (first at) (first ahead)) (first from)) dz (- (+ (third at) (third ahead)) (third from)) flat (max 1d (sqrt (+ (* dx dx) (* dz dz))))
+				rx (- (first at) (first from)) rz (- (third at) (third from)) by (/ (- (* dx rz) (* dz rx)) flat) along (max 1d (/ (+ (* dx rx) (* dz rz)) flat)))
 			(cond
-				(blast (nums-add ahead (doubles +double_0 +gun_short +double_0)))
+				(blast (nums-add ahead (doubles 0d +gun_short 0d)))
 				(:t ;moved to the side it goes by already, the more the further
 					;the mark is beyond the player
 					(defq clear (- (rnd-between +gun_close +gun_wide) (abs by))
-						aside (if (> clear +double_0) (* clear (max +double_1 (/ flat along)) (if (> by +double_0) +double_1 +double_-1)) +double_0))
-					(nums-add ahead (doubles (* (/ dz flat) aside) +double_0 (* (/ (neg dx) flat) aside))))))))
+						aside (if (> clear 0d) (* clear (max 1d (/ flat along)) (if (> by 0d) 1d -1d)) 0d))
+					(nums-add ahead (doubles (* (/ dz flat) aside) 0d (* (/ (neg dx) flat) aside))))))))
 
 (defun gun-next (unit)
 	; (gun-next unit) -> :bolt | :missile
@@ -122,7 +122,7 @@
 			(defq way (doubles (* (sin aim) (cos tilt)) (sin tilt) (neg (* (cos aim) (cos tilt)))))
 			(list (nums-add (. unit :eye) (nums-scale way +gun_ahead)) way))
 		(:t (defq from (. rig :place (first muzzle) (second muzzle)))
-			(list from (vec-norm (nums-sub from (. rig :place (first muzzle) (nums-add (second muzzle) (const (doubles +double_0 +double_0 +double_1))))))))))
+			(list from (vec-norm (nums-sub from (. rig :place (first muzzle) (nums-add (second muzzle) (const (doubles 0d 0d 1d))))))))))
 
 (defun gun-aim (unit at vel eye way now pace pace_missile)
 	; (gun-aim unit at vel eye way now pace pace_missile) -> :nil | (aim tilt)
@@ -140,7 +140,7 @@
 			(def unit :gun_kind what :gun_laid :t :gun_off (gun-wide unit from at way (if missile (elem-get (elem-get *gun_missiles* (get :design unit)) +gun_missile_reach)))))
 		(defq mark (nums-add at (get :gun_off unit)) dx (- (first mark) (first from)) dz (- (third mark) (third from))
 			aim (atan2 (- (first mark) (get :x unit)) (- (get :z unit) (third mark)))
-			tilt (atan2 (- (if missile (second at) (second mark)) (second from)) (max +double_1 (sqrt (+ (* dx dx) (* dz dz))))))
+			tilt (atan2 (- (if missile (second at) (second mark)) (second from)) (max 1d (sqrt (+ (* dx dx) (* dz dz))))))
 		(def unit :gun_mark mark :gun_yaw aim :gun_tilt tilt)
 		(list aim tilt)))
 
@@ -157,14 +157,14 @@
 		((eql what :missile)
 			(def unit :gun_tube (inc (ifn (get :gun_tube unit) 0)))
 			(list (list from mark)))
-		(:t (defq aim (get :aim unit) right (doubles (cos aim) +double_0 (sin aim))
+		(:t (defq aim (get :aim unit) right (doubles (cos aim) 0d (sin aim))
 				far (vec-dist from mark) most (* far +gun_meet)
-				side (max (neg most) (min most (nums-dot right (nums-sub from (doubles (get :x unit) +double_0 (get :z unit))))))
+				side (max (neg most) (min most (nums-dot right (nums-sub from (doubles (get :x unit) 0d (get :z unit))))))
 				to (nums-sub (nums-add from (nums-scale way far)) (nums-scale right side))
 				out (list (list from to)))
 			;not of one fired from its eye, not posed, the barrels in one place
 			(and (elem-get *gun_pairs* (get :design unit))
-				(> (vec-dist (defq lower (first (gun-axis unit what :t))) from) +double_1/10)
+				(> (vec-dist (defq lower (first (gun-axis unit what :t))) from) 0.1d)
 				(push out (list lower (nums-add lower (nums-sub to from)))))
 			(def unit :gun_next (inc (ifn (get :gun_next unit) 0)))
 			out)))

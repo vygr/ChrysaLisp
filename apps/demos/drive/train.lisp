@@ -82,7 +82,7 @@
 	;first; what a job may take a lap of a race before it is given out
 	;again, five times or more what a lap takes a node; and the laps and
 	;how many races a driver learns from in a step, a job
-	+train_measure_seed 900001 +train_measure_laps 1 +train_go +double_1 +train_patience (* 15 +second)
+	+train_measure_seed 900001 +train_measure_laps 1 +train_go 1d +train_patience (* 15 +second)
 	;the jobs' times are ms, a second so many; the traffic of a measure
 	;raced on its first circuits alone, races of so many laps
 	+train_milli 1000d +train_traffic_circuits 4 +train_traffic_laps 10
@@ -93,7 +93,7 @@
 	;step; and the limits of a shape, (nn-reshape), hidden layers 2 to 5 of
 	;8 to 64 units, 8 a step, a floor and a ceiling none goes past, as many
 	;as learn and show well
-	+train_elite 4 +train_roulette_least 100 +train_reshape +double_1/2 +train_shapes ''(2 5 8 8 64)
+	+train_elite 4 +train_roulette_least 100 +train_reshape 0.5d +train_shapes ''(2 5 8 8 64)
 	;parsimony: what a driver's size costs it, ms a race of its measured
 	;gain each 1000 weights, so a bigger network earns its size or is bred
 	;less, and shapes do not grow for nothing
@@ -333,25 +333,25 @@
 				seats (map! (# (% (+ at (!)) n)) '() 0 (min n +trial_cars)) key (list :g seed (!)))
 			(push jobs (train-job key seed +train_traffic_laps seats :nil))
 			(push grids (list key seats))))
-	(defq answers (train-farm jobs (if (nempty? grids) +train_traffic_laps +train_measure_laps)) gains (fill (list) n +double_0)
-		raced (fill (list) n +double_0) raced_n (fill (list) n 0))
+	(defq answers (train-farm jobs (if (nempty? grids) +train_traffic_laps +train_measure_laps)) gains (fill (list) n 0d)
+		raced (fill (list) n 0d) raced_n (fill (list) n 0))
 	;asked to stop, the measure not done
 	(unless *train_stop*
 		(each (lambda (circuit)
 				(defq times (map (# (n2d (first (first (second (. answers :find (str %0))))))) circuit)
-					mean (/ (reduce (const +) times +double_0) (n2d n)))
+					mean (/ (reduce (const +) times 0d) (n2d n)))
 				(setq gains (map (# (+ %0 (- mean %1))) gains times)))
 			keys)
 		(each (lambda ((key seats))
 				(defq scores (map (lambda ((t touches &ignore)) (+ (n2d t) (* (n2d touches) +trial_touch +train_milli)))
 						(second (. answers :find (str key))))
-					mean (/ (reduce (const +) scores +double_0) (n2d (length scores))))
+					mean (/ (reduce (const +) scores 0d) (n2d (length scores))))
 				(each (lambda (seat score)
 						(elem-set raced seat (+ (elem-get raced seat) (- mean score)))
 						(elem-set raced_n seat (inc (elem-get raced_n seat))))
 					seats scores))
 			grids)
-		(map (lambda (g r rn) (+ (/ g (n2d *train_measures*)) (if (> rn 0) (/ r (n2d (* rn +train_traffic_laps))) +double_0)))
+		(map (lambda (g r rn) (+ (/ g (n2d *train_measures*)) (if (> rn 0) (/ r (n2d (* rn +train_traffic_laps))) 0d)))
 			gains raced raced_n)))
 
 (defun hp-held (hp)
@@ -377,7 +377,7 @@
 	; (train-roulette drivers weights total r) -> driver
 	;a driver picked by roulette, its chance its weight of the total, r 0 to 1
 	(defq at (* r (n2d total)) out (first drivers))
-	(some (# (if (< (setq at (- at (n2d %1))) +double_0) (setq out %0))) drivers weights)
+	(some (# (if (< (setq at (- at (n2d %1))) 0d) (setq out %0))) drivers weights)
 	out)
 
 (defun driver-make (hp params id learnt gain argb &optional spreads)
@@ -499,7 +499,7 @@
 					(push keys (list (defq key (list :b seed seat)) seat))
 					(push jobs (train-job key seed +train_measure_laps (list seat) :nil :nil :t)))
 				seats))
-		(defq answers (train-farm jobs +train_measure_laps) new_sum +double_0 pub_sum +double_0)
+		(defq answers (train-farm jobs +train_measure_laps) new_sum 0d pub_sum 0d)
 		(unless *train_stop*
 			(each (lambda ((key seat))
 					(defq t (n2d (first (first (second (. answers :find (str key)))))))

@@ -22,7 +22,6 @@
 ; step through a song's rows by the one (flow-advance)
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "./mod.inc")
 (import "./it.inc")
 (import "./med.inc")
@@ -294,7 +293,7 @@
 	;each a 96th of a semitone less
 	(map! (lambda ()
 			(defq tune (- (!) 8))
-			(map (# (n2i (+ (* (n2d %0) (pow +double_2 (/ (n2d (neg tune)) +tracker_tune_steps))) +double_1/2)))
+			(map (# (n2i (+ (* (n2d %0) (pow 2d (/ (n2d (neg tune)) +tracker_tune_steps))) 0.5d)))
 				+mod_periods))
 		'() 0 16))
 
@@ -826,7 +825,7 @@
 	;64 a semitone, or the Amiga's, 1712 at C-4
 	(if (eql (. player :find :pitch) :linear)
 		(- 7680 (* note 64) (/ finetune 2))
-		(n2i (* +tracker_ft2_c0 (pow +double_2
+		(n2i (* +tracker_ft2_c0 (pow 2d
 			(/ (n2d (neg (+ (* note 128) finetune))) +tracker_octave))))))
 
 (defun ft2-wave (wave pos vibrato)
@@ -1290,7 +1289,7 @@
 	; (amiga-period note fin) -> period
 	;the Amiga's period of a note, 0 C-0 and on, and so many 128ths more, 64
 	;times libxmp's, 13696 at C-0
-	(n2i (* +tracker_amiga_c0 (pow +double_2 (/ (n2d (neg (+ (* note 128) fin))) +tracker_octave)))))
+	(n2i (* +tracker_amiga_c0 (pow 2d (/ (n2d (neg (+ (* note 128) fin))) +tracker_octave)))))
 
 (defun it-period (player note fin)
 	; (it-period player note fin) -> period
@@ -1476,13 +1475,13 @@
 	(unless (defq coeffs (. cache :find key))
 		(. cache :insert key (setq coeffs (if (and (>= cutoff 254) (= res 0)) '(0 0 0)
 				(defq fs (n2d (. player :find :rate))
-					fc (min (/ fs +double_2)
-						(* +tracker_filter_base (pow +double_2
-							(+ (/ (* (n2d cutoff) +tracker_cutoff_scale) +tracker_cutoff_octave) +double_1/4))))
+					fc (min (/ fs 2d)
+						(* +tracker_filter_base (pow 2d
+							(+ (/ (* (n2d cutoff) +tracker_cutoff_scale) +tracker_cutoff_octave) 0.25d))))
 					r (/ fs (* (const (/ 314159265358979d 50000000000000d)) fc))
-					d (- (* (pow +double_10 (/ (n2d (* -3 (>> res 1))) +tracker_res_steps))
-						(+ r +double_1)) +double_1)
-					e (* r r) g (/ +double_1 (+ +double_1 d e))
+					d (- (* (pow 10d (/ (n2d (* -3 (>> res 1))) +tracker_res_steps))
+						(+ r 1d)) 1d)
+					e (* r r) g (/ 1d (+ 1d d e))
 					one (const (n2d (<< 1 +filter_shift))))
 				(list (n2i (* g one)) (n2i (* (* (+ d e e) g) one)) (n2i (* (* (neg e) g) one)))))))
 	(bind '(a0 b0 b1) coeffs)
@@ -2792,12 +2791,12 @@
 			;the slowest tempo that allows
 			(bind '(num den) (. song :find :time_factor))
 			(defq tf (/ (n2d num) (n2d den)))
-			(scatter player :tf tf :min_bpm (n2i (+ +double_1/2 (/ (* tf +tracker_min_bpm) +double_10)))))
+			(scatter player :tf tf :min_bpm (n2i (+ 0.5d (/ (* tf +tracker_min_bpm) 10d)))))
 		(:t (flow-start player)))
 	;2^(n/768) of 16.16, to 2, for linear periods and the steps of an IT or a MED
 	(if (or (eql (. song :find :pitch) :linear) (find mode '(:it :med)))
 		(. player :insert :exp2 (apply (const nums) (map! (# (n2i (* +tracker_exp2_scale
-			(pow +double_2 (/ (n2d (!)) +tracker_exp2_steps))))) '() 0 769))))
+			(pow 2d (/ (n2d (!)) +tracker_exp2_steps))))) '() 0 769))))
 	(if (eql mode :mod) (. player :insert :tables (pt-tables)))
 	(if (eql mode :ahx) (ahx-player player song) player))
 

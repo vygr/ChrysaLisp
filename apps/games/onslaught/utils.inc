@@ -142,7 +142,7 @@
 
 ;how far a sound at the screen edge pans, 1 is hard left or right. as
 ;most of the action is on the right, keep some of it in the other ear
-(defq +pan_spread (/ +double_2 +double_3))
+(defq +pan_spread (/ 2d 3d))
 
 (defun play-sfx (name &optional sp)
 	; (play-sfx name [sprite])
@@ -151,7 +151,7 @@
 			(max (const (neg +pan_spread)) (min +pan_spread
 					(* (/ (n2d (- (+ (get :sp_x sp) (/ (get :sp_w sp) 2)) *cam_x* (const (/ +window_width 2))))
 						(const (n2d (/ +window_width 2)))) +pan_spread)))
-			+double_0)))
+			0d)))
 
 (defun update-camera (sprite)
 	(bind '(x y w h) (. sprite :sp_get_bounds))

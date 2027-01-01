@@ -5,7 +5,7 @@
 
 (defq vc_tumble (sk-tumble (cat *works_shapes* *castle_shapes*)) vc_castle (Castle vc_tumble) vc_sets (get :sets vc_castle)
 	vc_teeth (filter (# (within (elem-get %0 +tumbled_which) +castle_tooth +castle_tooth_small_dark)) (get :things vc_tumble)))
-(def vc_castle :down_for +double_4)
+(def vc_castle :down_for 4d)
 (assert-eq "teeth on the four towers and the two of the gate" (* 6 +teeth_round) (length vc_teeth))
 (assert-list-eq "each stands on the top of its own" (list (* 4 +teeth_round) (* 2 +teeth_round))
 	(map (lambda (top half) (length (filter (# (= (second (elem-get %0 +tumbled_at)) (n2d (+ top (second half))))) vc_teeth)))

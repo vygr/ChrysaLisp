@@ -28,7 +28,7 @@
 	; (sk-apart? tumble) -> :t | :nil
 	;is nothing loose in anything else that is: it would burst out as it is knocked
 	(every (lambda (thing) (or (not (first thing))
-			(notany (lambda ((other deep &ignore)) (and (/= other (first thing)) (> deep +double_1/20))) (. tumble :meets thing +double_0))))
+			(notany (lambda ((other deep &ignore)) (and (/= other (first thing)) (> deep 0.05d))) (. tumble :meets thing 0d))))
 		(get :things tumble)))
 
 (defun sk-out (set)

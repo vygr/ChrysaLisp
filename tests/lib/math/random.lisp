@@ -17,8 +17,8 @@
 (assert-eq "a hash as a number" (/ (n2d (>> 610362375 7)) 16777216d) (rnd-hash-unit 610362375))
 
 ;of none, the system's
-(assert-true "from 0 to 1" (every (# (<= +double_0 %0 +double_1)) (map (lambda (i) (rnd-unit)) '(0 1 2 3 4 5 6 7))))
-(assert-true "between two" (every (# (<= +double_3 %0 +double_5)) (map (lambda (i) (rnd-between +double_3 +double_5)) '(0 1 2 3 4 5 6 7))))
+(assert-true "from 0 to 1" (every (# (<= 0d %0 1d)) (map (lambda (i) (rnd-unit)) '(0 1 2 3 4 5 6 7))))
+(assert-true "between two" (every (# (<= 3d %0 5d)) (map (lambda (i) (rnd-between 3d 5d)) '(0 1 2 3 4 5 6 7))))
 
 ;of a name, what a world of one is made of: however it is typed, and of none
 (assert-list-eq "the case and the spaces of a name do not matter" (list (rnd-name-seed "first light") (rnd-name-seed "first light"))

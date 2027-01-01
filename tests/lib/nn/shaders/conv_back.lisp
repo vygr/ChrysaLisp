@@ -24,7 +24,7 @@
 			vals (list '(planes 2) (list 'rows rows) (list 'cols cols) (list 'k k) (list 'stride stride) (list 'pad pad)
 				'(filters 3) (list 'oh oh) (list 'ow ow) (list 'act +nn_act_none))
 			ins (* 2 2 rows cols) outs (* 2 3 oh ow) x (nk-seeded 2 ins) dz (nk-seeded 4 outs) w (nk-seeded 5 (* 3 2 k k))
-			given (last (nk-run "lib/nn/shaders/conv.shader" vals outs (list x w (fill (floats) 3 +float_0) (nk-room outs)))))
+			given (last (nk-run "lib/nn/shaders/conv.shader" vals outs (list x w (fill (floats) 3 0f) (nk-room outs)))))
 		(nql (str (nk-dot given dz))
 			(str (nk-dot x (last (nk-run "lib/nn/shaders/conv_back.shader" vals ins (list dz w x (nk-room ins))))))))
 	'((5 4 3 2 1) (3 3 1 1 0) (6 5 3 3 2))))

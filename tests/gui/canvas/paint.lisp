@@ -1,6 +1,5 @@
 (report-header "Paint: gradients drawn through the canvas's span, and a paint of one color the solid color to the byte")
 
-(import "lib/consts/numbers.inc")
 
 (import "gui/lisp.inc")
 
@@ -104,7 +103,7 @@
 	;a pixel's centre taken back by m, (a b tx c d ty) of doubles, to the
 	;space the gradient is given in
 	(bind '(a b tx c d ty) m)
-	(defq det (- (* a d) (* b c)) px (- (+ (pt-d x) +double_1/2) tx) py (- (+ (pt-d y) +double_1/2) ty))
+	(defq det (- (* a d) (* b c)) px (- (+ (pt-d x) 0.5d) tx) py (- (+ (pt-d y) 0.5d) ty))
 	(list (/ (- (* d px) (* b py)) det) (/ (- (* a py) (* c px)) det)))
 (defq pt_none '(1d 0d 0d 0d 1d 0d))
 (each (lambda (spread name)
@@ -113,7 +112,7 @@
 		(assert-eq (cat "a linear gradient, every pixel, " name) :nil
 			(pt-off c (lambda (x y)
 				(bind '(ux uy) (pt-centre x y pt_none))
-				(pt-step (n2i (floor (n2q (* (/ (+ (* (- ux +double_10) +lin_dx) (* (- uy +lin_y) +lin_dy))
+				(pt-step (n2i (floor (n2q (* (/ (+ (* (- ux 10d) +lin_dx) (* (- uy +lin_y) +lin_dy))
 					+lin_len2) +steps)))) spread)) 1 (= spread +spread_repeat)))
 		(defq c (Canvas 64 64))
 		(.-> c (:fill 0) (:set_radial 30.0 34.0 13.0 pt_bw spread) (:fbox 0 0 64 64))
@@ -134,15 +133,15 @@
 		(assert-eq (cat "a linear gradient under " name) :nil
 			(pt-off c (lambda (x y)
 				(bind '(ux uy) (pt-centre x y md))
-				(pt-step (n2i (floor (n2q (* (/ (+ (* ux +shear_dx) (* uy +double_10)) +shear_len2) +steps))))
+				(pt-step (n2i (floor (n2q (* (/ (+ (* ux +shear_dx) (* uy 10d)) +shear_len2) +steps))))
 					+spread_reflect)) 1))
 		(defq c (Canvas 64 64))
 		(.-> c (:fill 0) (:set_radial 10.0 8.0 9.0 pt_bw +spread_repeat m) (:fbox 0 0 64 64))
 		(assert-eq (cat "a radial gradient under " name) :nil
 			(pt-off c (lambda (x y)
 				(bind '(ux uy) (pt-centre x y md))
-				(defq dx (- ux +double_10) dy (- uy +double_8))
-				(pt-step (n2i (* (/ (sqrt (+ (* dx dx) (* dy dy))) +double_9) +steps)) +spread_repeat)) 1 :t)))
+				(defq dx (- ux 10d) dy (- uy 8d))
+				(pt-step (n2i (* (/ (sqrt (+ (* dx dx) (* dy dy))) 9d) +steps)) +spread_repeat)) 1 :t)))
 	(list (mat3x2 1.0 0.5 6.0 0.0 1.0 4.0) (mat3x2-rot 0.6 32.0 32.0))
 	'("a shear" "a turn"))
 

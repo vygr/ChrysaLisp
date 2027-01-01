@@ -66,13 +66,13 @@
 	;how near the ball a finger is on it, at the least, of the view
 	+touch_near 0.06d
 	;how high the frame is at a distance of 1, half, how near and far it sees
-	+spread 0.4d +near +double_1/10 +far 80d
+	+spread 0.4d +near 0.1d +far 80d
 	;how many cells across the view shows by the ball, the least, the least
 	;as the play is held, for a close look, and by how much a turn of the
 	;wheel is, how much of the frame round a level is
 	;seen with all of it, and the share of the way there the eye goes a
 	;second; and how little it moves in a frame and be still
-	+seen_near 5.5d +seen_least 4d +seen_close 2d +seen_step 1.12d +seen_edge +double_1 +eye_ease 5d +eye_rest 0.001d
+	+seen_near 5.5d +seen_least 4d +seen_close 2d +seen_step 1.12d +seen_edge 1d +eye_ease 5d +eye_rest 0.001d
 	;how far the box leans for a full tilt, and how fast the tilt follows
 	;the keys, and what is seen of the bot's
 	+lean_far 0.17d +lean_ease 7d
@@ -94,25 +94,25 @@
 	+melt_long 1.3d
 	;how long each other act is, seconds, how far down the next level is,
 	;and what of a jump the world changes in
-	+jump_long +double_1 +again_long 2.2d +drop_long 2.5d +drop_far +double_4 +ground_far 40d +cleared_long 7d
+	+jump_long 1d +again_long 2.2d +drop_long 2.5d +drop_far 4d +ground_far 40d +cleared_long 7d
 	;how long the ball is going down into a tunnel or coming up, how deep,
 	;how fast it goes along it, cells a second, and the least and the most
 	;time that takes
-	+tunnel_down 0.35d +tunnel_deep 0.6d +tunnel_fast +double_5 +tunnel_least 0.4d +tunnel_most 1.8d
+	+tunnel_down 0.35d +tunnel_deep 0.6d +tunnel_fast 5d +tunnel_least 0.4d +tunnel_most 1.8d
 	;how fast it goes over a bridge, and how long it is getting to its middle
 	+bridge_fast 2.6d +bridge_on 0.18d
 	;how fast a spring has it go over the walls, and how high, and how much
 	;of that for each cell it goes
 	;and how fast a flipper has it go
-	+flip_fast 8d +spring_fast 3.6d +spring_high +double_1/2 +spring_far 0.4d
+	+flip_fast 8d +spring_fast 3.6d +spring_high 0.5d +spring_far 0.4d
 	+jump_turn 0.4d +jump_gone 0.45d +jump_back 0.55d
 	;a fall: how long the ball takes to settle to the middle of the hole, when
 	;it begins to go down, and how it gathers speed, and how high it bounces
 	;off the next floor; when the eye goes after it, back from the ball to
 	;see all of the next level, how long that takes, and the level fades
 	+fall_settle 0.26d +fall_from 0.08d +fall_pull 14d +fall_bounce 0.3d
-	+fall_lands (+ +fall_from (sqrt (/ (* +double_2 +drop_far) +fall_pull)))
-	+fall_eye 0.4d +fall_eye_long 1.3d +fall_eye_ease 6d +fall_fade +double_1
+	+fall_lands (+ +fall_from (sqrt (/ (* 2d +drop_far) +fall_pull)))
+	+fall_eye 0.4d +fall_eye_long 1.3d +fall_eye_ease 6d +fall_fade 1d
 	;how long what is said of a thing the first time is up, and how long
 	;before another may be said over it
 	+told_long 5d +told_least 1.6d
@@ -123,7 +123,7 @@
 	;of the box's own light goes down for them; when a key goes on
 	;from it; and their colours, gold, silver and violet
 	*party_at* '(0.7d 1.5d 2.1d 2.8d 3.3d 3.9d 4.4d) +party_sparks 200 +party_life 1.9d +party_size 0.075d +party_dim 0.78d
-	+party_up 5.5d +party_out 2.4d +party_pull (doubles +double_0 -7d +double_0) +party_glow 0.45d +party_skip 1.5d
+	+party_up 5.5d +party_out 2.4d +party_pull (doubles 0d -7d 0d) +party_glow 0.45d +party_skip 1.5d
 	*party_colours* (map (# (apply (const doubles) (map (const n2d) %0))) '((1.0 0.74 0.26) (0.88 0.94 1.0) (0.72 0.42 1.0)))
 	;how long the fade to the other world is, and to the next level
 	+fade_long 0.38d
@@ -151,7 +151,7 @@
 	;the Lisp of a frame that is slow, microseconds, for which the ball's
 	;pictures are drawn by turns, how many frames they are all drawn first,
 	;and how far from the ball what is seen in it is, cells
-	+faces_slow 20000 +faces_all 4 +faces_far +double_4
+	+faces_slow 20000 +faces_all 4 +faces_far 4d
 	;a glass to look with, a ring, out and back round its inside, and its
 	;handle, hundredths of a badge
 	*help_sign* '((57 27 56 32 54 37 50 41 45 43 40 44 35 43 30 41 26 37 24 32 23 27 24 22 26 17 30 13 35 11 40 10 45 11 50 13 54 17 56 22 57 27 51 27 50 24 49 21 46 18 43 17 40 16 37 17 34 18 31 21 30 24 29 27 30 30 31 33 34 36 37 37 40 38 43 37 46 36 49 33 50 30 51 27)
@@ -180,11 +180,11 @@
 	resume '() resume_helped :nil resume_maze 0
 	;how much help the player has, seconds of being played for, and are they
 	;being, H held
-	help +double_0 helping :nil
+	help 0d helping :nil
 	;where the ball was as help was asked for, (:kept), and what help there
 	;was, to be given back if the ball is lost while it is not the player's,
 	;and is it to be
-	help_from '() help_had +double_0 help_lost :nil
+	help_from '() help_had 0d help_lost :nil
 	;is it the training rooms, ./rooms.inc, what the player had learnt before
 	;them, and where the ball is put back to in one, (:kept), the beginning
 	;of the lane it is in
@@ -197,24 +197,24 @@
 	;what the bot has learnt of the black ball, a hand in its tilt near that
 	nerve (nerve-load)
 	;what is going on, and for how long
-	act +act_look act_for +double_0 clock +double_0 frame_last (pii-time) began (pii-time) behind +double_0
+	act +act_look act_for 0d clock 0d frame_last (pii-time) began (pii-time) behind 0d
 	;the keys held, the tilt as it is, and the power the left button uses
-	held (list) pressed 0 glass_held :nil lean_x +double_0 lean_z +double_0
+	held (list) pressed 0 glass_held :nil lean_x 0d lean_z 0d
 	;the powers this stack has given, what the panel shows
 	had_powers (list)
 	;the eye: the middle of what it sees and how many cells, and how many the
 	;player wants
-	eye_at (doubles +double_0 +double_0 +double_0) eye_seen +seen_near seen_want +seen_near seen_held +seen_close
+	eye_at (doubles 0d 0d 0d) eye_seen +seen_near seen_want +seen_near seen_held +seen_close
 	;the mouth of the tunnel it went in at, or the end of the bridge, and how
 	;long it is in it
-	tunnel_mouth :nil tunnel_long +double_1
+	tunnel_mouth :nil tunnel_long 1d
 	;where the jump took the ball from and to, its colour
-	jump_from :nil jump_to :nil jump_colour (doubles +double_1 +double_1 +double_1)
+	jump_from :nil jump_to :nil jump_colour (doubles 1d 1d 1d)
 	;the fade: which look it goes from and to, 0 light and 1 dark, how far it
 	;has gone, and how long it is
-	dark_from +double_0 dark_to +double_0 phase +double_1 fade_long +fade_long
+	dark_from 0d dark_to 0d phase 1d fade_long +fade_long
 	;where round the light is, 0 to 1, and when a hand last moved it
-	light_at +double_0 light_dragged 0
+	light_at 0d light_dragged 0
 	;the farm that makes levels, that which is asked of the one played, the
 	;number of the try it is asked about, the state last asked, when, and is
 	;an answer out
@@ -229,20 +229,20 @@
 	;the sparks of a stack cleared, a (Particles) for each colour, how many
 	;bursts there have been, and since when the last, and has a key been
 	;pressed to go on
-	party :nil bursts 0 burst_for +double_10 skipped :nil
+	party :nil bursts 0 burst_for 10d skipped :nil
 	;what flies up, ./puff.inc's, and the part of a piece a floor still has
 	;for the way that has been rolled
-	puffs (puff-start +mesh_spark) puff_left +double_0
+	puffs (puff-start +mesh_spark) puff_left 0d
 	;the light the ball leaves where the walls glow, ./trail.inc's
 	trail (list)
 	;and that the black ball leaves, ./foe.inc's
 	foe_trail (list)
 	;how fast the water went, a step ago, east and south
-	was_wash (list +double_0 +double_0)
+	was_wash (list 0d 0d)
 	;what the ball is seen to weigh, on its way to what it does, so much of
 	;what is left a second
-	seen_weight +double_0 +weight_ease 6d
-	learnt 0 told :nil told_for +double_0 was_world +side_light was_fast :nil was_weight 0 was_aloft :nil was_glued :nil was_held :nil was_hot :nil landed :nil)
+	seen_weight 0d +weight_ease 6d
+	learnt 0 told :nil told_for 0d was_world +side_light was_fast :nil was_weight 0 was_aloft :nil was_glued :nil was_held :nil was_hot :nil landed :nil)
 
 (ui-window *window* (:resizable :nil)
 	(ui-title-bar _ "Worlds" (+sym_close +sym_max +sym_min) +event_close)
@@ -278,13 +278,13 @@
 
 (defun act-set (what)
 	; (act-set what)
-	(setq act what act_for +double_0))
+	(setq act what act_for 0d))
 
 (defun try-begin (route)
 	; (try-begin route)
 	;a try at the level begun: its number, so an answer to the last is
 	;known, and the bot that plays it, if one does
-	(setq try_num (inc try_num) asked "" asking :nil behind +double_0 bot :nil helping :nil on_cell -1 off_cell -1
+	(setq try_num (inc try_num) asked "" asking :nil behind 0d bot :nil helping :nil on_cell -1 off_cell -1
 		was_world (. (try-of level) :world) was_fast :nil was_weight (. (try-of level) :weight) was_aloft :nil was_glued :nil was_held :nil was_hot :nil landed :nil)
 	(and route (= mode +mode_auto) (setq bot (Bot (board-of level) (try-of level) route +bot_rough))))
 
@@ -292,7 +292,7 @@
 	; (fade-to dark long)
 	;the look of the other world, or of the same, over so many seconds
 	(when (/= dark dark_to)
-		(setq dark_from dark_to dark_to dark phase +double_0 fade_long long)))
+		(setq dark_from dark_to dark_to dark phase 0d fade_long long)))
 
 (defun whole-seen ()
 	; (whole-seen) -> double
@@ -301,8 +301,8 @@
 
 (defun middle-of ()
 	; (middle-of) -> doubles
-	(defq half (* (n2d (first (board-of level))) +double_1/2))
-	(doubles half +double_0 half))
+	(defq half (* (n2d (first (board-of level))) 0.5d))
+	(doubles half 0d half))
 
 (defun help-more (had)
 	; (help-more had) -> double
@@ -320,7 +320,7 @@
 		:by_hand by_hand :mode mode :zoom zoom :spot (hold-spot) :known learnt
 		;the next level's help is had with it
 		:help (n2i (* +help_kept (if begun help (help-more help)))) :helped (if begun (get :helped (try-of level)) '())
-		:seen (n2i (* seen_want +double_10)) :light (n2i (* light_at (const (n2d +light_steps)))) :music music_on
+		:seen (n2i (* seen_want 10d)) :light (n2i (* light_at (const (n2d +light_steps)))) :music music_on
 		:gpu_rung (. (. ladder :gpu) :rung))
 	(scatter *config* :maze (if begun (board-mark (board-of level)) 0))
 	;one that is still to come is not the one on show
@@ -347,13 +347,13 @@
 	; (lands-look) -> double
 	;which look the world this level's hole is open in has, and so the one the
 	;ball lands in of the next
-	(if (= (elem-get (board-of level) +board_exit_in) +side_dark) +double_1 +double_0))
+	(if (= (elem-get (board-of level) +board_exit_in) +side_dark) 1d 0d))
 
 (defun world-look ()
 	; (world-look) -> double
 	;which look the world the player is in has: that of the light where the
 	;two are the same, for nothing is to tell of the other
-	(if (and (= (. (try-of level) :world) +side_dark) (not (elem-get level +level_alike))) +double_1 +double_0))
+	(if (and (= (. (try-of level) :world) +side_dark) (not (elem-get level +level_alike))) 1d 0d))
 
 (defun themes-of (i)
 	; (themes-of i) -> (theme theme)
@@ -369,18 +369,18 @@
 (defun drop-gone ()
 	; (drop-gone) -> 0 to 1
 	;how far the level the ball drops out of is gone from view
-	(if (= act +act_drop) (ease-unit (/ (- act_for +fall_eye) +fall_fade)) +double_0))
+	(if (= act +act_drop) (ease-unit (/ (- act_for +fall_eye) +fall_fade)) 0d))
 
 (defun next-seen? ()
 	; (next-seen?) -> :t | :nil
 	;is the next level the one most seen, as the ball drops to it
-	(and next_level (> (drop-gone) +double_1/2)))
+	(and next_level (> (drop-gone) 0.5d)))
 
 (defun theme-seen (dark)
 	; (theme-seen dark) -> theme
 	;the look most seen, the ball's level's, dark how much of its dark world
 	;is, or that of the next once that is
-	(if (next-seen?) (look-theme next_level (= (lands-look) +double_1)) (look-theme level (> dark +double_1/2))))
+	(if (next-seen?) (look-theme next_level (= (lands-look) 1d)) (look-theme level (> dark 0.5d))))
 
 (defun level-at (i)
 	; (level-at i) -> level
@@ -420,7 +420,7 @@
 	(powers-shown)
 	(setq room_from '())
 	;each thing in a room is told of there, and what the room is
-	(if training (setq learnt 0 told (slice (elem-get *rooms* index) 0 2) told_for +double_0))
+	(if training (setq learnt 0 told (slice (elem-get *rooms* index) 0 2) told_for 0d))
 	(if resume_helped (set (try-of level) :helped (if same resume_helped (list))) (setq help (help-more help)))
 	(setq resume '() resume_helped :nil)
 	(try-begin (unless resumed (way-known)))
@@ -457,7 +457,7 @@
 	;or waited for, the next to be. To go on by it is not to have done those
 	;between
 	(if (> to index) (setq by_hand :nil))
-	(setq index to help +double_0 waited :t resume '() resume_helped :nil)
+	(setq index to help 0d waited :t resume '() resume_helped :nil)
 	(level-show)
 	(. jobs :order (# (if (= (getf %0 +ask_index) index) 0 1))))
 
@@ -486,7 +486,7 @@
 	;experience, the same one again from its first level as it was
 	(if training (training-end))
 	(if (nql (rnd-name-key typed) (rnd-name-key name)) (experience-set 0))
-	(setq help +double_0 index 0 by_hand (= mode +mode_manual))
+	(setq help 0d index 0 by_hand (= mode +mode_manual))
 	(stack-set typed))
 
 (defun stack-kept ()
@@ -504,7 +504,7 @@
 	(cond
 		(training (training-end) (stack-kept))
 		(:t (config-save)
-			(setq training :t learnt_own learnt index 0 by_hand :nil help +double_0)
+			(setq training :t learnt_own learnt index 0 by_hand :nil help 0d)
 			(stack-set "training"))))
 
 (defun stack-begin ()
@@ -513,7 +513,7 @@
 	(when (and waited (elem-get stack index))
 		(each (# (if %0 (look-end render %0))) (list level next_level ahead))
 		(setq waited :nil had_powers (list) level (level-at index) next_level :nil ahead :nil
-			phase +double_1 eye_seen (whole-seen) eye_at (middle-of))
+			phase 1d eye_seen (whole-seen) eye_at (middle-of))
 		(level-begin)
 		(setq dark_from (world-look) dark_to dark_from)
 		(app-wake)))
@@ -533,12 +533,12 @@
 	; (side-of) -> double
 	;how far to a side of the view the ball is, -1 the left to 1 the right,
 	;what is heard of it not so far
-	(max +double_-1 (min +double_1 (/ (- (first (. (try-of level) :place)) (first eye_at)) eye_seen))))
+	(max -1d (min 1d (/ (- (first (. (try-of level) :place)) (first eye_at)) eye_seen))))
 
 (defun happened-told (what)
 	; (happened-told what)
 	(and (= mode +mode_manual) (= 0 (logand learnt (happen-bit what))) (or (not told) (> told_for +told_least)) (defq words (happen-told what))
-		(setq learnt (+ learnt (happen-bit what)) told words told_for +double_0)))
+		(setq learnt (+ learnt (happen-bit what)) told words told_for 0d)))
 
 (defun happened (what)
 	; (happened what)
@@ -568,11 +568,11 @@
 	;what the ball has thrown up as it rolled here from there, by the floor
 	;it is on: where it rains only out of a puddle
 	(defq try (try-of level) at (. try :place) far (roll-far from at) floor (elem-get (theme-now) +theme_floor))
-	(when (and (= act +act_play) (not (. try :aloft?)) (< far +double_1)
+	(when (and (= act +act_play) (not (. try :aloft?)) (< far 1d)
 			(or (/= floor +floor_rain) (and (happen-pool? at) (not (board-used? (board-of level) (. try :cell))))))
 		(bind '(kind many left) (puff-roll floor far puff_left))
 		(setq puff_left left)
-		(if (> many 0) (puff-burst puffs kind many (. try :stands) (. try :vel) (min +double_1 (/ (vec-length (. try :vel)) (. try :top))) clock))))
+		(if (> many 0) (puff-burst puffs kind many (. try :stands) (. try :vel) (min 1d (/ (vec-length (. try :vel)) (. try :top))) clock))))
 
 (defun trail-left (at)
 	; (trail-left at)
@@ -585,7 +585,7 @@
 	(defq try (try-of level) on (elem-get (elem-get level +level_on) (. try :cell)) trick (if on (first on)))
 	(when (find +said_broke said)
 		(happened +hap_broke)
-		(puffs-of +hap_broke +double_1)
+		(puffs-of +hap_broke 1d)
 		;by the weight the player had put on, not a step of the bot's way
 		(and helping bot (not (get :pushed bot)) (setq bot :nil asked "")))
 	(if (find +said_braced said) (happened +hap_brace))
@@ -604,13 +604,13 @@
 			(setq help_lost helping)
 			(happened (case trick (+trick_trap +hap_trap) (+trick_enemy +hap_enemy) (+trick_crusher +hap_crush) (+trick_laser +hap_burnt) (+trick_furnace (if (play-fits? (. try :play) on) +hap_melt +hap_scorch)) (+trick_trapdoor +hap_door) (:t +hap_gap)))
 			(if (eql trick +trick_trapdoor) (set try :dropped (. try :cell)))
-			(if (eql trick +trick_crusher) (puffs-of +hap_crush +double_1))
+			(if (eql trick +trick_crusher) (puffs-of +hap_crush 1d))
 			;gone in motes of the beam's colour
 			(when (eql trick +trick_laser)
-				(puffs-of +hap_burnt +double_1)
+				(puffs-of +hap_burnt 1d)
 				(setq jump_colour (elem-get *look_colours* +trick_trap)))
 			(when (eql trick +trick_furnace)
-				(puffs-of +hap_melt +double_1)
+				(puffs-of +hap_melt 1d)
 				(setq jump_colour (elem-get *look_colours* trick)))
 			(act-set +act_again))
 		((find +said_jumped said)
@@ -663,7 +663,7 @@
 (defun tilt-wanted ()
 	; (tilt-wanted) -> (x z)
 	;what the keys held ask for
-	(defq on (lambda (&rest keys) (if (some (# (find %0 held)) keys) +double_1 +double_0)))
+	(defq on (lambda (&rest keys) (if (some (# (find %0 held)) keys) 1d 0d)))
 	(list (- (on +sc_d +sc_right) (on +sc_a +sc_left)) (- (on +sc_s +sc_down) (on +sc_w +sc_up))))
 
 (defun ask-way ()
@@ -673,7 +673,7 @@
 	;the air, or on the lip of a pit, which is no state the solver knows
 	(defq try (try-of level) now (pii-time))
 	(when (and (not asking) (= act +act_play) (> (- now asked_at) +ask_every) (not (get :aloft try)) (not (. try :lip?))
-			(<= (. try :running +trick_speed) +double_0))
+			(<= (. try :running +trick_speed) 0d))
 		(defq play (. try :play) state (str play))
 		(when (nql state asked)
 			(setq asked state asked_at now asking :t)
@@ -686,8 +686,8 @@
 	(bind '(east south &rest now) (get :wash try))
 	(when (= (elem-get (theme-now) +theme_floor) +floor_water)
 		(each (lambda (was fast gone side)
-				(and (< (* was fast) +double_0) (> (abs gone) +slosh_least) (happen-heard +hap_slosh side (min +double_1 (abs gone)))))
-			was_wash now (list east south) (list (if (> east +double_0) +double_1/2 +double_-1/2) +double_0)))
+				(and (< (* was fast) 0d) (> (abs gone) +slosh_least) (happen-heard +hap_slosh side (min 1d (abs gone)))))
+			was_wash now (list east south) (list (if (> east 0d) 0.5d -0.5d) 0d)))
 	(setq was_wash now))
 
 (defun slams-heard (try)
@@ -698,8 +698,8 @@
 	(each (lambda ((trick cell there &ignore))
 			(when (and (bits? there world) (< (defq far (roll-far (. try :place) (roll-at w cell))) +slam_far))
 				(defq how (if (= trick +trick_crusher) (const crush-shut) (const laser-lit)))
-				(and (< (how cell was) +double_1) (= (how cell now) +double_1)
-					(happen-heard (if (= trick +trick_crusher) +hap_slam +hap_beam) (side-of) (- +double_1 (/ far +slam_far))))))
+				(and (< (how cell was) 1d) (= (how cell now) 1d)
+					(happen-heard (if (= trick +trick_crusher) +hap_slam +hap_beam) (side-of) (- 1d (/ far +slam_far))))))
 		(get :timed try)))
 
 (defun foe-heard (try)
@@ -710,7 +710,7 @@
 				(defq hap (case what (wind +hap_foe) (shove +hap_shove) ((cross sink rise) +hap_follow) (:t +hap_rid)) at (. foe :stands))
 				(happened hap)
 				(if (= hap +hap_follow) (setq foe_trail (list)))
-				(if (defq row (puff-hap hap)) (puff-burst puffs (first row) (second row) at (. foe :vel) +double_1 clock)))
+				(if (defq row (puff-hap hap)) (puff-burst puffs (first row) (second row) at (. foe :vel) 1d clock)))
 			(. foe :said))
 		(and (not (. foe :gone)) (= (. foe :world) (. try :world)) (look-spill? (theme-now))
 			(setq foe_trail (trail-on foe_trail (. foe :stands) (- clock behind))))))
@@ -718,7 +718,7 @@
 (defun step-heard (try said)
 	; (step-heard try said)
 	;what is another way from a step ago, or was knocked on, heard and said
-	(defq world (. try :world) fast (> (. try :running +trick_speed) +double_0) weight (. try :weight) aloft (. try :aloft?))
+	(defq world (. try :world) fast (> (. try :running +trick_speed) 0d) weight (. try :weight) aloft (. try :aloft?))
 	;what flies is of the world it was thrown up in
 	(when (/= world was_world) (puff-clear puffs) (setq trail (list) foe_trail (list)))
 	(and (/= world was_world) (not (find +said_jumped said)) (not (elem-get level +level_alike)) (happened +hap_switch))
@@ -731,10 +731,10 @@
 	(if (. try :blown?) (happened-told +hap_wind))
 	(if (defq slope (. try :slope)) (happened-told (if (= (first (play-slope (elem-get level +level_on) (. try :cell) (. try :world))) +trick_slope) +hap_slope +hap_chute)))
 	(and (. try :glued?) (not was_glued) (happened +hap_glue))
-	(when (> (. try :heat) +double_0)
+	(when (> (. try :heat) 0d)
 		(unless was_hot (happen-heard +hap_hot (side-of)))
 		(happened-told +hap_hot))
-	(and (. try :held?) (not was_held) (progn (happened +hap_magnet) (puffs-of +hap_magnet +double_1)))
+	(and (. try :held?) (not was_held) (progn (happened +hap_magnet) (puffs-of +hap_magnet 1d)))
 	(if (. try :spared?) (happened-told +hap_spared))
 	(slosh-heard try)
 	(slams-heard try)
@@ -742,9 +742,9 @@
 	(if (switches-left) (happened-told +hap_few))
 	(when (defq knock (. try :knocked))
 		(defq before happen_knocked what (happen-knock (first knock) (second knock) (side-of) (elem-get (theme-now) +theme_knock)))
-		(if (/= before happen_knocked) (puffs-of what (min +double_1 (first knock))))
+		(if (/= before happen_knocked) (puffs-of what (min 1d (first knock))))
 		(happened-told what))
-	(setq was_world world was_fast fast was_weight weight was_aloft aloft was_glued (. try :glued?) was_held (. try :held?) was_hot (> (. try :heat) +double_0)))
+	(setq was_world world was_fast fast was_weight weight was_aloft aloft was_glued (. try :glued?) was_held (. try :held?) was_hot (> (. try :heat) 0d)))
 
 (defun help-on ()
 	; (help-on)
@@ -752,7 +752,7 @@
 	;left: a way
 	;from where the ball is asked for as it begins, and the ball theirs
 	;again as it ends
-	(defq want (and (= mode +mode_manual) (> help +double_0) (or glass_held (app-held? +sc_h)) :t))
+	(defq want (and (= mode +mode_manual) (> help 0d) (or glass_held (app-held? +sc_h)) :t))
 	(when (nql want helping)
 		(setq helping want bot :nil asked "" asked_at 0)
 		(when want
@@ -771,12 +771,12 @@
 		((and (/= off_cell -1) (. try :danger?))
 			(bind '(dx & dz) (vec-norm (nums-sub (roll-at (first (board-of level)) off_cell) (. try :place))))
 			(list dx dz))
-		((list +double_0 +double_0))))
+		((list 0d 0d))))
 
 (defun play-on (dt)
 	; (play-on dt)
 	;the ball rolled on, a step of +roll_dt at a time, till something ends it
-	(defq try (try-of level) k (min +double_1 (* dt +lean_ease)))
+	(defq try (try-of level) k (min 1d (* dt +lean_ease)))
 	(help-on)
 	(setq behind (+ behind dt))
 	(defq puff_from (cat (. try :place)))
@@ -788,11 +788,11 @@
 		(defq x lean_x z lean_z)
 		(when (or helping (= mode +mode_auto))
 			;help is used up only as it plays
-			(and helping bot (setq help (max +double_0 (- help +roll_dt))))
+			(and helping bot (setq help (max 0d (- help +roll_dt))))
 			(bind '(bx bz) (played-lean try))
 			(setq x bx z bz)
 			;what is seen of a tilt that jumps about as the bot's does
-			(defq far (max +double_1 (sqrt (+ (* x x) (* z z)))) k (* +roll_dt +lean_ease))
+			(defq far (max 1d (sqrt (+ (* x x) (* z z)))) k (* +roll_dt +lean_ease))
 			(setq lean_x (+ lean_x (* (- (/ x far) lean_x) k)) lean_z (+ lean_z (* (- (/ z far) lean_z) k))))
 		(defq said (. try :step +roll_dt x z) cell (. try :cell))
 		(if (/= cell on_cell) (setq off_cell (if (find +said_jumped said) -1 on_cell) on_cell cell))
@@ -819,7 +819,7 @@
 				;the way is from where the ball was as it was asked, and not over
 				;what ends a try
 				(if (and (eql asked (str (. (try-of level) :play))) (not (. (try-of level) :danger?)))
-					(setq bot (Bot (board-of level) (try-of level) route (if helping +double_0 +bot_rough)))
+					(setq bot (Bot (board-of level) (try-of level) route (if helping 0d +bot_rough)))
 					(setq asked ""))))))
 
 (defun mode-set (to)
@@ -854,7 +854,7 @@
 	; (switch-worlds)
 	;the ball to the other world, or the look to it where all of a level is
 	;held to be looked at
-	(and (look-held?) (not (elem-get level +level_alike)) (fade-to (- +double_1 dark_to) +look_fade))
+	(and (look-held?) (not (elem-get level +level_alike)) (fade-to (- 1d dark_to) +look_fade))
 	(look-over)
 	(and running (= act +act_play) (= mode +mode_manual) (not helping) (. (try-of level) :switch)))
 
@@ -871,24 +871,24 @@
 	(setq burst_for (+ burst_for dt))
 	(while (and (< bursts (length *party_at*)) (> act_for (elem-get *party_at* bursts)))
 		(defq board (board-of level) w (first board) cell (if (= bursts 0) (elem-get board +board_hole) (random (* w w)))
-			at (elem-set (roll-at w cell) 1 +double_1/10) pieces (list))
+			at (elem-set (roll-at w cell) 1 0.1d) pieces (list))
 		(times +party_sparks
-			(defq a (* +double_2pi (rnd-unit)) out (* +party_out (sqrt (rnd-unit))) up (* +party_up (+ +double_1/2 (* +double_1/2 (rnd-unit)))))
-			(push pieces (particle-piece at (doubles (* out (cos a)) up (* out (sin a))) (rnd-way) +double_0 (* +party_size (+ +double_1/2 (rnd-unit))) clock)))
+			(defq a (* +double_2pi (rnd-unit)) out (* +party_out (sqrt (rnd-unit))) up (* +party_up (+ 0.5d (* 0.5d (rnd-unit)))))
+			(push pieces (particle-piece at (doubles (* out (cos a)) up (* out (sin a))) (rnd-way) 0d (* +party_size (+ 0.5d (rnd-unit))) clock)))
 		(. (elem-get party (% bursts (length party))) :add 0 clock pieces)
 		(happened +hap_burst)
-		(setq bursts (inc bursts) burst_for +double_0)))
+		(setq bursts (inc bursts) burst_for 0d)))
 
 (defun party-low ()
 	; (party-low) -> num
 	;how much of the light there is, less as a stack is cleared
-	(if (= act +act_cleared) (- +double_1 (* +party_dim (ease-unit (min +double_1 (/ act_for (first *party_at*)))))) +double_1))
+	(if (= act +act_cleared) (- 1d (* +party_dim (ease-unit (min 1d (/ act_for (first *party_at*)))))) 1d))
 
 (defun party-colour ()
 	; (party-colour) -> doubles
 	;the light of the last burst there was, dying away
 	(nums-scale (elem-get *party_colours* (% (max 0 (dec bursts)) (length *party_colours*)))
-		(if (= act +act_cleared) (max +double_0 (- +double_1 (/ burst_for +party_glow))) +double_0)))
+		(if (= act +act_cleared) (max 0d (- 1d (/ burst_for +party_glow))) 0d)))
 
 (defun stir-on (dt)
 	; (stir-on dt)
@@ -918,36 +918,36 @@
 			(act-set +act_play)))
 		((= act +act_again) (when (> act_for +again_long)
 			(try-again)
-			(if (> help +double_0) (happened-told +hap_hint))))
+			(if (> help 0d) (happened-told +hap_hint))))
 		((= act +act_drop)
 			;held at the rim till the next level is made, and that is first drawn
 			;once the ball is down the hole: a look a GPU has not met takes it
 			;tenths of a second to get ready, seen as a halt at the rim
 			(cond
 				(next_level)
-				((nor ahead (level-ahead)) (setq act_for +double_0))
+				((nor ahead (level-ahead)) (setq act_for 0d))
 				((>= act_for +fall_eye) (setq next_level ahead ahead :nil)))
 			(when (and (not landed) (> act_for +fall_lands))
 				(happened +hap_floor)
 				(setq landed :t))
 			(when (> act_for +drop_long)
 				(look-end render level)
-				(setq dark_from (lands-look) dark_to dark_from phase +double_1 level next_level next_level :nil index (inc index))
+				(setq dark_from (lands-look) dark_to dark_from phase 1d level next_level next_level :nil index (inc index))
 				(level-show)
-				(elem-set eye_at 1 +double_0)
+				(elem-set eye_at 1 0d)
 				(level-begin :t)))
 		(:t (party-on dt)
 			(if (or (> act_for +cleared_long) skipped) (stack-next))))
 	(unless (or (= act +act_play) (= act +act_look))
-		(defq k (- +double_1 (min +double_1 (* dt +lean_ease))))
+		(defq k (- 1d (min 1d (* dt +lean_ease))))
 		(setq lean_x (* lean_x k) lean_z (* lean_z k)))
 	;the look of the world the player is in, in the middle of a jump
 	(unless (or (= act +act_drop) (and (= act +act_jump) (< act_for +jump_turn)))
 		(if (and (= act +act_look) (<= (look-each) act_for (look-whole)) (not (elem-get level +level_alike)))
 			;all of the other world too, before it is played
-			(fade-to (- +double_1 (world-look)) +look_fade)
+			(fade-to (- 1d (world-look)) +look_fade)
 			(fade-to (world-look) +fade_long)))
-	(setq phase (min +double_1 (+ phase (/ dt fade_long)))))
+	(setq phase (min 1d (+ phase (/ dt fade_long)))))
 
 (defun ball-fallen (far)
 	; (ball-fallen far) -> place
@@ -955,24 +955,24 @@
 	;gap, so far down to a floor: on at the speed it came at, to rest over
 	;the middle, then down, and a bounce or two
 	(defq try (try-of level) from (. try :place) mid (roll-at (first (board-of level)) (. try :cell)) vel (. try :vel)
-		s (min +double_1 (/ act_for +fall_settle)) s2 (* s s) s3 (* s2 s)
-		k (+ (- (* +double_2 s3) (* +double_3 s2)) +double_1) on (* +fall_settle (+ (- s3 (* +double_2 s2)) s))
+		s (min 1d (/ act_for +fall_settle)) s2 (* s s) s3 (* s2 s)
+		k (+ (- (* 2d s3) (* 3d s2)) 1d) on (* +fall_settle (+ (- s3 (* 2d s2)) s))
 		way (# (+ (elem-get mid %0) (* k (- (elem-get from %0) (elem-get mid %0))) (* on (elem-get vel %0))))
-		falling (max +double_0 (- act_for +fall_from)) down (* +fall_pull +double_1/2 falling falling)
+		falling (max 0d (- act_for +fall_from)) down (* +fall_pull 0.5d falling falling)
 		;the bounces, each a quarter as high as the last, once it is there
-		since (- falling (sqrt (/ (* +double_2 far) +fall_pull))) high +fall_bounce y +double_0)
-	(when (> since +double_0)
+		since (- falling (sqrt (/ (* 2d far) +fall_pull))) high +fall_bounce y 0d)
+	(when (> since 0d)
 		(setq down far)
 		(times 3
-			(defq long (* +double_2 (sqrt (/ (* +double_2 high) +fall_pull))))
-			(and (>= since +double_0) (< since long) (setq y (* +fall_pull +double_1/2 since (- long since))))
-			(setq since (- since long) high (* high +double_1/4))))
+			(defq long (* 2d (sqrt (/ (* 2d high) +fall_pull))))
+			(and (>= since 0d) (< since long) (setq y (* +fall_pull 0.5d since (- long since))))
+			(setq since (- since long) high (* high 0.25d))))
 	(doubles (way 0) (+ (- (second from) down) y) (way 2)))
 
 (defun melting? ()
 	; (melting?) -> :t | :nil
 	;is the ball lost to a furnace, and not there yet
-	(and (= act +act_again) (>= (. (try-of level) :heat) +double_1)))
+	(and (= act +act_again) (>= (. (try-of level) :heat) 1d)))
 
 (defun lost-long ()
 	; (lost-long) -> double
@@ -981,40 +981,40 @@
 	(cond
 		((/= (get :crushed (try-of level)) -1) (+ +crack_from +crack_gone))
 		((melting?) +melt_long)
-		(+double_1/4)))
+		(0.25d)))
 
 (defun ball-now ()
 	; (ball-now) -> (place whole beam)
 	;where the ball is seen, how much of it, and the beam a jump has it in,
 	;(place strong), or :nil
-	(defq at (cat (. (try-of level) :place)) whole +double_1 beam :nil)
+	(defq at (cat (. (try-of level) :place)) whole 1d beam :nil)
 	(cond
 		((= act +act_jump)
-			(defq going (< act_for +double_1/2))
+			(defq going (< act_for 0.5d))
 			(setq at (cat (if going jump_from jump_to))
-				whole (if going (- +double_1 (/ act_for +jump_gone)) (/ (- act_for +jump_back) +jump_gone))
-				beam (list (doubles (first at) +double_0 (third at)) (sin (* +double_pi (min +double_1 (* +double_2 (if going act_for (- act_for +double_1/2)))))))))
+				whole (if going (- 1d (/ act_for +jump_gone)) (/ (- act_for +jump_back) +jump_gone))
+				beam (list (doubles (first at) 0d (third at)) (sin (* +double_pi (min 1d (* 2d (if going act_for (- act_for 0.5d)))))))))
 		((= act +act_tunnel)
 			;in at the one mouth, along out of sight, and up out of the other
-			(defq far (- act_for +tunnel_down) low (cond ((< far +double_0) (/ act_for +tunnel_down)) ((> far tunnel_long) (- +double_1 (/ (- far tunnel_long) +tunnel_down))) (+double_1))
-				k (ease-unit (/ far tunnel_long)) in (min +double_1 (/ act_for (* +tunnel_down +double_1/2))) from (vec-lerp jump_from tunnel_mouth in))
+			(defq far (- act_for +tunnel_down) low (cond ((< far 0d) (/ act_for +tunnel_down)) ((> far tunnel_long) (- 1d (/ (- far tunnel_long) +tunnel_down))) (1d))
+				k (ease-unit (/ far tunnel_long)) in (min 1d (/ act_for (* +tunnel_down 0.5d))) from (vec-lerp jump_from tunnel_mouth in))
 			(setq at (vec-lerp from jump_to k))
 			(elem-set at 1 (- +ball_radius (* +tunnel_deep low low)))
-			(unless (< low +double_1) (setq whole +double_0)))
+			(unless (< low 1d) (setq whole 0d)))
 		((= act +act_bridge)
 			;up the ramp, over, and down the other
-			(defq k (ease-unit (/ act_for tunnel_long)) over (nums-sub jump_to tunnel_mouth) off (max +double_0 (- +double_1 (/ act_for +bridge_on))) long (vec-length over))
+			(defq k (ease-unit (/ act_for tunnel_long)) over (nums-sub jump_to tunnel_mouth) off (max 0d (- 1d (/ act_for +bridge_on))) long (vec-length over))
 			(setq at (nums-add (nums-add tunnel_mouth (nums-scale over k)) (nums-scale (nums-sub jump_from tunnel_mouth) off)))
 			(elem-set at 1 (+ +ball_radius (bridge-ride (* k long) long))))
 		((= act +act_spring)
 			;thrown, up and down again as it goes
-			(defq k (min +double_1 (/ act_for tunnel_long)) over (nums-sub jump_to tunnel_mouth))
+			(defq k (min 1d (/ act_for tunnel_long)) over (nums-sub jump_to tunnel_mouth))
 			(setq at (nums-add tunnel_mouth (nums-scale over k)))
-			(elem-set at 1 (+ +ball_radius (* +double_4 k (- +double_1 k) (+ +spring_high (* +spring_far (vec-length over)))))))
+			(elem-set at 1 (+ +ball_radius (* 4d k (- 1d k) (+ +spring_high (* +spring_far (vec-length over)))))))
 		((= act +act_flipper)
 			;fast at first, and slower as it goes
-			(defq k (min +double_1 (/ act_for tunnel_long)))
-			(setq at (vec-lerp tunnel_mouth jump_to (* k (- 1.5d (* k +double_1/2))))))
+			(defq k (min 1d (/ act_for tunnel_long)))
+			(setq at (vec-lerp tunnel_mouth jump_to (* k (- 1.5d (* k 0.5d))))))
 		((= act +act_drop)
 			(setq at (ball-fallen +drop_far)))
 		((and (= act +act_cleared) (= (. (try-of level) :cell) (elem-get (board-of level) +board_hole)))
@@ -1025,14 +1025,14 @@
 				((and (defq item (elem-get (elem-get level +level_on) (. (try-of level) :cell))) (or (= (first item) +trick_gap) (= (get :dropped (try-of level)) (. (try-of level) :cell))))
 					(setq at (ball-fallen +ground_far)))
 				((/= (get :crushed (try-of level)) -1)
-					(setq whole (- +double_1 (/ (- act_for +crack_from) +crack_gone))))
+					(setq whole (- 1d (/ (- act_for +crack_from) +crack_gone))))
 				((melting?)
-					(elem-set at 1 (* +ball_radius (- +double_1 (min +double_1 (/ act_for +melt_long)))))
-					(setq whole (- +double_1 (/ (- act_for +melt_long) +double_1/2))))
-				((setq whole (- +double_1 (* +double_2 act_for)))))
+					(elem-set at 1 (* +ball_radius (- 1d (min 1d (/ act_for +melt_long)))))
+					(setq whole (- 1d (/ (- act_for +melt_long) 0.5d))))
+				((setq whole (- 1d (* 2d act_for)))))
 			;as high as the slope it is on, as it goes too
 			(setq at (slope-up at (. (try-of level) :slope)))))
-	(list at (max +double_0 (min +double_1 whole)) beam))
+	(list at (max 0d (min 1d whole)) beam))
 
 (defun eye-on (at dt)
 	; (eye-on at dt)
@@ -1040,16 +1040,16 @@
 	;dropped into, and never more of what is round it than it must; and as
 	;the play is held, close in on the ball
 	(defq whole (whole-seen) near (min (if running seen_want seen_held) whole) seen (if (and running (or (= act +act_cleared) (and (= act +act_look) (< act_for (look-whole))) (and (= act +act_drop) (> act_for +fall_eye)))) whole near)
-		k (min +double_1 (* dt (if (or (not running) (= act +act_look)) +double_2 +eye_ease))) mid (middle-of))
+		k (min 1d (* dt (if (or (not running) (= act +act_look)) 2d +eye_ease))) mid (middle-of))
 	(setq eye_seen (+ eye_seen (* (- seen eye_seen) k)))
-	(defq room (max +double_0 (* (- whole eye_seen) +double_1/2)))
+	(defq room (max 0d (* (- whole eye_seen) 0.5d)))
 	(each (lambda (i)
 			(defq to (max (- (elem-get mid i) room) (min (+ (elem-get mid i) room) (elem-get at i))))
 			(elem-set eye_at i (+ (elem-get eye_at i) (* (- to (elem-get eye_at i)) k))))
 		'(0 2))
 	;over the hole as the ball goes down it, and then after it
 	(when (= act +act_drop)
-		(unless (> act_for +fall_eye) (defq k (min +double_1 (* dt +fall_eye_ease)) mid (roll-at (first (board-of level)) (. (try-of level) :cell)))
+		(unless (> act_for +fall_eye) (defq k (min 1d (* dt +fall_eye_ease)) mid (roll-at (first (board-of level)) (. (try-of level) :cell)))
 		(each (# (elem-set eye_at %0 (+ (elem-get eye_at %0) (* k (- (elem-get mid %0) (elem-get eye_at %0)))))) '(0 2)))
 		(elem-set eye_at 1 (neg (* +drop_far (ease-unit (/ (- act_for +fall_eye) +fall_eye_long)))))))
 
@@ -1086,9 +1086,9 @@
 	;is a pixel of the view on the ball, or as near as a finger may be: half
 	;a cell, or so much of the view if all of a level is seen
 	(defq at (. (try-of level) :place) wide (n2d (first size)) cells (/ eye_seen wide)
-		dx (- (* (- (n2d x) (* wide +double_1/2)) cells) (- (first at) (first eye_at)))
-		dz (- (* (- (n2d y) (* wide +double_1/2)) cells) (- (third at) (third eye_at))))
-	(< (sqrt (+ (* dx dx) (* dz dz))) (max +double_1/2 (* eye_seen +touch_near))))
+		dx (- (* (- (n2d x) (* wide 0.5d)) cells) (- (first at) (first eye_at)))
+		dz (- (* (- (n2d y) (* wide 0.5d)) cells) (- (third at) (third eye_at))))
+	(< (sqrt (+ (* dx dx) (* dz dz))) (max 0.5d (* eye_seen +touch_near))))
 
 (defun over-badge (*canvas* right text colour signs)
 	; (over-badge *canvas* right text colour signs)
@@ -1163,7 +1163,7 @@
 	(. *canvas* :fill 0)
 	(each (lambda (power)
 			(bind '(x y big) (slot-box (!)))
-			(defq edge (max 2 (/ big 24)) uses (. try :uses power) q (n2q big) on (> (. try :running power) +double_0))
+			(defq edge (max 2 (/ big 24)) uses (. try :uses power) q (n2q big) on (> (. try :running power) 0d))
 			;one that is on is lit
 			(.-> *canvas* (:set_color (if on +argb_white (if (> uses 0) 0xffffe08a 0xff8a8f9c))) (:fbox x y big big)
 				(:set_color (if on (case power (+trick_speed 0xffb07800) (+trick_heavy 0xff2c62d8) (:t 0xffc04a7c)) 0xe0141820)) (:fbox (+ x edge) (+ y edge) (- big edge edge) (- big edge edge)))
@@ -1206,7 +1206,7 @@
 	(defq try (try-of level) words (cond ((and (= act +act_again) (> act_for (lost-long))) "TRY AGAIN") ((and (= act +act_cleared) (> act_for (first *party_at*))) "WELL DONE"))
 		;what a stack cleared has come to
 		under (and words (= act +act_cleared) (cat name ", all ten" (if grown (cat ", experience " (str grade)) "")))
-		says (str (list size words under told (switch-shown) (help-left) helping (map (# (list %0 (. try :uses %0) (> (. try :running %0) +double_0))) had_powers))))
+		says (str (list size words under told (switch-shown) (help-left) helping (map (# (list %0 (. try :uses %0) (> (. try :running %0) 0d))) had_powers))))
 	(cond
 		((and (empty? had_powers) (nor words told (switch-shown) (help-left))) '())
 		(:t (when (nql says over_says)
@@ -1215,7 +1215,7 @@
 				(over-write over try words under)
 				(setq over_says says over_gen (inc over_gen))
 				(def over :picture_gen over_gen))
-			(list (list +mesh_over '() (list (list 'show +double_1)) (list over) *over_files*)))))
+			(list (list +mesh_over '() (list (list 'show 1d)) (list over) *over_files*)))))
 
 (defun draw-frame (dt)
 	; (draw-frame dt)
@@ -1226,10 +1226,10 @@
 	(if (<= +act_tunnel act +act_again) (trail-left at))
 	(eye-on at dt)
 	(defq ;up in the room, as the box has it, leaning, and the ways about it
-		room_up (vec-norm (doubles (* lean_x (neg +lean_far)) +double_1 (* lean_z (neg +lean_far))))
-		right (vec-norm (nums-sub (doubles +double_1 +double_0 +double_0) (nums-scale room_up (first room_up))))
-		back (vec-cross-3d right room_up) forward (nums-scale room_up +double_-1) up (nums-scale back +double_-1)
-		eye (nums-add eye_at (nums-scale room_up (/ eye_seen (const (* +double_2 +spread)))))
+		room_up (vec-norm (doubles (* lean_x (neg +lean_far)) 1d (* lean_z (neg +lean_far))))
+		right (vec-norm (nums-sub (doubles 1d 0d 0d) (nums-scale room_up (first room_up))))
+		back (vec-cross-3d right room_up) forward (nums-scale room_up -1d) up (nums-scale back -1d)
+		eye (nums-add eye_at (nums-scale room_up (/ eye_seen (const (* 2d +spread)))))
 		view (view-matrix (view-lens +spread +spread +near +far) (view-look right up forward) eye)
 		;a way as the room has it: asked with each of the ball's pictures' own
 		;right as well, so the box's has another name
@@ -1243,7 +1243,7 @@
 		;a stack cleared, the lights go down, and each burst lights the box
 		low (party-low) sun_light (nums-scale (vec-lerp +day_light +night_light dark) low)
 		sky_light (nums-add (nums-scale (vec-lerp +day_sky +night_sky dark) low) (party-colour))
-		sun_size (+ (* eye_seen 1.7d) +double_3)
+		sun_size (+ (* eye_seen 1.7d) 3d)
 		sun_lens (sun-lens-floor eye_at sun sun_size +sun_deep +sun_texels) casts (list)
 		dropping (= act +act_drop) gone (drop-gone)
 		;the room is that of the level most seen
@@ -1251,69 +1251,69 @@
 		;the light's map is a pass, and only the GPU draws those. What shades
 		;is one world or the other, one level or the next: what changes does
 		;so half way, when there is no shade, so none is seen to come or go
-		gpu (. render :gpu?) sun_pic (if gpu "p sun" sun_blank) half_way (if dropping gone (if (/= dark_from dark_to) (ease-unit phase) +double_0))
-		shade (if gpu (abs (- +double_1 (* +double_2 half_way))) +double_0)
+		gpu (. render :gpu?) sun_pic (if gpu "p sun" sun_blank) half_way (if dropping gone (if (/= dark_from dark_to) (ease-unit phase) 0d))
+		shade (if gpu (abs (- 1d (* 2d half_way))) 0d)
 		place_in (list (list 'sun_lens sun_lens) (sun-push "sun" +sun_texels sun_size +sun_push))
 		lit_all (cat (list (list 'sun sun) (list 'sun_light sun_light) (list 'sky_light sky_light)
 			(list 'sun_on shade)) (sun-vals "sun" +sun_texels sun_size +sun_deep))
 		fade_in (list (list 'phase phase) (list 'dark_from dark_from) (list 'dark_to dark_to))
 		;the level under it, in the world the ball drops in
-		under_dark (lands-look) under_in (list (list 'phase +double_1) (list 'dark_from under_dark) (list 'dark_to under_dark) (list 'lit_up gone))
-		ball_in (list 'ball (cat at (doubles (if (> whole +double_1/2) +ball_radius +double_0))))
-		none_in (list 'ball (cat at (doubles +double_0)))
+		under_dark (lands-look) under_in (list (list 'phase 1d) (list 'dark_from under_dark) (list 'dark_to under_dark) (list 'lit_up gone))
+		ball_in (list 'ball (cat at (doubles (if (> whole 0.5d) +ball_radius 0d))))
+		none_in (list 'ball (cat at (doubles 0d)))
 		foe (get :foe (try-of level))
 		;all there is but the ball, from an eye
 		draw (lambda (view eye forward right up casts ball_in near)
-			(defq view_in (cat (list (list 'lens view)) place_in) lit_in (cat (list (list 'eye eye) ball_in (list 'seconds clock)) lit_all) under (> gone +double_1/2))
-			(cat (if next_level (look-draws next_level eye view_in (cat lit_in under_in) +double_1 under_dark +drop_far :nil clock (if under casts) sun_lens sun_pic near) '())
-				(look-draws level eye view_in (cat (list (list 'lit_up +double_1)) lit_in fade_in) (- +double_1 gone) dark +double_0 dropping clock (unless under casts) sun_lens sun_pic near)
-				(if foe (look-foe foe view_in (cat (list (list 'lit_up +double_1)) lit_in fade_in) (* (- +double_1 gone) (if (= (. foe :world) +side_dark) dark (- +double_1 dark))) clock (unless under casts) sun_lens sun_pic) '())))
+			(defq view_in (cat (list (list 'lens view)) place_in) lit_in (cat (list (list 'eye eye) ball_in (list 'seconds clock)) lit_all) under (> gone 0.5d))
+			(cat (if next_level (look-draws next_level eye view_in (cat lit_in under_in) 1d under_dark +drop_far :nil clock (if under casts) sun_lens sun_pic near) '())
+				(look-draws level eye view_in (cat (list (list 'lit_up 1d)) lit_in fade_in) (- 1d gone) dark 0d dropping clock (unless under casts) sun_lens sun_pic near)
+				(if foe (look-foe foe view_in (cat (list (list 'lit_up 1d)) lit_in fade_in) (* (- 1d gone) (if (= (. foe :world) +side_dark) dark (- 1d dark))) clock (unless under casts) sun_lens sun_pic) '())))
 		;the light the ball leaves, after the ball, for it comes up over its back
-		left (# (look-trail trail at (> dark +double_1/2) %0 %1 (- +double_1 gone) clock))
+		left (# (look-trail trail at (> dark 0.5d) %0 %1 (- 1d gone) clock))
 		foe_left (# (if (and foe (not (. foe :gone)) (nempty? foe_trail))
-			(look-trail foe_trail (. foe :stands) (> dark +double_1/2) %0 %1 (- +double_1 gone) clock (if (get :super foe) *look_super_trail* *look_foe_trail*)) '()))
+			(look-trail foe_trail (. foe :stands) (> dark 0.5d) %0 %1 (- 1d gone) clock (if (get :super foe) *look_super_trail* *look_foe_trail*)) '()))
 		;the snow of a globe, after all else but what is seen through too
 		snow (lambda (view eye)
 			(defq view_in (cat (list (list 'lens view)) place_in) lit_in (cat (list (list 'eye eye)) lit_all))
-			(cat (if next_level (look-snow next_level eye view_in (cat lit_in under_in) +double_1 under_dark +drop_far) '())
-				(look-snow level eye view_in (cat (list (list 'lit_up +double_1)) lit_in fade_in) (- +double_1 gone) dark +double_0)))
+			(cat (if next_level (look-snow next_level eye view_in (cat lit_in under_in) 1d under_dark +drop_far) '())
+				(look-snow level eye view_in (cat (list (list 'lit_up 1d)) lit_in fade_in) (- 1d gone) dark 0d)))
 		;what can be seen: about the eye, but as one drops, and about the ball
-		main (draw view eye forward right up casts ball_in (unless dropping (list (first eye_at) (third eye_at) (+ (/ eye_seen +double_2) +double_1))))
+		main (draw view eye forward right up casts ball_in (unless dropping (list (first eye_at) (third eye_at) (+ (/ eye_seen 2d) 1d))))
 		faces_slow (> frame_took +faces_slow)
 		ball (look-ball at +ball_radius (cat (list (list 'lens view)) place_in)
-			(cat (list (list 'eye eye) ball_in (list 'lit_up +double_1)) lit_all fade_in) whole
-			(if (and (= act +act_again) (/= (get :crushed (try-of level)) -1)) (min +double_1 (/ act_for +crack_long)) +double_0)
-			(if (melting?) (min +double_1 (/ act_for +melt_long)) +double_0)
-			(min +double_1 (. (try-of level) :heat)) seen_weight jump_colour clock casts sun_lens sun_pic)
-		faces (if (> whole +double_0)
+			(cat (list (list 'eye eye) ball_in (list 'lit_up 1d)) lit_all fade_in) whole
+			(if (and (= act +act_again) (/= (get :crushed (try-of level)) -1)) (min 1d (/ act_for +crack_long)) 0d)
+			(if (melting?) (min 1d (/ act_for +melt_long)) 0d)
+			(min 1d (. (try-of level) :heat)) seen_weight jump_colour clock casts sun_lens sun_pic)
+		faces (if (> whole 0d)
 			(look-faces at (lambda (view forward right up)
 				(cat (draw view at forward right up :nil none_in (list (first at) (third at) +faces_far)) (left view at) (foe_left view at)
-					(look-room room_of theme clock (in_room forward) (in_room right) (in_room up) +double_1 sun_room sun_light dark) (snow view at))) (and faces_slow (> faces_turn +faces_all) faces_turn)) '())
+					(look-room room_of theme clock (in_room forward) (in_room right) (in_room up) 1d sun_room sun_light dark) (snow view at))) (and faces_slow (> faces_turn +faces_all) faces_turn)) '())
 		;what glows over a level so far down, its lamps, its lasers and furnaces
 		glows (lambda (level cover dark down)
 			(defq view_in (cat (list (list 'lens view)) place_in))
 			(cat (look-glows level view_in cover dark down) (look-rays level view_in cover dark down clock)))
-		pixel (/ (* +double_2 +spread) (n2d (second size))) try (try-of level))
+		pixel (/ (* 2d +spread) (n2d (second size))) try (try-of level))
 	(sub-frames-frame render (cat main ball (left view eye) (foe_left view eye)
 			(look-room room_of theme clock (in_room forward) (in_room right) (in_room up) +spread sun_room sun_light dark)
 			(snow view eye)
 			(if (= act +act_cleared) (apply (const cat) (map (lambda (sparks colour)
 					(. sparks :draws clock (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'gravity +party_pull)
-							(list 'wrap (const (doubles +double_0 +double_0 +double_0))) (list 'pixel pixel) (list 'pixels +double_1) (list 'long +double_0))
-						(list (list 'colour colour) (list 'light colour) (list 'most +double_1) (list 'lit +double_0) (list 'vary +double_0) (list 'hold +double_1)
-							(list 'rounded +double_1/2) (list 'soft 0.4d)) '() *spark_files* :none))
+							(list 'wrap (const (doubles 0d 0d 0d))) (list 'pixel pixel) (list 'pixels 1d) (list 'long 0d))
+						(list (list 'colour colour) (list 'light colour) (list 'most 1d) (list 'lit 0d) (list 'vary 0d) (list 'hold 1d)
+							(list 'rounded 0.5d) (list 'soft 0.4d)) '() *spark_files* :none))
 				party *party_colours*)) '())
-			(glows level (- +double_1 gone) dark +double_0)
+			(glows level (- 1d gone) dark 0d)
 			(if next_level (glows next_level gone under_dark +drop_far) '())
-			(puff-draws puffs clock (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'wrap (const (doubles +double_0 +double_0 +double_0)))
-				(list 'pixel pixel) (list 'pixels +double_1) (list 'long +double_0)) (nums-add sky_light (nums-scale sun_light 0.6d))
+			(puff-draws puffs clock (list (list 'lens view) (list 'eye eye) (list 'right right) (list 'up up) (list 'wrap (const (doubles 0d 0d 0d)))
+				(list 'pixel pixel) (list 'pixels 1d) (list 'long 0d)) (nums-add sky_light (nums-scale sun_light 0.6d))
 				;a chip off a wall in the light that wall is in
-				(cat (look-chip (theme-now) (= (. try :world) +side_dark)) lit_all (look-lit level +double_0 dark)
+				(cat (look-chip (theme-now) (= (. try :world) +side_dark)) lit_all (look-lit level 0d dark)
 					(list (list 'sun_lens sun_lens) (list 'eye eye) (list 'right right) (list 'up up)))
 				(list sun_pic))
 			(if beam (look-beam (first beam) (second beam) (cat (list (list 'lens view)) place_in) jump_colour clock) '())
 			;how long speed yet runs, while it does
-			(if (<= (. try :running +trick_speed) +double_0) '()
+			(if (<= (. try :running +trick_speed) 0d) '()
 				(charge-bars (list :nil (. try :running +trick_speed))
 					+mesh_box +bar_files view eye right up forward pixel +spread +spread +bar_at))
 			(over-draws))
@@ -1358,24 +1358,24 @@
 			(app-canvas-new)
 			(when (and running level)
 				(setq clock (+ clock dt))
-				(if level (setq seen_weight (+ seen_weight (* (min +double_1 (* dt +weight_ease)) (- (n2d (. (try-of level) :weight)) seen_weight)))))
+				(if level (setq seen_weight (+ seen_weight (* (min 1d (* dt +weight_ease)) (- (n2d (. (try-of level) :weight)) seen_weight)))))
 				(light-on dt)
 				(unless waited (act-on dt) (level-ahead)))
 			;from the one world to the other goes on as the play is held
-			(when (and (not running) (< phase +double_1))
-				(setq phase (min +double_1 (+ phase (/ dt fade_long))))
+			(when (and (not running) (< phase 1d))
+				(setq phase (min 1d (+ phase (/ dt fade_long))))
 				(app-wake))
 			(when level
 				(defq try (try-of level) rolls (and running (not waited) (= act +act_play) (not (. try :aloft?))))
 				(bind '(& & east south) (get :wash try))
 				;water is heard as it goes, and a little when it does not
 				(defq seen_floor (elem-get (theme-seen dark_to) +theme_floor))
-				(happen-around seen_floor (if (= seen_floor +floor_water) (min +double_1 (+ 0.12d (abs east) (abs south)))))
-				(happen-heat (if rolls (min +double_1 (. try :heat)) +double_0) (side-of))
+				(happen-around seen_floor (if (= seen_floor +floor_water) (min 1d (+ 0.12d (abs east) (abs south)))))
+				(happen-heat (if rolls (min 1d (. try :heat)) 0d) (side-of))
 				(cond
-					((= act +act_tunnel) (happen-roll +floor_pipe +double_1/2 :nil (side-of)))
-					((= act +act_bridge) (happen-roll +floor_bridge +double_1/2 :nil (side-of) (first (ball-now))))
-					((happen-roll (elem-get (theme-now) +theme_floor) (if rolls (/ (vec-length (. try :vel)) (. try :top)) +double_0) (and rolls (. try :blown?)) (side-of) (. try :place)
+					((= act +act_tunnel) (happen-roll +floor_pipe 0.5d :nil (side-of)))
+					((= act +act_bridge) (happen-roll +floor_bridge 0.5d :nil (side-of) (first (ball-now))))
+					((happen-roll (elem-get (theme-now) +theme_floor) (if rolls (/ (vec-length (. try :vel)) (. try :top)) 0d) (and rolls (. try :blown?)) (side-of) (. try :place)
 						(board-used? (board-of level) (. try :cell))))))
 			(and level (not (hold-up?)) (draw-frame dt))
 			;the eye may be still on its way though the play is held
@@ -1424,7 +1424,7 @@
 		music (Music select +select_music) music_on (. *config* :find :music)
 		light_at (/ (n2d (. *config* :find :light)) (const (n2d +light_steps)))
 		mode (. *config* :find :mode))
-	(if (> (defq kept (. *config* :find :seen)) 0) (setq seen_want (max +seen_least (/ (n2d kept) +double_10))))
+	(if (> (defq kept (. *config* :find :seen)) 0) (setq seen_want (max +seen_least (/ (n2d kept) 10d))))
 	(detail-set)
 	(. *mode* :set_selected mode)
 	(stack-kept)
@@ -1464,7 +1464,7 @@
 							(if training (training-end))
 							;back to the first game of all is a new player
 							(if (= to 0) (setq learnt 0))
-							(setq grade to help +double_0 index 0 by_hand (= mode +mode_manual))
+							(setq grade to help 0d index 0 by_hand (= mode +mode_manual))
 							(stack-set name)))
 					((= id +event_level)
 						(if (/= (defq to (get :value *level*)) index) (level-pick to)))

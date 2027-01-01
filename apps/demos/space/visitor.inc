@@ -45,8 +45,8 @@
 (defq +visit_first_least (* 25 +second) +visit_first_more (* 15 +second) +visit_least (* 150 +second) +visit_more (* 150 +second)
 	+visit_from 520d +visit_gone 470d +pace_ahead 60d +pace_out 0.9d +pace_in 1.3d +pace_up 4d
 	+pace_least 2500000 +pace_more (* 2 +second) +come_speed 90d +leave_speed 240d
-	+visit_ease 1.2d +probe_reach 600d +beam_least 20d +beam_ray +double_1 +block_least 10d +probe_wide 0.55d +probe_high 0.42d +probe_middle 0.7d +probe_long (* 6 +second)
-	+visit_beam_wide 0.42d +beam_bright +double_1 +beam_facing 0.97d +beam_held 0.8d
+	+visit_ease 1.2d +probe_reach 600d +beam_least 20d +beam_ray 1d +block_least 10d +probe_wide 0.55d +probe_high 0.42d +probe_middle 0.7d +probe_long (* 6 +second)
+	+visit_beam_wide 0.42d +beam_bright 1d +beam_facing 0.97d +beam_held 0.8d
 	+leave_aside 0.8d +track_ease 8d +startle_long (* 2 +second)
 	+alarm_long 2500000 +bolt_speed 380d +near_enough 6d +come_long (* 8 +second)
 	;the parts it is made of, of Flight's: the saucer, the ring, the lamp
@@ -58,7 +58,7 @@
 	+tube_flare 1.15d +triangle_size 11d
 	;where it comes from, of how far off, ahead and aside, and how much of
 	;its speed it moves it at least to turn it
-	+come_from 0.7d +turn_least +double_1/10
+	+come_from 0.7d +turn_least 0.1d
 	;how near straight up or down its beam goes before it is turned about
 	;another way across
 	+beam_steep 0.9d
@@ -72,7 +72,7 @@
 	+visitor_gyre 0.4d +wobble_calm 1.5d
 	;how fast its up turns to what it wants, a second, and how far down its
 	;beam starts, of its size
-	+up_ease +double_2 +belly 0.15d
+	+up_ease 2d +belly 0.15d
 	;the visitor now: the craft, :nil away; what it is doing, when it comes
 	;next, where it is and its way, how long it does what it does, the rock
 	;it looks at, how bright its beam, till when it flashes red, the side it
@@ -83,13 +83,13 @@
 	;told it touches since it was last hit off them, and the world its
 	;handlers are of
 	visitor :nil visit_phase :away visit_next 0 visit_at :nil visit_way :nil visit_until 0 visit_rock :nil
-	visit_beam +double_0 visit_alarm 0 visit_side +double_1 visit_goal :nil visit_up :nil visit_across :t visit_bulk +double_0 visit_body :nil
+	visit_beam 0d visit_alarm 0 visit_side 1d visit_goal :nil visit_up :nil visit_across :t visit_bulk 0d visit_body :nil
 	visit_bodies (list) visit_parts_had -1 visit_met (list) visit_world :nil)
 
 (defun make-scout ()
 	; (make-scout) -> scene_node
 	;Flight's scout, (craft-scout), so big, the whole of it turning slowly
-	(def (defq scout (Scene-node "scout")) :size +double_8 :spin +scout_spin)
+	(def (defq scout (Scene-node "scout")) :size 8d :spin +scout_spin)
 	(craft-scout scout))
 
 (defun make-triangle ()
@@ -121,10 +121,10 @@
 	;low bits of draws one after another go together
 	(defq pick (/ (random 1000000) 125000))
 	(setq visitor (if (bits? pick +visit_pick_scout) (make-scout) (make-triangle))
-		visit_side (if (bits? pick +visit_pick_right) +double_1 +double_-1) visit_across (bits? pick +visit_pick_across)
+		visit_side (if (bits? pick +visit_pick_right) 1d -1d) visit_across (bits? pick +visit_pick_across)
 		visit_at (nums-add eye (nums-add (nums-scale forward (* +visit_from +come_from))
 			(nums-scale (if visit_across right up) (* visit_side +visit_from +come_from))))
-		visit_way (vec-norm (nums-sub eye visit_at)) visit_phase :come visit_beam +double_0 visit_alarm 0 visit_goal :nil
+		visit_way (vec-norm (nums-sub eye visit_at)) visit_phase :come visit_beam 0d visit_alarm 0 visit_goal :nil
 		visit_until (+ field_now +come_long)
 		visit_up (cat up)
 		;a thing of the field's world, moved as it steers, set wobbling by a
@@ -132,7 +132,7 @@
 		;visit-place, met every step with the rocks and buoys they touch,
 		;which the world's sweep tells of, visit-met
 		visit_body (. (field-physics) :add :visitor (cat visit_at) :nil
-			:spin (doubles +double_0 +double_0 +double_0 +double_1 +double_0 +double_0 +double_0)
+			:spin (doubles 0d 0d 0d 1d 0d 0d 0d)
 			:type +type_visitor :mask (const (bit-mask +type_rock +type_buoy)) :every 1
 			:mass +visitor_mass :rate +visitor_shove :gyre (* (get :size visitor) +visitor_gyre))
 		visit_bodies (list) visit_parts_had -1 visit_met (list))
@@ -171,7 +171,7 @@
 					(nums-add (nums-scale right (* visit_side (- (* +pace_ahead spread_x +pace_out) in)))
 						(nums-scale up +pace_up))
 					(nums-scale up (* visit_side (- (* +pace_ahead spread_y +pace_out) in)))))))
-		((nums-add visit_at (nums-scale visit_way +double_10)))))
+		((nums-add visit_at (nums-scale visit_way 10d)))))
 
 (defun visit-rock-at (eye &optional i)
 	; (visit-rock-at eye [i]) -> doubles
@@ -186,12 +186,12 @@
 	;from out past its own size, so not a rock it sits beside, on past each
 	;small one, till rock i or a big one
 	(defq d (nums-sub (visit-rock-at eye i) visit_at) far (sqrt (nums-dot d d)) at (get :size visitor)
-		way (nums-scale d (/ +double_1 far)) owners (get :owners world) rock i)
+		way (nums-scale d (/ 1d far)) owners (get :owners world) rock i)
 	(while (and (< at far) (defq hit (. world :cast (nums-add visit_at (nums-scale way at)) way (- far at) +beam_ray +type_rock))
 			(/= (setq rock (elem-get owners (first hit))) i)
 			(< (defq bulk (elem-get (elem-get rocks rock) +asteroid_bulk)) +block_least))
 		;past the small one, its width on
-		(setq at (+ at (second hit) (* +double_2 bulk)) rock i))
+		(setq at (+ at (second hit) (* 2d bulk)) rock i))
 	(if (/= rock i) rock))
 
 (defun visit-rock (eye forward right up world)
@@ -207,12 +207,12 @@
 			(enum-bind +asteroid rock at bulk kind)
 			(defq seen (way-from-eye at eye)
 				ahead (nums-dot seen forward) by (sqrt (nums-dot seen seen)))
-			(and (> ahead +double_0) (< by rock_far)
+			(and (> ahead 0d) (< by rock_far)
 				(< (abs (nums-dot seen right)) (* ahead +probe_wide))
 				(< (abs (nums-dot seen up)) (* ahead +probe_high))
 				(< (+ (* bulk (elem-get kind_reach kind)) +beam_least)
 					(sqrt (nums-dot (defq d (nums-sub (nums-add eye seen) visit_at)) d)) +probe_reach)
-				(push ins (list (* (/ bulk by) (- +double_1 (* +probe_middle
+				(push ins (list (* (/ bulk by) (- 1d (* +probe_middle
 					(/ (+ (abs (nums-dot seen right)) (abs (nums-dot seen up))) ahead (+ +probe_wide +probe_high)))))
 					(!)))))
 		rocks)
@@ -232,7 +232,7 @@
 	;the visitor where it is, its y its up, visitor-step, its z the way it
 	;goes made square to that, its size
 	(defq y visit_up x (vec-cross-3d y visit_way))
-	(if (< (nums-dot x x) +turn_least) (setq x (vec-cross-3d y (doubles +double_1 +double_0 +double_0))))
+	(if (< (nums-dot x x) +turn_least) (setq x (vec-cross-3d y (doubles 1d 0d 0d))))
 	(defq x (vec-norm x) z (vec-cross-3d x y) s (get :size visitor))
 	(mat4x4-axes (nums-scale x s) (nums-scale y s) (nums-scale z s) visit_at))
 
@@ -247,9 +247,9 @@
 	; (visitor-calm dt)
 	;its wobble dying away, its spin slowed and its turn eased back
 	(when (defq spin (elem-get (get :spins mover) visit_body))
-		(defq k (min +double_1 (* dt +wobble_calm))
-			q (quat-slerp (slice spin +whirl_turn_first +whirl_size) (const (doubles +double_1 +double_0 +double_0 +double_0)) k))
-		(each! (lambda (v) (elem-set spin (!) (* v (- +double_1 k)))) (list (slice spin +whirl_rate_first +whirl_turn_first)))
+		(defq k (min 1d (* dt +wobble_calm))
+			q (quat-slerp (slice spin +whirl_turn_first +whirl_size) (const (doubles 1d 0d 0d 0d)) k))
+		(each! (lambda (v) (elem-set spin (!) (* v (- 1d k)))) (list (slice spin +whirl_rate_first +whirl_turn_first)))
 		(each! (lambda (v) (elem-set spin (+ +whirl_turn_first (!)) v)) (list q))))
 
 (defun visit-part (m shape)
@@ -260,7 +260,7 @@
 	(bind '(mid fit bound) shape)
 	(defq x (doubles (first m) (elem-get m 4) (elem-get m 8)) y (doubles (second m) (elem-get m 5) (elem-get m 9))
 		z (doubles (third m) (elem-get m 6) (elem-get m 10)) s (sqrt (nums-dot x x)) k (recip s))
-	(list (slice (mat4x4-vec4-mul m (cat mid (doubles +double_1))) 0 3)
+	(list (slice (mat4x4-vec4-mul m (cat mid (doubles 1d))) 0 3)
 		(collide-after (quat-axes-turn (nums-scale x k) (nums-scale y k) (nums-scale z k)) fit)
 		(cat (list (first bound)) (map! (# (* %0 s)) (list bound) 1 -1))))
 
@@ -297,7 +297,7 @@
 				goal (visit-goal eye forward right up spread_x spread_y) to (nums-sub goal visit_at) far (sqrt (nums-dot to to))
 				speed (if (eql visit_phase :leave) (if (> visit_alarm now) +bolt_speed +leave_speed) +come_speed)
 				;how fast it turns to what it looks at, quick once its beam is on
-				ease (if (> visit_beam +double_1/2) +track_ease +up_ease))
+				ease (if (> visit_beam 0.5d) +track_ease +up_ease))
 			;on with what it makes for as that moves, the ship, and toward it,
 			;eased as it nears, no faster than it goes; beaming a rock or
 			;startled, still where it is, the ship no longer kept by, so it can
@@ -309,8 +309,8 @@
 					(setq visit_goal :nil))
 				(:t (if visit_goal (setq visit_at (nums-add visit_at (nums-sub goal visit_goal))))
 					(setq visit_goal goal to (nums-sub goal visit_at) far (sqrt (nums-dot to to)))
-					(when (> far +double_0)
-						(defq step (min (* far (min +double_1 (* dt +visit_ease))) (* speed dt)))
+					(when (> far 0d)
+						(defq step (min (* far (min 1d (* dt +visit_ease))) (* speed dt)))
 						(setq visit_at (nums-add visit_at (nums-scale to (/ step far))))
 						(if (> step (* +come_speed dt +turn_least)) (setq visit_way (vec-norm to))))))
 			;keeping station it turns its nose to the ship, curious; looking at a
@@ -318,11 +318,11 @@
 			(when (find visit_phase '(:pace :probe :startled))
 				(defq look (if (and visit_rock (eql visit_phase :probe))
 						(nums-sub (visit-rock-at eye) visit_at) (nums-sub eye visit_at)))
-				(setq visit_way (vec-norm (vec-lerp visit_way (vec-norm look) (min +double_1 (* dt ease))))))
+				(setq visit_way (vec-norm (vec-lerp visit_way (vec-norm look) (min 1d (* dt ease))))))
 			;where it would be its body's velocity, the mover's to move it; and
 			;off the rocks it meets, a hit of the mover each, the lighter by far,
 			;so it slides round them
-			(if (> dt +double_0) (nums-scale (nums-sub visit_at from) (recip dt) (. mover :vel visit_body)))
+			(if (> dt 0d) (nums-scale (nums-sub visit_at from) (recip dt) (. mover :vel visit_body)))
 			;off each rock and buoy the world's sweep found a part of it meets,
 			;visit-met, by the part's own bound, of the one body, a hit off its
 			;middle setting it wobbling; then its parts where they are now, for
@@ -338,14 +338,14 @@
 			(defq want_up (if (and visit_rock (eql visit_phase :probe))
 					(vec-norm (nums-sub visit_at (visit-rock-at eye)))
 					(vec-norm (nums-add up (nums-scale (vec-norm (nums-sub eye visit_at)) +tip_to_eye)))))
-			(setq visit_up (vec-norm (vec-lerp visit_up want_up (min +double_1 (* dt ease)))))
+			(setq visit_up (vec-norm (vec-lerp visit_up want_up (min 1d (* dt ease)))))
 			;its beam eased on as it looks at a rock with its underside turned to
 			;it, and held on unless it is turned well off; off at once else, as
 			;it leaves or is hit
 			(setq visit_beam (if (and (eql visit_phase :probe) (<= visit_alarm now)
-					(> (nums-dot visit_up want_up) (if (> visit_beam +double_1/2) +beam_held +beam_facing)))
-				(+ visit_beam (* (- +double_1 visit_beam) (min +double_1 (* dt +double_3))))
-				+double_0))
+					(> (nums-dot visit_up want_up) (if (> visit_beam 0.5d) +beam_held +beam_facing)))
+				(+ visit_beam (* (- 1d visit_beam) (min 1d (* dt 3d))))
+				0d))
 			(case visit_phase
 				(:come (when (or (< far +near_enough) (> now visit_until))
 					(setq visit_phase :pace visit_until (visit-time +pace_least +pace_more))))
@@ -364,7 +364,7 @@
 					(when (or (> now visit_until) (/= (elem-get (elem-get rocks visit_rock) +asteroid_bulk) visit_bulk)
 						(> (sqrt (nums-dot (defq d (nums-sub (visit-rock-at eye) visit_at)) d)) +probe_reach)
 						(> (sqrt (nums-dot (defq d (nums-sub (visit-rock-at eye) eye)) d)) rock_far))
-					(setq visit_phase :leave visit_beam +double_0 visit_way (visit-away eye right up))))
+					(setq visit_phase :leave visit_beam 0d visit_way (visit-away eye right up))))
 				(:leave (when (> (sqrt (nums-dot (defq d (nums-sub visit_at eye)) d)) +visit_gone)
 					(. (field-physics) :remove visit_body)
 					(setq visitor :nil visit_body :nil visit_bodies (list) visit_met (list) visit_phase :away visit_next (visit-time +visit_least +visit_more))))))))
@@ -392,13 +392,13 @@
 		(defq mats (list (visitor-placed)) red (> visit_alarm field_now))
 		(. visitor :walk_nodes
 			(lambda (node &)
-				(if (def? :spin node) (. node :set_rotation +double_0 (* seconds (get :spin node)) +double_0))
+				(if (def? :spin node) (. node :set_rotation 0d (* seconds (get :spin node)) 0d))
 				(push mats (defq m (mat4x4-mul (last mats) (. node :get_matrix))))
 				(and (def? :part node) (elem-get had (find (get :part node) visitor_parts))
 					(push out (list (+ mesh_base (get :part node))
 						(cat (list (list 'model m) (list 'lens view)) vvals)
 						(cat pvals (list (list 'tint (get :tint node))
-							(list 'glow (if (and red (> (nums-dot (get :glow node) (get :glow node)) +double_0))
+							(list 'glow (if (and red (> (nums-dot (get :glow node) (get :glow node)) 0d))
 								(rgb 2.0 0.1 0.08) (get :glow node)))
 							(list 'film (get :film node)) (list 'panels (get :panels node))
 							(list 'lamps (if red (rgb 2.0 0.1 0.08) (get :lamps node)))))
@@ -412,15 +412,15 @@
 	;its beam on the rock it looks at, as bright as it is on: from under it
 	;to the rock, a third as wide as the craft, pale blue
 	(cond
-		((and visitor visit_rock (> visit_beam +double_1/20))
+		((and visitor visit_rock (> visit_beam 0.05d))
 			(enum-bind +asteroid (elem-get rocks visit_rock) bulk kind)
 			;from its underside to the rock's face, where the rock is seen
 			(defq at (visit-rock-at eye))
 			(defq from (nums-sub visit_at (nums-scale visit_up (* (get :size visitor) +belly))) d (nums-sub at from)
-				long (* (max +double_1 (- (sqrt (nums-dot d d)) (* bulk (elem-get kind_reach kind) +double_1/2))) visit_beam)
+				long (* (max 1d (- (sqrt (nums-dot d d)) (* bulk (elem-get kind_reach kind) 0.5d))) visit_beam)
 				d (vec-norm d)
-				x (vec-norm (vec-cross-3d d (if (> (abs (second d)) +beam_steep) (doubles +double_1 +double_0 +double_0)
-					(doubles +double_0 +double_1 +double_0))))
+				x (vec-norm (vec-cross-3d d (if (> (abs (second d)) +beam_steep) (doubles 1d 0d 0d)
+					(doubles 0d 1d 0d))))
 				;square to it, as the tube's own are, not its mirror, so its faces
 				;face out
 				z (vec-cross-3d d x) wide (* (get :size visitor) +visit_beam_wide))

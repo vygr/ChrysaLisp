@@ -61,20 +61,20 @@
 ;the share of that, and how fast it comes to it, a share a second; its
 ;turn's spring and the most it turns, radians a second, and the share of
 ;that for each wing it has lost
-(defq +fighter_cruise 110d +fighter_run 140d +fighter_limp 0.6d +fighter_grip +double_3 +fighter_k 2.5d +fighter_turn 1.3d
-	+fighter_lame 0.8d +fighter_lean +double_2 +fighter_lean_most 1.2d +fighter_wide +double_6
+(defq +fighter_cruise 110d +fighter_run 140d +fighter_limp 0.6d +fighter_grip 3d +fighter_k 2.5d +fighter_turn 1.3d
+	+fighter_lame 0.8d +fighter_lean 2d +fighter_lean_most 1.2d +fighter_wide 6d
 	;how long it flies straight as it comes out of its bay; how near its
 	;target it breaks away, or after how long, and then how far off, and
 	;for how long at most; how near that is there
-	+launch_time 2.5d +launch_speed 45d +break_near 90d +attack_least +double_8 +attack_most 16d +break_far 380d
-	+break_least +double_2 +break_most +double_5 +break_there 60d
+	+launch_time 2.5d +launch_speed 45d +break_near 90d +attack_least 8d +attack_most 16d +break_far 380d
+	+break_least 2d +break_most 5d +break_there 60d
 	;its squadron: how far off it sees them, how near is too near, and how
 	;much it goes by their way, their middle and the push apart
-	+mates_far 180d +mates_near 35d +mates_same +double_1/4 +mates_middle +double_1/10 +mates_apart +double_1
+	+mates_far 180d +mates_near 35d +mates_same 0.25d +mates_middle 0.1d +mates_apart 1d
 	;what stands: asked of every so many frames, so far ahead, seconds,
 	;within how far of there, metres, and gone round for so long; and how
 	;near it itself may be; and how far from the middle the battle goes
-	+look_every 4 +look_ahead 1.6d +look_wide 75d +look_time +double_1/2 +look_body +double_10 +battle_far 2500d
+	+look_every 4 +look_ahead 1.6d +look_wide 75d +look_time 0.5d +look_body 10d +battle_far 2500d
 	;its guns: how far off it fires, how near its sights, the cosine, how
 	;long between shots, so many at a time, and between those; how fast
 	;the bolts go and how far they may go wide, of 1
@@ -82,8 +82,8 @@
 	;how many hits one takes, and how many of its body, before it blows up;
 	;how fast what is thrown out of it goes; and how long till another
 	;comes in its place
-	+hits_most 5 +body_most 2 +thrown 7d +again_least +double_6 +again_most 14d
-	+flies_none (doubles +double_0 +double_0 +double_0) +inst_long 20)
+	+hits_most 5 +body_most 2 +thrown 7d +again_least 6d +again_most 14d
+	+flies_none (doubles 0d 0d 0d) +inst_long 20)
 
 ;the parts of each kind as it flies, minus z ahead; its guns, the tip of
 ;each wing, by the part it is of; and its shapes' keys, in the order of
@@ -91,7 +91,7 @@
 (defq *flown_parts* (map (lambda (parts) (map (lambda ((key at turn size)) (cat (list key) (frame-on *vessel_own* (list at turn)) (list size))) parts)) *craft_parts*)
 	*flown_guns* (map (lambda (parts)
 		(filter (const identity) (map (lambda ((key at turn size))
-			(if (eql key :craft_wing) (list (!) (nums-add at (quat-vec3-rot turn (nums-mul size (const (doubles +double_0 +double_1/2 0.95d)))))))) parts))) *flown_parts*)
+			(if (eql key :craft_wing) (list (!) (nums-add at (quat-vec3-rot turn (nums-mul size (const (doubles 0d 0.5d 0.95d)))))))) parts))) *flown_parts*)
 	+craft_keys ''(:craft_body :craft_wing :craft_engine :craft_pod))
 
 (defun part-far ((& at turn size) p)
@@ -102,19 +102,19 @@
 (defun away-from (way)
 	; (away-from way) -> way
 	;somewhere off to the side of a way, and on
-	(vec-norm (nums-add (nums-scale way +double_1/2) (vec-norm (nums-add (nums-scale (rnd-way) 1.01d) (nums-scale way +double_-1))))))
+	(vec-norm (nums-add (nums-scale way 0.5d) (vec-norm (nums-add (nums-scale (rnd-way) 1.01d) (nums-scale way -1d))))))
 
 (defclass Fighter (wing at way up speed world seconds) :nil
 	; (Fighter wing at way up speed world seconds) -> fighter
 	;one of a squadron, +wings, come out at a place, flying a way
 	(enum-bind +wing (elem-get +wings wing) kind squad side shield)
 	(defq nav (Nav at way up) flies (elem-get +wing_flies wing) parts (elem-get *flown_parts* kind))
-	(def nav :k +fighter_k :zeta +double_1 :turn_most +fighter_turn :lean +fighter_lean :lean_most +fighter_lean_most :world_up up)
-	(defq thing (. world :add :fighter (cat at) (list :sphere +fighter_wide) :type flies :mask +collide_all :vel (nums-scale (get :way nav) speed) :mass +double_1))
+	(def nav :k +fighter_k :zeta 1d :turn_most +fighter_turn :lean +fighter_lean :lean_most +fighter_lean_most :world_up up)
+	(defq thing (. world :add :fighter (cat at) (list :sphere +fighter_wide) :type flies :mask +collide_all :vel (nums-scale (get :way nav) speed) :mass 1d))
 	(def this :world world :wing wing :kind kind :squad squad :side side :shield shield :nav nav :thing thing :speed speed
 		:kept (. world :keep (. world :sense thing :mates +mates_far flies)) :parts parts :standing (map (const (lambda (&ignore) :t)) parts)
 		:own :nil :hits 0 :body_hits 0 :state +flying_launch :since seconds :until (+ seconds +launch_time) :target :nil :goal :nil
-		:around :nil :around_till +double_0 :fire_at seconds :fired 0 :gun 0)
+		:around :nil :around_till 0d :fire_at seconds :fired 0 :gun 0)
 
 	(defmethod :at ()
 		; (. fighter :at) -> doubles
@@ -136,7 +136,7 @@
 		;its parts as instances in its own frame, a floats for each of
 		;+craft_keys, made again as it loses one
 		(unless (get :own this)
-			(defq leaves (craft-leaves (get :kind this) (get :squad this) *vessel_own* +double_0) out (map (lambda (&ignore) (list)) +craft_keys))
+			(defq leaves (craft-leaves (get :kind this) (get :squad this) *vessel_own* 0d) out (map (lambda (&ignore) (list)) +craft_keys))
 			(each (lambda (leaf stands)
 					(bind '(key inst) (elem-get leaf +built_leaf_link))
 					(if stands (push (elem-get out (find key +craft_keys)) inst)))
@@ -159,7 +159,7 @@
 		;place is, and the way out, or :nil
 		(raise :nav :state :until :since :target :goal :world :thing :speed :around :around_till :kept)
 		(defq at (get :at nav) way (get :way nav) up (get :up nav) mover (. world :mover) shot :nil want way
-			engines (. this :has :craft_engine) wings (. this :has :craft_wing) most (if (> engines 1) +double_1 +fighter_limp)
+			engines (. this :has :craft_engine) wings (. this :has :craft_wing) most (if (> engines 1) 1d +fighter_limp)
 			fast +fighter_cruise there (if target (target_at target)))
 		;what it does next
 		(cond
@@ -185,31 +185,31 @@
 							(def this :gun (inc gun) :fired fired :fire_at (+ seconds (if (= (% fired +shot_burst) 0) +shot_rest +shot_apart)))
 							(setq shot (list from (nums-scale (vec-norm (nums-add (vec-norm (nums-sub lead from)) (nums-scale (rnd-way) (* +shot_wide (rnd-unit))))) +shot_fast))))))))
 		(when (/= state +flying_launch)
-			(if (> (vec-length want) +double_0) (setq want (vec-norm want)))
+			(if (> (vec-length want) 0d) (setq want (vec-norm want)))
 			;with its squadron
 			(when (defq flock (. world :flock thing kept +mates_near))
 				(bind '(n middle velocity away) flock)
 				(setq want (nums-add (nums-add want (nums-scale away +mates_apart))
 					(nums-add (nums-scale velocity (const (/ +mates_same +fighter_cruise))) (nums-scale (nums-sub middle at) (const (/ +mates_middle +mates_far)))))))
 			;where the battle is
-			(if (> (vec-length at) +battle_far) (setq want (nums-scale at (/ +double_-1 (vec-length at)))))
+			(if (> (vec-length at) +battle_far) (setq want (nums-scale at (/ -1d (vec-length at)))))
 			;and round what stands
 			(when look
 				(when (defq near (solid_at (nums-add at (nums-scale way (* speed +look_ahead))) +look_wide))
 					(bind '(depth out) near)
 					(setq around_till (+ seconds +look_time)
-						around (nums-add (nums-scale out (+ +double_1/2 (/ (* +double_2 depth) +look_wide))) (nums-scale (nums-sub way (nums-scale out (nums-dot way out))) +double_1))))
+						around (nums-add (nums-scale out (+ 0.5d (/ (* 2d depth) +look_wide))) (nums-scale (nums-sub way (nums-scale out (nums-dot way out))) 1d))))
 				(when (defq near (solid_at at +look_body))
 					(bind '(depth out) near)
 					(setq around_till (+ seconds +look_time) around out)
-					(. mover :push thing (nums-scale out (* depth +double_2)))))
+					(. mover :push thing (nums-scale out (* depth 2d)))))
 			(if (< seconds around_till) (setq want around)))
 		(if (= state +flying_launch) (setq want way))
-		(setq want (if (> (vec-length want) +double_1/10) (vec-norm want) way))
+		(setq want (if (> (vec-length want) 0.1d) (vec-norm want) way))
 		(def nav :turn_most (* +fighter_turn (pow +fighter_lame (n2d (- 4 (min 4 wings))))))
 		(nav-turn-to nav (quat-frame want (nav-up-lean nav want dt)) dt)
-		(setq speed (+ speed (* (- (* fast most) speed) (min +double_1 dt))))
-		(. mover :push thing (nums-scale (nums-sub (nums-scale (get :way nav) speed) (. mover :vel thing)) (min +double_1 (* +fighter_grip dt))))
+		(setq speed (+ speed (* (- (* fast most) speed) (min 1d dt))))
+		(. mover :push thing (nums-scale (nums-sub (nums-scale (get :way nav) speed) (. mover :vel thing)) (min 1d (* +fighter_grip dt))))
 		(def this :state state :until until :since since :target target :goal goal :speed speed :around around :around_till around_till)
 		shot)
 
@@ -244,13 +244,13 @@
 		;parts of it by their numbers, no longer its own: each a leaf of a
 		;tree where it is, and how fast it goes, as the fighter did and out
 		;from a place
-		(defq leaves (craft-leaves (get :kind this) (get :squad this) (frame-on (. this :frame) *vessel_own*) +double_0)
+		(defq leaves (craft-leaves (get :kind this) (get :squad this) (frame-on (. this :frame) *vessel_own*) 0d)
 			vel (cat (. (. (get :world this) :mover) :vel (get :thing this))) standing (cat (get :standing this)))
 		(def this :own :nil :standing standing)
 		(map (lambda (n)
 				(elem-set standing n :nil)
-				(defq leaf (elem-get leaves n) out (nums-sub (nums-scale (nums-add (elem-get leaf +built_lo) (elem-get leaf +built_hi)) +double_1/2) from))
-				(list leaf (nums-add vel (nums-scale (if (> (vec-length out) +double_1/10) (vec-norm out) (rnd-way)) +thrown))))
+				(defq leaf (elem-get leaves n) out (nums-sub (nums-scale (nums-add (elem-get leaf +built_lo) (elem-get leaf +built_hi)) 0.5d) from))
+				(list leaf (nums-add vel (nums-scale (if (> (vec-length out) 0.1d) (vec-norm out) (rnd-way)) +thrown))))
 			ns))
 
 	(defmethod :hit (p)
@@ -276,7 +276,7 @@
 (defclass Fighters () :nil
 	; (Fighters) -> fighters
 	;all of them, none yet, and you among them
-	(defq world (Physics (const (doubles +double_0 +double_0 +double_0)) 100d 1 :t))
+	(defq world (Physics (const (doubles 0d 0d 0d)) 100d 1 :t))
 	(def this :world world :all (list) :tick 0 :due (list)
 		:player (. world :add :player (cat +flies_none) (list :sphere +fighter_wide) :type +flies_player :mask +collide_all :mass 1000d))
 	(. (. world :mover) :set (get :player this) :kinematic :t)
@@ -323,7 +323,7 @@
 									(defq far (vec-dist at (. other :at)))
 									(if (< far (first best)) (list far other) best))
 								theirs (const `'(1000000d :nil)))))
-						((or (empty? ours) (and (< on_you 3) (< (rnd-unit) +double_1/2))) (++ on_you) :player)
+						((or (empty? ours) (and (< on_you 3) (< (rnd-unit) 0.5d))) (++ on_you) :player)
 						((elem-get ours (min (dec (length ours)) (n2i (* (rnd-unit) (n2d (length ours)))))))))))
 			all))
 
@@ -337,7 +337,7 @@
 				((eql target :player) (list eye vel))
 				((find target all) (list (. target :at) (. mover :vel (get :thing target)))))))
 		(. this :targets eye)
-		(nums-add eye (const (doubles +double_0 +double_0 +double_0)) (. mover :place player))
+		(nums-add eye (const (doubles 0d 0d 0d)) (. mover :place player))
 		(each (lambda (fighter)
 				(unless (and (get :target fighter) (target_at (get :target fighter))) (def fighter :target :nil))
 				(if (defq shot (. fighter :steer dt seconds target_at solid_at (= (% (+ tick (!)) +look_every) 0)))

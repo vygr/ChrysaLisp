@@ -35,9 +35,9 @@
 (defq +tiny 0.0001d)
 (defq +size 640 +min_size 320 +scale 1 +frame_rate (/ +second 20) +poll_rate (/ +second 4)
 	+retry_timeout (* 5 +second)
-	+focal_dist +double_2 +near +focal_dist +far (+ +near +double_4)
-	+top (* +focal_dist +double_1/2) +bottom (* +focal_dist +double_-1/2)
-	+left (* +focal_dist +double_-1/2) +right (* +focal_dist +double_1/2)
+	+focal_dist 2d +near +focal_dist +far (+ +near 4d)
+	+top (* +focal_dist 0.5d) +bottom (* +focal_dist -0.5d)
+	+left (* +focal_dist -0.5d) +right (* +focal_dist 0.5d)
 	+ball_size 0.11d +bar_size 0.011d)
 
 (ui-window *window* ()
@@ -118,8 +118,8 @@
 	;a node is seen, it gets a ball, and is put near the middle to be
 	;pushed out to where it belongs
 	(def node :key key :tasks 0 :system "" :links (list)
-		:idle 0 :time 0 :busy +double_0
-		:pos (doubles (rnd) (rnd) (rnd)) :vel (doubles +double_0 +double_0 +double_0)
+		:idle 0 :time 0 :busy 0d
+		:pos (doubles (rnd) (rnd) (rnd)) :vel (doubles 0d 0d 0d)
 		:ball (share (Scene-object ball_mesh (fixeds 1.0 1.0 1.0 1.0)) ball_proto))
 	(setq changed :t))
 
@@ -145,11 +145,11 @@
 				;as big on the screen however far out it is all drawn from
 				load (/ (n2d (min +load_tasks (get :tasks node))) +load_most)
 				busy (get :busy node)
-				size (/ (* +ball_size (+ +double_1 load)) zoom))
+				size (/ (* +ball_size (+ 1d load)) zoom))
 			(.-> ball (:set_translation (first pos) (second pos) (third pos)) (:set_scale size size size))
 			;the color of its machine, and whiter the harder it works
 			(def ball :color (apply (const fixeds) (cat (list 1.0)
-						(map (# (n2q (+ %0 (* (- +double_1 %0) busy))))
+						(map (# (n2q (+ %0 (* (- 1d %0) busy))))
 							(if (defq at (find (get :system node) machines))
 								(hue-color (elem-get machine_hues at))
 								(machine-color (get :system node)))))))
@@ -162,9 +162,9 @@
 				;a bar is a cylinder that stands on y, one long. Its matrix is
 				;made here, y laid along the link, and two more across it
 				(defq pa (get :pos a) pb (get :pos b) d (nums-sub pb pa)
-					mid (nums-scale (nums-add pa pb) +double_1/2)
-					across (if (< (abs (first d)) (abs (second d))) (doubles +double_1 +double_0 +double_0)
-						(doubles +double_0 +double_1 +double_0))
+					mid (nums-scale (nums-add pa pb) 0.5d)
+					across (if (< (abs (first d)) (abs (second d))) (doubles 1d 0d 0d)
+						(doubles 0d 1d 0d))
 					u (vec-cross-3d d across)
 					thick (/ +bar_size zoom)
 					u (nums-scale u (/ thick (sqrt (+ (nums-dot u u) +tiny))))
@@ -175,16 +175,16 @@
 					v (nums-scale v (/ thick (sqrt (+ (nums-dot v v) +tiny))))
 					;cold is a dim blue, half way is red, and hot is white
 					heat (get :heat link) bar (get :bar link)
-					red (min +double_1 (* heat +double_2)) cool (- +double_1 red)
-					white (max +double_0 (- (* heat +double_2) +double_1)))
+					red (min 1d (* heat 2d)) cool (- 1d red)
+					white (max 0d (- (* heat 2d) 1d)))
 				;a machine to machine link is twice as thick
 				(unless (eql (get :system a) (get :system b))
-					(nums-scale u +double_2 u) (nums-scale v +double_2 v))
+					(nums-scale u 2d u) (nums-scale v 2d v))
 				(def bar :dirty :nil :matrix (mat4x4-axes u d v mid)
 					:color (fixeds 1.0
-						(n2q (+ (* cool +double_1/4) red))
-						(n2q (+ (* cool +cool_green) (* red +double_1/5) (* white +white_green)))
-						(n2q (+ (* cool +cool_blue) (* red +double_1/10) (* white +white_blue)))))
+						(n2q (+ (* cool 0.25d) red))
+						(n2q (+ (* cool +cool_green) (* red 0.2d) (* white +white_green)))
+						(n2q (+ (* cool +cool_blue) (* red 0.1d) (* white +white_blue)))))
 				(push objs bar))))
 	(. world :set_children objs)
 	(bind '(rotx roty rotz) (. *turn* :get_turn))
@@ -203,7 +203,7 @@
 
 (defun main ()
 	(defq id :t select (task-mboxes +select_size) changed :t canvas_size +size
-		machines (list) machine_hues (list) links (Fmap 31) top_rate (n2d +quiet) zoom +double_1
+		machines (list) machine_hues (list) links (Fmap 31) top_rate (n2d +quiet) zoom 1d
 		auto :nil
 		;what draws the frames, lib/gpu/render_farm.inc. The size of
 		;picture that is wanted, the last a window being sized said, and
@@ -211,7 +211,7 @@
 		;is still on show
 		render (Render-tris *canvas* +scene_vertex_file +scene_pixel_file)
 		want_size +size shown :nil
-		ball_mesh (Mesh-sphere +double_1 16) bar_mesh (Mesh-cylinder +double_1 +double_1 8)
+		ball_mesh (Mesh-sphere 1d 16) bar_mesh (Mesh-cylinder 1d 1d 8)
 		ball_proto (Scene-object ball_mesh (fixeds 1.0 1.0 1.0 1.0))
 		bar_proto (Scene-object bar_mesh (fixeds 1.0 1.0 1.0 1.0))
 		scene (Scene "root") world (Scene-node "world"))
@@ -222,7 +222,7 @@
 	(def bar_proto :shaders +scene_matte_files)
 	(.-> world (:add_node ball_proto) (:add_node bar_proto))
 	(.-> scene (:add_node world)
-		(:set_translation +double_0 +double_0 (const (- +double_0 +focal_dist +double_2))))
+		(:set_translation 0d 0d (const (- 0d +focal_dist 2d))))
 	(. scene :draws +left +right +top +bottom +near +far (* canvas_size +scale))
 	;the scene has the meshes, and draws a frame here when the GPU can not
 	(def render :clear 0
@@ -232,7 +232,7 @@
 	;natives it binds too where that node has not the same of them
 	(defq global_tasks (Global (source-task (cat *app_root* "child.lisp"))
 		(elem-get select +select_task) (elem-get select +select_reply) create destroy))
-	(. *turn* :set_turn +start_rotx +double_0 +double_0)
+	(. *turn* :set_turn +start_rotx 0d 0d)
 	(set-auto :t)
 	(tooltips (elem-get select +select_tip))
 	(. *window* :connect +event_layout)

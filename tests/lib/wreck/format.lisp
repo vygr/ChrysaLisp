@@ -13,8 +13,8 @@
 
 ;an instance has its turn x y z w, what turns by it wants w first: half a
 ;turn about y
-(defq wf_inst (fill (doubles) +inst_size +double_0))
-(elem-set wf_inst +inst_qy +double_1)
+(defq wf_inst (fill (doubles) +inst_size 0d))
+(elem-set wf_inst +inst_qy 1d)
 (assert-list-eq "a half turn about y takes x and z the other way" '(-1 2 -3)
 	(map (const n2i) (quat-vec3-rot (wreck-inst-turn wf_inst) (wf-of 1 2 3))))
 

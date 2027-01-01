@@ -77,7 +77,7 @@
 	;spreads loss acts) as it ended
 	(bind '(description kind params spreads races rate) learner)
 	(defq drivers *child_drivers* at (find :t seats) agent (race-brain (nn-model description kind) params seed spreads +learn_keep rate)
-		brains (map (# (if (eql %0 :t) agent (second (elem-get drivers %0)))) seats) loss +double_0 acts 0)
+		brains (map (# (if (eql %0 :t) agent (second (elem-get drivers %0)))) seats) loss 0d acts 0)
 	(list (map! (lambda ()
 				(defq result (trial-learn (+ seed (!)) brains laps at agent))
 				(bind '(l n) (rl-learn agent))
@@ -100,7 +100,7 @@
 			(when learnt
 				(tree-save (defq out (string-stream (cat ""))) learnt)
 				(setq learnt_text (str out)))
-			(defq score (if learnt (n2i (* (/ (reduce (# (+ %0 (trial-score %1))) results +double_0)
+			(defq score (if learnt (n2i (* (/ (reduce (# (+ %0 (trial-score %1))) results 0d)
 					(n2d (length results))) +child_milli)) 0))
 			(mail-send (getf msg +job_reply)
 				(cat (setf-> (str-alloc +job_reply_size) (+job_reply_key (getf msg +job_key)))

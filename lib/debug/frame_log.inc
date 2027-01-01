@@ -18,7 +18,6 @@
 ; each line.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "././math/vector.inc")
 (import "././collections/fmap.inc")
 
@@ -33,7 +32,7 @@
 	;a log to a file, written from the first line, of the parts of a frame
 	;named, in the order they end
 	(def this :file file :parts parts :times (fill (nums) (length parts) 0) :at 0 :frames 0
-		:stream :nil :began 0 :counts (Fmap 7) :was :nil :nod_way +double_0 :sway_way +double_0
+		:stream :nil :began 0 :counts (Fmap 7) :was :nil :nod_way 0d :sway_way 0d
 		;when the last frame began, and the longest from one frame's start to
 		;the next this second, a halt
 		:last 0 :worst 0)
@@ -72,14 +71,14 @@
 		;how the view turned: :upsides, a frame upside down; :nods, a turn
 		;from pitching up to down or back; :sways, from turning one way to the
 		;other; each more than a little
-		(if (< (second up) +double_0) (. this :add :upsides))
+		(if (< (second up) 0d) (. this :add :upsides))
 		(defq was (get :was this))
 		(cond
 			((not was) (def this :was (cat forward)))
 			((> (sqrt (nums-dot (defq d (nums-sub forward was)) d)) +frame_log_turn)
 				(defq n (nums-dot d up) w (nums-dot d (vec-cross-3d forward up)))
-				(if (< (* n (get :nod_way this)) +double_0) (. this :add :nods))
-				(if (< (* w (get :sway_way this)) +double_0) (. this :add :sways))
+				(if (< (* n (get :nod_way this)) 0d) (. this :add :nods))
+				(if (< (* w (get :sway_way this)) 0d) (. this :add :sways))
 				(def this :nod_way n :sway_way w :was (cat forward))))
 		this)
 

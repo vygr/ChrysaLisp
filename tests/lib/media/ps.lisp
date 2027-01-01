@@ -48,9 +48,9 @@
 	; (pt-far slots out ramp?) -> double
 	;the furthest any band is from what went in, or from so much of it as
 	;the slot is of the 32
-	(defq far +double_0)
+	(defq far 0d)
 	(each (lambda ((r i) (out_r out_i))
-			(defq part (if ramp? (/ (n2d (inc (!))) 32d) +double_1))
+			(defq part (if ramp? (/ (n2d (inc (!))) 32d) 1d))
 			(each (# (setq far (max far (abs (- (* part %0) %1)) (abs (- (* part %2) %3))))) r out_r i out_i))
 		slots out)
 	far)

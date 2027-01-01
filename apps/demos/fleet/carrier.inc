@@ -44,7 +44,7 @@
 ;rest of so many open; how high its sill and its lintel are; and how high
 ;over its deck a fighter's middle is, on its stand, that so wide
 (defq +hangar_rooms ''(:stores :weapons :fuel :quarters) +hangar_decks ''(12 25 28.5) +hangar_floor 1 +hangar_over 2 +hangar_in 3 +mouth_bays 4
-	+mouth_sill 0.8d +mouth_lintel 1.5d +craft_up 2.8d +stand_half +double_1/2 +wall_thin 0.4d)
+	+mouth_sill 0.8d +mouth_lintel 1.5d +craft_up 2.8d +stand_half 0.5d +wall_thin 0.4d)
 
 ;its batteries, as the corvette's are given: the main battery along the
 ;clear side of its back and down its keel, secondaries on its chamfers,
@@ -67,21 +67,21 @@
 (defun hangar-mouth (x0 x1 y0 y1 z0 z1 id)
 	; (hangar-mouth x0 x1 y0 y1 z0 z1 id) -> node
 	;a bay of a flank left open, but for its sill and its lintel, red
-	(block-node :wall (block-leaf :side (doubles x0 y0 z0) (doubles x1 (+ y0 +mouth_sill) z1) +kind_red id +double_0 +double_0)
-		(block-leaf :side (doubles x0 (- y1 +mouth_lintel) z0) (doubles x1 y1 z1) +kind_red id +double_0 +double_0)))
+	(block-node :wall (block-leaf :side (doubles x0 y0 z0) (doubles x1 (+ y0 +mouth_sill) z1) +kind_red id 0d 0d)
+		(block-leaf :side (doubles x0 (- y1 +mouth_lintel) z0) (doubles x1 y1 z1) +kind_red id 0d 0d)))
 
 (defun hangar-bay (squad i col lo hi right id)
 	; (hangar-bay squad i col lo hi right id) -> (leaf ...)
 	;what stands on a bay of a hangar's deck, lo to hi the room over it, on
 	;the +z side if right: along its inner side a bulkhead, and in the
 	;middle of each mouth a fighter on its stand, nose out
-	(defq mid (nums-scale (nums-add lo hi) +double_1/2) in (if right (third lo) (third hi)))
+	(defq mid (nums-scale (nums-add lo hi) 0.5d) in (if right (third lo) (third hi)))
 	(cat (if (= col (dec +hangar_in))
 			(list (block-leaf :hangar (doubles (first lo) (second lo) (if right in (- in +wall_thin))) (doubles (first hi) (second hi) (if right (+ in +wall_thin) in))
-				(n2d +face_white_leaf) id +double_0 +double_0)) '())
+				(n2d +face_white_leaf) id 0d 0d)) '())
 		(if (and (= col 1) (= (% i +mouth_bays) (/ +mouth_bays 2)))
-			(cat (list (block-leaf :hangar (nums-sub (doubles (first mid) (second lo) (third mid)) (const (doubles +stand_half +double_0 +stand_half)))
-					(nums-add (doubles (first mid) (+ (second lo) +craft_up) (third mid)) (const (doubles +stand_half +double_-1 +stand_half))) (n2d +face_steel) id +double_0 +double_0))
+			(cat (list (block-leaf :hangar (nums-sub (doubles (first mid) (second lo) (third mid)) (const (doubles +stand_half 0d +stand_half)))
+					(nums-add (doubles (first mid) (+ (second lo) +craft_up) (third mid)) (const (doubles +stand_half -1d +stand_half))) (n2d +face_steel) id 0d 0d))
 				(craft-leaves +craft_foe squad (list (doubles (first mid) (+ (second lo) +craft_up) (third mid))
 					(quat-axis-angle +station_y (if right +double_hpi (neg +double_hpi)))) id)) '())))
 
@@ -91,7 +91,7 @@
 	;its mouths, its deck and the one over it seen from outside, by their
 	;leaves' name, and what stands on it its own, not a compartment's
 	(enum-bind +block block ni nj wide long thick tops walls)
-	(defq storeys (block-building block x0 id) bay_x (/ long (n2d ni)) bay_z (/ (* +double_2 wide) (n2d nj))
+	(defq storeys (block-building block x0 id) bay_x (/ long (n2d ni)) bay_z (/ (* 2d wide) (n2d nj))
 		secs (# (elem-get (elem-get storeys %0) +built_parts)) near (# (or (< %0 +hangar_in) (>= %0 (- nj +hangar_in))))
 		shown (lambda (leaf) (defq leaf (cat leaf)) (elem-set leaf +built_name :hangar) leaf))
 	(bind '(y0 y1) (elem-get walls +hangar_over))
@@ -149,12 +149,12 @@
 	;where a fighter stands in each of its hangars' mouths, in its
 	;vessel's frame, x aft, and the way out
 	(defq bay_x (/ (n2d +hangar_long) (n2d +hangar_ni)) out (list)
-		z (* (n2d (first +hull_form)) (- +double_1 (/ +double_3 (n2d (third +hull_form)))))
+		z (* (n2d (first +hull_form)) (- 1d (/ 3d (n2d (third +hull_form)))))
 		y (+ (- (n2d (first +hangar_decks)) (n2d (second +hull_form))) +craft_up))
 	(each (lambda (from)
 			(times (/ +hangar_ni +mouth_bays)
-				(defq x (+ (n2d from) (* bay_x (n2d (+ (* (!) +mouth_bays) (/ +mouth_bays 2)))) (* bay_x +double_1/2)))
-				(push out (list (doubles x y z) (doubles +double_0 +double_0 +double_1)) (list (doubles x y (neg z)) (doubles +double_0 +double_0 +double_-1)))))
+				(defq x (+ (n2d from) (* bay_x (n2d (+ (* (!) +mouth_bays) (/ +mouth_bays 2)))) (* bay_x 0.5d)))
+				(push out (list (doubles x y z) (doubles 0d 0d 1d)) (list (doubles x y (neg z)) (doubles 0d 0d -1d)))))
 		(map! (# (+ 100 (* (!) +hangar_long))) '() 0 (const (- (inc +carrier_hangar_last) +carrier_hangar_first))))
 	out)
 

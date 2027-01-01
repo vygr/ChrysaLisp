@@ -2,7 +2,6 @@
 (import "apps/games/loom/walk.inc")
 (import "apps/games/loom/hunt.inc")
 (import "apps/games/loom/weapons.inc")
-(import "lib/consts/numbers.inc")
 
 (report-header "Loom: a WAD read, a level of it baked, its doors moving")
 
@@ -93,7 +92,7 @@
 
 (defq tl_level (wad-level tl_wad "MAP01"))
 (assert-list-eq "a corner of it, and the leaves of the room and of the door" '(320 0 1)
-	(cat (list (n2i (elem-get (. tl_level :find :corners) 8))) (map (# (bsp-leaf (. tl_level :find :bsp) (n2d %0) +double_1)) '(1 300))))
+	(cat (list (n2i (elem-get (. tl_level :find :corners) 8))) (map (# (bsp-leaf (. tl_level :find :bsp) (n2d %0) 1d)) '(1 300))))
 (assert-eq "no level of that name" :nil (wad-level tl_wad "MAP02"))
 
 ;a patch: each column its own number, top of it at its place
@@ -131,10 +130,10 @@
 	tl_plain (elem-get tl_moved_lines tl_door) tl_blue_door 26)
 (elem-set tl_moved_lines tl_door tl_blue_door)
 (assert-list-eq "a door of a key, another's held, is heard locked" '(:nil :locked)
-	(list (movers-use tl_movers tl_moved 230d +tl_middle +double_1 +double_0 :nil '(:red)) (first (first (movers-heard tl_movers)))))
+	(list (movers-use tl_movers tl_moved 230d +tl_middle 1d 0d :nil '(:red)) (first (first (movers-heard tl_movers)))))
 (elem-set tl_moved_lines tl_door tl_plain)
-(movers-use tl_movers tl_moved 230d +tl_middle +double_1 +double_0)
-(times 40 (movers-step tl_movers tl_moved +double_1/10 :nil))
+(movers-use tl_movers tl_moved 230d +tl_middle 1d 0d)
+(times 40 (movers-step tl_movers tl_moved 0.1d :nil))
 (assert-list-eq "used, facing it, open and heard going up" '(124 :door_open)
 	(list (elem-get (second tl_sectors) +sectordef_ceiling) (first (first (movers-heard tl_movers)))))
 (assert-list-eq "its walls now there, the upper left over it, and a noise goes through" '(12 0 0) (tl_door_is))
@@ -143,7 +142,7 @@
 ;the height of an eye, meets it, by its number; gone, it meets nothing
 (defq tl_walk (walk-make tl_moved (. tl_baked :find :leaf_sectors) (. tl_baked :find :moving)
 		(. tl_baked :find :things) +tl_middle +tl_middle)
-	tl_from (const (doubles 24d 41d -64d)) tl_way (const (doubles +double_1 +double_0 +double_0)))
+	tl_from (const (doubles 24d 41d -64d)) tl_way (const (doubles 1d 0d 0d)))
 (defq tl_shot (# (walk-shot tl_walk tl_from tl_way +tl_far)) tl_met (tl_shot))
 (walk-gone tl_walk 0)
 (assert-list-eq "a shot meets the barrel, 16 short of its middle; once it is gone, the room's wall" '(0 24 :nil)

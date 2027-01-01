@@ -67,12 +67,12 @@
 ;(parts-detail) needs, the lines it is cut at, its frame and the leaves of
 ;each section, and the solid that takes any face of a detail not of a box;
 ;*leaf_face*, if set, takes each face of a detail not of a box, (trim-face)
-(defq *plan_making* :nil *far_mark* +double_0 *live_cut* :nil *leaf_box* :nil *leaf_face* :nil *parts_making* :nil)
+(defq *plan_making* :nil *far_mark* 0d *live_cut* :nil *leaf_box* :nil *leaf_face* :nil *parts_making* :nil)
 ;the library of leaves, leaves.inc: its shapes made, by their keys, a
 ;wall's face of unit size it makes them on, (face-of), and if set each
 ;leaf made checked against its instance, (count most) off
 (defq *leaf_shapes* (Fmap 101) *leaf_corners* (Fmap 11) *leaf_proof* :nil *parts_box* :nil
-	*leaf_frame* (list +double_0 +double_0 +double_1 +double_0 +double_0 +double_1 +double_1))
+	*leaf_frame* (list 0d 0d 1d 0d 0d 1d 1d))
 
 ;module
 (env-push)
@@ -98,14 +98,14 @@
 	; (box-sides x0 z0 x1 z1) -> ((ax az bx bz nx nz) ...)
 	;the four sides of a box, each its two ends and the way out, in turn
 	;round it from the side at z1, (face-of)
-	(list (list x0 z1 x1 z1 +double_0 +double_1) (list x1 z1 x1 z0 +double_1 +double_0)
-			(list x1 z0 x0 z0 +double_0 +double_-1) (list x0 z0 x0 z1 +double_-1 +double_0)))
+	(list (list x0 z1 x1 z1 0d 1d) (list x1 z1 x1 z0 1d 0d)
+			(list x1 z0 x0 z0 0d -1d) (list x0 z0 x0 z1 -1d 0d)))
 
 (defun storey-of (kind)
 	; (storey-of kind) -> (storey bay)
 	;a kind's storey and the width of bay its walls are cut to near
 	(bind '(s b) (elem-get +storeys (- (n2i kind) +facade_glass)))
-	(list (/ (n2d s) +double_10) (/ (n2d b) +double_10)))
+	(list (/ (n2d s) 10d) (/ (n2d b) 10d)))
 
 (defun city-parcels (plan bi bj)
 	; (city-parcels plan bi bj) -> ((x0 z0 x1 z1) ...)
@@ -127,7 +127,7 @@
 				h (rnd-hash-next h) cut (+ +seven_twentieths (* +three_tenths (rnd-hash-unit h))))
 			(cond
 				((< (* long cut) least) (push out p))
-				((< (* long (- +double_1 cut)) least) (push out p))
+				((< (* long (- 1d cut)) least) (push out p))
 				((>= wide deep)
 					(defq m (+ a0 (* wide cut)))
 					(push todo (list a0 c0 m c1) (list m c0 a1 c1)))
@@ -161,7 +161,7 @@
 	(defq district (elem-get districts (+ bi (* bj +blocks))) out (list)
 		;how far out, the middle 0 and the edge 1, the core's towers the
 		;taller the nearer the middle
-		in (max +double_0 (- +double_1 (city-out seed spread bi bj))))
+		in (max 0d (- 1d (city-out seed spread bi bj))))
 	(each (lambda ((x0 z0 x1 z1))
 			(defq h (rnd-hash seed (n2i x0) (n2i z0)) r0 (rnd-hash-unit h) h (rnd-hash-next h) r1 (rnd-hash-unit h)
 				h (rnd-hash-next h) r2 (rnd-hash-unit h) h (rnd-hash-next h) r3 (rnd-hash-unit h) id (rnd-hash-next h)
@@ -169,8 +169,8 @@
 			(case district
 				(+district_core ;the core: a podium to the pavement, a tower set back on it
 					(defq kind (if (< r0 0.6d) +kind_glass +kind_office)
-						y0 (base-of plan x0 z0 x1 z1) podium (+ 2 (n2i (* r1 +double_3)))
-						inset (+ +double_4 (* r2 +double_5))
+						y0 (base-of plan x0 z0 x1 z1) podium (+ 2 (n2i (* r1 3d)))
+						inset (+ 4d (* r2 5d))
 						floors (+ 12 (n2i (* (+ +three_tenths (* in in)) r3 40d))))
 					(push out (mass x0 z0 x1 z1 y0 podium +kind_office tint))
 					(defq tx0 (+ x0 inset) tz0 (+ z0 inset) tx1 (- x1 inset) tz1 (- z1 inset))
@@ -178,28 +178,28 @@
 						(push out (mass tx0 tz0 tx1 tz1 (elem-get (last out) +box_y1) floors kind tint))))
 				(+district_offices ;offices and shops: to the pavement, now and then a storey or
 					;two set back on top
-					(defq kind (if (< r0 (- +double_1 office_brick)) +kind_office +kind_brick) y0 (base-of plan x0 z0 x1 z1)
+					(defq kind (if (< r0 (- 1d office_brick)) +kind_office +kind_brick) y0 (base-of plan x0 z0 x1 z1)
 						floors (n2i (+ office_least (* r1 office_more))))
 					(push out (mass x0 z0 x1 z1 y0 floors kind tint))
 					(when (< r2 +three_tenths)
-						(defq inset +double_3)
-						(push out (mass (+ x0 inset) (+ z0 inset) (- x1 inset) (- z1 inset) (elem-get (last out) +box_y1) (+ 1 (n2i (* r3 +double_2))) kind tint))))
+						(defq inset 3d)
+						(push out (mass (+ x0 inset) (+ z0 inset) (- x1 inset) (- z1 inset) (elem-get (last out) +box_y1) (+ 1 (n2i (* r3 2d))) kind tint))))
 				(+district_flats ;flats: a slab set back from the pavement in its grounds
-					(defq kind (if (< r0 (- +double_1 flats_brick)) +kind_flats +kind_brick)
-						inset (+ +double_3 (* r1 +double_3)) floors (n2i (+ flats_least (* r2 flats_more))))
+					(defq kind (if (< r0 (- 1d flats_brick)) +kind_flats +kind_brick)
+						inset (+ 3d (* r1 3d)) floors (n2i (+ flats_least (* r2 flats_more))))
 					(defq a0 (+ x0 inset) c0 (+ z0 inset) a1 (- x1 inset) c1 (- z1 inset))
 					(push out (mass a0 c0 a1 c1 (base-of plan a0 c0 a1 c1) floors kind tint)))
 				(+district_depots ;depots: a shed in its yard, or the yard alone
-					(when (> r0 +double_1/5)
-						(defq inset (+ +double_4 (* r1 +double_6)) a0 (+ x0 inset) c0 (+ z0 inset) a1 (- x1 inset) c1 (- z1 inset))
+					(when (> r0 0.2d)
+						(defq inset (+ 4d (* r1 6d)) a0 (+ x0 inset) c0 (+ z0 inset) a1 (- x1 inset) c1 (- z1 inset))
 						(push out (mass a0 c0 a1 c1 (base-of plan a0 c0 a1 c1) 1 +kind_shed tint))))
 				(:t ;the ruins: a stub of what stood, or nothing
 					(when (> r0 +seven_twentieths)
-						(defq inset (+ +double_2 (* r1 +double_3)) a0 (+ x0 inset) c0 (+ z0 inset) a1 (- x1 inset) c1 (- z1 inset))
-						(push out (mass a0 c0 a1 c1 (base-of plan a0 c0 a1 c1) (+ 1 (n2i (* r2 +double_4))) +kind_ruin tint))))))
+						(defq inset (+ 2d (* r1 3d)) a0 (+ x0 inset) c0 (+ z0 inset) a1 (- x1 inset) c1 (- z1 inset))
+						(push out (mass a0 c0 a1 c1 (base-of plan a0 c0 a1 c1) (+ 1 (n2i (* r2 4d))) +kind_ruin tint))))))
 		(city-parcels plan bi bj))
 	;none too small to stand
-	(filter (lambda ((x0 z0 x1 z1 &ignore)) (and (> (- x1 x0) +double_6) (> (- z1 z0) +double_6))) out))
+	(filter (lambda ((x0 z0 x1 z1 &ignore)) (and (> (- x1 x0) 6d) (> (- z1 z0) 6d))) out))
 
 (defun trim-quad (s ps n plane kind id)
 	; (trim-quad s ps n plane kind id)
@@ -219,11 +219,11 @@
 	(defq a (some (# (if (> (abs %0) +cut_tiny) (!))) e))
 	(when (and a (every (# (or (= (!) a) (<= (abs %0) +cut_tiny))) e))
 		(defq from (elem-get p a) to (+ from (elem-get e a)) lo (min from to) hi (max from to))
-		(cat (list +double_0)
+		(cat (list 0d)
 			(sort (map (# (/ (- %0 from) (elem-get e a)))
 					(filter (# (< (+ lo +cut_near) %0 (- hi +cut_near))) (elem-get cuts a)))
 				(# (cond ((< %0 %1) -1) ((> %0 %1) 1) (0))))
-			(list +double_1))))
+			(list 1d))))
 
 (defun trim-face (s ps n plane kind id)
 	; (trim-face s ps n plane kind id)
@@ -237,11 +237,11 @@
 	; (box-roof s m)
 	;a building's box's roof, as it is seen far off
 	(enum-bind +box m x0 z0 x1 z1 y1 id)
-	(defq up (const (doubles +double_0 +double_1 +double_0)))
+	(defq up (const (doubles 0d 1d 0d)))
 	(city-quad s (list (doubles x0 y1 z0) (doubles x1 y1 z0) (doubles x1 y1 z1) (doubles x0 y1 z1))
 		(list up up up up)
-		(list (doubles +kind_roof x0 z0 id +double_1) (doubles +kind_roof x1 z0 id +double_1)
-			(doubles +kind_roof x1 z1 id +double_1) (doubles +kind_roof x0 z1 id +double_1))
+		(list (doubles +kind_roof x0 z0 id 1d) (doubles +kind_roof x1 z0 id 1d)
+			(doubles +kind_roof x1 z1 id 1d) (doubles +kind_roof x0 z1 id 1d))
 		up))
 
 (defun trim-box (s x0 y0 z0 x1 y1 z1 kind id &optional under)
@@ -252,12 +252,12 @@
 		(*leaf_box* (*leaf_box* x0 y0 z0 x1 y1 z1 kind id under))
 		(:t (defq a (doubles x0 y0 z0) b (doubles x1 y0 z0) c (doubles x1 y0 z1) d (doubles x0 y0 z1)
 				e (doubles x0 y1 z0) f (doubles x1 y1 z0) g (doubles x1 y1 z1) h (doubles x0 y1 z1))
-			(trim-face s (list e f g h) (const (doubles +double_0 +double_1 +double_0)) +plane_xz kind id)
-			(if under (trim-face s (list a d c b) (const (doubles +double_0 +double_-1 +double_0)) +plane_xz kind id))
-			(trim-face s (list b c g f) (const (doubles +double_1 +double_0 +double_0)) +plane_zy kind id)
-			(trim-face s (list d a e h) (const (doubles +double_-1 +double_0 +double_0)) +plane_zy kind id)
-			(trim-face s (list c d h g) (const (doubles +double_0 +double_0 +double_1)) +plane_xy kind id)
-			(trim-face s (list a b f e) (const (doubles +double_0 +double_0 +double_-1)) +plane_xy kind id))))
+			(trim-face s (list e f g h) (const (doubles 0d 1d 0d)) +plane_xz kind id)
+			(if under (trim-face s (list a d c b) (const (doubles 0d -1d 0d)) +plane_xz kind id))
+			(trim-face s (list b c g f) (const (doubles 1d 0d 0d)) +plane_zy kind id)
+			(trim-face s (list d a e h) (const (doubles -1d 0d 0d)) +plane_zy kind id)
+			(trim-face s (list c d h g) (const (doubles 0d 0d 1d)) +plane_xy kind id)
+			(trim-face s (list a b f e) (const (doubles 0d 0d -1d)) +plane_xy kind id))))
 
 (defun box-plinth (s m)
 	; (box-plinth s m)
@@ -265,7 +265,7 @@
 	;ground floor down to the lowest of the ground under it
 	(enum-bind +box m x0 z0 x1 z1 y0 id)
 	(defq plan *plan_making* foot (foot-of plan x0 z0 x1 z1))
-	(if (< (abs (- y0 (base-of plan x0 z0 x1 z1))) +double_1/10)
+	(if (< (abs (- y0 (base-of plan x0 z0 x1 z1))) 0.1d)
 		(trim-box s x0 foot z0 x1 y0 z1 +kind_trim id)))
 
 (defun box-faces (s m)
@@ -282,12 +282,12 @@
 	(defq top (/ (- y1 y0) storey))
 	(each (lambda ((ax az bx bz nx nz))
 			(defq wide (sqrt (+ (* (- bx ax) (- bx ax)) (* (- bz az) (- bz az))))
-				bays (max +double_1 (floor (+ (/ wide bay) +double_1/2)))
-				out (doubles nx +double_0 nz))
+				bays (max 1d (floor (+ (/ wide bay) 0.5d)))
+				out (doubles nx 0d nz))
 			(city-quad s (list (doubles ax y0 az) (doubles bx y0 bz) (doubles bx y1 bz) (doubles ax y1 az))
 				(list out out out out)
-				(list (doubles kind +double_0 +double_0 h +double_1) (doubles kind bays +double_0 h +double_1)
-					(doubles kind bays top h +double_1) (doubles kind +double_0 top h +double_1))
+				(list (doubles kind 0d 0d h 1d) (doubles kind bays 0d h 1d)
+					(doubles kind bays top h 1d) (doubles kind 0d top h 1d))
 				out))
 		(box-sides x0 z0 x1 z1)))
 
@@ -341,19 +341,19 @@
 	;near, its marks metres
 	(defq along_x (>= (- x1 x0) (- z1 z0))
 		a0 (if along_x x0 z0) a1 (if along_x x1 z1) b0 (if along_x z0 x0) b1 (if along_x z1 x1)
-		half (* (- b1 b0) +double_1/2) bm (+ b0 half) rise (* (- b1 b0) +pitch) ridge (+ y rise)
+		half (* (- b1 b0) 0.5d) bm (+ b0 half) rise (* (- b1 b0) +pitch) ridge (+ y rise)
 		at (lambda (a yy b) (if along_x (doubles a yy b) (doubles b yy a)))
 		way (lambda (a yy b) (if along_x (vec-norm (doubles a yy b)) (vec-norm (doubles b yy a))))
 		e +eaves)
 	(trim-face s (list (at (- a0 e) y (- b0 e)) (at (+ a1 e) y (- b0 e)) (at (+ a1 e) ridge bm) (at (- a0 e) ridge bm))
-		(way +double_0 half (neg rise)) +plane_xz +kind_metal id)
+		(way 0d half (neg rise)) +plane_xz +kind_metal id)
 	(trim-face s (list (at (+ a1 e) y (+ b1 e)) (at (- a0 e) y (+ b1 e)) (at (- a0 e) ridge bm) (at (+ a1 e) ridge bm))
-		(way +double_0 half rise) +plane_xz +kind_metal id)
+		(way 0d half rise) +plane_xz +kind_metal id)
 	(each (lambda ((a o b c))
-			(defq n (way o +double_0 +double_0))
+			(defq n (way o 0d 0d))
 			(trim-face s (list (at a y b) (at a y bm) (at a ridge bm) (at a y b)) n (if along_x +plane_zy +plane_xy) +wall_clad id)
 			(trim-face s (list (at a y bm) (at a y c) (at a y c) (at a ridge bm)) n (if along_x +plane_zy +plane_xy) +wall_clad id))
-		(list (list a0 +double_-1 b1 b0) (list a1 +double_1 b0 b1))))
+		(list (list a0 -1d b1 b0) (list a1 1d b0 b1))))
 
 (defun mass-top (m)
 	; (mass-top m) -> double
@@ -367,7 +367,7 @@
 	;it, from ya to yb up and from o0 to o1 out from it
 	(bind '(ax az bx bz nx nz) face)
 	(defq px0 (+ ax (* (- bx ax) f0)) pz0 (+ az (* (- bz az) f0)) px1 (+ ax (* (- bx ax) f1)) pz1 (+ az (* (- bz az) f1)))
-	(if (= nz +double_0)
+	(if (= nz 0d)
 		(trim-box s (min (+ ax (* nx o0)) (+ ax (* nx o1))) ya (min pz0 pz1)
 			(max (+ ax (* nx o0)) (+ ax (* nx o1))) yb (max pz0 pz1) kind id under)
 		(trim-box s (min px0 px1) ya (min (+ az (* nz o0)) (+ az (* nz o1)))
@@ -377,7 +377,7 @@
 	; (door? i id) -> :t | :nil
 	;is bay i of a shop front a doorway: one in three, from where the
 	;building's hash says, as building_lit.shader has it
-	(= (% (+ i (n2i (floor (* id +double_7)))) 3) 0))
+	(= (% (+ i (n2i (floor (* id 7d)))) 3) 0))
 
 (defun face-at (face f y o)
 	; (face-at face f y o) -> doubles
@@ -403,23 +403,23 @@
 	(defq a (face-at face f0 top +awning_in) b (face-at face f1 top +awning_in)
 		c (face-at face f1 foot +awning_out) d (face-at face f0 foot +awning_out)
 		out (- +awning_out +awning_in) high (- top foot)
-		u (if (= nz +double_0) (third a) (first a))
-		u (if (> (+ (- bx ax) (- bz az)) +double_0) u (- +stripe_half u)))
-	(list fi i (nums-scale (nums-add (nums-add a b) (nums-add c d)) +double_1/4)
+		u (if (= nz 0d) (third a) (first a))
+		u (if (> (+ (- bx ax) (- bz az)) 0d) u (- +stripe_half u)))
+	(list fi i (nums-scale (nums-add (nums-add a b) (nums-add c d)) 0.25d)
 		(doubles (vec-dist a b) (sqrt (+ (* out out) (* high high))) +awning_thick)
-		(quat-mul (quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) (* (n2d fi) +double_hpi))
-			(quat-axis-angle (const (doubles +double_1 +double_0 +double_0)) (atan2 (neg out) high)))
-		kind (doubles u +double_0 +double_0 +double_0)))
+		(quat-mul (quat-axis-angle (const (doubles 0d 1d 0d)) (* (n2d fi) +double_hpi))
+			(quat-axis-angle (const (doubles 1d 0d 0d)) (atan2 (neg out) high)))
+		kind (doubles u 0d 0d 0d)))
 
 (defun sign-part (face fi i f0 f1 ya yb kind)
 	; (sign-part face fi i f0 f1 ya yb kind) -> (fi i mid dims turn kind off)
 	;a shop's sign as a part of a building made live: a box of the board,
 	;as (awning-part), turned as its face
-	(defq a (face-at face f0 ya +double_0) b (face-at face f1 yb +fascia_out))
-	(list fi i (nums-scale (nums-add a b) +double_1/2)
-		(doubles (vec-dist (face-at face f0 ya +double_0) (face-at face f1 ya +double_0)) (- yb ya) +fascia_out)
-		(quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) (* (n2d fi) +double_hpi))
-		kind (const (doubles +double_0 +double_0 +double_0 +double_0))))
+	(defq a (face-at face f0 ya 0d) b (face-at face f1 yb +fascia_out))
+	(list fi i (nums-scale (nums-add a b) 0.5d)
+		(doubles (vec-dist (face-at face f0 ya 0d) (face-at face f1 ya 0d)) (- yb ya) +fascia_out)
+		(quat-axis-angle (const (doubles 0d 1d 0d)) (* (n2d fi) +double_hpi))
+		kind (const (doubles 0d 0d 0d 0d))))
 
 (defun wall-furniture (s m capped)
 	; (wall-furniture s m capped)
@@ -427,17 +427,17 @@
 	;fronts, sills and lintels, gutters and downpipes, each its own piece
 	(bind '(x0 z0 x1 z1 y0 y1 kind id) m)
 	(bind '(storey bay) (storey-of kind))
-	(defq k (n2i kind) floors (n2i (floor (+ (/ (- y1 y0) storey) +double_1/2)))
+	(defq k (n2i kind) floors (n2i (floor (+ (/ (- y1 y0) storey) 0.5d)))
 		hh (rnd-hash (n2i (* id +hash_scale)) (n2i z0) (n2i x0))
 		roll (lambda () (setq hh (rnd-hash-next hh)) (rnd-hash-unit hh)))
 	(each (lambda (face)
 			(bind '(ax az bx bz nx nz) face)
-			(defq wide (+ (abs (- bx ax)) (abs (- bz az))) bays (max 1 (n2i (floor (+ (/ wide bay) +double_1/2))))
-				part (/ +double_1 (n2d bays)) pipe_f (/ +pipe_in wide) pipe_w (/ +pipe wide) fi (!))
+			(defq wide (+ (abs (- bx ax)) (abs (- bz az))) bays (max 1 (n2i (floor (+ (/ wide bay) 0.5d))))
+				part (/ 1d (n2d bays)) pipe_f (/ +pipe_in wide) pipe_w (/ +pipe wide) fi (!))
 			;a shop front on the ground floor of offices and brick, if it
 			;stands on the ground: each bay's fascia and sign, now and then
 			;an awning, and the step of a doorway
-			(and (or (= k +facade_office) (= k +facade_brick)) (< y0 (+ (city-height-near ax az) +double_1))
+			(and (or (= k +facade_office) (= k +facade_brick)) (< y0 (+ (city-height-near ax az) 1d))
 				;the fascia under the floor's band, less far out, so no face of
 				;the one is in a face of the other
 				(defq fascia_top (- (+ y0 storey) +band +fascia_gap) fascia_foot (- fascia_top +fascia_high)
@@ -449,7 +449,7 @@
 							hue (* (- sign (floor sign)) +hue_in_kind))
 						(if *live_cut*
 							(push *live_cut* (sign-part face fi (!) f0 f1 fascia_foot fascia_top (+ +kind_sign hue)))
-							(on-face s face f0 f1 fascia_foot fascia_top +double_0 +fascia_out
+							(on-face s face f0 f1 fascia_foot fascia_top 0d +fascia_out
 								(+ +kind_sign hue) id :t))
 						;an awning, of a building made of its parts a part of its
 						;own, (parts-building)
@@ -464,10 +464,10 @@
 									(vec-norm (doubles (* nx +awning_out) (- awning_top foot) (* nz +awning_out)))
 									;marked along the front, so its stripes run down
 									;the cloth on every face, as its part's do
-									(if (= nz +double_0) +plane_zy +plane_xy) (+ +kind_canvas hue) id)))
+									(if (= nz 0d) +plane_zy +plane_xy) (+ +kind_canvas hue) id)))
 						(if (door? (!) id)
 							(on-face s face (+ f0 (* part +three_tenths)) (- f1 (* part +three_tenths))
-								(- y0 +sunk) (+ y0 +sunk +step_high) +double_0 +step_out +kind_trim id)))
+								(- y0 +sunk) (+ y0 +sunk +step_high) 0d +step_out +kind_trim id)))
 					'() 0 bays))
 			;sills under the windows, and lintels over brick's, from the first
 			;floor up
@@ -475,20 +475,20 @@
 				(+facade_brick (each! (lambda ()
 							(defq j (inc (/ (!) bays)) f0 (* (n2d (% (!) bays)) part) yb (+ y0 (* (n2d j) storey)))
 							(on-face s face (+ f0 (* part 0.27d)) (+ f0 (* part 0.73d))
-								(- (+ yb (* storey +three_tenths)) +sill_thick) (+ yb (* storey +three_tenths)) +double_0 +sill_out +kind_trim id :t)
+								(- (+ yb (* storey +three_tenths)) +sill_thick) (+ yb (* storey +three_tenths)) 0d +sill_out +kind_trim id :t)
 							(on-face s face (+ f0 (* part 0.28d)) (+ f0 (* part 0.72d))
-								(+ yb (* storey 0.85d)) (+ yb (* storey 0.85d) +lintel_thick) +double_0 +lintel_out +kind_trim id :t))
+								(+ yb (* storey 0.85d)) (+ yb (* storey 0.85d) +lintel_thick) 0d +lintel_out +kind_trim id :t))
 						'() 0 (* bays (dec floors))))
 				(+facade_flats (each! (lambda ()
 							(defq j (/ (!) bays) f0 (* (n2d (% (!) bays)) part) yb (+ y0 (* (n2d j) storey) (* storey +seven_twentieths)))
 							(on-face s face (+ f0 (* part 0.08d)) (+ f0 (* part 0.47d))
-								(- yb +sill_thick) yb +double_0 +sill_out +kind_trim id :t))
+								(- yb +sill_thick) yb 0d +sill_out +kind_trim id :t))
 						'() 0 (* bays floors))))
 			;a downpipe near the start of each face, down to the ground, and a
 			;gutter along the top of flats
 			(when (or (= k +facade_brick) (= k +facade_flats))
-				(on-face s face pipe_f (+ pipe_f pipe_w) (- y0 +sunk) y1 +double_0 +pipe +kind_metal id)
-				(if (= k +facade_flats) (on-face s face +double_0 +double_1 (- y1 +gutter) y1 +double_0 +gutter +kind_metal id :t))))
+				(on-face s face pipe_f (+ pipe_f pipe_w) (- y0 +sunk) y1 0d +pipe +kind_metal id)
+				(if (= k +facade_flats) (on-face s face 0d 1d (- y1 +gutter) y1 0d +gutter +kind_metal id :t))))
 		(box-sides x0 z0 x1 z1))
 	;a shed's gutters under its eaves, the long sides, and a downpipe at
 	;each of their ends
@@ -513,7 +513,7 @@
 	;only if nothing stands on it
 	(bind '(x0 z0 x1 z1 y0 y1 kind id) m)
 	(bind '(storey bay) (storey-of kind))
-	(defq k (n2i kind) w (- x1 x0) d (- z1 z0) floors (n2i (floor (+ (/ (- y1 y0) storey) +double_1/2)))
+	(defq k (n2i kind) w (- x1 x0) d (- z1 z0) floors (n2i (floor (+ (/ (- y1 y0) storey) 0.5d)))
 		hh (rnd-hash (n2i (* id +hash_scale)) (n2i x0) (n2i z0))
 		;the faces, each its two ends and the way out
 		faces (box-sides x0 z0 x1 z1))
@@ -521,20 +521,20 @@
 	(case k
 		(+facade_glass ;a glass tower: a fin on each mullion
 			(each (lambda ((ax az bx bz nx nz))
-					(defq wide (+ (abs (- bx ax)) (abs (- bz az))) bays (max 1 (n2i (floor (+ (/ wide bay) +double_1/2)))))
+					(defq wide (+ (abs (- bx ax)) (abs (- bz az))) bays (max 1 (n2i (floor (+ (/ wide bay) 0.5d)))))
 					(each! (lambda ()
 							(defq f (/ (n2d (!)) (n2d bays)) cx (+ ax (* (- bx ax) f)) cz (+ az (* (- bz az) f)))
-							(if (= nz +double_0)
+							(if (= nz 0d)
 								(trim-box s (min cx (+ cx (* nx +fin_out))) y0 (- cz +fin) (max cx (+ cx (* nx +fin_out))) y1 (+ cz +fin) +kind_metal id)
 								(trim-box s (- cx +fin) y0 (min cz (+ cz (* nz +fin_out))) (+ cx +fin) y1 (max cz (+ cz (* nz +fin_out))) +kind_metal id)))
 						'() 1 bays))
 				faces)
 			(unless capped
 				(trim-parapet s x0 z0 x1 z1 y1 +parapet_tower id)
-				(defq iw (* w +double_1/4) id_ (* d +double_1/4))
+				(defq iw (* w 0.25d) id_ (* d 0.25d))
 				(trim-box s (+ x0 iw) y1 (+ z0 id_) (- x1 iw) (+ y1 storey) (- z1 id_) +kind_metal id)
 				(when (>= floors 25)
-					(defq mx (* (+ x0 x1) +double_1/2) mz (* (+ z0 z1) +double_1/2) mast (+ +mast_least (* (roll) +mast_more)))
+					(defq mx (* (+ x0 x1) 0.5d) mz (* (+ z0 z1) 0.5d) mast (+ +mast_least (* (roll) +mast_more)))
 					(trim-box s (- mx +post) (+ y1 storey) (- mz +post) (+ mx +post) (+ y1 storey mast) (+ mz +post) +kind_metal id))))
 		(+facade_office ;offices: a plinth, a band at each floor, a cornice
 			(trim-ring s x0 z0 x1 z1 (- y0 +sunk) (+ y0 +plinth_high) +plinth_out +kind_trim id)
@@ -548,16 +548,16 @@
 			;cornice
 			(trim-ring s x0 z0 x1 z1 (- y0 +sunk) (+ y0 +plinth_high) +plinth_out +kind_trim id)
 			(trim-ring s x0 z0 x1 z1 (- (+ y0 storey) +band) (+ y0 storey +band) +band_out +kind_trim id)
-			(trim-ring s x0 z0 x1 z1 (- y1 +brick_cornice) y1 +double_1/2 +kind_trim id)
+			(trim-ring s x0 z0 x1 z1 (- y1 +brick_cornice) y1 0.5d +kind_trim id)
 			(unless capped (trim-parapet s x0 z0 x1 z1 y1 +parapet_wall id)))
 		(+facade_flats ;flats: balconies on every other bay of the long faces, from the
 			;first floor up, each its slab and railing
 			(each (lambda ((ax az bx bz nx nz))
-					(defq wide (+ (abs (- bx ax)) (abs (- bz az))) bays (max 1 (n2i (floor (+ (/ wide bay) +double_1/2)))))
-					(when (if (>= w d) (/= nz +double_0) (/= nx +double_0))
+					(defq wide (+ (abs (- bx ax)) (abs (- bz az))) bays (max 1 (n2i (floor (+ (/ wide bay) 0.5d)))))
+					(when (if (>= w d) (/= nz 0d) (/= nx 0d))
 						(each! (lambda ()
 								(defq j (inc (/ (!) bays)) i (% (!) bays) y (+ y0 (* (n2d j) storey))
-									f0 (/ (+ (n2d i) +double_1/10) (n2d bays)) f1 (/ (- (+ (n2d i) +double_1) +double_1/10) (n2d bays))
+									f0 (/ (+ (n2d i) 0.1d) (n2d bays)) f1 (/ (- (+ (n2d i) 1d) 0.1d) (n2d bays))
 									px0 (+ ax (* (- bx ax) f0)) pz0 (+ az (* (- bz az) f0)) px1 (+ ax (* (- bx ax) f1)) pz1 (+ az (* (- bz az) f1))
 									ox (* nx +balcony_out) oz (* nz +balcony_out) yt (+ y +balcony_slab))
 								(when (= (% i 2) (% j 2))
@@ -565,17 +565,17 @@
 										(max px0 px1 (+ px1 ox)) yt (max pz0 pz1 (+ pz1 oz)) +kind_trim id :t)
 									(trim-face s (list (doubles (+ px0 ox) yt (+ pz0 oz)) (doubles (+ px1 ox) yt (+ pz1 oz))
 											(doubles (+ px1 ox) (+ yt +railing) (+ pz1 oz)) (doubles (+ px0 ox) (+ yt +railing) (+ pz0 oz)))
-										(doubles nx +double_0 nz) (if (= nz +double_0) +plane_zy +plane_xy) +kind_rail id)
+										(doubles nx 0d nz) (if (= nz 0d) +plane_zy +plane_xy) +kind_rail id)
 									;its two sides, from the wall out to its front, seen
 									;from without and within: as a leaf one sheet, behind
 									;the side seen from without, out to the front's back
-									(defq along (vec-norm (doubles (- px1 px0) +double_0 (- pz1 pz0))) back (nums-scale along +double_-1)
+									(defq along (vec-norm (doubles (- px1 px0) 0d (- pz1 pz0))) back (nums-scale along -1d)
 										out (if *leaf_face* (- +balcony_out +skin_thick) +balcony_out) sx (* nx out) sz (* nz out))
 									(each (lambda ((qx qz without within))
 											(defq side (list (doubles qx yt qz) (doubles (+ qx sx) yt (+ qz sz))
 												(doubles (+ qx sx) (+ yt +railing) (+ qz sz)) (doubles qx (+ yt +railing) qz)))
-											(trim-face s side without (if (= nz +double_0) +plane_xy +plane_zy) +kind_rail id)
-											(unless *leaf_face* (trim-face s side within (if (= nz +double_0) +plane_xy +plane_zy) +kind_rail id)))
+											(trim-face s side without (if (= nz 0d) +plane_xy +plane_zy) +kind_rail id)
+											(unless *leaf_face* (trim-face s side within (if (= nz 0d) +plane_xy +plane_zy) +kind_rail id)))
 										(list (list px0 pz0 back along) (list px1 pz1 along back)))))
 							'() 0 (* bays (dec floors)))))
 				faces)
@@ -586,7 +586,7 @@
 			;along its walls, from its top storey's floor, rubble about it
 			;and on that floor
 			(each (lambda ((ax az bx bz nx nz))
-					(defq wide (+ (abs (- bx ax)) (abs (- bz az))) bays (max 1 (n2i (floor (+ (/ wide bay) +double_1/2)))))
+					(defq wide (+ (abs (- bx ax)) (abs (- bz az))) bays (max 1 (n2i (floor (+ (/ wide bay) 0.5d)))))
 					(each! (lambda ()
 							;in the wall, standing out of it, those at the corners past
 							;them, +stub_proud, so no face of it fights the wall's
@@ -594,26 +594,26 @@
 								in (- +stub +stub_proud)
 								cx (- (+ ax (* (- bx ax) (/ t wide))) (* nx in)) cz (- (+ az (* (- bz az) (/ t wide))) (* nz in)))
 							(if (or (= (!) 0) (< (roll) +two_fifths))
-								(trim-box s (- cx +stub) (- y1 storey) (- cz +stub) (+ cx +stub) (+ y1 (* storey (- (roll) +double_1/2))) (+ cz +stub) +kind_trim id)))
+								(trim-box s (- cx +stub) (- y1 storey) (- cz +stub) (+ cx +stub) (+ y1 (* storey (- (roll) 0.5d))) (+ cz +stub) +kind_trim id)))
 						'() 0 bays))
 				faces)
 			(times 5
-				(defq along (roll) side (roll) size (+ +double_1 (* (roll) +double_2)) high (+ +double_1/2 (* (roll) +double_1))
-					cx (+ x0 (* w along)) cz (if (< side +double_1/2) (- z0 (* size (roll))) (+ z1 (* size (roll)))))
+				(defq along (roll) side (roll) size (+ 1d (* (roll) 2d)) high (+ 0.5d (* (roll) 1d))
+					cx (+ x0 (* w along)) cz (if (< side 0.5d) (- z0 (* size (roll))) (+ z1 (* size (roll)))))
 				(trim-box s (- cx size) (- y0 +sunk) (- cz size) (+ cx size) (+ y0 high) (+ cz size) +kind_trim id))
 			(times 4
-				(defq size (+ +double_1/2 (* (roll) +double_1)) high (* (roll) +double_1)
+				(defq size (+ 0.5d (* (roll) 1d)) high (* (roll) 1d)
 					cx (+ x0 size (* (- w size size) (roll))) cz (+ z0 size (* (- (- z1 z0) size size) (roll))))
 				(trim-box s (- cx size) (- y1 storey) (- cz size) (+ cx size) (+ (- y1 storey) high) (+ cz size) +kind_trim id))))
 	;a roof's plant and lift room, but on a shed, a ruin, or a roof under
 	;more of it
 	(unless (or capped (>= k +facade_shed))
 		(when (>= floors 5)
-			(defq lx (+ x0 +double_2 (* (roll) (- w +double_8))) lz (+ z0 +double_2 (* (roll) (- d +double_9))))
-			(trim-box s lx y1 lz (+ lx +double_4) (+ y1 +lift_high) (+ lz +double_5) +kind_trim id))
-		(times (inc (n2i (* (roll) +double_3)))
-			(defq size (+ +double_1 (* (roll) +double_2)) px (+ x0 +double_2 size (* (roll) (- w (* size +double_2) +double_4)))
-				pz (+ z0 +double_2 size (* (roll) (- d (* size +double_2) +double_4))) high (+ +double_1 (* (roll) +double_2)))
+			(defq lx (+ x0 2d (* (roll) (- w 8d))) lz (+ z0 2d (* (roll) (- d 9d))))
+			(trim-box s lx y1 lz (+ lx 4d) (+ y1 +lift_high) (+ lz 5d) +kind_trim id))
+		(times (inc (n2i (* (roll) 3d)))
+			(defq size (+ 1d (* (roll) 2d)) px (+ x0 2d size (* (roll) (- w (* size 2d) 4d)))
+				pz (+ z0 2d size (* (roll) (- d (* size 2d) 4d))) high (+ 1d (* (roll) 2d)))
 			(and (> w +plant_room) (> d +plant_room)
 				(trim-box s (- px size) y1 (- pz size) (+ px size) (+ y1 high) (+ pz size) +kind_metal id)))))
 
@@ -638,10 +638,10 @@
 	;marked by which bay and storey it is of, for its light by night, and
 	;where on it each corner is, 0 to all but 1, over them
 	(enum-bind +face fc nx nz)
-	(defq n (doubles nx +double_0 nz) u1 (+ ci +pane_most) v1 (+ cj +pane_most))
+	(defq n (doubles nx 0d nz) u1 (+ ci +pane_most) v1 (+ cj +pane_most))
 	(city-quad sv (list (fp fc s0 y0 o) (fp fc s1 y0 o) (fp fc s1 y1 o) (fp fc s0 y1 o)) (list n n n n)
-		(list (doubles kind ci cj id +double_0) (doubles kind u1 cj id +double_0)
-			(doubles kind u1 v1 id +double_0) (doubles kind ci v1 id +double_0)) n))
+		(list (doubles kind ci cj id 0d) (doubles kind u1 cj id 0d)
+			(doubles kind u1 v1 id 0d) (doubles kind ci v1 id 0d)) n))
 
 (defun f-part (sv fc s0 s1 y0 y1 o0 o1 kind id sides)
 	; (f-part sv fc s0 s1 y0 y1 o0 o1 kind id sides)
@@ -652,18 +652,18 @@
 	(defq c (lambda (s y o m) (list (fp fc s y o) m)))
 	(each (lambda (side)
 			(bind '(ps n ms) (case side
-				(:front (list (list (fp fc s0 y0 o1) (fp fc s1 y0 o1) (fp fc s1 y1 o1) (fp fc s0 y1 o1)) (doubles nx +double_0 nz)
-					(list (doubles kind s0 y0 id +double_0) (doubles kind s1 y0 id +double_0) (doubles kind s1 y1 id +double_0) (doubles kind s0 y1 id +double_0))))
-				(:back (list (list (fp fc s1 y0 o0) (fp fc s0 y0 o0) (fp fc s0 y1 o0) (fp fc s1 y1 o0)) (doubles (neg nx) +double_0 (neg nz))
-					(list (doubles kind s1 y0 id +double_0) (doubles kind s0 y0 id +double_0) (doubles kind s0 y1 id +double_0) (doubles kind s1 y1 id +double_0))))
-				(:left (list (list (fp fc s0 y0 o0) (fp fc s0 y0 o1) (fp fc s0 y1 o1) (fp fc s0 y1 o0)) (doubles (neg tx) +double_0 (neg tz))
-					(list (doubles kind o0 y0 id +double_0) (doubles kind o1 y0 id +double_0) (doubles kind o1 y1 id +double_0) (doubles kind o0 y1 id +double_0))))
-				(:right (list (list (fp fc s1 y0 o1) (fp fc s1 y0 o0) (fp fc s1 y1 o0) (fp fc s1 y1 o1)) (doubles tx +double_0 tz)
-					(list (doubles kind o1 y0 id +double_0) (doubles kind o0 y0 id +double_0) (doubles kind o0 y1 id +double_0) (doubles kind o1 y1 id +double_0))))
-				(:top (list (list (fp fc s0 y1 o1) (fp fc s1 y1 o1) (fp fc s1 y1 o0) (fp fc s0 y1 o0)) (const (doubles +double_0 +double_1 +double_0))
-					(list (doubles kind s0 o1 id +double_0) (doubles kind s1 o1 id +double_0) (doubles kind s1 o0 id +double_0) (doubles kind s0 o0 id +double_0))))
-				(:t (list (list (fp fc s0 y0 o0) (fp fc s1 y0 o0) (fp fc s1 y0 o1) (fp fc s0 y0 o1)) (const (doubles +double_0 +double_-1 +double_0))
-					(list (doubles kind s0 o0 id +double_0) (doubles kind s1 o0 id +double_0) (doubles kind s1 o1 id +double_0) (doubles kind s0 o1 id +double_0))))))
+				(:front (list (list (fp fc s0 y0 o1) (fp fc s1 y0 o1) (fp fc s1 y1 o1) (fp fc s0 y1 o1)) (doubles nx 0d nz)
+					(list (doubles kind s0 y0 id 0d) (doubles kind s1 y0 id 0d) (doubles kind s1 y1 id 0d) (doubles kind s0 y1 id 0d))))
+				(:back (list (list (fp fc s1 y0 o0) (fp fc s0 y0 o0) (fp fc s0 y1 o0) (fp fc s1 y1 o0)) (doubles (neg nx) 0d (neg nz))
+					(list (doubles kind s1 y0 id 0d) (doubles kind s0 y0 id 0d) (doubles kind s0 y1 id 0d) (doubles kind s1 y1 id 0d))))
+				(:left (list (list (fp fc s0 y0 o0) (fp fc s0 y0 o1) (fp fc s0 y1 o1) (fp fc s0 y1 o0)) (doubles (neg tx) 0d (neg tz))
+					(list (doubles kind o0 y0 id 0d) (doubles kind o1 y0 id 0d) (doubles kind o1 y1 id 0d) (doubles kind o0 y1 id 0d))))
+				(:right (list (list (fp fc s1 y0 o1) (fp fc s1 y0 o0) (fp fc s1 y1 o0) (fp fc s1 y1 o1)) (doubles tx 0d tz)
+					(list (doubles kind o1 y0 id 0d) (doubles kind o0 y0 id 0d) (doubles kind o0 y1 id 0d) (doubles kind o1 y1 id 0d))))
+				(:top (list (list (fp fc s0 y1 o1) (fp fc s1 y1 o1) (fp fc s1 y1 o0) (fp fc s0 y1 o0)) (const (doubles 0d 1d 0d))
+					(list (doubles kind s0 o1 id 0d) (doubles kind s1 o1 id 0d) (doubles kind s1 o0 id 0d) (doubles kind s0 o0 id 0d))))
+				(:t (list (list (fp fc s0 y0 o0) (fp fc s1 y0 o0) (fp fc s1 y0 o1) (fp fc s0 y0 o1)) (const (doubles 0d -1d 0d))
+					(list (doubles kind s0 o0 id 0d) (doubles kind s1 o0 id 0d) (doubles kind s1 o1 id 0d) (doubles kind s0 o1 id 0d))))))
 			(city-quad sv ps (list n n n n) ms n))
 		sides))
 
@@ -687,7 +687,7 @@
 	; (shed-openings cs0 cs1 cy0 cy1 wide y0 y1) -> ((a0 a1 b0 b1 back bars)) | ()
 	;the part in a cell of a shed's roller door, in the middle of a long
 	;face so wide, the shed from y0 to y1, none if it does not come there
-	(defq dw (min +roller_wide (* wide +two_fifths)) a0 (* (- wide dw) +double_1/2)
+	(defq dw (min +roller_wide (* wide +two_fifths)) a0 (* (- wide dw) 0.5d)
 		s0 (max cs0 a0) s1 (min cs1 (+ a0 dw)) b1 (min cy1 (+ y0 (min +roller_high (* (- y1 y0) 0.75d)))))
 	(if (and (< (+ s0 +cut_near) s1) (< (+ cy0 +cut_near) b1)) (list (list s0 s1 cy0 b1 :shutter :nil)) '()))
 
@@ -697,7 +697,7 @@
 	;corners of their triangles; but those gone, a doubles of their numbers,
 	;broken into their sub-objects
 	(defq s (solid-make) ti (% tile +tiles) tj (/ tile +tiles))
-	(setq *plan_making* plan *far_mark* +double_1)
+	(setq *plan_making* plan *far_mark* 1d)
 	(each! (lambda ()
 			(each (# (unless (some (lambda (id) (= id (elem-get %0 +box_id))) gone) (box-faces s %0)))
 				(city-masses plan (+ (* ti +tile_blocks) (% (!) +tile_blocks)) (+ (* tj +tile_blocks) (/ (!) +tile_blocks)))))
@@ -719,7 +719,7 @@
 	;how deep a wall of kind k is, its reveal, and where its middle is, out
 	;from its face: a glass tower's out to its transom, the rest in
 	(defq r (case k (+facade_brick +reveal_brick) (+facade_ruin +reveal_ruin) (+facade_glass +transom_out) (:t +reveal)))
-	(list r (if (= k +facade_glass) (* r +double_1/2) (* r +double_-1/2))))
+	(list r (if (= k +facade_glass) (* r 0.5d) (* r -0.5d))))
 
 (defun city-live (plan m)
 	; (city-live plan m) -> (floors perim cells slabs ni nj)
@@ -730,12 +730,12 @@
 	(bind '(x0 z0 x1 z1 y0 y1 kind id) m)
 	(bind '(storey bay) (storey-of kind))
 	(setq *plan_making* plan)
-	(defq k (n2i kind) floors (max 1 (n2i (floor (+ (/ (- y1 y0) storey) +double_1/2))))
-		shop_floor (and (or (= k +facade_office) (= k +facade_brick)) (< y0 (+ (city-height-near x0 z0) +double_1)))
+	(defq k (n2i kind) floors (max 1 (n2i (floor (+ (/ (- y1 y0) storey) 0.5d))))
+		shop_floor (and (or (= k +facade_office) (= k +facade_brick)) (< y0 (+ (city-height-near x0 z0) 1d)))
 		faces (map (const face-of)
 			(box-sides x0 z0 x1 z1))
-		splits (map (# (max 1 (n2i (floor (+ (/ (elem-get %0 +face_wide) bay) +double_1/2))))) faces)
-		perim (reduce + splits 0) cells (list) slabs (list) up (const (doubles +double_0 +double_1 +double_0)))
+		splits (map (# (max 1 (n2i (floor (+ (/ (elem-get %0 +face_wide) bay) 0.5d))))) faces)
+		perim (reduce + splits 0) cells (list) slabs (list) up (const (doubles 0d 1d 0d)))
 	(bind '(& hz) (live-depth k))
 	(times floors
 		(defq j (!))
@@ -744,7 +744,7 @@
 				(times bays
 					(defq i (!) cs0 (* (n2d i) part) cy0 (+ y0 (* (n2d j) storey)))
 					(push cells (list k part storey (and shop_floor (= j 0)) (door? i id)
-						(fp fc (+ cs0 (* part +double_1/2)) (+ cy0 (* storey +double_1/2)) hz) turn
+						(fp fc (+ cs0 (* part 0.5d)) (+ cy0 (* storey 0.5d)) hz) turn
 						(doubles cs0 cy0 (n2d i) (n2d j))))))
 			faces splits))
 	;the floors, a slab a bay square, inside the walls
@@ -755,7 +755,7 @@
 		(defq top (+ y0 (* (n2d (inc (!))) storey)))
 		(times (* ni nj)
 			(defq c (!) sx (+ ax (* (n2d (% c ni)) dx)) sz (+ az (* (n2d (/ c ni)) dz)))
-			(push slabs (list (doubles (+ sx (* dx +double_1/2)) (- top (* +roof_slab +double_1/2)) (+ sz (* dz +double_1/2)))
+			(push slabs (list (doubles (+ sx (* dx 0.5d)) (- top (* +roof_slab 0.5d)) (+ sz (* dz 0.5d)))
 				(doubles dx +roof_slab dz) (doubles sx sz)))))
 	(list floors perim cells slabs ni nj))
 
@@ -779,9 +779,9 @@
 	;storeys, x y and z, and its +frame, for (live-part)
 	(bind '(x0 z0 x1 z1 y0 y1 kind id) m)
 	(bind '(storey bay) (storey-of kind))
-	(defq k (n2i kind) floors (max 1 (n2i (floor (+ (/ (- y1 y0) storey) +double_1/2))))
+	(defq k (n2i kind) floors (max 1 (n2i (floor (+ (/ (- y1 y0) storey) 0.5d))))
 		w (- x1 x0) d (- z1 z0) lens (list w d w d)
-		splits (map (# (max 1 (n2i (floor (+ (/ %0 bay) +double_1/2))))) lens)
+		splits (map (# (max 1 (n2i (floor (+ (/ %0 bay) 0.5d))))) lens)
 		offs (list 0 (first splits) (+ (first splits) (second splits)) (+ (first splits) (second splits) (third splits)))
 		perim (reduce + splits 0) ni (first splits) nj (second splits))
 	(bind '(r &ignore) (live-depth k))

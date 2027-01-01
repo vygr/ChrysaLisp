@@ -27,7 +27,7 @@
 ;how long they last; a streak's length and width, its colour, and the
 ;shards' metal; how fast they fly at least and how much more, how fast a
 ;shard spins, how big at least and how much more
-(defq +sparks_life 1.8d +spark_long +double_3 +spark_wide 0.18d +spark_colour (doubles +double_1 0.62d 0.2d)
+(defq +sparks_life 1.8d +spark_long 3d +spark_wide 0.18d +spark_colour (doubles 1d 0.62d 0.2d)
 	+shard_tone (doubles 0.85d 0.86d 0.88d)
 	+spark_least 12d +spark_more 45d +shard_spin 14d +shard_least 0.4d +shard_more 1.1d)
 
@@ -37,12 +37,12 @@
 	;and speed, a shard its own spin and size, so many times as fast and
 	;big; off a face if away, the way off it, else every way; small, so
 	;many times as big again and no slower, the streaks as wide
-	(setd scale +double_1 small +double_1)
-	(defq pieces (list) side (# (- (rnd-unit) +double_1/2)))
+	(setd scale 1d small 1d)
+	(defq pieces (list) side (# (- (rnd-unit) 0.5d)))
 	(times (+ shards streaks)
 		(defq way (vec-norm (doubles (side) (side) (side))) fast (* scale (+ +spark_least (* +spark_more (rnd-unit))))
 			axis (vec-norm (doubles (side) (side) (side))) spin (* +shard_spin (rnd-unit)) size (* scale small (+ +shard_least (* +shard_more (rnd-unit)))))
-		(and away (< (nums-dot way away) +double_0) (setq way (nums-scale way +double_-1)))
+		(and away (< (nums-dot way away) 0d) (setq way (nums-scale way -1d)))
 		(push pieces (particle-piece at (nums-scale way fast) axis spin (if (< (!) shards) size (* small +spark_wide)) seconds)))
 	(. sparks :add 0 seconds (slice pieces 0 shards))
 	(. sparks :add 1 seconds (slice pieces shards -1)))

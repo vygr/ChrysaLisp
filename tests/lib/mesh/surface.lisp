@@ -4,7 +4,6 @@
 (import "lib/mesh/mesh.inc")
 (import "lib/math/scene.inc")
 (import "lib/crypto/sha256.inc")
-(import "lib/consts/numbers.inc")
 
 ;a ball, the least shape of a field, so big
 (defq +test_ball 0.7d)
@@ -18,16 +17,16 @@
 	(str (iso-picks 1000 3)))
 (assert-eq "the picks of a seed go on as the one before them" (str (iso-picks 1000 3)) (str (slice (iso-picks 1000 5) 0 3)))
 (assert-eq "a way out so long" "(1.0605752387249068e-16d 1.0d 1.7320508075688772d)"
-	(str (iso-way +double_1/4 0.75d +double_2)))
+	(str (iso-way 0.25d 0.75d 2d)))
 (assert-true "and with no length asked for, of 1"
-	(< (abs (- (apply (const iso-len3) (iso-way +double_1/8 0.75d)) +double_1)) 0.001d))
+	(< (abs (- (apply (const iso-len3) (iso-way 0.125d 0.75d)) 1d)) 0.001d))
 (assert-list-eq "two the same, blended, less than either, two far apart, not blended, the less" '(:t :t) (list
-	(= 0.875d (iso-smooth-min +double_1 +double_1 +double_1/2))
-	(= +double_0 (iso-smooth-min +double_0 +double_1 +double_1/10))))
-(assert-true "how far a place is from a line" (= +double_1
-	(iso-segment +double_0 +double_1 +double_0 +double_-1 +double_0 +double_0 +double_1 +double_0 +double_0)))
+	(= 0.875d (iso-smooth-min 1d 1d 0.5d))
+	(= 0d (iso-smooth-min 0d 1d 0.1d))))
+(assert-true "how far a place is from a line" (= 1d
+	(iso-segment 0d 1d 0d -1d 0d 0d 1d 0d 0d)))
 
-(defq ball (Mesh-iso (Iso-test-ball 12) +double_0))
+(defq ball (Mesh-iso (Iso-test-ball 12) 0d))
 (assert-eq "a ball of a field, so many vertices and triangles" "1248 2480"
 	(str (length (. ball :get_verts)) " " (length (. ball :get_tris))))
 

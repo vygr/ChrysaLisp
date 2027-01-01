@@ -55,7 +55,7 @@
 (defun train-counts (minds)
 	; (train-counts minds) -> (metres falls stucks treats)
 	;what the robots of a kind have done since they started
-	(map (lambda (which) (reduce (# (+ %0 (elem-get %1 which))) minds +double_0)) (list +keep_metres +keep_falls +keep_stucks +keep_treats)))
+	(map (lambda (which) (reduce (# (+ %0 (elem-get %1 which))) minds 0d)) (list +keep_metres +keep_falls +keep_stucks +keep_treats)))
 
 (defun train-score (exams)
 	; (train-score (marks ...)) -> num
@@ -67,15 +67,15 @@
 (defun train-obeyed (minds)
 	; (train-obeyed minds) -> (num ...)
 	;of each +ask how near the robots of a kind did to it, +train_all just so
-	(defq sum (lambda (which) (reduce (# (+ %0 (elem-get %1 which))) minds +double_0)))
-	(map! (# (n2i (/ (* (sum (+ +keep_obeyed (!))) (const (n2d +train_all))) (max +double_1 (sum (+ +keep_asked (!))))))) '() 0 +ask_size))
+	(defq sum (lambda (which) (reduce (# (+ %0 (elem-get %1 which))) minds 0d)))
+	(map! (# (n2i (/ (* (sum (+ +keep_obeyed (!))) (const (n2d +train_all))) (max 1d (sum (+ +keep_asked (!))))))) '() 0 +ask_size))
 
 (defun train-packs (minds)
 	; (train-packs minds) -> num
 	;of the charge packs the robots of a kind came by, hurt, how many they had, all
 	;of them +train_all
-	(defq sum (lambda (which) (reduce (# (+ %0 (elem-get %1 which))) minds +double_0)) had (sum +keep_charges))
-	(n2i (/ (* had (const (n2d +train_all))) (max +double_1 (+ had (sum +keep_missed))))))
+	(defq sum (lambda (which) (reduce (# (+ %0 (elem-get %1 which))) minds 0d)) had (sum +keep_charges))
+	(n2i (/ (* had (const (n2d +train_all))) (max 1d (+ had (sum +keep_missed))))))
 
 (defun train-worth (score obeyed)
 	; (train-worth score (num ...)) -> num
@@ -182,7 +182,7 @@
 		;those that know something begin slowly, their rates to find: what they know
 		;is soon lost by a rate that was right for one that knew nothing
 		(defq to (last (elem-get school +school_levels)) rates (map (# (if %0 +train_rate_least +train_rate)) nets) sound (school-nets school) model (robot-model)
-			description (nn-description model) kind_of (nn-kind model) was (map (const (lambda (&ignore) (list +double_0 +double_0 +double_0 +double_0))) crew)
+			description (nn-description model) kind_of (nn-kind model) was (map (const (lambda (&ignore) (list 0d 0d 0d 0d))) crew)
 			tell-nets (lambda (nets) (watch-say *train_watch* (list :nets (map (# (list (!) description kind_of (first %0))) nets))))
 			;what is told again is not counted twice, and one that came later
 			;than the rest has learnt no more than what is told of it
@@ -223,7 +223,7 @@
 			(defq now (map (const train-counts) (school-minds school)) ms (/ (- (pii-time) step_t) 1000))
 			(each (lambda (a b)
 					(bind '(& falls stucks treats) (map (const -) b a))
-					(defq bad (n2i (/ (* (+ falls stucks) (n2d +train_all)) (max +double_1 (+ falls stucks treats)))))
+					(defq bad (n2i (/ (* (+ falls stucks) (n2d +train_all)) (max 1d (+ falls stucks treats)))))
 					(train-log (list :step (!) step bad bad bad ms bad))) was now)
 			(setq was now)
 			(++ step)

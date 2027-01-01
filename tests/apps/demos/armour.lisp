@@ -13,7 +13,7 @@
 			(defq i (* (!) 36)
 				a (slice v i (+ i 3)) b (slice v (+ i 12) (+ i 15)) c (slice v (+ i 24) (+ i 27))
 				n (if up up (slice v (+ i 4) (+ i 7))))
-			(if (<= (nums-dot (vec-cross-3d (nums-sub b a) (nums-sub c a)) n) +double_0) (++ bad)))
+			(if (<= (nums-dot (vec-cross-3d (nums-sub b a) (nums-sub c a)) n) 0d) (++ bad)))
 		'() 0 (/ (length v) 36))
 	bad)
 
@@ -36,19 +36,19 @@
 		(defq i (* (!) 12) y (- (elem-get ta_ad (inc i)) (city-height ta_plan (elem-get ta_ad i) (elem-get ta_ad (+ i 2)))))
 		(unless (or (< (abs y) ta_near) (< (abs (- y +kerb)) ta_near)) (++ ta_off)))
 	'() 0 (/ (length ta_ad) 12))
-(bind '(ta_level ta_within) (map (lambda ((x z)) (city-height ta_plan x z)) (list (list (neg +city_half) +double_0) (list 100d 300d))))
-(assert-list-eq "a tile's corners on the ground, that is level at the edge and not within" '(0 :t :nil) (list ta_off (= ta_level +double_0) (= ta_within +double_0)))
+(bind '(ta_level ta_within) (map (lambda ((x z)) (city-height ta_plan x z)) (list (list (neg +city_half) 0d) (list 100d 300d))))
+(assert-list-eq "a tile's corners on the ground, that is level at the edge and not within" '(0 :t :nil) (list ta_off (= ta_level 0d) (= ta_within 0d)))
 (assert-true "tiles side by side meet" (= (first (second (city-tile-box 0))) (first (first (city-tile-box 1)))))
 
 ;the rim, the outer half of the road round the city, its kerb and its
 ;pavement, and the badlands from its edge: each face turned right, the
 ;badlands level with the road where they begin, and none of them inside it
-(defq ta_b (city-badlands ta_plan) ta_bd (nums-convert ta_b (doubles)) ta_off 0 ta_in 0 ta_edge (list +double_0 +double_0 +double_0 +double_0))
+(defq ta_b (city-badlands ta_plan) ta_bd (nums-convert ta_b (doubles)) ta_off 0 ta_in 0 ta_edge (list 0d 0d 0d 0d))
 (each! (lambda ()
 		(defq i (* (!) 12) x (elem-get ta_bd i) z (elem-get ta_bd (+ i 2)) far (max (abs x) (abs z)) kind (elem-get ta_bd (+ i 7)))
 		(when (= kind +kind_bad)
 			(if (< far +rim_out) (++ ta_in))
-			(and (= far +rim_out) (/= (elem-get ta_bd (inc i)) +double_0) (++ ta_off)))
+			(and (= far +rim_out) (/= (elem-get ta_bd (inc i)) 0d) (++ ta_off)))
 		;how far the road and its pavement come, each side
 		(if (<= kind +kind_pave) (setq ta_edge (map (const max) ta_edge (list x (neg x) z (neg z))))))
 	'() 0 (/ (length ta_bd) 12))
@@ -74,7 +74,7 @@
 ;a sheet, a railing, a roof or a gable: each of its faces its own bit,
 ;so one hidden is not all of them, and each facing out of it, so it is
 ;closed; and a flats' balcony three of them, its front and its two sides
-(defq ta_bits 0 ta_in 0 ta_rails 0 ta_seen (list) ta_holes 0 ta_door +double_0)
+(defq ta_bits 0 ta_in 0 ta_rails 0 ta_seen (list) ta_holes 0 ta_door 0d)
 (each! (lambda ()
 		(defq ta_ms (city-masses ta_plan (% (!) +blocks) (/ (!) +blocks)))
 		(each (lambda (m)
@@ -93,17 +93,17 @@
 							(when (starts-with "sheet" key)
 								(if (= k +facade_flats) (++ ta_rails))
 								(defq v (leaf-shape key) n (/ (length v) 72)
-									mid (nums-scale (reduce (const nums-add) (map! (lambda () (slice v (* (!) 12) (+ (* (!) 12) 3))) '() 0 (* n 6))) (/ +double_1 (n2d (* n 6)))))
+									mid (nums-scale (reduce (const nums-add) (map! (lambda () (slice v (* (!) 12) (+ (* (!) 12) 3))) '() 0 (* n 6))) (/ 1d (n2d (* n 6)))))
 								(each! (lambda ()
 										(defq o (* (!) 72))
 										(if (/= (elem-get v (+ o 3)) (n2d (<< 1 (!)))) (++ ta_bits))
-										(if (<= (nums-dot (nums-sub (slice v o (+ o 3)) mid) (slice v (+ o 4) (+ o 7))) +double_0) (++ ta_in)))
+										(if (<= (nums-dot (nums-sub (slice v o (+ o 3)) mid) (slice v (+ o 4) (+ o 7))) 0d) (++ ta_in)))
 									'() 0 n)))
 						(parts-leaves (first (parts-building ta_plan ta_ms)) ta_ms))))
 			(cat ta_ms)))
 	'() 0 (* +blocks +blocks))
 (assert-list-eq "every face of a sheet, of flats and a shed, its own bit, facing out" (list (list +facade_flats +facade_shed) 0 0) (list (sort ta_seen (const -)) ta_bits ta_in))
-(assert-list-eq "a shed has no windows, and one roller door, whole" '(0 :t) (list ta_holes (< +double_8 ta_door 22.6d)))
+(assert-list-eq "a shed has no windows, and one roller door, whole" '(0 :t) (list ta_holes (< 8d ta_door 22.6d)))
 (assert-true "a balcony is a front and two sides" (and (> ta_rails 0) (= (% ta_rails 3) 0)))
 
 ;a tank's track lies still on the ground as the tank goes over it: gone
@@ -116,7 +116,7 @@
 	ta_was (ta_at 2.5) ta_now (ta_at 3.5))
 (each! (lambda ()
 		(defq i (* (!) 8) y (elem-get ta_was (inc i)) z (elem-get ta_was (+ i 2)) mark (elem-get ta_was (+ i 3)))
-		(when (and (/= mark +double_1) (< y 0.12d) (< +double_-1 z +double_1))
+		(when (and (/= mark 1d) (< y 0.12d) (< -1d z 1d))
 			(++ ta_low)
 			(if (or (> (abs (- (elem-get ta_now (+ i 2)) z ta_step)) ta_near) (> (abs (- (elem-get ta_now (+ i 3)) mark)) ta_near))
 				(++ ta_not))))
@@ -125,9 +125,9 @@
 
 ;each pod goes over the ground as far as it is said to have, as the tank
 ;turns, right or left, on the spot or on its way
-(defq ta_rig (Rig (first (tank-make))) ta_pods (list :pod_fl :pod_fr :pod_bl :pod_br) ta_flat (const (lambda (x z) +double_0))
+(defq ta_rig (Rig (first (tank-make))) ta_pods (list :pod_fl :pod_fr :pod_bl :pod_br) ta_flat (const (lambda (x z) 0d))
 	ta_places (lambda (x z yaw)
-		(tank-pose ta_rig x z yaw yaw +double_0 ta_flat)
+		(tank-pose ta_rig x z yaw yaw 0d ta_flat)
 		(defq out (list))
 		(. ta_rig :each (lambda (name at &ignore) (if (find name ta_pods) (push out (list name at)))))
 		out))
@@ -136,7 +136,7 @@
 		(each (lambda ((name from) (& to))
 				(defq way (nums-sub to from) off (- (* (first way) s) (* (third way) c) (tank-gone name on round)))
 				(if (>= (abs off) ta_near) (push bad (list name yaw off))))
-			(ta_places +double_0 +double_0 yaw) (ta_places (* s on) (neg (* c on)) (+ yaw round)))
+			(ta_places 0d 0d yaw) (ta_places (* s on) (neg (* c on)) (+ yaw round)))
 		bad)
 	'((0.0 0.0001 0.0) (1.0 -0.0001 0.0) (2.5 0.0001 0.3) (-2.0 0.0 0.4)) (list)))
 
@@ -144,17 +144,17 @@
 ;corner at its foot and its crown another over it, on the city's ground. A
 ;shot meets it, and one asked to go through the trees meets nothing
 (import "apps/demos/armour/city_wreck.inc")
-(defq +ta_z -14.5d ta_g (city-height ta_plan +double_6 +ta_z)
-	ta_trunk (nums-convert (doubles 5.5d ta_g -15d +double_0 +double_0 +double_0 +double_0 +double_1
-		+double_1 +double_6 +double_1 +double_0) (floats))
-	ta_crown (nums-convert (doubles +double_4 (+ ta_g +double_5) -16.5d +double_0 +double_0 +double_0 +double_0 +double_1
-		+double_4 +double_3 +double_4 +double_0) (floats))
-	ta_from (doubles +double_6 (+ ta_g +double_4) -30d) ta_on (doubles +double_0 +double_0 +double_1)
+(defq +ta_z -14.5d ta_g (city-height ta_plan 6d +ta_z)
+	ta_trunk (nums-convert (doubles 5.5d ta_g -15d 0d 0d 0d 0d 1d
+		1d 6d 1d 0d) (floats))
+	ta_crown (nums-convert (doubles 4d (+ ta_g 5d) -16.5d 0d 0d 0d 0d 1d
+		4d 3d 4d 0d) (floats))
+	ta_from (doubles 6d (+ ta_g 4d) -30d) ta_on (doubles 0d 0d 1d)
 	ta_treed (City-wreck ta_plan :nil '() 10000000) +ta_far 100d)
 (. ta_treed :plant 0 (list (list "trunk" 0 ta_trunk) (list "crown" 0 ta_crown)))
 (defq ta_hit (. ta_treed :aim ta_from ta_on +ta_far))
 (assert-list-eq "a shot meets a tree in its way, and through the trees nothing, a missile's too" '(:t :nil :nil)
-	(list (and ta_hit (< (abs (- (first ta_hit) 14.5d)) +double_1) (not (second ta_hit)))
+	(list (and ta_hit (< (abs (- (first ta_hit) 14.5d)) 1d) (not (second ta_hit)))
 		(. ta_treed :aim ta_from ta_on +ta_far :nil :t) (. ta_treed :aim ta_from ta_on +ta_far :t :t)))
 
 ;torn apart by a blast, then its pieces blasted again as they fly: each
@@ -162,14 +162,14 @@
 ;thrown as a brick and given what it had once more, 4.8 and 6.5 m/s faster
 (defq ta_torn (City-wreck ta_plan :nil '() 10000000))
 (. ta_torn :plant 0 (list (list "trunk" 0 ta_trunk) (list "crown" 0 ta_crown)))
-(. ta_torn :blast (doubles +double_6 (+ ta_g +double_1/2) +ta_z))
+(. ta_torn :blast (doubles 6d (+ ta_g 0.5d) +ta_z))
 (defq ta_mover (. (get :world ta_torn) :mover)
 	ta_pieces (filter (# (bind '(& of &ignore) (elem-get (get :recs ta_torn) %0)) (and (list? of) (eql (first of) :felled)))
 		(get :moving ta_torn))
 	ta_was (map (# (cat (. ta_mover :vel %0))) ta_pieces))
-(. ta_torn :blast (doubles +double_6 (+ ta_g +double_5) -10.5d))
+(. ta_torn :blast (doubles 6d (+ ta_g 5d) -10.5d))
 (assert-true "a tree torn apart by a blast, its pieces blasted again as they fly, thrown as heavy as they are, not as bricks"
-	(and (nempty? ta_pieces) (every (# (< (vec-length (nums-sub (. ta_mover :vel %0) %1)) +double_5)) ta_pieces ta_was)))
+	(and (nempty? ta_pieces) (every (# (< (vec-length (nums-sub (. ta_mover :vel %0) %1)) 5d)) ta_pieces ta_was)))
 
 ;each kind of tree the city grows, trees.inc, pushed over whole and torn
 ;apart: of the shapes it stood as, all of one in one lot, and what falls
@@ -177,16 +177,16 @@
 (import "apps/demos/armour/trees.inc")
 (defq ta_kinds (list) ta_h 1)
 (while (< (length ta_kinds) 4)
-	(defq insts (tree-insts ta_plan +double_6 +ta_z +double_1/2 (setq ta_h (rnd-hash-next ta_h)))
+	(defq insts (tree-insts ta_plan 6d +ta_z 0.5d (setq ta_h (rnd-hash-next ta_h)))
 		kind (list (some (# (eql (first %0) "tier")) insts) (length insts)))
 	(unless (find kind (map (const first) ta_kinds)) (push ta_kinds (list kind insts))))
 (assert-list-eq "what each kind of tree does not do" '() (filter (# (> (length %0) 1)) (map (lambda ((kind insts))
 		(defq parts (map (lambda ((key inst)) (list key 0 inst)) insts) felled (City-wreck ta_plan :nil '() 10000000) torn (City-wreck ta_plan :nil '() 10000000))
 		(. felled :plant 0 parts)
-		(. felled :fell (doubles +double_6 (+ ta_g +double_2) +ta_z) +double_1 (const (doubles +double_1 +double_0 +double_0)))
+		(. felled :fell (doubles 6d (+ ta_g 2d) +ta_z) 1d (const (doubles 1d 0d 0d)))
 		(defq moves (get :moving felled) rec (if (nempty? moves) (elem-get (get :recs felled) (first moves))))
 		(. torn :plant 0 parts)
-		(. torn :blast (doubles +double_6 (+ ta_g +double_1/2) +ta_z))
+		(. torn :blast (doubles 6d (+ ta_g 0.5d) +ta_z))
 		(cat (list kind) (if (and (= (length moves) 1) rec) '() '(falls))
 			(if (eql (str (unique (sort (map (const first) insts) (const cmp)))) (str (sort (map (const first) (if rec (elem-get rec +rec_groups) '())) (const cmp)))) '() '(each_shape_of_it_once))
 			(if (nempty? (get :moving torn)) '() '(torn_apart))))
@@ -196,10 +196,10 @@
 ;ridge: a shot straight down half way from its ridge to its eaves meets
 ;the slope there, and one level over its eaves, under its ridge, goes on
 ;by, but into its gable from the end
-(defq +ta_20 20d ta_shed (list +double_0 +double_0 30d +ta_20 +double_0 +double_7 +kind_shed +double_1/4)
-	ta_rise (- (mass-top ta_shed) +double_7) ta_high +ta_20 ta_down (doubles +double_0 +double_-1 +double_0)
+(defq +ta_20 20d ta_shed (list 0d 0d 30d +ta_20 0d 7d +kind_shed 0.25d)
+	ta_rise (- (mass-top ta_shed) 7d) ta_high +ta_20 ta_down (doubles 0d -1d 0d)
 	ta_whole (City-wreck ta_plan :nil '() 10000000) ta_live (City-wreck ta_plan :nil '() 10000000)
-	ta_x 13.3d ta_low (+ +double_7 (* ta_rise +double_1/4)))
+	ta_x 13.3d ta_low (+ 7d (* ta_rise 0.25d)))
 (. ta_whole :whole (elem-get ta_shed +box_id) 0 0 (list ta_shed))
 (. ta_live :make-tree (list ta_shed) (tree-load (string-stream (parts-tree-str ta_plan (list ta_shed) (first (parts-building ta_plan (list ta_shed)))))))
 (defq ta_unmet (list))
@@ -209,33 +209,33 @@
 			(unless (and hit (< (abs (- (first hit) far)) near)) (push ta_unmet (list what where (if hit (- (first hit) far)))))))
 		;down at its slope, one level over the eaves, that goes in where the
 		;slope is as high, and at its gable
-		(each (# (met (list "slope" %0) (doubles ta_x ta_high %0) ta_down (- ta_high (+ +double_7 (* ta_rise (- +double_1 (/ (abs (- %0 +double_10)) +double_10))))) 0.15d))
-			(list 2.3d +double_5 +double_10 16.1d))
-		(met "eaves" (doubles ta_x ta_low -20d) ta_on 22.5d +double_1)
-		(met "gable" (doubles -20d ta_low 10.3d) (const (doubles +double_1 +double_0 +double_0)) +ta_20 +double_1/2))
+		(each (# (met (list "slope" %0) (doubles ta_x ta_high %0) ta_down (- ta_high (+ 7d (* ta_rise (- 1d (/ (abs (- %0 10d)) 10d))))) 0.15d))
+			(list 2.3d 5d 10d 16.1d))
+		(met "eaves" (doubles ta_x ta_low -20d) ta_on 22.5d 1d)
+		(met "gable" (doubles -20d ta_low 10.3d) (const (doubles 1d 0d 0d)) +ta_20 0.5d))
 	'("whole" "live") (list ta_whole ta_live))
 (assert-list-eq "a shed is not met as it is drawn (which where off)" '() ta_unmet)
 
 ;and blasted, its roof comes loose as its panels and slabs, no bay of it as
 ;one thing, (:apart?), each panel in a box as thin as it is, turned as it
 ;lies, (wreck-fit), not one as deep as its slope is high
-(. ta_live :blast (doubles ta_x ta_low +double_5) +double_8)
+(. ta_live :blast (doubles ta_x ta_low 5d) 8d)
 (defq ta_bays (filter (# (= (first (elem-get (get :recs ta_live) %0)) +rung_floor)) (get :moving ta_live)))
 (defq ta_panels (filter (# (and %0 (= (first %0) +rung_leaf) (starts-with "sheet" (first (first (elem-get %0 +rec_groups)))))) (get :recs ta_live)))
 (assert-list-eq "a shed's roof blasted comes apart in panels, no bay of it as one, each in a box of its own turn, as thin as it is" '(0 :t :t)
 	(list (length ta_bays) (nempty? ta_panels)
-		(every (# (and (elem-get %0 +rec_lay) (< (reduce (const min) (elem-get %0 +rec_dims)) +double_1/10))) ta_panels)))
+		(every (# (and (elem-get %0 +rec_lay) (< (reduce (const min) (elem-get %0 +rec_dims)) 0.1d))) ta_panels)))
 
 ;a building shot at keeps its lights as it is made live and made ready, till
 ;the shot lands, near and as far off as its square of the ground is drawn as
 ;one, and the one beside it keeps its own after
-(defq ta_lit (City-wreck ta_plan :nil '() 10000000) ta_far_off (# (length (filter (# (eql (third %0) :far)) (get :batches ta_lit)))) ta_both (# (map ta_lights (list +double_0 ta_away)))
-	ta_block (list +double_0 +double_0 +ta_20 +ta_20 +double_0 17d (const (n2d +facade_brick)) +double_1/4)
-	ta_beside (cat (elem-set (cat ta_block) +box_id +double_1/2))
-	ta_away 100000d ta_reach +double_8 ta_hit (doubles +double_10 +double_5 +double_0)
+(defq ta_lit (City-wreck ta_plan :nil '() 10000000) ta_far_off (# (length (filter (# (eql (third %0) :far)) (get :batches ta_lit)))) ta_both (# (map ta_lights (list 0d ta_away)))
+	ta_block (list 0d 0d +ta_20 +ta_20 0d 17d (const (n2d +facade_brick)) 0.25d)
+	ta_beside (cat (elem-set (cat ta_block) +box_id 0.5d))
+	ta_away 100000d ta_reach 8d ta_hit (doubles 10d 5d 0d)
 	ta_lights (lambda (x)
 		;what the pieces are drawn with, the walker so far across
-		(def ta_lit :tidy_x x :tidy_z +double_0 :tidy_far 100d)
+		(def ta_lit :tidy_x x :tidy_z 0d :tidy_far 100d)
 		(. ta_lit :batches)
 		(sort (unique (sort (map (# (first (third %0))) (filter (# (eql (first (elem-get %0 4)) "leaf"))
 			(. ta_lit :draws '() '("dark") '() '("leaf") '("own") :nil :nil :nil '("lit")))) (const cmp))) (const cmp))))

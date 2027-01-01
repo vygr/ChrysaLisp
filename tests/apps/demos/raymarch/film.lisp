@@ -20,6 +20,6 @@
 (assert-true "the frame at its end is that at its start"
 	(every (lambda (a b) (every (# (< (abs (- %0 %1)) 0.02d)) a b)) fm_first fm_last))
 (assert-true "half way is another, the balls coloured the other way about"
-	(some (lambda (a b) (some (# (> (abs (- %0 %1)) +double_1/10)) a b)) fm_first (fm-frame -2.0)))
+	(some (lambda (a b) (some (# (> (abs (- %0 %1)) 0.1d)) a b)) fm_first (fm-frame -2.0)))
 (assert-true "straight ahead is between the balls, black to the end of sight"
-	(= (reduce (const max) (most (elem-get fm_first (* (/ +fm_side 2) (inc +fm_side))))) +double_0))
+	(= (reduce (const max) (most (elem-get fm_first (* (/ +fm_side 2) (inc +fm_side))))) 0d))

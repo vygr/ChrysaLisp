@@ -1,4 +1,5 @@
 (defq *app_root* (path-to-file))
+(import "lib/consts/numbers.inc")
 (import "usr/env.inc")
 (import "gui/lisp.inc")
 (import "lib/files/config.inc")
@@ -34,14 +35,14 @@
 	;where it starts, and how far out and in it goes. In a float of the
 	;GPU, 24 bits, the step from one pixel to the next is lost in the
 	;centre's own a little past 1/20000 of the start
-	+home_x +double_-1/2 +home_y +double_0 +home_z +double_1
-	+z_max +double_2 +z_min (/ +double_1 20000d)
+	+home_x -0.5d +home_y 0d +home_z 1d
+	+z_max 2d +z_min (/ 1d 20000d)
 	;and how far the middle of the picture may go, round the whole set
 	+x_min -2.2d +x_max 0.8d +y_min -1.3d +y_max 1.3d
 	;how fast it flies, octaves a second, and pans, halves of the picture
 	;a second, and the still part in the middle of it, and how soon a
 	;speed comes up to what it is to be, the less the softer
-	+fly_rate +double_1 +pan_rate 0.6d +still +double_1/10 +ease +double_4
+	+fly_rate 1d +pan_rate 0.6d +still 0.1d +ease 4d
 	+min_top 256 +level_top 64
 	;the patience of the CPU's farm, a square is quick
 	+retry_timeout (* 5 +second)
@@ -53,7 +54,7 @@
 	shared_key (if shared_canvas (canvas-key shared_canvas) 0)
 	;where the picture is, how far it is from its middle to its top, the
 	;palette, the speeds of the moment, and the buttons held
-	cx +home_x cy +home_y z +home_z pal 0 zv +double_0 vx +double_0 vy +double_0 held 0
+	cx +home_x cy +home_y z +home_z pal 0 zv 0d vx 0d vy 0d held 0
 	;the render, its picture not yet shown, and one out with it
 	select :nil render :nil dirty :nil out :nil
 	last_t 0 last_show 0 changed :t
@@ -113,7 +114,7 @@
 	;the middle of the picture on the grid of its pixels, so a pan moves the
 	;picture by whole pixels, and what was worked out for a pixel is what is
 	;worked out for the one it moved to
-	(defq step (/ (* z +double_2) (n2d +height)))
+	(defq step (/ (* z 2d) (n2d +height)))
 	(list (* (n2d (n2i (/ cx step))) step) (* (n2d (n2i (/ cy step))) step) step))
 
 (defun mode-show ()
@@ -182,7 +183,7 @@
 
 (defun ease (v to dt)
 	;v brought toward to, as far as the ease of this much time has it
-	(+ v (* (- to v) (min +double_1 (* +ease dt)))))
+	(+ v (* (- to v) (min 1d (* +ease dt)))))
 
 (defun pointer ()
 	;where the pointer is from the middle of the picture, each -1 to 1 at
@@ -191,39 +192,39 @@
 	(bind '(px py &ignore) (. (penv *window*) :get_relative *canvas*))
 	(defq ox (/ (n2d (- mx px (/ +width 2))) (n2d (/ +width 2)))
 		oy (/ (n2d (- my py (/ +height 2))) (n2d (/ +height 2))))
-	(and (<= +double_-1 ox +double_1) (<= +double_-1 oy +double_1) (list ox oy)))
+	(and (<= -1d ox 1d) (<= -1d oy 1d) (list ox oy)))
 
 (defun near-end (r)
 	;1 more than an octave from an end, r its ratio to it, and down to 0 at it
-	(max +double_0 (min +double_1 (- r +double_1))))
+	(max 0d (min 1d (- r 1d))))
 
 (defun pan-speed (o at lo hi)
 	;none in the still part, then up to the rate at the edge. Going toward
 	;an end of where the middle may go, it slows over the last half of a
 	;picture of that end, z the half of a picture, and stops at it
 	(cond
-		((< (abs o) +still) +double_0)
-		((defq v (* (/ (- (abs o) +still) (- +double_1 +still)) +pan_rate))
-			(if (< o +double_0)
-				(* (neg v) (near-end (+ +double_1 (/ (- at lo) (* z +double_1/2)))))
-				(* v (near-end (+ +double_1 (/ (- hi at) (* z +double_1/2)))))))))
+		((< (abs o) +still) 0d)
+		((defq v (* (/ (- (abs o) +still) (- 1d +still)) +pan_rate))
+			(if (< o 0d)
+				(* (neg v) (near-end (+ 1d (/ (- at lo) (* z 0.5d)))))
+				(* v (near-end (+ 1d (/ (- hi at) (* z 0.5d)))))))))
 
 (defun fly (dt)
 	;the speeds brought on, and the picture moved by them. The zoom comes
 	;to a stop at the end it is going to, slowing in the last octave of it
-	(defq to (cond ((bits? held +button_left) +fly_rate) ((/= held 0) (neg +fly_rate)) (+double_0)))
+	(defq to (cond ((bits? held +button_left) +fly_rate) ((/= held 0) (neg +fly_rate)) (0d)))
 	(cond
-		((> to +double_0) (setq to (* to (near-end (/ z +z_min)))))
-		((< to +double_0) (setq to (* to (near-end (/ +z_max z))))))
+		((> to 0d) (setq to (* to (near-end (/ z +z_min)))))
+		((< to 0d) (setq to (* to (near-end (/ +z_max z))))))
 	(setq zv (ease zv to dt))
 	(defq p (pointer))
-	(setq vx (ease vx (if p (pan-speed (first p) cx +x_min +x_max) +double_0) dt)
-		vy (ease vy (if p (pan-speed (second p) cy +y_min +y_max) +double_0) dt))
+	(setq vx (ease vx (if p (pan-speed (first p) cx +x_min +x_max) 0d) dt)
+		vy (ease vy (if p (pan-speed (second p) cy +y_min +y_max) 0d) dt))
 	;the zoom is about the point under the pointer, which stays under it,
 	;or the middle if the pointer is not over the picture: the middle goes
 	;toward that point as the picture gets bigger, away as it gets smaller
-	(defq z1 (max +z_min (min +z_max (* z (pow +double_2 (neg (* zv dt))))))
-		k (- +double_1 (/ z1 z))
+	(defq z1 (max +z_min (min +z_max (* z (pow 2d (neg (* zv dt))))))
+		k (- 1d (/ z1 z))
 		x1 (+ cx (* vx z dt)) y1 (+ cy (* vy z dt)))
 	(when p
 		(setq x1 (+ x1 (* k (first p) z)) y1 (+ y1 (* k (second p) z))))
@@ -232,11 +233,11 @@
 		(setq z z1 cx x1 cy y1 changed :t)))
 
 (defun home ()
-	(setq cx +home_x cy +home_y z +home_z zv +double_0 vx +double_0 vy +double_0 changed :t))
+	(setq cx +home_x cy +home_y z +home_z zv 0d vx 0d vy 0d changed :t))
 
 (defun tick ()
 	;a frame: the time since the last, the picture moved, and drawn
-	(defq now (pii-time) dt (min +double_1/10 (/ (n2d (- now last_t)) +double_second)))
+	(defq now (pii-time) dt (min 0.1d (/ (n2d (- now last_t)) +double_second)))
 	(setq last_t now)
 	(fly dt)
 	(when (and changed (not (. render :busy)))

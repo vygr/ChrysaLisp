@@ -46,9 +46,9 @@
 
 ;the numbers of a corner of the station's meshes and of the stalk's; how
 ;deep a hollow of one is filled, and of a section, all of it
-(defq +hulls_vert (+ +station_vert_size 3) +hulls_stalk_vert 7 +hulls_deep +double_1/2 +hulls_full 1000d +hulls_stalk 300d
+(defq +hulls_vert (+ +station_vert_size 3) +hulls_stalk_vert 7 +hulls_deep 0.5d +hulls_full 1000d +hulls_stalk 300d
 	;how square to the station's axis a face of a drum that is a side is
-	+hulls_side +double_1/2
+	+hulls_side 0.5d
 	+hulls_frame `'(,+station_x ,+station_y ,+station_z))
 
 (defun ring-turned (p turn)
@@ -64,14 +64,14 @@
 	;faces to its axis, as wide as the face, so all of them are the drum
 	;and nothing stands out past it, as the corners of one box round it do
 	(bind '(lo hi) (vec-bounds-box solid 3))
-	(bind '(mx my mz) (nums-scale (nums-add lo hi) +double_1/2))
-	(defq faces (list) high (* (- (third hi) (third lo)) +double_1/2))
+	(bind '(mx my mz) (nums-scale (nums-add lo hi) 0.5d))
+	(defq faces (list) high (* (- (third hi) (third lo)) 0.5d))
 	(each (lambda (tri)
 			(bind '(a b c) (partition tri 3))
 			(bind '(nx ny nz) (vec-norm (vec-cross-3d (nums-sub b a) (nums-sub c a))))
 			(when (< (abs nz) +hulls_side)
-				(defq out (vec-norm (doubles nx ny +double_0)) far (nums-dot out (nums-sub a (doubles mx my mz))))
-				(if (< far +double_0) (setq out (nums-scale out +double_-1) far (neg far)))
+				(defq out (vec-norm (doubles nx ny 0d)) far (nums-dot out (nums-sub a (doubles mx my mz))))
+				(if (< far 0d) (setq out (nums-scale out -1d) far (neg far)))
 				;a face's two triangles are of the one way out
 				(unless (some (# (> (nums-dot (first %0) out) 0.999d)) faces)
 					(bind '(ox oy &ignore) out)
@@ -79,7 +79,7 @@
 					(push faces (list out far (reduce (const max) across))))))
 		(partition solid 9))
 	(map (lambda ((out far wide))
-			(defq half (* far +double_1/2))
+			(defq half (* far 0.5d))
 			(list (nums-add (doubles mx my mz) (nums-scale out half))
 				(quat-axis-angle +station_z (atan2 (second out) (first out))) (list :box half wide high)))
 		faces))
@@ -106,10 +106,10 @@
 	;kept
 	(defq hull_of (lambda (solids &optional deep) (Hull solids deep (if hulls_bake (hulls_bake solids deep))))
 		world (Hulls) station (Hulls) ring (Hulls) gone (Hulls)
-		station_id :nil ring_id :nil sections (list) skins (list) homes (list) made (pmap) unturned (station-turned +hulls_frame +double_0)
+		station_id :nil ring_id :nil sections (list) skins (list) homes (list) made (pmap) unturned (station-turned +hulls_frame 0d)
 		hulls (map (# (hull_of (mesh-solids %0 +hulls_vert) +hulls_deep)) meshes)
 		section (hull_of solids +hulls_full)
-		stalk (nums-convert (bolt-verts 6) (doubles)) round (* wide +double_1/2)
+		stalk (nums-convert (bolt-verts 6) (doubles)) round (* wide 0.5d)
 		;the walls of what is still and of what turns
 		shapes (map (# (if (= (!) +part_bay) (bay-walls) (apply (const cat) (map (const drum-walls) (mesh-solids %0 +hulls_vert))))) meshes)
 		walls (list) walls_turning (list))
@@ -117,7 +117,7 @@
 		(each (lambda ((mesh model))
 				(defq turns (= mesh +part_hub) in (if turns ring station) id (. in :put (elem-get hulls mesh) model))
 				(push (if turns walls_turning walls) (list (elem-get shapes mesh) (. in :frame id))))
-			(station-parts +hulls_frame +double_0 (> wide +double_0)))
+			(station-parts +hulls_frame 0d (> wide 0d)))
 		(times +ring_sections
 			(defq model (station-turned +hulls_frame (* +double_2pi (/ (n2d (!)) (n2d +ring_sections)))))
 			(push sections (list (. ring :put section model) :nil model)))
@@ -137,15 +137,15 @@
 	(when station_id
 		(. station :refit ring_id)
 		(. world :refit station_id))
-	(when (> wide +double_0)
+	(when (> wide 0d)
 		(setq stalk (nums-mul stalk (apply (const cat) (map (const (lambda (&ignore)
-			(doubles round round long +double_1 +double_1 +double_1 +double_1))) (partition stalk +hulls_stalk_vert)))))
+			(doubles round round long 1d 1d 1d 1d))) (partition stalk +hulls_stalk_vert)))))
 		(. world :put (hull_of (mesh-solids stalk +hulls_stalk_vert)) (mat4x4-axes +station_x +station_y +station_z (nums-scale +station_z +spindle_half)))
 		;the stalk as far down as a piece is let go of
 		(push walls (list (list (list (nums-scale +station_z (neg +hulls_stalk)) :nil (list :box round round +hulls_stalk)))
 			(list (nums-scale +station_z +spindle_half) (quat-unity)))))
 	(def this :walls walls :walls_turning walls_turning
-		:section_shapes (. section :shapes) :world world :station station :ring ring :station_id station_id :ring_id ring_id :turned +double_0
+		:section_shapes (. section :shapes) :world world :station station :ring ring :station_id station_id :ring_id ring_id :turned 0d
 		:gone gone :section section :sections sections :skins skins :homes homes)
 
 	(defmethod :turned (turn)
@@ -176,7 +176,7 @@
 		;section k of the ring as walls in a frame in the ring's not turned,
 		;(:walls), none if it has been hit
 		(if (elem-get (elem-get (get :sections this) k) +ring_section_id)
-			(walls-in frame (list (list (get :section_shapes this) (list (const (doubles +double_0 +double_0 +double_0))
+			(walls-in frame (list (list (get :section_shapes this) (list (const (doubles 0d 0d 0d))
 				(quat-axis-angle +station_z (* +double_2pi (/ (n2d k) (n2d +ring_sections))))))))
 			'()))
 
@@ -229,7 +229,7 @@
 		; (. hulls :whole_ship n) -> hulls
 		;every section of vessel n that was hit there again
 		(enum-bind +home (elem-get (get :homes this) n) own in id)
-		(each (# (unless (elem-get %0 +skin_id) (elem-set %0 +skin_id (. own :put (elem-get %0 +skin_hull) (station-turned +hulls_frame +double_0))))) (elem-get (get :skins this) n))
+		(each (# (unless (elem-get %0 +skin_id) (elem-set %0 +skin_id (. own :put (elem-get %0 +skin_hull) (station-turned +hulls_frame 0d))))) (elem-get (get :skins this) n))
 		(. in :refit id)
 		this)
 

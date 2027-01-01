@@ -619,7 +619,7 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 
 *	**Shapes of fields:** a mesh made of a field is an `Iso-field` of
 	`lib/mesh/surface.inc`, its shape a method `(:field x y z)` in the cube
-	-1 to 1, made by `(Mesh-iso iso +double_0)`; its parts run together by
+	-1 to 1, made by `(Mesh-iso iso 0d)`; its parts run together by
 	`(iso-smooth-min)`, a shape at random of `(iso-picks seed n)` so it is
 	the same on every node, ways out by `(iso-way)`; a rock is `Iso-rock`
 	of `lib/mesh/rock.inc`. An app keeps its own shapes, never its own
@@ -871,10 +871,9 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	`vp-add-ff`, `d` a double, `q` fixed point, `i` an integer. So
 	`:sys_math` has `f_sin` `d_sin` `q_sin` `q_intersect`, the conversions
 	`n2i` `n2q` `n2d` `n2f`. A new numeric routine or name takes its letter
-	so. `+double_0` to `+double_10`, `-1` to `-10`, `1/2` to `1/20` and
-	their negatives, `+double_pi` `+double_hpi` `+double_2pi`, and `+float_`
-	the same, are in `lib/consts/numbers.inc`; `lib/math/vector.inc` imports
-	it.
+	so. `+double_pi` `+double_hpi` `+double_2pi`, `+float_` the same, and
+	`+double_1/3` are in `lib/consts/numbers.inc`, which `lib/math/vector.inc`
+	imports; any other is written as it is, `1d` `0.5d`.
 
 *	**`nums-` and `vec-`** (Chris, 2026-12-08): `nums-` is the natives,
 	`nums-add` `nums-dot` `nums-scale`, bound by `ffi`, each of one class

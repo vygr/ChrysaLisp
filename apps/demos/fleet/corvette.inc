@@ -30,7 +30,7 @@
 
 ;how long it is, metres, its bells' ends and all, and how far out ahead
 ;its docking collar is
-(defq +corvette_long 254d +dock_long +double_6)
+(defq +corvette_long 254d +dock_long 6d)
 
 ;module
 (env-push)
@@ -95,7 +95,7 @@
 	;station's -y, where you start
 	(bind '(x y z) frame)
 	(list (nums-scale z (+ +core_top +berth_tall +dock_long))
-		(quat-frame (nums-scale z +double_-1) (nums-scale y +double_-1))))
+		(quat-frame (nums-scale z -1d) (nums-scale y -1d))))
 
 (defun corvette-berths (frame)
 	; (corvette-berths frame) -> ((at turn) ...)
@@ -107,10 +107,10 @@
 	(bind '(x y z) frame)
 	(defq out (list (corvette-docked frame)) r (+ +port_radius +clamp_out +dock_long))
 	(times +clamps
-		(defq a (* +double_2pi (/ (+ (n2d (!)) +double_1/2) (n2d +clamps)))
+		(defq a (* +double_2pi (/ (+ (n2d (!)) 0.5d) (n2d +clamps)))
 			way (nums-add (nums-scale x (cos a)) (nums-scale y (sin a))))
 		(push out (list (nums-add (nums-scale way r) (nums-scale z +port_up))
-			(quat-frame (nums-scale way +double_-1) z))))
+			(quat-frame (nums-scale way -1d) z))))
 	out)
 
 ;module

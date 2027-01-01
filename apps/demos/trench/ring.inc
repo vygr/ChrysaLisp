@@ -56,13 +56,13 @@
 	+ring_radius (/ (* 192d 128d) +double_2pi)
 	+trench_wide 37.5d +trench_deep 35d +face_wide 250d +slab_deep 60d
 	;the kinds of face, as the shaders know them, a target building's last
-	+kind_face +double_0 +kind_wall +double_1 +kind_floor +double_2 +kind_under +double_3 +kind_target +double_4 +kind_green 20d
+	+kind_face 0d +kind_wall 1d +kind_floor 2d +kind_under 3d +kind_target 4d +kind_green 20d
 	;how the section varies along: a stretch, how long its start eases from
 	;the last, how deep a gutter is and half its width, a rib's depth and
 	;how many samples apart, and the shares of stretches with a set back
 	;wall, a gutter and ribs
 	+stretch_long 96d +stretch_ease 8d +gutter_deep 1.2d +gutter_half 1.5d
-	+rib_deep 0.8d +rib_every 8 +setback_share 0.35d +gutter_share +double_1/2 +rib_share +double_1/2
+	+rib_deep 0.8d +rib_every 8 +setback_share 0.35d +gutter_share 0.5d +rib_share 0.5d
 	;the spokes: how many, every so many chunks, the chunk of each's foot of
 	;those; how high the knot its legs meet at, how far out on the face its
 	;legs stand and how far apart along, how thick a leg; the slot through
@@ -71,32 +71,32 @@
 	;and the hub's radius and length
 	+spokes 16 +spoke_every 12 +spoke_foot 6 +knot_high 240d +leg_out 10d +leg_apart 18d
 	+leg_wide 6d +slot_tall 11d +slot_least 12d +slot_most 24d +brace_apart 14d
-	+brace_thick +double_3 +shaft_wide 34d +hub_radius 320d +hub_long 300d
+	+brace_thick 3d +shaft_wide 34d +hub_radius 320d +hub_long 300d
 	;how far in its legs lean to the knot, the beam across the lip's height
 	;over it, width and depth, how far braces stay off the lip and floor and
 	;reach past the walls, how far the shaft sinks into the knot and the hub
-	+knot_lean 0.3d +beam_over +double_-3 +beam_wide +double_8 +beam_deep +double_6
-	+brace_margin +double_2 +brace_reach +double_4 +shaft_sink 20d
+	+knot_lean 0.3d +beam_over -3d +beam_wide 8d +beam_deep 6d
+	+brace_margin 2d +brace_reach 4d +shaft_sink 20d
 	;the stretches' set backs, ledges and bevels, least and how much more
-	+setback_least +double_2 +setback_more +double_4 +ledge_least +double_10 +ledge_more 12d
-	+bevel_step 1.5d +bevel_steps +double_3
+	+setback_least 2d +setback_more 4d +ledge_least 10d +ledge_more 12d
+	+bevel_step 1.5d +bevel_steps 3d
 	;the furniture of a chunk: the shares of chunks with a bridge and with a
 	;catwalk, none within so many chunks of a spoke's foot; a bridge's width
 	;along, how far over the lip, its least and most depth under; a
 	;catwalk's width, thickness, least and most depth, its rails' height and
 	;thickness; how far either way of the chunk's middle it may be
 	+bridge_share 0.22d +catwalk_share 0.2d +clear_of_spoke 2
-	+bridge_wide 10d +bridge_over +double_2 +bridge_least +double_6 +bridge_most 18d
-	+catwalk_wide +double_3 +catwalk_thick 0.8d +catwalk_least +double_10 +catwalk_most 28d
+	+bridge_wide 10d +bridge_over 2d +bridge_least 6d +bridge_most 18d
+	+catwalk_wide 3d +catwalk_thick 0.8d +catwalk_least 10d +catwalk_most 28d
 	+rail_high 1.1d +rail_thick 0.08d +furniture_spread 40d
 	;a jut out from one wall, to go round: the share of chunks with one,
 	;how far along it is, the least and most of the trench's width it
 	;reaches across, the share of them from over the lip to the floor, a
 	;lesser one's least and most height and how deep its top may be at
 	;most, and how far into the wall it is set, past a set back's
-	+jut_share 0.14d +jut_long +double_8 +jut_least 0.4d +jut_most 0.65d
-	+jut_tall_share +double_1/2 +jut_high_least +double_8 +jut_high_most 16d +jut_top_most 20d
-	+jut_in +double_8
+	+jut_share 0.14d +jut_long 8d +jut_least 0.4d +jut_most 0.65d
+	+jut_tall_share 0.5d +jut_high_least 8d +jut_high_most 16d +jut_top_most 20d
+	+jut_in 8d
 	;how far over the lip a tall jut, a chicane's and a pillar stand, higher
 	;than the craft flies, so they are gone round, not over
 	+stand_over 18d
@@ -107,12 +107,12 @@
 	;middle it may be; and how far apart along what stands of two chunks
 	;must be, (ring-furniture)
 	+chicane_share 0.07d +chicane_apart 140d +chicane_more 50d +stand_apart 220d
-	+chicane_least 0.5d +chicane_most 0.58d +chicane_spread +double_10
+	+chicane_least 0.5d +chicane_most 0.58d +chicane_spread 10d
 	;a pillar from over the lip to the floor, to pass either side: the share
 	;of chunks with one, its width across, least and more, its thickness
 	;along, and how far either way of the middle it may stand
-	+pillar_share 0.09d +pillar_wide +double_4 +pillar_more +double_3 +pillar_long +double_5
-	+pillar_off +double_8
+	+pillar_share 0.09d +pillar_wide 4d +pillar_more 3d +pillar_long 5d
+	+pillar_off 8d
 	;the buildings on the face either side: so many a chunk a side, how
 	;near the trench's lip and how far out, the share that are towers, a
 	;block's least and most footprint and height, a tower's, how far from a
@@ -120,27 +120,27 @@
 	;part green, the rest targets, marked red, the only ones that can be
 	;blown up, the hits one takes, so many and one more
 	;each so high, and how high what is left of one that is
-	+marked_share 0.2d +green_part +double_1/2 +green_paint 2 +target_hits_least 1 +target_hits_high 12d +stump_high +double_3 +buildings 5 +build_near 14d +build_far (- +face_wide 40d) +tower_share 0.08d
-	+block_least +double_8 +block_more 34d +block_low +double_5 +block_high 28d
-	+tower_least +double_6 +tower_more +double_8 +tower_low 40d +tower_high 60d +build_clear 70d
+	+marked_share 0.2d +green_part 0.5d +green_paint 2 +target_hits_least 1 +target_hits_high 12d +stump_high 3d +buildings 5 +build_near 14d +build_far (- +face_wide 40d) +tower_share 0.08d
+	+block_least 8d +block_more 34d +block_low 5d +block_high 28d
+	+tower_least 6d +tower_more 8d +tower_low 40d +tower_high 60d +build_clear 70d
 	;the wall turrets: of each level, easy, normal and hard, the shares of
 	;chunks with one or more, two or more, and three; the least and most
 	;depth they are mounted at, all up the wall but over a ledge, and how
 	;far under a ledge they keep
 	+turret_share_easy 0.3d +turrets_share_easy 0.08d
 	+turret_share 0.4d +turrets_share 0.15d
-	+turret_share_hard 0.8d +turrets_share_hard +double_1/2 +turret_cluster_hard +double_1/4
-	+turret_least +double_5 +turret_most 30d +turret_clear +double_3
+	+turret_share_hard 0.8d +turrets_share_hard 0.5d +turret_cluster_hard 0.25d
+	+turret_least 5d +turret_most 30d +turret_clear 3d
 	;the share of turrets that stand on the floor, not a wall, and how far
 	;out from the middle, least and most, clear of the gutter and the bevels
-	+turret_floor_share +double_1/4 +turret_floor_least +double_5 +turret_floor_most 12d
+	+turret_floor_share 0.25d +turret_floor_least 5d +turret_floor_most 12d
 	;a battery of guns in place of a chunk's turrets, (ring-turrets): a
 	;line of four across the floor, or a block of four on a wall, two along
 	;and two down, so far apart each way
-	+battery_apart +double_10
+	+battery_apart 10d
 	;the port: how far before the lap's end it is, its hatch's radius and
 	;its rim's, how high the rim stands, and the chunks round it kept clear
-	+port_before 250d +port_radius +double_5 +rim_radius +double_7 +rim_high 1.2d +port_clear 3)
+	+port_before 250d +port_radius 5d +rim_radius 7d +rim_high 1.2d +port_clear 3)
 
 (defun ring-sun (seed)
 	; (ring-sun seed) -> doubles
@@ -154,8 +154,8 @@
 	;back
 	(bind '(u v w) (rnd-picks (logxor seed 0x5a5a5a5) 3))
 	(defq high (+ 0.436d (* 0.524d u))
-		round (* (- (* +double_2 v) +double_1) 1.047d)
-		side (if (< w +double_1/2) +double_1 +double_-1) flat (cos high))
+		round (* (- (* 2d v) 1d) 1.047d)
+		side (if (< w 0.5d) 1d -1d) flat (cos high))
 	(doubles (* side flat (cos round)) (sin high) (* flat (sin round))))
 
 (defun ring-sun-at (sun frame)
@@ -176,18 +176,18 @@
 	;the trench at along: the middle of its mouth, the way along it, in
 	;toward the ring's axis, and to the left, of length 1
 	(defq a (/ along +ring_radius) c (cos a) s (sin a)
-		way (doubles (neg s) c +double_0) up (doubles (neg c) (neg s) +double_0))
-	(list (doubles (* +ring_radius c) (* +ring_radius s) +double_0) way up (vec-cross-3d way up)))
+		way (doubles (neg s) c 0d) up (doubles (neg c) (neg s) 0d))
+	(list (doubles (* +ring_radius c) (* +ring_radius s) 0d) way up (vec-cross-3d way up)))
 
 (defun ring-beacon (row n)
 	; (ring-beacon row n) -> (at way up across side along)
 	;beacon n of a row, 0 the left wall's, 1 the right's: where its lamp
 	;is, the trench's frame there, its side, 1 the left and -1 the right,
 	;and how far along it is
-	(defq along (+ (* (n2d n) +beacon_apart) (if (= row 0) +double_0 (* +beacon_apart +double_1/2)))
-		side (if (= row 0) +double_1 +double_-1))
+	(defq along (+ (* (n2d n) +beacon_apart) (if (= row 0) 0d (* +beacon_apart 0.5d)))
+		side (if (= row 0) 1d -1d))
 	(bind '(o way up across) (ring-frame along))
-	(list (nums-add o (nums-add (nums-scale across (* side (- (* +trench_wide +double_1/2) +beacon_in)))
+	(list (nums-add o (nums-add (nums-scale across (* side (- (* +trench_wide 0.5d) +beacon_in)))
 			(nums-scale up (neg +beacon_deep))))
 		way up across side along))
 
@@ -198,12 +198,12 @@
 	(enum-bind +beacon beacon way up across side along)
 	(defq a (+ (* seconds +beacon_turn) (* along +beacon_phase)))
 	(vec-norm (nums-add (nums-scale way (cos a))
-		(nums-add (nums-scale across (* (neg side) (abs (sin a)))) (nums-scale up +double_-1/4)))))
+		(nums-add (nums-scale across (* (neg side) (abs (sin a)))) (nums-scale up -0.25d)))))
 
 (defun ring-beacon-near (row along)
 	; (ring-beacon-near row along) -> num
 	;the number of the beacon of a row nearest a place so far along
-	(% (+ (n2i (+ (/ (- along (if (= row 0) +double_0 (* +beacon_apart +double_1/2))) +beacon_apart) +double_1/2))
+	(% (+ (n2i (+ (/ (- along (if (= row 0) 0d (* +beacon_apart 0.5d))) +beacon_apart) 0.5d))
 		+beacon_count) +beacon_count))
 
 (defun ring-place (p)
@@ -212,7 +212,7 @@
 	;ring, how far to the left of the trench's middle and how deep under
 	;its mouth
 	(bind '(x y z) p)
-	(defq a (atan2 y x) along (* (if (< a +double_0) (+ a +double_2pi) a) +ring_radius))
+	(defq a (atan2 y x) along (* (if (< a 0d) (+ a +double_2pi) a) +ring_radius))
 	(list along z (- (sqrt (+ (* x x) (* y y))) +ring_radius)))
 
 (defun ring-solid? (p)
@@ -220,7 +220,7 @@
 	;is a place in the station: under the trench's floor, or under the face
 	;beside the trench; over the trench and over the face is open
 	(bind '(& across depth) (ring-place p))
-	(or (> depth +trench_deep) (and (> depth +double_0) (> (abs across) (* +trench_wide +double_1/2)))))
+	(or (> depth +trench_deep) (and (> depth 0d) (> (abs across) (* +trench_wide 0.5d)))))
 
 ;the nearest a line from a place meets the ring, worked out, not looked
 ;for: the floor and the face are round the ring's axis, so where the line
@@ -234,14 +234,14 @@
 	;how far along the line from p of way d it first meets the round so far
 	;from the axis, where ok says a place on it is solid, else far
 	(defq a (+ (* (first d) (first d)) (* (second d) (second d)))
-		b (* +double_2 (+ (* (first p) (first d)) (* (second p) (second d))))
+		b (* 2d (+ (* (first p) (first d)) (* (second p) (second d))))
 		c (- (+ (* (first p) (first p)) (* (second p) (second p))) (* radius radius))
-		disc (- (* b b) (* +double_4 a c)) best far)
-	(when (and (> a +double_0) (>= disc +double_0))
+		disc (- (* b b) (* 4d a c)) best far)
+	(when (and (> a 0d) (>= disc 0d))
 		(defq root (sqrt disc))
 		(each (lambda (t)
 				(and (> t +hit_least) (< t best) (ok (+ (third p) (* (third d) t))) (setq best t)))
-			(list (/ (- (neg b) root) (* +double_2 a)) (/ (+ (neg b) root) (* +double_2 a)))))
+			(list (/ (- (neg b) root) (* 2d a)) (/ (+ (neg b) root) (* 2d a)))))
 	best)
 
 (defun ring-hit (p d far)
@@ -249,7 +249,7 @@
 	;how far along the line from p of way d, of length 1, it first meets the
 	;ring: the trench's floor or walls, or the face beside it; far if it
 	;meets none of them before
-	(defq hw (* +trench_wide +double_1/2) deep (+ +ring_radius +trench_deep)
+	(defq hw (* +trench_wide 0.5d) deep (+ +ring_radius +trench_deep)
 		best (ring-hit-round p d far deep (# (< (abs %0) hw))))
 	(setq best (ring-hit-round p d best +ring_radius (# (< hw (abs %0) +face_wide))))
 	(when (> (abs (third d)) +hit_least)
@@ -258,7 +258,7 @@
 				(when (and (> t +hit_least) (< t best))
 					(defq x (+ (first p) (* (first d) t)) y (+ (second p) (* (second d) t)) r (sqrt (+ (* x x) (* y y))))
 					(if (< +ring_radius r deep) (setq best t))))
-			(list +double_1 +double_-1)))
+			(list 1d -1d)))
 	best)
 
 (defun ring-sight? (a b)
@@ -266,7 +266,7 @@
 	;can a be seen from b, the line between them clear of the station at a
 	;quarter, half and three quarters of the way
 	(notany (lambda (t) (ring-solid? (nums-add a (nums-scale (nums-sub b a) t))))
-		(const (doubles +double_1/4 +double_1/2 0.75d))))
+		(const (doubles 0.25d 0.5d 0.75d))))
 
 (defun ring-spine (k)
 	; (ring-spine k) -> spine
@@ -275,11 +275,11 @@
 	(each! (lambda ()
 			(defq along (+ (* (n2d k) +chunk_long) (* (n2d (!)) +chunk_step)))
 			(bind '(o w u x) (ring-frame along))
-			(push origins o) (push acrosses x) (push unders (nums-scale u +double_-1))
+			(push origins o) (push acrosses x) (push unders (nums-scale u -1d))
 			(push ways w) (push ups u) (push alongs along))
 		'() 0 (inc +chunk_steps))
-	(path-frames origins acrosses unders ways ups (fill (doubles) (inc +chunk_steps) +double_0)
-		+double_0 alongs))
+	(path-frames origins acrosses unders ways ups (fill (doubles) (inc +chunk_steps) 0d)
+		0d alongs))
 
 ;how the section is at a stretch of the trench: the set back of the upper
 ;wall each side and the depth of its ledge, the bevel where the wall meets
@@ -289,12 +289,12 @@
 	; (ring-stretch seed n) -> (set_l ledge_l bevel_l set_r ledge_r bevel_r gutter ribs)
 	(defq u (# (rnd-hash-unit (rnd-hash seed n %0)))
 		bevel (# (* (n2d (n2i (* %0 +bevel_steps))) +bevel_step)))
-	(list (if (< (u 0) +setback_share) (+ +setback_least (* +setback_more (u 1))) +double_0) (+ +ledge_least (* +ledge_more (u 2)))
+	(list (if (< (u 0) +setback_share) (+ +setback_least (* +setback_more (u 1))) 0d) (+ +ledge_least (* +ledge_more (u 2)))
 		(bevel (u 3))
-		(if (< (u 4) +setback_share) (+ +setback_least (* +setback_more (u 5))) +double_0) (+ +ledge_least (* +ledge_more (u 6)))
+		(if (< (u 4) +setback_share) (+ +setback_least (* +setback_more (u 5))) 0d) (+ +ledge_least (* +ledge_more (u 6)))
 		(bevel (u 7))
-		(if (< (u 8) +gutter_share) +gutter_deep +double_0)
-		(if (< (u 9) +rib_share) +double_1 +double_0)))
+		(if (< (u 8) +gutter_share) +gutter_deep 0d)
+		(if (< (u 9) +rib_share) 1d 0d)))
 
 (defun ring-shape (seed g)
 	; (ring-shape seed g) -> (set_l ledge_l bevel_l set_r ledge_r bevel_r gutter rib)
@@ -303,8 +303,8 @@
 	(defq along (* (n2d g) +chunk_step) n (n2i (/ along +stretch_long))
 		t (ease-unit (/ (- along (* (n2d n) +stretch_long)) +stretch_ease))
 		now (ring-stretch seed n) was (ring-stretch seed (dec n))
-		shape (map (# (+ (* %0 t) (* %1 (- +double_1 t)))) now was))
-	(elem-set shape +shape_rib (if (and (> (elem-get now +shape_rib) +double_0) (= (% g +rib_every) 0)) +rib_deep +double_0))
+		shape (map (# (+ (* %0 t) (* %1 (- 1d t)))) now was))
+	(elem-set shape +shape_rib (if (and (> (elem-get now +shape_rib) 0d) (= (% g +rib_every) 0)) +rib_deep 0d))
 	shape)
 
 ;the section at sample g, across to the left and under, counter clockwise
@@ -322,24 +322,24 @@
 (defun ring-section (seed g)
 	; (ring-section seed g) -> ((d drop kind from to) ...)
 	(bind '(sl ll bl sr lr br gd rib) (ring-shape seed g))
-	(defq hw (* +trench_wide +double_1/2) w (- hw rib) floor (- +trench_deep rib) gh +gutter_half
+	(defq hw (* +trench_wide 0.5d) w (- hw rib) floor (- +trench_deep rib) gh +gutter_half
 		pts (list
-			(list +face_wide +double_0 +kind_face) (list (+ hw sl) +double_0 +kind_wall)
+			(list +face_wide 0d +kind_face) (list (+ hw sl) 0d +kind_wall)
 			(list (+ hw sl) ll +kind_floor) (list w ll +kind_wall)
 			(list w (- floor bl) +kind_wall) (list (- w bl) floor +kind_floor)
 			(list gh floor +kind_wall) (list gh (+ floor gd) +kind_floor)
 			(list (neg gh) (+ floor gd) +kind_wall) (list (neg gh) floor +kind_floor)
 			(list (- br w) floor +kind_wall) (list (neg w) (- floor br) +kind_wall)
 			(list (neg w) lr +kind_floor) (list (neg (+ hw sr)) lr +kind_wall)
-			(list (neg (+ hw sr)) +double_0 +kind_face) (list (neg +face_wide) +double_0 +kind_under)
+			(list (neg (+ hw sr)) 0d +kind_face) (list (neg +face_wide) 0d +kind_under)
 			(list (neg +face_wide) +slab_deep +kind_under) (list +face_wide +slab_deep +kind_under))
 		n (length pts))
 	(map (lambda ((d drop kind))
 			(bind '(d1 drop1 &ignore) (elem-get pts (% (inc (!)) n)))
 			(defq dd (- d1 d) dy (- drop1 drop)
 				from (if (>= (abs dy) (abs dd))
-					(if (> dy +double_0) drop (neg drop))
-					(if (< dd +double_0) (neg d) d)))
+					(if (> dy 0d) drop (neg drop))
+					(if (< dd 0d) (neg d) d)))
 			(list d drop kind from (+ from (sqrt (+ (* dd dd) (* dy dy))))))
 		pts))
 
@@ -352,7 +352,7 @@
 (defun ring-spoke-along (i)
 	; (ring-spoke-along i) -> double
 	;how far along the ring spoke i stands, the middle of its foot's chunk
-	(* (+ (n2d (+ (* i +spoke_every) +spoke_foot)) +double_1/2) +chunk_long))
+	(* (+ (n2d (+ (* i +spoke_every) +spoke_foot)) 0.5d) +chunk_long))
 
 (defun ring-slot (seed i)
 	; (ring-slot seed i) -> double
@@ -362,7 +362,7 @@
 (defun ring-wall-span ()
 	; (ring-wall-span) -> (from to)
 	;how far across what spans the trench reaches, past either wall
-	(defq out (+ (* +trench_wide +double_1/2) +bridge_over))
+	(defq out (+ (* +trench_wide 0.5d) +bridge_over))
 	(list (neg out) out))
 
 (defun ring-braces (seed)
@@ -371,12 +371,12 @@
 	;its top and its bottom, and from and to how far across, wall to wall
 	;and past: a spoke's two braces, the slot between, and the beam over
 	;the lip
-	(defq out (list) half (* +slot_tall +double_1/2) bt (* +brace_thick +double_1/2) wide (ring-wall-span))
+	(defq out (list) half (* +slot_tall 0.5d) bt (* +brace_thick 0.5d) wide (ring-wall-span))
 	(each! (lambda ()
 			(defq at (ring-spoke-along (!)) g (ring-slot seed (!)))
 			(push out (cat (list (- at +brace_apart) +brace_margin (- g half)) wide))
 			(push out (cat (list (+ at +brace_apart) (+ g half) (- +trench_deep +brace_margin)) wide))
-			(push out (cat (list at (- +beam_over (* +beam_deep +double_1/2)) (+ +beam_over (* +beam_deep +double_1/2))) wide)))
+			(push out (cat (list at (- +beam_over (* +beam_deep 0.5d)) (+ +beam_over (* +beam_deep 0.5d))) wide)))
 		'() 0 +spokes)
 	out)
 
@@ -401,7 +401,7 @@
 	;bottom, and from and to how far across; none near a spoke's foot
 	(defq u (# (rnd-hash-unit (rnd-hash seed k (+ 500 %0))))
 		from_foot (abs (- (% k +spoke_every) +spoke_foot))
-		at (+ (* (+ (n2d k) +double_1/2) +chunk_long) (* +furniture_spread (- (* +double_2 (u 1)) +double_1)))
+		at (+ (* (+ (n2d k) 0.5d) +chunk_long) (* +furniture_spread (- (* 2d (u 1)) 1d)))
 		pick (u 0))
 	(cond
 		((or (<= from_foot +clear_of_spoke) (ring-near-port? k)) '())
@@ -410,31 +410,31 @@
 				(ring-wall-span))))
 		((< pick (+ +bridge_share +catwalk_share))
 			(defq c (+ +catwalk_least (* (- +catwalk_most +catwalk_least) (u 2))))
-			(list (cat (list :catwalk at (- c +rail_high) (+ c (* +catwalk_thick +double_1/2))) (ring-wall-span))))
+			(list (cat (list :catwalk at (- c +rail_high) (+ c (* +catwalk_thick 0.5d))) (ring-wall-span))))
 		((< pick (+ +bridge_share +catwalk_share +jut_share))
 			;from the left wall or the right, so far across, and from the lip
 			;to the floor or a block between
-			(defq hw (* +trench_wide +double_1/2) wall (+ hw +setback_least +setback_more +jut_in)
+			(defq hw (* +trench_wide 0.5d) wall (+ hw +setback_least +setback_more +jut_in)
 				tip (- hw (* +trench_wide (+ +jut_least (* (- +jut_most +jut_least) (u 3))))))
 			(if (< (u 4) +jut_tall_share)
 				(defq top (neg +stand_over) bottom +trench_deep)
 				(defq top (* +jut_top_most (u 5))
 					bottom (min +trench_deep (+ top +jut_high_least (* (- +jut_high_most +jut_high_least) (u 6))))))
-			(list (cat (list :jut at top bottom) (if (< (u 2) +double_1/2) (list tip wall) (list (neg wall) (neg tip))))))
+			(list (cat (list :jut at top bottom) (if (< (u 2) 0.5d) (list tip wall) (list (neg wall) (neg tip))))))
 		((< pick (+ +bridge_share +catwalk_share +jut_share +chicane_share))
 			;out of the left wall first or the right, the second the other
-			(defq hw (* +trench_wide +double_1/2) wall (+ hw +setback_least +setback_more +jut_in)
-				mid (+ (* (+ (n2d k) +double_1/2) +chunk_long) (* +chicane_spread (- (* +double_2 (u 1)) +double_1)))
-				half (* (+ +chicane_apart (* +chicane_more (u 2))) +double_1/2)
+			(defq hw (* +trench_wide 0.5d) wall (+ hw +setback_least +setback_more +jut_in)
+				mid (+ (* (+ (n2d k) 0.5d) +chunk_long) (* +chicane_spread (- (* 2d (u 1)) 1d)))
+				half (* (+ +chicane_apart (* +chicane_more (u 2))) 0.5d)
 				tip1 (- hw (* +trench_wide (+ +chicane_least (* (- +chicane_most +chicane_least) (u 3)))))
 				tip2 (- hw (* +trench_wide (+ +chicane_least (* (- +chicane_most +chicane_least) (u 4)))))
-				side (if (< (u 5) +double_1/2) +double_1 +double_-1))
+				side (if (< (u 5) 0.5d) 1d -1d))
 			(map (lambda (at s tip)
 					(list :jut at (neg +stand_over) +trench_deep
-						(if (> s +double_0) tip (neg wall)) (if (> s +double_0) wall (neg tip))))
+						(if (> s 0d) tip (neg wall)) (if (> s 0d) wall (neg tip))))
 				(list (- mid half) (+ mid half)) (list side (neg side)) (list tip1 tip2)))
 		((< pick (+ +bridge_share +catwalk_share +jut_share +chicane_share +pillar_share))
-			(defq c (* +pillar_off (- (* +double_2 (u 2)) +double_1)) w (* (+ +pillar_wide (* +pillar_more (u 3))) +double_1/2))
+			(defq c (* +pillar_off (- (* 2d (u 2)) 1d)) w (* (+ +pillar_wide (* +pillar_more (u 3))) 0.5d))
 			(list (list :pillar at (neg +stand_over) +trench_deep (- c w) (+ c w))))
 		('())))
 
@@ -482,22 +482,22 @@
 	;wall and past them, a jut's block from in the wall out to its tip, or
 	;a pillar's from its top to the floor; a catwalk is not, the app draws
 	;it on its own, as it can be blown up, (ring-catwalks)
-	(defq hw (* +trench_wide +double_1/2) out (+ hw +bridge_over)
+	(defq hw (* +trench_wide 0.5d) out (+ hw +bridge_over)
 		place (lambda (al ac dp) (bind '(o2 w2 u2 x2) (ring-frame al))
 			(nums-add o2 (nums-add (nums-scale x2 ac) (nums-scale u2 (neg dp))))))
 	(each (lambda ((kind at top bottom from to))
 			(bind '(& way up &ignore) (ring-frame at))
 			(cond
 				((eql kind :jut)
-					(defq mid (* (+ top bottom) +double_1/2))
+					(defq mid (* (+ top bottom) 0.5d))
 					(member-box s (place at from mid) (place at to mid) +jut_long (- bottom top) up
 						+kind_wall (const ring-marks)))
 				((eql kind :pillar)
-					(defq c (* (+ from to) +double_1/2))
+					(defq c (* (+ from to) 0.5d))
 					(member-box s (place at c top) (place at c bottom) (- to from) +pillar_long way
 						+kind_wall (const ring-marks)))
 				((eql kind :bridge)
-					(defq mid (* (+ top bottom) +double_1/2))
+					(defq mid (* (+ top bottom) 0.5d))
 					(member-box s (place at (neg out) mid) (place at out mid) +bridge_wide (- bottom top) up
 						+kind_wall (const ring-marks)))))
 		(ring-furniture seed k)))
@@ -512,16 +512,16 @@
 	(defq out (list) foot (= (% k +spoke_every) +spoke_foot))
 	(each! (lambda ()
 			(defq j (!) u (# (rnd-hash-unit (rnd-hash seed k (+ 900 (* j 8) %0))))
-				side (if (< (u 0) +double_1/2) +double_1 +double_-1)
-				out_at (+ (* +trench_wide +double_1/2) +build_near (* (- +build_far +build_near) (u 1) (u 1)))
+				side (if (< (u 0) 0.5d) 1d -1d)
+				out_at (+ (* +trench_wide 0.5d) +build_near (* (- +build_far +build_near) (u 1) (u 1)))
 				tower (< (u 2) +tower_share)
 				wide (if tower (+ +tower_least (* +tower_more (u 3))) (+ +block_least (* +block_more (u 3))))
 				long (if tower wide (+ +block_least (* +block_more (u 4))))
 				high (if tower (+ +tower_low (* +tower_high (u 5))) (+ +block_low (* +block_high (u 5) (u 5)))))
 			(unless (and foot (< out_at +build_clear))
 				;of those marked, so many green, the rest targets
-				(defq target (< (u 7) (const (* +marked_share (- +double_1 +green_part)))))
-				(push out (list (* (+ (n2d k) (u 6)) +chunk_long) (* side (+ out_at (* wide +double_1/2))) wide long high
+				(defq target (< (u 7) (const (* +marked_share (- 1d +green_part)))))
+				(push out (list (* (+ (n2d k) (u 6)) +chunk_long) (* side (+ out_at (* wide 0.5d))) wide long high
 					target (and (not target) (< (u 7) +marked_share))))))
 		'() 0 (* 2 +buildings))
 	out)
@@ -553,37 +553,37 @@
 				;a battery: the share of chunks with one at each level, easy,
 				;normal and hard; four across the floor so far out each side
 				;of the gutter, or on a wall
-				((< (u 400) (elem-get (const (doubles 0.04d +double_1/10 +double_1/4)) level))
-					(defq at (* (+ (n2d k) +double_1/2) +chunk_long))
+				((< (u 400) (elem-get (const (doubles 0.04d 0.1d 0.25d)) level))
+					(defq at (* (+ (n2d k) 0.5d) +chunk_long))
 					(enum-bind +shape (ring-shape seed (n2i (/ at +chunk_step))) set_l ledge_l set_r ledge_r rib)
 					(cond
-						((< (u 401) +double_1/2)
-							(each (lambda (across) (push out (list at +double_0 (- +trench_deep rib) across))) (const (doubles -11d -5.5d 5.5d 11d))))
-						(:t (defq side (if (< (u 402) +double_1/2) +double_1 +double_-1)
-								half (* +battery_apart +double_1/2)
+						((< (u 401) 0.5d)
+							(each (lambda (across) (push out (list at 0d (- +trench_deep rib) across))) (const (doubles -11d -5.5d 5.5d 11d))))
+						(:t (defq side (if (< (u 402) 0.5d) 1d -1d)
+								half (* +battery_apart 0.5d)
 								least (+ +turret_least half) most (- +turret_most half)
 								depth (+ least (* (- most least) (u 403))))
-							(if (< side +double_0) (setq set_l set_r ledge_l ledge_r))
-							(and (> set_l +double_0) (< (- depth half) (+ ledge_l +turret_clear)) (setq depth (+ ledge_l +turret_clear half)))
+							(if (< side 0d) (setq set_l set_r ledge_l ledge_r))
+							(and (> set_l 0d) (< (- depth half) (+ ledge_l +turret_clear)) (setq depth (+ ledge_l +turret_clear half)))
 							(each (lambda (da)
 									(each (lambda (dd)
-											(push out (list (+ at da) side (+ depth dd) (* side +trench_wide +double_1/2))))
+											(push out (list (+ at da) side (+ depth dd) (* side +trench_wide 0.5d))))
 										(list (neg half) half)))
 								(list (neg half) half)))))
-				(:t (defq n (ring-turret-count level pick) part (/ +double_1 (n2d (max 2 n))))
+				(:t (defq n (ring-turret-count level pick) part (/ 1d (n2d (max 2 n))))
 				(each! (lambda ()
 						(defq j (* (!) 3))
 						(defq at (* (+ (n2d k) (* (+ (n2d (!)) (u (+ j 1))) part)) +chunk_long)
-							side (if (< (u (+ j 2)) +double_1/2) +double_1 +double_-1)
+							side (if (< (u (+ j 2)) 0.5d) 1d -1d)
 							depth (+ +turret_least (* (- +turret_most +turret_least) (u (+ j 3)))))
 						(enum-bind +shape (ring-shape seed (n2i (/ at +chunk_step))) set_l ledge_l set_r ledge_r rib)
 						(cond
 							((< (u (+ 200 (!))) +turret_floor_share)
-								(push out (list at +double_0 (- +trench_deep rib)
+								(push out (list at 0d (- +trench_deep rib)
 									(* side (+ +turret_floor_least (* (- +turret_floor_most +turret_floor_least) (u (+ 300 (!)))))))))
-							(:t (if (< side +double_0) (setq set_l set_r ledge_l ledge_r))
-								(and (> set_l +double_0) (< depth (+ ledge_l +turret_clear)) (setq depth (+ ledge_l +turret_clear)))
-								(push out (list at side depth (* side +trench_wide +double_1/2))))))
+							(:t (if (< side 0d) (setq set_l set_r ledge_l ledge_r))
+								(and (> set_l 0d) (< depth (+ ledge_l +turret_clear)) (setq depth (+ ledge_l +turret_clear)))
+								(push out (list at side depth (* side +trench_wide 0.5d))))))
 					'() 0 n))))
 		'() 0 +ring_chunks)
 	out)
@@ -594,9 +594,9 @@
 	;side of the trench, leaning in to its knot, a beam across the lip, and
 	;its two braces, the slot between
 	(bind '(o way up across) (ring-frame (defq at (ring-spoke-along i))))
-	(defq hw (* +trench_wide +double_1/2) out (+ hw +leg_out)
-		knot (nums-add o (nums-scale up +knot_high)) half (* +slot_tall +double_1/2)
-		g (ring-slot seed i) wide (* (+ +trench_wide +brace_reach) +double_1/2)
+	(defq hw (* +trench_wide 0.5d) out (+ hw +leg_out)
+		knot (nums-add o (nums-scale up +knot_high)) half (* +slot_tall 0.5d)
+		g (ring-slot seed i) wide (* (+ +trench_wide +brace_reach) 0.5d)
 		place (lambda (al ac dp) (bind '(o2 w2 u2 x2) (ring-frame (+ at al)))
 			(nums-add o2 (nums-add (nums-scale x2 ac) (nums-scale u2 (neg dp))))))
 	(each (lambda ((al ac))
@@ -605,9 +605,9 @@
 				+leg_wide +leg_wide way +kind_wall (const ring-marks)))
 		(list (list (neg +leg_apart) out) (list +leg_apart out) (list (neg +leg_apart) (neg out)) (list +leg_apart (neg out))))
 	;the beam across the lip, and the braces either side of the slot
-	(member-box s (place +double_0 (+ out +leg_wide) +beam_over) (place +double_0 (neg (+ out +leg_wide)) +beam_over)
+	(member-box s (place 0d (+ out +leg_wide) +beam_over) (place 0d (neg (+ out +leg_wide)) +beam_over)
 		+beam_wide +beam_deep up +kind_wall (const ring-marks))
-	(defq top (* (+ +brace_margin (- g half)) +double_1/2) bottom (* (+ (+ g half) (- +trench_deep +brace_margin)) +double_1/2))
+	(defq top (* (+ +brace_margin (- g half)) 0.5d) bottom (* (+ (+ g half) (- +trench_deep +brace_margin)) 0.5d))
 	(member-box s (place (neg +brace_apart) (neg wide) top) (place (neg +brace_apart) wide top)
 		+brace_thick (- (- g half) +brace_margin) up +kind_wall (const ring-marks))
 	(member-box s (place +brace_apart (neg wide) bottom) (place +brace_apart wide bottom)
@@ -626,9 +626,9 @@
 (defun ring-hub ()
 	; (ring-hub) -> floats
 	;the hub at the ring's middle, round its axis
-	(defq s (solid-make) h (* +hub_long +double_1/2))
-	(member-tube s (doubles +double_0 +double_0 (neg h)) (doubles +double_0 +double_0 h) +hub_radius 32
-		(const (doubles +double_0 +double_1 +double_0)) +kind_wall (const ring-marks))
+	(defq s (solid-make) h (* +hub_long 0.5d))
+	(member-tube s (doubles 0d 0d (neg h)) (doubles 0d 0d h) +hub_radius 32
+		(const (doubles 0d 1d 0d)) +kind_wall (const ring-marks))
 	(nums-convert (solid-verts s) (floats)))
 
 (defun ring-chunk (seed k)
@@ -646,7 +646,7 @@
 		(bind '(po pw pu px) (ring-frame (ring-port)))
 		(defq floor_at (nums-add po (nums-scale pu (neg +trench_deep))))
 		(member-tube s floor_at (nums-add floor_at (nums-scale pu +rim_high)) +rim_radius 24 pw +kind_wall (const ring-marks))
-		(member-tube s floor_at (nums-add floor_at (nums-scale pu (+ +rim_high +double_1/10))) +port_radius 24 pw
+		(member-tube s floor_at (nums-add floor_at (nums-scale pu (+ +rim_high 0.1d))) +port_radius 24 pw
 			+kind_under (const ring-marks)))
 	(nums-convert (solid-verts s) (floats)))
 

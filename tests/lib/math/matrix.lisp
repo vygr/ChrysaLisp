@@ -64,15 +64,15 @@
 
 ;the 4x4: a quarter turn about each way of the world, and a run of vectors
 ;moved, whole vectors, and an out as long
-(defq mx_x (doubles +double_1 +double_0 +double_0) mx_y (doubles +double_0 +double_1 +double_0) mx_z (doubles +double_0 +double_0 +double_1)
-	mx_tiny (const (/ +double_1 1000000d)) mx_v (doubles +double_2 +double_-1 +double_3 +double_1)
-	mx_move (mat4x4-translate +double_1 +double_2 +double_3))
+(defq mx_x (doubles 1d 0d 0d) mx_y (doubles 0d 1d 0d) mx_z (doubles 0d 0d 1d)
+	mx_tiny (const (/ 1d 1000000d)) mx_v (doubles 2d -1d 3d 1d)
+	mx_move (mat4x4-translate 1d 2d 3d))
 (assert-list-eq "a quarter turn about x takes y to z, about y z to x, and about z x to y" '(:t :t :t)
 	(map (lambda (turn from to) (< (vec-dist (mat4x4-vec3-mul (turn +double_hpi) from) to) mx_tiny))
 		(list mat4x4-rotx mat4x4-roty mat4x4-rotz) (list mx_y mx_z mx_x) (list mx_z mx_x mx_y)))
-(assert-list-eq "a buffer of two vec4s, into an out" (doubles +double_3 +double_1 +double_6 +double_1 +double_3 +double_1 +double_6 +double_1)
+(assert-list-eq "a buffer of two vec4s, into an out" (doubles 3d 1d 6d 1d 3d 1d 6d 1d)
 	(mat4x4-vec4-mul mx_move (cat mx_v mx_v) (cat mx_v mx_v)))
-(assert-true "and of two vec3s, turned" (< (vec-dist (doubles +double_0 +double_1 +double_0 +double_-1 +double_0 +double_0)
+(assert-true "and of two vec3s, turned" (< (vec-dist (doubles 0d 1d 0d -1d 0d 0d)
 		(mat4x4-vec3-mul (mat4x4-rotz +double_hpi) (cat mx_x mx_y) (cat mx_x mx_y))) mx_tiny))
 (assert-error "vec4s and a half" (mat4x4-vec4-mul mx_move (cat mx_v mx_x)) {(mat4x4-v4-mul ma v [out]) wrong_types})
 (assert-error "vec4s into short" (mat4x4-vec4-mul mx_move (cat mx_v mx_v) (cat mx_v)) {(mat4x4-v4-mul ma v [out]) wrong_types})

@@ -14,7 +14,6 @@
 ; (:place), and asks how it goes after, (:going).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
 (import "lib/math/vector.inc")
 (import "lib/math/quaternion.inc")
 (import "lib/physics/collide.inc")
@@ -50,8 +49,8 @@
 	;how long one cut off is let out of what it was in, seconds; how heavy
 	;a box is to what is loose, as lib/wreck has that, by its half sizes;
 	;and the least change to how one goes that is one, (:felt)
-	+shove_let +double_4 +shove_dense 16d +shove_least (/ +double_1 1000000d)
-	+shove_still (doubles +double_0 +double_0 +double_0))
+	+shove_let 4d +shove_dense 16d +shove_least (/ 1d 1000000d)
+	+shove_still (doubles 0d 0d 0d))
 
 (defun shove-nearest (collide p id)
 	; (shove-nearest collide p id) -> doubles
@@ -59,8 +58,8 @@
 	(bind '(kind hx &optional hy hz) (. collide :bound id))
 	(defq centre (. collide :centre id) turn (ifn (. collide :turned id) (const (quat-unity))) in (quat-vec3-rot (quat-conj turn) (nums-sub p centre)))
 	(nums-add centre (quat-vec3-rot turn (cond
-		((eql kind :box) (defq half (doubles hx hy hz)) (vec-clamp in (nums-scale half +double_-1) half))
-		((nums-scale in (min +double_1 (/ hx (max +double_1/20 (vec-length in))))))))))
+		((eql kind :box) (defq half (doubles hx hy hz)) (vec-clamp in (nums-scale half -1d) half))
+		((nums-scale in (min 1d (/ hx (max 0.05d (vec-length in))))))))))
 
 (defun shove-ease (big arm way)
 	; (shove-ease big arm way) -> double
@@ -72,7 +71,7 @@
 (defun shove-knock (big arm knock)
 	; (shove-knock big arm knock)
 	;a body knocked at the end of an arm from its middle
-	(when (> (elem-get big +big_light) +double_0)
+	(when (> (elem-get big +big_light) 0d)
 		(elem-set big +big_vel (nums-add (elem-get big +big_vel) (nums-scale knock (elem-get big +big_light))))
 		(elem-set big +big_spin (nums-add (elem-get big +big_spin) (nums-scale (vec-cross-3d arm knock) (elem-get big +big_loose))))))
 
@@ -88,7 +87,7 @@
 	(reduce (lambda (sum id)
 			(bind '(space ids) (ifn (. (elem-get big +big_parts) :find id) (list own (list id))))
 			(reduce (# (+ %0 (size space %1))) ids sum))
-		(filter (const identity) (elem-get big +big_ids)) +double_0))
+		(filter (const identity) (elem-get big +big_ids)) 0d))
 
 (defun shove-fit (collide key big)
 	; (shove-fit collide key big)
@@ -98,10 +97,10 @@
 	(elem-set big +big_body :nil)
 	(when (defq box (. (elem-get big +big_own) :aabb_owner key))
 		(bind '(lo hi) box)
-		(defq off (nums-scale (nums-add lo hi) +double_1/2) turn (elem-get big +big_turn))
+		(defq off (nums-scale (nums-add lo hi) 0.5d) turn (elem-get big +big_turn))
 		(elem-set big +big_off off)
 		(elem-set big +big_body (. collide :attach key (nums-add (elem-get big +big_at) (quat-vec3-rot turn off)) :nil
-			(cat '(:box) (map (const identity) (nums-scale (nums-sub hi lo) +double_1/2))) +shove_type :nil turn))))
+			(cat '(:box) (map (const identity) (nums-scale (nums-sub hi lo) 0.5d))) +shove_type :nil turn))))
 
 (defun shove-in (big at)
 	; (shove-in big at) -> doubles
@@ -130,7 +129,7 @@
 (defun shove-back (touch)
 	; (shove-back touch) -> touch
 	;what touches, (shove-look), as the second has it
-	(map (lambda ((a b depth way)) (list b a depth (nums-scale way +double_-1))) touch))
+	(map (lambda ((a b depth way)) (list b a depth (nums-scale way -1d))) touch))
 
 (defun shove-touch (big_a big_b)
 	; (shove-touch big_a big_b) -> ((space id space id depth way) ...)
@@ -158,8 +157,8 @@
 (defun shove-box (own key mid (lo hi))
 	; (shove-box own key mid box) -> id
 	;a box as a body of a space whose middle is mid
-	(. own :attach key (nums-sub (nums-scale (nums-add lo hi) +double_1/2) mid) :nil
-		(cat '(:box) (map (const identity) (nums-scale (nums-sub hi lo) +double_1/2))) +shove_type))
+	(. own :attach key (nums-sub (nums-scale (nums-add lo hi) 0.5d) mid) :nil
+		(cat '(:box) (map (const identity) (nums-scale (nums-sub hi lo) 0.5d))) +shove_type))
 
 (defun shove-section (key big section)
 	; (shove-section key big (box ...)) -> id
@@ -183,9 +182,9 @@
 		;the one of another key, or of any of these
 		(defq boxes (map (# (if %0 (vec-box-round %0))) sections) own (Collide +shove_cell) parts (Fmap 11))
 		(bind '(lo hi) (vec-box-round (filter (const identity) boxes)))
-		(defq mid (nums-scale (nums-add lo hi) +double_1/2) half (nums-scale (nums-sub hi lo) +double_1/2))
-		(. (get :bigs this) :insert key (defq big (list mid (frame-out mid frame) (cat (second frame)) (cat +shove_still) (cat +shove_still) +double_0 +double_0
-			(list) (max +double_1 (nums-dot half half)) own :nil :nil parts +double_0)))
+		(defq mid (nums-scale (nums-add lo hi) 0.5d) half (nums-scale (nums-sub hi lo) 0.5d))
+		(. (get :bigs this) :insert key (defq big (list mid (frame-out mid frame) (cat (second frame)) (cat +shove_still) (cat +shove_still) 0d 0d
+			(list) (max 1d (nums-dot half half)) own :nil :nil parts 0d)))
 		(elem-set big +big_ids (map (# (if %0 (shove-section key big %0))) sections))
 		(elem-set big +big_heavy (shove-bulk big))
 		(shove-fit (get :collide this) key big)
@@ -197,7 +196,7 @@
 		; (. shoves :weigh key mass) -> shoves
 		;one so heavy from now, :nil not moved by what it meets: as hard to
 		;turn as a box its size, the same about any way
-		(defq big (. this :find key) light (if mass (/ +double_1 mass) +double_0))
+		(defq big (. this :find key) light (if mass (/ 1d mass) 0d))
 		(elem-set big +big_light light)
 		(elem-set big +big_loose (/ (* light 4.5d) (elem-get big +big_round)))
 		this)
@@ -207,8 +206,8 @@
 		;one that never moves, of a shape, (:bake), in a frame, or more of
 		;one, all in its space, the world's own
 		(unless (defq big (. this :find key))
-			(. (get :bigs this) :insert key (setq big (list +shove_still +shove_still (quat-unity) +shove_still +shove_still +double_0 +double_0 (list) +double_1
-				(Collide +shove_cell) :nil :nil (Fmap 1) +double_0))))
+			(. (get :bigs this) :insert key (setq big (list +shove_still +shove_still (quat-unity) +shove_still +shove_still 0d 0d (list) 1d
+				(Collide +shove_cell) :nil :nil (Fmap 1) 0d))))
 		(push (elem-get big +big_ids) (. (elem-get big +big_own) :add_shape key at shape :turn turn :type +shove_type))
 		(shove-fit (get :collide this) key big)
 		this)
@@ -286,7 +285,7 @@
 		;of it, (. world :fix) :of: where it is, how it goes and turns, how
 		;heavy and how hard to turn, before that world's step; :nil one that
 		;nothing moves, or no such one
-		(when (and (defq big (. this :find key)) (> (elem-get big +big_light) +double_0) (> (elem-get big +big_heavy) +double_0))
+		(when (and (defq big (. this :find key)) (> (elem-get big +big_light) 0d) (> (elem-get big +big_heavy) 0d))
 			(. mover :set thing :kinematic :nil :mass (elem-get big +big_heavy) :gyre (sqrt (/ (elem-get big +big_round) 4.5d)))
 			(nums-add (elem-get big +big_at) +shove_still (. mover :place thing))
 			(nums-add (elem-get big +big_vel) +shove_still (. mover :vel thing))
@@ -313,26 +312,26 @@
 		(each (# (elem-set %0 +let_out_left (- (elem-get %0 +let_out_left) dt))) inside)
 		(each (lambda ((body_a body_b &ignore))
 				(defq key_a (elem-get owners body_a) key_b (elem-get owners body_b) big_a (. this :find key_a) big_b (. this :find key_b)
-					in (some (# (and (> (last %0) +double_0) (or (and (= key_a (first %0)) (= key_b (second %0))) (and (= key_b (first %0)) (= key_a (second %0)))) %0)) inside))
+					in (some (# (and (> (last %0) 0d) (or (and (= key_a (first %0)) (= key_b (second %0))) (and (= key_b (first %0)) (= key_a (second %0)))) %0)) inside))
 				;two that nothing moves are not looked into
-				(when (or in (> (+ (elem-get big_a +big_light) (elem-get big_b +big_light)) +double_0))
+				(when (or in (> (+ (elem-get big_a +big_light) (elem-get big_b +big_light)) 0d))
 					(defq touch (shove-touch big_a big_b))
 					(if in
 						(if (nempty? touch) (push still_in in))
 						(each (lambda ((own_a a own_b b depth way))
 								(defq at_a (shove-out big_a (. own_a :centre a)) at_b (shove-out big_b (. own_b :centre b))
-									at (nums-scale (nums-add (shove-out big_a (shove-nearest own_a (shove-in big_a at_b) a)) (shove-out big_b (shove-nearest own_b (shove-in big_b at_a) b))) +double_1/2)
+									at (nums-scale (nums-add (shove-out big_a (shove-nearest own_a (shove-in big_a at_b) a)) (shove-out big_b (shove-nearest own_b (shove-in big_b at_a) b))) 0.5d)
 									arm_a (nums-sub at (elem-get big_a +big_at)) arm_b (nums-sub at (elem-get big_b +big_at))
 									parting (nums-dot way (nums-sub (shove-speed big_b arm_b) (shove-speed big_a arm_a)))
 									;off each other as they came on, and out of each other
-									least (max (* (min +double_0 parting) (neg +shove_bounce)) (min +shove_part_most (* depth +shove_part))))
+									least (max (* (min 0d parting) (neg +shove_bounce)) (min +shove_part_most (* depth +shove_part))))
 								(when (< parting least)
 									(defq knock (nums-scale way (/ (- least parting) (+ (shove-ease big_a arm_a way) (shove-ease big_b arm_b way)))))
-									(shove-knock big_a arm_a (nums-scale knock +double_-1))
+									(shove-knock big_a arm_a (nums-scale knock -1d))
 									(shove-knock big_b arm_b knock)
 									(if (defq was (some (# (and (= key_a (first %0)) (= key_b (second %0)) %0)) met))
 										(when (< parting (neg (elem-get was +met_closing))) (elem-set was +met_at at) (elem-set was +met_closing (neg parting)))
-										(push met (list key_a key_b at (max +double_0 (neg parting)))))))
+										(push met (list key_a key_b at (max 0d (neg parting)))))))
 							touch))))
 			(. (. collide :refile) :pairs))
 		(def this :inside still_in)

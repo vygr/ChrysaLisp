@@ -1,28 +1,27 @@
 ;assures service/clipboard
 (report-header "Audio and clipboard: a task has the service of its own node, and what is asked of a sound is the one message, no answer waited for")
-(import "lib/consts/numbers.inc")
 (import "service/audio/app.inc")
 
 ;the one module that stands in for the audio service: it is the whole
 ;machine's, so two at once would have each other's messages
 
 ;which side a sound is on and how loud, 50 off, 30 of it to the right
-(defq +as_half 50d as_right (doubles +double_1 +double_0 +double_0) as_off (doubles 30d +double_0 40d))
-(assert-list-eq "a sound's side and how far off it is" (list (/ +double_3 +double_5) +as_half) (sfx-side as_off as_right))
-(assert-list-eq "half as loud so far off" (list +double_1/2 (/ +double_3 +double_5)) (sfx-heard as_off as_right +as_half))
-(assert-eq "one nearer than 1 is brought to the middle" +double_1/2 (first (sfx-side (doubles +double_1/2 +double_0 +double_0) as_right)))
+(defq +as_half 50d as_right (doubles 1d 0d 0d) as_off (doubles 30d 0d 40d))
+(assert-list-eq "a sound's side and how far off it is" (list (/ 3d 5d) +as_half) (sfx-side as_off as_right))
+(assert-list-eq "half as loud so far off" (list 0.5d (/ 3d 5d)) (sfx-heard as_off as_right +as_half))
+(assert-eq "one nearer than 1 is brought to the middle" 0.5d (first (sfx-side (doubles 0.5d 0d 0d) as_right)))
 
 ;one that is all of it as near as 30 and gone 40 further off
 (defq +as_near 30d +as_fade 40d)
-(assert-list-eq "faded by how far off it is" (list +double_1/2 (/ +double_3 +double_5)) (sfx-fade as_off as_right +as_near +as_fade))
-(assert-list-eq "all of it as near as that, none past the end" (list +double_1 +double_0)
-	(list (first (sfx-fade as_off as_right +as_half +as_fade)) (first (sfx-fade as_off as_right +double_1 +as_fade))))
+(assert-list-eq "faded by how far off it is" (list 0.5d (/ 3d 5d)) (sfx-fade as_off as_right +as_near +as_fade))
+(assert-list-eq "all of it as near as that, none past the end" (list 1d 0d)
+	(list (first (sfx-fade as_off as_right +as_half +as_fade)) (first (sfx-fade as_off as_right 1d +as_fade))))
 
 ;an app's recordings by name, of no service here: a table of files that are
 ;not there has none of them, and what is added is had
 (defq as_sounds (Sounds '((:none "no/such_file"))))
 (assert-list-eq "no such recording, or no such name, is none, and playing it nothing" '(:nil :nil :nil)
-	(list (. as_sounds :pick :none) (. as_sounds :pick :who) (. as_sounds :play :none :volume +double_1)))
+	(list (. as_sounds :pick :none) (. as_sounds :pick :who) (. as_sounds :play :none :volume 1d)))
 (.-> as_sounds (:add :one 5) (:add :many 7) (:add :many 8) (:add :many 9) (:add :many :nil))
 (assert-list-eq "one by its name, the which'th, and round again" '(5 5 7 9 7)
 	(list (. as_sounds :pick :one) (. as_sounds :pick :one 3) (. as_sounds :pick :many 0) (. as_sounds :pick :many 2) (. as_sounds :pick :many 3)))
@@ -78,8 +77,8 @@
 (defq ax_voice (sfx-play 7))
 (assert-list-eq "a sound by its number alone"
 	(list +audio_op_play ax_voice 7 ax_no ax_no ax_no ax_no ax_no ax_no ax_no ax_no ax_no ax_no) (ax-asked))
-(defq ax_next (sfx-play 7 :offset +double_1/2 :duration +double_2 :delay +double_1/4 :adsr (list 1 +double_1/2 +double_1/4 +double_2)
-	:volume 1.5d :pan +double_-1 :pitch +double_1/2))
+(defq ax_next (sfx-play 7 :offset 0.5d :duration 2d :delay 0.25d :adsr (list 1 0.5d 0.25d 2d)
+	:volume 1.5d :pan -1d :pitch 0.5d))
 (assert-true "each has a voice of its own, known at once" (< 0 ax_voice ax_next))
 (assert-list-eq "all of it said, in microseconds and 65536 to 1"
 	(list +audio_op_play ax_next 7 500000 2000000 250000 1000000 500000 16384 2000000 98304 -65536 32768) (ax-asked))
@@ -87,18 +86,18 @@
 (assert-list-eq "numbers of any kind" (list 2000000 32768) (let ((asked (ax-asked))) (list (elem-get asked 3) (elem-get asked 10))))
 
 ;one held: the voice new, then the same one
-(defq ax_held (sfx-hold :nil 9 :volume +double_1))
+(defq ax_held (sfx-hold :nil 9 :volume 1d))
 (ax-asked)
-(assert-eq "held on, the same voice" ax_held (sfx-hold ax_held 9 :pitch +double_2))
+(assert-eq "held on, the same voice" ax_held (sfx-hold ax_held 9 :pitch 2d))
 (assert-list-eq "and what is new of it" (list +audio_op_hold ax_held 9 131072)
 	(let ((asked (ax-asked))) (push (slice asked 0 3) (last asked))))
 
 ;changed, let go, stopped
-(sfx-change ax_held :pan +double_1)
+(sfx-change ax_held :pan 1d)
 (assert-list-eq "changed" (list +audio_op_change ax_held ax_no 65536 ax_no) (let ((asked (ax-asked))) (cat (slice asked 0 3) (slice asked 11 13))))
 (sfx-release ax_held)
 (assert-list-eq "let go, over its own release" (list +audio_op_release ax_held ax_no) (let ((asked (ax-asked))) (push (slice asked 0 2) (elem-get asked 9))))
-(sfx-release ax_held +double_1/2)
+(sfx-release ax_held 0.5d)
 (assert-eq "or over the one said" 500000 (elem-get (ax-asked) 9))
 (sfx-stop ax_held)
 (assert-list-eq "stopped" (list +audio_op_stop ax_held) (slice (ax-asked) 0 2))
@@ -106,31 +105,31 @@
 ;the engine: three voices held, two half the loop apart, sharing how loud
 ;it is, and its echo a little late; the same three each time; told once it
 ;is silent, and no more
-(. ax_loop :feed +double_1 +double_1 +double_1/2 +double_0)
+(. ax_loop :feed 1d 1d 0.5d 0d)
 (defq ax_first (list (ax-asked) (ax-asked) (ax-asked)))
 (assert-list-eq "three voices held" (list +audio_op_hold 7 +audio_op_hold 7 +audio_op_hold 7)
 	(reduce (lambda (out asked) (push out (first asked) (third asked))) ax_first (list)))
 (assert-list-eq "one half the loop on, one late" (list 0 3000000 0 0 0 59000)
 	(cat (map (# (elem-get %0 3)) ax_first) (map (# (elem-get %0 5)) ax_first)))
 (assert-list-eq "the two as loud together, the echo half" (list 46340 46340 32768) (map (# (elem-get %0 10)) ax_first))
-(. ax_loop :feed +double_1 +double_2 +double_0 +double_1)
+(. ax_loop :feed 1d 2d 0d 1d)
 (defq ax_second (list (ax-asked) (ax-asked) (ax-asked)))
 (assert-list-eq "the same voices" (map (const second) ax_first) (map (const second) ax_second))
 (assert-true "all three at the one pitch, about twice, wobbling"
 	(and (= (last (first ax_second)) (last (second ax_second)) (last (third ax_second))) (< 129000 (last (first ax_second)) 133000)))
 (assert-true "an echo not wanted kept in step, not heard" (< 0 (elem-get (third ax_second) 10) 10))
-(. ax_loop :feed +double_0 +double_1 +double_0 +double_0)
+(. ax_loop :feed 0d 1d 0d 0d)
 (assert-list-eq "silent, and told so" (list 0 0 0) (map (# (elem-get %0 10)) (list (ax-asked) (ax-asked) (ax-asked))))
-(. ax_loop :feed +double_0 +double_1 +double_0 +double_0)
+(. ax_loop :feed 0d 1d 0d 0d)
 
 ;no sound, no voice: nothing is sent
 (assert-list-eq "a sound that was not loaded, and no voice, are nothing" (list :nil :nil :nil :nil :nil)
-	(list (sfx-play :nil :volume +double_1) (sfx-hold :nil :nil) (sfx-change :nil) (sfx-release :nil) (sfx-stop :nil)))
+	(list (sfx-play :nil :volume 1d) (sfx-hold :nil :nil) (sfx-change :nil) (sfx-release :nil) (sfx-stop :nil)))
 (assert-eq "and nothing sent" :nil (mail-poll (list (task-mbox))))
-(assert-eq "what can not be said of a sound is told" :t (catch (progn (sfx-play 7 :loud +double_1) :nil) :t))
+(assert-eq "what can not be said of a sound is told" :t (catch (progn (sfx-play 7 :loud 1d) :nil) :t))
 ;each kind of call one after another
 (defq ax_voice (sfx-play 7) ax_held (sfx-hold :nil 9))
-(sfx-change ax_held :pitch +double_1)
+(sfx-change ax_held :pitch 1d)
 (sfx-release ax_held)
 (sfx-stop ax_voice)
 (assert-list-eq "and each was sent" (list +audio_op_play +audio_op_hold +audio_op_change +audio_op_release +audio_op_stop)

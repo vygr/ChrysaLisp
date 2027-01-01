@@ -35,11 +35,11 @@
 ;module
 (env-push)
 
-(defq +nav_y (doubles +double_0 +double_1 +double_0) +nav_back (doubles +double_0 +double_0 +double_-1)
-	+nav_none (doubles +double_0 +double_0 +double_0) +nav_tiny (/ +double_1 1000000d)
-	+nav_dt_most +double_1/10 +nav_most_of (/ 99d 100d)
+(defq +nav_y (doubles 0d 1d 0d) +nav_back (doubles 0d 0d -1d)
+	+nav_none (doubles 0d 0d 0d) +nav_tiny (/ 1d 1000000d)
+	+nav_dt_most 0.1d +nav_most_of (/ 99d 100d)
 	;where on the way to its aim a field is looked at
-	+nav_looks (doubles 0.35d 0.7d +double_1))
+	+nav_looks (doubles 0.35d 0.7d 1d))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;
 ; routes, and on arrival
@@ -55,7 +55,7 @@
 	;is a place on the link from a to b: past a, no further on than b, and
 	;within near of the line of it
 	(defq ab (nums-sub b a) ll (nums-dot ab ab))
-	(and (> ll +double_0) (< +double_0 (defq along (/ (nums-dot (nums-sub at a) ab) ll))) (<= along +double_1)
+	(and (> ll 0d) (< 0d (defq along (/ (nums-dot (nums-sub at a) ab) ll))) (<= along 1d)
 		(< (vec-dist at (nums-add a (nums-scale ab along))) near)))
 
 (defun nav-route-graph (nav from to via)
@@ -102,8 +102,8 @@
 	(defq home (get :home nav) far (get :wander nav) ok (get :wander_ok nav) out :nil)
 	(times 8
 		(unless out
-			(defq p (nums-add home (doubles (* (- (rnd-unit) +double_1/2) +double_2 far) +double_0
-				(* (- (rnd-unit) +double_1/2) +double_2 far))))
+			(defq p (nums-add home (doubles (* (- (rnd-unit) 0.5d) 2d far) 0d
+				(* (- (rnd-unit) 0.5d) 2d far))))
 			(if (or (not ok) (ok nav p)) (setq out p))))
 	out)
 
@@ -149,8 +149,8 @@
 	;how hard a stick, -1 to 1, pushes: nothing in its dead middle, and past
 	;it to the power bend, its sign kept, 1 straight, 2 gentle near the
 	;middle and full at the edge
-	(defq a (max +double_0 (/ (- (abs v) dead) (- +double_1 dead))))
-	(if (< v +double_0) (neg (pow a bend)) (pow a bend)))
+	(defq a (max 0d (/ (- (abs v) dead) (- 1d dead))))
+	(if (< v 0d) (neg (pow a bend)) (pow a bend)))
 
 (defun nav-aim-pointer (nav dt)
 	; (nav-aim-pointer nav dt) -> place
@@ -168,9 +168,9 @@
 	; (nav-field-slope field p e) -> doubles
 	;the way a field grows at a place, of length 1
 	(defq h (field p))
-	(vec-unit (doubles (- (field (nums-add p (doubles e +double_0 +double_0))) h)
-		(- (field (nums-add p (doubles +double_0 e +double_0))) h)
-		(- (field (nums-add p (doubles +double_0 +double_0 e))) h)) +nav_up))
+	(vec-unit (doubles (- (field (nums-add p (doubles e 0d 0d))) h)
+		(- (field (nums-add p (doubles 0d e 0d))) h)
+		(- (field (nums-add p (doubles 0d 0d e))) h)) +nav_up))
 
 (defun nav-field-clear (field p clear_by e)
 	; (nav-field-clear field p clear e) -> (p moved)
@@ -222,7 +222,7 @@
 								way (vec-unit (nums-add want (nums-add (nums-scale across (* off (cos a)))
 									(nums-scale up (* off (sin a))))) +nav_up)
 								c (clear_fn nav way))
-							(defq turned (if last_side (* keep (- +double_1 (nums-dot (nav-side want way) last_side))) +double_0))
+							(defq turned (if last_side (* keep (- 1d (nums-dot (nav-side want way) last_side))) 0d))
 							(if (or (not top) (> (- c turned) top)) (setq top (- c turned) most_way way))
 							(when (>= c clear_by)
 								(defq score (+ off turned))
@@ -243,8 +243,8 @@
 	(defq cruise (get :cruise nav) goal (get :goal nav))
 	(cond
 		((nand (get :stop nav) (not (get :next_fn nav))) cruise)
-		(goal (* cruise (min +double_1 (/ (vec-dist (get :at nav) goal) (get :slow_from nav)))))
-		((get :arrived nav) +double_0)
+		(goal (* cruise (min 1d (/ (vec-dist (get :at nav) goal) (get :slow_from nav)))))
+		((get :arrived nav) 0d)
 		(cruise)))
 
 (defun nav-up-free (nav way dt)
@@ -258,9 +258,9 @@
 	;where that gives no roll, its own up kept, the more the nearer: from
 	;:upright_from across, of 1 level, fully over :upright_over more
 	(defq world_up (get :world_up nav) along (nums-dot way world_up)
-		across (sqrt (max +double_0 (- +double_1 (* along along))))
-		world (max +double_0 (min +double_1 (/ (- across (get :upright_from nav)) (get :upright_over nav)))))
-	(vec-unit (nums-add (nums-scale (get :up nav) (- +double_1 world)) (nums-scale world_up world)) +nav_up))
+		across (sqrt (max 0d (- 1d (* along along))))
+		world (max 0d (min 1d (/ (- across (get :upright_from nav)) (get :upright_over nav)))))
+	(vec-unit (nums-add (nums-scale (get :up nav) (- 1d world)) (nums-scale world_up world)) +nav_up))
 
 (defun nav-up-lean (nav way dt)
 	; (nav-up-lean nav way dt) -> way
@@ -291,16 +291,16 @@
 	(defq turn (cond
 		((eql (get :steer nav) :lerp)
 			(quat-toward now want (min (* top dt)
-				(* (- +double_1 (exp (neg (* dt (get :rate nav))))) (quat-angle now want)))))
+				(* (- 1d (exp (neg (* dt (get :rate nav))))) (quat-angle now want)))))
 		(:t ;the turn still to go, as a way about which and how far
 			(defq apart (quat-mul want (quat-conj now)) k (get :k nav))
-			(if (< (first apart) +double_0) (setq apart (nums-scale apart +double_-1)))
+			(if (< (first apart) 0d) (setq apart (nums-scale apart -1d)))
 			(bind '(aw ax ay az) apart)
-			(defq half (acos (min +double_1 aw)) s (sin half)
-				go (if (> s +nav_tiny) (nums-scale (doubles ax ay az) (/ (* +double_2 half) s)) +nav_none)
+			(defq half (acos (min 1d aw)) s (sin half)
+				go (if (> s +nav_tiny) (nums-scale (doubles ax ay az) (/ (* 2d half) s)) +nav_none)
 				spin (get :spin nav)
 				spin (nums-add spin (nums-scale (nums-sub (nums-scale go (* k k))
-					(nums-scale spin (* +double_2 (get :zeta nav) k))) dt))
+					(nums-scale spin (* 2d (get :zeta nav) k))) dt))
 				rate (sqrt (nums-dot spin spin)))
 			(if (> rate top) (setq spin (nums-scale spin (/ top rate)) rate top))
 			(def nav :spin spin)
@@ -318,7 +318,7 @@
 	(defq way (vec-unit (nums-sub (nav-aim-pointer nav dt) (get :at nav)) +nav_up)
 		now (get :turn nav) want (quat-frame way (nav-up-lean nav way dt)) dt (min dt +nav_dt_most)
 		turn (quat-unit (quat-toward now want (min (* (get :point_most nav) dt)
-			(* (- +double_1 (exp (neg (* dt (get :point_rate nav))))) (quat-angle now want))))))
+			(* (- 1d (exp (neg (* dt (get :point_rate nav))))) (quat-angle now want))))))
 	(def nav :turn turn :spin +nav_none :way (quat-vec3-rot turn +nav_back) :up (quat-vec3-rot turn +nav_y)))
 
 ;;;;;
@@ -331,34 +331,34 @@
 	(defq up (vec-unit (ifn up +nav_y) +nav_up) way (vec-unit way +nav_up)
 		up (vec-unit (vec-cross-3d (vec-cross-3d way up) way) +nav_up))
 	(def this :at (cat at) :way way :up up :turn (quat-frame way up) :spin +nav_none
-		:speed +double_0 :speed_v +double_0
+		:speed 0d :speed_v 0d
 		;where it is going, by where, its path and how far along it, waiting
 		;on a route, got there
 		:goal :nil :via (list) :path :nil :cursor 0 :pending :nil :arrived :nil
 		;how fast it goes, the stiffness of that, and slowing to a stop
-		:cruise +double_1 :speed_k +double_2 :stop :nil :slow_from +double_4
+		:cruise 1d :speed_k 2d :stop :nil :slow_from 4d
 		;how it turns, its spring, its share a second, as fast as it may, and
 		;how many times the time its turn takes it aims from ahead
-		:steer :spring :k +double_1 :zeta +double_1 :rate +double_1 :turn_most +double_pi :predict 1.5d
+		:steer :spring :k 1d :zeta 1d :rate 1d :turn_most +double_pi :predict 1.5d
 		;on a path, how many places on it looks for where it is, and how far
 		;ahead it aims, seconds and at least; places of a path how far apart,
 		;how often smoothed; how near is there
-		:look 8 :lead +double_1 :lead_least +double_1 :step +double_1 :smooth 2 :near +double_1
+		:look 8 :lead 1d :lead_least 1d :step 1d :smooth 2 :near 1d
 		;up: the world's, from how far across it is kept, over how much more;
 		;a lean into a turn, the most
-		:world_up +nav_y :upright_from +double_1/5 :upright_over 0.3d :lean +double_1 :lean_most +double_1
+		:world_up +nav_y :upright_from 0.2d :upright_over 0.3d :lean 1d :lean_most 1d
 		;a field, how clear of it to keep its aim and its body, the step of
 		;its slope; a cone of ways, how wide, rings and ways a ring, how much
 		;to keep to the side it went round last, and that side
-		:field_fn :nil :clear +double_2 :body +double_1 :field_step +double_1/2
-		:clear_fn :nil :cone +double_2 :cone_rings 4 :cone_count 8 :cone_keep +double_2 :cone_side :nil
+		:field_fn :nil :clear 2d :body 1d :field_step 0.5d
+		:clear_fn :nil :cone 2d :cone_rings 4 :cone_count 8 :cone_keep 2d :cone_side :nil
 		;a tour, a wander, a pointer's stick, how far it reaches, its dead
 		;middle and its bend, and the share a second a player's turn goes, and
 		;how fast at most
-		:tour (list) :tour_at -1 :home (cat at) :wander 20d :wander_ok :nil :stick :nil :stick_reach +double_1
-		:stick_dead +double_0 :stick_bend +double_1 :point_rate +double_4 :point_most +double_1
+		:tour (list) :tour_at -1 :home (cat at) :wander 20d :wander_ok :nil :stick :nil :stick_reach 1d
+		:stick_dead 0d :stick_bend 1d :point_rate 4d :point_most 1d
 		;stuck: gone less in so many seconds than so much of its cruise
-		:stuck_secs +double_2 :stuck_least +double_1/4 :stuck_at (cat at) :stuck_for +double_0
+		:stuck_secs 2d :stuck_least 0.25d :stuck_at (cat at) :stuck_for 0d
 		;the plugins
 		:route_fn nav-route-line :refine_fn :nil :next_fn :nil :aim_fn nav-aim-follow :avoid_fn :nil
 		:speed_fn nav-speed-cruise :up_fn nav-up-level :move_fn :nil :arrive_fn :nil :stuck_fn :nil)
@@ -400,7 +400,7 @@
 		(defq way (if (and aim (> (vec-dist at aim) +nav_tiny)) (vec-unit (nums-sub aim at) +nav_up) (get :way this)))
 		(nav-turn-to this (quat-frame way ((get :up_fn this) this way dt)) dt)
 		(bind '(speed speed_v) (spring-step (get :speed this) (get :speed_v this) ((get :speed_fn this) this dt)
-			dt (get :speed_k this) +double_1))
+			dt (get :speed_k this) 1d))
 		(defq to (nums-add at (nums-scale (get :way this) (* speed dt))))
 		(if (defq fn (get :move_fn this)) (setq to (fn this to dt)))
 		(def this :at to :speed speed :speed_v speed_v)
@@ -426,7 +426,7 @@
 			(and aim (defq fn (get :stuck_fn this))
 				(< (vec-dist (get :stuck_at this) at) (* (get :stuck_least this) (get :cruise this) (get :stuck_for this)))
 				(fn this))
-			(def this :stuck_at (cat at) :stuck_for +double_0))
+			(def this :stuck_at (cat at) :stuck_for 0d))
 		this)
 
 	(defmethod :right ()

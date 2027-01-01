@@ -22,8 +22,8 @@
 
 (defun cf-span (glyph)
 	;the width of a glyph less how far its points go across
-	(- (n2i (* (. glyph :find :advance) +double_8192))
-		(n2i (* (- (. glyph :find :max_x) (. glyph :find :min_x)) +double_8192))))
+	(- (n2i (* (. glyph :find :advance) 8192d))
+		(n2i (* (- (. glyph :find :max_x) (. glyph :find :min_x)) 8192d))))
 
 (defun cf-box (glyph)
 	;how far a glyph goes, as whole numbers
@@ -145,7 +145,7 @@
 	(cf-box (cf-glyph 0 0 '(21) 10 5 '(5) 50 50 '(21) '(14))) '(0 10 -5 0)
 	(cf-box (cf-glyph 0 0 '(21) '(14))) '(0 0 0 0)
 	(map (# (n2i (* %0 3000d))) (bezier-range '(0d 1d -1d 0d))) '(-866 866)
-	(map (# (n2i (+ (* %0 +double_3) +double_1/2))) (bezier-range '(0d 2d 1d))) '(0 4))
+	(map (# (n2i (+ (* %0 3d) 0.5d))) (bezier-range '(0d 2d 1d))) '(0 4))
 
 ; --- a glyph of a glyf table ---
 ;three points, 0 0, 100 0 off the curve and 100 100, a short y or x a byte,
@@ -155,7 +155,7 @@
 		(bit-mask +sfnt_point_on_curve +sfnt_point_x_same +sfnt_point_y_short +sfnt_point_y_same))
 	cf_ttf (cat (cf-shorts 1 50 0 150 100) (cf-shorts 2) (cf-shorts 0) (apply (const cat) (map (const char) cf_flags))
 		(cf-shorts 50) (char 100) (char 100))
-	cf_curve (parse-ttf-glyph cf_ttf 0 (length cf_ttf) +double_1 (Lmap) +sfnt_loca_short))
+	cf_curve (parse-ttf-glyph cf_ttf 0 (length cf_ttf) 1d (Lmap) +sfnt_loca_short))
 (assert-list-eq "a contour, a quad for the point off the curve, and back to its start"
 	(list (list +font_element_move 0 0) (list +font_element_quad 100 0 100 -100) (list +font_element_line 0 0))
 	(cf-commands cf_curve))
@@ -263,10 +263,10 @@
 		:commands (map (lambda ((type &rest args)) (cat (list type) (map (const n2d) args))) commands)))
 
 (defq cf_base (cat "tests/scratch/test_ctf_" (str (pii-pid))) cf_file (cat cf_base ".ctf") cf_copy (cat cf_base "_copy.ttf")
-	cf_made (list (cf-made 65 0.5 (list (list +font_element_move 0.0 0.0) (list +font_element_line 0.5 -0.25)) (list (list 66 +double_-1/8)))
+	cf_made (list (cf-made 65 0.5 (list (list +font_element_move 0.0 0.0) (list +font_element_line 0.5 -0.25)) (list (list 66 -0.125d)))
 		(cf-made 66 1.0 (list (list +font_element_move 0.0 -1.0) (list +font_element_quad 0.25 0.0 1.0 0.5)))
 		(cf-made 70 0.25 (list (list +font_element_move 0.0 0.0) (list +font_element_curve 0.0 0.125 0.25 -0.5 0.125 0.75))))
-	cf_db (scatter (Lmap) :ascent 0.75d :descent +double_1/4 :xkern +double_-1/2 :pages
+	cf_db (scatter (Lmap) :ascent 0.75d :descent 0.25d :xkern -0.5d :pages
 		;the pages the wrong way about, they are put in order
 		(list (scatter (Lmap) :start 70 :end 70 :glyphs (slice cf_made 2 3))
 			(scatter (Lmap) :start 65 :end 66 :glyphs (slice cf_made 0 2)))))
@@ -283,7 +283,7 @@
 ;0.75 0.25 and -0.5 in 3.13, the padding, and a page of 65 to 66, its end first
 (assert-eq "the head of it, and of the first page" "0018000800F0000042004100" (hex-encode (slice cf_bytes 0 12)))
 (assert-eq "and read back it is what it was" (cf-said cf_db) (cf-said (load-ctf cf_file)))
-(write-ctf (scatter (Lmap) :ascent +double_1 :descent +double_0 :xkern +double_0 :pages
+(write-ctf (scatter (Lmap) :ascent 1d :descent 0d :xkern 0d :pages
 	(list (scatter (Lmap) :start 65 :end 65 :glyphs
 		(list (cf-made 65 1.0 (list (list +font_element_move 0.0 0.0) (list +font_element_quad 0.5 -1.0 1.0 0.0)))))))
 	cf_copy)
@@ -315,7 +315,7 @@
 ;parts an e of two contours and an acute of one
 (assert-list-eq "an e acute, a glyph of two others" '(3 3708)
 	(list (length (filter (# (= (first %0) +font_element_move)) (. cf_acute :find :commands)))
-		(n2i (* (. cf_acute :find :advance) +double_8192))))
+		(n2i (* (. cf_acute :find :advance) 8192d))))
 (assert-list-eq "what is no font is said, and one not there" (list (cat "Error: Unsupported font file format " cf_base ".txt\n\n")
 		(cat "Error: Cannot open font file " cf_base "_none.ctf\n"))
 	(list (cf-out (cat "ctf " cf_base ".txt")) (cf-out (cat "ctf " cf_base "_none.ctf"))))

@@ -1,11 +1,10 @@
 (report-header "Touches")
 
 (import "lib/physics/touch.inc")
-(import "lib/consts/numbers.inc")
 
 ;the ways a surface faces: up, a little tilted, and round to a wall
-(defq tt_up (doubles +double_0 +double_1 +double_0) tt_tilt (doubles 0.3d 0.95d +double_0)
-	tt_side (doubles +double_1 +double_0 +double_0) tt (Touches))
+(defq tt_up (doubles 0d 1d 0d) tt_tilt (doubles 0.3d 0.95d 0d)
+	tt_side (doubles 1d 0d 0d) tt (Touches))
 
 (defun tt-run (rows)
 	; (tt-run rows) -> ((thing ...) ...)

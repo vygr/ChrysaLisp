@@ -14,7 +14,6 @@
 (import "lib/task/jobs.inc")
 (import "lib/mesh/mesh.inc")
 (import "lib/mesh/field.inc")
-(import "lib/consts/numbers.inc")
 (import "lib/math/scene.inc")
 (import "lib/files/cache.inc")
 
@@ -65,7 +64,7 @@
 	;its shader. Its corners a cube's every other one, each face's in the
 	;order that has its normal point out
 	(defq k (n2f +shard_corner) n (n2f +shard_corner_neg))
-	(def this :verts (floats k k k +float_1 k n n +float_1 n k n +float_1 n n k +float_1)
+	(def this :verts (floats k k k 1f k n n 1f n k n 1f n n k 1f)
 		:tris (nums 1 3 2 0 0 2 3 0 0 3 1 0 0 1 2 0))
 	(. this :normals))
 
@@ -90,12 +89,12 @@
 ;parts: how the scout spins, how much film their parts have, how many
 ;panels, how their rings spin, their sizes and where they and their lamps
 ;are
-(defq +scout_spin 0.6d +scout_film +double_1/2 +scout_panels +double_4 +scout_ring_film 0.9d
-	+scout_ring_panels +double_6 +scout_ring_spin 1.5d +scout_ring_scale 1.25d
+(defq +scout_spin 0.6d +scout_film 0.5d +scout_panels 4d +scout_ring_film 0.9d
+	+scout_ring_panels 6d +scout_ring_spin 1.5d +scout_ring_scale 1.25d
 	+scout_lamp_scale 0.09d +scout_lamp_drop -0.12d +scout_lamp_out 0.6d
 	+scout_lamp_out_neg -0.6d
-	+tri_film +double_1 +tri_panels +double_7 +tri_ring_film 0.6d
-	+tri_ring_spin -2.5d +tri_ring_scale 0.32d +tri_ring_height +double_1/2
+	+tri_film 1d +tri_panels 7d +tri_ring_film 0.6d
+	+tri_ring_spin -2.5d +tri_ring_scale 0.32d +tri_ring_height 0.5d
 	+tri_ring_drop -0.06d +tri_lamp_scale 0.08d +tri_lamp_rise 0.02d
 	+tri_nose 0.8d +tri_wing_x 0.7d +tri_wing_x_neg -0.7d +tri_wing_z -0.4d)
 
@@ -109,7 +108,7 @@
 	;the light it gives, how much of the film it has, how many panels
 	;across, and the colour of the lamps round its rim
 	(def (defq node (Scene-node)) :part part :tint tint :glow glow :film film
-		:panels (ifn panels +double_0) :lamps (ifn lamps (rgb 0 0 0)))
+		:panels (ifn panels 0d) :lamps (ifn lamps (rgb 0 0 0)))
 	node)
 
 (defun craft-scout (scout)
@@ -123,11 +122,11 @@
 		+scout_ring_panels (rgb 1.0 0.55 0.2))) :spin +scout_ring_spin)
 	(. scout :add_node (. ring :set_scale +scout_ring_scale +scout_ring_scale +scout_ring_scale))
 	(each (lambda ((x z))
-			(. scout :add_node (.-> (part-node +craft_ball (rgb 0.2 0.2 0.2) (rgb 0.45 1.0 0.8) +double_0)
+			(. scout :add_node (.-> (part-node +craft_ball (rgb 0.2 0.2 0.2) (rgb 0.45 1.0 0.8) 0d)
 				(:set_scale +scout_lamp_scale +scout_lamp_scale +scout_lamp_scale)
 				(:set_translation x +scout_lamp_drop z))))
-		(list (list +scout_lamp_out +double_0) (list +scout_lamp_out_neg +double_0)
-			(list +double_0 +scout_lamp_out) (list +double_0 +scout_lamp_out_neg)))
+		(list (list +scout_lamp_out 0d) (list +scout_lamp_out_neg 0d)
+			(list 0d +scout_lamp_out) (list 0d +scout_lamp_out_neg)))
 	scout)
 
 (defun craft-triangle (tri)
@@ -140,12 +139,12 @@
 	(def (defq ring (part-node +craft_ring (rgb 0.1 0.1 0.12) (rgb 0.2 0.9 1.3) +tri_ring_film))
 		:spin +tri_ring_spin)
 	(. tri :add_node (.-> ring (:set_scale +tri_ring_scale +tri_ring_height +tri_ring_scale)
-		(:set_translation +double_0 +tri_ring_drop +double_0)))
+		(:set_translation 0d +tri_ring_drop 0d)))
 	(each (lambda ((x z))
-			(. tri :add_node (.-> (part-node +craft_ball (rgb 0.3 0.3 0.3) (rgb 1.8 1.8 1.6) +double_0)
+			(. tri :add_node (.-> (part-node +craft_ball (rgb 0.3 0.3 0.3) (rgb 1.8 1.8 1.6) 0d)
 				(:set_scale +tri_lamp_scale +tri_lamp_scale +tri_lamp_scale)
 				(:set_translation x +tri_lamp_rise z))))
-		(list (list +double_0 +tri_nose) (list +tri_wing_x +tri_wing_z) (list +tri_wing_x_neg +tri_wing_z)))
+		(list (list 0d +tri_nose) (list +tri_wing_x +tri_wing_z) (list +tri_wing_x_neg +tri_wing_z)))
 	tri)
 
 (export-symbols '(craft_parts part-corners part-sources

@@ -75,21 +75,21 @@
 		;a wall along a side of the yard, its middle on the ground, so many stones to
 		;a course, every other course with half of one at each end, and teeth on it
 		(bind '(sx sy sz) (map (const n2d) *stone_half*))
-		(defq tumble (get :tumble this) things (list) up_to (second at) across (= (first at) +double_0)
+		(defq tumble (get :tumble this) things (list) up_to (second at) across (= (first at) 0d)
 			;the front two are to a side of the middle, and face as the back does
 			across (or across (> (third at) (const (n2d (- +rampart_out 1)))))
-			turn (if across :nil (quat-axis-angle (doubles +double_0 +double_1 +double_0) (const (/ +double_pi +double_2))))
+			turn (if across :nil (quat-axis-angle (doubles 0d 1d 0d) (const (/ +double_pi 2d))))
 			put (lambda (which along up)
-				(defq off (if across (doubles along up +double_0) (doubles +double_0 up along)))
+				(defq off (if across (doubles along up 0d) (doubles 0d up along)))
 				(push things (. tumble :put which (nums-add at off) turn :nil :t)))
 			row (lambda (n up from)
 				(times n (put (if (= (% (+ (!) up) 3) 0) +castle_stone_dark +castle_stone) (+ from (* (n2d (- (* 2 (!)) n -1)) sx)) (* sy (n2d (inc (* 2 up)))))))
-			far_end (* sx (- (n2d many) +double_1/2)))
+			far_end (* sx (- (n2d many) 0.5d)))
 		(times +rampart_courses
 			(defq up (!))
 			(cond
-				((= (logand up 1) 0) (row many up +double_0))
-				(:t (row (dec many) up +double_0)
+				((= (logand up 1) 0) (row many up 0d))
+				(:t (row (dec many) up 0d)
 					(each (# (put +castle_stone_half %0 (* sy (n2d (inc (* 2 up)))))) (list (neg far_end) far_end)))))
 		(times many (put +castle_stone_half (* (n2d (- (* 2 (!)) many -1)) sx) (* sy (const (n2d (inc (* 2 +rampart_courses)))))))
 		(. this :set_of things))
@@ -101,10 +101,10 @@
 		(times +tower_high
 			(defq up (!))
 			(times +tower_round
-				(defq a (* (/ (+ (n2d (!)) (if (= (logand up 1) 0) +double_0 +double_1/2)) (const (n2d +tower_round))) +double_2pi))
+				(defq a (* (/ (+ (n2d (!)) (if (= (logand up 1) 0) 0d 0.5d)) (const (n2d +tower_round))) +double_2pi))
 				(push things (. tumble :put (if (= (% (+ (!) up) 4) 0) +castle_wedge_dark +castle_wedge)
 					(nums-add (castle-at +tower_x 0 +tower_z) (doubles (* +tower_out (cos a)) (* high (n2d (inc (* 2 up)))) (* +tower_out (sin a))))
-					(works-facing (doubles (neg (sin a)) +double_0 (cos a))) :nil :t))))
+					(works-facing (doubles (neg (sin a)) 0d (cos a))) :nil :t))))
 		(push things (. tumble :put +castle_roof (castle-at +tower_x (+ (* 2 +tower_high (second *wedge_half*)) +tower_roof_half) +tower_z) :nil :nil :t))
 		(. this :set_of things))
 
@@ -116,8 +116,8 @@
 		(. this :set_of (map! (lambda ()
 				(defq a (* (/ (n2d (!)) (const (n2d +teeth_round))) +double_2pi))
 				(. tumble :put (if (= (% (+ (!) out) 5) 2) (inc which) which)
-					(nums-add (castle-at x (+ top (second *tooth_half*)) z) (doubles (* far (cos a)) +double_0 (* far (sin a))))
-					(works-facing (doubles (neg (sin a)) +double_0 (cos a))) :nil :t)) '() 0 +teeth_round)))
+					(nums-add (castle-at x (+ top (second *tooth_half*)) z) (doubles (* far (cos a)) 0d (* far (sin a))))
+					(works-facing (doubles (neg (sin a)) 0d (cos a))) :nil :t)) '() 0 +teeth_round)))
 
 	(defmethod :glass ()
 		; (. castle :glass)
@@ -127,8 +127,8 @@
 				(defq which from)
 				(setq from (+ from (length (second kit))))
 				(list (. (get :tumble this) :glaze kit which) which))
-			*castle_kits*) over (quat-axis-angle (const (doubles +double_0 +double_0 +double_1)) +double_pi)
-			along (quat-axis-angle (const (doubles +double_0 +double_1 +double_0)) (const (/ +double_pi +double_2)))
+			*castle_kits*) over (quat-axis-angle (const (doubles 0d 0d 1d)) +double_pi)
+			along (quat-axis-angle (const (doubles 0d 1d 0d)) (const (/ +double_pi 2d)))
 			pane (lambda ((d which) x y z turn) (. this :pane_of d which (castle-at x y z) turn)))
 		(each (lambda (x)
 				(each (lambda (z)

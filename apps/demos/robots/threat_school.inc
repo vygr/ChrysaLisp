@@ -15,7 +15,7 @@
 ;what a unit of harm to another earns, and one taken; the end of a robot, of one that
 ;has our core, and of a drone; one's own end; and a core brought home, by all of a side, little, for it is no doing of
 ;most of them
-(defq +pay_harm 0.02d +pay_hurt -0.01d +pay_ends +double_1/2 +pay_stops 1.5d +pay_drone 0.05d +pay_end -0.25d +pay_goal 0.2d
+(defq +pay_harm 0.02d +pay_hurt -0.01d +pay_ends 0.5d +pay_stops 1.5d +pay_drone 0.05d +pay_end -0.25d +pay_goal 0.2d
 	;for how many more looks, 0.4 of a second each, it keeps to a choice
 	+looks_held 2
 	;how much what is earned a choice later is worth now, and how far on what was earned is
@@ -43,9 +43,9 @@
 					(defq may (threat-may there))
 					(. choices :add which (list there (map (lambda (worths may)
 						(when may
-							(defq best -1 most +double_0 at -1)
+							(defq best -1 most 0d at -1)
 							(each (lambda (sense worth) (when sense (++ at) (and (elem-get may at) (> worth most) (setq best at most worth)))) senses worths)
-							best)) worths may) +double_0 +double_0 +double_0 may)))
+							best)) worths may) 0d 0d 0d may)))
 				worths) rule)
 			(list (lambda (net which senses)
 				;what it chose it keeps to for a few looks, so its gun is round to it and what
@@ -53,19 +53,19 @@
 				(bind '(looks worths) (elem-get *held* which))
 				(cond
 					((> looks 0) (elem-set *held* which (list (dec looks) worths)))
-					((empty? (defq there (filter (const identity) senses))) (setq worths (rows-worths senses (const (lambda (&ignore) +double_0)))))
+					((empty? (defq there (filter (const identity) senses))) (setq worths (rows-worths senses (const (lambda (&ignore) 0d)))))
 					(:t (bind '(choice outs) (threat-choose net there (const rnd-unit)))
 						(defq picks (elem-get choice +choice_picks))
 						(if (some (const identity) picks) (. choices :add which choice))
 						;the one it chose and no other, and none by a gun that had no choice
-						(setq worths (rows-worths senses (lambda (num weapon) (if (eql (elem-get picks weapon) num) +double_1 +double_0))))
+						(setq worths (rows-worths senses (lambda (num weapon) (if (eql (elem-get picks weapon) num) 1d 0d))))
 						(elem-set *held* which (list +looks_held worths))))
 				worths) net)))
 	(defq marks (bout-played name grade drones_many secs side decide (if (eql other :self) decide (threat-other other)) (lambda (battle hits news)
 		(defq runners (get :runners battle) cores (get :cores battle))
 		(each (lambda ((by of harm ends))
 				(when by
-					(. choices :pay by (* harm (if of +pay_harm (const (* +double_1/2 +pay_harm)))))
+					(. choices :pay by (* harm (if of +pay_harm (const (* 0.5d +pay_harm)))))
 					(if ends (. choices :pay by (cond ((not of) +pay_drone) ((eql of (second (elem-get cores (get :side (elem-get runners by))))) +pay_stops) (+pay_ends)))))
 				(when of
 					(. choices :pay of (* harm +pay_hurt))

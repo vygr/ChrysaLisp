@@ -84,7 +84,7 @@
 ;so the rate is not held down by what building one takes
 (defq +pace 3
 	;how high the frame is at a distance of 1, and how near it sees
-	+spread_y +double_1/2 +near +double_1/4
+	+spread_y 0.5d +near 0.25d
 	reef_files (list (cat *app_root* "reef_vertex.shader") (cat *app_root* "reef_lit.shader"))
 	water_files (list "lib/gpu/shaders/sky_vertex.shader" (cat *app_root* "water_lit.shader"))
 	stone_files (list (cat *app_root* "stone_vertex.shader") (cat *app_root* "stone_lit.shader"))
@@ -144,11 +144,11 @@
 	;and meet with no gap
 	detail 0 sub_frames 1 ladder :nil
 	+view_of (doubles 90d 80d 70d 60d 50d) +cubes_of ''(26 26 22 17 13)
-	view 90d murk +double_1/20 +murk_gone 4.6d
+	view 90d murk 0.05d +murk_gone 4.6d
 	;the diver: where the eye is, the way it looks and its up, the pointer,
 	;how fast it turns at most and how fast it swims
 	eye :nil forward :nil up :nil stick :nil
-	+turn_most 0.3d +swim +double_2
+	+turn_most 0.3d +swim 2d
 	;the auto pilot, a Nav, lib/nav: the stiffness of its turn over the
 	;reef and in the caves, a spring, and how much it is damped, more than
 	;just never past it, as water damps a turn
@@ -159,7 +159,7 @@
 	;fixed too, a ball about its root so many times its bulk, of its own
 	;type, +type_weed, in no mask: swum through, not heard, not kept clear
 	;of, but seen
-	stone_world :nil +stone_cell 16d stone_of (Fmap 101) +weed_bound +double_2
+	stone_world :nil +stone_cell 16d stone_of (Fmap 101) +weed_bound 2d
 	pilot :nil +auto_settle 1.2d +cave_settle 2.5d +pilot_zeta 1.2d
 	;how far from straight up or down, across, the auto pilot's up is still
 	;all its own, and over how much more it comes to be the world's
@@ -168,7 +168,7 @@
 	;down again after, how fast either way, a second, and the buttons; its
 	;body of the mover, how fast its going turns to where it faces, a share a
 	;second, and how fast it is shoved off the rock
-	speed +double_2 +sprint +double_6 +sprint_up +double_1 +sprint_down 0.7d
+	speed 2d +sprint 6d +sprint_up 1d +sprint_down 0.7d
 	sub :nil +sub_align 8d +sub_shove 30d
 	sprinting :nil +lamp 2.4d
 	;the scooter's whine as the right button is held,
@@ -177,15 +177,15 @@
 	;fish hear it, how fast up, a second, and how fast it dies, a share a
 	;second
 	prop_voice :nil prop_on :nil +prop_loud 0.565d
-	prop_shape (list +double_1/5 +double_0 +double_1 1.3d)
-	prop_gain +double_0 +prop_up +double_4 +prop_down 1.5d
+	prop_shape (list 0.2d 0d 1d 1.3d)
+	prop_gain 0d +prop_up 4d +prop_down 1.5d
 	;a bump into the rock: its thud, media/sounds/impacts/thud.wav, played by the
 	;audio service, which mixes it, so two bumps are heard together, how loud it
 	;is played at the most, its peak 14000 of the 26124 of the recording,
 	;how hard a bump is softest, its speed into what it hit, and loudest;
 	;what it touches, the rock and each stone by its number, a Touches of
 	;lib/physics, which says what comes in, the rock with the way it faces
-	+thud_level 0.54d +thud_least 0.2d +thud_most +double_4
+	+thud_level 0.54d +thud_least 0.2d +thud_most 4d
 	touches (Touches) sub_met (list)
 	;how loud the softest bump is, of the loudest, and the least step of time
 	+thud_soft 0.3d +dt_least 0.001d
@@ -197,22 +197,22 @@
 	ping_at 0 echoes 0
 	+ping_every (* 4 +second) +ping_first (* 2 +second) +ping_loud 0.16d
 	+ping_reach 80d +ping_unit 73.5d +echo_most 0.37d
-	+ping_near +double_1/2
+	+ping_near 0.5d
 	;the stones it hears, those in view, (. stone_world :view): how many
 	;of the loudest are heard, and the reach of one heard half as loud as
 	;the biggest
-	+ping_stones 6 +ping_size +double_2
+	+ping_stones 6 +ping_size 2d
 	;how clear of a stone the eye keeps
 	+stone_clear 0.5d
 	;how clear of a stone the auto pilot aims
 	+aim_clear 3d
 	;how much of the water's light reaches the eye, eased, the least, and
 	;how often it is looked at again
-	open +double_1 +open_least 0.04d +open_ease +double_2 open_at 0
+	open 1d +open_least 0.04d +open_ease 2d open_at 0
 	;the pointer: how far its edge turns the way wanted, its dead middle, how
 	;fast at most it turns the diver, a second, and the share of the way to
 	;what it asks the turn goes, a second
-	+stick_reach 0.3d +dead 0.08d +stick_turn 0.25d +point_rate +double_2
+	+stick_reach 0.3d +dead 0.08d +stick_turn 0.25d +point_rate 2d
 	;how near the rock it may come, and how hard it is pushed off
 	+clear 1.3d +push 3d
 	;the auto pilot: the way ahead, legs of it, each a +leg, the rough curve of a tunnel till a child sends the line down
@@ -234,7 +234,7 @@
 	;the native functions of the field, field.shader
 	field_water :nil field_junction :nil field_link :nil field_bend :nil field_warp :nil field_lit :nil field_bed :nil
 	;how far under the seabed the caves are counted from
-	+under_bed +double_2
+	+under_bed 2d
 	select :nil id :t render :nil frames 0 since (pii-time) began (pii-time) frame_last (pii-time)
 	given 0 frame_took 0 due 0 jobs :nil
 	want +small size +small shown :nil zoom 0
@@ -261,7 +261,7 @@
 	;the auto pilot's choice of way: how much chance there is in it, a
 	;thousandth of a random number, and how hard a shaft down from the reef
 	;and a way up from the caves pull
-	+choose_chance 0.0008d +dive_pull +double_4 +seek_pull 0.7d
+	+choose_chance 0.0008d +dive_pull 4d +seek_pull 0.7d
 	;how long it cruises over the reef after a cave before the next, and
 	;since when
 	+cave_rest (* 120 +second) cave_left 0
@@ -280,17 +280,17 @@
 	;goes along one, how clear it keeps of it, how far a step along it, how
 	;many steps and how few will do, and how far ahead a formation must be; how far ahead of the eye it takes over, at most, and
 	;how near a junction too near to go to
-	+circle_chance 35 +skim_chance 30 +skim_over +double_2 +pinnacle_reach 6 +pinnacle_step 8d
-	+ring_under +double_2 +edge_clear 6d +edge_step 5d +edge_steps 14 +edge_least 5
+	+circle_chance 35 +skim_chance 30 +skim_over 2d +pinnacle_reach 6 +pinnacle_step 8d
+	+ring_under 2d +edge_clear 6d +edge_step 5d +edge_steps 14 +edge_least 5
 	+ahead_least 0.2d +ahead_most 20d +ahead_near 15d
 	;how far into the open water a junction must be for it to go to it
-	+junction_clear +double_1
+	+junction_clear 1d
 	;the auto pilot on its line: how fast it turns on a leg of the caves or
 	;a shaft, the way it is aiming, how slow it may go for a sharp turn, how
 	;slow on a leg of the caves not yet lined, and further than anywhere
 	+cave_turn 1.1d aim_way :nil +least_speed 0.4d +unlined_speed 0.4d +far_clear 100d
 	;how far over the rock the auto pilot keeps over the reef
-	+over_rock +double_4)
+	+over_rock 4d)
 
 ;its recordings, of media/sounds/, by what each is called, one of several
 ;picked at random
@@ -338,7 +338,7 @@
 	(and (open-junction? to)
 		(or (< (second here) 0) (< (second to) 0)
 			(not (route-blocked? field_water (list (defq a (junction-of here))
-				(nums-add (nums-scale (nums-add a (defq b (junction-of to))) +double_1/2) (field_bend (at-cell pair) (n2d k)))
+				(nums-add (nums-scale (nums-add a (defq b (junction-of to))) 0.5d) (field_bend (at-cell pair) (n2d k)))
 				b))))))
 
 (defun links-of (c)
@@ -349,17 +349,17 @@
 	(defq out (list))
 	(each (lambda ((k dx dy dz))
 			(defq fk (n2d k))
-			(if (> (field_link (at-cell c) fk) +double_0)
+			(if (> (field_link (at-cell c) fk) 0d)
 				(push out (list (list (+ x dx) l (+ z dz)) c k)))
 			(defq back (list (- x dx) l (- z dz)))
-			(if (> (field_link (at-cell back) fk) +double_0)
+			(if (> (field_link (at-cell back) fk) 0d)
 				(push out (list back back k))))
 		+ways)
-	(and (< l 0) (> (field_link (at-cell c) +double_7) +double_0)
+	(and (< l 0) (> (field_link (at-cell c) 7d) 0d)
 		(push out (list (list x (inc l) z) c 7)))
 	(when (> l -2)
 		(defq below (list x (dec l) z))
-		(if (> (field_link (at-cell below) +double_7) +double_0)
+		(if (> (field_link (at-cell below) 7d) 0d)
 			(push out (list below below 7))))
 	out)
 
@@ -367,7 +367,7 @@
 	; (clear-to p) -> :t | :nil
 	;is there clear water all the way from the eye to p
 	(defq d (nums-sub p eye) n (inc (n2i (/ (sqrt (nums-dot d d)) +sight_step))))
-	(every (# (> (field_water (nums-add eye (nums-scale d (/ (n2d %0) (n2d n))))) +double_0))
+	(every (# (> (field_water (nums-add eye (nums-scale d (/ (n2d %0) (n2d n))))) 0d))
 		(map! (# (inc (!))) '() 0 n)))
 
 (defun in-caves? ()
@@ -379,7 +379,7 @@
 	; (has-shaft c) -> :t | :nil
 	;has the junction of a cell of the open water a shaft down under it
 	(bind '(x l z) c)
-	(> (field_link (at-cell (list x (dec l) z)) +double_7) +double_0))
+	(> (field_link (at-cell (list x (dec l) z)) 7d) 0d))
 
 (defun launch-cell ()
 	; (launch-cell) -> cell
@@ -400,11 +400,11 @@
 	; (launch-way at) -> doubles
 	;the way across, level, of a few round, from a place by chance, with the
 	;most clear water ahead of it
-	(defq best :nil best_far +double_-1 a0 (* +double_2pi (/ (n2d (random 3600)) +launch_turns)))
+	(defq best :nil best_far -1d a0 (* +double_2pi (/ (n2d (random 3600)) +launch_turns)))
 	(each! (lambda ()
 			(defq a (+ a0 (/ (* +double_2pi (n2d (!))) (n2d +launch_ways)))
-				way (doubles (sin a) +double_0 (cos a)) far +double_0)
-			(while (and (< far +launch_look) (> (field_water (nums-add at (nums-scale way far))) +double_2))
+				way (doubles (sin a) 0d (cos a)) far 0d)
+			(while (and (< far +launch_look) (> (field_water (nums-add at (nums-scale way far))) 2d))
 				(setq far (+ far +sight_step)))
 			(if (> far best_far) (setq best way best_far far)))
 		'() 0 +launch_ways)
@@ -465,7 +465,7 @@
 	;a leg of the way ahead, the rough curve of it till a child sends the
 	;line down its middle; the jobs of the farm are given the last first, so
 	;it is made before the chunks asked for with it
-	(defq id mesh_next rough (nav-path-resample (list a mid b) +double_1)
+	(defq id mesh_next rough (nav-path-resample (list a mid b) 1d)
 		rough (if cave (map (# (nums-sub %0 (field_warp %0))) rough) rough)
 		leg (list id rough :nil cave 0))
 	(setq mesh_next (inc mesh_next))
@@ -499,10 +499,10 @@
 			(defq j (!))
 			(each! (lambda ()
 					(defq p (doubles (+ (first a) (* (n2d (!)) +pinnacle_step)) y (+ (third a) (* (n2d j) +pinnacle_step))))
-					(when (< (field_water p) +double_1)
+					(when (< (field_water p) 1d)
 						(defq d (nums-sub p a))
-						(elem-set d 1 +double_0)
-						(when (> (defq dd (nums-dot d d)) +double_1)
+						(elem-set d 1 0d)
+						(when (> (defq dd (nums-dot d d)) 1d)
 							(defq score (+ (nums-dot (nums-scale d (recip (sqrt dd))) forward) (* (n2d (random 100)) +choose_chance)))
 							(when (> score best_score) (setq best p best_score score)))))
 				'() (neg +pinnacle_reach) (inc +pinnacle_reach)))
@@ -512,12 +512,12 @@
 (defun flat-slope (p)
 	; (flat-slope p) -> doubles
 	;the slope of the field at p across, the way out of the rock, of length 1
-	(defq e +double_1/2 g (doubles (- (field_water (nums-add p (doubles e +double_0 +double_0)))
-				(field_water (nums-sub p (doubles e +double_0 +double_0))))
-			+double_0 (- (field_water (nums-add p (doubles +double_0 +double_0 e)))
-				(field_water (nums-sub p (doubles +double_0 +double_0 e)))))
+	(defq e 0.5d g (doubles (- (field_water (nums-add p (doubles e 0d 0d)))
+				(field_water (nums-sub p (doubles e 0d 0d))))
+			0d (- (field_water (nums-add p (doubles 0d 0d e)))
+				(field_water (nums-sub p (doubles 0d 0d e)))))
 		gg (nums-dot g g))
-	(if (> gg +double_0) (nums-scale g (recip (sqrt gg))) g))
+	(if (> gg 0d) (nums-scale g (recip (sqrt gg))) g))
 
 (defun edge-legs (a c b)
 	; (edge-legs a c b) -> :t | :nil
@@ -527,30 +527,30 @@
 	;at the depth it was found at
 	(defq p (cat a))
 	(elem-set p 1 (second c))
-	(defq d (nums-sub c p) far (sqrt (nums-dot d d)) step (nums-scale d (/ +double_2 far)) n 0)
+	(defq d (nums-sub c p) far (sqrt (nums-dot d d)) step (nums-scale d (/ 2d far)) n 0)
 	;in toward it till the water is as near the rock as it keeps
-	(while (and (< (* (n2d n) +double_2) far) (> (field_water p) +edge_clear))
+	(while (and (< (* (n2d n) 2d) far) (> (field_water p) +edge_clear))
 		(setq p (nums-add p step) n (inc n)))
-	(when (< (* (n2d n) +double_2) far)
+	(when (< (* (n2d n) 2d) far)
 		(defq pts (list p) way :nil)
 		(times +edge_steps
-			(defq g (flat-slope p) t (doubles (neg (third g)) +double_0 (first g)))
-			(when (> (nums-dot g g) +double_0)
+			(defq g (flat-slope p) t (doubles (neg (third g)) 0d (first g)))
+			(when (> (nums-dot g g) 0d)
 				;along the side, the way it set off
-				(if (< (nums-dot t (ifn way forward)) +double_0) (setq t (nums-scale t +double_-1)))
+				(if (< (nums-dot t (ifn way forward)) 0d) (setq t (nums-scale t -1d)))
 				(setq way t p (nums-add p (nums-scale t +edge_step)))
 				;and back to as near the rock as it keeps
 				(times 3 (setq p (nums-add p (nums-scale (flat-slope p)
-					(max +double_-2 (min +double_2 (- +edge_clear (field_water p))))))))
+					(max -2d (min 2d (- +edge_clear (field_water p))))))))
 				(push pts p)))
 		(when (> (length pts) +edge_least)
-			(leg-ask a (nums-scale (nums-add a (first pts)) +double_1/2) (first pts) :nil)
+			(leg-ask a (nums-scale (nums-add a (first pts)) 0.5d) (first pts) :nil)
 			(each! (lambda ()
 					(defq i (* (!) 2))
 					(leg-ask (elem-get pts i) (elem-get pts (inc i)) (elem-get pts (+ i 2)) :nil))
 				'() 0 (/ (dec (length pts)) 2))
 			(defq end (elem-get pts (* (/ (dec (length pts)) 2) 2)))
-			(leg-ask end (nums-scale (nums-add end b) +double_1/2) b :nil)
+			(leg-ask end (nums-scale (nums-add end b) 0.5d) b :nil)
 			:t)))
 
 (defun choose-next ()
@@ -580,23 +580,23 @@
 		(defq next_key (str (first escape)) on (filter (lambda ((to &ignore)) (eql (str to) next_key)) options))
 		(setq escape (if (nempty? on) (progn (setq options on) (slice escape 1 -1)) (list))))
 	;over the reef, keen to go caving once it has been out a while
-	(defq a (junction-of here) best :nil best_score +double_0 level (second here)
+	(defq a (junction-of here) best :nil best_score 0d level (second here)
 		keen (> (- swim_now cave_left) +cave_rest))
 	(each (lambda (option)
 			(bind '((& l &ignore) &ignore) option)
 			(defq way (nums-sub (junction-of (first option)) a) score (+ (nums-dot (vec-norm way) forward)
 				(* (n2d (random 1000)) +choose_chance)
 				(cond
-					((not keen) +double_0)
+					((not keen) 0d)
 					;a shaft down from here, or a junction with one under it
 					((and (= level 0) (< l level)) +dive_pull)
 					((and (= level 0) (has-shaft (first option))) +seek_pull)
-					(+double_0))))
+					(0d))))
 			(when (or (not best) (> score best_score)) (setq best option best_score score)))
 		options)
 	(bind '(to pair k) best)
 	(defq b (junction-of to) roll (random 100)
-		mid (nums-add (nums-scale (nums-add a b) +double_1/2) (field_bend (at-cell pair) (n2d k))))
+		mid (nums-add (nums-scale (nums-add a b) 0.5d) (field_bend (at-cell pair) (n2d k))))
 	;over the open water an outing on the way to it: along a formation that
 	;comes up to the surface, round it if small, if there is one ahead, or down over the seabed, or
 	;just on to it
@@ -613,7 +613,7 @@
 	; (junction-ahead) -> cell
 	;the junction of the open water round the eye most nearly the way it is
 	;looking, not too near, and none with rock up to the surface on the way
-	(defq cx (n2i (floor (/ (first eye) +cell))) cz (n2i (floor (/ (third eye) +cell))) best :nil best_score +double_0)
+	(defq cx (n2i (floor (/ (first eye) +cell))) cz (n2i (floor (/ (third eye) +cell))) best :nil best_score 0d)
 	(each! (lambda ()
 			(defq z (!))
 			(each! (lambda ()
@@ -633,7 +633,7 @@
 	;first leg from the eye on the way it is looking, so it never turns
 	;about when it takes over
 	(setq came :nil escape (list) was :nil legs (list))
-	(if pilot (def pilot :spin (doubles +double_0 +double_0 +double_0)))
+	(if pilot (def pilot :spin (doubles 0d 0d 0d)))
 	(cond
 		((in-caves?)
 			(setq going (nearest-junction)
@@ -641,7 +641,7 @@
 			(if (< (second going) 0) (setq escape (way-out going))))
 		(:t (setq going (junction-ahead))
 			(defq j (junction-of going))
-			(leg-ask (cat eye) (nums-add eye (nums-scale forward (min +ahead_most (* (far-from j) +double_1/2)))) j :nil))))
+			(leg-ask (cat eye) (nums-add eye (nums-scale forward (min +ahead_most (* (far-from j) 0.5d)))) j :nil))))
 
 (defun pilot-aim (nav dt)
 	; (pilot-aim nav dt) -> doubles
@@ -659,7 +659,7 @@
 		(if (< (length legs) 2) (choose-next))
 		(setq leg (first legs) pts (elem-get leg +leg_pts) n (length pts)))
 	(def nav :path (cat pts (elem-get (second legs) +leg_pts)) :cursor (elem-get leg +leg_cursor)
-		:look (n2i (* (n2d +look_on) (max +double_1 (/ speed +swim)))))
+		:look (n2i (* (n2d +look_on) (max 1d (/ speed +swim)))))
 	(defq p (nav-aim-follow nav dt) cursor (get :cursor nav))
 	;its place gone on into the next leg: this one done, the next from there
 	(cond
@@ -669,7 +669,7 @@
 			(if (< (length legs) 2) (choose-next)))
 		((elem-set leg +leg_cursor cursor)))
 	(unless (or (elem-get leg +leg_lined) (elem-get leg +leg_cave))
-		(times 8 (if (< (field_water p) +over_rock) (elem-set p 1 (+ (second p) +double_2))))
+		(times 8 (if (< (field_water p) +over_rock) (elem-set p 1 (+ (second p) 2d))))
 		(elem-set p 1 (min (second p) (- +surface +under_surface))))
 	p)
 
@@ -681,7 +681,7 @@
 	;shark or a ray, each a box turned as it swims, fish.inc; how far it was
 	;moved, and the numbers of those it was moved out of. Weed and the
 	;schools it swims through
-	(defq moved +double_0 ids (list))
+	(defq moved 0d ids (list))
 	(each (lambda ((id depth way &ignore))
 			(push ids id)
 			(setq p (nums-sub p (nums-scale way depth)) moved (+ moved depth)))
@@ -696,7 +696,7 @@
 	(defq to (nums-sub aim eye))
 	(ifn (some (lambda (along)
 			(bind '(q moved &ignore) (clear-of-stones (nums-add eye (nums-scale to (n2d along))) +aim_clear))
-			(if (> moved +double_0) q))
+			(if (> moved 0d) q))
 		'(0.35 0.7 1)) aim))
 
 (defun auto-turn (dt)
@@ -713,7 +713,7 @@
 	(setq aim_way (vec-norm (nums-sub aim eye)))
 	;as nimble the faster it goes, so it follows a curve as well at speed:
 	;stiffer and no less fast to turn, by how much faster than it swims
-	(defq faster (max +double_1 (/ speed +swim)))
+	(defq faster (max 1d (/ speed +swim)))
 	(def pilot :k (* faster (if cave +cave_settle +auto_settle))
 		:turn_most (* faster (if cave +cave_turn +turn_most)))
 	(nav-turn-to pilot (quat-frame aim_way (nav-up-level pilot aim_way dt)) dt)
@@ -731,7 +731,7 @@
 		(def pilot :zeta +pilot_zeta :lead (/ (n2d +aim_on) +swim) :lead_least (n2d +aim_on)
 			:upright_from +upright_from :upright_over +upright_over :aim_fn pilot-aim :avoid_fn pilot-avoid
 			:stick_reach +stick_reach :stick_dead +dead :point_rate +point_rate :point_most +stick_turn
-			:lean +double_0))
+			:lean 0d))
 	(def pilot :at eye :speed speed :way forward :up up :turn (quat-frame forward up))
 	;the auto pilot's, or toward the pointer, a player's turn, still as it is
 	;let go
@@ -764,31 +764,31 @@
 	;field, a few steps, so never left in it
 	(times 4
 		(when (< (defq h (field_water p)) +clear)
-			(defq e +double_1/5 g (doubles
-					(- (field_water (nums-add p (doubles e +double_0 +double_0))) h)
-					(- (field_water (nums-add p (doubles +double_0 e +double_0))) h)
-					(- (field_water (nums-add p (doubles +double_0 +double_0 e))) h))
+			(defq e 0.2d g (doubles
+					(- (field_water (nums-add p (doubles e 0d 0d))) h)
+					(- (field_water (nums-add p (doubles 0d e 0d))) h)
+					(- (field_water (nums-add p (doubles 0d 0d e))) h))
 				gg (nums-dot g g))
-			(if (> gg +double_0)
+			(if (> gg 0d)
 				(setq p (nums-add p (nums-scale g (/ (* (- +clear h) e) gg)))))))
 	p)
 
 (defun rock-way (p)
 	; (rock-way p) -> doubles
 	;the way the rock faces at p, out of it, of length 1
-	(defq h (field_water p) e +double_1/5)
+	(defq h (field_water p) e 0.2d)
 	(nums-scale (defq g (doubles
-			(- (field_water (nums-add p (doubles e +double_0 +double_0))) h)
-			(- (field_water (nums-add p (doubles +double_0 e +double_0))) h)
-			(- (field_water (nums-add p (doubles +double_0 +double_0 e))) h)))
+			(- (field_water (nums-add p (doubles e 0d 0d))) h)
+			(- (field_water (nums-add p (doubles 0d e 0d))) h)
+			(- (field_water (nums-add p (doubles 0d 0d e))) h)))
 		(recip (max (sqrt (nums-dot g g)) +dt_least))))
 
 (defun thud-play (hard)
 	; (thud-play hard)
 	;a thud as loud as the bump was hard, the softest the least loud
 	(when (. sounds :pick :thud)
-		(defq loud (max +double_0 (min +double_1 (/ (- hard +thud_least) (- +thud_most +thud_least)))))
-		(. sounds :play :thud :volume (* +thud_level (+ +thud_soft (* (- +double_1 +thud_soft) loud))))))
+		(defq loud (max 0d (min 1d (/ (- hard +thud_least) (- +thud_most +thud_least)))))
+		(. sounds :play :thud :volume (* +thud_level (+ +thud_soft (* (- 1d +thud_soft) loud))))))
 
 (defun ping-stones (right)
 	; (ping-stones right) -> ((d side loud) ...)
@@ -806,11 +806,11 @@
 			(defq i (* (!) 4) far (elem-get ways (+ i 3)) reach (. stone_world :reach id)
 				way (nums-scale (slice ways i (+ i 3)) (recip (max far +ping_near)))
 				d (max +ping_near (- far reach)))
-			(and (< d +ping_reach) (> (defq ahead (nums-dot way forward)) +double_0)
-				(push heard (list d (max +double_-1 (min +double_1 (/ (nums-dot way right) (* ahead spread))))
+			(and (< d +ping_reach) (> (defq ahead (nums-dot way forward)) 0d)
+				(push heard (list d (max -1d (min 1d (/ (nums-dot way right) (* ahead spread))))
 					(* ahead (/ reach (+ reach +ping_size)))))))
 		seen)
-	(defq loudness (lambda ((d pan loud)) (defq near (- +double_1 (/ d +ping_reach))) (* near near loud)))
+	(defq loudness (lambda ((d pan loud)) (defq near (- 1d (/ d +ping_reach))) (* near near loud)))
 	(slice (sort heard (# (if (> (loudness %0) (loudness %1)) -1 1))) 0 (min +ping_stones (length heard))))
 
 (defun sonar-heard ()
@@ -827,9 +827,9 @@
 		;nearest as it is
 		(each (lambda ((d side ahead))
 				(++ echoes)
-				(defq near (- +double_1 (/ d +ping_reach)))
+				(defq near (- 1d (/ d +ping_reach)))
 				(. sounds :play :echo :delay (/ d +ping_unit) :pan side
-					:volume (* +echo_most near near (max ahead +double_0))))
+					:volume (* +echo_most near near (max ahead 0d))))
 			(ping-stones (vec-cross-3d forward up)))))
 
 (defun prop-heard (dt)
@@ -838,8 +838,8 @@
 	;of with it, to die away, as Space's boost; and how loud it is now, which
 	;the fish shy from
 	(setq prop_gain (if sprinting
-		(min +double_1 (+ prop_gain (* dt +prop_up)))
-		(* prop_gain (- +double_1 (min +double_1 (* dt +prop_down))))))
+		(min 1d (+ prop_gain (* dt +prop_up)))
+		(* prop_gain (- 1d (min 1d (* dt +prop_down))))))
 	(cond
 		(sprinting (setq prop_voice (sfx-hold prop_voice (. sounds :pick :prop) :volume +prop_loud :adsr prop_shape)))
 		(prop_on (sfx-release prop_voice)))
@@ -863,7 +863,7 @@
 	;a new line from where it is
 	(defq want (if sprinting +sprint (if (and (eql mode :auto) aim_way)
 			(* +swim (max +least_speed (nums-dot forward aim_way))
-				(if (and (elem-get (first legs) +leg_cave) (not (elem-get (first legs) +leg_lined))) +unlined_speed +double_1))
+				(if (and (elem-get (first legs) +leg_cave) (not (elem-get (first legs) +leg_lined))) +unlined_speed 1d))
 			+swim)))
 	(. mover :face sub forward)
 	(. mover :set sub :flow (nums-scale forward want) :drag (if sprinting +sprint_up +sprint_down))
@@ -873,23 +873,23 @@
 	;rock facing well round, or a stone or a fish, by its number, never as
 	;one goes; as loud as it hit,
 	;its speed into what it touches
-	(defq hard +double_0 keys (list) ways (list))
+	(defq hard 0d keys (list) ways (list))
 	(when (< (field_water eye) +clear)
 		(if frame_log (. frame_log :add :touches))
-		(setq hard (max +double_0 (neg (nums-dot v (defq way (rock-way eye))))))
+		(setq hard (max 0d (neg (nums-dot v (defq way (rock-way eye))))))
 		(push keys :rock)
 		(push ways way))
 	;the stones, sharks and rays the world's sweep found the sub meets, a
 	;ball of the world as far clear of them as it keeps, sub-met: out of
 	;each, as deep as it is in it
-	(defq q (clear-of-rock eye) p q moved +double_0 ids (list))
+	(defq q (clear-of-rock eye) p q moved 0d ids (list))
 	(each (lambda ((id depth way))
 			(push ids id)
 			(setq p (nums-sub p (nums-scale way depth)) moved (+ moved depth)))
 		sub_met)
 	(setq sub_met (list))
 	(. mover :shove sub (nums-sub p eye) :t)
-	(when (> moved +double_0)
+	(when (> moved 0d)
 		(if frame_log (. frame_log :add :touches))
 		(defq way (nums-scale (defq d (nums-sub p q)) (recip (max (sqrt (nums-dot d d)) +dt_least))))
 		(setq hard (max hard (neg (nums-dot v way))))
@@ -945,7 +945,7 @@
 	(. chunk_cache :insert key (list cubes verts lying middle bytes))
 	(setq cache_bytes (+ cache_bytes bytes))
 	(while (> cache_bytes +cache_most)
-		(defq far +double_-1 furthest :nil)
+		(defq far -1d furthest :nil)
 		(. chunk_cache :each (lambda (kept_key kept)
 			(when (> (defq d2 (nums-dot (defq d (nums-sub (elem-get kept +kept_mid) eye)) d)) far) (setq far d2 furthest kept_key))))
 		(chunk-forget furthest)))
@@ -988,9 +988,9 @@
 	;chunks by how far they are from the eye now, what is behind it counting
 	;as further
 	(cond
-		((< (getf job +chunk_cubes) +chunk_work_size) +double_-1)
+		((< (getf job +chunk_cubes) +chunk_work_size) -1d)
 		(:t (defq d (nums-sub (chunk-centre (getf job +chunk_x) (getf job +chunk_y) (getf job +chunk_z)) eye))
-			(- (sqrt (nums-dot d d)) (* +double_1/2 (nums-dot d forward))))))
+			(- (sqrt (nums-dot d d)) (* 0.5d (nums-dot d forward))))))
 
 (defun chunks-want ()
 	; (chunks-want)
@@ -1019,7 +1019,7 @@
 									;surely all rock or all water, none of the farm's time
 									(. chunks :insert (chunk-key cx cy cz) (list :none 0 cx cy cz cubes '() :nil)))
 								((not known)
-									(push wanted (list (- far (* +double_1/2 (nums-dot d forward))) cx cy cz)))))
+									(push wanted (list (- far (* 0.5d (nums-dot d forward))) cx cy cz)))))
 						'() (- ecx r) (+ ecx r 1)))
 				'() (- ecz r) (+ ecz r 1)))
 		'() (max +chunk_low (- ecy r)) (inc (min +chunk_high (+ ecy r))))
@@ -1087,7 +1087,7 @@
 			(defq i (!))
 			(bind '(x y z ux uy uz yaw bulk kind sun sky basalt floor)
 				(slice data (* i +lying_size) (* (inc i) +lying_size)))
-			(defq up (doubles ux uy uz) a (doubles (cos yaw) +double_0 (sin yaw))
+			(defq up (doubles ux uy uz) a (doubles (cos yaw) 0d (sin yaw))
 				a (vec-norm (nums-sub a (nums-scale up (nums-dot a up)))) b (vec-cross-3d a up))
 			(bind '(ax ay az) (nums-scale a bulk))
 			(bind '(vx vy vz) (nums-scale up bulk))
@@ -1150,7 +1150,7 @@
 	;one of them drawn, if its mesh of the fineness it is seen at has come
 	(defq lay (lambda ((mesh own at bulk &ignore))
 			(bind '(sx sy sz) (defq d (nums-sub at eye)))
-			(defq far (sqrt (nums-dot d d)) near_by (* far (recip (+ +double_1 bulk)))
+			(defq far (sqrt (nums-dot d d)) near_by (* far (recip (+ 1d bulk)))
 				fine (cond ((< near_by +stone_fine) 0) ((< near_by +stone_coarse) 1) (2)))
 			(when (and (< far reach) (elem-get stones_had (+ (- mesh +mesh_stone) fine)))
 				;its own, and where it is from the eye, small numbers
@@ -1227,12 +1227,12 @@
 	;the eye under the surface
 	(if (> (second eye) (const (- +surface +under_surface))) (elem-set eye 1 (const (- +surface +under_surface))))
 	(frame-mark frame_log 1)
-	(setq view (+ view (* (- (elem-get +view_of detail) view) (min +double_1 dt)))
+	(setq view (+ view (* (- (elem-get +view_of detail) view) (min 1d dt)))
 		murk (/ +murk_gone view)
 		;as open as the water straight up from the eye, eased, so it goes
 		;dark in the caves and light again out of them
-		open (+ open (* (- (+ +open_least (* (- +double_1 +open_least)
-			(field_lit eye (const (doubles +double_0 +double_1 +double_0)) +double_2))) open) (min +double_1 (* dt +open_ease)))))
+		open (+ open (* (- (+ +open_least (* (- 1d +open_least)
+			(field_lit eye (const (doubles 0d 1d 0d)) 2d))) open) (min 1d (* dt +open_ease)))))
 	(if (= (% frames +want_every) 0) (chunks-want))
 	(frame-mark frame_log 2)
 	(defq right (vec-cross-3d forward up)
@@ -1325,7 +1325,7 @@
 		field_bed (shader-vp-func field 'bed))
 	;the chunks, made by a farm of children on this machine's nodes, off
 	;this one, each slotted in as it comes
-	(setq physics (Physics (doubles +world +double_0 +world) +stone_cell 1 :t)
+	(setq physics (Physics (doubles +world 0d +world) +stone_cell 1 :t)
 		mover (. physics :mover) stone_world (. physics :collide))
 	(setq jobs (Jobs (cat *app_root* "child.lisp") (elem-get select +select_task)
 		(elem-get select +select_reply) (list (max 1 (dec (length (lisp-nodes :t))))) :t))
@@ -1337,7 +1337,7 @@
 		;at a junction over the reef somewhere by chance, to go on from,
 		;facing any way
 		going (launch-cell) eye (clear-of-rock (junction-of going))
-		forward (launch-way eye) up (doubles +double_0 +double_1 +double_0)
+		forward (launch-way eye) up (doubles 0d 1d 0d)
 		frame_last (pii-time) cave_left swim_now)
 	;the sub a thing of the world, the eye its place, going where it faces:
 	;a ball as far clear of the stones as it keeps, met by the world's

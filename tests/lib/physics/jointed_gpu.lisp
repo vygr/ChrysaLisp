@@ -4,20 +4,20 @@
 (import "lib/physics/jointed_gpu.inc")
 
 ;two boxes, a hinge between them, let fall on a floor, in a world of their own
-(defq jg_floor (list (doubles +double_0 +double_-1 +double_0) (doubles +double_5 +double_1 +double_5) :nil) jg_dt (const (/ +double_1 60d)) jg_many 8
-	jg_world (. (Jointed) :solids (list jg_floor)) jg_half (doubles +double_1/4 +double_1/4 +double_1/4)
-	jg_a (. jg_world :part (doubles +double_0 +double_1 +double_0) jg_half +double_2) jg_b (. jg_world :part (doubles +double_1/2 +double_1 +double_0) jg_half +double_1))
-(. jg_world :hinge jg_a jg_b (doubles +double_1/4 +double_1 +double_0) (doubles +double_0 +double_0 +double_1))
+(defq jg_floor (list (doubles 0d -1d 0d) (doubles 5d 1d 5d) :nil) jg_dt (const (/ 1d 60d)) jg_many 8
+	jg_world (. (Jointed) :solids (list jg_floor)) jg_half (doubles 0.25d 0.25d 0.25d)
+	jg_a (. jg_world :part (doubles 0d 1d 0d) jg_half 2d) jg_b (. jg_world :part (doubles 0.5d 1d 0d) jg_half 1d))
+(. jg_world :hinge jg_a jg_b (doubles 0.25d 1d 0d) (doubles 0d 0d 1d))
 
 ;and one that is another kind, a box alone
-(defq jg_other (. (Jointed) :solids (list jg_floor)) jg_c (. jg_other :part (doubles +double_1 +double_1/2 +double_0) jg_half +double_3))
+(defq jg_other (. (Jointed) :solids (list jg_floor)) jg_c (. jg_other :part (doubles 1d 0.5d 0d) jg_half 3d))
 
 (assert-error "a crowd has so many solids at most" (crowd-make (list jg_world) 1 (fill (cap (inc +crowd_solids_most) (list)) (inc +crowd_solids_most) jg_floor) jg_dt 16) {A crowd, too many solids !})
 (cond
 	((not (defq jg_crowd (crowd-make (list jg_world jg_other) jg_many (list jg_floor jg_floor) jg_dt 16)))
 		(test-skip "a crowd on the GPU" "this node has no GPU that builds it"))
 	(:t (defq jg_bufs (elem-get jg_crowd +crowd_bufs) jg_row (* 2 +state_row_size)
-			jg_zeros (# (fill (cap %0 (floats)) %0 +float_0)) jg_states (map (# (first (. %0 :state))) (list jg_world jg_other)) jg_middles (map (# (second (. %0 :state))) (list jg_world jg_other))
+			jg_zeros (# (fill (cap %0 (floats)) %0 0f)) jg_states (map (# (first (. %0 :state))) (list jg_world jg_other)) jg_middles (map (# (second (. %0 :state))) (list jg_world jg_other))
 			jg_ints (lambda (&rest vals) (apply (const cat) (map (# (char %0 +int_size)) vals))))
 		;two of the one kind, then two of the other; the odd ones have no solid
 		;under them, and fall on
@@ -33,5 +33,5 @@
 			jg_high (map (# (+ (second %0) (elem-get %0 (inc +state_row_on)) (n2d (second (elem-get jg_middles (% (/ (!) 2) 2)))))) jg_got)
 			jg_were (list (second (. jg_world :place jg_a)) (second (. jg_other :place jg_c))))
 		(assert-true "each does what the one of its kind on the CPU does" (every (# (or (odd? (!)) (< (abs (- %0 (elem-get jg_were (% (/ (!) 2) 2)))) 0.005d))) jg_high))
-		(assert-true "and one with nothing under it falls on" (every (# (or (even? (!)) (< %0 +double_0))) jg_high))
+		(assert-true "and one with nothing under it falls on" (every (# (or (even? (!)) (< %0 0d))) jg_high))
 		(crowd-free jg_crowd)))

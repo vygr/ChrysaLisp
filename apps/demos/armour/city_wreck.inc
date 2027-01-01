@@ -47,8 +47,8 @@
 (enums +tree_part 0
 	(enum key at inst))
 (defq +key_trees 0x1000000
-	+stump_high 0.6d +fell_push +double_2 +fell_turn 0.9d +crown_body 0.5d +tree_land 40d
-	+crown_hold 0.38d +tree_throw 0.4d +tree_up +double_3
+	+stump_high 0.6d +fell_push 2d +fell_turn 0.9d +crown_body 0.5d +tree_land 40d
+	+crown_hold 0.38d +tree_throw 0.4d +tree_up 3d
 	;how far from the walker a leaf at rest is let go of, in view, till the
 	;app says, (:sweep), where it is a few pixels, out of view half as far,
 	;so what is thrown aside is not missed as the walker turns, a section
@@ -58,15 +58,15 @@
 	;sides it is still in it, as big as a leaf; how many of those at rest
 	;are looked at a time; for how long the ways it faced are kept, and how
 	;often one is
-	+tidy_far 160d +tidy_section +double_2 +tidy_wider 1.5d +tidy_edge +double_4
-	+tidy_most 4 +tidy_look 64 +seen_for +double_3 +seen_every 0.75d
+	+tidy_far 160d +tidy_section 2d +tidy_wider 1.5d +tidy_edge 4d
+	+tidy_most 4 +tidy_look 64 +seen_for 3d +seen_every 0.75d
 	;how big a thing is at least for a fire to burn on it, (:kindle)
-	+kindle_least +double_1/2
+	+kindle_least 0.5d
 	;the ground round a building made live, how far, how far each of its
 	;tiles reaches over its neighbours, how far up it is, as much as what
 	;rests on it sinks in, and how deep it is, (:made)
 	+ground_half 120d +ground_soon 25d +ground_seam 0.05d +ground_up 0.01d
-	+ground_deep +double_5 +sunk_up 0.3d
+	+ground_deep 5d +sunk_up 0.3d
 	;the share of the way to where the buildings round are drawn in full
 	;the morph of a mass's leaves begins and ends, (city-morph)
 	+morph_from 0.6d +morph_to 0.95d)
@@ -79,17 +79,17 @@
 	;a box a unit across about its middle, box_vertex.shader's: each corner
 	;where it is, 1, its normal, where it is across its face and the ways
 	;across and up it
-	(defq out (list) h +double_1/2 x (const (doubles +double_1 +double_0 +double_0))
-		y (const (doubles +double_0 +double_1 +double_0)) z (const (doubles +double_0 +double_0 +double_1))
-		corners (list (doubles +double_0 +double_0) (doubles +double_1 +double_0) (doubles +double_1 +double_1) (doubles +double_0 +double_1)))
+	(defq out (list) h 0.5d x (const (doubles 1d 0d 0d))
+		y (const (doubles 0d 1d 0d)) z (const (doubles 0d 0d 1d))
+		corners (list (doubles 0d 0d) (doubles 1d 0d) (doubles 1d 1d) (doubles 0d 1d)))
 	(each (lambda ((n u v))
 			(defq ps (map (lambda (ab)
 					(cat (nums-add (nums-scale n h) (nums-add (nums-scale u (- (first ab) h)) (nums-scale v (- (second ab) h))))
-						(const (doubles +double_1)) n ab u v)) corners))
+						(const (doubles 1d)) n ab u v)) corners))
 			(each (lambda (i) (push out (elem-get ps i)))
-				(if (> (vec-dot (vec-cross-3d u v) n) +double_0) '(0 1 2 0 2 3) '(0 2 1 0 3 2))))
-		(list (list z x y) (list (nums-scale z +double_-1) x y) (list x z y) (list (nums-scale x +double_-1) z y)
-			(list y x z) (list (nums-scale y +double_-1) x z)))
+				(if (> (vec-dot (vec-cross-3d u v) n) 0d) '(0 1 2 0 2 3) '(0 2 1 0 3 2))))
+		(list (list z x y) (list (nums-scale z -1d) x y) (list x z y) (list (nums-scale x -1d) z y)
+			(list y x z) (list (nums-scale y -1d) x z)))
 	(nums-convert (apply (const cat) out) (floats)))
 
 (defun tree-kick (v)
@@ -116,15 +116,15 @@
 	;the trees standing
 	(defq world (get :world this))
 	(each (lambda ((key insts mid dims kind))
-			(defq at (nums-add p (quat-vec3-rot q (nums-sub mid o))) half (nums-scale dims (* +double_1/2 +shrink))
+			(defq at (nums-add p (quat-vec3-rot q (nums-sub mid o))) half (nums-scale dims (* 0.5d +shrink))
 				leafy (. this :leafy? kind)
 				piece (. world :add :part at (list :box (first half) (second half) (third half))
 					:type (if leafy +type_city_leafy +type_part) :mask (if leafy (const (bit-mask +type_ground +type_whole +type_city_tree)) -1)
 					:spin (cat +still_spin q) :mass (* (first dims) (second dims) (third dims) +density) :spin_top +tumble_most)
-				rec (list +rung_leaf (list :felled) :nil -1 0 dims kind :new :nil :nil :nil +double_0
+				rec (list +rung_leaf (list :felled) :nil -1 0 dims kind :new :nil :nil :nil 0d
 					(wreck-celled this (list (list key insts))) mid))
 			(wreck-rec this piece rec)
-			(wreck-wake this piece rec (tree-kick (wreck-kick this v at blast)) (nums-scale (rnd-way) (rnd-between +double_0 +break_turn))))
+			(wreck-wake this piece rec (tree-kick (wreck-kick this v at blast)) (nums-scale (rnd-way) (rnd-between 0d +break_turn))))
 		specs))
 
 (defun tree-felled-specs (this parts)
@@ -136,7 +136,7 @@
 		low (+ (second at) +tree_sink +stump_high) top (+ (second at) (second size)))
 	(elem-set trunk +inst_y low) (elem-set trunk +inst_sy (- top low))
 	(cat (list (list "trunk" (nums-convert trunk (floats))
-			(doubles (+ (first at) (* (first size) +double_1/2)) (* (+ low top) +double_1/2) (+ (third at) (* (third size) +double_1/2)))
+			(doubles (+ (first at) (* (first size) 0.5d)) (* (+ low top) 0.5d) (+ (third at) (* (third size) 0.5d)))
 			(doubles (first size) (- top low) (third size)) (elem-get trunk +inst_kind)))
 		(map! (lambda (part)
 				(enum-bind +tree_part part key inst)
@@ -145,7 +145,7 @@
 				(when (/= kind (defq down (. this :felled_kind kind)))
 					(setq kind down)
 					(elem-set inst +inst_kind (n2f kind)))
-				(list key inst (nums-add (slice d +inst_at_first (const (inc +inst_at_last))) (quat-vec3-rot q (nums-scale dims +double_1/2))) dims kind))
+				(list key inst (nums-add (slice d +inst_at_first (const (inc +inst_at_last))) (quat-vec3-rot q (nums-scale dims 0.5d))) dims kind))
 			(list parts) 1)))
 
 (defun tree-drawn (specs)
@@ -193,36 +193,36 @@
 	(. (get :trees this) :erase id)
 	(push (get :felled this) id)
 	(defq specs (tree-felled-specs this parts) trunk (first specs) mid (elem-get trunk +spec_mid) x (first mid) z (third mid)
-		low (- (second mid) (* (second (elem-get trunk +spec_dims)) +double_1/2)) lamp (. this :pole? (elem-get trunk +spec_kind)))
+		low (- (second mid) (* (second (elem-get trunk +spec_dims)) 0.5d)) lamp (. this :pole? (elem-get trunk +spec_kind)))
 	(. this :land (- x +tree_land) (- z +tree_land) (+ x +tree_land) (+ z +tree_land))
 	(cond
 		((wreck-pulverise? this blast)
-			(tree-felled-dust this mid (quat-unity) mid (const (doubles +double_0 +double_0 +double_0)) specs))
+			(tree-felled-dust this mid (quat-unity) mid (const (doubles 0d 0d 0d)) specs))
 		((and blast (< (vec-length (doubles (- x (first from)) (- z (third from)))) (* (get :blast_reach this) +blast_break)))
 			;its leaves blown off in green dust
 			(each! (lambda (spec)
 					(enum-bind +spec spec mid dims kind)
 					(if (. this :leafy? kind)
-						(push (get :dusted this) (list mid (reduce max dims) (const (doubles +double_0 +double_0 +double_0)) :t :nil :nil))))
+						(push (get :dusted this) (list mid (reduce max dims) (const (doubles 0d 0d 0d)) :t :nil :nil))))
 				(list specs) 1)
-			(tree-pieces this mid (quat-unity) mid (const (doubles +double_0 +double_0 +double_0)) specs blast))
+			(tree-pieces this mid (quat-unity) mid (const (doubles 0d 0d 0d)) specs blast))
 		;a lamp falling as its post, twice as wide, a tree as the middle of
 		;its crown's first clump, its biggest, up to its top
 		(:t (defq crown (second specs)
-				top (if lamp (+ (second mid) (* (second (elem-get trunk +spec_dims)) +double_1/2))
-					(reduce! (# (max %0 (+ (second (elem-get %1 +spec_mid)) (* (second (elem-get %1 +spec_dims)) +double_1/2)))) (list specs) low 1 -1))
-				w (* (first (elem-get (if lamp trunk crown) +spec_dims)) (if lamp +double_2 +crown_body)) dims (doubles w (- top low) w)
-				o (doubles x (* (+ low top) +double_1/2) z) half (nums-scale dims (* +double_1/2 +shrink))
-				off (ifn way (doubles (- x (first from)) +double_0 (- z (third from))))
-				off (if (> (vec-length off) +double_0) (vec-norm (doubles (first off) +double_0 (third off)))
-					(const (doubles +double_1 +double_0 +double_0)))
+				top (if lamp (+ (second mid) (* (second (elem-get trunk +spec_dims)) 0.5d))
+					(reduce! (# (max %0 (+ (second (elem-get %1 +spec_mid)) (* (second (elem-get %1 +spec_dims)) 0.5d)))) (list specs) low 1 -1))
+				w (* (first (elem-get (if lamp trunk crown) +spec_dims)) (if lamp 2d +crown_body)) dims (doubles w (- top low) w)
+				o (doubles x (* (+ low top) 0.5d) z) half (nums-scale dims (* 0.5d +shrink))
+				off (ifn way (doubles (- x (first from)) 0d (- z (third from))))
+				off (if (> (vec-length off) 0d) (vec-norm (doubles (first off) 0d (third off)))
+					(const (doubles 1d 0d 0d)))
 				thing (. world :add :part o (list :box (first half) (second half) (third half)) :type +type_part
 					:spin (cat +still_spin (quat-unity)) :mass (* w w (- top low) +density) :spin_top +tumble_most)
-				rec (list +rung_city_tree (list :felled specs) :nil -1 0 dims (elem-get trunk +spec_kind) :new :nil :nil :nil +double_0
+				rec (list +rung_city_tree (list :felled specs) :nil -1 0 dims (elem-get trunk +spec_kind) :new :nil :nil :nil 0d
 					(wreck-celled this (tree-drawn specs)) o))
 			(wreck-rec this thing rec)
 			(wreck-wake this thing rec (nums-scale off +fell_push)
-				(nums-scale (vec-cross-3d (const (doubles +double_0 +double_1 +double_0)) off) +fell_turn)))))
+				(nums-scale (vec-cross-3d (const (doubles 0d 1d 0d)) off) +fell_turn)))))
 
 (defun city-sweep (this thing rec)
 	; (city-sweep this thing rec)
@@ -255,7 +255,7 @@
 	;across, (:tidy) (:effects), (city-seen?)
 	(defq p (. (. (get :world this) :mover) :place thing))
 	(> (/ (vec-length (doubles (- (first p) (get :tidy_x this)) (- (third p) (get :tidy_z this))))
-			(if (= (elem-get rec +rec_rung) +rung_leaf) +double_1 +tidy_section))
+			(if (= (elem-get rec +rec_rung) +rung_leaf) 1d +tidy_section))
 		(if (city-seen? this p) (get :tidy_far this) (get :tidy_behind this))))
 
 (defun city-morph (this box)
@@ -266,8 +266,8 @@
 	;drawn in full, (:sweep), to 1 at +morph_to
 	(bind '(lo hi) box)
 	(defq x (get :tidy_x this) z (get :tidy_z this) far (get :tidy_far this)
-		dx (max +double_0 (- (first lo) x) (- x (first hi))) dz (max +double_0 (- (third lo) z) (- z (third hi))))
-	(max +double_0 (min +double_1 (/ (- (sqrt (+ (* dx dx) (* dz dz))) (* far +morph_from)) (* far (- +morph_to +morph_from))))))
+		dx (max 0d (- (first lo) x) (- x (first hi))) dz (max 0d (- (third lo) z) (- z (third hi))))
+	(max 0d (min 1d (/ (- (sqrt (+ (* dx dx) (* dz dz))) (* far +morph_from)) (* far (- +morph_to +morph_from))))))
 
 (defun land-tile (this ax az bx bz off)
 	; (land-tile this ax az bx bz off)
@@ -277,12 +277,12 @@
 	;drawn, neither in it nor off it
 	(defq h00 (. this :height ax az) h10 (. this :height bx az)
 		h01 (. this :height ax bz) h11 (. this :height bx bz)
-		up (vec-norm (doubles (/ (- (+ h00 h01) (+ h10 h11)) (* +double_2 (- bx ax))) +double_1
-			(/ (- (+ h00 h10) (+ h01 h11)) (* +double_2 (- bz az)))))
-		top (doubles (* (+ ax bx) +double_1/2) (+ (* (+ h00 h10 h01 h11) +double_1/4) off +ground_up) (* (+ az bz) +double_1/2)))
+		up (vec-norm (doubles (/ (- (+ h00 h01) (+ h10 h11)) (* 2d (- bx ax))) 1d
+			(/ (- (+ h00 h10) (+ h01 h11)) (* 2d (- bz az)))))
+		top (doubles (* (+ ax bx) 0.5d) (+ (* (+ h00 h10 h01 h11) 0.25d) off +ground_up) (* (+ az bz) 0.5d)))
 	(. (get :world this) :fix :ground :ground (nums-sub top (nums-scale up +ground_deep))
-		(list :box (+ (* (- bx ax) +double_1/2) +ground_seam) +ground_deep (+ (* (- bz az) +double_1/2) +ground_seam))
-		:turn (quat-between (const (doubles +double_0 +double_1 +double_0)) up) :type +type_ground))
+		(list :box (+ (* (- bx ax) 0.5d) +ground_seam) +ground_deep (+ (* (- bz az) 0.5d) +ground_seam))
+		:turn (quat-between (const (doubles 0d 1d 0d)) up) :type +type_ground))
 
 (defun land-tiles (this xs zs x0 z0 x1 z1 off)
 	; (land-tiles this xs zs x0 z0 x1 z1 off)
@@ -303,17 +303,17 @@
 		xs (cat (list (neg +rim_out) (neg +rim_kerb)) xs (list +rim_kerb +rim_out))
 		zs (cat (list (neg +rim_out) (neg +rim_kerb)) zs (list +rim_kerb +rim_out)))
 	(when west
-		(land-tiles this xs zs (neg +rim_kerb) z0 x0 z3 +double_0)
+		(land-tiles this xs zs (neg +rim_kerb) z0 x0 z3 0d)
 		(land-tiles this xs zs (neg +rim_out) z0 (neg +rim_kerb) z3 +kerb))
 	(when east
-		(land-tiles this xs zs x3 z0 +rim_kerb z3 +double_0)
+		(land-tiles this xs zs x3 z0 +rim_kerb z3 0d)
 		(land-tiles this xs zs +rim_kerb z0 +rim_out z3 +kerb))
 	(defq from (if west (neg +rim_out) x0) to (if east +rim_out x3))
 	(when (= bj 0)
-		(land-tiles this xs zs from (neg +rim_kerb) to z0 +double_0)
+		(land-tiles this xs zs from (neg +rim_kerb) to z0 0d)
 		(land-tiles this xs zs from (neg +rim_out) to (neg +rim_kerb) +kerb))
 	(when (= bj end)
-		(land-tiles this xs zs from z3 to +rim_kerb +double_0)
+		(land-tiles this xs zs from z3 to +rim_kerb 0d)
 		(land-tiles this xs zs from +rim_kerb to +rim_out +kerb)))
 
 (defun city-land-block (this plan bi bj)
@@ -328,10 +328,10 @@
 		x1 (+ x0 (city-half-road lw)) x2 (- x3 (city-half-road le))
 		z1 (+ z0 (city-half-road ln)) z2 (- z3 (city-half-road ls))
 		xs (city-cuts x0 lw le) zs (city-cuts z0 ln ls))
-	(land-tiles this xs zs x0 z0 x1 z3 +double_0)
-	(land-tiles this xs zs x2 z0 x3 z3 +double_0)
-	(land-tiles this xs zs x1 z0 x2 z1 +double_0)
-	(land-tiles this xs zs x1 z2 x2 z3 +double_0)
+	(land-tiles this xs zs x0 z0 x1 z3 0d)
+	(land-tiles this xs zs x2 z0 x3 z3 0d)
+	(land-tiles this xs zs x1 z0 x2 z1 0d)
+	(land-tiles this xs zs x1 z2 x2 z3 0d)
 	(land-tiles this xs zs x1 z1 x2 z2 +kerb)
 	(if (or (= bi 0) (= bj 0) (= bi (dec +blocks)) (= bj (dec +blocks))) (city-land-rim this bi bj x0 z0 x3 z3 xs zs)))
 
@@ -350,9 +350,9 @@
 		;and those swept since the app last asked, (:swept); how far, as
 		;(:sweep) and (:effects) say; where the walker is, the way it faces
 		;and the ways it faced of late, and how wide its view
-		:loose (list) :swept (list) :tidy_far +tidy_far :tidy_behind (* +tidy_far +double_1/2) :tidy_near +double_1
-		:tidy_most +tidy_most :tidy_at 0 :tidy_x +double_0 :tidy_z +double_0 :tidy_way (doubles +double_0 +double_-1)
-		:tidy_spread +double_1 :tidy_ways (list)
+		:loose (list) :swept (list) :tidy_far +tidy_far :tidy_behind (* +tidy_far 0.5d) :tidy_near 1d
+		:tidy_most +tidy_most :tidy_at 0 :tidy_x 0d :tidy_z 0d :tidy_way (doubles 0d -1d)
+		:tidy_spread 1d :tidy_ways (list)
 		;the plinths, and their batch, (inst), its instances a mesh of the
 		;render's by its number, or a floats with none, :nil to be made
 		;again; the ground still to make round what was made live of late
@@ -378,20 +378,20 @@
 		(bind '(x0 z0 x1 z1 y0 y1 kind &ignore) m)
 		(cond
 			((/= kind +kind_shed) (.super this :whole_boxes m))
-			(:t (defq along_x (>= (- x1 x0) (- z1 z0)) y0 (- y0 +double_1) rise (- (mass-top m) y1)
-					hx (* (- x1 x0) +double_1/2) hz (* (- z1 z0) +double_1/2) half (min hx hz) long (max hx hz)
-					lean (atan (/ rise half)) deep (* rise (cos lean) +double_1/2) slope (* (vec-length (doubles half rise)) +double_1/2)
-					axis (if along_x (const (doubles +double_1 +double_0 +double_0)) (const (doubles +double_0 +double_0 +double_1)))
-					up (* rise +double_1/2) mid (doubles (+ x0 hx) (+ y1 up) (+ z0 hz)))
-				(cat (list (list (doubles (+ x0 hx) (* (+ y0 y1) +double_1/2) (+ z0 hz)) (doubles hx (* (- y1 y0) +double_1/2) hz) :nil y1))
+			(:t (defq along_x (>= (- x1 x0) (- z1 z0)) y0 (- y0 1d) rise (- (mass-top m) y1)
+					hx (* (- x1 x0) 0.5d) hz (* (- z1 z0) 0.5d) half (min hx hz) long (max hx hz)
+					lean (atan (/ rise half)) deep (* rise (cos lean) 0.5d) slope (* (vec-length (doubles half rise)) 0.5d)
+					axis (if along_x (const (doubles 1d 0d 0d)) (const (doubles 0d 0d 1d)))
+					up (* rise 0.5d) mid (doubles (+ x0 hx) (+ y1 up) (+ z0 hz)))
+				(cat (list (list (doubles (+ x0 hx) (* (+ y0 y1) 0.5d) (+ z0 hz)) (doubles hx (* (- y1 y0) 0.5d) hz) :nil y1))
 					(map (lambda (s)
 							;out half way from the ridge to an eave, down from the slope by half
 							;its depth
-							(defq turn (quat-axis-angle axis (if along_x (* s lean) (* s (neg lean)))) n (quat-vec3-rot turn (const (doubles +double_0 +double_1 +double_0)))
-								out (* s half +double_1/2))
-							(list (nums-sub (nums-add mid (if along_x (doubles +double_0 +double_0 out) (doubles out +double_0 +double_0))) (nums-scale n deep))
+							(defq turn (quat-axis-angle axis (if along_x (* s lean) (* s (neg lean)))) n (quat-vec3-rot turn (const (doubles 0d 1d 0d)))
+								out (* s half 0.5d))
+							(list (nums-sub (nums-add mid (if along_x (doubles 0d 0d out) (doubles out 0d 0d))) (nums-scale n deep))
 								(if along_x (doubles long deep slope) (doubles slope deep long)) turn))
-						(list +double_-1 +double_1))))))
+						(list -1d 1d))))))
 
 	(defmethod :leafy? (kind) (tree-leafy? kind))
 
@@ -443,7 +443,7 @@
 		;walker's view is let go of, a share of the furthest, 1 as far, and
 		;how many at most at a time, (:tidy); in view always as far, so none
 		;is seen to go
-		(def this :tidy_near near :tidy_most most :tidy_behind (* (get :tidy_far this) +double_1/2 near))
+		(def this :tidy_near near :tidy_most most :tidy_behind (* (get :tidy_far this) 0.5d near))
 		this)
 
 	(defmethod :look ()
@@ -511,7 +511,7 @@
 		;how far from the walker the debris at rest in its view is let go
 		;of, as far as the app draws the buildings round in full, and out
 		;of view half as far, nearer as (:effects) says
-		(def this :tidy_far far :tidy_behind (* far +double_1/2 (get :tidy_near this)))
+		(def this :tidy_far far :tidy_behind (* far 0.5d (get :tidy_near this)))
 		this)
 
 	(defmethod :tidy (x z way spread)
@@ -585,15 +585,15 @@
 		;meets and a blast and the walker fell, (:fell)
 		(defq world (get :world this) group (cat "tree " (str id)) lo :nil hi :nil)
 		(each! (lambda (part)
-				(defq d (nums-convert (elem-get part +tree_part_inst) (doubles)) at (slice d +inst_at_first (const (inc +inst_at_last))) dims (slice d +inst_dims_first (const (inc +inst_dims_last))) r (* (reduce max dims) +double_1/2)
-					c (nums-add at (quat-vec3-rot (wreck-inst-turn d) (nums-scale dims +double_1/2)))
+				(defq d (nums-convert (elem-get part +tree_part_inst) (doubles)) at (slice d +inst_at_first (const (inc +inst_at_last))) dims (slice d +inst_dims_first (const (inc +inst_dims_last))) r (* (reduce max dims) 0.5d)
+					c (nums-add at (quat-vec3-rot (wreck-inst-turn d) (nums-scale dims 0.5d)))
 					a (nums-sub c (doubles r r r)) b (nums-add c (doubles r r r)))
 				(setq lo (if lo (nums-min lo a) a) hi (if hi (nums-max hi b) b)))
 			(list parts) 1)
 		(defq trunk (nums-convert (elem-get (first parts) +tree_part_inst) (doubles)) at (slice trunk +inst_at_first (const (inc +inst_at_last))) size (slice trunk +inst_dims_first (const (inc +inst_dims_last)))
-			bodies (list (. world :fix group :tree (nums-add at (nums-scale size +double_1/2))
-					(list :box (* (first size) +double_1/2) (* (second size) +double_1/2) (* (third size) +double_1/2)) :type +type_city_tree)
-				(. world :fix group :tree (nums-scale (nums-add lo hi) +double_1/2)
+			bodies (list (. world :fix group :tree (nums-add at (nums-scale size 0.5d))
+					(list :box (* (first size) 0.5d) (* (second size) 0.5d) (* (third size) 0.5d)) :type +type_city_tree)
+				(. world :fix group :tree (nums-scale (nums-add lo hi) 0.5d)
 					(list :box (* (- (first hi) (first lo)) +crown_hold) (* (- (second hi) (second lo)) +crown_hold)
 						(* (- (third hi) (third lo)) +crown_hold)) :type +type_city_tree)))
 		(each (# (. (get :tree_bodies this) :insert %0 id)) bodies)
@@ -610,7 +610,7 @@
 			(. (get :world this) :near at r +type_city_tree))
 		(each (lambda (id)
 				(enum-bind +inst (elem-get (first (first (. trees :find id))) +tree_part_inst) x z sx sz)
-				(push out (list (+ (n2d x) (* (n2d sx) +double_1/2)) (+ (n2d z) (* (n2d sz) +double_1/2)))))
+				(push out (list (+ (n2d x) (* (n2d sx) 0.5d)) (+ (n2d z) (* (n2d sz) 0.5d)))))
 			ids)
 		out)
 
@@ -641,7 +641,7 @@
 			x1 (reduce max (map (# (elem-get %0 +box_x1)) ms)) z1 (reduce max (map (# (elem-get %0 +box_z1)) ms))
 			foot (. this :foot x0 z0 x1 z1) top (+ foot +sunk_up))
 		(def this :ground top)
-		(defq cx (* (+ x0 x1) +double_1/2) cz (* (+ z0 z1) +double_1/2))
+		(defq cx (* (+ x0 x1) 0.5d) cz (* (+ z0 z1) 0.5d))
 		;the ground it falls on now, the rest of what it may be thrown over a
 		;piece a step, (:step)
 		(. this :land (- x0 +ground_soon) (- z0 +ground_soon) (+ x1 +ground_soon) (+ z1 +ground_soon))
@@ -650,11 +650,11 @@
 				(bind '(mx0 mz0 mx1 mz1 y0 &ignore) m)
 				(when (and (get :floor this) (< (- y0 top) +plinth_near))
 					(defq dims (doubles (- mx1 mx0) (- y0 foot) (- mz1 mz0))
-						mid (doubles (* (+ mx0 mx1) +double_1/2) (* (+ y0 foot) +double_1/2) (* (+ mz0 mz1) +double_1/2)))
-					(. world :fix id :plinth mid (list :box (* (first dims) +double_1/2) (* (second dims) +double_1/2) (* (third dims) +double_1/2))
+						mid (doubles (* (+ mx0 mx1) 0.5d) (* (+ y0 foot) 0.5d) (* (+ mz0 mz1) 0.5d)))
+					(. world :fix id :plinth mid (list :box (* (first dims) 0.5d) (* (second dims) 0.5d) (* (third dims) 0.5d))
 						:type +type_ground)
-					(push (get :plinths this) (nums-convert (cat mid (doubles id +double_0 +double_0 +double_0 +double_1)
-						dims (doubles (get :kind_plain this) mx0 foot +double_0 +double_0)) (floats)))))
+					(push (get :plinths this) (nums-convert (cat mid (doubles id 0d 0d 0d 1d)
+						dims (doubles (get :kind_plain this) mx0 foot 0d 0d)) (floats)))))
 			ms)
 		this)
 
@@ -675,7 +675,7 @@
 			;the box round the plinths, each its middle and its size
 			(defq lo :nil hi :nil)
 			(each (lambda (f)
-					(defq d (nums-convert f (doubles)) m (slice d 0 3) e (nums-scale (slice d 8 11) +double_1/2)
+					(defq d (nums-convert f (doubles)) m (slice d 0 3) e (nums-scale (slice d 8 11) 0.5d)
 						a (nums-sub m e) b (nums-add m e))
 					(setq lo (if lo (nums-min lo a) a) hi (if hi (nums-max hi b) b)))
 				(get :plinths this))

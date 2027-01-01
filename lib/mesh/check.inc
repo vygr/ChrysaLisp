@@ -23,17 +23,17 @@
 	;the least twice the area of a triangle that turns either way, a
 	;square millimetre, so one flat as a line, its turn only the rounding
 	;of places thousands of metres out, is not counted
-	+mesh_flat (/ +double_2 1000000d)
+	+mesh_flat (/ 2d 1000000d)
 	;how far against its normal a triangle must face to be turned the wrong
 	;way, the cos of the angle past a right angle, so one at right angles,
 	;a skirt hung down with the land's normal, is neither
-	+mesh_lean (/ +double_1 10d)
+	+mesh_lean (/ 1d 10d)
 	;how steep a triangle is a wall, upright, a skirt or the wall of a cut,
 	;not a slope of the land
 	+mesh_wall 50d
 	;how near two planes are the one, metres, and how many ways to 1 a
 	;normal is told apart by
-	+mesh_fight (/ +double_1 50d) +mesh_ways 50d
+	+mesh_fight (/ 1d 50d) +mesh_ways 50d
 	;the cell and those round it, of a place's grid
 	+mesh_round ''((-1 -1 -1) (-1 -1 0) (-1 -1 1) (-1 0 -1) (-1 0 0) (-1 0 1) (-1 1 -1) (-1 1 0) (-1 1 1)
 		(0 -1 -1) (0 -1 0) (0 -1 1) (0 0 -1) (0 0 0) (0 0 1) (0 1 -1) (0 1 0) (0 1 1)
@@ -56,7 +56,7 @@
 (defun mesh-place (verts i stride)
 	; (mesh-place verts i stride) -> str
 	;the place of vertex i, known to +mesh_near
-	(defq b (* i stride) known (# (str (n2i (floor (+ (* %0 +mesh_near) +double_1/2))))))
+	(defq b (* i stride) known (# (str (n2i (floor (+ (* %0 +mesh_near) 0.5d))))))
 	(cat (known (elem-get verts b)) " " (known (elem-get verts (inc b))) " " (known (elem-get verts (+ b 2)))))
 
 (defun mesh-edges (verts stride)
@@ -97,7 +97,7 @@
 	;surface's own edges, a chunk of land's say, all on its border, and the
 	;rest closed; but an edge (hole a b), a and b its ends' places, is of a
 	;hole the surface has
-	(defq edges (Fset 1009) out 0 places (list) near (/ +double_1 +mesh_near)
+	(defq edges (Fset 1009) out 0 places (list) near (/ 1d +mesh_near)
 		inside? (lambda (i) (defq b (* i stride) x (elem-get verts b) z (elem-get verts (+ b 2)))
 			(and (< (+ x0 near) x (- x1 near)) (< (+ z0 near) z (- z1 near)))))
 	(times (/ (length verts) stride) (push places (mesh-place verts (!) stride)))
@@ -120,7 +120,7 @@
 	;how steep triangle t is, its rise over its run, :nil if of no area
 	(defq g (mesh-turn verts t stride) across (sqrt (+ (* (first g) (first g)) (* (third g) (third g))))
 		up (abs (second g)))
-	(cond ((mesh-flat? verts t stride) :nil) ((= up +double_0) +mesh_wall) ((min +mesh_wall (/ across up)))))
+	(cond ((mesh-flat? verts t stride) :nil) ((= up 0d) +mesh_wall) ((min +mesh_wall (/ across up)))))
 
 (defun mesh-steep (verts stride slope)
 	; (mesh-steep verts stride slope) -> (t ...)
@@ -156,7 +156,7 @@
 				(defq bc (* 3 back) far (some (lambda (i) (defq v (slice verts (* (+ bc i) stride) (+ (* (+ bc i) stride) 3)))
 						(unless (find (mesh-place verts (+ bc i) stride) (list (slice k 0 at) (slice k (inc at) -1))) v)) '(0 1 2))
 					on (slice verts (* 3 t stride) (+ (* 3 t stride) 3)))
-				(and far (< (nums-dot (nums-sub far on) gt) +double_0) (push out (list t back)))))))
+				(and far (< (nums-dot (nums-sub far on) gt) 0d) (push out (list t back)))))))
 	out)
 
 (defun mesh-hairs (verts stride near)
@@ -164,7 +164,7 @@
 	;how many pairs of a mesh's vertices are within near and not the same
 	;place, to +mesh_near, each pair once, and how many triangles are of
 	;less than near squared in area, none too: no tool may make either
-	(defq cells (Fmap 1009) pairs 0 slivers 0 inv (/ +double_1 (* near +double_2)) seen (Fset 1009)
+	(defq cells (Fmap 1009) pairs 0 slivers 0 inv (/ 1d (* near 2d)) seen (Fset 1009)
 		key (lambda (p) (str (n2i (floor (* (first p) inv))) " " (n2i (floor (* (second p) inv))) " " (n2i (floor (* (third p) inv))))))
 	(times (/ (length verts) stride)
 		(defq k (mesh-place verts (!) stride))
@@ -177,13 +177,13 @@
 				(each (lambda ((dx dy dz))
 						(each (lambda (q)
 								(defq d (nums-sub p q) l (sqrt (nums-dot d d)))
-								(and (> l (/ +double_1 +mesh_near)) (< l near) (setq pairs (inc pairs))))
+								(and (> l (/ 1d +mesh_near)) (< l near) (setq pairs (inc pairs))))
 							(ifn (. cells :find (str (+ gx dx) " " (+ gy dy) " " (+ gz dz))) '())))
 					+mesh_round))
 			ps)))
 	(times (/ (length verts) (* 3 stride))
 		(defq g (mesh-turn verts (!) stride))
-		(if (< (sqrt (nums-dot g g)) (* +double_2 near near)) (setq slivers (inc slivers))))
+		(if (< (sqrt (nums-dot g g)) (* 2d near near)) (setq slivers (inc slivers))))
 	(list (/ pairs 2) slivers))
 
 (defun mesh-overshoot (verts stride x0 z0 cell tol)
@@ -194,17 +194,17 @@
 	;fan between the grid's places is of the land between them, never a horn
 	;out of it, each place once. The corners those of the mesh, its highest
 	;at each place, so a skirt under it is not one
-	(defq tops (Fmap 1009) inv (/ +double_1 cell) near (/ +double_1 +mesh_near) out (list) seen (Fset 101)
+	(defq tops (Fmap 1009) inv (/ 1d cell) near (/ 1d +mesh_near) out (list) seen (Fset 101)
 )
 	(times (/ (length verts) stride)
 		(defq b (* (!) stride) x (elem-get verts b) y (elem-get verts (inc b)) z (elem-get verts (+ b 2))
-			fi (* (- x x0) inv) fj (* (- z z0) inv) i (n2i (floor (+ fi +double_1/2))) j (n2i (floor (+ fj +double_1/2))))
+			fi (* (- x x0) inv) fj (* (- z z0) inv) i (n2i (floor (+ fi 0.5d))) j (n2i (floor (+ fj 0.5d))))
 		(and (< (abs (- fi (n2d i))) near) (< (abs (- fj (n2d j))) near)
 			(. tops :update (str i " " j) (# (if %0 (max %0 y) y)))))
 	(times (/ (length verts) stride)
 		(defq b (* (!) stride) x (elem-get verts b) y (elem-get verts (inc b)) z (elem-get verts (+ b 2))
 			fi (* (- x x0) inv) fj (* (- z z0) inv) i (n2i (floor fi)) j (n2i (floor fj)))
-		(unless (and (< (abs (- fi (n2d (n2i (floor (+ fi +double_1/2)))))) near) (< (abs (- fj (n2d (n2i (floor (+ fj +double_1/2)))))) near))
+		(unless (and (< (abs (- fi (n2d (n2i (floor (+ fi 0.5d)))))) near) (< (abs (- fj (n2d (n2i (floor (+ fj 0.5d)))))) near))
 			(defq cs (map (# (. tops :find (str (+ i (first %0)) " " (+ j (second %0))))) '((0 0) (1 0) (0 1) (1 1))))
 			(unless (or (find :nil cs) (. seen :find (defq k (mesh-place verts (!) stride))))
 				(. seen :insert k)
@@ -228,9 +228,9 @@
 		(unless (mesh-flat? verts (!) stride)
 			(defq b (* (!) 3 stride) n (vec-norm (mesh-turn verts (!) stride))
 				tri (map! (# (slice verts (defq o (+ b (* (!) stride))) (+ o 3))) '() 0 3)
-				mid (nums-scale (nums-add (nums-add (first tri) (second tri)) (third tri)) (const (/ +double_1 3d)))
+				mid (nums-scale (nums-add (nums-add (first tri) (second tri)) (third tri)) (const (/ 1d 3d)))
 				far (nums-dot n mid) sort_of (elem-get verts (+ b kind))
-				key (str (map (# (n2i (floor (+ (* %0 +mesh_ways) +double_1/2)))) n)) same (. faces :find key))
+				key (str (map (# (n2i (floor (+ (* %0 +mesh_ways) 0.5d)))) n)) same (. faces :find key))
 			(each (lambda ((far1 sort1 tri1 mid1))
 					(and (/= sort_of sort1) (< (abs (- far far1)) +mesh_fight) (or (on? mid n tri1) (on? mid1 n tri))
 						(setq fights (inc fights))))

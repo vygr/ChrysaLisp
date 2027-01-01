@@ -11,6 +11,7 @@
 ; till no triangle further off could be nearer, in VP, lib/mesh/lisp.vp.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "././consts/numbers.inc")
 (import "././math/vector.inc")
 
 ;the nearest place of a mesh to each vertex, in VP, lib/mesh/lisp.vp
@@ -20,7 +21,7 @@
 (env-push)
 
 ;the most cells a grid has each way, and the least size of one
-(defq +morph_cells 64 +morph_least (/ +double_1 1000000d))
+(defq +morph_cells 64 +morph_least (/ 1d 1000000d))
 
 (defun mesh-grid (corners)
 	; (mesh-grid corners) -> (starts order place dims)
@@ -30,7 +31,7 @@
 	;+morph_cells each way. order the triangles cell by cell, starts each
 	;cell's first of them and one more, place the grid's corner, a cell's
 	;size and that reach, dims how many cells each way, x first
-	(defq d (nums-convert corners (doubles)) tris (/ (length d) 21) reach +double_0
+	(defq d (nums-convert corners (doubles)) tris (/ (length d) 21) reach 0d
 		mids (map! (lambda ()
 				(defq at (* (!) 21) a (slice d at (+ at 3)) b (slice d (+ at 7) (+ at 10))
 					c (slice d (+ at 14) (+ at 17)) mid (nums-scale (nums-add (nums-add a b) c) +double_1/3))
@@ -45,7 +46,7 @@
 	(defq lo (reduce (lambda (lo p) (nums-min lo p lo)) mids (cat (first mids)))
 		hi (reduce (lambda (hi p) (nums-max hi p hi)) mids (cat (first mids)))
 		reach (sqrt reach) span (nums-sub hi lo)
-		cell (max (* reach +double_2) (/ (reduce (const max) span +double_0) (n2d (dec +morph_cells)))
+		cell (max (* reach 2d) (/ (reduce (const max) span 0d) (n2d (dec +morph_cells)))
 			+morph_least)
 		dims (map (# (inc (n2i (/ %0 cell)))) span)
 		keys (map (lambda (mid)
@@ -88,7 +89,7 @@
 		;the coarser mesh's corners as the grid wants them, x y z w and the
 		;normal, of one of another layout
 		(unless (and (= stride 7) (= normal_at 4))
-			(defq corners (floats) w (floats +float_1))
+			(defq corners (floats) w (floats 1f))
 			(each! (lambda ()
 					(defq at (* (!) stride))
 					(push corners (slice coarse at (+ at 3)) w (slice coarse (+ at normal_at) (+ at normal_at 3))))

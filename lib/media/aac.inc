@@ -14,7 +14,6 @@
 ; centre in each at 0.707, a downmix to two.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "./huff.inc")
 (import "./bits.inc")
 (import "./mdct.inc")
@@ -373,7 +372,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (defun aac-power (x n)
-	(defq p +double_1)
+	(defq p 1d)
 	(times n (setq p (* p x)))
 	p)
 
@@ -382,7 +381,7 @@
 	;the nth root of a double of 1 or more, by Newton's steps, from above it,
 	;so each is less than the one before till it is there: a step that is
 	;not less ends it, as the last bit may go to and fro
-	(defq r (if (> x +double_1) x +double_1) last (+ r +double_1))
+	(defq r (if (> x 1d) x 1d) last (+ r 1d))
 	(while (< r last)
 		(setq last r r (/ (+ (* (n2d (dec n)) r) (/ x (aac-power r (dec n)))) (n2d n))))
 	last)
@@ -396,7 +395,7 @@
 	; (aac-tables) -> tables
 	;made the once, as the first decoder is
 	(unless (. +aac :find :made)
-		(defq gain (cap 512 (doubles)) step (sqrt (sqrt +double_2)) g +double_1 pow (cap 8192 (doubles +double_0)))
+		(defq gain (cap 512 (doubles)) step (sqrt (sqrt 2d)) g 1d pow (cap 8192 (doubles 0d)))
 		;2^(0.25 (i - 100)), i from 0 to 255, and 2^(0.25 i) from -100
 		(times 100 (setq g (/ g step)))
 		(times 512 (push gain g) (setq g (* g step)))
@@ -419,7 +418,7 @@
 	;the pulses added to them first; noise and intensity bands left 0
 	(defq info (. ch :find :info) q (. ch :find :spectrum) bands (. info :find :bands)
 		short (= (. info :find :sequence) +aac_eight_short) size (if short +aac_short +aac_frame)
-		pow (. tables :find :pow) gain (. tables :find :gain) out (fill (doubles) +aac_frame +double_0) window 0)
+		pow (. tables :find :pow) gain (. tables :find :gain) out (fill (doubles) +aac_frame 0d) window 0)
 	(when (defq pulses (. ch :find :pulses))
 		(setq q (cat q))
 		(defq k (elem-get bands (first pulses)))
@@ -451,11 +450,11 @@
 							;the band's noise made once to know its energy, then again
 							;from the same seed into the lines, by the scale it gives
 							(defq from (+ (* w size) (elem-get bands sfb)) to (+ (* w size) (elem-get bands (inc sfb)))
-								values (fill (doubles) (- to from) +double_0))
-							(noise-fill values 0 (- to from) seed +double_1)
+								values (fill (doubles) (- to from) 0d))
+							(noise-fill values 0 (- to from) seed 1d)
 							(defq energy (nums-sum (nums-mul values values)))
-							(setq seed (noise-fill out from to seed (if (> energy +double_0)
-										(/ (elem-get (. tables :find :gain) (+ 100 (elem-get scales sfb))) (sqrt energy)) +double_0)))
+							(setq seed (noise-fill out from to seed (if (> energy 0d)
+										(/ (elem-get (. tables :find :gain) (+ 100 (elem-get scales sfb))) (sqrt energy)) 0d)))
 							(setq w (inc w))))) '() 0 (. info :find :max_sfb))
 			(setq window (+ window count)))
 		(. info :find :lengths) (. ch :find :sections) (. ch :find :scales))
@@ -507,13 +506,13 @@
 						(when (> order 0)
 							;the coefficients, sign extended, to sines, to a filter
 							(defq bits (- (+ res 3) compress) half (<< 1 (- (+ res 3) 1))
-								iqm (/ (+ (n2d half) +double_1/2) (/ (. +aac :find :pi) +double_2))
-								iqp (/ (- (n2d half) +double_1/2) (/ (. +aac :find :pi) +double_2))
+								iqm (/ (+ (n2d half) 0.5d) (/ (. +aac :find :pi) 2d))
+								iqp (/ (- (n2d half) 0.5d) (/ (. +aac :find :pi) 2d))
 								parcor (map (lambda (c)
 										(if (>= c (<< 1 (dec bits))) (setq c (- c (<< 1 bits))))
 										(sin (/ (n2d c) (if (>= c 0) iqp iqm))))
 									coefs)
-								lpc (doubles +double_1))
+								lpc (doubles 1d))
 							(each! (lambda () (defq k (!)) (defq b (cat lpc) p (elem-get parcor k))
 									(push lpc p)
 									(each! (# (elem-set lpc (!) (+ %0 (* p (elem-get b (- (inc k) (!))))))) (list b) 1 (inc k))) '() 0 order)
@@ -532,7 +531,7 @@
 	;what a channel carries from one block to the next: the half of its
 	;window that overlaps the next, and the shape of its window. The native
 	;of the DCT-IV is taken now, not as this is read
-	(defq tables (aac-tables) zeros (fill (doubles) +aac_frame +double_0))
+	(defq tables (aac-tables) zeros (fill (doubles) +aac_frame 0d))
 	(scatter (Emap) :rate_index (elem-get config +aac_config_rate_index) :rate (elem-get config +aac_config_rate)
 		:channels (elem-get config +aac_config_channels)
 		;SBR said, or a core of +aac_sbr_unsaid or less that may have it unsaid, which
@@ -545,7 +544,7 @@
 			(or (eql (elem-get config +aac_config_ps) :t) (and (not (elem-get config +aac_config_ps)) (<= (elem-get config +aac_config_channels) 1))))
 		:tables tables :dct4 (ffi "lib/media/media_dct4") :seed 1
 		:overlap (map! (lambda () (cat zeros)) '() 0 8) :shape (map! (lambda () 0) '() 0 8)
-		:zeros zeros :ones (nums-add (nums-scale zeros +double_0) (fill (doubles) +aac_frame +double_1))))
+		:zeros zeros :ones (nums-add (nums-scale zeros 0d) (fill (doubles) +aac_frame 1d))))
 
 (defun aac-unfold (decoder lines n)
 	; (aac-unfold decoder lines n) -> doubles
@@ -624,7 +623,7 @@
 	:book_values (map (const aac-book-values) *aac_book_kinds*)
 	:bands_long *aac_bands_long* :bands_short *aac_bands_short*
 	:tns_long *aac_tns_long* :tns_short *aac_tns_short* :made :nil :pi (mdct-pi)
-	:centre (sqrt (/ +double_1 +double_2)))
+	:centre (sqrt (/ 1d 2d)))
 
 ;module
 (export-symbols '(aac-config aac-track-config aac-decoder aac-decode))

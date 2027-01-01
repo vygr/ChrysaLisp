@@ -12,7 +12,6 @@
 ; smoothed, and the auto pilot swims along it and looks along it.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/consts/numbers.inc")
 (import "lib/gpu/vp.inc")
 (import "lib/nav/path.inc")
 
@@ -27,10 +26,10 @@
 ;and lower than any line; how far
 ;into the open water it must be there for a leg not to be blocked, and how
 ;far apart the places it looks at for that are
-(defq +line_step +double_1 +centre_steps 8 +centre_most +double_1/2 +slope_across +double_1/5
-	+over_rock +double_4 +lift_step +double_1/2 +lift_steps 48 +line_top 25d
+(defq +line_step 1d +centre_steps 8 +centre_most 0.5d +slope_across 0.2d
+	+over_rock 4d +lift_step 0.5d +lift_steps 48 +line_top 25d
 	+hold 4 +line_bottom -1000d
-	+top_clear +double_2 +block_step +double_2)
+	+top_clear 2d +block_step 2d)
 
 (defun route-funcs ()
 	; (route-funcs) -> funcs
@@ -54,12 +53,12 @@
 					(defq along (nav-path-way-at line (!)))
 					(times +centre_steps
 						(defq h (water p) e +slope_across
-							g (doubles (- (water (nums-add p (doubles e +double_0 +double_0))) h)
-								(- (water (nums-add p (doubles +double_0 e +double_0))) h)
-								(- (water (nums-add p (doubles +double_0 +double_0 e))) h))
+							g (doubles (- (water (nums-add p (doubles e 0d 0d))) h)
+								(- (water (nums-add p (doubles 0d e 0d))) h)
+								(- (water (nums-add p (doubles 0d 0d e))) h))
 							g (nums-sub g (nums-scale along (nums-dot g along))) gg (nums-dot g g))
-						(if (> gg +double_0)
-							(setq p (nums-add p (nums-scale g (/ (min +centre_most (+ +double_1/10 (* (abs h) +double_1/2))) (sqrt gg)))))))
+						(if (> gg 0d)
+							(setq p (nums-add p (nums-scale g (/ (min +centre_most (+ 0.1d (* (abs h) 0.5d))) (sqrt gg)))))))
 					p)
 				line))
 			(apply (const cat) (nav-path-smooth line 2)))

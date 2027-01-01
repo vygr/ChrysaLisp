@@ -21,7 +21,6 @@
 ;	(:stuff num)				what those after it are of
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "././consts/numbers.inc")
 (import "./names.inc")
 
 ;module
@@ -34,7 +33,7 @@
 
 (defun turned-band (low high square slope curve stuff)
 	; (turned-band low high square slope curve stuff) -> doubles
-	(doubles low high square slope curve (n2d stuff) +double_0 +double_0))
+	(doubles low high square slope curve (n2d stuff) 0d 0d))
 
 (defun turned-smooth (knots stuff)
 	; (turned-smooth ((y out lean) ...) stuff) -> (doubles ...)
@@ -43,10 +42,10 @@
 	;lean, and meet half way, so there is no edge in it
 	(defq bands (list))
 	(each! (lambda ((y0 r0 l0) (y1 r1 l1))
-			(defq high (- y1 y0) half (* high +double_1/2) s0 (* r0 r0) s1 (* r1 r1) m0 (* r0 l0 +double_2) m1 (* r1 l1 +double_2)
-				mid (- (/ (* (- s1 s0) +double_2) high) (* (+ m0 m1) +double_1/2)))
+			(defq high (- y1 y0) half (* high 0.5d) s0 (* r0 r0) s1 (* r1 r1) m0 (* r0 l0 2d) m1 (* r1 l1 2d)
+				mid (- (/ (* (- s1 s0) 2d) high) (* (+ m0 m1) 0.5d)))
 			(push bands (turned-band y0 (+ y0 half) s0 m0 (/ (- mid m0) high) stuff)
-				(turned-band (+ y0 half) y1 (+ s0 (* high +double_1/4 (+ m0 mid))) mid (/ (- m1 mid) high) stuff)))
+				(turned-band (+ y0 half) y1 (+ s0 (* high 0.25d (+ m0 mid))) mid (/ (- m1 mid) high) stuff)))
 		(list knots (rest knots)))
 	bands)
 
@@ -60,7 +59,7 @@
 (defun turned-swell (y out high more)
 	; (turned-swell y out high more) -> ((y out lean) ...)
 	;the places of a bead, or of a groove if more is less than 0, by how far round it they are
-	(defq half (* high +double_1/2) knots (list))
+	(defq half (* high 0.5d) knots (list))
 	(each! (lambda ()
 			(defq turn (* +turned_bead_from (/ (n2d (- (!) +turned_bead_cuts)) (const (n2d +turned_bead_cuts)))) up (sin turn) over (cos turn))
 			(push knots (list (+ y half (* half up)) (+ out (* more over)) (neg (/ (* more up) (* half over))))))
@@ -72,7 +71,7 @@
 (defun nest-turned-bands (stuff out strokes)
 	; (nest-turned-bands stuff out ((:kind ...) ...)) -> (doubles ...)
 	;the bands of a side, from 0 up
-	(defq bands (list) y +double_0 out (n2d out))
+	(defq bands (list) y 0d out (n2d out))
 	(each (lambda (stroke)
 			(defq kind (first stroke) said (map! (const n2d) (list stroke) 1 -1))
 			(case kind
@@ -80,23 +79,23 @@
 				(:step (setq out (first said)))
 				(:to (bind '(high to) said)
 					(defq lean (/ (- to out) high))
-					(push bands (turned-band y (+ y high) (* out out) (* +double_2 out lean) (* lean lean) stuff))
+					(push bands (turned-band y (+ y high) (* out out) (* 2d out lean) (* lean lean) stuff))
 					(setq y (+ y high) out to))
 				((:bead :cove) (bind '(high more) said)
 					(setq bands (cat bands (turned-smooth (turned-swell y out high (if (eql kind :cove) (neg more) more)) stuff)) y (+ y high)))
 				(:ease (bind '(high to lean lean2) said)
 					(setq bands (cat bands (turned-smooth (turned-knots (lambda (u)
-							(defq v (- +double_1 u) d (- to out) a (- (* lean high) d) b (- d (* lean2 high)))
+							(defq v (- 1d u) d (- to out) a (- (* lean high) d) b (- d (* lean2 high)))
 							(list (+ y (* u high)) (+ out (* u d) (* u v (+ (* a v) (* b u))))
 								(/ (+ d (* (- v u) (+ (* a v) (* b u))) (* u v (- b a))) high)))) stuff))
 						y (+ y high) out to))
 				(:ball (bind '(big high) said)
-					(defq down (sqrt (max +double_0 (- (* big big) (* out out)))) left (- high down) curve +double_-1)
-					(push bands (turned-band y (+ y high) (* out out) (* down +double_2) curve stuff))
-					(setq y (+ y high) out (sqrt (max +double_0 (- (* big big) (* left left))))))
+					(defq down (sqrt (max 0d (- (* big big) (* out out)))) left (- high down) curve -1d)
+					(push bands (turned-band y (+ y high) (* out out) (* down 2d) curve stuff))
+					(setq y (+ y high) out (sqrt (max 0d (- (* big big) (* left left))))))
 				(:dome (bind '(high) said)
-					(push bands (turned-band y (+ y high) (* out out) +double_0 (neg (/ (* out out) (* high high))) stuff))
-					(setq y (+ y high) out +double_0))
+					(push bands (turned-band y (+ y high) (* out out) 0d (neg (/ (* out out) (* high high))) stuff))
+					(setq y (+ y high) out 0d))
 				(:t (throw "No such stroke of what is turned !" stroke))))
 		strokes)
 	bands)
@@ -105,16 +104,16 @@
 	; (turned-most band) -> double
 	;how far out a band is, where it is the furthest
 	(bind '(low high square slope curve &ignore) band)
-	(defq at (lambda (up) (+ square (* up (+ slope (* up curve))))) all (- high low) turns (if (< curve +double_0) (/ slope (* curve +double_-2)) +double_0))
-	(sqrt (max (at +double_0) (at all) (at (max +double_0 (min all turns))))))
+	(defq at (lambda (up) (+ square (* up (+ slope (* up curve))))) all (- high low) turns (if (< curve 0d) (/ slope (* curve -2d)) 0d))
+	(sqrt (max (at 0d) (at all) (at (max 0d (min all turns))))))
 
 (defun nest-turned (stuff out strokes)
 	; (nest-turned stuff out ((:kind ...) ...)) -> floats
 	;a shape that is turned, of a stuff where its strokes do not say another, stood on y,
 	;its foot at 0 and so far out there
-	(defq bands (nest-turned-bands stuff out strokes) half (/ (second (last bands)) +double_2) big (reduce (# (max %0 (turned-most %1))) bands +double_0))
+	(defq bands (nest-turned-bands stuff out strokes) half (/ (second (last bands)) 2d) big (reduce (# (max %0 (turned-most %1))) bands 0d))
 	(if (> (length bands) +nest_bands_most) (throw "Too many bands for a shape !" (length bands)))
-	(nums-convert (cat (doubles +double_0 half +double_0 (n2d (length bands)) big half big (n2d +nest_by_turned)) (apply (const cat) bands)) (floats)))
+	(nums-convert (cat (doubles 0d half 0d (n2d (length bands)) big half big (n2d +nest_by_turned)) (apply (const cat) bands)) (floats)))
 
 ;module
 (export-symbols '(nest-turned nest-turned-bands))

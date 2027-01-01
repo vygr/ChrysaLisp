@@ -50,14 +50,14 @@
 	;a pod's frame, and its wheels and track at a phase, its joint on the
 	;ground under its middle
 	(defq s (solid-make) track (tank-track))
-	(defq all (first track) links (n2i (+ (/ all +tank_link) +double_1/2)) long (/ all (n2d links)) on (* long (/ (n2d phase) (n2d +tank_phases)))
+	(defq all (first track) links (n2i (+ (/ all +tank_link) 0.5d)) long (/ all (n2d links)) on (* long (/ (n2d phase) (n2d +tank_phases)))
 		metal (lambda (&ignore) +mech_metal) wide 0.95d)
 	(times links
 		(defq at (track-at track (+ on (* long (n2d (!))))))
 		(bind '(z y az ay) at)
 		(defq h (* long 0.48d) from (length (solid-verts s)))
-		(member-box s (doubles +double_0 (- y (* ay h)) (- z (* az h))) (doubles +double_0 (+ y (* ay h)) (+ z (* az h)))
-			wide +double_1/10 (doubles +double_0 az (neg ay)) +double_0 metal)
+		(member-box s (doubles 0d (- y (* ay h)) (- z (* az h))) (doubles 0d (+ y (* ay h)) (+ z (* az h)))
+			wide 0.1d (doubles 0d az (neg ay)) 0d metal)
 		;each link's marks the same, by how far along it
 		(tank-mark s from (lambda (py pz) (+ (* (- pz z) az) (* (- py y) ay)))))
 	;the wheels, eight spokes each, turned as the track goes, an eighth of a
@@ -71,7 +71,7 @@
 				(defq a (+ turn (* (n2d (!)) (const (/ +double_2pi 8d)))) dz (n2q (sin a)) dy (n2q (cos a)))
 				(mech-pipe s +mech_coat 0.07 6 (list -0.42 (+ y (* dy 0.28)) (+ z (* dz 0.28))) (list 0.42 (+ y (* dy 0.28)) (+ z (* dz 0.28))))))
 		+tank_wheels)
-	(tank-mark s from (lambda (&ignore) +double_0))
+	(tank-mark s from (lambda (&ignore) 0d))
 	;its armour, over the top of the track and down its outside
 	(mech-hull s :z +mech_coat '(-0.95 0.3 0.3 0.75 1.0 0.06) '(0.0 0.36 0.36 0.65 1.6 0.1) '(0.95 0.3 0.3 0.75 1.0 0.06))
 	(mech-hull s :z +mech_second '(-0.8 0.6 0.5 2.02 2.16 0.04) '(-0.35 0.62 0.5 2.2 2.4 0.06) '(0.35 0.62 0.5 2.2 2.4 0.06) '(0.8 0.6 0.5 2.02 2.16 0.04))
@@ -125,7 +125,7 @@
 	(defq all (first (tank-track)))
 	(list bones (list (list '(:hull) (mesh "hull" (const tank-hull))) (list '(:turret) (mesh "turret" (const tank-turret))) (list '(:gun) (mesh "gun" (const tank-gun)))
 			(list '(:pod_fl :pod_fr :pod_bl :pod_br) (map! (lambda () (defq phase (!)) (mesh (cat "pod " (str phase)) (# (tank-pod phase)))) '() 0 +tank_phases)))
-		(/ all (floor (+ (/ all +tank_link) +double_1/2)))
+		(/ all (floor (+ (/ all +tank_link) 0.5d)))
 		'(9.0d 4.0d 0.8d 1.3d)))
 
 (defun tank-gone (name gone round)
@@ -154,12 +154,12 @@
 				(doubles px (ground px pz) pz))
 			(list (neg a) a (neg a) a) (list l l (neg l) (neg l))))
 	(bind '(fl fr bl br) under)
-	(defq ahead (vec-unit (nums-sub (nums-add fl fr) (nums-add bl br)) (doubles s +double_0 (neg c)))
+	(defq ahead (vec-unit (nums-sub (nums-add fl fr) (nums-add bl br)) (doubles s 0d (neg c)))
 		right (nums-sub (nums-add fr br) (nums-add fl bl)) up (vec-norm (vec-cross-3d right ahead))
 		turn (quat-frame ahead up))
 	(. rig :turn :turret (quat-axis-angle +rig_up (neg (- aim yaw))))
 	(. rig :turn :gun (quat-axis-angle +rig_right pitch))
-	(. rig :pose (nums-scale (nums-add (nums-add fl fr) (nums-add bl br)) +double_1/4) turn)
+	(. rig :pose (nums-scale (nums-add (nums-add fl fr) (nums-add bl br)) 0.25d) turn)
 	rig)
 
 ;module

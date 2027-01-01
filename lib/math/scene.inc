@@ -47,17 +47,17 @@
 	(+ (<< (n2i (* alpha 255.0)) 24) (<< (n2i r) 16) (<< (n2i g) 8) (n2i b)))
 
 (defun render-object-verts (size mat4x4_proj object)
-	(defq sp (* +double_1/2 (n2d (dec size))) col (. object :get_color))
+	(defq sp (* 0.5d (n2d (dec size))) col (. object :get_color))
 	(each (lambda ((x y z w))
 			;thousands of vertices, by an app's own task on the node the GUI
 			;is on: it is let in every so many
 			(if (= (logand (!) 63) 0) (task-slice))
 			(defq rw (recip w) z (* z rw))
-			(when (<= +double_-1 z +double_1)
+			(when (<= -1d z 1d)
 				;y is up, as the faces are drawn
-				(defq x (* x rw) y (* y rw) at (recip (+ z +double_2)) r (* +scene_dot sp rw)
-					sx (* (+ x +double_1) sp) sy (* (- +double_1 y) sp))
-				(push (elem-get poly_buckets (n2i (* (+ z +double_1) (const (n2d (/ +num_poly_buckets 2))))))
+				(defq x (* x rw) y (* y rw) at (recip (+ z 2d)) r (* +scene_dot sp rw)
+					sx (* (+ x 1d) sp) sy (* (- 1d y) sp))
+				(push (elem-get poly_buckets (n2i (* (+ z 1d) (const (n2d (/ +num_poly_buckets 2))))))
 					(list (circle r) (lighting col at) (n2q sx) (n2q sy)))))
 		(partition (mat4x4-vec4-mul mat4x4_proj (nums-convert (. object :get_verts) (doubles))) +vec4_size)))
 
@@ -110,7 +110,7 @@
 	;a ball that the mesh is inside, the middle of its box and how far
 	;the furthest vertex is from there
 	(bind '(centre far) (vec-bounds-ball (nums-convert (. mesh :get_verts) (doubles)) +vec4_size))
-	(list (cat (slice centre 0 3) (doubles +double_1)) far))
+	(list (cat (slice centre 0 3) (doubles 1d)) far))
 
 (defun ball-rows (centre radius mat4x4_obj mat4x4_frust height)
 	; (ball-rows centre radius mat4x4_obj mat4x4_frust height) -> (y y1)
@@ -124,21 +124,21 @@
 				(nums-dot (defq c2 (doubles (third mat4x4_obj) (elem-get mat4x4_obj 6) (elem-get mat4x4_obj 10))) c2)))
 		r (* radius stretch) clip (mat4x4-vec4-mul mat4x4_frust eye) w (- (elem-get clip 3) r))
 	(cond
-		((<= w +double_0) (list 0 height))
+		((<= w 0d) (list 0 height))
 		(:t (defq mid (/ (second clip) (elem-get clip 3))
 				;how big it is on the screen, taken at its nearest point
 				reach (/ (* r (abs (elem-get mat4x4_frust 5))) w)
-				half (* (n2d height) +double_1/2))
-			(list (max 0 (- (n2i (* (- +double_1 (+ mid reach)) half)) 2))
-				(min height (+ (n2i (* (- +double_1 (- mid reach)) half)) 3))))))
+				half (* (n2d height) 0.5d))
+			(list (max 0 (- (n2i (* (- 1d (+ mid reach)) half)) 2))
+				(min height (+ (n2i (* (- 1d (- mid reach)) half)) 3))))))
 
 (defclass Scene-node (&optional name) (Tree-node name)
 	; (Scene-node [name]) -> scene_node
 	;a node of the tree of a scene, Tree-node, and where it is
 	(def this
-		:rot_x +double_0 :rot_y +double_0 :rot_z +double_0
-		:trans_x +double_0 :trans_y +double_0 :trans_z +double_0
-		:scale_x +double_1 :scale_y +double_1 :scale_z +double_1
+		:rot_x 0d :rot_y 0d :rot_z 0d
+		:trans_x 0d :trans_y 0d :trans_z 0d
+		:scale_x 1d :scale_y 1d :scale_z 1d
 		:matrix (mat4x4-unity) :imatrix (mat4x4-unity)
 		:dirty :nil)
 

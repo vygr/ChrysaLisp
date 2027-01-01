@@ -15,7 +15,7 @@
 		(defq fit (plan-fit rp_plan size size 10.0))
 		(bind '(px py) (plan-point fit x y))
 		(bind '(bx by) (plan-place fit px py))
-		(nand (<= 0.0 px (n2q size)) (<= 0.0 py (n2q size)) (< (max (abs (- bx (n2d x))) (abs (- by (n2d y)))) +double_1/10)))
+		(nand (<= 0.0 px (n2q size)) (<= 0.0 py (n2q size)) (< (max (abs (- bx (n2d x))) (abs (- by (n2d y)))) 0.1d)))
 		'((160 :plan 0 0) (480 :plan 40 90) (480 :plan_turned 0 0) (480 :plan_turned 12 71))))
 ;one that is turned has its corner at the bottom right, the far one at the top left
 (defq rp_fit (plan-fit rp_plan 200 200 10.0))
