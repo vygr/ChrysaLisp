@@ -67,8 +67,7 @@
 (defun mean-draw (mesh n)
 	(list mesh '()
 		;those past n not counted: what each last drew is read but not drawn
-		;again. A picture is named the once in a draw, one named twice and
-		;the GPU draws none of it
+		;again
 		(list (list 'third (if (>= n 3) 1d 0d))
 			(list 'fourth (if (>= n 4) 1d 0d)))
 		+sub_frames_pictures +sub_frames_files))

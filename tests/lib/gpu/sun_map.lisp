@@ -2,6 +2,8 @@
 
 (import "gui/lisp.inc")
 (import "lib/gpu/sun.inc")
+(import "lib/gpu/shapes.inc")
+(import "lib/gpu/sub_frames.inc")
 
 (defun sm-pixels (canvas size)
 	(defq stream (memory-stream))
@@ -93,12 +95,8 @@
 	(. frame :close)
 	(. sun :close))
 
-;the map a pass of the frame that reads it, drawn by the GPU into a
-;target its child keeps, nothing read back, (shader-strip): the frame
-;names it as a picture "p sun"
-(defun sm-pass-shot (canvas frame thing)
-	(defq draws (list (list 0 '((depth 0.6)) (list (list 'texels (n2d sm_size))) (list "p sun") sm_lit))
-		passes (list (list "sun" sm_size sm_size :nil (sm-map-draws thing))))
+;a frame by the GPU, its passes before it, read back
+(defun sm-passes-shot (canvas frame draws passes)
 	(sm-pump frame (lambda () (not (. frame :busy))))
 	(def frame :how :nil)
 	(sm-pump frame (lambda ()
@@ -108,12 +106,27 @@
 			((. frame :frame draws passes) :nil))))
 	(sm-pixels canvas sm_size))
 
+;the map a pass of the frame that reads it, drawn by the GPU into a
+;target its child keeps, nothing read back, (shader-strip): the frame
+;names it as a picture "p sun"
+(defun sm-pass-shot (canvas frame thing)
+	(sm-passes-shot canvas frame (list (list 0 '((depth 0.6)) (list (list 'texels (n2d sm_size))) (list "p sun") sm_lit))
+		(list (list "sun" sm_size sm_size :nil (sm-map-draws thing)))))
+
 (defun sm-run-pass (how)
 	(defq canvas (canvas-shared sm_size sm_size 1) frame (sm-frame canvas :nil))
 	(. frame :mesh 1 (sm-rect -1.0 0.0 0.0 1.0) (first sm_sun))
 	(. frame :mesh 2 (sm-rect 0.0 1.0 -1.0 0.0) (first sm_sun))
 	(sm-check (sm-pass-shot canvas frame 1) how :tl)
 	(sm-check (sm-pass-shot canvas frame 2) how :br)
+	;and the one picture as all four a shader reads: the mean of four alike
+	(. frame :mesh 3 (sky-verts) (first +sub_frames_files))
+	(bind '(apart same) (map (lambda (names)
+			(defq pixels (sm-passes-shot canvas frame (list (list 3 '() '((third 1d) (fourth 1d)) names +sub_frames_files))
+				(map (# (list %0 sm_size sm_size :nil (sm-map-draws 1))) '("f0" "f1" "f2" "f3"))))
+			(list (sm-green pixels 12 12 sm_size) (sm-green pixels 52 52 sm_size)))
+		'(("p f0" "p f1" "p f2" "p f3") ("p f0" "p f0" "p f0" "p f0"))))
+	(assert-list-eq (cat how ", named four times in the one draw") apart same)
 	(. frame :close))
 
 ;a box in a sun's view or not, (sun-box?): of a square 100 across round
