@@ -162,8 +162,8 @@ What it holds:
 |---|---|
 | an integer | as it prints, `42` |
 | a fixed | as it prints, the nearest five places, read back to the bit |
-| a double | `(:double "hex")`, its 8 bytes |
-| a float | `(:float "hex")`, its 4 bytes |
+| a double | as it prints, `0.1d`, read back to the bit |
+| a float | as it prints, `0.1f`, read back to the bit |
 | a symbol or keyword | as it prints, `abc` `:k`; one that would not read back as itself, a space or a bracket in it, or the look of a number, `(:sym "name")` |
 | `:nil` `:t` | as they print |
 | a str | its text in quotes, `"ls -l"`; a long one `(:cat "..." "...")`, its chunks |
@@ -172,8 +172,10 @@ What it holds:
 The collections are `list`, `pset`, `pmap`, `Emap`, `Fmap`, `Lmap`, `Fset`
 and `Lset`, a map's items a key then its value; and the arrays of numbers,
 `nums`, `fixeds`, `path`, `doubles`, `floats`, `bytes`, `shorts` and `ints`,
-each the hex of its bytes as they are in memory, little ended, a line of it
-16 elements and never part of one. The size is a hint, the buckets of a hash
+each of no more than 16 elements its numbers, `((:doubles 2) 1.0d 0.1d)`, and a
+longer one the hex of its bytes as they are in memory, little ended, a line of
+it 16 elements and never part of one. A tree of an older version, with a double
+alone as `(:double "hex")` and every array as hex, is read as it was. The size is a hint, the buckets of a hash
 map or the room of a list or an array.
 
 So a list whose first item is a list is a collection, and one whose first

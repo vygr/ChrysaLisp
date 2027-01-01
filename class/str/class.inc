@@ -36,6 +36,8 @@
 	(dec-method :escape class/str/escape :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_str class/str/lisp_str :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_to_num class/str/lisp_tonum :static (:r0 :r1) (:r0 :r1))
+	(dec-method :lisp_to_double class/str/lisp_to_double :static (:r0 :r1) (:r0 :r1))
+	(dec-method :lisp_to_float class/str/lisp_to_float :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_code class/str/lisp_code :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_char class/str/lisp_char :static (:r0 :r1) (:r0 :r1))
 	(dec-method :lisp_code_be class/str/lisp_code_be :static (:r0 :r1) (:r0 :r1))

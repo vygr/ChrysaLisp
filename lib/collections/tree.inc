@@ -8,19 +8,21 @@
 ; one whose first item is a keyword is an atom:
 ;
 ;	(:cat "..." ...)	a long str, its chunks
-;	(:double "hex")	a double, its bits
-;	(:float "hex")	a float, its bits
 ;	(:sym "...")	a symbol that does not print as itself, its name
+;
+; A number of any kind is as it prints, 1, 1.5, 0.1d a double and 0.1f a float,
+; which the reader takes back to the bit. A tree of before those had a text has
+; (:double "hex") and (:float "hex"), its bits, and is read too.
 ;
 ; A str is its text in quotes, the reader's escapes taking back what is
 ; not printable, (tree-text): printable ASCII and UTF-8 as they are, \q \\
 ; \n \t \r \f \v \b, and any other byte \xHH. Nothing more is decoded.
 ;
 ; An array of numbers, a nums, fixeds, path, doubles or floats, or a raw
-; bytes, shorts or ints, is the hex of its bytes as they are in memory,
-; every number to the bit. A line of it is +tree_line elements, never part
+; bytes, shorts or ints, of no more than +tree_line is its numbers, to be read
+; and edited. A longer one is the hex of its bytes as they are in memory. A line of it is +tree_line elements, never part
 ; of one, so each is decoded and pushed onto the array as its elements,
-; with no number parsed. One written by hand as its numbers is read too.
+; with no number parsed.
 ; The root may be any of them, an atom too, and a stream may hold several,
 ; one after another, (tree-load-all).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -144,13 +146,10 @@
 
 (defun tree-encode (atom)
 	; (tree-encode atom) -> atom
-	;an atom as text the reader takes back the same: a float is a double
-	;and a double a fixed, as their types have it
+	;an atom as text the reader takes back the same
 	(cond
 		((sym? atom) (if (tree-sym-plain? atom) atom
 			(cat "(:sym \q" (tree-text (str atom)) "\q)")))
-		((float? atom) (cat "(:float \q" (tree-bits (floats atom)) "\q)"))
-		((double? atom) (cat "(:double \q" (tree-bits (doubles atom)) "\q)"))
 		((num? atom) atom)
 		((str? atom)
 			(if (<= (length atom) +tree_chunk_size)
@@ -162,7 +161,8 @@
 
 (defun tree-decode (atom)
 	; (tree-decode atom) -> atom
-	;an atom as (tree-encode) wrote it, the reader having taken its escapes
+	;an atom as (tree-encode) wrote it, or wrote it before the reader had doubles and floats, the reader having
+	;taken its escapes
 	(cond
 		((list?? atom)
 			(case (first atom)
@@ -235,7 +235,7 @@
 (defun tree-print (stream out)
 	; (tree-print stream forms)
 	;the typed lists of a collection written as text, indented, each atom
-	;as the reader takes it back, (tree-encode), an array as its hex
+	;as the reader takes it back, (tree-encode)
 	(defq stack (list out 1) ws (const (pad "" 8 "\t")) wc 1)
 	(write-line stream (str "(" (first out)))
 	(while (defq i (pop stack) l (pop stack))
@@ -257,9 +257,11 @@
 								(write-line stream (str p "(" (first v))))
 							(:t (write-line stream (str p k " " (tree-encode v))))))
 					((:nums :fixeds :path :doubles :floats :bytes :shorts :ints)
-						;its hex, a line of it each so many elements
+						;its numbers, or its hex if it is long, a line of it each so many elements
 						(push stack l (length l))
-						(each (# (write-line stream (cat p "\q" %0 "\q"))) (tree-hex (second l))))
+						(if (<= (length (second l)) +tree_line)
+							(if (nempty? (second l)) (write-line stream (cat p (slice (str (second l)) 1 -2))))
+							(each (# (write-line stream (cat p "\q" %0 "\q"))) (tree-hex (second l)))))
 					(:t (defq k (elem-get l i))
 						(push stack l (inc i))
 						(cond

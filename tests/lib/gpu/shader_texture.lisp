@@ -59,7 +59,7 @@
 (assert-eq "each pixel is the one of the picture its place is in, to the bit"
 	(str (map! (# (tx-want (% (!) 16) (/ (!) 16))) '() 0 128)) (str tx_got))
 (assert-eq "a texture that is not given is no picture, and is nothing"
-	"(0x0 0x0 0x0 0x0)" (str (first (shader-vp-pixels tx_native
+	"(0.0d 0.0d 0.0d 0.0d)" (str (first (shader-vp-pixels tx_native
 				(shader-vp-frame tx_prog tx_native (list (list 'resolution '(16.0 8.0)))) 0 0 1 1))))
 
 ;triangles: a quad with the picture on it, by the pair as native code

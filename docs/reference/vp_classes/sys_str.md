@@ -44,6 +44,19 @@ trashes
 :r0-:r4
 ```
 
+### :from_real -> sys/str/from_real
+
+```code
+inputs
+:r0 = the bits of a double or a float (ulong)
+:r1 = bits of its fraction, and the 1 over them, 53 a double, 24 a float (uint)
+:r2 = where it goes, 48 bytes (pubyte)
+outputs
+:r0 = the end of it there (pubyte)
+trashes
+:r0, :r2-:r13
+```
+
 ### :length -> sys/str/length
 
 ```code
@@ -91,5 +104,17 @@ outputs
 :r4 = fixed point position (uint)
 trashes
 :r0-:r5
+```
+
+### :to_real -> sys/str/to_real
+
+```code
+inputs
+:r0 = c string (pubyte)
+:r1 = bits of its fraction, and the 1 over them, 53 a double, 24 a float (uint)
+outputs
+:r0 = the bits of the nearest one, without a sign (ulong)
+trashes
+:r0, :r2-:r13
 ```
 

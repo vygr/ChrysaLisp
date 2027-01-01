@@ -14,10 +14,10 @@
 (defun iso-test-hex (data)
 	(to-lower (apply (const cat) (map (# (byte-to-hex-str (code %0))) data))))
 
-(assert-eq "the picks of a seed, the same on every node" "(0x3FEBA8A280000000 0x3FCF074000000000 0x3FC22D4A00000000)"
+(assert-eq "the picks of a seed, the same on every node" "(0.864335298538208d 0.24240875244140625d 0.14200711250305176d)"
 	(str (iso-picks 1000 3)))
 (assert-eq "the picks of a seed go on as the one before them" (str (iso-picks 1000 3)) (str (slice (iso-picks 1000 5) 0 3)))
-(assert-eq "a way out so long" "(0x3C9E91A9FBE538A5 0x3FF0000000000000 0x3FFBB67AE8584CAA)"
+(assert-eq "a way out so long" "(1.0605752387249068e-16d 1.0d 1.7320508075688772d)"
 	(str (iso-way +double_1/4 (const (n2d 0.75)) +double_2)))
 (assert-true "and with no length asked for, of 1"
 	(< (abs (- (apply (const iso-len3) (iso-way +double_1/8 (const (n2d 0.75)))) +double_1)) (const (n2d 0.001))))

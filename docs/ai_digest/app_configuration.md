@@ -67,12 +67,12 @@ something will set it, `+config_file` when nothing will.
 Configuration data is serialized to a `.tre` file, which is a human-readable
 representation of a ChrysaLisp `Emap`, by `tree-save` and read back by
 `tree-load`. Lists, strings, numbers, keywords and nested collections all
-go in, so it can be read and edited by hand. An array of numbers, a nums,
-fixeds, path, doubles or floats, or a raw bytes, shorts or ints, goes in
-as the hex of its bytes, each number to the bit, a double or a float too,
-which the reader has no text for: a line of it each 16 elements, never
-part of one, each pushed back onto its array as its elements, no number
-parsed. One of an older file, written as numbers, is read too.
+go in, so it can be read and edited by hand, each number to the bit. An array
+of numbers, a nums, fixeds, path, doubles or floats, or a raw bytes, shorts or
+ints, goes in as its numbers if it has no more than 16. A longer one is the hex
+of its bytes, a line of it each 16 elements, never part of one, each pushed
+back onto its array as its elements, no number parsed. Those of an older file
+are read too.
 
 ### The Lock Service
 

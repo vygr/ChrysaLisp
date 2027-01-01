@@ -46,14 +46,44 @@ it.
 
 ## Numbers
 
+### Writing One
+
+A number says what kind it is by how it is written, in a source file, a `.tre`
+or a message, and is read the same everywhere.
+
+| Written | Is |
+|---|---|
+| `1` `-12` `0xff` `0b101` `0o17` | a num |
+| `1.5` `1q` `1.5q` | a fixed |
+| `1d` `1.5d` `1e9` `1.5e-3` `1.5e-3d` | a double |
+| `1f` `1.5f` `1.5e-3f` | a float |
+
+* A letter, last, always says: `d` a double, `f` a float, `q` a fixed. With no
+letter an exponent is a double, a point a fixed, and the rest a num.
+
+* In hex `d`, `e` and `f` are digits, so `0x1d` is a num.
+
+* It is the nearest double or float there is to what is written, exactly, and
+a tie goes to the even one.
+
+* Every one written is the one instance of it, as a symbol is, so there is
+nothing to gain by a `(const)` of it.
+
+* `(n2d 0.05)` is another number than `0.05d`: it is 0.05 as a fixed, to the
+nearest 1/65536, made a double.
+
+What is printed is read back the same, to the bit. A double or a float is
+printed with the fewest digits that are it, and its letter: `(/ 1d 3d)` is
+`0.3333333333333333d`. One without end is `1e999d`, as anything too big is read
+as it, and one that is not a number is `0nand`.
+
 ### Num
 
 These are 64 bit integer numbers, the size of a VP register. The VP class,
 `class/num/`, holds the integer in the `num_value` field, a `boxed` integer as
 other languages say.
 
-During `(read)` any symbol beginning with a numeral and having no `.` will be
-parsed to a num object. You can specify the base with a prefix of `0b`, `0x` or
+During `(read)` one written with no `.`, letter or exponent is a num. You can specify the base with a prefix of `0b`, `0x` or
 `0o` for binary, hex or octal. Nums parsed during `(read)` are interned in a
 similar manner to symbols.
 
@@ -67,8 +97,8 @@ These are `48.16` fixed point numbers. The VP class, `class/fixed/`, holds a
 fixed value in the `num_value` field. Most of the Canvas class drawing
 operations take Fixed numbers for coordinates, and work in them inside.
 
-During `(read)` any symbol beginning with a numeral and having a `.` will be
-parsed to a fixed object, the base given as for a num. Fixeds parsed during
+During `(read)` one written with a `.` and no letter or exponent is a fixed, the
+base given as for a num. Fixeds parsed during
 `(read)` are interned in a similar manner to symbols.
 
 In VP code a multiply of two is a `vp-mul-rr` followed by a `vp-asr-cr` of
@@ -114,9 +144,7 @@ places, `(str (/ 1.0 3.0))` is `0.33333`, and read, a number written with a
 point is the nearest fixed, `0.1` is 6554 sixty five thousand five hundred
 and thirty sixths. Five places are within a third of a step of the value,
 so every fixed printed and read again is the same fixed to the bit, however
-often: in a `.tre`, a printed message or a form `(read)` again. A double or
-a float has no text the reader takes; written as text it is the hex of its
-bits.
+often: in a `.tre`, a printed message or a form `(read)` again.
 
 ## Numeric functions
 

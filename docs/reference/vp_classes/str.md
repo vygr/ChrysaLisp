@@ -54,6 +54,10 @@ docs/reference/vp_classes/str.cwb
 
 ### (str form) -> str
 
+### (str-to-double str) -> double
+
+### (str-to-float str) -> float
+
 ### (str-to-num str) -> num
 
 ### (unescape str) -> str

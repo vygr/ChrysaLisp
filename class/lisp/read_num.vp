@@ -2,6 +2,11 @@
 (include "sys/str/class.inc")
 (include "./class.inc")
 (include "././fixed/class.inc")
+(include "././double/class.inc")
+(include "././float/class.inc")
+
+;the longest a number may be written
+(defq +read_num_most 127)
 
 (def-method :lisp :read_num)
 	;inputs
@@ -15,16 +20,19 @@
 	;trashes
 	;:r1-:r14, :d0-:d15
 
+	;1 is a num and 1.0 a fixed. One in decimal says by its last letter that it is another, 1d or 1.0d a double,
+	;1.0f a float, 1q a fixed, and with an exponent and no letter, 1e9 or 1.5e-3, it is a double
+
 	;the frame is the buffer, and what the intern of the number, which
 	;keeps nothing, is called over. The stream stays in :r0, each read of
 	;a char gives it back, and the place in the buffer, its end and the
 	;sign are in registers a read of a char leaves
 	(structure slot 0
 		(ptr this)
-		(long char)
-		(struct buffer 72))
+		(long char letter minus)
+		(struct buffer (+ +read_num_most 1)))
 
-	(vp-rdef (stream char _ bufp bufe sign))
+	(vp-rdef (stream char _ bufp bufe sign before))
 
 	(vp-alloc slot_size)
 	(entry :lisp :read_num `((:rsp slot_this) ,stream ,char))
@@ -56,7 +64,7 @@
 		(goto 'exit)
 	(endif)
 
-	(assign `((& :rsp slot_buffer) (& :rsp ,(+ slot_buffer 72))) `(,bufp ,bufe))
+	(assign `((& :rsp slot_buffer) (& :rsp ,(+ slot_buffer +read_num_most))) `(,bufp ,bufe))
 	(loop-start 'num_loop)
 		(vpif `(,char >= +char_0))
 			(gotoif `(,char <= +char_9) 'valid_digit)
@@ -65,6 +73,18 @@
 			(gotoif `(,char <= +char_z) 'valid_digit)
 		(endif)
 		(gotoif `(,char = +char_dot) 'valid_digit)
+		(vpif (list char '>= (ascii-code "+")) (list char '<= (ascii-code "-")))
+			;the sign of an exponent, 1e-3, is of the number, if that is not in hex
+			(assign `((& :rsp ,(+ slot_buffer 1))) `(,before))
+			(breakif `(,bufp <= ,before) 'num_loop)
+			(assign `((,before 0 ub)) `(,before))
+			(vp-or-cr (- (ascii-code "a") (ascii-code "A")) before)
+			(breakif `(,before = +char_x) 'num_loop)
+			(assign `((,bufp -1 ub)) `(,before))
+			(vp-or-cr (- (ascii-code "a") (ascii-code "A")) before)
+			(breakif (list before '/= (ascii-code "e")) (list char '= (ascii-code ",")) 'num_loop)
+			(goto 'valid_digit)
+		(endif)
 		(breakif `(,char < +char_A))
 		(breakif `(,char > +char_Z))
 	(vp-label 'valid_digit)
@@ -90,10 +110,75 @@
 	(else)
 		(vp-sub-cr 2 bufp)
 		(vp-cpy-cr 10 base)
+
+		;does it have an exponent, and its last letter
+		(vp-rdef (& & at exponent letter & c))
+		(assign `(,bufp 0 0) `(,at ,exponent ,letter))
+		(loop-start)
+			(assign `((,at 0 ub)) `(,c))
+			(breakif `(,c = 0))
+			(vp-cpy-rr c letter)
+			(vp-or-cr (- (ascii-code "a") (ascii-code "A")) letter)
+			(vpif (list letter '= (ascii-code "e")))
+				(vp-cpy-cr 1 exponent)
+			(elseif (list letter '= (ascii-code "n")))
+				;0nan, one that is not a number
+				(vp-cpy-cr 1 exponent)
+			(endif)
+			(vp-add-cr +byte_size at)
+		(loop-end)
+		(gotoif (list letter '= (ascii-code "f")) 'float)
+		(vpif (list letter '= (ascii-code "q")))
+			(gotoif `(,exponent = 0) 'fixed)
+		(elseif (list letter '/= (ascii-code "d")))
+			(gotoif `(,exponent = 0) 'plain)
+		(endif)
+
+		;a double, or a fixed by way of one
+		(save-fields :rsp '(slot_letter slot_minus) `(,letter ,sign))
+		(call :sys_str :to_real `(,bufp 53) '(:r0))
+		(load-fields :rsp '(slot_letter slot_minus) '(:r1 :r2))
+		(vpif '(:r2 = +char_minus))
+			(vp-cpy-cr (<< 1 63) :r2)
+			(vp-xor-rr :r2 :r0)
+		(endif)
+		(vpif (list :r1 '= (ascii-code "q")))
+			(vp-cpy-rd :r0 :d0)
+			(vp-cpy-cr (logior 0 (n2d 65536)) :r0)
+			(vp-cpy-rd :r0 :d1)
+			(vp-mul-dd :d1 :d0)
+			(vp-cvt-dr :d0 :r0)
+			(call :fixed :create '(:r0) '(:r0))
+		(else)
+			(call :double :create '(:r0) '(:r0))
+		(endif)
+		(goto 'intern)
+
+	(vp-label 'float)
+		(vp-push sign)
+		(call :sys_str :to_real `(,bufp 24) '(:r0))
+		(vp-pop :r2)
+		(vpif '(:r2 = +char_minus))
+			(vp-cpy-cr (<< 1 31) :r2)
+			(vp-xor-rr :r2 :r0)
+		(endif)
+		(call :float :create '(:r0) '(:r0))
+		(goto 'intern)
+
+	(vp-label 'fixed)
+		;said to be one, with a point or with none
+		(call :sys_str :to_long `(,bufp ,base) '(:r0 :r4))
+		(vpif '(:r4 = 0))
+			(vp-shl-cr +fp_shift :r0)
+			(vp-cpy-cr 1 :r4)
+		(endif)
+		(goto 'made)
 	(endif)
 
 	;create the number, the sign is where the parse leaves it
+(vp-label 'plain)
 	(call :sys_str :to_long `(,bufp ,base) '(:r0 :r4))
+(vp-label 'made)
 	(vpif `(,sign = +char_minus))
 		(vp-mul-cr -1 :r0)
 	(endif)
@@ -104,6 +189,7 @@
 		;just parsed an int
 		(call :num :create '(:r0) '(:r0))
 	(endif)
+(vp-label 'intern)
 	(call :num :intern '(:r0) '(:r0))
 
 (vp-label 'exit)

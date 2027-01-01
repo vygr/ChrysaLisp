@@ -277,6 +277,10 @@
 ; (str form) -> str
 (ffi "class/str/lisp_tonum" str-to-num)
 ; (str-to-num str) -> num
+(ffi "class/str/lisp_to_double" str-to-double)
+; (str-to-double str) -> double
+(ffi "class/str/lisp_to_float" str-to-float)
+; (str-to-float str) -> float
 (ffi "class/str/lisp_expand" expand)
 ; (expand str tab_width idx) -> str
 (ffi "class/str/lisp_compress" compress)
@@ -1885,79 +1889,6 @@
 (import "lib/class/class.inc")
 (import "lib/collections/collections.inc")
 (import "lib/text/searching.inc")
-(import "lib/math/bignum.inc")
-;module, a double from text: its numbers, prebound into it as it is
-;made, go with it
-(env-push)
-(defq +std_zero (n2d 0) +std_one (n2d 1) +std_ten (n2d 10) +std_e300 (pow (n2d 10) (n2d 300)))
-
-(defun str-to-double (%0)
-	; (str-to-double str) -> double
-	;the nearest double to a number in decimal, 1.5, -2.5e-3, 9.97231e-09, a
-	;tie to the even one. Its digits are a whole number m, and where the
-	;point is and the e a power of 10. An m of up to 2^53 and a power of up
-	;to 22 is one multiply or divide of two exact doubles, so the nearest.
-	;Any other is worked out near enough, then put right a bit at a time,
-	;m times the power checked against the halfway to the next double up
-	;and down as whole numbers
-	(defq digits (list) e 0 ex 0 in_frac :nil in_exp :nil exp_neg :nil)
-	(each (# (cond
-			((eql %0 "-") (if in_exp (setq exp_neg :t)))
-			((eql %0 ".") (setq in_frac :t))
-			((find %0 "eE") (setq in_exp :t))
-			((defq d (find %0 "0123456789"))
-				(cond
-					(in_exp (setq ex (min 99999 (+ (* ex 10) d))))
-					(:t (if in_frac (setq e (dec e)))
-						(if (or (nempty? digits) (/= d 0)) (push digits d))))))) %0)
-	(setq e (+ e (if exp_neg (neg ex) ex)))
-	(while (and (nempty? digits) (= (last digits) 0)) (pop digits) (setq e (inc e)))
-	(defq n (length digits) word (str-alloc 8)
-		m (reduce! (# (+ (* %0 10) %1)) (list digits) 0 0 (min n 18))
-		r (cond
-			((= n 0) +std_zero)
-			((> (+ n e) 310) (get-double (set-long word 0 0x7ff0000000000000) 0))
-			((< (+ n e) -325) +std_zero)
-			((and (<= n 16) (<= m 0x20000000000000) (<= -22 e 22))
-				(defq p +std_one)
-				(times (abs e) (setq p (* p +std_ten)))
-				(if (< e 0) (/ (n2d m) p) (* (n2d m) p)))
-			(:t ;near enough, from the first 18 digits, a power below -300 in
-				;two, so neither is out of range
-				(defq e18 (+ e (max 0 (- n 18))) z (n2d m))
-				(if (< e18 -300)
-					(setq z (/ (* z (pow +std_ten (n2d (+ e18 300))))
-						+std_e300))
-					(setq z (* z (pow +std_ten (n2d e18)))))
-				;m and the power of 10 as whole numbers, lib/math/bignum.inc, m on
-				;the left if the power is up, the power on the right if down, each
-				;against a halfway point, a whole number times 2 to a power
-				(defq big (reduce (# (bn-add (bn-mul %0 (bn-from-num 10)) (bn-from-num %1)))
-						digits (bn-from-num 0))
-					left (if (< e 0) big (bn-mul big (bn-pow10 e)))
-					right (if (< e 0) (bn-pow10 (neg e)) (bn-from-num 1))
-					b (get-long (set-double word 0 z) 0) running :t)
-				(if (>= b 0x7ff0000000000000) (setq b 0x7fefffffffffffff))
-				(while running
-					(defq ef (>> b 52) f (logand b 0xfffffffffffff)
-						fm (if (= ef 0) f (logior f 0x10000000000000))
-						k (if (= ef 0) -1074 (- ef 1075))
-						c (bn-cmp-shl left (bn-mul right (bn-from-num (inc (* fm 2)))) (dec k)))
-					(cond
-						((>= ef 2047) (setq running :nil))
-						((or (> c 0) (and (= c 0) (/= (logand fm 1) 0))) (setq b (inc b)))
-						((= b 0) (setq running :nil))
-						((defq c (if (and (= f 0) (> ef 1))
-									(bn-cmp-shl left (bn-mul right (bn-from-num (dec (* fm 4)))) (- k 2))
-									(bn-cmp-shl left (bn-mul right (bn-from-num (dec (* fm 2)))) (dec k))))
-							(if (or (< c 0) (and (= c 0) (/= (logand fm 1) 0)))
-								(setq b (dec b))
-								(setq running :nil)))))
-				(get-double (set-long word 0 b) 0))))
-	(if (eql (first %0) "-") (neg r) r))
-
-(export-symbols '(str-to-double))
-(env-pop)
 
 (import "sys/lisp.inc")
 (import "././lisp.inc")

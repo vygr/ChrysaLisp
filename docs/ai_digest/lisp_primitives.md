@@ -973,7 +973,7 @@ and from the others by `nums-convert`.
 
 	*	`(str form) -> str`
 
-*	**`str-to-num` / `str-to-double`**: String numeric parsing.
+*	**`str-to-num` / `str-to-double` / `str-to-float`**: String numeric parsing.
 
 	*	`(str-to-num str) -> num | fixed`, as the reader reads a number:
 		`"42"` an integer, `"2.5"` a `:fixed`, `"0x1F"` and `"0b11"` by
@@ -981,6 +981,8 @@ and from the others by `nums-convert`.
 		second point too: `"1.2.3"` is `1.2`
 
 	*	`(str-to-double str) -> double`
+
+	*	`(str-to-float str) -> float`
 
 *	**`char` / `code`**: Character creation and character extraction.
 

@@ -35,10 +35,11 @@
     zero    a number written with a point that is too
             small for a fixed to hold, and so is 0.
     number  a number written with what is not a digit of
-            its base, 1e9: the reader takes every letter and
+            its base, 12ab: the reader takes every letter and
             digit after a first one, its base by the second,
             x o or b, and makes the number of those up to
-            the first that is not a digit of it, so 1e9 is 1.
+            the first that is not a digit of it, so 12ab is 12.
+            1e9 1.5d 1.5f 1.5q 1e-3f and 0nan are numbers.
     places  in a .shader, a number written with more than 4
             places after its point. A shader's number is
             read as a fixed and rounded to 4 places,
@@ -417,11 +418,23 @@
 		(> (- (length (trim-end digits "0")) dot 1) 4)
 		(found file node "places" text " has more than 4 places, a shader's number is rounded to 4, write it as a str")))
 
+(defun number-kind? (digits)
+	; (number-kind? str) -> :t | :nil
+	;is it a number in decimal that says what kind it is, by an exponent, 1e9, a letter, 1.5d 1.5f 1.5q, or both
+	(defq low (to-lower digits) n (length low) at (bskip "0123456789" low 0)
+		whole (> at 0) at (if (eql (elem-get (cat low " ") at) ".") (bskip "0123456789" low (inc at)) at) said :nil)
+	(when (and whole (eql (slice (cat low "  ") at (inc at)) "e"))
+		(defq from (if (find (elem-get (cat low "  ") (inc at)) "+-") (+ at 2) (inc at)) to (bskip "0123456789" (cat low " ") from))
+		(if (> to from) (setq said :t at to)))
+	(and (not said) (found? (slice (cat low "   ") at (+ at 3)) "nan") (setq said :t at (+ at 3)))
+	(and (< at n) (find (elem-get low at) "dfq") (setq said :t at (inc at)))
+	(and whole said (= at n)))
+
 (defun check-zero (file node)
 	;a number with a sign before it is read as a symbol by the tree
 	(and (find (elem-get node +tree_node_kind) '(:number :symbol)) (nempty? (defq text (elem-get node +tree_node_body)))
 		(defq digits (if (find (first text) "+-") (rest text) text))
-		(nempty? digits) (find (first digits) "0123456789.")
+		(nempty? digits) (find (first digits) "0123456789.") (not (number-kind? digits))
 		(find "." digits) (not (find "x" digits)) (not (find "e" digits))
 		(/= (bskipn +char_class_nonzero digits 0) (length digits))
 		(num? (defq val (catch (str-to-num digits) :t))) (= val 0)
@@ -434,7 +447,7 @@
 	;first that is not a digit of its base, or a second point
 	(and (find (elem-get node +tree_node_kind) '(:number :symbol)) (nempty? (defq text (elem-get node +tree_node_body)))
 		(defq digits (if (eql (first text) "-") (rest text) text))
-		(nempty? digits) (find (first digits) "0123456789")
+		(nempty? digits) (find (first digits) "0123456789") (not (number-kind? digits))
 		(defq low (to-lower digits) at 0 points 0
 			valid (case (if (> (length low) 1) (second low))
 				("x" (setq at 2) "0123456789abcdef.")
@@ -911,7 +924,10 @@
 		((starts-with "+float_" text) "float")
 		((find text '("+fp_pi" "+fp_hpi" "+fp_2pi")) "fixed")
 		((empty? (setq text (if (find (first text) "+-") (rest text) text))) :nil)
-		((find (first text) "0123456789") (if (find "." text) "fixed" "num"))))
+		((not (find (first text) "0123456789")) :nil)
+		((number-kind? text) (case (to-lower (last text)) ("f" "float") ("q" "fixed") (:t "double")))
+		((find "." text) "fixed")
+		("num")))
 
 (defun kind-made (node)
 	; (kind-made node) -> :nil | (maker kind)

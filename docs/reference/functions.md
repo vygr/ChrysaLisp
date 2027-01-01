@@ -25177,20 +25177,6 @@ not known
 each char of a str that is not of the class made a _, to be a file's name
 ```
 
-### str-to-double
-
-```code
-(str-to-double str) -> double
-
-the nearest double to a number in decimal, 1.5, -2.5e-3, 9.97231e-09, a
-tie to the even one. Its digits are a whole number m, and where the
-point is and the e a power of 10. An m of up to 2^53 and a power of up
-to 22 is one multiply or divide of two exact doubles, so the nearest.
-Any other is worked out near enough, then put right a bit at a time,
-m times the power checked against the halfway to the next double up
-and down as whole numbers
-```
-
 ### str-tree
 
 ```code
@@ -28345,7 +28331,8 @@ UTF-8 character
 ```code
 (tree-decode atom) -> atom
 
-an atom as (tree-encode) wrote it, the reader having taken its escapes
+an atom as (tree-encode) wrote it, or wrote it before the reader had doubles and floats, the reader having
+taken its escapes
 ```
 
 ### tree-encode
@@ -28353,8 +28340,7 @@ an atom as (tree-encode) wrote it, the reader having taken its escapes
 ```code
 (tree-encode atom) -> atom
 
-an atom as text the reader takes back the same: a float is a double
-and a double a fixed, as their types have it
+an atom as text the reader takes back the same
 ```
 
 ### tree-form?
@@ -28439,7 +28425,7 @@ collection, a list whose first item is a list, is an atom
 (tree-print stream forms)
 
 the typed lists of a collection written as text, indented, each atom
-as the reader takes it back, (tree-encode), an array as its hex
+as the reader takes it back, (tree-encode)
 ```
 
 ### tree-read

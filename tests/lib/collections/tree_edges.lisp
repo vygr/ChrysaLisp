@@ -50,8 +50,7 @@
 	(list (tree-load :nil) (tree-load (memory-stream)) (tree-load (string-stream "  \n")) (tree-load (string-stream "; just a comment"))))
 (assert-error "one cut short" (tree-load (string-stream "((:Fmap 1)\n\t:k")) "missing ) wrong_types")
 
-;an array of numbers is a tree value, of any kind, the hex of its bytes, so
-;each number comes back to the bit, a double and a float too
+;an array of numbers is a tree value, of any kind, and each number comes back to the bit, a double and a float too
 (defq +te_third (n2d (/ 1.0 3.0)) +te_tenth (n2f 0.1))
 (assert-list-eq "arrays not back, or of another kind" '()
 	(te-not-back (list (nums 1 -2 3) (fixeds 1.5 -2.25) (path 1.0 2.0) (doubles +te_third (neg +te_third))
@@ -66,8 +65,15 @@
 	(map (# (- (length %0) (find "\q" %0))) te_lines))
 (assert-true "and come back the same" (equal? (te-round te_long) te_long))
 
-;a double or a float alone is its bits, (:double "hex") (:float "hex"), as
-;the reader has no text for them; a symbol that does not print as itself is
+;short ones and a number alone are as they print, and what was written before a double had a text is read yet, its
+;bits in hex, alone and in an array, or the num they are
+(defq te_short (string-stream (cat "")))
+(tree-save te_short (list 1.5d 0.1f (doubles 1d -0.1d)))
+(assert-eq "as text" "((:list 3)\n\t1.5d\n\t0.1f\n\t((:doubles 2)\n\t\t1.0d -0.1d\n\t)\n)" (trim-end (str te_short) "\n"))
+(assert-list-eq "a tree of before" (list 1.5d 0.1f (doubles 1d 2d) (doubles 1d 2.5d))
+	(tree-load (string-stream {((:list 4) (:double "000000000000F83F") (:float "CDCCCC3D") ((:doubles 2) "000000000000F03F0000000000000040") ((:doubles 2) 0x3FF0000000000000 0x4004000000000000))})))
+
+;a symbol that does not print as itself is
 ;its name, (:sym "name"); one that does is as it was
 (assert-list-eq "numbers and symbols not back, or of another type" '()
 	(te-not-back (list "" -5 -1.5 :t 'a_symbol +te_third +te_tenth (sym "a b") (sym "a(b") (sym "12") (sym "-5") (sym "-"))))

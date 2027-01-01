@@ -97,10 +97,11 @@ Usage: check [options] [path] ...
     zero    a number written with a point that is too
             small for a fixed to hold, and so is 0.
     number  a number written with what is not a digit of
-            its base, 1e9: the reader takes every letter and
+            its base, 12ab: the reader takes every letter and
             digit after a first one, its base by the second,
             x o or b, and makes the number of those up to
-            the first that is not a digit of it, so 1e9 is 1.
+            the first that is not a digit of it, so 12ab is 12.
+            1e9 1.5d 1.5f 1.5q 1e-3f and 0nan are numbers.
     places  in a .shader, a number written with more than 4
             places after its point. A shader's number is
             read as a fixed and rounded to 4 places,

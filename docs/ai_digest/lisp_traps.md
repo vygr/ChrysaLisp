@@ -325,7 +325,8 @@ A compare is not.
 Change one, `(n2q 1)`, `(n2i 1.5)`, `(n2d 1.5)`.
 
 A fixed is rounded to the nearest 1/65536 as it is read, `0.001` is
-`0.00101`. For a double that is exact use `(str-to-double "0.001")`.
+`0.00101`. A double that is exact is written `0.001d`, and `(n2d
+0.001)` is that fixed made a double.
 
 ### A type is a chain of classes, and `x?` asks if a class is in it
 

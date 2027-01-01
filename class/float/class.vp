@@ -1,5 +1,6 @@
 (include "lib/asm/func.inc")
 (include "sys/math/class.inc")
+(include "sys/str/class.inc")
 (include "./class.inc")
 (include "././list/class.inc")
 
@@ -29,19 +30,24 @@
 	;trashes
 	;:r1-:r5, :d0-:d15
 
+	;as it is read back, the same to the bit. Who prints leans on :r6 up being left, as any :print leaves them
 	(structure slot 0
-		(ptr this stream tmp))
+		(ptr this stream)
+		(ptr kept6 kept7 kept8 kept9 kept10 kept11 kept12 kept13)
+		(struct buffer 48))
 
 	(vp-alloc slot_size)
-	(entry :float :print '(:r0 :r1))
+	(entry :float :print '((:rsp slot_this) :r1))
 
-	(save-fields :rsp '(slot_this slot_stream) '(:r0 :r1))
-	(call :stream :write_cstr '(:r1 "0x"))
+	(save-fields :rsp '(slot_stream slot_kept6 slot_kept7 slot_kept8 slot_kept9 slot_kept10 slot_kept11 slot_kept12 slot_kept13)
+		'(:r1 :r6 :r7 :r8 :r9 :r10 :r11 :r12 :r13))
 	(assign '((:rsp slot_this)) '(:r0))
-	(call :str :create_from_long '((:r0 +num_value) -16) '(:r0))
-	(assign '(:r0) '((:rsp slot_tmp)))
-	(call :stream :write '((:rsp slot_stream) (& :r0 +str_data) (:r0 +str_length)))
-	(call :obj :deref '((:rsp slot_tmp)))
+	(call :sys_str :from_real '((:r0 +num_value) 24 (& :rsp slot_buffer)) '(:r2))
+	(load-fields :rsp '(slot_kept6 slot_kept7 slot_kept8 slot_kept9 slot_kept10 slot_kept11 slot_kept12 slot_kept13)
+		'(:r6 :r7 :r8 :r9 :r10 :r11 :r12 :r13))
+	(assign '((& :rsp slot_buffer)) '(:r1))
+	(vp-sub-rr :r1 :r2)
+	(call :stream :write '((:rsp slot_stream) :r1 :r2))
 
 	(exit :float :print '((:rsp slot_this)))
 	(vp-free slot_size)

@@ -61,8 +61,8 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 
 *	**There is never any automatic coercion.** A class built on another
 	stands in for it, as polymorphism, but no value is ever turned into
-	another kind. `1` is read a `:num`, `1.0` a `:fixed` (16.16), `(n2d
-	1.5)` makes a `:double`. Arithmetic on two kinds is an error,
+	another kind. `1` is read a `:num`, `1.0` a `:fixed` (16.16), `1.5d`
+	a `:double`. Arithmetic on two kinds is an error,
 	`wrong_types`. A compare of two kinds is not: it compares what each
 	holds as it is, so `(= 1 1.0)` is `:nil`, `1.0` held as 65536, and
 	`(= 0 0.0)` is `:t` only because both are held as 0. Change one
@@ -70,19 +70,23 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 	of another kind is no error either, its bits go in as they are:
 	`(fixeds 1)` is `0.00002`, and `push`, `elem-set` and `fill` are the
 	same. `check`'s `kind` rule finds one that can be seen, a 0 too: it
-	is `+double_0`. A double no fixed can hold is `(const (str-to-double
-	"1.0717967697244912"))`, the nearest one exactly, never its bits.
+	is `0d`. A double no fixed can hold is written as it is,
+	`1.0717967697244912d`, never as its bits.
 
-*	**A written number is a `:num` or a `:fixed`, nothing else.** There
-	is no float or double written, and no exponent. The reader takes
-	every letter and digit after a first digit, its base by the second,
-	`x`, `o` or `b`, and makes the number of those up to the first that
-	is not a digit of its base, the rest left out without a word: `1e9`
-	is read `1`, `1.2.3` is `1.2`, `12ab` is `12`. A big double is `(n2d
-	1000000000)`, a small one `(/ +double_1 (n2d 1000000))`, and one a
-	hair under 1 `(- +double_1 (/ +double_1 (n2d 1000000)))`: a fixed is
-	16 bits after the point, so `(n2d 0.999999)` is 1 exactly. `check`'s
-	`number` rule finds an exponent or a stray digit, not that.
+*	**A written number says its kind.** `1` is a `:num` and `1.5` a `:fixed`.
+	A letter last says another: `1d` `1.5d` a `:double`, `1f` `1.5f` a
+	`:float`, `1q` a `:fixed`. An exponent with no letter is a `:double`,
+	`1e9`, `1.5e-3`, and goes with any of them, `1.5e-3f`. Each is the one
+	instance of it, as a `1` is, so none needs a `(const)`. Hex is as it was,
+	`0x1d` a `:num`. The reader takes every letter and digit after a first
+	digit, and leaves out the rest from one that is no digit, without a word:
+	`1.2.3` is `1.2`, `12ab` is `12`, `check`'s `number` rule finds those.
+	`(n2d 0.05)` is not `0.05d`: it is the nearest fixed to 0.05 made a
+	double, 0.0500030517578125d.
+
+*	**A number printed is read back the same to the bit,** of every kind, alone
+	or in a vector: a double is the fewest digits that are it, `0.1d`,
+	`1.0e21d`, without end `1e999d`, not a number `0nand`.
 
 *	**A quoted list is one list,** the same every time the code runs:
 	`(list)` for one to change.

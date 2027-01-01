@@ -3,6 +3,8 @@
 (include "././sstream/class.inc")
 (include "././lisp/class.inc")
 (include "././fixed/class.inc")
+(include "././double/class.inc")
+(include "././float/class.inc")
 
 (def-method :str :lisp_code)
 	;inputs
@@ -599,6 +601,69 @@
 (vp-label 'error)
 	(jump :lisp :repl_error '(:r1 "(str-to-num str)" +error_msg_wrong_types))
 	(signature '(:str))
+
+(def-func-end)
+
+(defun str-to-real (method cls prec usage)
+	; (str-to-real :method :class num str)
+	;the nearest number of a class to what a text is, after any spaces and its sign
+	(entry :str method '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 1)
+
+	(list-bind-args :r1 '(:r0) '(:str))
+	(loop-start)
+		(assign '((:r0 0 ub)) '(:r2))
+		(breakif '(:r2 = 0) (list :r2 '> (ascii-code " ")))
+		(vp-add-cr +byte_size :r0)
+	(loop-end)
+	(vp-push :r2)
+	(vpif (list :r2 '= (ascii-code "-")))
+		(vp-add-cr +byte_size :r0)
+	(elseif (list :r2 '= (ascii-code "+")))
+		(vp-add-cr +byte_size :r0)
+	(endif)
+	(call :sys_str :to_real (list :r0 prec) '(:r0))
+	(vp-pop :r2)
+	(vpif (list :r2 '= (ascii-code "-")))
+		(vp-cpy-cr (<< 1 (if (= prec 53) 63 31)) :r2)
+		(vp-xor-rr :r2 :r0)
+	(endif)
+	(call cls :create '(:r0) '(:r1))
+
+	(lisp-this :r0)
+	(exit :str method '(:r0 :r1))
+	(vp-ret)
+
+(vp-label 'error)
+	(jump :lisp :repl_error `(:r1 ,usage +error_msg_wrong_types))
+	(signature '(:str)))
+
+(def-method :str :lisp_to_double)
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r14, :d0-:d15
+
+	(str-to-real :lisp_to_double :double 53 "(str-to-double str)")
+
+(def-func-end)
+
+(def-method :str :lisp_to_float)
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r14, :d0-:d15
+
+	(str-to-real :lisp_to_float :float 24 "(str-to-float str)")
 
 (def-func-end)
 
