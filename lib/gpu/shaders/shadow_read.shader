@@ -9,10 +9,10 @@
 	(- 1.0 (/ (+ (floor (+ (* (:x c) 255.0) 0.5)) (/ (+ (floor (+ (* (:y c) 255.0) 0.5)) (:z c)) 255.0)) 255.0)))
 
 ;how far in a place is on a map, 1 from a little in, as quickly as ease
-;says, falling to 0 at its edge, 0 off it, and past its far face or so
-;near the light that what casts there was laid flat on its near one
+;says, falling to 0 at its edge, 0 off it, and so near the light that what
+;casts there was laid flat on its near face
 (defun shadow-in :float (:vec3 p :float ease)
-	(if (or (< (:z p) 0.0125) (> (:z p) 1.0)) (return 0.0))
+	(if (< (:z p) 0.0125) (return 0.0))
 	(clamp (* ease (min (- 1.0 (abs (:x p))) (- 1.0 (abs (:y p))))) 0.0 1.0))
 
 ;a turn for the reads of a dither, by chance at each place, and on by a

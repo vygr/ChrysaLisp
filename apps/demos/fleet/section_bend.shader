@@ -1,7 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Fleet, where a leaf of the ring's sections is, ./section.inc, for
 ; ./section_vertex.shader that draws it and ./section_sun.shader that
-; draws it into the sun's maps: the ring's frame, laid out flat, x round
+; draws it into the maps of the shade: the ring's frame, laid out flat, x round
 ; it at its outer face from where the first section starts, y in toward
 ; the axis, z along it, bent back round onto the ring as it turns now,
 ; as (section-world) does.

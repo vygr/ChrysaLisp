@@ -5,11 +5,13 @@ docs/reference/classes/Shadows.cwb
 ```
 
 ```code
-(Shadows maps [most own_texels own_soft own_casts]) -> shadows
+(Shadows maps [most own_texels own_soft own_casts own_each]) -> shadows
 
 the shade of a light by these maps of the world, (shadow-map), no more
 than three, and a map of its own for up to most objects, 4 of them if
-not said, 2048 pixels across, of the casters own_casts, 1
+not said, 2048 pixels across, of the casters own_casts, 1. Each is
+drawn every frame, or only those of the own_each biggest in the view
+and any that must, and of the rest one a frame, by turns
 ```
 
 ### :drawn_from
@@ -88,7 +90,7 @@ or :nil. Each draw names its files
 ```code
 (. shadows :pictures [key]) -> pictures
 
-and its pictures, to follow those the draw's own shader declares
+and its pictures, to go before those the draw's own shader declares
 ```
 
 ### :rung

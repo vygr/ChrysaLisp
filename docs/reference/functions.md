@@ -20145,6 +20145,14 @@ out for it is out_slots numbers, where it is, 4, then its varyings.
 across a map, square to the light, as near along as can be
 ```
 
+### shadow-along
+
+```code
+(shadow-along lens by) -> mat4
+
+the view a map was drawn with, gone by so far with what is on it
+```
+
 ### shadow-cut
 
 ```code
@@ -20173,7 +20181,7 @@ a map of the world wide across, its middle where the eye is, named as
 its pass is to be. And, if they are not as here:
 	:texels 4096	how many pixels across it is
 	:deep			how deep along the light, 3 times as it is wide
-	:ahead 0d		how far ahead of the eye its middle is, level, of its
+	:ahead 0d		how far ahead of the eye its middle is, the way it looks, of its
 					width
 	:every 1		drawn each frame; or one frame in so many, the maps
 					taking turns; or :due, as the eye has gone a way over
@@ -20215,6 +20223,15 @@ no less than half, the next of sizes an eighth of an octave apart
 where along one way an own map is, from its object's middle, for need,
 (least most), of its box's half to be on it: a step of the whole, its
 middle a whole number of its pixels from the object's
+```
+
+### shadow-square
+
+```code
+(shadow-square centre way size deep [pixel]) -> mat4
+
+the light's view of a square of the world, so wide and deep, centre in
+its middle, or that moved to a whole number of pixels from the world's
 ```
 
 ### shadow-step

@@ -828,8 +828,8 @@ drawn in pieces small for how far a lamp goes. Robots' courses are lit so.
 
 ### The shade of the light
 
-`lib/gpu/shadows.inc`, `(Shadows maps [most own_texels own_soft own_casts])`,
-is the shade of a light far off, the sun's or the moon's, all of it: no app
+`lib/gpu/shadows.inc`, `(Shadows maps [most own_texels own_soft own_casts
+own_each])`, is the shade of a light far off, the sun's or the moon's, all of it: no app
 fits a map to the view, says a bias, or reads a map of its own. What a map is,
 how it is read and when it is drawn again is settled there the once.
 
@@ -870,6 +870,10 @@ how it is read and when it is drawn again is settled there the once.
   and for any that `must`. One that is to have a map waits till the one to
   lose its own has eased out of it.
 
+* With `own_each` only so many of them, the biggest, and any that `must`, are
+  drawn every frame, and of the rest one a frame, by turns, each of its whole
+  object and going along with it meanwhile: a fleet of ships has one each so.
+
 * `draws_fn`, `(vals near casts key)`, gives the draws of what casts into one
   map: `vals` are their inputs, `(sun-box? near lo hi)` is whether a box is on
   it. Each thing that casts has a vertex shader that imports
@@ -878,7 +882,7 @@ how it is read and when it is drawn again is settled there the once.
 
 * A pixel shader imports `lib/gpu/shaders/shadows.shader`, first of all, and
   asks `(shadows-reach place facing way)`, how much of the light gets to a
-  place. Its draw has `(:vals)` among its inputs and `(:pictures)` after its
+  place. Its draw has `(:vals)` among its inputs and `(:pictures)` before its
   own pictures; the draw of an object with its own map says its key. No vertex
   shader knows of it.
 

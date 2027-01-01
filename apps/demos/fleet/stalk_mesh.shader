@@ -10,7 +10,7 @@
 ; for end now and then along it, so it repeats less. Every 300 m a
 ; collar round it, a beacon blinking on it. Lit as all that is built is,
 ; ./hull.shader: the sun, the planet's own light, the shots near it, the
-; station's shade by the sun's map, the plates polished to a mirror, and
+; station's shade, lib/gpu/shadows.inc, the plates polished to a mirror, and
 ; the rails and pipes a little, showing the planet and the sky.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -34,16 +34,13 @@
 (definput :vec4 light0 light1 light2 light3 light4 light5 light6 light7)
 (definput :vec3 hue0 hue1 hue2 hue3 hue4 hue5 hue6 hue7)
 (definput :float lights_on)
-;the sun's map: is it on, how many pixels across, and how much nearer
-;the sun a place may be found than it is; the close map's
-(definput :float sun_on sun_texels sun_bias close_texels close_bias)
 
 ;the face: its bump, the slopes across and along, 1/2 flat, and how
 ;shiny, and its paint
 (deftexture stalk_bump :mip)
 (deftexture stalk_paint :mip)
 
-(defvarying :vec3 place facing local sun_at close_at)
+(defvarying :vec3 place facing local)
 
 ;the seams' glow, the collars and their beacons; how far apart the
 ;collars are and how long each is, metres; a face's width and length,
@@ -73,7 +70,7 @@
 		n (normalize (- n0 (* tu (:x slope)) (* tv (:y slope))))
 		shine (* (:z bump) (- 1.0 on_collar))
 		base (mix paint collar on_collar)
-		sunny (hull_sun n0 place sun_at close_at sun planet_mid planet_size sun_on sun_texels sun_bias close_texels close_bias)
+		sunny (hull_sun n0 place sun planet_mid planet_size)
 		;its light, as all that is built is lit
 		colour (+ (hull_light base n shine place sun planet_mid eye planet_size
 				sunny

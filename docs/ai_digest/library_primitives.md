@@ -3489,7 +3489,7 @@ draws of a `Render-tris`, its mesh told to that the once.
 
 	*	`(shadow-map name wide [:key val ...]) -> shadow_map`
 
-	*	`(Shadows maps [most own_texels own_soft own_casts]) -> shadows`
+	*	`(Shadows maps [most own_texels own_soft own_casts own_each]) -> shadows`
 
 	*	`(beacons-as beacons ((at_name beam_name tone_name) ...)) -> ((name
 		val) ...)`, few of them, each as inputs by an app's own names, for its

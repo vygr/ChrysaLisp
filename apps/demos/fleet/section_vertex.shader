@@ -18,13 +18,10 @@
 (import "apps/demos/fleet/kinds.inc")
 (import "apps/demos/fleet/section_bend.shader")
 (import "apps/demos/fleet/hull_round.shader")
-(import "lib/gpu/shaders/sun_place.shader")
 
 (defreversed)
 
-(definput :mat4 lens sun_lens close_lens)
-(definput :float sun_push 0.0)
-(definput :float close_push 0.0)
+(definput :mat4 lens)
 ;the ring's frame in the world, across, along and up its axis, how far
 ;it has turned now and the radius of its outer face
 (definput :vec3 ring_x ring_y ring_z)
@@ -45,7 +42,7 @@
 (defattr :vec3 normal)
 (definstance :vec4 at turn size start own)
 
-(defvarying :vec3 place facing marks sun_at close_at way)
+(defvarying :vec3 place facing marks way)
 
 (defun main :vec4 ()
 	;its panels by where it stood and the way it faced, its turn then
@@ -77,6 +74,4 @@
 	(setq way (* round (:x n)))
 	(setq way (- way (* out (:y n))))
 	(setq way (+ way (* ring_z (:z n))))
-	(setq sun_at (:xyz (* sun_lens (sun-place place facing sun_push)))
-		close_at (:xyz (* close_lens (sun-place place facing close_push))))
 	(* lens (vec4 place 1.0)))

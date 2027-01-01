@@ -170,12 +170,15 @@ their compartments, and what is hit opens there and shows what is inside.
   farm of children, `child.lisp`, and kept under `cache/fleet/`.
 
 * **What is drawn**: of a vessel only the sections that reach the view, or the
-  sun's map being drawn. A ship's own sun's map is drawn every frame while the
-  ship is in view and near, or on its way out; of those in view but far off
-  one a frame, in turn, the others read as they were last drawn; and none of a
-  ship out of view, `(ship-maps)`. The station's own is drawn every
-  frame the ring is in view, which turns, and a far ship's every other. It is how many draws a frame has that costs
+  map of the shade being drawn. It is how many draws a frame has that costs
   here, on the CPU, not what the GPU is given.
+
+* **The shade**, `lib/gpu/shadows.inc`: a map of what is round the eye, 240 m
+  across, and one of its own for the station and for each ship in view, up to
+  six, `(ships-shaded)`, each fitted to what is seen of it. The station's and
+  the two biggest ships' are drawn every frame, and of the rest one a frame, by
+  turns, each going along with its ship meanwhile. A machine that can not keep
+  up has fewer sub-frames first, then less of the shade, `(detail-set)`.
 
 * **The shields**, `shield.inc`: a zone each, `(zone-of)`, a generator each,
   where it stands felt for on each design, `(shield-site)`, high up and flat

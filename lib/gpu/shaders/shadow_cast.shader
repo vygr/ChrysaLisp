@@ -19,4 +19,4 @@
 ;laid on its near face, a hundredth in, for just on it the GPU draws
 ;none, so it still shades all of the map however far off it is
 (defun shadow-cast :vec4 (:vec4 at)
-	(vec4 (:x at) (:y at) (max (:z at) 0.01) 1.0))
+	(vec4 (:x at) (:y at) (max (:z at) 0.01) (:w at)))

@@ -19,7 +19,7 @@
 ;	(. shadows :frame render way eye forward sides)
 ;	(. shadows :passes draws_fn)		the passes, for (. render :frame)
 ;	(. shadows :vals key)				its inputs for a draw, and
-;	(. shadows :pictures key)			its pictures, last of the draw's
+;	(. shadows :pictures key)			its pictures, first of the draw's
 ;
 ; where a draw that is of an object with its own map says its key, and
 ; any other :nil. draws_fn is asked for what casts into one map, drawn by
@@ -68,7 +68,7 @@
 ;that counts, which step of its size it is across and up, its view, how
 ;wide a pixel is and how big it is in the view
 (enums +shadow_own 0
-	(enum key mid halves must slot part steps lens pixel big))
+	(enum key mid halves must slot part steps lens pixel drawn big))
 
 ;how many maps a pixel shader reads, and the inputs of each,
 ;lib/gpu/shaders/shadow_slot.shader
@@ -114,7 +114,7 @@
 	;its pass is to be. And, if they are not as here:
 	;	:texels 4096	how many pixels across it is
 	;	:deep			how deep along the light, 3 times as it is wide
-	;	:ahead 0d		how far ahead of the eye its middle is, level, of its
+	;	:ahead 0d		how far ahead of the eye its middle is, the way it looks, of its
 	;					width
 	;	:every 1		drawn each frame; or one frame in so many, the maps
 	;					taking turns; or :due, as the eye has gone a way over
@@ -155,6 +155,22 @@
 	(if (> long 0.0001d) (nums-scale out (recip (sqrt long)))
 		;along is the light's own way, any other will do
 		(vec-norm (vec-cross-3d way (if (> (abs (first way)) 0.5d) (const (doubles 0d 1d 0d)) (const (doubles 1d 0d 0d)))))))
+
+(defun shadow-square (centre way size deep &optional pixel)
+	; (shadow-square centre way size deep [pixel]) -> mat4
+	;the light's view of a square of the world, so wide and deep, centre in
+	;its middle, or that moved to a whole number of pixels from the world's
+	(defq across (shadow-across way (vec-cross-3d (const (doubles 0d 1d 0d)) way)) up (shadow-up way across)
+		a (nums-dot across centre) u (nums-dot up centre) f (neg (nums-dot way centre)) half (* 0.5d size) half_deep (* 0.5d deep))
+	(if pixel (setq a (* pixel (floor (/ a pixel))) u (* pixel (floor (/ u pixel)))))
+	(shadow-lens way across (- a half) (+ a half) (- u half) (+ u half) (- f half_deep) (+ f half_deep)))
+
+(defun shadow-along (lens by)
+	; (shadow-along lens by) -> mat4
+	;the view a map was drawn with, gone by so far with what is on it
+	(defq out (cat lens))
+	(each (# (elem-set out (+ %0 3) (- (elem-get lens (+ %0 3)) (nums-dot (slice lens %0 (+ %0 3)) by)))) '(0 4 8))
+	out)
 
 (defun shadow-cut (places eye side)
 	; (shadow-cut places eye side) -> places
@@ -224,13 +240,15 @@
 		over (- room size) mid (max (neg over) (min over (* 0.5d (+ least most)))) mid (* pixel (floor (+ 0.5d (/ mid pixel)))))
 	(list (- mid size) (+ mid size) step))
 
-(defclass Shadows (maps &optional most own_texels own_soft own_casts) :nil
-	; (Shadows maps [most own_texels own_soft own_casts]) -> shadows
+(defclass Shadows (maps &optional most own_texels own_soft own_casts own_each) :nil
+	; (Shadows maps [most own_texels own_soft own_casts own_each]) -> shadows
 	;the shade of a light by these maps of the world, (shadow-map), no more
 	;than three, and a map of its own for up to most objects, 4 of them if
-	;not said, 2048 pixels across, of the casters own_casts, 1
+	;not said, 2048 pixels across, of the casters own_casts, 1. Each is
+	;drawn every frame, or only those of the own_each biggest in the view
+	;and any that must, and of the rest one a frame, by turns
 	(def this :maps maps :most (ifn most 4) :own_texels (ifn own_texels 2048) :own_soft (ifn own_soft +shadow_soft_dither)
-		:own_casts (ifn own_casts 1) :owns (pmap) :asked (list) :taken (list) :own_pixels 0 :seen (list) :way :nil :on :nil :count 0 :rung 0 :due (list)
+		:own_casts (ifn own_casts 1) :own_each own_each :all_due :t :owns (pmap) :asked (list) :taken (list) :own_pixels 0 :seen (list) :way :nil :on :nil :count 0 :rung 0 :due (list)
 		:child :nil :kept (pmap) :blank (sun-picture 1) :drew 0)
 
 	(defmethod :own (key mid halves &optional must)
@@ -240,7 +258,7 @@
 		;it and of the ground round it its shade falls on if that is to be as
 		;sharp, and the three half ways of the box, its longest first. One
 		;that must have it is the last to lose it as the GPU can not keep up
-		(push (get :asked this) (list key mid halves must -1 0d '(0 0) :nil 0d 0d))
+		(push (get :asked this) (list key mid halves must -1 0d '(0 0) :nil 0d 0 0d))
 		this)
 
 	(defmethod :stale (&optional name)
@@ -248,6 +266,7 @@
 		;what the map of that name holds has changed, or all of them: it is
 		;drawn again at the next frame
 		(each (# (if (or (not name) (eql name (elem-get %0 +shadow_map_name))) (elem-set %0 +shadow_map_lens :nil))) (get :maps this))
+		(unless name (def this :all_due :t))
 		this)
 
 	(defmethod :rungs ()
@@ -296,23 +315,19 @@
 			(when (or (not had) (< (nums-dot had way) +shadow_turned))
 				(. this :stale)
 				(def this :way (setq had way)))
-			(defq level (vec-norm (doubles (first forward) 0d (+ (third forward) 0.000001d))))
 			(each (lambda (shadow)
 					(enum-bind +shadow_map shadow wide texels deep ahead every lens mid look drawn)
-					(defq at (nums-add eye (nums-scale level (* wide ahead))) pixels (>> texels halved))
+					(defq at (nums-add eye (nums-scale forward (* wide ahead))) pixels (>> texels halved))
 					(when (or (not lens) (if (num? every) (= (% (+ count (!)) (if (= every 1) 1 (* every less))) 0)
 							(or (> (- now drawn) +shadow_age) (> (vec-length-squared (nums-sub at mid)) (* wide wide +shadow_moved +shadow_moved))
-								(and (> ahead 0d) (< (nums-dot level look) +shadow_looked)))))
+								(and (> ahead 0d) (< (nums-dot forward look) +shadow_looked)))))
 						;its middle moves a pixel of it at a time, from the world's
 						;middle, so the shade of what is still is still on it
-						(defq across (shadow-across had (vec-cross-3d (const (doubles 0d 1d 0d)) had)) up (shadow-up had across)
-							pixel (/ wide (n2d pixels)) half (* 0.5d wide) low (nums-dot had at)
-							a (* pixel (floor (/ (nums-dot across at) pixel))) u (* pixel (floor (/ (nums-dot up at) pixel))))
-						(elem-set shadow +shadow_map_lens (shadow-lens had across (- a half) (+ a half) (- u half) (+ u half)
-							(- (neg low) (* 0.5d deep)) (+ (neg low) (* 0.5d deep))))
+						(defq pixel (/ wide (n2d pixels)))
+						(elem-set shadow +shadow_map_lens (shadow-square at had wide deep pixel))
 						(elem-set shadow +shadow_map_eye eye)
 						(elem-set shadow +shadow_map_mid at)
-						(elem-set shadow +shadow_map_look level)
+						(elem-set shadow +shadow_map_look forward)
 						(elem-set shadow +shadow_map_drawn now)
 						(elem-set shadow +shadow_map_pixels pixels)
 						(elem-set shadow +shadow_map_pixel pixel)
@@ -338,12 +353,18 @@
 					out) asked (list))
 			seen (sort seen (lambda (a b) (if (> (elem-get a +shadow_own_big) (elem-get b +shadow_own_big)) -1 1)))
 			owns (pmap) taken (list) left most
+			each_frame (ifn (get :own_each this) (length seen)) all_due (get :all_due this) count (get :count this) turn :nil least count
 			;one that had none waits till one that is to lose its own has eased
 			;out of it, so there are never more than there is room to read
 			room (- most (length (filter (# (and (not (elem-get %0 +shadow_own_must)) (pfind had (first %0)))) seen))))
+		;of the small ones, whose turn it is, the one drawn the longest ago
+		(each! (lambda (own)
+				(and (defq old (pfind had (first own))) (or (not turn) (< (elem-get old +shadow_own_drawn) least))
+					(setq least (elem-get old +shadow_own_drawn) turn (first own))))
+			(list seen) (min each_frame (length seen)))
 		(each (lambda (own)
 				(enum-bind +shadow_own own key mid halves must slot part steps lens)
-				(defq old (pfind had key) wanted (or must (and (> left 0) (or old (> room 0)))))
+				(defq small (and (not must) (>= (!) each_frame)) old (pfind had key) wanted (or must (and (> left 0) (or old (> room 0)))))
 				(when (and wanted (not must))
 					(-- left)
 					(unless old (-- room)))
@@ -353,21 +374,30 @@
 					((and wanted (not old) (not (find key was))) 1d)
 					(wanted (min 1d (+ part +shadow_part)))
 					((max 0d (- part +shadow_part)))))
-				(when (> part 0d)
-					(defq across (shadow-across way (first halves)) up (shadow-up way across)
-						wide (map (lambda (along) (shadow-size (reduce (# (+ %0 (abs (nums-dot %1 along)))) halves 0d))) (list across up way))
-						needs (if (list? lens)
-							(map (lambda (along half)
-									(defq on (map (# (nums-dot along (nums-sub %0 mid))) lens))
-									(list (max (neg half) (apply (const min) on)) (min half (apply (const max) on))))
-								(list across up) wide)
-							(map! (# (list (neg %0) %0)) (list wide) 0 2)))
-					(bind '((a0 a1 sa) (u0 u1 su)) (map (# (shadow-span %0 %1 %2 pixels)) needs wide steps))
-					(defq a (nums-dot across mid) u (nums-dot up mid) f (neg (nums-dot way mid)) deep (third wide))
-					(push taken (setq own (list key mid halves must slot part (list sa su)
-						(shadow-lens way across (+ a a0) (+ a a1) (+ u u0) (+ u u1) (- f (* deep 1.1d)) (+ f (* deep +shadow_own_deep)))
-						(/ (max (- a1 a0) (- u1 u0)) (n2d pixels)) (elem-get own +shadow_own_big))))
-					(pinsert owns key own)))
+				(cond
+					((<= part 0d))
+					((and old small (not all_due) (nql key turn) (= (first steps) 0) (= (second steps) 0))
+						;not its turn: the map it has goes along with it
+						(push taken (setq own (cat old)))
+						(elem-set own +shadow_own_lens (shadow-along (elem-get old +shadow_own_lens) (nums-sub mid (elem-get old +shadow_own_mid))))
+						(elem-set own +shadow_own_mid mid)
+						(elem-set own +shadow_own_part part)
+						(pinsert owns key own))
+					(:t (defq across (shadow-across way (first halves)) up (shadow-up way across)
+							wide (map (lambda (along) (shadow-size (reduce (# (+ %0 (abs (nums-dot %1 along)))) halves 0d))) (list across up way))
+							;all of a small one, for it is not fitted to the view each frame
+							needs (if (and (list? lens) (not small))
+								(map (lambda (along half)
+										(defq on (map (# (nums-dot along (nums-sub %0 mid))) lens))
+										(list (max (neg half) (apply (const min) on)) (min half (apply (const max) on))))
+									(list across up) wide)
+								(map! (# (list (neg %0) %0)) (list wide) 0 2)))
+						(bind '((a0 a1 sa) (u0 u1 su)) (map (# (shadow-span %0 %1 %2 pixels)) needs wide steps))
+						(defq a (nums-dot across mid) u (nums-dot up mid) f (neg (nums-dot way mid)) deep (third wide))
+						(push taken (setq own (list key mid halves must slot part (list sa su)
+							(shadow-lens way across (+ a a0) (+ a a1) (+ u u0) (+ u u1) (- f (* deep 1.1d)) (+ f (* deep +shadow_own_deep)))
+							(/ (max (- a1 a0) (- u1 u0)) (n2d pixels)) count (elem-get own +shadow_own_big))))
+						(pinsert owns key own))))
 			seen)
 		;each keeps the picture it had, a new one the first that is free
 		(defq used (map (# (elem-get %0 +shadow_own_slot)) taken) next 0)
@@ -376,9 +406,9 @@
 					(while (find next used) (++ next))
 					(push used next)
 					(elem-set own +shadow_own_slot next))
-				(push due (list (cat "own " (str (elem-get own +shadow_own_slot))) pixels (elem-get own +shadow_own_lens) casts (elem-get own +shadow_own_key))))
+				(if (= (elem-get own +shadow_own_drawn) count) (push due (list (cat "own " (str (elem-get own +shadow_own_slot))) pixels (elem-get own +shadow_own_lens) casts (elem-get own +shadow_own_key)))))
 			taken)
-		(def this :owns owns :taken taken :own_pixels pixels :seen (map (const first) seen))
+		(def this :all_due :nil :owns owns :taken taken :own_pixels pixels :seen (map (const first) seen))
 		this)
 
 	(defmethod :passes (draws_fn)
@@ -436,7 +466,7 @@
 
 	(defmethod :pictures (&optional key)
 		; (. shadows :pictures [key]) -> pictures
-		;and its pictures, to follow those the draw's own shader declares
+		;and its pictures, to go before those the draw's own shader declares
 		(second (. this :made key)))
 
 	(defmethod :status ()
@@ -447,6 +477,6 @@
 	)
 
 ;module
-(export-symbols '(shadow-map shadow-lens shadow-across shadow-up shadow-sight))
+(export-symbols '(shadow-map shadow-square shadow-lens shadow-across shadow-up shadow-sight))
 (export-classes '(Shadows))
 (env-pop)

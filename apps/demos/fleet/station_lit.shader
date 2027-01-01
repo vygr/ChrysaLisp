@@ -50,10 +50,6 @@
 (definput :vec4 light0 light1 light2 light3 light4 light5 light6 light7)
 (definput :vec3 hue0 hue1 hue2 hue3 hue4 hue5 hue6 hue7)
 (definput :float lights_on)
-;the sun's map: is it on, how many pixels across, and how much nearer
-;the sun a place may be found than it is; the close map's, its pixels
-;across 0 if it is not read
-(definput :float sun_on sun_texels sun_bias close_texels close_bias)
 ;is the part painted, 1, or bare metal, 0
 (definput :float painted)
 ;how hard a ship's engines burn, its plasma's brightness, 0 cold
@@ -74,7 +70,7 @@
 ;the sheet of the letters, each blurred, white where it is
 (deftexture name_sheet :mip)
 
-(defvarying :vec3 place facing marks sun_at close_at way)
+(defvarying :vec3 place facing marks way)
 
 ;a panel of the hull and of a wall, metres along and round, along a
 ;whole number to a section of the ring at its middle, 36 and 54, two and
@@ -288,7 +284,7 @@
 		;the clear coat over the paint: the world in it, more edge on, the
 		;sun's glint off the bent face and the paint's glow round it, as
 		;much as the sun reaches it
-		sunny (hull_sun flat place sun_at close_at sun planet_mid planet_size sun_on sun_texels sun_bias close_texels close_bias)
+		sunny (hull_sun flat place sun planet_mid planet_size)
 		toward (max (dot (reflect (- 0.0 view) n) sun) 0.0)
 		mirrors (coat-edge (abs (dot view flat)))
 		coated (coat-seen coloured sunlight seen place mirrors toward sunny 0.0))

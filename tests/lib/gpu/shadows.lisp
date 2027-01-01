@@ -123,6 +123,19 @@
 (assert-list-eq "at the last rung the one that must, of half the pixels" '(("own" 512))
 	(map (# (list (slice (first %0) 0 3) (second %0))) (shd-passes shd_most)))
 
+;five objects, the two biggest drawn each frame and the rest by turns, each
+;of those whole on its map, that goes along with it meanwhile
+(defq shd_turns (Shadows (list (shadow-map "wide" 600d :every :due)) 5 1024 :nil :nil 2))
+(defun shd-five (by)
+	(shd-frame shd_turns shd_stub shd_sun shd_far (map (# (list %0 (nums-add (doubles (* 3d (n2d (- %0 2))) 1d (* -4d (n2d %0))) by) (shd-halves 0d) :nil)) '(0 1 2 3 4)))
+	(sort (map (const last) (filter (const last) (map (# (list (first %0) (last %0))) (get :due shd_turns)))) (const -)))
+(assert-list-eq "all at the first, then the two and one more, each in its turn" '((0 1 2 3 4) (0 1 2) (0 1 3) (0 1 4) (0 1 2))
+	(map (lambda (&ignore) (shd-five (doubles 0d 0d 0d))) '(0 1 2 3 4)))
+(defun shd-four (by) (shd-on (second (first (. shd_turns :vals 4))) (nums-add (doubles 6.5d 1.2d -16.3d) by)))
+(defq shd_was (shd-four (doubles 0d 0d 0d)) shd_by (doubles 0.4d 0.1d -0.3d))
+(shd-five shd_by)
+(assert-true "a map not drawn this frame goes with its object" (< (vec-dist (apply (const doubles) shd_was) (apply (const doubles) (shd-four shd_by))) 0.001d))
+
 ;what the maps say, and what a line to the light says, in a scene of what goes wrong:
 ;land that rolls, with a low sun along it, a slab, a wall thinner than the
 ;wide map's pixel, posts and a rail, a box on a box and a ball

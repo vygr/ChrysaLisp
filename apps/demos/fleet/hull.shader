@@ -2,8 +2,7 @@
 ; Fleet, the light on what is built, the beanstalk's and the station's,
 ; for a pixel shader to import, ./stalk_mesh.shader and
 ; ./station_lit.shader. Lit by the sun as much as the planet lets it
-; through and the sun's maps, lib/gpu/sun.inc, the station's and the
-; close one round the eye, lib/gpu/shaders/close.shader, let it reach,
+; through and the maps of the shade, lib/gpu/shadows.inc, let it reach,
 ; its glint,
 ; the planet's own light from below, wrapping round its sides, the
 ; planet filling half the sky, the nebula's, so it is never black, and
@@ -11,8 +10,8 @@
 ; is a mirror, showing what is round it: the planet below, its land,
 ; sea, clouds and lights, lib/gpu/shaders/planet.shader, and the sky,
 ; the nebula and the stars, lib/gpu/shaders/space_sky_map.shader, as the
-; sky shader has them, ./sky.shader. An imported file has no inputs:
-; the pixel shader has them, and gives them:
+; sky shader has them, ./sky.shader. Imported first, for the shade's
+; names. The pixel shader has the inputs, and gives them:
 ;
 ;	(definput :vec3 sun planet_mid eye pole meridian)
 ;	(definput :float planet_size cloud_clock)
@@ -20,22 +19,20 @@
 ;	(definput :vec2 sky_pixels planet_pixels cloud_pixels)
 ;	(definput :vec4 light0 light1 light2 light3 light4 light5 light6 light7)
 ;	(definput :vec3 hue0 hue1 hue2 hue3 hue4 hue5 hue6 hue7)
-;	(definput :float lights_on sun_on sun_texels sun_bias close_texels close_bias)
+;	(definput :float lights_on)
 ;	...
 ;	(hull_light base n shine place sun planet_mid eye planet_size
-;		(hull_sun flat place sun_at close_at sun planet_mid planet_size
-;			sun_on sun_texels sun_bias close_texels close_bias)
+;		(hull_sun flat place sun planet_mid planet_size)
 ;		(if (> shine 0.12) (hull_mirror flat place eye planet_mid planet_size sun pole meridian
 ;			sky_pixels planet_pixels cloud_pixels cloud_clock storm0 storm1 storm2 air_blue air_red) (vec3 0.0))
 ;		(if (> lights_on 0.0) (hull_shots place n light0 ... hue7) (vec3 0.0)))
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/shaders/shadows.shader")
 (import "lib/gpu/shaders/noise.shader")
 (import "lib/gpu/shaders/space_sky_map.shader")
 (import "lib/gpu/shaders/planet.shader")
 (import "lib/gpu/shaders/lights.shader")
-(import "lib/gpu/shaders/sun.shader")
-(import "lib/gpu/shaders/close.shader")
 
 ;what a mirror of face flat at a place p sees from the eye at: the eye's
 ;way off the face itself, flat, not bent by its bump, as a polished plate
@@ -56,11 +53,10 @@
 (defun hull_shots :vec3 (:vec3 p n :vec4 l0 l1 l2 l3 l4 l5 l6 l7 :vec3 h0 h1 h2 h3 h4 h5 h6 h7)
 	(+ (lights-four l0 l1 l2 l3 h0 h1 h2 h3 p n) (lights-four l4 l5 l6 l7 h4 h5 h6 h7 p n)))
 
-;how much of the sun reaches a place, p, in metres, at and close_at in
-;the sun's maps, facing flat: the planet not between, nor anything in
-;its maps, (close-reach)
-(defun hull_sun :float (:vec3 flat p at close_at to_sun mid :float size on texels bias ctexels cbias)
-	(* (planet_sun_seen to_sun (- mid (/ p size))) (close-reach at close_at flat to_sun on texels bias ctexels cbias)))
+;how much of the sun reaches a place, p, in metres, facing flat: the
+;planet not between, nor anything on the maps of the shade
+(defun hull_sun :float (:vec3 flat p to_sun mid :float size)
+	(* (planet_sun_seen to_sun (- mid (/ p size))) (shadows-reach p flat to_sun)))
 
 ;the light on a face at a place p of a colour base, as shiny as shine, 1
 ;a mirror: its normal n bent by its bump; the way to the sun, the

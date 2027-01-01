@@ -12,15 +12,12 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "apps/demos/fleet/vessel.shader")
-(import "lib/gpu/shaders/sun_place.shader")
 (import "lib/gpu/shaders/kind.shader")
 (import "apps/demos/fleet/kinds.inc")
 
 (defreversed)
 
-(definput :mat4 model lens sun_lens close_lens)
-(definput :float sun_push 0.0)
-(definput :float close_push 0.0)
+(definput :mat4 model lens)
 ;how far it has fallen, all of a draw as one, lib/wreck/'s (wreck-drop)
 (definput :float drop 0.0)
 
@@ -28,7 +25,7 @@
 (defattr :vec3 normal)
 (definstance :vec4 at turn size start own)
 
-(defvarying :vec3 place facing marks sun_at close_at way)
+(defvarying :vec3 place facing marks way)
 
 ;how high the panel of a wall of ports is, ./station_lit.shader
 (defconst port_high 8.5)
@@ -68,6 +65,4 @@
 		;two long where the two ways are left handed, ./station_lit.shader
 		ran (* (quat-turn turn (quat-turn q1 go)) (if (< (dot (cross n0 go) up) 0.0) 2.0 1.0)))
 	(setq place (:xyz (* model (vec4 p 1.0))) facing (normalize (:xyz (* model (vec4 n 0.0)))) way (:xyz (* model (vec4 ran 0.0))))
-	(setq sun_at (:xyz (* sun_lens (sun-place place facing sun_push)))
-		close_at (:xyz (* close_lens (sun-place place facing close_push))))
 	(* lens (vec4 place 1.0)))

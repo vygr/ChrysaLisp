@@ -71,4 +71,7 @@
 		((kind-from soft +shadow_soft_dither) (setq got (@-dither q texels d)))
 		((kind-from soft +shadow_soft_three) (setq got (@-three q texels d)))
 		(:t (setq got (@-one q texels d))))
+	;past its far face what it has still casts, but there may be more between
+	;that is not on it: dark is dark, and what is open is for the next map
+	(if (> d 1.0) (setq in (* in (- 1.0 got)) got 0.0))
 	(vec3 (+ lit (* in got)) (- rest in) all))
