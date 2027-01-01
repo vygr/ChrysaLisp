@@ -16,19 +16,21 @@
 #include <objc/message.h>
 #include <objc/runtime.h>
 
+// the app of this process, made the first time it is asked for. It is of SDL's
+// class, as SDL's makes a quit from the Dock a quit event, where a plain one
+// ends the process there and then. Made here and not by SDL, SDL adds no menu,
+// whose keys, Cmd Q W H and M, are the desktop's
+
+static id macos_app()
+{
+	Class app_class = (Class)objc_getClass("SDL3Application");
+	if (!app_class) app_class = (Class)objc_getClass("NSApplication");
+	return app_class ? ((id (*)(Class, SEL))objc_msgSend)(app_class, sel_registerName("sharedApplication")) : nullptr;
+}
+
 static void set_macos_activation_policy(intptr_t policy)
 {
-	Class nsapp_class = (Class)objc_getClass("NSApplication");
-	if (nsapp_class)
-	{
-		SEL shared_app_sel = sel_registerName("sharedApplication");
-		id app = ((id (*)(Class, SEL))objc_msgSend)(nsapp_class, shared_app_sel);
-		if (app)
-		{
-			SEL set_policy_sel = sel_registerName("setActivationPolicy:");
-			((BOOL (*)(id, SEL, intptr_t))objc_msgSend)(app, set_policy_sel, policy);
-		}
-	}
+	if (id app = macos_app()) ((BOOL (*)(id, SEL, intptr_t))objc_msgSend)(app, sel_registerName("setActivationPolicy:"), policy);
 }
 #endif
 
@@ -164,6 +166,9 @@ void host_gui_init(host_gui_rect *rect, uint64_t flags)
 #if defined(__APPLE__)
 	// NSApplicationActivationPolicyRegular, or Accessory, no Dock icon
 	set_macos_activation_policy(hidden ? 1 : 0);
+	// till this a quit from the Dock is not even told of. SDL does it only
+	// for an app it made
+	if (id app = macos_app()) ((void (*)(id, SEL))objc_msgSend)(app, sel_registerName("finishLaunching"));
 #endif
 #if defined(__linux__)
 	// on Linux a hidden desktop is drawn offscreen and never asks for the
