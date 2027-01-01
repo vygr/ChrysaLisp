@@ -54,7 +54,7 @@
 ;and then reads :r1, which it was given, :r2, which it was not, and :r3,
 ;which is not trashed
 (defq re_probe "obj/vp/tests/scratch_relies_probe")
-(with-write-lock "obj/vp/" (save (cat "(\qtests/scratch_relies_probe\q" re_lf "((label '_0)" re_lf "(long -1)" re_lf "(short _9 _1 _6 _8 4096)" re_lf
+(with-write-lock ("obj/vp/" (const (* 600 +second))) (save (cat "(\qtests/scratch_relies_probe\q" re_lf "((label '_0)" re_lf "(long -1)" re_lf "(short _9 _1 _6 _8 4096)" re_lf
 		"(label '_1)" re_lf "(cpy-cr 8 :r0)" re_lf "(cpy-cr 5 :r2)" re_lf "(cpy-cr 6 :r3)" re_lf
 		"(call-p _7)" re_lf "(add-rr :r1 :r0)" re_lf "(add-rr :r2 :r0)" re_lf "(add-rr :r3 :r0)" re_lf
 		"(xor-rr :r4 :r4)" re_lf "(ret)" re_lf
@@ -72,13 +72,13 @@
 (pipe-run "relies -v tests/scratch_relies_probe" (# (push re_out %0)))
 (re-said "relies: a register read after a call declared to trash it and not give it is said; not one it gives, one it leaves, nor one made 0 by itself"
 	(found? (join re_out "") "tests/scratch_relies_probe (4): after sys/mem/alloc, :r2"))
-(with-write-lock "obj/vp/" (pii-remove re_probe))
+(with-write-lock ("obj/vp/" (const (* 600 +second))) (pii-remove re_probe))
 ;(relies -s), the other way round: a register put by round a call that
 ;leaves it. A function made up that pushes :r1 and :r3 round :sys_mem
 ;:alloc, which trashes :r0 to :r2 and gives :r0 and :r1: :r3 is put by
 ;for nothing, :r1 is not
 (defq re_probe "obj/vp/tests/scratch_saves_probe")
-(with-write-lock "obj/vp/" (save (cat "(\qtests/scratch_saves_probe\q" re_lf "((label '_0)" re_lf "(long -1)" re_lf "(short _9 _1 _6 _8 4096)" re_lf
+(with-write-lock ("obj/vp/" (const (* 600 +second))) (save (cat "(\qtests/scratch_saves_probe\q" re_lf "((label '_0)" re_lf "(long -1)" re_lf "(short _9 _1 _6 _8 4096)" re_lf
 		"(label '_1)" re_lf "(cpy-cr 8 :r0)" re_lf "(push :r1 :r3)" re_lf
 		"(call-p _7)" re_lf "(pop :r1 :r3)" re_lf "(add-rr :r3 :r0)" re_lf "(ret)" re_lf
 		"(label '_6)" re_lf "(label '_7)" re_lf "(long (- _8 *pc*))" re_lf
@@ -87,4 +87,4 @@
 (pipe-run "relies -s -q tests/scratch_saves_probe" (# (push re_out %0)))
 (re-said "relies -s: a register pushed round a call that leaves it is said, and not one the call gives"
 	(and (found? (join re_out "") "round sys/mem/alloc, :r3, put by") (not (found? (join re_out "") ":r1"))))
-(with-write-lock "obj/vp/" (pii-remove re_probe))
+(with-write-lock ("obj/vp/" (const (* 600 +second))) (pii-remove re_probe))

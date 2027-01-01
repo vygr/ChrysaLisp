@@ -43,7 +43,7 @@
 		(join (map (const str) insts) "\n")
 		"\n(label '_6)\n(label '_7)\n(long (- _8 *pc*))\n(label '_8)\n(string \q" callee "\q)\n(byte 0)\n(label '_9))\n)\n"))
 
-(with-write-lock "obj/vp/" (save (cat
+(with-write-lock ("obj/vp/" (const (* 600 +second))) (save (cat
 		(tr-function "tr/leaf" "none" '(cpy-cr 1 :r3) '(add-rr :r3 :r0) '(ret))
 		;a register put by and brought back is as it was, one moved and moved
 		;back is too, and a single is the double it is of
@@ -60,7 +60,7 @@
 (assert-list-eq "and the stack one of them does not give back" '(:nil :nil "leaves with 8 still on the stack")
 	(map (# (. *stack_said* :find %0)) '("tr/saves" "tr/ways" "tr/leaves")))
 
-(with-write-lock "obj/vp/" (pii-remove tr_file))
+(with-write-lock ("obj/vp/" (const (* 600 +second))) (pii-remove tr_file))
 (pii-remove tr_dir)
 
 ;(trace -i), the registers of each op: a single's op names singles, :fN,
@@ -69,7 +69,7 @@
 ;and one so
 (defq tr_lf "\n" tr_out (list))
 (defq tr_probe "obj/vp/tests/scratch_width_probe")
-(with-write-lock "obj/vp/" (save (cat "(\qtests/scratch_width_probe\q" tr_lf "((label '_0)" tr_lf "(long -1)" tr_lf "(short _9 _1 _6 _8 4096)" tr_lf
+(with-write-lock ("obj/vp/" (const (* 600 +second))) (save (cat "(\qtests/scratch_width_probe\q" tr_lf "((label '_0)" tr_lf "(long -1)" tr_lf "(short _9 _1 _6 _8 4096)" tr_lf
 		"(label '_1)" tr_lf "(add-dd :f1 :d0)" tr_lf "(mul-ff :f1 :d0)" tr_lf "(cvt-fd :d1 :d0)" tr_lf
 		"(cvt-fd :f1 :d0)" tr_lf "(ret)" tr_lf
 		"(label '_6)" tr_lf "(label '_7)" tr_lf "(label '_8)" tr_lf "(label '_9))" tr_lf ")" tr_lf) tr_probe))
@@ -79,4 +79,4 @@
 	(progn (defq tr_lines (split (join tr_out "") "\n"))
 		(list (reduce (# (if (found? %1 "INTEGRITY ERROR") (inc %0) %0)) tr_lines 0)
 			(some (# (found? %0 "(cvt-fd :f1 :d0)")) tr_lines))))
-(with-write-lock "obj/vp/" (pii-remove tr_probe))
+(with-write-lock ("obj/vp/" (const (* 600 +second))) (pii-remove tr_probe))
