@@ -12,7 +12,7 @@
 ; ground twice, once as either side.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/task/jobs.inc")
+(import "lib/task/job_tree.inc")
 (import "lib/collections/tree.inc")
 (import "./threat_school.inc")
 
@@ -50,11 +50,10 @@
 
 (defun minds-give (job)
 	; (minds-give (what params ...))
-	(defq out (string-stream (cat "")))
-	(tree-save out (cat (list *minds_next*) job))
+	(defq made (job-tree (cat (list *minds_next*) job)))
 	(pinsert *minds_out* *minds_next* job)
 	(++ *minds_next*)
-	(. *minds_farm* :add (list (cat (str-alloc +job_size) (str out)))))
+	(. *minds_farm* :add (list made)))
 
 (defun minds-had ()
 	; (minds-had) -> (job answer)
@@ -65,8 +64,8 @@
 		(case idx
 			(+minds_select_task (. *minds_farm* :launched msg))
 			(+minds_select_reply
-				(when (> (length msg) +job_reply_size)
-					(bind '(key &rest answer) (tree-load (string-stream (slice msg +job_reply_size -1))))
+				(when (defq heard (job-tree-heard msg))
+					(bind '(key &rest answer) heard)
 					;one that was given out twice is had once
 					(when (defq job (pfind *minds_out* key))
 						(perase *minds_out* key)

@@ -14,8 +14,7 @@
 ; be much worse than that goes on from the best again.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/task/jobs.inc")
-(import "lib/collections/tree.inc")
+(import "lib/task/job_tree.inc")
 (import "./train.inc")
 
 (defq +mind_file "apps/games/backgammon/data/mind.tre"
@@ -40,11 +39,11 @@
 	;each job's answer, in order, but of a child that never gave one
 	(defq answers (map (lambda (&ignore) :nil) jobs) left (length jobs))
 	(jobs-farm "apps/games/backgammon/train_child.lisp"
-		(map (lambda (job) (defq out (string-stream (cat ""))) (tree-save out job) (cat (str-alloc +job_size) (str out))) jobs)
+		(map (const job-tree) jobs)
 		(list children) +round_patience
 		(lambda (msg farm)
-			(when (> (length msg) +job_reply_size)
-				(bind '(key &rest answer) (tree-load (string-stream (slice msg +job_reply_size -1))))
+			(when (defq heard (job-tree-heard msg))
+				(bind '(key &rest answer) heard)
 				(unless (elem-get answers key)
 					(elem-set answers key answer)
 					(-- left)))

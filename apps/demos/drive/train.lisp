@@ -46,7 +46,7 @@
 ; round.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/task/jobs.inc")
+(import "lib/task/job_tree.inc")
 (import "lib/nn/shape.inc")
 (import "lib/task/watch.inc")
 (import "./train.inc")
@@ -143,13 +143,11 @@
 	;learning, learner (model params spreads races rate), :nil if none is;
 	;record, (name), the race recorded, :nil if it is not; and alone, each
 	;seat's driver raced alone, a time trial, in turn, not a race of them
-	(defq out (string-stream (cat "")))
-	(tree-save out (list key seed laps *train_kept* seats
+	(job-tree (list key seed laps *train_kept* seats
 		(when learner
 			(bind '(model params spreads races rate) learner)
 			(list (nn-description model) (nn-kind model) params spreads races rate))
-		record alone))
-	(cat (str-alloc +job_size) (str out)))
+		record alone)))
 
 (defun train-order (seed n)
 	; (train-order seed n) -> (i ...)

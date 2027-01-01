@@ -5,10 +5,8 @@
 (defq net (mind-net))
 
 (defun work (msg mbox)
-	(bind '(key ours theirs further) (tree-load (string-stream (slice msg +job_size -1))))
-	(defq out (string-stream (cat "")))
-	(tree-save out (list key (neg (men-look net theirs ours further))))
-	(mail-send (getf msg +job_reply) (cat (setf-> (str-alloc +job_reply_size) (+job_reply_key (getf msg +job_key))) (str out))))
+	(bind '(key ours theirs further) (job-tree-of msg))
+	(job-tree-answer msg (list key (neg (men-look net theirs ours further)))))
 
 (defun main ()
 	(job-child (const (* 5 +second)) (const work)))

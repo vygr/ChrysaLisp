@@ -7,8 +7,7 @@
 ;if it did not. It keeps the stacks it has made, and as it learns it plays
 ;in those, with one more, the job's, only now and then, as a stack takes
 ;longer to make than its drills to play
-(import "lib/task/jobs.inc")
-(import "lib/collections/tree.inc")
+(import "lib/task/job_tree.inc")
 (import "./make.inc")
 (import "./nerve.inc")
 
@@ -62,8 +61,5 @@
 
 (defun main ()
 	(job-child (const (* 30 +second)) (lambda (msg mbox)
-		(bind '(key &rest job) (tree-load (string-stream (slice msg +job_size -1))))
-		(defq out (string-stream (cat "")))
-		(tree-save out (cat (list key) (apply child-drills job)))
-		(mail-send (getf msg +job_reply)
-			(cat (setf-> (str-alloc +job_reply_size) (+job_reply_key (getf msg +job_key))) (str out))))))
+		(bind '(key &rest job) (job-tree-of msg))
+		(job-tree-answer msg (cat (list key) (apply child-drills job))))))

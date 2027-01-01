@@ -20,7 +20,7 @@
 ; was too slow in half a one lost, and how much better than the bot with none.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "lib/task/jobs.inc")
+(import "lib/task/job_tree.inc")
 (import "lib/task/watch.inc")
 (import "lib/collections/tree.inc")
 (import "./nerve.inc")
@@ -70,9 +70,7 @@
 (defun nerve-job (key what cand seed count stack hard)
 	; (nerve-job key what cand seed count stack hard) -> job
 	(bind '(description params spreads rate) (ifn cand (list :nil :nil :nil :nil)))
-	(defq out (string-stream (cat "")))
-	(tree-save out (list key what description params spreads seed count rate stack hard))
-	(cat (str-alloc +job_size) (str out)))
+	(job-tree (list key what description params spreads seed count rate stack hard)))
 
 (defun nerve-taken ()
 	; (nerve-taken) -> (drill ...)
@@ -99,8 +97,8 @@
 		(defq idx (mail-select *nerve_select*) msg (mail-read (elem-get *nerve_select* idx)))
 		(case idx
 			(+nerve_select_task (. *nerve_farm* :launched msg))
-			(+nerve_select_reply (when (> (length msg) +job_reply_size)
-					(bind '(key &rest answer) (tree-load (string-stream (slice msg +job_reply_size -1))))
+			(+nerve_select_reply (when (defq heard (job-tree-heard msg))
+					(bind '(key &rest answer) heard)
 					(unless (. answers :find key)
 						(. answers :insert key answer)
 						(++ answered)

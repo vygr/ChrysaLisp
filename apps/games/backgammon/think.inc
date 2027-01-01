@@ -8,7 +8,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "lib/table/think.inc")
-(import "lib/collections/tree.inc")
+(import "lib/task/job_tree.inc")
 (import "./mind.inc")
 (import "./train.inc")
 (import "./match.inc")
@@ -45,9 +45,7 @@
 			(def this :ranked (slice ranked 0 (min (length ranked) (elem-get +think_looks looked))) :got (list) :looked (inc looked) :asked (+ (get :asked this) 100))
 			(. this :farm_open)
 			(. (get :jobs this) :add (map (lambda ((& (ours theirs &ignore)))
-				(defq out (string-stream (cat "")))
-				(tree-save out (list (+ (get :asked this) (!)) ours theirs (if (> looked 0) :t)))
-				(cat (str-alloc +job_size) (str out))) (get :ranked this))))
+				(job-tree (list (+ (get :asked this) (!)) ours theirs (if (> looked 0) :t)))) (get :ranked this))))
 		this)
 
 	(defmethod :heard (msg)
@@ -55,8 +53,8 @@
 		;what came from a child, :t if what is best is known better by it
 		(defq more :nil)
 		(when (get :jobs this)
-			(when (> (length msg) +job_reply_size)
-				(bind '(num worth) (tree-load (string-stream (slice msg +job_reply_size -1))))
+			(when (defq heard (job-tree-heard msg))
+				(bind '(num worth) heard)
 				(defq at (- num (get :asked this)))
 				(when (and (<= 0 at (dec (length (get :ranked this)))) (notany (# (= (first %0) at)) (get :got this)))
 					(push (get :got this) (list at worth))

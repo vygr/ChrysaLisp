@@ -21,7 +21,7 @@
 ;mean loss and how many acts, or nothing. It keeps the drivers it has
 ;read and the circuits it has made, and goes when told to, or when it has
 ;had nothing to do a while
-(import "lib/task/jobs.inc")
+(import "lib/task/job_tree.inc")
 (import "lib/streams/stages.inc")
 (import "./train.inc")
 
@@ -88,7 +88,7 @@
 
 (defun main ()
 	(job-child (const (* 30 +second)) (lambda (msg mbox)
-			(bind '(key seed laps kept seats learner record alone) (tree-load (string-stream (slice msg +job_size -1))))
+			(bind '(key seed laps kept seats learner record alone) (job-tree-of msg))
 			(child-drivers kept)
 			(bind '(results learnt recording) (cond
 				(learner (push (child-learn seed laps seats learner) ""))
@@ -98,8 +98,7 @@
 					(list raced :nil recorded))))
 			(defq learnt_text "")
 			(when learnt
-				(tree-save (defq out (string-stream (cat ""))) learnt)
-				(setq learnt_text (str out)))
+				(setq learnt_text (tree-str learnt)))
 			(defq score (if learnt (n2i (* (/ (reduce (# (+ %0 (trial-score %1))) results 0d)
 					(n2d (length results))) +child_milli)) 0))
 			(mail-send (getf msg +job_reply)
