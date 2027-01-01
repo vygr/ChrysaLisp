@@ -429,9 +429,10 @@ check and what it found. It must say nothing. `-c` names the checks to run:
 	`0.000001`, and so is 0.
 
 *	`number`, a number written with what is not a digit of its base,
-	`1e9`, `1.2.3`, `12ab`: the reader takes them all and makes the number
-	of those up to the first that is not, `1`, `1.2`, `12`, without a
-	word. A written number is a num or a fixed, no exponent.
+	`1.2.3`, `12ab`: the reader takes them all and makes the number of
+	those up to the first that is not, `1.2`, `12`, without a word. An
+	exponent and a last letter for its kind, `1e9` `1.5d` `1.5f` `1.5q`,
+	are of a number.
 
 *	`places`, in a `.shader`, a number written with more than 4 places
 	after its point: a shader's number is rounded to 4, one that needs more

@@ -322,7 +322,8 @@ A compare is not.
 (= 1 1.0)  ; -> :nil, and no error
 ```
 
-Change one, `(n2q 1)`, `(n2i 1.5)`, `(n2d 1.5)`.
+Write both as the one kind, `1.0` or `1d`, or change what is not
+written there, `(n2q x)`, `(n2i x)`, `(n2d x)`.
 
 A fixed is rounded to the nearest 1/65536 as it is read, `0.001` is
 `0.00101`. A double that is exact is written `0.001d`, and `(n2d
@@ -336,7 +337,7 @@ and its own last. A double is a fixed, and a fixed is a num.
 ```vdu
 (type-of 3)           ; -> (:num)
 (type-of 1.5)         ; -> (:num :fixed)
-(type-of (n2d 1.5))   ; -> (:num :fixed :double)
+(type-of 1.5d)        ; -> (:num :fixed :double)
 (type-of (list))      ; -> (:seq :array :list)
 (type-of (Fmap))      ; -> (:seq :array :list :hset :hmap)
 ```
@@ -348,7 +349,7 @@ happens, `0` for one, and `0` is true, only `:nil` is false. It is an
 answer to test, not a value to read.
 
 ```vdu
-(num? (n2d 1.5))      ; -> true, a double is a num
+(num? 1.5d)           ; -> true, a double is a num
 (list? (Fmap))        ; -> true, a map is a list
 (if (num? 3) "yes")   ; -> "yes", though what (num? 3) gave was 0
 ```

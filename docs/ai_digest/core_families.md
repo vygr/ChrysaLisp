@@ -857,8 +857,8 @@ for every class, and nothing is ever converted unless it is asked to be.
 |---|---|---|
 | `1` | `(:num)` | a 64 bit integer |
 | `1.5` | `(:num :fixed)` | a fixed point number, 16 bits of fraction: `(logior 1.5)` is `98304` |
-| `(n2d 1.5)` | `(:num :fixed :double)` | an IEEE double |
-| `(n2f 1.5)` | `(:num :fixed :double :float)` | an IEEE float |
+| `1.5d`, `1.5e3` | `(:num :fixed :double)` | an IEEE double |
+| `1.5f` | `(:num :fixed :double :float)` | an IEEE float |
 
 The line is of classes, the methods each takes from the one before, not
 of sizes: a float is under a double and is half its size.
@@ -880,15 +880,16 @@ and the class of what they are given picks the method:
 	because both hold 0.
 
 *	A vector is built of what it is given: `(doubles 1.5 2.5)` holds the
-	`:fixed`s' bits, not 1.5 and 2.5. Give it doubles, `(n2d 1.5)` or a
-	constant.
+	`:fixed`s' bits, not 1.5 and 2.5. Give it doubles, `(doubles 1.5d
+	2.5d)`.
 
 *	Converting is said, by the valves below: `n2i` to an integer, rounding
 	down, `(n2i -2.75)` is `-3`; `n2q` to a `:fixed`; `n2d` to a double;
 	`n2f` to a float.
 
-*	A double and a float print as their bits, `(str (n2d 1.5))` is
-	`0x3FF8000000000000`; a `:fixed` prints as a number, `1.50000`.
+*	A number prints as it is written, and is read back as the one it was:
+	`(str 1.5d)` is `1.5d`, `(str 1.5f)` `1.5f`, and a `:fixed` has five
+	places, `1.50000`.
 
 ### The Converters Are One-Way Valves
 
@@ -901,24 +902,26 @@ is written for that one kind:
 
 ```lisp
 (defun mean (&rest xs)
-	(/ (reduce (# (+ %0 (n2d %1))) xs (const (n2d 0))) (n2d (length xs))))
-(n2q (mean 1 2.5 (n2f 3.5) (n2d 1)))
+	(/ (reduce (# (+ %0 (n2d %1))) xs 0d) (n2d (length xs))))
+(n2q (mean 1 2.5 3.5f 1d))
 ```
 
 That is `2.0`, of an integer, a `:fixed`, a float and a double. Over each
-kind in turn, `3`, `1.5`, `(n2d 2.5)`, `(n2f 0.75)`: `n2i` gives `3 1 2 0`,
+kind in turn, `3`, `1.5`, `2.5d`, `0.75f`: `n2i` gives `3 1 2 0`,
 all `:num`; `n2q` `3.0 1.5 2.5 0.75`, all `:fixed`; `n2d` all doubles,
 `n2f` all floats. No coercion happens behind the code's back, so the
 valve is always where the code says.
 
 ### Constants Once
 
-A conversion of a number written in the source is done once, never each
-time the code runs: `(const (n2d 0.5))`, or better a `+name` of what it
-means at the top of the file, or a constant of `lib/consts/numbers.inc`,
-`1d` and its kind. `check`'s `conv` finds an `n2d`, `n2f`, `n2i` or
-`n2q` of a written number left to run. It is prebind's dictionary again,
-family 7: the value worked out as it is read.
+A number in the source is written as the kind it is, `60d`, `0.5f`, `1.5q`,
+`1e9`, and is made the once, as it is read: the same one is the one
+object wherever it is written, so it needs no `(const)`. `(n2d 60)` is not
+written, and `(n2d 0.05)` is another number, the nearest `:fixed` to 0.05
+made a double. What is worked out of constants is wrapped, `(const (/
++double_pi 180d))`, and is worked out as it is read, prebind's dictionary
+again, family 7. One that means something has a `+name`. `check`'s `conv`
+finds an `n2d`, `n2f`, `n2i` or `n2q` of a written number.
 
 ### Vectors of Numbers
 
@@ -954,7 +957,7 @@ the rest work on the bits of any number. `>>` shifts in zeros, `>>>` keeps
 the sign: `(>> -8 1)` is `9223372036854775804`, `(>>> -8 60)` is `-1`.
 
 ```lisp
-(list (+ 1.5 2.25) (/ 7 2) (= 1 1.0) (= 0 0.0) (n2i -2.75) (nums-add (fixeds 1.5 2.0) (fixeds 0.25 0.5)) (str (n2d 1.5)))
+(list (+ 1.5 2.25) (/ 7 2) (= 1 1.0) (= 0 0.0) (n2i -2.75) (nums-add (fixeds 1.5 2.0) (fixeds 0.25 0.5)) (str 1.5d))
 ```
 
 ### Where It Breaks Its Pattern

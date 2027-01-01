@@ -188,7 +188,7 @@ A sample forward and back went from 81us to 64us.
 ### Bytes into doubles, and vectors into a buffer whole
 
 ```vdu
-(nn-scale-bytes pixels (/ (n2d 1) (n2d 255)) x)
+(nn-scale-bytes pixels (const (/ 1d 255d)) x)
 (buf-set params_buf 0 (* +digits_params +long_size) params)
 ```
 

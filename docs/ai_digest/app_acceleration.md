@@ -112,9 +112,8 @@ floating-point numbers for you.
 ```vdu
     (vp-align +long_size)
 (vp-label 'fn_consts)
-    ; n2d converts a number to the platform's Double format (double)
-    ; fn-consts generates the hex mapping table
-    (vp-long (n2d 2.0) (n2d 65536) ...) 
+    ; 2d is a double as it is written
+    (vp-long 2d 65536d ...)
 ```
 
 #### Step 2: Load the Address
@@ -135,7 +134,7 @@ values into `vp-ddef` registers.
 ```vdu
 ; Load 2.0 into register 'two' and 65536.0 into register 'bail'
 (load-fields consts
-    (fn-consts 2d (n2d 65536)) ; The definition to calculate offsets
+    (fn-consts 2d 65536d)      ; The definition to calculate offsets
     `(,two ,bail))                  ; The destination registers
 ```
 
