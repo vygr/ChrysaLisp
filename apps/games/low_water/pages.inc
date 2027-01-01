@@ -1,0 +1,211 @@
+;SPDX-FileCopyrightText: 2026 Anthony Green <green@moxielogic.com>
+;SPDX-License-Identifier: GPL-3.0-or-later
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; Low Water, the pages there are round the game, from Anthony Green's
+; hud.lisp: the title, the campaign, a briefing, paused, lost, how a
+; mission came out, and the credits, (page-draw), each written as hud.inc
+; writes, over the picture behind it.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "./hud.inc")
+(import "./session.inc")
+
+;module
+(env-push)
+
+(defq +controls ''(("MOUSE" "LOOK") ("WASD" "MOVE") ("LMB" "FIRE") ("RMB" "AIM") ("SHIFT" "SPRINT") ("CTRL" "CROUCH")
+		("SPACE" "JUMP") ("E" "USE") ("R" "RELOAD") ("1 - 4" "WEAPONS") ("ESC" "PAUSE") ("ARROWS" "LOOK"))
+	+credits ''((:title "THE BARRIER HOLDS")
+		(:line "THE CORE IS DARK.  ONE BY ONE THE MACHINES STAND STILL.")
+		(:line "THE CHANNEL DRAINS, THE LOCKS SETTLE, THE STORM BLOWS ITSELF OUT.")
+		(:line "BY MORNING THE CITY BEHIND THE BARRIER IS DRY.")
+		(:line "NOBODY THERE WILL EVER KNOW YOUR NAME.  THAT WAS THE JOB.")
+		(:gap "")
+		(:title "LOW WATER")
+		(:head "BY")
+		(:line "ANTHONY GREEN")
+		(:line "A FREE SOFTWARE GAME IN COMMON LISP")
+		(:line "HTTPS://GITHUB.COM/ATGREEN/LOW-WATER")
+		(:gap "")
+		(:head "PORTED TO")
+		(:line "CHRYSALISP, BY CHRIS HINSLEY AND FRIENDS")
+		(:line "HTTPS://GITHUB.COM/VYGR/CHRYSALISP")
+		(:head "SCORE")
+		(:line "COMPOSED IN GLOOPY")
+		(:line "WITH THE VERSILIAN COMMUNITY SAMPLE LIBRARY (CC0)")
+		(:head "BUILT WITH")
+		(:line "CLAUDE CODE")
+		(:gap "")
+		(:title "THANK YOU FOR PLAYING"))
+	;a line of the credits' way up the page, dots a second
+	+roll (n2d 24))
+
+(defun clock-text (seconds)
+	; (clock-text seconds) -> str
+	(cat (str (/ seconds 60)) ":" (pad (% seconds 60) 2 "0")))
+
+(defun backdrop (alpha)
+	;the picture behind a page made dark
+	(dbls (rect 0 0 *wide* *high* +night (* 0.84 alpha))))
+
+(defun logo (y alpha time)
+	; -> y
+	;the name, water standing in the foot of its letters
+	(dbls (defq words "LOW WATER" size (max 4 (/ (* *wide* 6) (* 10 54))) w (text-wide words size) x (/ (- *wide* w) 2)
+			line (+ y (* 5 size) (n2i (floor (+ 0.5 (* 0.5 (n2d size) (sin (* time 0.8))))))) foot (+ y (* 7 size)))
+		(text-glow x y size words '(0.86 0.95 1.0) alpha)
+		(rect (- x (* 2 size)) line (+ w (* 4 size)) (- foot line) '(0.05 0.45 0.50) (* 0.35 alpha))
+		(rect (- x (* 2 size)) line (+ w (* 4 size)) (max 1 (/ size 4)) +teal (* 0.8 alpha))
+		foot))
+
+(defun title-page (s time alpha)
+	(dbls (defq u *unit* wide (* 120 u) rows (/ (inc (length +controls)) 2) h (* rows 10 u) x (/ (- *wide* (* 2 wide)) 2) y (- *high* h (* 30 u)))
+		(wash 0 (/ (* 45 *high*) 100) +night 0.78 :nil)
+		(wash (/ *high* 2) (/ *high* 2) +night 0.8 :t)
+		(defq foot (logo (/ *high* 5) alpha time))
+		(text-middle (+ foot (* 6 u)) u "THE BARRIER IS FAILING.  THE CHANNEL MUST OPEN." +dim alpha)
+		(text-middle (+ foot (* 26 u)) (* 2 u) "PRESS ENTER" +amber (* alpha (beat time 3.2)))
+		(text-middle (+ foot (* 46 u)) u "OR CLICK TO BEGIN" +dim (* alpha 0.8))
+		(panel (- x 16) (- y 12) (+ (* 2 wide) 32) (+ h 18) (* 0.6 alpha))
+		(each (lambda ((key does))
+				(defq cx (+ x (* wide (% (!) 2))) cy (+ y (* 10 u (/ (!) 2))))
+				(text cx cy u key +amber alpha)
+				(text (+ cx (* 42 u)) cy u does +white (* 0.85 alpha)))
+			+controls)
+		(text-middle (- *high* (* 12 u)) u "BY ANTHONY GREEN  --  HTTPS://GITHUB.COM/ATGREEN/LOW-WATER" +dim (* 0.7 alpha))))
+
+(defun volume-text (name level)
+	; (volume-text name level) -> str
+	(cat name (slice "             " (length name) 13) "< " (slice "##########" 0 level) (slice "----------" level 10) " >"))
+
+(defun mission-row (progress index x y w alpha)
+	;a mission of the campaign: its name and its goal, and how it stands
+	(dbls (defq u *unit* m (elem-get *missions* index) open (mission-open? progress index) best (elem-get (. progress :find :best) index))
+		(text x y u (get :code m) (if open +amber +dim) alpha)
+		(text (+ x (* 24 u)) y u (get :name m) (if open +white +dim) (* alpha (if open 1.0 0.6)))
+		(text-right (+ x w) y u (cond ((not open) "LOCKED") (best (cat "BEST " (clock-text best))) ("NEW"))
+			(cond (best +teal) (open +amber) (+dim)) alpha)
+		(text (+ x (* 24 u)) (+ y (* 11 u)) u (get :goal m) +dim (* alpha (if open 0.8 0.4)))))
+
+(defun missions-page (s time alpha)
+	(dbls (defq u *unit* progress (get :progress s) cursor (get :cursor s) n (length *missions*) w (* 312 u) x (/ (- *wide* w) 2)
+			step (* 32 u) high (+ (* 50 u) (- (* n step) (* 6 u)) (* 14 u) (* 47 u))
+			y (max (* 8 u) (/ (- *high* (* 24 u) high) 2)) list_y (+ y (* 50 u)) set_y (+ list_y (* n step) (* 8 u))
+			plate (lambda (y h row)
+				(panel (- x (* 4 u)) y (+ w (* 8 u)) h (* (if (= row cursor) 0.85 0.55) alpha))
+				(if (= row cursor) (rect (- x (* 4 u)) y (max 2 u) h +amber alpha)))
+			difficulty (. progress :find :difficulty))
+		(backdrop alpha)
+		(text-middle y (* 3 u) "CAMPAIGN" +white alpha)
+		(text-middle (+ y (* 27 u)) u "THE LAST SHIFT AT THE BARRIER" +dim alpha)
+		(times n
+			(plate (+ list_y (* step (!))) (* 26 u) (!))
+			(mission-row progress (!) x (+ list_y (* step (!)) (* 4 u)) w alpha))
+		(each (lambda ((words hint))
+				(defq at (+ set_y (* 17 u (!))) row (+ n (!)))
+				(plate at (* 13 u) row)
+				(text x (+ at (* 3 u)) u words (if (= row cursor) +white +dim) alpha)
+				(text-right (+ x w) (+ at (* 3 u)) u hint +dim (* 0.7 alpha)))
+			(list (list (cat "DIFFICULTY   < " (some (# (if (eql (first %0) difficulty) (second %0))) +difficulties) " >") "ENTER TO CHANGE")
+				(list (volume-text "MUSIC" (. progress :find :music)) "LEFT / RIGHT")
+				(list (volume-text "EFFECTS" (. progress :find :effects)) "LEFT / RIGHT")))
+		(if (> (get :banner_time s) 0.0)
+			(text-middle (- *high* (* 34 u)) (* 2 u) (get :banner s) +teal (min 1.0 (get :banner_time s))))
+		(text-middle (- *high* (* 16 u)) u "UP / DOWN  SELECT     ENTER  CONFIRM     ESC  BACK" +dim (* alpha (+ 0.7 (* 0.3 (sin (* 3.0 time))))))))
+
+(defun briefing-page (s time alpha)
+	;the briefing typed out, a line after another
+	(dbls (defq u *unit* mission (get :mission s) m (elem-get *missions* mission) w (* 432 u) x (/ (- *wide* w) 2) y (/ *high* 6)
+			shown (n2i (* 40.0 (max 0.0 (- time 0.4)))) difficulty (. (get :progress s) :find :difficulty))
+		(backdrop alpha)
+		(text x y u (cat "MISSION " (str (inc mission)) " OF " (str (length *missions*))) +teal alpha)
+		(text-glow x (+ y (* 10 u)) (* 3 u) (get :name m) +white alpha)
+		(text x (+ y (* 34 u)) u (cat "OBJECTIVE  -  " (get :goal m)) +amber alpha)
+		(rect x (+ y (* 44 u)) w 1 +dim (* 0.6 alpha))
+		(each (lambda (line)
+				(if (> shown 0) (text x (+ y (* 52 u) (* 11 u (!))) u (slice line 0 (min shown (length line))) +white (* 0.92 alpha)))
+				(setq shown (- shown (length line))))
+			(get :briefing m))
+		(text x (- *high* (* 50 u)) u (cat "DIFFICULTY  " (some (# (if (eql (first %0) difficulty) (second %0))) +difficulties)) +dim alpha)
+		(text-middle (- *high* (* 34 u)) (* 2 u) "PRESS ENTER TO DEPLOY" +amber (* alpha (beat time 3.2)))
+		(text-middle (- *high* (* 10 u)) u "ESC  BACK TO CAMPAIGN" +dim (* 0.7 alpha))))
+
+(defun credits-page (time alpha)
+	;rolling up over the title's scene
+	(dbls (defq u *unit* y (- *high* (n2i (* time +roll (n2d u)))))
+		(backdrop alpha)
+		(each (lambda ((kind words))
+				(bind '(size step ink) (case kind
+					(:title (list (* 3 u) 30 +white)) (:head (list u 16 +teal)) (:gap (list u 24 +dim)) (:t (list u 12 +dim))))
+				(if (< (* -30 u) y *high*)
+					(text-middle y size words ink (* alpha (min 1.0 (/ (n2d (- *high* y)) (n2d (* 40 u)))))))
+				(setq y (+ y (* step u))))
+			+credits)
+		(text-middle (- *high* (* 12 u)) u "ENTER  CONTINUE" +amber (* alpha (beat time 3.0)))))
+
+(defun paused-page (s)
+	(dbls (defq u *unit* y (/ *high* 3) progress (get :progress s))
+		(rect 0 0 *wide* *high* +black 0.55)
+		(text-middle y (* 3 u) "PAUSED" +white)
+		(each (# (text-middle (+ y (* 34 u) (* 12 u (!))) u %0 (if (= (!) 0) +amber +white)))
+			'("ESC  RESUME" "BACKSPACE  RESTART MISSION" "Q  QUIT TO CAMPAIGN"))
+		(each (# (text-middle (+ y (* 80 u) (* 12 u (!))) u %0 (if (= (!) (get :pause_row s)) +white +dim)))
+			(list (volume-text "MUSIC" (. progress :find :music)) (volume-text "EFFECTS" (. progress :find :effects))))
+		(text-middle (+ y (* 108 u)) u "UP / DOWN  SELECT     LEFT / RIGHT  VOLUME" +dim)))
+
+(defun lost-page (g time)
+	(dbls (defq u *unit* y (/ *high* 3) alpha (min 1.0 (* 1.5 time)) size (* 4 u) words "SIGNAL LOST")
+		(rect 0 0 *wide* *high* '(0.12 0.0 0.0) (* 0.35 alpha))
+		(text-glow (/ (- *wide* (text-wide words size)) 2) y size words +red alpha)
+		(if (eql (get :loss_cause g) :drowned) (text-middle (+ y (* 30 u)) u "THE GALLERY FLOODED" +blue alpha))
+		(text-middle (+ y (* 42 u)) u (if (get :kept g) "R  RETRY FROM CHECKPOINT" "R  RESTART") +white (* alpha (beat time 4.0)))
+		(text-middle (+ y (* 54 u)) u "Q  QUIT TO CAMPAIGN" +dim alpha)))
+
+(defun results-of (s g)
+	; (results-of s g) -> ((label val) ...)
+	;how a mission came out
+	(bind '(elapsed deaths kills shots hits) (list (get :elapsed s) (get :deaths s) (get :kills s) (get :shots s) (get :hits s)))
+	(dbls (defq m (game-mission g) all (get :caches m) found (length (get :caches g)) best (elem-get (. (get :progress s) :find :best) (get :mission s))
+			accuracy (if (> shots 0) (min 1.0 (/ (n2d hits) (n2d shots))) 0.0))
+		(list (list "TIME" (cat (clock-text (n2i (+ elapsed 0.5))) (if (get :record s) "  NEW BEST" "")))
+			(list "BEST" (if best (clock-text best) "--"))
+			(list "SALVAGE CACHES" (cat (str found) "/" (str all) (if (and (> all 0) (>= found all)) (cat "  " (get :upgrade_label m)) "")))
+			(list "MACHINES DESTROYED" (str kills))
+			(list "ACCURACY" (cat (str (n2i (+ (* 100.0 accuracy) 0.5))) "%"))
+			(list "SIGNAL LOSSES" (str deaths))
+			(list "RATING" (rank-of elapsed deaths accuracy)))))
+
+(defun won-page (s g time)
+	(dbls (defq u *unit* alpha (min 1.0 (* 0.8 time)) y (/ *high* 6) m (game-mission g) size (* 4 u) rows (results-of s g)
+			w (* 264 u) x (/ (- *wide* w) 2) top (+ y (* 56 u)) foot (+ top (* 12 u (length rows))) words (get :outcome m))
+		(rect 0 0 *wide* *high* +night (* 0.6 alpha))
+		(text-middle y u (cat (get :name m) "  -  MISSION COMPLETE") +teal alpha)
+		(text-glow (/ (- *wide* (text-wide words size)) 2) (+ y (* 12 u)) size words +white alpha)
+		(panel (- x 20) (- top 14) (+ w 40) (+ (- foot top) 20) (* 0.7 alpha))
+		(each (lambda ((label val))
+				(defq at (+ top (* 12 u (!))) shown (* alpha (min 1.0 (max 0.0 (- (* 2.0 time) 1.0 (* 0.4 (n2d (!))))))))
+				(text x at u label +dim shown)
+				(text-right (+ x w) at u val (if (= (!) 6) +amber +white) shown))
+			rows)
+		(text-middle (+ foot (* 22 u)) u "ENTER  CONTINUE" +amber (* alpha (beat time 3.0)))
+		(text-middle (- *high* (* 14 u)) u (get :epilogue m) +dim (* 0.8 alpha))))
+
+(defun page-draw (s)
+	; (page-draw s)
+	;all that is written over the picture, whatever a session is at
+	(bind '(g time) (list (get :game s) (get :mode_time s)))
+	(dbls (defq clock (get :clock s) alpha (min 1.0 time) quick (min 1.0 (* 2.0 time)))
+		(case (get :mode s)
+			(:title (title-page s clock alpha))
+			(:missions (missions-page s clock quick))
+			(:briefing (briefing-page s time quick))
+			(:credits (credits-page time alpha))
+			(:t (defq since (get :outcome_time s) won (and (eql (get :status g) :won) (> since 1.2)))
+				(unless won (hud-draw g))
+				(if won (won-page s g (- since 1.2)))
+				(if (eql (get :status g) :lost) (lost-page g since))
+				(if (eql (get :mode s) :paused) (paused-page s))))))
+
+;module
+(export-symbols '(clock-text volume-text results-of page-draw))
+(env-pop)
