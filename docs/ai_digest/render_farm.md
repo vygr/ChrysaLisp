@@ -646,7 +646,7 @@ frame to the GPU for each sub-frame with its jitter in the frame's head,
 `(gpu-frame-jitter)`: the GPU moves its viewport so, all of the scene
 whatever the app's view, and a pixel shader is told it, `(jitter)`, for a
 picture of the frame's own pixels. A sun's map is read where the place is,
-`sun-lit` of `lib/gpu/shaders/sun.shader`, which the jitter has moved by
+as `lib/gpu/shaders/shadows.shader` does, which the jitter has moved by
 as much as the pixel covers, so the steps of the map along a shade's edge
 are smoothed too, near or far; moved again by `(jitter)`, a third of a
 texel each sub-frame, a near shade's edge stepped as the sub-frames turned. On an M4, Drive at its top rungs,
@@ -825,6 +825,84 @@ nearest a place, for `lib/gpu/shaders/lamps.shader`. Each mesh that does not mov
 is given its own the once, so any number of them light a town, and as none is
 cut off short of its reach one mesh meets the next with no seam: keep what is
 drawn in pieces small for how far a lamp goes. Robots' courses are lit so.
+
+### The shade of the light
+
+`lib/gpu/shadows.inc`, `(Shadows maps [most own_texels own_soft own_casts])`,
+is the shade of a light far off, the sun's or the moon's, all of it: no app
+fits a map to the view, says a bias, or reads a map of its own. What a map is,
+how it is read and when it is drawn again is settled there the once.
+
+```vdu
+(Shadows (list
+	(shadow-map "sun" 610d :deep 1500d :ahead 0.48d :every :due)
+	(shadow-map "cars" 40d :texels 2048 :ahead 0.45d :casts 2)) 1 2048)
+
+(. shadows :own key mid halves [must])
+(. shadows :frame render way eye forward sides)
+(. shadows :passes draws_fn)
+(. shadows :vals [key])
+(. shadows :pictures [key])
+```
+
+* A map of the world, `(shadow-map name wide ...)`, is so wide, so many
+  `:texels` across and so `:deep` along the light, its middle `:ahead` of the
+  eye, so little of it is spent behind. It is drawn `:every` frame, one frame
+  in so many, or when it is `:due`: the eye has gone on or looked round, three
+  seconds have gone, or `(. shadows :stale name)`. It moves by whole pixels,
+  so the shade of what is still does not crawl.
+
+* `:casts` says which of the app's casters it holds, by bits of the app's own.
+  Maps of the same casters are one layer, the sharpest read first and eased
+  to the next over its edge; layers of others are laid over each other. So
+  what stands still can be on a wide map drawn now and then, and what moves on
+  a small one drawn each frame.
+
+* An object that is to have a map of its own asks for it each frame, `(:own)`,
+  the middle of a box and its three half ways, the longest first. That is all
+  there is to do for a thing whose shade crawls, or is too coarse. The map goes
+  and turns with the object, its pixels always at the same places of it, and is
+  fitted to what the view sees of the box: what shades a place in sight is
+  straight along the light from it, so the part in sight, seen from the light,
+  is all it has to hold. Ground put in the box has the shade on it as sharp.
+
+* There is room for so many of them, `most`, the biggest in the view first,
+  and for any that `must`. One that is to have a map waits till the one to
+  lose its own has eased out of it.
+
+* `draws_fn`, `(vals near casts key)`, gives the draws of what casts into one
+  map: `vals` are their inputs, `(sun-box? near lo hi)` is whether a box is on
+  it. Each thing that casts has a vertex shader that imports
+  `lib/gpu/shaders/shadow_cast.shader`, and is drawn with
+  `lib/gpu/shaders/shadow_depth.shader`.
+
+* A pixel shader imports `lib/gpu/shaders/shadows.shader`, first of all, and
+  asks `(shadows-reach place facing way)`, how much of the light gets to a
+  place. Its draw has `(:vals)` among its inputs and `(:pictures)` after its
+  own pictures; the draw of an object with its own map says its key. No vertex
+  shader knows of it.
+
+* A land brought to another shape as the eye nears it is on a map as it was
+  from where the eye was then, `(. shadows :drawn_from name)`: its place is
+  worked out from there, and handed to the pixel shader.
+
+* `(:rungs)` and `(:rung n)` are for the app's ladder, `lib/gpu/detail.inc`:
+  the maps not drawn each frame less often, then half as many objects with
+  their own, then those alone that must, then half the pixels.
+
+An edge is read by `:soft`, `lib/gpu/shadow_kinds.inc`, a pixel wide, three, or
+dithered, the one if it is not said: four reads, turned by chance at each pixel
+and on with each sub-frame, which are as soft as the sixteen of three.
+
+A face is not in its own shade however low the light: a place is looked up so
+many of the map's pixels out from it as the read reaches, by how far it leans,
+and no other bias is needed. What had been taken for a want of bias was the
+mean of four samples of a depth that is packed in a colour, `(defexact)` of
+the shader language: with it the map's depth may be as great as is wanted.
+
+The Lisp of it is some 10 microseconds a frame, and 10 to 25 more for each
+object with its own. `tests/lib/gpu/shadows.lisp` draws a scene of what goes
+wrong and asks every pixel's shade of a line to the light too.
 
 ### Fires left burning
 

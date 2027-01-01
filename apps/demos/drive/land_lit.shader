@@ -23,8 +23,8 @@
 ; are thick.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/shaders/shadows.shader")
 (import "apps/demos/drive/look.shader")
-(import "lib/gpu/shaders/sun.shader")
 
 ;the way the light comes from, its colour, the sky above and the haze;
 ;the headlights, where, which way, their right and up; and where the eye is
@@ -36,13 +36,8 @@
 ;how far the dapple reaches, (Detail) in app.lisp: 1 all the way, less
 ;nearer, 0 none
 (definput :float dapple_reach 1.0)
-;the sun's map, lib/gpu/sun.inc: is it on, how many pixels across, and
-;how much nearer the sun a face may be found than it is
-(definput :float sun_on 0.0)
-(definput :float sun_texels 1024.0)
-(definput :float sun_bias 0.0002)
 
-(defvarying :vec3 place facing sun_at)
+(defvarying :vec3 place facing shade_at)
 (defvarying :vec2 marks)
 (defvarying :float fade)
 
@@ -235,5 +230,5 @@
 		(setq colour (mix colour woods_green
 			(* far (clamp (* (- (woods p land_shift) woods_from) woods_gain) 0.0 1.0)))))
 	(defq more (lamp-light place n lamp lamp_way lamp_side lamp_up lamps) light daylight)
-	(defq seen (sun-reach sun_at n sun sun_on sun_texels sun_bias))
+	(defq seen (shadows-reach shade_at (normalize facing) sun))
 	(vec4 (lit-seen colour n sun light above haze fade more seen) 1.0))

@@ -3483,6 +3483,14 @@ draws of a `Render-tris`, its mesh told to that the once.
 	*	`(beacons-vals four_beacons) -> ((name val) ...)`, lamps with a beam,
 		for `beacon.shader`.
 
+*	**`Shadows` / `shadow-map`**: The shade of the sun or the moon, by maps of
+	the world and one of its own for any object said to have one,
+	`lib/gpu/shadows.inc`, `docs/ai_digest/render_farm.md`.
+
+	*	`(shadow-map name wide [:key val ...]) -> shadow_map`
+
+	*	`(Shadows maps [most own_texels own_soft own_casts]) -> shadows`
+
 	*	`(beacons-as beacons ((at_name beam_name tone_name) ...)) -> ((name
 		val) ...)`, few of them, each as inputs by an app's own names, for its
 		`(beacon-one)`, so none comes or goes as others come near.

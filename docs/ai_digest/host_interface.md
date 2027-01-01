@@ -373,7 +373,10 @@ docs/diagrams/host_layers.cwb
           kernel is. With `+gpu_way_flat` over the cull the
           pair is flat: no depth buffer, a sample a pixel, and what it draws is put where
           it goes, not over what is there. A frame that is all a pixel
-          shader is drawn with one.
+          shader is drawn with one. With `+gpu_way_exact` it has its depth,
+          and is a sample a pixel put where it goes, for a colour that is a
+          number. A frame is all of such pairs or has none; an older host
+          draws it as any other.
 
         * `host_gpu_mesh_create`, `host_gpu_mesh_destroy`: the vertices of a
           mesh, kept on the GPU as floats, given as doubles.

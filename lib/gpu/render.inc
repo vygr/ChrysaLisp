@@ -46,13 +46,14 @@
 	;as slow. A pixel shader seen through, (defseen),
 	;is hidden by what is nearer but hides nothing, (shader-seen). A vertex
 	;shader whose depth is reversed, (defreversed), has nearer greater,
-	;(shader-reversed). A pixel shader that reads buffers, (defbuffer), is
+	;(shader-reversed). A pixel shader whose colour is a number, (defexact),
+	;is a sample a pixel, (shader-exact). A pixel shader that reads buffers, (defbuffer), is
 	;for a host that can, :nil on one too old. The host builds it on a thread of its own. It is let go of with
 	;(gpu-pair-free)
 	(defq flat (or flat (eql cull :flat)) layout (cat (char (length (shader-attrs vertex)) 1)
 			(char (+ (cond ((or (not cull) (eql cull :flat)) +cull_none) ((eql cull :front) +cull_front) (+cull_back))
 				(if flat +gpu_way_flat 0) (if (shader-seen pixel) +gpu_way_seen 0)
-				(if (shader-reversed vertex) +gpu_way_reversed 0)) 1)
+				(if (shader-reversed vertex) +gpu_way_reversed 0) (if (shader-exact pixel) +gpu_way_exact 0)) 1)
 			(apply (const cat) (map (# (char (shader-size (second %0)) 1)) (shader-attrs vertex)))
 			(char (length (shader-textures pixel)) 1)
 			;how many of the attrs, the last, are an instance's

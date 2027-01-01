@@ -11,28 +11,23 @@
 ; dark inside, and the lights at the back red, alight; the canopy's glass
 ; near black, the sky in it as in the paint's coat and a hard glint; and
 ; the band round a tyre, yellow, of its rubber. All lit as the land
-; is, look.shader, by the sun where the sun's map and the cars' let it
+; is, look.shader, by the sun where the maps of the shade let it
 ; reach, so each car shades itself and the others, the sky,
 ; the headlights at night, and into the haze far off.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/shaders/shadows.shader")
 (import "apps/demos/drive/look.shader")
-(import "lib/gpu/shaders/sun.shader")
 (import "lib/gpu/shaders/paint.shader")
-(import "apps/demos/drive/near.shader")
 (import "lib/gpu/shaders/kind.shader")
 (import "apps/demos/drive/kinds.inc")
 
 (definput :vec3 sun daylight above haze eye lamp lamp_way lamp_side lamp_up)
-;how much the headlights are on; and the cars' map, near.shader, on or
-;not, how many pixels across, its bias
-(definput :float lamps near_on near_texels near_bias fine_texels fine_bias)
-(definput :float sun_on 0.0)
-(definput :float sun_texels 1024.0)
-(definput :float sun_bias 0.0002)
+;how much the headlights are on
+(definput :float lamps)
 
 
-(defvarying :vec3 place facing sun_at near_at fine_at colour trim)
+(defvarying :vec3 place facing colour trim)
 (defvarying :float kind fade)
 
 ;the ground mirrored below the horizon, of the light of the day; the
@@ -59,8 +54,7 @@
 	(defq n (normalize facing) dist (length (- place eye)) v (/ (- place eye) (max dist 0.001))
 		r (reflect v n) on (max 0.0 (- 0.0 (dot v n)))
 		fresnel (coat-edge on)
-		seen (* (sun-reach sun_at n sun sun_on sun_texels sun_bias)
-			(cars-reach near_at fine_at n sun near_on near_texels near_bias fine_texels fine_bias))
+		seen (shadows-reach place (normalize facing) sun)
 		more (lamp-light place n lamp lamp_way lamp_side lamp_up lamps)
 		toward (max (dot r sun) 0.0) glinted (* seen (max (dot n sun) 0.0))
 		base car_dark extra (vec3 0.0))

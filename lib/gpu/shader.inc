@@ -24,7 +24,7 @@
 ;	const and global, (name type expr)
 ;	func, (name type ((name type) ...) block)
 ;	stage, (kind attrs varyings textures buffers instances mips seen
-;	reversed), +stage,
+;	reversed exact), +stage,
 ;	kind is
 ;	:pixel, :vertex, :func or :kernel, an attr and a varying are (name
 ;	type), a texture is (name), a buffer is (name type access), access
@@ -32,7 +32,8 @@
 ;	each instance's, not each vertex's, (definstance), and mips a bit
 ;	for each texture read filtered, (deftexture name :mip), seen :t for
 ;	a pixel shader seen through, (defseen), reversed :t for a vertex
-;	shader whose depth is reversed, (defreversed)
+;	shader whose depth is reversed, (defreversed), and exact :t for a
+;	pixel shader whose colour is a number, (defexact)
 ;
 ;a file with no main is not a shader, it is functions, kind :func. Each
 ;can be made into a native function that Lisp calls, with numbers,
@@ -113,13 +114,13 @@
 	*sh_others* '(not float int pow atan2 clamp mix dot cross length normalize reflect texture elem-get jitter)
 	;of ints, and >> keeps the sign, as a GPU's does
 	*sh_bits* '(logand logior logxor << >>)
-	*sh_words* '(defq enums bits definput defconst defglobal defattr definstance defvarying deftexture defbuffer defseen defreversed defun
+	*sh_words* '(defq enums bits definput defconst defglobal defattr definstance defvarying deftexture defbuffer defseen defreversed defexact defun
 		defq setq if when cond progn for break return elem-set))
 
 (enums +program 0
 	(enum inputs consts globals funcs stage key text plan))
 (enums +stage 0
-	(enum kind attrs varyings textures buffers instances mips seen reversed))
+	(enum kind attrs varyings textures buffers instances mips seen reversed exact))
 ;what a name is known as, as a program is read, (sh-find): its type, its
 ;kind, as an expr has it, or :texture or :buffer, then which of those it
 ;is, or of a local yet to have a type its :defq, and a buffer's :read or
@@ -201,6 +202,15 @@
 	;as near and never shimmers; the nodes with no GPU blend its four
 	;pixels round a place. The rest are read the one pixel a place is in
 	(shader-stage-of program +stage_mips))
+
+(defun shader-exact (program)
+	; (shader-exact program) -> :t | :nil
+	;is a pixel shader's colour a number, (defexact), how far off a thing
+	;is packed in a map of the shade say: the GPU draws it a sample a
+	;pixel, hidden by what is nearer as ever, and puts it there as it is,
+	;never the mean of four, which of a near thing and a far one is
+	;neither. All of a frame or a pass is so, or none of it
+	(shader-stage-of program +stage_exact))
 
 (defun shader-seen (program)
 	; (shader-seen program) -> :t | :nil
@@ -878,7 +888,7 @@
 	;function gives and takes. No body is read or checked, and the consts
 	;and globals are :lazy. (shader-full) reads the rest when it is wanted.
 	(defq syms (list) funcs (list) inputs (list) consts (list) globals (list)
-		attrs (list) instances (list) varyings (list) textures (list) mips 0 seen :nil reversed :nil buffers (list) sets_varying :nil
+		attrs (list) instances (list) varyings (list) textures (list) mips 0 seen :nil reversed :nil exact :nil buffers (list) sets_varying :nil
 		const_only :nil ret_type :nil loop_depth 0 lifts 0)
 	(each (lambda (form)
 			;a big one takes a while, the node's other tasks have their turns
@@ -942,6 +952,10 @@
 					;a vertex shader whose depth is reversed, (shader-reversed)
 					(unless (= n 0) (sh-err "wrong number of args" form))
 					(setq reversed :t))
+				((eql op 'defexact)
+					;a pixel shader whose colour is a number, (shader-exact)
+					(unless (= n 0) (sh-err "wrong number of args" form))
+					(setq exact :t))
 				((eql op 'defbuffer)
 					;an array of a kernel, of 32 bit floats or ints, that it reads,
 					;or reads and writes, given beside the inputs, or of a pixel
@@ -1030,9 +1044,10 @@
 		(if sets_varying (sh-err "a pixel shader can not set a varying" 'main)))
 	(and seen (nql kind :pixel) (sh-err "only a pixel shader is seen through" 'defseen))
 	(and reversed (nql kind :vertex) (sh-err "only a vertex shader has its depth reversed" 'defreversed))
+	(and exact (nql kind :pixel) (sh-err "only a pixel shader is exact" 'defexact))
 	(if head_only
-		(list inputs :lazy :lazy funcs (list kind attrs varyings textures buffers instance_count mips seen reversed) :nil :nil :nil)
-		(list inputs consts globals funcs (list kind attrs varyings textures buffers instance_count mips seen reversed) (shader-key (str forms)) :nil :nil)))
+		(list inputs :lazy :lazy funcs (list kind attrs varyings textures buffers instance_count mips seen reversed exact) :nil :nil :nil)
+		(list inputs consts globals funcs (list kind attrs varyings textures buffers instance_count mips seen reversed exact) (shader-key (str forms)) :nil :nil)))
 
 (defun shader-read (stream)
 	; (shader-read stream) -> forms
@@ -1126,9 +1141,12 @@
 						(when lib
 							;a texture too, so a library of functions that read one, the
 							;sun's map, lib/gpu/shaders/sun.shader, has it with them,
-							;and a buffer, of one that reads a tree
-							(unless (and (list? form) (find (first form) '(defq enums bits defconst defglobal deftexture defbuffer defun)))
-								(sh-err "an imported file has only functions, consts, enums, bits, shared numbers, globals, textures and buffers" form))
+							;and a buffer, of one that reads a tree; and inputs, that
+							;the library's own Lisp gives, so a shader that imports
+							;the shade of its maps, ./shaders/shadows.shader, hands
+							;it none of them
+							(unless (and (list? form) (find (first form) '(defq enums bits definput defconst defglobal deftexture defbuffer defun)))
+								(sh-err "an imported file has only functions, consts, enums, bits, shared numbers, inputs, globals, textures and buffers" form))
 							(if (eql (second form) 'main) (sh-err "an imported file has no main" form)))))))))
 
 (defun shader-text (file)

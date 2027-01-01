@@ -19239,6 +19239,18 @@ int a num, a float the str of its decimal
 a fixed is rounded as a float literal of the language is
 ```
 
+### shader-exact
+
+```code
+(shader-exact program) -> :t | :nil
+
+is a pixel shader's colour a number, (defexact), how far off a thing
+is packed in a map of the shade say: the GPU draws it a sample a
+pixel, hidden by what is nearer as ever, and puts it there as it is,
+never the mean of four, which of a near thing and a far one is
+neither. All of a frame or a pass is so, or none of it
+```
+
 ### shader-from-text
 
 ```code
@@ -19359,7 +19371,8 @@ a pair that is not flat may be run for each of its four, on an M4 four times
 as slow. A pixel shader seen through, (defseen),
 is hidden by what is nearer but hides nothing, (shader-seen). A vertex
 shader whose depth is reversed, (defreversed), has nearer greater,
-(shader-reversed). A pixel shader that reads buffers, (defbuffer), is
+(shader-reversed). A pixel shader whose colour is a number, (defexact),
+is a sample a pixel, (shader-exact). A pixel shader that reads buffers, (defbuffer), is
 for a host that can, :nil on one too old. The host builds it on a thread of its own. It is let go of with
 (gpu-pair-free)
 ```
@@ -20122,6 +20135,103 @@ each index run once
 the native function for a vertex shader, it places vertices. A vertex
 is attr_slots numbers, its attrs one after another, and what comes
 out for it is out_slots numbers, where it is, 4, then its varyings.
+```
+
+### shadow-across
+
+```code
+(shadow-across way along) -> way
+
+across a map, square to the light, as near along as can be
+```
+
+### shadow-cut
+
+```code
+(shadow-cut places eye side) -> places
+
+the part of a flat shape, its corners in turn, on the seen side of a
+side of the view
+```
+
+### shadow-lens
+
+```code
+(shadow-lens way across a0 a1 u0 u1 f0 f1) -> mat4
+
+the light's view, all one way, way the way to it: -1 to 1 across from
+a0 to a1 along across, a way square to the light's, and up from u0 to
+u1 along (shadow-up), and 0 to 1 from f0 to f1 along the light
+```
+
+### shadow-map
+
+```code
+(shadow-map name wide [:key val ...]) -> shadow_map
+
+a map of the world wide across, its middle where the eye is, named as
+its pass is to be. And, if they are not as here:
+	:texels 4096	how many pixels across it is
+	:deep			how deep along the light, 3 times as it is wide
+	:ahead 0d		how far ahead of the eye its middle is, level, of its
+					width
+	:every 1		drawn each frame; or one frame in so many, the maps
+					taking turns; or :due, as the eye has gone a way over
+					it, or (. shadows :stale)
+	:soft +shadow_soft_dither	how the edge of a shade is read
+	:casts 1		which of the app's casters it holds, a mask: the maps
+					of the same are read the sharpest first, and those of
+					others over them
+```
+
+### shadow-names
+
+```code
+the names of the inputs of each, (lens vals how)
+```
+
+### shadow-sight
+
+```code
+(shadow-sight mid halves eye sides) -> :nil | :t | places
+
+what of a box is in sight, its middle and half ways: none of it, :nil,
+all, :t, or some, the corners of that part
+```
+
+### shadow-size
+
+```code
+(shadow-size half) -> num
+
+no less than half, the next of sizes an eighth of an octave apart
+```
+
+### shadow-span
+
+```code
+(shadow-span need half had pixels) -> (from to step)
+
+where along one way an own map is, from its object's middle, for need,
+(least most), of its box's half to be on it: a step of the whole, its
+middle a whole number of its pixels from the object's
+```
+
+### shadow-step
+
+```code
+(shadow-step need had) -> num
+
+which step of its size an own map is to be for need of all of it to be
+in it, one smaller than it had only if that is well in it
+```
+
+### shadow-up
+
+```code
+(shadow-up way across) -> way
+
+up a map, square to the light and to across
 ```
 
 ### shape-span

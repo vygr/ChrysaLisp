@@ -24,6 +24,6 @@
 
 ;how a pair draws, in the second byte of its layout, +gpu_pair_create, above
 ;its cull, +cull of lib/gpu/shader.inc, the two low bits: flat, seen through,
-;and its depth reversed
+;its depth reversed, and exact, a sample a pixel
 (bits +gpu_way 2
-	(bit flat seen reversed))
+	(bit flat seen reversed exact))

@@ -766,8 +766,8 @@ Key points:
 		`lib/gpu/particles.inc`; a bolt, a motor and a blast light what is
 		round them in every demo whose shader can (the user's rule,
 		2026-12-19). A foe fires for show, across the view just in front
-		of the eye and seldom at it, by `(bolt-mark)`. An imported shader file has no inputs: the app's own
-		shader has them and passes them to its functions.
+		of the eye and seldom at it, by `(bolt-mark)`. What an imported shader
+		is to be told by the app is passed to its functions.
 
 	*	**A flame is seen only at rest** (the user, 2026-12-19): falling it
 		looks wrong, square footed; what burns in the air is a spark, its
@@ -956,16 +956,20 @@ Key points:
 		cause not found (2026-11-30). See it on the hidden desktop, its
 		`grab`; to hold a moving app still for one, a temporary change.
 
-	*	Shade of things that move is a sun map of their own, small and
-		near the eye, drawn each frame as a pass, read beside the sun's:
-		Drive's cars, `near.shader` and `car_sun.shader`. Any map of the
-		sun is read by `lib/gpu/shaders/sun_map.shader` imported under
-		the map's name, `(import path near)`: `(near-seen)` a soft box
-		of three pixels, `(near-four)` four pixels, `(map-in)` how far on
-		it a place is; and a corner is looked up by `(sun-place)` of
-		`sun_place.shader`. Never a copy of them for another texture. A
-		see through dark quad under each was tried and dropped, faint and
-		hidden under the car it was of.
+	*	**The shade of the sun is `lib/gpu/shadows.inc`, all of it**
+		(2027-01-01), "The shade of the light" of `render_farm.md`: an app
+		never fits a map to the view, says a bias nor reads a map by a
+		shader of its own. A thing whose shade crawls or is coarse is given a
+		map of its own, `(. shadows :own key mid halves)`, its box and no more.
+		What casts has a vertex shader of `shadow_cast.shader`; a pixel
+		shader imports `shadows.shader` before its other imports, a name of
+		a function read before it is otherwise "already in use", the error
+		naming the function of the library it is met in, not the name. Drive
+		is the pattern; the other demos are still on `sun.inc`, to be moved.
+		What was taken for a want of bias was the mean of four samples of a
+		packed depth: a pixel shader whose colour is a number says
+		`(defexact)`. A see through dark quad under each was tried and
+		dropped, faint and hidden under the car it was of.
 
 	*	One thing drawn two ways, whole and in its parts, looks the same
 		only if both are of the same faces. A face not a rectangle once
@@ -978,9 +982,10 @@ Key points:
 		counted: the sub-frames' jitter turns from frame to frame, so
 		with it off, or the nearest pair of several grabs.
 
-	*	A `.shader` that is imported has functions, consts, globals and
-		textures only, no `(definput)`: what the importer is given is
-		passed to its functions, `section_bend.shader`.
+	*	A `.shader` that is imported has functions, consts, globals,
+		textures and buffers, and an `(definput)` only where the library's
+		own Lisp gives it, `shadow_slot.shader`: what the importer is given
+		is passed to its functions, `section_bend.shader`.
 
 	*	A flat quad laid by its corners on land sinks under the land
 		where it rises between them, and is hidden there: pull each

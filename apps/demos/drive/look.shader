@@ -47,7 +47,7 @@
 	(* lamp_colour (* on both face fall)))
 
 ;a colour on a face lit by the light from the way to it, as much of it
-;as reaches it, seen, of the sun's map, lib/gpu/shaders/sun.shader, the
+;as reaches it, seen, lib/gpu/shaders/shadows.shader, the
 ;sky's from above, greyed a little, more on a face that looks up, the
 ;land's thrown back onto a face that does not, and any more, the
 ;headlights', and into the haze by fade

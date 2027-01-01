@@ -15,9 +15,8 @@
 ; it a little, a sheen towards the sun.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/shaders/shadows.shader")
 (import "apps/demos/drive/look.shader")
-(import "lib/gpu/shaders/sun.shader")
-(import "apps/demos/drive/near.shader")
 (import "lib/gpu/shaders/kind.shader")
 (import "apps/demos/drive/kinds.inc")
 
@@ -27,20 +26,14 @@
 ;how much the headlights are on; half the road's width, how far along it
 ;the start is, and how long it is; the grid behind the start: how many
 ;slots, how far back the first is, how far apart they are, and how far
-;across the first is; and the cars' map, near.shader, on or not, how many
-;pixels across, its bias
-(definput :float lamps half start round grid_slots grid_front grid_gap grid_side near_on near_texels near_bias fine_texels fine_bias)
+;across the first is
+(definput :float lamps half start round grid_slots grid_front grid_gap grid_side)
 ;how much detail, (Detail) in app.lisp: how far the grain reaches, 1 all
 ;the way, less nearer, 0 none; and how much sheen, 1 all of it, 0 none
 (definput :float grain_reach 1.0)
 (definput :float sheen_on 1.0)
-;the sun's map, lib/gpu/sun.inc: is it on, how many pixels across, and
-;how much nearer the sun a face may be found than it is
-(definput :float sun_on 0.0)
-(definput :float sun_texels 1024.0)
-(definput :float sun_bias 0.0002)
 
-(defvarying :vec3 place facing marks sun_at near_at fine_at)
+(defvarying :vec3 place facing marks)
 (defvarying :float fade)
 
 (defconst tarmac (vec3 0.22 0.23 0.25) paint (vec3 0.92 0.92 0.90)
@@ -226,8 +219,7 @@
 			(return (vec4 tunnel_lamp 1.0)))
 		(return (vec4 (+ (* colour (* tunnel_colour glow)) (* colour more)) 1.0)))
 	;a sheen of the day off it, towards the sun
-	(defq shine 0.0 seen (* (sun-reach sun_at n sun sun_on sun_texels sun_bias)
-		(cars-reach near_at fine_at n sun near_on near_texels near_bias fine_texels fine_bias)))
+	(defq shine 0.0 seen (shadows-reach place (normalize facing) sun))
 	(when (and (> sheen_on 0.0) (> seen 0.0))
 		(defq off (reflect (normalize (- place eye)) n))
 		(setq shine (* sheen sheen_on seen (pow (max (dot off sun) 0.0) sheen_tight) (- 1.0 fade))))

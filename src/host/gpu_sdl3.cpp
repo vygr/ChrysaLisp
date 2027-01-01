@@ -62,6 +62,7 @@ enum
 	gpu_way_flat = 1 << 2,
 	gpu_way_seen = 1 << 3,
 	gpu_way_reversed = 1 << 4,
+	gpu_way_exact = 1 << 5,
 };
 
 static SDL_GPUDevice *device = nullptr;
@@ -634,6 +635,9 @@ struct Pair
 	Uint8 seen;
 	// its depth reversed, 1 near to 0 far, so nearer is greater
 	Uint8 reversed;
+	// exact: what it draws is a number, a depth packed in a map of the shade,
+	// so a sample a pixel, and put there as it is, never the mean of four
+	Uint8 exact;
 };
 
 // the pair that kept the last draw from being drawn, still being built, for
@@ -714,7 +718,7 @@ static int SDLCALL build_pair(void *data)
 		info.rasterizer_state.cull_mode = pair->cull == cull_back ? SDL_GPU_CULLMODE_BACK
 			: pair->cull == cull_front ? SDL_GPU_CULLMODE_FRONT : SDL_GPU_CULLMODE_NONE;
 		// a pixel comes with its alpha multiplied in, and goes over what is there
-		target.blend_state.enable_blend = !pair->flat;
+		target.blend_state.enable_blend = !pair->flat && !pair->exact;
 		target.blend_state.src_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
 		target.blend_state.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
 		target.blend_state.color_blend_op = SDL_GPU_BLENDOP_ADD;
@@ -730,7 +734,7 @@ static int SDLCALL build_pair(void *data)
 			info.depth_stencil_state.compare_op = pair->reversed ? SDL_GPU_COMPAREOP_GREATER : SDL_GPU_COMPAREOP_LESS;
 			info.target_info.has_depth_stencil_target = true;
 			info.target_info.depth_stencil_format = tris_depth;
-			info.multisample_state.sample_count = tris_samples;
+			if (!pair->exact) info.multisample_state.sample_count = tris_samples;
 		}
 		pipeline = SDL_CreateGPUGraphicsPipeline(device, &info);
 	}
@@ -787,6 +791,7 @@ void *host_gpu_pair_create(const char *vertex, uint64_t vertex_size, const char 
 	pair->flat = (layout[1] & gpu_way_flat) ? 1 : 0;
 	pair->seen = (layout[1] & gpu_way_seen) ? 1 : 0;
 	pair->reversed = (layout[1] & gpu_way_reversed) ? 1 : 0;
+	pair->exact = (layout[1] & gpu_way_exact) ? 1 : 0;
 	auto textures = layout[2 + layout[0]];
 	pair->num_textures = textures > max_pair_textures ? max_pair_textures : textures;
 	auto instance = layout[3 + layout[0]];
@@ -1011,8 +1016,10 @@ void host_gpu_picture_destroy(void *handle)
 	SDL_free(picture);
 }
 
-// a target of this driver's own, w by h, with its depth buffer, and the
-// samples it is drawn with if the device has more than one a pixel. A
+// a target of this driver's own, w by h, and what it is drawn with, made as
+// it is first wanted, for a big one is a lot of memory: a depth buffer and
+// the samples if the device has more than one a pixel, or, for what is
+// exact, a depth buffer of a sample a pixel and no more. A
 // draw may keep what it drew in it, on the GPU, to be read by the draws
 // after as a picture: its colour is first, as a Picture's texture is, so
 // a target is named in a draw's pictures as one
@@ -1022,6 +1029,7 @@ struct Target
 	SDL_GPUTexture *color;
 	SDL_GPUTexture *depth;
 	SDL_GPUTexture *samples;
+	SDL_GPUTexture *exact;
 	Uint32 w, h;
 };
 
@@ -1032,6 +1040,7 @@ void host_gpu_target_destroy(void *handle)
 	if (target->color) SDL_ReleaseGPUTexture(device, target->color);
 	if (target->depth) SDL_ReleaseGPUTexture(device, target->depth);
 	if (target->samples) SDL_ReleaseGPUTexture(device, target->samples);
+	if (target->exact) SDL_ReleaseGPUTexture(device, target->exact);
 	SDL_free(target);
 }
 
@@ -1042,7 +1051,7 @@ void *host_gpu_target_create(uint64_t w, uint64_t h)
 	auto target = (Target*)SDL_malloc(sizeof(Target));
 	target->w = (Uint32)w;
 	target->h = (Uint32)h;
-	target->samples = nullptr;
+	target->depth = target->samples = target->exact = nullptr;
 	SDL_GPUTextureCreateInfo info = {};
 	info.type = SDL_GPU_TEXTURETYPE_2D;
 	info.format = tris_format;
@@ -1052,18 +1061,37 @@ void *host_gpu_target_create(uint64_t w, uint64_t h)
 	info.layer_count_or_depth = 1;
 	info.num_levels = 1;
 	target->color = SDL_CreateGPUTexture(device, &info);
-	info.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
-	info.sample_count = host_gpu_sample_count();
-	if (info.sample_count != SDL_GPU_SAMPLECOUNT_1) target->samples = SDL_CreateGPUTexture(device, &info);
-	info.format = tris_depth;
-	info.usage = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
-	target->depth = SDL_CreateGPUTexture(device, &info);
-	if (!target->color || !target->depth || (info.sample_count != SDL_GPU_SAMPLECOUNT_1 && !target->samples))
+	if (!target->color)
 	{
 		host_gpu_target_destroy(target);
 		return nullptr;
 	}
 	return target;
+}
+
+// what a draw that is exact, or one that is not, draws a target with. False
+// is that there is no memory for it
+
+static bool target_ready(Target *target, bool exact)
+{
+	if (exact ? target->exact != nullptr : target->depth != nullptr) return true;
+	SDL_GPUTextureCreateInfo info = {};
+	info.type = SDL_GPU_TEXTURETYPE_2D;
+	info.width = target->w;
+	info.height = target->h;
+	info.layer_count_or_depth = 1;
+	info.num_levels = 1;
+	if (!exact) info.sample_count = host_gpu_sample_count();
+	if (info.sample_count != SDL_GPU_SAMPLECOUNT_1 && !target->samples)
+	{
+		info.format = tris_format;
+		info.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
+		target->samples = SDL_CreateGPUTexture(device, &info);
+		if (!target->samples) return false;
+	}
+	info.format = tris_depth;
+	info.usage = SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET;
+	return ((exact ? target->exact : target->depth) = SDL_CreateGPUTexture(device, &info)) != nullptr;
 }
 
 // As a kernel must wait for the writes before it, order_copy() above, a draw
@@ -1148,7 +1176,7 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 	uint64_t good = 0;
 	void *result = nullptr;
 	bool building = false;
-	uint64_t flats = 0, reversed = 0;
+	uint64_t flats = 0, reversed = 0, exacts = 0;
 	for (; good < count && at + 40 <= end; ++good)
 	{
 		auto d = &draws[good];
@@ -1169,6 +1197,7 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 		}
 		if (d->pair->flat) ++flats;
 		else if (d->pair->reversed) ++reversed;
+		if (d->pair->exact) ++exacts;
 		d->textures = at;
 		auto reads = 8 * (uint64_t)(d->pair->num_textures + d->pair->num_buffers);
 		if ((uint64_t)(end - at) < reads) { result = failed; break; }
@@ -1181,6 +1210,12 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 	// every pair drawn by depth the one way or every the other
 	bool deep = reversed != 0;
 	if (result != failed && deep && reversed != good) result = failed;
+	// exact or not, all of a frame, and only on a target of this driver's: the
+	// GUI's are of samples, and are seen
+	bool exact = exacts != 0;
+	if (result != failed && exact && (exacts != good || flat || gui == gpu_into_gui)) result = failed;
+	// nothing drawn is a target cleared, with no more than itself
+	bool bare = flat || (!good && gui != gpu_into_gui);
 	// the target, this driver's or the GUI's, and what goes with it
 	SDL_GPUTexture *color = nullptr, *depth = nullptr, *samples = nullptr;
 	Uint32 w = 0, h = 0;
@@ -1195,10 +1230,11 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 	{
 		auto target = (Target*)handle;
 		color = target->color;
-		if (!flat)
+		if (!bare)
 		{
-			depth = target->depth;
-			samples = target->samples;
+			if (!target_ready(target, exact)) { result = failed; ready = false; }
+			depth = exact ? target->exact : target->depth;
+			samples = exact ? nullptr : target->samples;
 		}
 		w = target->w;
 		h = target->h;
@@ -1280,7 +1316,7 @@ void *host_gpu_draw(void *handle, const void *frame, uint64_t size, uint64_t gui
 		// the size of the target and the jitter, as a pixel shader has them
 		float jx = (float)jitter[0] / 65536.0f, jy = (float)jitter[1] / 65536.0f;
 		float target_size[4] = {(float)w, (float)h, jx, jy};
-		auto pass = SDL_BeginGPURenderPass(cmd, &color_info, 1, flat ? nullptr : &depth_info);
+		auto pass = SDL_BeginGPURenderPass(cmd, &color_info, 1, bare ? nullptr : &depth_info);
 		if (jitter[0] || jitter[1])
 		{
 			// all of it moved a part of a pixel, y up as the jitter is

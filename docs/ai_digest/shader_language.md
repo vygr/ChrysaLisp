@@ -192,6 +192,14 @@ as there are: `(definput :vec3 sun daylight)`, a function's `(:vec3 p n
   drawn first and nearer cuts off the parts of those behind it drawn
   after, each a disc of its own. A vertex shader is never seen through.
 
+* `(defexact)`. A pixel shader whose colour is a number, how far off a place
+  is, say, and not a look: it is drawn a sample a pixel and put where it goes,
+  `(shader-exact)`. Any other is drawn four samples a pixel and shown as
+  their mean, and the mean of two packed numbers is neither of them. A map
+  of the shade drawn so had faces in the light dark in some 1,000 pixels of
+  100,000, and has 300 with it. All the pairs of a pass are exact
+  or none is.
+
 * `(defreversed)`. A vertex shader whose depth is reversed: z over w is 1
   at the near plane and 0 at the far, the lens of `(view-lens ...
   :reversed)`, and goes to the depth buffer as it is, nearer greater, the
@@ -226,10 +234,15 @@ folder of the file with `./`.
 ```
 
 A file that is imported is a library: it has only `defun`, `defconst`,
-`enums`, `bits`, `defq` of shared numbers, `defglobal`, `deftexture` and `defbuffer`, no inputs, attrs or varyings, and no `main`,
-those are the shader's own. A texture is there for its functions to read,
-the sun's map of `lib/gpu/shaders/sun.shader`, and is the shader's as if it
-were written there. A library may be imported under a name, `(import path
+`enums`, `bits`, `defq` of shared numbers, `definput`, `defglobal`,
+`deftexture` and `defbuffer`, no attrs or varyings, and no `main`, those are
+the shader's own. An input or a texture is there for its functions, and is
+the shader's as if it were written there: for a library that has Lisp of its
+own to give them, as `lib/gpu/shadows.inc` does for
+`lib/gpu/shaders/shadows.shader`, so an app passes them on and names none of
+them. What is the app's to say is handed to a function. A name of a function
+of the app's is not to be that of a parameter of a library read after it, so
+a library with many of its own is imported first. A library may be imported under a name, `(import path
 name)`, and each `@` of its text is then that name: a texture is not handed to
 a function, so what reads one names it, and `lib/gpu/shaders/sun_map.shader`,
 written of `@_map`, `(@-open)` and `(@-seen)`, is imported once for each map a

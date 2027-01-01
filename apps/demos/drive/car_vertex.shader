@@ -7,19 +7,14 @@
 ; far off it is says, so none pops, placed by the instance's own three
 ; ways, forward, up and to its right, and where it is from the eye, small
 ; numbers. The pixel shader is handed where it is, its normal, its part,
-; the car's paint and its second colour, how far into the haze it is and
-; where it is in the sun's map and the cars'.
+; the car's paint and its second colour and how far into the haze it is.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "apps/demos/drive/look.shader")
-(import "lib/gpu/shaders/sun_place.shader")
 
-;how the world is seen and where from, the sun's view, lib/gpu/sun.inc, and
-;the cars' map's, near.shader; how far out from a face, along its normal,
-;each map is looked up, so a face does not shade itself
-(definput :mat4 lens sun_lens near_lens fine_lens)
+;how the world is seen and where from
+(definput :mat4 lens)
 (definput :vec3 eye)
-(definput :float sun_push near_push fine_push)
 
 (defattr :vec3 position normal)
 (defattr :float part)
@@ -32,7 +27,7 @@
 ;car's paint and second colour
 (definstance :vec3 way_a way_up way_b spot paint accent)
 
-(defvarying :vec3 place facing sun_at near_at fine_at colour trim)
+(defvarying :vec3 place facing colour trim)
 (defvarying :float kind fade)
 
 (defun main :vec4 ()
@@ -41,8 +36,5 @@
 		at (+ (* way_a (:x p)) (* way_up (:y p)) (* way_b (:z p)) spot)
 		n (+ (* way_a (:x pn)) (* way_up (:y pn)) (* way_b (:z pn))))
 	(setq place (+ at eye) facing n kind part colour paint trim accent
-		fade (ease haze_near haze_far (length at))
-		sun_at (:xyz (* sun_lens (sun-place place n sun_push)))
-		near_at (:xyz (* near_lens (sun-place place n near_push)))
-		fine_at (:xyz (* fine_lens (sun-place place n fine_push))))
+		fade (ease haze_near haze_far (length at)))
 	(* lens (vec4 place 1.0)))

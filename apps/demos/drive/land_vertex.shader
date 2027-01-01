@@ -11,23 +11,16 @@
 
 (import "apps/demos/drive/look.shader")
 (import "apps/demos/drive/land_morph.shader")
-(import "lib/gpu/shaders/sun_place.shader")
 
-;how the world is seen, and the sun's view, lib/gpu/sun.inc; and where
-;it is seen from
-(definput :mat4 lens sun_lens)
+;how the world is seen; and where it is seen from
+(definput :mat4 lens)
 (definput :vec3 eye)
-;the eye the sun's map was drawn from, the land in it brought to the
+;the eye the wide map of the shade was drawn from, the land in it brought to the
 ;level up as seen from there, land_sun.shader
-(definput :vec3 sun_eye)
+(definput :vec3 shade_eye)
 ;how far off, across the land, a vertex begins to be brought to the
 ;level up, and is all of it
 (definput :vec2 morph)
-;how far out from a face, along its normal, the sun's map is looked up,
-;a pixel and a half of it, so a face slanted along the light does not
-;fall into its own place in the map, stripes of shade that ripple as the
-;sun moves
-(definput :float sun_push 0.0)
 ;past the trees, the land eased flat, from how far to how far across the
 ;land, at the track's mean height, so the horizon is where a flat land's
 ;is: none but the haze sees what it loses
@@ -40,19 +33,18 @@
 (defattr :vec2 paint)
 (defattr :vec4 coarse)
 
-(defvarying :vec3 place facing sun_at)
+(defvarying :vec3 place facing shade_at)
 (defvarying :vec2 marks)
 (defvarying :float fade)
 
 (defun main :vec4 ()
 	(defq blend (morph-blend position eye morph) level (morph-flat position eye flat_from flat_to)
 		at (morph-place position coarse blend level flat_y)
-		;as the sun's map has it, brought to the level up as seen from the
+		;as the wide map of the shade has it, brought to the level up as seen from the
 		;eye it was drawn from, so it is looked up where it was drawn and a
 		;chunk changing level changes no shade
-		sun_blend (morph-blend position sun_eye morph) sun_level (morph-flat position sun_eye flat_from flat_to)
-		sun_place (morph-place position coarse sun_blend sun_level flat_y))
+		shade_blend (morph-blend position shade_eye morph) shade_level (morph-flat position shade_eye flat_from flat_to))
 	(setq place (:xyz at) facing (morph-facing normal coarse blend level) marks paint
-		sun_at (:xyz (* sun_lens (sun-place (:xyz sun_place) (morph-facing normal coarse sun_blend sun_level) sun_push)))
+		shade_at (:xyz (morph-place position coarse shade_blend shade_level flat_y))
 		fade (ease haze_near haze_far (length (- place eye))))
 	(* lens at))

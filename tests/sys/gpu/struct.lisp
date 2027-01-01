@@ -9,6 +9,5 @@
 (assert-list-eq "each in its place" (map! (const !) '() 0 +gpu_size) (map (# (get (sym (cat "+gpu_" %0)))) gt_names))
 ;how a pair draws is above its cull, in the one byte
 (assert-true "the ways of a pair are clear of the two bits of its cull, and of each other"
-	(and (= 0 (logand 3 (logior +gpu_way_flat +gpu_way_seen +gpu_way_reversed)))
-		(= 3 (bitcnt (logior +gpu_way_flat +gpu_way_seen +gpu_way_reversed)))
-		(< (logior +gpu_way_flat +gpu_way_seen +gpu_way_reversed) 256)))
+	(and (= 0 (logand 3 (defq gt_ways (logior +gpu_way_flat +gpu_way_seen +gpu_way_reversed +gpu_way_exact))))
+		(= 4 (bitcnt gt_ways)) (< gt_ways 256)))

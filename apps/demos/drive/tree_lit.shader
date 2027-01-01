@@ -16,24 +16,19 @@
 ; map, and the headlights.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "lib/gpu/shaders/shadows.shader")
 (import "apps/demos/drive/look.shader")
-(import "lib/gpu/shaders/sun.shader")
 (import "lib/gpu/shaders/kind.shader")
 (import "apps/demos/drive/kinds.inc")
 
 (definput :vec3 sun daylight above haze eye lamp lamp_way lamp_side lamp_up)
 (definput :float lamps)
-;the sun's map, lib/gpu/sun.inc: is it on, how many pixels across, and
-;how much nearer the sun a face may be found than it is
-(definput :float sun_on 0.0)
-(definput :float sun_texels 1024.0)
-(definput :float sun_bias 0.0002)
 ;how far the clumps and the bark's furrows reach, and the leaves and
 ;the bark's flakes, (Detail) in app.lisp: 1 all the way, 0 none
 (definput :float dapple_reach 1.0)
 (definput :float grain_reach 1.0)
 
-(defvarying :vec3 place facing sun_at)
+(defvarying :vec3 place facing shade_at)
 (defvarying :float tint fade sky)
 
 ;how much light comes through a crown from behind
@@ -161,7 +156,7 @@
 				(if (> s 0.0) (setq colour (* colour (layer place (vec3 leaf leaf leaf) (* leaf_shade s))))))))
 	;less of the sky low in a crown and on a trunk
 	(setq colour (* colour sky))
-	(defq seen (sun-reach sun_at n sun sun_on sun_texels sun_bias)
+	(defq seen (shadows-reach shade_at (normalize facing) sun)
 		more (lamp-light place n lamp lamp_way lamp_side lamp_up lamps) light daylight shine 0.0)
 	;a crown lets some of the light through, so its side away from it is
 	;not black, and is a little waxy, a sheen off it

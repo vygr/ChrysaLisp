@@ -82,6 +82,10 @@
 (assert-list-eq "seen through, not seen through" '(:t :nil) (list
 	(shader-seen (sh-src "(defseen)" "(defun main :vec4 (:vec2 frag) (return (vec4 1.0)))"))
 	(shader-seen (sh-main "(return (vec4 1.0))"))))
+;one whose colour is a number, (defexact), a sample a pixel
+(assert-list-eq "exact, and not" '(:t :nil) (list
+	(shader-exact (sh-src "(defexact)" "(defun main :vec4 (:vec2 frag) (return (vec4 1.0)))"))
+	(shader-exact (sh-main "(return (vec4 1.0))"))))
 (assert-error "only a pixel shader is seen through"
 	(sh-src "(defseen)" "(defvarying :float v)" "(defun main :vec4 () (setq v 1.0) (return (vec4 1.0)))")
 	{Shader, only a pixel shader is seen through !})
@@ -1308,9 +1312,9 @@
 (save (cat (si-imp si_b) "(defun fa :float (:float x) x)") si_a)
 (save (cat (si-imp si_a) "(defun fb :float (:float x) x)") si_b)
 (assert-error "a loop of imports" (shader-load si_a) {Shader, a loop of imports !})
-(save "(definput :float level)" si_bad)
+(save "(defattr :float level)" si_bad)
 (save (cat (si-imp si_bad) si_body) si_use_bad)
-(assert-error "an imported file has no inputs" (shader-load si_use_bad) {Shader, an imported file has only functions, consts, enums, bits, shared numbers, globals, textures and buffers !})
+(assert-error "an imported file has no attributes, its importer's" (shader-load si_use_bad) {Shader, an imported file has only functions, consts, enums, bits, shared numbers, inputs, globals, textures and buffers !})
 (save (cat si_twice sh_lf (si-imp si_lib2) si_body) si_late)
 (assert-error "an import comes first" (shader-load si_late) {Shader, an import comes before any other declaration !})
 ;a function and a local that differ by a - and a _ alone

@@ -168,27 +168,13 @@ view wants to the picture on the screen.
   the sun, and dawn, eight times slower than Flight's, so a lap is in much
   the same light. By night two headlight beams light the road ahead.
 
-* Shade from the sun comes from the sun's shadow map: one map of the world
-  ahead of the eye, 610 m across, drawn from the sun, all one way,
-  recording how far the nearest thing is, of the land, the road and the
-  trees, `lib/gpu/sun.inc`. Each face is lit by as much of the sun as
-  reaches it there: a tree's shade, a bridge's, a hill's, a crown's own. A
-  face looks the map up where it was drawn, not as brought to the next
-  coarser level, and a little out from itself, so it is not in its own
-  shade. When the GPU draws the frames the map is a pass of the frame,
-  drawn and kept on the GPU with nothing read back; when the nodes draw
-  them, the nodes draw the map too. It is drawn again as the eye goes on
-  90 m, as the view turns 30 degrees, or as the sun turns; The passes,
-  below, gives the details.
-
-* The cars have a shadow map of their own, `near.shader`, 40 m across
-  ahead of the eye at 2 cm a pixel, drawn each frame as they move when the
-  GPU draws the frames. Each car shades the road, the other cars and
-  itself as sharply as it is drawn, and the hills and the trees shade it
-  through the sun's shadow map. The cars' map is lit from the direction the
-  sun's shadow map was drawn from, not the sun's direction now, so a car
-  that is still has a still shade; one turned with the sun each frame
-  shimmered at its edge.
+* Shade from the sun is by maps of it, `lib/gpu/shadows.inc`: one of the
+  world ahead of the eye, 610 m across, of the land, the road and the trees,
+  drawn again now and then; one of the cars near by, 40 m across, drawn each
+  frame; and one of its own for this car and for the next biggest in the view.
+  Each face is lit by as much of the sun as reaches it there: a tree's shade, a
+  bridge's, a hill's, a car's, a crown's own. Each car shades the road, the
+  grass, the other cars and itself.
 
 * The car nearest the eye, yours as the eye follows it, has a finer map
   still, 8 m across at 4 mm a pixel, as tight round it as it can be: the
@@ -452,12 +438,8 @@ Drive's sources are in `apps/demos/drive/`:
 
 * The shaders of the things drawn, a pair for each kind, `land_`, `road_`,
   `tree_` and `car_`, each a `_vertex` and a `_lit`; and a `_sun` vertex
-  shader of each for the sun's shadow map, the cars' for theirs, with
-  `lib/gpu/shaders/sun_depth.shader`.
-
-* `near.shader`: the cars' shadow maps read, each by
-  `lib/gpu/shaders/sun_map.shader`, as the sun's is, four pixels round a
-  place, the fine map in its box and the cars' map past it, `(cars-reach)`.
+  shader of each for the maps of the shade, with
+  `lib/gpu/shaders/shadow_depth.shader`.
 
 The day, the sky and the moon are the library's, as Flight's are:
 `lib/gpu/day.inc`, `lib/gpu/shaders/day_sky.shader`, and for the moon
@@ -902,34 +884,22 @@ picture, in this order:
 docs/diagrams/drive_shadow_maps.cwb
 ```
 
-1. The sun's shadow map, only in a frame that draws it again,
-   (sun-update). It is drawn again once its middle, 293 m ahead of the eye,
-   +sun_ahead of +sun_size, has moved +sun_moved, 90 m; the view has
-   turned, its way's cosine under +sun_looked, 0.866, some 30 degrees; the
-   sun has turned, its way's cosine under +sun_turned, 0.99996; or
-   +sun_every, 3 s, has gone; and never with the sun lower than +sun_low.
-   Its back is a few metres behind the eye, so no pixel of it is spent on
-   what is out of view, and turning the view draws it again before what the
-   view turns to is off it. It is 4096 pixels across 610 m, some 15 cm a
-   pixel, and 1500 m deep, (sun-lens) of `lib/gpu/sun.inc`, its middle
-   moved a pixel at a time so a still world's shade does not crawl. It
-   holds the land within 610 m of its middle, each chunk's trees, and the
-   road there. The land is drawn brought to the next coarser level as the
-   eye then saw it, `land_morph.shader`, and the eye is kept with the map,
-   sun_eyes, the last four, so the view looks its shade up where that land
-   was drawn and a chunk changing level does not move its shade. It is a
-   pass of the frame, kept on the GPU, with nothing read back.
+1. The maps of the shade, `lib/gpu/shadows.inc`, which fits them, and says
+   which are due. That of the world is 4096 pixels across 610 m, some 15 cm a
+   pixel, and 1500 m deep, its middle 293 m ahead of the eye, so its back is a
+   few metres behind it. It is drawn again as its middle has moved 90 m, as the
+   view has turned some 30 degrees, as the sun has turned half a degree, after
+   3 s, or, the ride held, as a chunk comes; and there is none with the sun
+   lower than +sun_low. It holds the chunks of land on it, their trees and the
+   road. The land is drawn brought to the next coarser level as the eye then
+   saw it, `land_morph.shader`, and looks its shade up where it was drawn,
+   `shade_eye`, so a chunk changing level does not move its shade.
 
-2. The cars' shadow map, `near.shader`, each frame the sun's is on: the
-   cars alone, 2048 pixels across 40 m, 2 cm a pixel, 120 m deep, its
-   middle 18 m ahead of the eye and its back 2 m behind it, lit from the
-   direction the sun's shadow map was drawn from, not the sun's direction
-   now, so a still car's shade is still. Then the fine map, the cars again,
-   2048 pixels across 8 m, 4 mm a pixel, 40 m deep, round the car the
-   view follows, whatever car is nearer the eye, centred on it exactly,
-   `(sun-lens)` with no texels to step by: given the nearest car, one
-   close behind out of the picture took it, and the car seen had the
-   cars' coarser map.
+2. That of the cars, each frame: 2048 pixels across 40 m, 2 cm a pixel, its
+   middle 18 m ahead. Then this car's own, and that of the biggest in the view
+   of those within +car_own_far, 60 m: 2048 pixels across the car, under 4 mm
+   a pixel. Every map is lit from the direction the last of the world was, so a
+   still car's shade is still.
 
 3. The sub-frames, as many as the rung says, each the whole scene, sent
    once, `lib/gpu/sub_frames.inc`.
@@ -942,9 +912,7 @@ trees, so the land in front hides those behind it first; then the cars;
 then the road; then the moon and the sky, behind all of it. The picture is
 cleared to the haze's colour.
 
-It needs a GPU, and says so where there is none. The sun's shadow map is
-drawn by a render of its own, two pictures, one drawn while the
-other is read, (Sun-map) of `lib/gpu/sun.inc`.
+It needs a GPU, and says so where there is none.
 
 A frame is begun only when the last is whole, and no sooner than its own
 work times +pace, 4, after the last began, or 2 when the GPU draws, so the
