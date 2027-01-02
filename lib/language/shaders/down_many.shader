@@ -40,11 +40,11 @@
 (defun right :int (:int block row)
 	(+ (if (all-have block) shared_bytes bytes) (* (row-at block row) (/ +expert 4))))
 
-(defun scale :float (:int block row run)
-	(half (if (all-have block) shared_scales scales) (+ (* (row-at block row) (/ +expert +group)) run)))
+(defun scale :int (:int block row)
+	(+ (* (if (all-have block) shared_scales scales) 2) (* (row-at block row) (/ +expert +group))))
 
-(defun bias :float (:int block row run)
-	(half (if (all-have block) shared_biases biases) (+ (* (row-at block row) (/ +expert +group)) run)))
+(defun bias :int (:int block row)
+	(+ (* (if (all-have block) shared_biases biases) 2) (* (row-at block row) (/ +expert +group))))
 
 (defun place :int (:int block line row)
 	(defq one (/ block across) token 0 p +picked)

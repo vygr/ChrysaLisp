@@ -21,11 +21,8 @@
 (defun right :int (:int block row)
 	(+ bytes (* (part-of block row) (/ +product_count 4))))
 
-(defun group-of :int (:int block row run)
-	(+ (* (part-of block row) (/ +product_count +group)) run))
+(defun scale :int (:int block row)
+	(+ (* scales 2) (* (part-of block row) (/ +product_count +group))))
 
-(defun scale :float (:int block row run)
-	(half scales (group-of block row run)))
-
-(defun bias :float (:int block row run)
-	(half biases (group-of block row run)))
+(defun bias :int (:int block row)
+	(+ (* biases 2) (* (part-of block row) (/ +product_count +group))))

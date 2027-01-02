@@ -27,12 +27,19 @@
 (defun expert-of :int (:int block)
 	(picked-by (token-of block) (which-of block)))
 
+(defun lines :int (:int block)
+	;all there are of the team want the one that all have
+	(if (= (which-of block) +picked) (min team (- tokens (* (/ (token-of block) team) team))) (want (token-of block) (which-of block) 1)))
+
+(defun line-want :int (:int block line)
+	(if (= (which-of block) +picked) (if (< line (lines block)) (+ (* line +taken) +picked) -1) (want (token-of block) (which-of block) (+ line 2))))
+
 (defun line-of :int (:int block line)
-	(+ (* (/ (token-of block) team) team) line))
+	(+ (* (/ (token-of block) team) team) (if (<= (lines block) 2) (/ (max (line-want block line) 0) +taken) line)))
 
 (defun wanted :bool (:int block)
-	(defq token (token-of block) mine (mod token team))
-	(if (= (which-of block) +picked) (= mine 0) (= (/ (first-of token (expert-of block)) +taken) mine)))
+	(defq mine (mod (token-of block) team) which (which-of block))
+	(if (= which +picked) (= mine 0) (= (first-of (token-of block) which) (+ (* mine +taken) which))))
 
 (defun left :int (:int block line)
 	(+ from (spread (line-of block line) (+ (* (mod (token-of block) team) +taken) (which-of block)))))
@@ -43,14 +50,12 @@
 (defun right :int (:int block row)
 	(+ (if (= (which-of block) +picked) shared_bytes bytes) (* (row-at block row) (/ +expert 4))))
 
-(defun scale :float (:int block row run)
-	(half (if (= (which-of block) +picked) shared_scales scales) (+ (* (row-at block row) (/ +expert +group)) run)))
+(defun scale :int (:int block row)
+	(+ (* (if (= (which-of block) +picked) shared_scales scales) 2) (* (row-at block row) (/ +expert +group))))
 
-(defun bias :float (:int block row run)
-	(half (if (= (which-of block) +picked) shared_biases biases) (+ (* (row-at block row) (/ +expert +group)) run)))
+(defun bias :int (:int block row)
+	(+ (* (if (= (which-of block) +picked) shared_biases biases) 2) (* (row-at block row) (/ +expert +group))))
 
 (defun place :int (:int block line row)
-	(defq token (line-of block line) p +picked)
-	(if (>= token tokens) (return -1))
-	(if (/= (which-of block) +picked) (setq p (place-of token (expert-of block))))
-	(if (< p 0) -1 (+ to (* (+ (* token +wide) (* (mod block across) +product_rows) row) +taken) p)))
+	(defq one (line-want block line))
+	(if (< one 0) -1 (+ to (* (+ (* (line-of block line) +wide) (* (mod block across) +product_rows) row) +taken) (mod one +taken))))

@@ -22,18 +22,26 @@
 (defun token-of :int (:int block)
 	(/ block (* across cuts +picked)))
 
+(defun which-of :int (:int block)
+	(mod (/ block (* across cuts)) +picked))
+
 (defun expert-of :int (:int block)
-	(picked-by (token-of block) (mod (/ block (* across cuts)) +picked)))
+	(picked-by (token-of block) (which-of block)))
+
+(defun lines :int (:int block)
+	(want (token-of block) (which-of block) 1))
+
+(defun line-want :int (:int block line)
+	(want (token-of block) (which-of block) (+ line 2)))
 
 (defun row-of :int (:int block row)
 	(+ (* (mod (/ block cuts) across) +product_rows) row))
 
 (defun line-of :int (:int block line)
-	(+ (* (/ (token-of block) team) team) line))
+	(+ (* (/ (token-of block) team) team) (if (<= (lines block) 2) (/ (max (line-want block line) 0) +taken) line)))
 
 (defun wanted :bool (:int block)
-	(defq token (token-of block))
-	(= (/ (first-of token (expert-of block)) +taken) (mod token team)))
+	(= (first-of (token-of block) (which-of block)) (+ (* (mod (token-of block) team) +taken) (which-of block))))
 
 (defun left :int (:int block line)
 	(+ from (* (line-of block line) +wide) (* (mod block cuts) +row_part)))
@@ -44,14 +52,12 @@
 (defun right :int (:int block row)
 	(+ (if (< (row-of block row) +expert) gate_bytes up_bytes) (* (part-of block row) (/ +row_part 4))))
 
-(defun scale :float (:int block row run)
-	(half (if (< (row-of block row) +expert) gate_scales up_scales) (+ (* (part-of block row) +row_groups) run)))
+(defun scale :int (:int block row)
+	(+ (* (if (< (row-of block row) +expert) gate_scales up_scales) 2) (* (part-of block row) +row_groups)))
 
-(defun bias :float (:int block row run)
-	(half (if (< (row-of block row) +expert) gate_biases up_biases) (+ (* (part-of block row) +row_groups) run)))
+(defun bias :int (:int block row)
+	(+ (* (if (< (row-of block row) +expert) gate_biases up_biases) 2) (* (part-of block row) +row_groups)))
 
 (defun place :int (:int block line row)
-	(defq token (line-of block line))
-	(if (>= token tokens) (return -1))
-	(defq p (place-of token (expert-of block)))
-	(if (< p 0) -1 (+ to (* (+ (* (+ (* token +picked) p) 2 +expert) (row-of block row)) cuts) (mod block cuts))))
+	(defq one (line-want block line))
+	(if (< one 0) -1 (+ to (* (+ (* (+ (* (line-of block line) +picked) (mod one +taken)) 2 +expert) (row-of block row)) cuts) (mod block cuts))))

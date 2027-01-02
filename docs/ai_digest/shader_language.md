@@ -1146,23 +1146,29 @@ are:
 (defproduct work 512 :bytes work weights)
 (defun left :int (:int block line) ...)
 (defun right :int (:int block row) ...)
-(defun scale :float (:int block row run) ...)
-(defun bias :float (:int block row run) ...)
+(defun scale :int (:int block row) ...)
+(defun bias :int (:int block row) ...)
+(defun lines :int (:int block) ...)
 (defun place :int (:int block line row) ...)
 ```
 
 * After `:bytes` are the buffer of floats the lines are in and that of ints the bytes
   are in, four to an int. `left` is where a line begins, the lines of a block all as far
   apart as its first two, and `right` where the bytes of a row do. A byte stands for
-  `scale` times it and `bias`, which each run of 64 has its own of.
+  a scale times it and a bias, which each run of 64 has its own of. Those are in the
+  buffer of the bytes too, each the top half of a float, two to an int, and `scale` and
+  `bias` say where a row's first ones are, in halves. The rows of a block are as far apart
+  in each as its first two.
 
 * A block is 8 lines by 8 rows, `+product_few` each way, and a group of 32 threads on
   Apple's GPUs: each reads 16 bytes at once, and the lines are had from where they are.
   All 8 lines are read, if `place` has a use for them or not, so there has to be
   something there.
 
-* Eight lines cost what two do. On an M4 Max eight lines by 12,288 rows of 2,048 bytes
-  are 57 microseconds, where to read the bytes alone is 50.
+* `lines`, if there is one, says how many lines of a block there are. No more than two,
+  which are then the first two, are done a quicker way, where a row is a whole number of
+  times 512 long: on an M4 Max 12,352 rows of 2,048 bytes are 55 microseconds by one line
+  or two, and 70 by three to eight.
 
 * On Apple's GPUs nothing goes by way of the memory the threads share. Each thread has two
   numbers of an 8 by 8 matrix in its registers, and puts there what it read itself, for
@@ -1172,8 +1178,8 @@ are:
 
 * With `:many` after the buffers it is of many lines, in blocks of 64 by 32 rows,
   `+product_many`, and a group of 128 threads that share the bytes: 5.8 thousand billion
-  sums a second, where the few are 3.5. `lines`, if there is one, says how many lines a
-  block has, and each 16 of them that are not there cost little.
+  sums a second, where the few are 3.5. Each 16 of the lines that `lines` says are not
+  there cost little.
 
 A kernel whose index makes one number of little work is mostly the starting of threads:
 eight to an index took a third of the time.

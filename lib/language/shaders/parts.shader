@@ -35,18 +35,6 @@
 (defun bytes4 :vec4 (:int at)
 	(* (unpack-unorm (elem-get weights at)) 255.0))
 
-(defun groups-dot :float (:int bytes scales biases x count)
-	;so many groups of a row by the numbers at x
-	(defq sum 0.0 b bytes v x)
-	(for (g 0 +part_groups)
-		(when (>= g count) (break))
-		(defq dots 0.0 all 0.0)
-		(for (k 0 +group_ints)
-			(defq four (work4 v))
-			(setq all (+ all (dot four (vec4 1.0))) dots (+ dots (dot four (bytes4 b))) b (+ b 1) v (+ v 4)))
-		(setq sum (+ sum (* (half scales g) dots) (* (half biases g) all))))
-	sum)
-
 (defun sigmoid :float (:float x)
 	(/ 1.0 (+ 1.0 (exp (- x)))))
 

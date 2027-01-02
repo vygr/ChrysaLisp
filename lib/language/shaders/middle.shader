@@ -10,9 +10,8 @@
 (definput :int parts 1)
 (definput :int rows 0)
 (definput :int to 0)
-;are they for ./down_few.shader, each where the first of its team to want the expert has it
-(definput :int few 0)
-;or for ./down_many.shader, in the order the wants are filed in: where each of them is, and how many there are, 0 if not
+;they are for ./down_few.shader, each where the first of its team to want the expert has it, or for ./down_many.shader,
+;in the order the wants are filed in: where each of them is, and how many there are, 0 if not
 (definput :int where 0)
 (definput :int wants 0)
 
@@ -26,7 +25,6 @@
 		(:t (defq at (+ rows (* token +choose_rows)))
 			(setq out (* (silu (elem-get work (+ at +shared_gate c))) (elem-get work (+ at +shared_up c))
 				(sigmoid (elem-get work (+ at +shared_much)))))))
-	(defq at i)
-	(if (= few 1) (setq at (+ (spread token (if (= k +picked) k (first-of token (picked-by token k)))) c)))
-	(if (> wants 0) (setq at (+ (* (if (= k +picked) (+ wants token) (int (elem-get work (+ where (* token +picked) k)))) +expert) c)))
-	(elem-set work (+ to at) out))
+	(elem-set work (+ to c (if (> wants 0)
+		(* (if (= k +picked) (+ wants token) (int (elem-get work (+ where (* token +picked) k)))) +expert)
+		(spread token (if (= k +picked) k (first-of token k))))) out))

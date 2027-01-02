@@ -903,10 +903,13 @@
 ;+product_few, so that there are enough of them for all of a GPU, and with :many after that it is of many lines, its blocks
 ;+product_many of them by +product_rows. It says where things are, so that they can be read many
 ;at a time: (left block line) where in that buffer of floats a line is, all the lines of a block as far apart as its first
-;two, (right block row) where in that buffer of ints a row's bytes are, four to an int, and what a byte stands for is
-;(scale block row run) * byte + (bias block row run), by which run of +product_run it is in. All the lines there could be
-;are read, if (place) has a use for them or not, but with many lines (lines block), if there is one, says how many of a
-;block there are, and those after them cost little
+;two, (right block row) where in that buffer of ints a row's bytes are, four to an int. What a byte stands for is a scale
+;times it and a bias, of the run of +product_run it is in, and (scale block row) and (bias block row) say where in the same
+;buffer those of a row's first run are, one run after another: each is the top half of a float, two to an int, so where is
+;counted in halves. The rows of a block are as far apart in each as its first two. All the lines and rows there could be are
+;read, if (place) has a use for them or not. (lines block), if there is one, says how many lines of a block there are: with
+;many, those after them cost little, and a few that are no more than two, which are then the first two, are done a way of
+;their own that is quicker, in which lines need not be as far apart
 (defq +product_few 8 +product_many 64 +product_rows 32
 	;a length is a whole number of these
 	+product_run 64)
@@ -948,7 +951,10 @@
 		(when (>= product_at 0)
 			(defq product_x (left product_block product_line) product_b (right product_block product_row))
 			(for (product_g 0 :product_runs)
-				(defq product_much (* (scale product_block product_row product_g) 255.0) product_lean (vec4 (bias product_block product_row product_g)))
+				(defq product_s (+ (scale product_block product_row) product_g) product_s2 (elem-get ,bytes_in (>> product_s 1))
+					product_l (+ (bias product_block product_row) product_g) product_l2 (elem-get ,bytes_in (>> product_l 1))
+					product_much (* (bits-float (if (= (logand product_s 1) 0) (<< product_s2 16) (logand product_s2 0xffff0000))) 255.0)
+					product_lean (vec4 (bits-float (if (= (logand product_l 1) 0) (<< product_l2 16) (logand product_l2 0xffff0000)))))
 				(for (product_k 0 ,(/ +product_run 4))
 					(defq product_n (+ (* product_g ,(/ +product_run 4)) product_k) product_v (+ product_x (* product_n 4)))
 					(setq product_sum (+ product_sum (dot (+ (* (unpack-unorm (elem-get ,bytes_in (+ product_b product_n))) product_much) product_lean)
@@ -1144,9 +1150,9 @@
 		(each (lambda ((name type args))
 				(unless (and (defq f (sh-func name)) (eql (second f) type) (lmatch? (map (const second) (third f)) args))
 					(sh-err (cat "a product has (left block line k) and (right block row k), a :vec4, and (place block line row), an :int, and "
-						"one by bytes (left block line) and (right block row), an :int, and (scale block row run) and (bias block row run), a :float") name)))
+						"one by bytes (left block line) and (right block row), (scale block row) and (bias block row), each an :int") name)))
 			(if (> (length product) 4)
-				'((left :int (:int :int)) (right :int (:int :int)) (scale :float (:int :int :int)) (bias :float (:int :int :int)) (place :int (:int :int :int)))
+				'((left :int (:int :int)) (right :int (:int :int)) (scale :int (:int :int)) (bias :int (:int :int)) (place :int (:int :int :int)))
 				'((left :vec4 (:int :int :int)) (right :vec4 (:int :int :int)) (place :int (:int :int :int)))))
 		(and (defq f (sh-func 'start)) (nand (eql (second f) :float) (lmatch? (map (const second) (third f)) '(:int :int :int)))
 			(sh-err "a product's (start block line row) is a :float" 'start))

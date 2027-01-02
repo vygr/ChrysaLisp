@@ -22,17 +22,17 @@
 
 ;the kernels, and the file of each in that order, named in full for the cache of the tests
 (enums +kernel 0
-	(enum rows linear squares norm gather mix add conv unit delta gated pick experts middle down
+	(enum rows squares norm gather mix add conv unit delta gated pick middle
 		heads scores tops values found agree piece piece_add index_ask index_keys index_scores index_more index_picks keep product
 		crowd_count crowd_start crowd_file experts_many down_many values_many
 		halves best blank draft_heads draft_scores draft_values draft_found draft_conv draft_gate draft_chain product_few product_mix experts_few down_few product_mix_many crowd_all crowd_rows
 		scores_many tops_many delta_meet delta_gates delta_near delta_solve delta_ask delta_add delta_give draft_pairs pick_shares product_all))
-(defq +kernel_files ''("lib/language/shaders/rows.shader" "lib/language/shaders/linear.shader"
+(defq +kernel_files ''("lib/language/shaders/rows.shader"
 	"lib/language/shaders/squares.shader" "lib/language/shaders/norm.shader" "lib/language/shaders/gather.shader"
 	"lib/language/shaders/mix.shader" "lib/language/shaders/add.shader" "lib/language/shaders/conv.shader"
 	"lib/language/shaders/unit.shader" "lib/language/shaders/delta.shader" "lib/language/shaders/gated.shader"
-	"lib/language/shaders/pick.shader" "lib/language/shaders/experts.shader" "lib/language/shaders/middle.shader"
-	"lib/language/shaders/down.shader" "lib/language/shaders/heads.shader" "lib/language/shaders/scores.shader"
+	"lib/language/shaders/pick.shader" "lib/language/shaders/middle.shader"
+	"lib/language/shaders/heads.shader" "lib/language/shaders/scores.shader"
 	"lib/language/shaders/tops.shader" "lib/language/shaders/values.shader" "lib/language/shaders/found.shader"
 	"lib/language/shaders/agree.shader" "lib/language/shaders/piece.shader" "lib/language/shaders/piece_add.shader"
 	"lib/language/shaders/index_ask.shader" "lib/language/shaders/index_keys.shader"
@@ -88,7 +88,7 @@
 ;what is being worked on, each so many numbers for a token, one after another
 (enums +work 0
 	(enum ids streams squares norm middle one rows conv unit delta gated picks taken asks index found with words piece plain told parts))
-(defq +work_sizes ''(1 8192 64 8192 260 2048 10240 8192 4096 4096 4096 24 4608 4096 512 4096 8192 2048 8192 8192 10240 65536)
+(defq +work_sizes ''(1 8192 64 8192 260 2048 10240 8192 4096 4096 4096 104 4608 4096 512 4096 8192 2048 8192 8192 10240 65536)
 	;what is kept of a layer of linear attention, and of the pieces of text
 	+kept_back 24576 +kept_delta 524288 +kept_piece 73728)
 
@@ -167,12 +167,9 @@
 	; (by-few tokens matrix rows wide from stride to) -> num
 	;a matrix, of that many rows and so wide, by the numbers of each of less than +product_least tokens, and how many parts
 	;each answer is in
-	(defq parts (/ wide +row_part))
-	(if (= tokens 1)
-		(run-kernel linear (* rows parts) matrix parts parts from from to to)
-		(defq across (/ (+ rows (dec +product_few)) +product_few))
-		(run-kernel product_few (* (/ (+ tokens (dec +product_few)) +product_few) across parts +product_few +product_few) matrix
-			rows rows tokens tokens across across cuts parts from from stride stride to to))
+	(defq parts (/ wide +row_part) across (/ (+ rows (dec +product_few)) +product_few))
+	(run-kernel product_few (* (/ (+ tokens (dec +product_few)) +product_few) across parts +product_few +product_few) matrix
+		rows rows tokens tokens across across cuts parts from from stride stride to to)
 	parts)
 
 (defun multiplied (tokens key rows wide from stride to)
@@ -185,20 +182,14 @@
 				rows rows tokens tokens across across cuts cuts from from stride stride to to)
 			cuts)))
 
-(defun gathered (tokens rows parts from to)
-	;the parts of each answer added up
-	(run-kernel gather (* tokens rows) '() from from parts parts rows rows to to))
-
 (defun whole (tokens key rows from stride to)
 	;a matrix of +wide by the numbers of each token, each answer whole
-	(gathered tokens rows (multiplied tokens key rows +wide from stride (work-at parts)) (work-at parts) to))
+	(run-kernel gather (* tokens rows) '() from (work-at parts) parts (multiplied tokens key rows +wide from stride (work-at parts)) rows rows to to))
 
 (defun likely-all (tokens words from to)
 	;how likely each of so many words is, the first there are, after each of a few tokens
-	(if (> tokens 1)
-		(run-kernel product_all (* (/ (+ tokens (dec +product_few)) +product_few) words +product_few) (matrix-at :all)
-			rows words tokens tokens across (/ words +product_few) from from stride +wide to to)
-		(gathered tokens words (by-few tokens (matrix-at :all) words +wide from +wide scores_at) scores_at to)))
+	(run-kernel product_all (* (/ (+ tokens (dec +product_few)) +product_few) words +product_few) (matrix-at :all)
+		rows words tokens tokens across (/ words +product_few) from from stride +wide to to))
 
 (defun sized (tokens from stride much to)
 	;the streams of each token brought to the one size
@@ -304,24 +295,16 @@
 	(mixed tokens :much_2 :down_2 :up_2 +mix_rows)
 	(whole tokens :choose +choose_rows (work-at one) +wide (work-at rows))
 	(run-kernel pick (* tokens +experts) '() from (work-at rows) to (work-at picks))
-	(run-kernel pick_shares (* tokens +picked) '() picks (work-at picks))
+	(run-kernel pick_shares (* tokens +picked) '() picks (work-at picks) tokens tokens few (if (< tokens +crowd_least) 1 0))
 	(cond
-		;of fewer tokens too few of the experts they want are the same
-		((<= +experts_few_least tokens (dec +product_least))
+		((< tokens +crowd_least)
 			(run-kernel experts_few (* tokens +picked 2 +expert (/ +wide +row_part) +product_few) (cat (matrix-at :gate "gate_") (matrix-at :through "up_"))
 				from (work-at one) tokens tokens picks (work-at picks) to (work-at parts))
 			(run-kernel middle (* tokens +taken +expert) '() from (work-at parts) parts (/ +wide +row_part) tokens tokens picks (work-at picks)
-				rows (work-at rows) few 1 to (work-at taken))
+				rows (work-at rows) to (work-at taken))
 			(run-kernel down_few (* tokens +taken +wide +product_few) (cat (matrix-at :back) (matrix-at :shared_back "shared_"))
 				from (work-at taken) tokens tokens picks (work-at picks) to (work-at parts))
 			(added tokens +taken))
-		((< tokens +crowd_least)
-			(run-kernel experts (* tokens +picked 2 +expert +gate_parts) (cat (matrix-at :gate "gate_") (matrix-at :through "up_"))
-				from (work-at one) picks (work-at picks) to (work-at parts))
-			(run-kernel middle (* tokens +taken +expert) '() from (work-at parts) parts +gate_parts picks (work-at picks) rows (work-at rows) to (work-at taken))
-			(run-kernel down (* tokens +wide +taken_parts) (cat (matrix-at :back) (matrix-at :shared_back "shared_"))
-				from (work-at taken) picks (work-at picks) to (work-at parts))
-			(added tokens +taken_parts))
 		(:t (defq wants (* tokens +picked) filed (list (list 'crowd crowd_at) (list 'wants wants) (list 'picks (work-at picks))))
 			(run-kernel crowd_count (* (/ (+ tokens (dec +crowd_slice)) +crowd_slice) +experts) filed)
 			(run-kernel crowd_all (+ +experts +crowd_blocks) filed)

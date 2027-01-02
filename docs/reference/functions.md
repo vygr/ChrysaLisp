@@ -8502,12 +8502,6 @@ the weight of the gap before argument j of a form, :nil for never
 gather a list of [key|val|:nil]
 ```
 
-### gathered
-
-```code
-the parts of each answer added up
-```
-
 ### gcm-hash
 
 ```code

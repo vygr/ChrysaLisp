@@ -9,7 +9,7 @@ its answers from it, `docs/apps/agent.md`, and so can any app.
 It is of one make of model, and says so of any other: 35 billion weights of 8
 bits, 36 GB of them on the GPU, so it is for a machine with 64 GB of memory that
 its GPU shares. On an M4 Max it is loaded in 8.5 seconds, hears 1,000 tokens a
-second and says 73, and 90 to 150 with a drafter.
+second and says 75, and 100 to 155 with a drafter.
 
 ```vdu
 (import "lib/language/talk.inc")
@@ -107,8 +107,8 @@ wrong word.
   half two to six.
 
 * **How much it gives goes by the text.** On an M4 Max whole answers, thought
-  aloud first, go at 109 tokens a second of prose and 149 of code, where they
-  are 73 with no drafter. Where it gives too little for a while the talk goes on
+  aloud first, go at 114 tokens a second of prose and 156 of code, where they
+  are 75 with no drafter. Where it gives too little for a while the talk goes on
   without, `+talk_worth`, and tries again.
 
 * **It picks from the words that are used most** while all the last 32 tokens are
@@ -206,15 +206,24 @@ wrong word.
   the time there is. So each way has kernels of its own, and both are timed
   after any change to either.
 
-* **Two to 32 tokens are taken eight at a time** by the GPU's own matrices,
-  `shaders/product_few.shader`, a block of 8 rows by 512 of their bytes. For one
-  token the time is that of reading the bytes, for four it was the arithmetic,
-  100 microseconds for the largest matrix of a layer and now 75, and eight cost
-  no more than four.
+* **Up to 32 tokens are taken eight at a time** by the GPU's own matrices,
+  `shaders/product_few.shader`, a block of 8 rows by 512 of their bytes. With few
+  the time is that of reading the bytes: 70 microseconds for the largest matrix
+  of a layer, whether they are three or eight.
+
+* **One or two are not,** as most of a matrix of eight would be for nobody: each
+  row is added up as it is read, by 32 threads side by side along it, in 55
+  microseconds where the matrices take 70. It is the same kernel, which asks how
+  many there are. Of four tokens in a row, five in six of the experts wanted are
+  wanted by one or two, so this is for the drafter's rounds as much as for a
+  token by itself. With three or four to a row there are no registers for it,
+  and it is half as slow again.
 
 * **An expert that several of a few tokens want is read the once**, by the first
   of them for all, `shaders/sharing.shader`: of eight tokens in a row only half
-  of the experts they want are another. It is worth it from three tokens up.
+  of the experts they want are another. Who wants which is worked out the once,
+  `shaders/pick_shares.shader`. Each thread had looked through the picks of all
+  of them for it, and that was a tenth of the time of the experts.
 
 * **The weights go from the memory to the registers and nowhere between.** This
   was a quarter of the time of a few tokens. The memory gives 510 GB a second and
@@ -229,6 +238,14 @@ wrong word.
   as quick alone and a fifth slower in the real list, but for the matrix of
   words, which has rows enough. It is how `(defproduct)` is made for Apple's
   GPUs, so all that is one has it.
+
+* **Where a thing is, is asked once.** The scale of each row was had by a
+  function that worked out again which expert, which row and which buffer, and
+  with them in the middle of the sums the second half of the experts was read at
+  310 GB a second. Asked for the first two rows before the sums begin, the rest
+  as far apart, it is 400. And a loop that goes round the once has to begin at a
+  0 that is written in it: one that began at the thread's own place was left a
+  loop by Metal, and a seventh slower.
 
 * **A few rows, tokens or experts to a thread is slower,** each of them tried:
   fewer threads, each of which waits longer. So is half precision no quicker,

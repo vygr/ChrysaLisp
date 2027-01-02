@@ -38,11 +38,11 @@
 (defun right :int (:int block row)
 	(+ (if (< (row-of block row) +expert) gate_bytes up_bytes) (* (row-at block row) (/ +wide 4))))
 
-(defun scale :float (:int block row run)
-	(half (if (< (row-of block row) +expert) gate_scales up_scales) (+ (* (row-at block row) (/ +wide +group)) run)))
+(defun scale :int (:int block row)
+	(+ (* (if (< (row-of block row) +expert) gate_scales up_scales) 2) (* (row-at block row) (/ +wide +group))))
 
-(defun bias :float (:int block row run)
-	(half (if (< (row-of block row) +expert) gate_biases up_biases) (+ (* (row-at block row) (/ +wide +group)) run)))
+(defun bias :int (:int block row)
+	(+ (* (if (< (row-of block row) +expert) gate_biases up_biases) 2) (* (row-at block row) (/ +wide +group))))
 
 (defun place :int (:int block line row)
 	(defq one (/ block across))

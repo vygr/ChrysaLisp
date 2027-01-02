@@ -240,18 +240,46 @@
 	"	}"
 	"}" ""))
 
-;and one by a matrix of bytes, the 32 threads that go together a block, with nothing in the memory they share: each thread
-;has two numbers of one of these matrices in its registers, side by side in a row, and so can put there what it read. It
-;reads 16 of the 64 bytes of a row at a time, and 8 numbers of each of two lines. Which column of the matrices is which of
-;the 64 is no matter if both have it the same, and is picked so that each of those is the one read. What is asked of the
-;source is asked before anything is written, so that the compiler sees what of it is the same and has it the once
-(defq +msl_bytes_body ''(
+;and one by a matrix of bytes, the 32 threads that go together a block, with nothing in the memory they share either: a
+;thread reads 16 of the 64 bytes of a row at a time, and 8 numbers of each of two lines, and the columns are picked so that
+;each of those is the one read. Of one or two lines a matrix of 8 would mostly be for nobody, so those are added up as they
+;are: the threads are side by side along 512 of a row, each at 16 of them, of one row after another. Where a thing is is
+;asked the once and before anything is written, as an ask may read, and the loops have only to add. Each begins at a 0
+;that is written, or one that goes round the once is still a loop, and a sixth slower
+(defq +msl_bytes_half "	#define HALF(AT) as_type<float>(((AT) & 1) ? int(uint(s.BYTES[(AT) >> 1]) & 0xffff0000u) : (s.BYTES[(AT) >> 1] << 16))" +msl_bytes_body ''(
 	"{"
 	"	uint block = uint(inputs.range_from) / (LINES * ROWS) + tg.x;"
 	"	if (block >= uint(inputs.range_to) / (LINES * ROWS) || !WANTED) return;"
-	"	int first = s.left_(block, 0), apart = s.left_(block, 1) - first, bytes = s.right_(block, part) + pair * 4;"
-	"	float much[COUNT / RUN], lean[COUNT / RUN];"
-	"	for (int g = 0; g < COUNT / RUN; g++) { much[g] = s.scale_(block, part, g) * 255.0f; lean[g] = s.bias_(block, part, g); }"
+	"	int bytes = s.right_(block, 0), next_bytes = s.right_(block, 1) - bytes;"
+	"	int scales = s.scale_(block, 0), next_scales = s.scale_(block, 1) - scales, biases = s.bias_(block, 0), next_biases = s.bias_(block, 1) - biases;"
+	"	if (COUNT % 512 == 0 && THERE <= 2)"
+	"	{"
+	"		int one = s.left_(block, 0), two = THERE == 2 ? s.left_(block, 1) : one;"
+	"		float2 sums[ROWS];"
+	"		for (int r = 0; r < ROWS; r++) sums[r] = 0.0f;"
+	"		for (int k = 0; k < COUNT; k += 512)"
+	"		{"
+	"			device const packed_float4 *x = (device const packed_float4 *)(s.FLOATS + one + k + int(li) * 16), *y = (device const packed_float4 *)(s.FLOATS + two + k + int(li) * 16);"
+	"			float4 a0 = float4(x[0]), a1 = float4(x[1]), a2 = float4(x[2]), a3 = float4(x[3]), b0 = float4(y[0]), b1 = float4(y[1]), b2 = float4(y[2]), b3 = float4(y[3]);"
+	"			for (int r = 0; r < ROWS; r++)"
+	"			{"
+	"				int4 some = int4(*(device const packed_int4 *)(s.BYTES + bytes + r * next_bytes + k / 4 + int(li) * 4));"
+	"				float much = HALF(scales + r * next_scales + k / RUN + int(li) / 4) * 255.0f, lean = HALF(biases + r * next_biases + k / RUN + int(li) / 4);"
+	"				float4 f0 = unpack_unorm4x8_to_float(uint(some.x)) * much + lean, f1 = unpack_unorm4x8_to_float(uint(some.y)) * much + lean;"
+	"				float4 f2 = unpack_unorm4x8_to_float(uint(some.z)) * much + lean, f3 = unpack_unorm4x8_to_float(uint(some.w)) * much + lean;"
+	"				sums[r] += float2(dot(f0, a0) + dot(f1, a1) + dot(f2, a2) + dot(f3, a3), dot(f0, b0) + dot(f1, b1) + dot(f2, b2) + dot(f3, b3));"
+	"			}"
+	"		}"
+	"		for (int r = 0; r < ROWS; r++) sums[r] = simd_sum(sums[r]);"
+	"		for (int n = int(li); n < ROWS * 2; n += THREADS)"
+	"		{"
+	"			int at = s.place_(block, n & 1, n >> 1);"
+	"			if (at >= 0) s.BUFFER[at] = sums[n >> 1][n & 1];"
+	"		}"
+	"		return;"
+	"	}"
+	"	int first = s.left_(block, 0), apart = s.left_(block, 1) - first;"
+	"	bytes += part * next_bytes + pair * 4; scales += part * next_scales; biases += part * next_biases;"
 	"	simdgroup_matrix<float, 8, 8> sums;"
 	"	*(thread float2 *)&sums = 0.0f;"
 	"	for (int k = 0; k < COUNT; k += RUN)"
@@ -260,8 +288,9 @@
 	"		device const packed_float4 *y = (device const packed_float4 *)(s.FLOATS + first + (pair * 2 + 1) * apart + part * 8 + k);"
 	"		float4 a0 = float4(x[0]), a1 = float4(x[1]), b0 = float4(y[0]), b1 = float4(y[1]);"
 	"		int4 some = int4(*(device const packed_int4 *)(s.BYTES + bytes + k / 4));"
-	"		float4 f0 = unpack_unorm4x8_to_float(uint(some.x)) * much[k / RUN] + lean[k / RUN], f1 = unpack_unorm4x8_to_float(uint(some.y)) * much[k / RUN] + lean[k / RUN];"
-	"		float4 f2 = unpack_unorm4x8_to_float(uint(some.z)) * much[k / RUN] + lean[k / RUN], f3 = unpack_unorm4x8_to_float(uint(some.w)) * much[k / RUN] + lean[k / RUN];"
+	"		float much = HALF(scales + k / RUN) * 255.0f, lean = HALF(biases + k / RUN);"
+	"		float4 f0 = unpack_unorm4x8_to_float(uint(some.x)) * much + lean, f1 = unpack_unorm4x8_to_float(uint(some.y)) * much + lean;"
+	"		float4 f2 = unpack_unorm4x8_to_float(uint(some.z)) * much + lean, f3 = unpack_unorm4x8_to_float(uint(some.w)) * much + lean;"
 	"		STEP(sums, f0.x, f2.x, a0.x, b0.x) STEP(sums, f0.y, f2.y, a0.y, b0.y) STEP(sums, f0.z, f2.z, a0.z, b0.z) STEP(sums, f0.w, f2.w, a0.w, b0.w)"
 	"		STEP(sums, f1.x, f3.x, a1.x, b1.x) STEP(sums, f1.y, f3.y, a1.y, b1.y) STEP(sums, f1.z, f3.z, a1.z, b1.z) STEP(sums, f1.w, f3.w, a1.w, b1.w)"
 	"	}"
@@ -284,12 +313,12 @@
 	"	threadgroup float answers[LINES * ROWS];"
 	"	simdgroup_matrix<float, 8, 8> sums[2][ROWS / 8];"
 	"	for (int i = 0; i < 2; i++) for (int j = 0; j < ROWS / 8; j++) sums[i][j] = make_filled_simdgroup_matrix<float, 8, 8>(0.0f);"
-	"	int row = li >> 2, part = (li & 3) * (RUN / 16), first = s.left_(block, 0), apart = s.left_(block, 1) - first, bytes = s.right_(block, row);"
+	"	int row = li >> 2, part = (li & 3) * (RUN / 16), first = s.left_(block, 0), apart = s.left_(block, 1) - first, bytes = s.right_(block, row), scales = s.scale_(block, row), biases = s.bias_(block, row);"
 	"	int lines = first + int(sg) * 16 * apart;"
 	"	bool any = int(sg) * 16 < THERE;"
 	"	for (int k = 0; k < COUNT; k += RUN)"
 	"	{"
-	"		float much = s.scale_(block, row, k / RUN) * 255.0f, lean = s.bias_(block, row, k / RUN);"
+	"		float much = HALF(scales + k / RUN) * 255.0f, lean = HALF(biases + k / RUN);"
 	"		int4 some = int4(*(device const packed_int4 *)(s.BYTES + bytes + k / 4 + part));"
 	"		threadgroup_barrier(mem_flags::mem_threadgroup);"
 	"		for (int n = 0; n < 4; n++)"
@@ -345,6 +374,7 @@
 	(msl-set-inputs program lines)
 	(msl-set-buffers program lines)
 	(push lines "	s.shader_init();")
+	(if bytes_in (push lines +msl_bytes_half))
 	(unless (= block_lines +product_many) (each (# (push lines %0)) +msl_product_step))
 	(each! (# (push lines %0)) (list (cond ((= block_lines +product_many) +msl_many_body) (bytes_in +msl_bytes_body) (+msl_product_body))) 1)
 	(join lines "\n"))

@@ -7,11 +7,11 @@
 	;a row of a matrix is cut in parts of so many bytes, a thread each: a thread goes through a row a
 	;byte after another, so what a long one costs is the wait for it, however many threads there are.
 	;Who uses what a row gives adds its parts up
-	+part 256 +part_groups 4
+	+part 256
 	;so many numbers that are next to each other are made by one thread, where each is little work
 	+run 8
 	;and where a few tokens are taken at once, so many of them by parts of a row of so many bytes
-	+experts_few_least 3 +row_part 512 +row_groups 8
+	+row_part 512 +row_groups 8
 	;so many bytes have a scale and a bias of their own, a group
 	+group 64 +group_ints 16
 	;the most parts of a row, the most tokens taken at once, and the most parts of the places a full attention looks at
@@ -40,7 +40,7 @@
 	+places_most 2112 +index_heads 4 +index_head 128 +index_wide 640 +index_group 4 +index_picks 512
 	;the experts, how many of them a token has, which are said, how much each is wanted and then its share of 1, and the one
 	;all have after those, each so wide
-	+experts 256 +picked 8 +pick_size 24 +pick_shares 16 +taken 9 +expert 512
+	+experts 256 +picked 8 +pick_size 104 +pick_shares 16 +pick_wants 24 +want_size 10 +taken 9 +expert 512
 	;where the rows are of the one matrix its four are laid as
 	+shared_gate 256 +shared_up 768 +shared_much 1280 +choose_rows 1281
 	;the tokens that want each expert are filed in blocks of so many, as many as a product of many has lines, and counted so
@@ -49,8 +49,6 @@
 	;which want is at each place in order, and where each want is
 	+crowd_lines 64 +crowd_slice 64 +crowd_slices 8 +crowd_blocks 320 +crowd_all 2048 +crowd_at 2304 +crowd_block 2560 +crowd_whose 2816
 	+crowd_first 3136 +crowd_order 3456 +crowd_where 7552 +crowd_size 11648
-	;what an expert's gate is, a row by itself, is of so many parts, what it gives is of so many, and all of them
-	+gate_parts 8 +expert_parts 2 +taken_parts 18
 	;the pieces of text round a token: a key for each stream, then the value
 	+piece_value 8192 +piece_rows 10240
 	;what is the most likely next, so many of them, found from so many lists of as many at a time
