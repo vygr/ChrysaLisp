@@ -10,6 +10,8 @@ docs/reference/vp_classes/host_gpu.cwb
 
 ## VP methods
 
+### :batch -> :nil
+
 ### :buffer_create -> :nil
 
 ### :buffer_destroy -> :nil

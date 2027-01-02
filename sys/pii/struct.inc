@@ -38,4 +38,4 @@
 ;the version of the host each of these came in, (host-new?). One raised is
 ;PII_HOST_VERSION of src/host/pii.h raised, and a name here
 (enums +host_can 2
-	(enum kill tick rename fsync post audio pixel_buffers))
+	(enum kill tick rename fsync post audio pixel_buffers gpu_batch))

@@ -35,3 +35,11 @@ one thing it says, JSON
 so many bytes more, that may end anywhere
 ```
 
+### :heard
+
+```code
+(. reply :heard event)
+
+one thing it says
+```
+

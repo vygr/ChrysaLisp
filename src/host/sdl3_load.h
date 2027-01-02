@@ -70,6 +70,7 @@
 	X(SDL_GPUTextureSupportsSampleCount) \
 	X(SDL_GenerateMipmapsForGPUTexture) \
 	X(SDL_GetAtomicInt) \
+	X(SDL_GetAudioPlaybackDevices) \
 	X(SDL_GetAudioStreamData) \
 	X(SDL_GetClipboardText) \
 	X(SDL_GetCurrentVideoDriver) \
@@ -214,6 +215,7 @@ SDL3_CALLS(SDL3_DECLARE)
 #define SDL_GPUTextureSupportsSampleCount cl_SDL_GPUTextureSupportsSampleCount
 #define SDL_GenerateMipmapsForGPUTexture cl_SDL_GenerateMipmapsForGPUTexture
 #define SDL_GetAtomicInt cl_SDL_GetAtomicInt
+#define SDL_GetAudioPlaybackDevices cl_SDL_GetAudioPlaybackDevices
 #define SDL_GetAudioStreamData cl_SDL_GetAudioStreamData
 #define SDL_GetClipboardText cl_SDL_GetClipboardText
 #define SDL_GetCurrentVideoDriver cl_SDL_GetCurrentVideoDriver

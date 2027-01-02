@@ -1,5 +1,6 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; Which server of a model the user has: its address, the model of it, and the
+; Which model the user has: the address of its server, or the folder it is in
+; if this machine is to run it itself, the model of it, and the
 ; key it asks for, in agent_server.tre of the user's home, that git and the sync leave
 ; out. And what a model is never to be shown: that key and those of the mesh.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -34,6 +35,18 @@
 	(config-keep (settings-file) (scatter (Emap) :version +settings_version :url url :model model :key key))
 	(pii-chmod (settings-file) +file_mode_own))
 
+(defun model-folder (url)
+	; (model-folder url) -> :nil | :t
+	;is it no address of a server but a folder with a model in it, that this machine runs itself
+	(starts-with "/" url))
+
+(defun model-named (folder)
+	; (model-named path) -> str
+	;what a model in a folder is called: the last of its path that says so, where models fetched from the web are kept
+	;by a name of their own, models--who--name/snapshots/hash
+	(defq parts (split folder "/"))
+	(ifn (some (# (if (starts-with "models--" %0) (slice %0 (second (first (last (substr %0 "--")))) -1))) parts) (last parts)))
+
 (defun model-host (url)
 	; (model-host url) -> str
 	(ifn (pfind (ifn (url-parse url) (pmap)) :host) ""))
@@ -41,7 +54,7 @@
 (defun model-local? (url)
 	; (model-local? url) -> :nil | :t
 	;is a server on this machine, so that nothing of a talk leaves it
-	(if (find (model-host url) '("127.0.0.1" "localhost" "::1" "[::1]")) :t))
+	(if (or (model-folder url) (find (model-host url) '("127.0.0.1" "localhost" "::1" "[::1]"))) :t))
 
 (defun model-key-goes? (url)
 	; (model-key-goes? url) -> :nil | :t
@@ -64,5 +77,5 @@
 		(model-secrets) text))
 
 ;module
-(export-symbols '(+model_url +settings_name model-home model-settings model-settings-keep model-host model-local? model-key-goes? secrets-hide))
+(export-symbols '(+model_url +settings_name model-home model-settings model-settings-keep model-folder model-named model-host model-local? model-key-goes? secrets-hide))
 (env-pop)

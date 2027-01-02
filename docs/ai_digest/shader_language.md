@@ -98,7 +98,8 @@ of floats. A `:mat4` is a 4 by 4 matrix, see Vertex Shaders below.
 
 A number with a decimal point is a float, `2.0`. A number without is an int,
 `2`. They do not mix, `(+ 1 2.0)` is an error, as it is in GLSL. `(float i)`
-and `(int f)` convert.
+and `(int f)` convert, and `(bits-float i)` is the float that has the bits of an int,
+as a half of 16 bits is unpacked.
 
 A float may be written with its `f`, as in Lisp, `0.5f`, `3.1415927f`, `1e-6f`,
 and has all the digits of one. `0.5` is a 16.16 fixed to the Lisp reader, which
@@ -1076,6 +1077,19 @@ On the CPU, `lib/gpu/vp.inc`:
 
 Nothing is bounds checked, on the GPU or the CPU. Each buffer must be long
 enough for the range.
+
+### Long work in a thread
+
+A thread does its loop one turn after another and waits for what each reads, so a
+kernel takes as long as its longest thread, however few there are. On an M4 Max a
+matrix of 256 rows by 2,048 took 31 microseconds with a thread a row, and one of 8,192
+rows 45. Cut in parts of 256, an index each, and the parts added up by whoever uses
+them, they are 6 and 27. What a thread reads at once, four floats or one, made no
+difference, nor did the size of a group.
+
+A chain of small kernels is given as a list, `(shader-gpu-batched)` and `(gpu-batch)`,
+4 microseconds each where a dispatch of its own is 18. `lib/language/` is made so,
+[`docs/ai_digest/language_model.md`](language_model.md).
 
 ### A pixel shader as a kernel
 

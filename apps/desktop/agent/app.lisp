@@ -18,7 +18,6 @@
 (import "./widgets.inc")
 (import "./settings.inc")
 (import "././docs/page.inc")
-(import "././docs/handlers/image.inc")
 (import "./page.inc")
 
 ;a picture of the page: which part, the view it is in, how many rows it covers, and the first of them
@@ -38,8 +37,9 @@
 	+history_most 200 +page_step 10
 	;how many seconds between looks at if the model is in memory, and how long one may take
 	+state_every 3 +state_patience (* 5 +second)
-	;what holds the page, and the pictures in it, each a +held
-	*talk* :nil *pictures* (list)
+	;what holds the page, and the pictures and the pieces of files in it, each a +held, and what the handlers of
+	;Docs that make them want, ././docs/page.inc
+	*talk* :nil *pictures* (list) handlers (Emap) syntax (Syntax) *mem_stream* :nil
 	;what a Tab goes by, made as the first is pressed
 	*completer* :nil
 	;the server of the model there is, which of its models and the key for it, and the window they are set in

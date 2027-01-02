@@ -2,39 +2,15 @@
 ; the page
 ;;;;;;;;;;;;;
 
-(defclass Talk (page) (View)
-	; (Talk page) -> talk
-	;what holds the page, all of its size, and over it the pictures that are in it, which are put where they are to be.
-	;It is not a layer that the mouse goes through: what is in one of those gets none of it
-	(def this :page page)
-	(. this :add_back page)
-
-	(defmethod :constraint () (. (get :page this) :get_constraint))
-
-	(defmethod :layout ()
-		(bind '(w h) (. this :get_size))
-		(. (get :page this) :change 0 0 w h)
-		(. this :mark_solid))
-
-	(defmethod :mouse_wheel (event)
-		; (. talk :mouse_wheel event) -> talk
-		;of the page, and what a picture in a scroll has no use for
-		(if (/= (defq turn (getf event +ev_msg_wheel_y)) 0) (page-scroll (* -3 turn)))
-		this)
-
-	;what is behind it is seen round its letters
-	(defmethod :solid () :nil)
-
-	(defmethod :draw () this))
-
-(defun picture-held (idx file)
-	; (picture-held idx path) -> (idx holder rows row)
-	;the picture of a part, as Docs has it on a page, so in a scroll if it is wider than that, and how many rows it
+(defun picture-held (idx kind said)
+	; (picture-held idx kind str) -> (idx holder rows row)
+	;the picture of a part, or the piece of a file, as Docs has it on a page, so in a scroll if it is wider than that, and how many rows it
 	;covers, none if it can not be read. In the window as it is made, for what it finds there
 	(unless (defq held (some (# (if (= (first %0) idx) %0)) *pictures*))
-		(def (defq holder (Flow)) :flow_flags +flow_down_fill :min_width (first (. *talk* :get_size)))
+		(def (defq holder (Flow)) :flow_flags +flow_down_fill :min_width (first (. *talk* :get_size)) :font_terminal_small (get :font_terminal *env*))
 		(. *talk* :add_front holder)
-		(catch (handler :image holder file) :t)
+		(defq state (if (eql kind :piece) :file :image))
+		(catch ((handler-func state) state holder said) :t)
 		(defq char_h (second (.-> *page* :get_vdu_text :char_size)))
 		(push *pictures* (setq held (list idx holder (/ (+ (second (. holder :pref_size)) (dec char_h)) char_h) 0))))
 	held)
@@ -44,8 +20,8 @@
 	;a part after the rows before it, a picture as the empty rows that it covers
 	(bind '(kind text) (elem-get *parts* idx))
 	(cond
-		((eql kind :picture)
-			(defq held (picture-held idx text) none (nums))
+		((find kind '(:picture :piece))
+			(defq held (picture-held idx kind text) none (nums))
 			(elem-set held +held_row (length before))
 			(if (= (elem-get held +held_rows) 0) (cat before (part-rows :why (cat text " can not be shown") (get :vdu_width *page*)))
 				(cat before (map! (# none) '() 0 (inc (elem-get held +held_rows))))))
@@ -107,6 +83,31 @@
 (defun page-scroll (by)
 	(setq *top* (max 0 (+ *top* by)) *follow* :nil)
 	(page-show))
+
+(defclass Talk (page) (View)
+	; (Talk page) -> talk
+	;what holds the page, all of its size, and over it the pictures that are in it, which are put where they are to be.
+	;It is not a layer that the mouse goes through: what is in one of those gets none of it
+	(def this :page page)
+	(. this :add_back page)
+
+	(defmethod :constraint () (. (get :page this) :get_constraint))
+
+	(defmethod :layout ()
+		(bind '(w h) (. this :get_size))
+		(. (get :page this) :change 0 0 w h)
+		(. this :mark_solid))
+
+	(defmethod :mouse_wheel (event)
+		; (. talk :mouse_wheel event) -> talk
+		;of the page, and what a picture in a scroll has no use for
+		(if (/= (defq turn (getf event +ev_msg_wheel_y)) 0) (page-scroll (* -3 turn)))
+		this)
+
+	;what is behind it is seen round its letters
+	(defmethod :solid () :nil)
+
+	(defmethod :draw () this))
 
 (defun page-clear (parts)
 	;another talk, or the same from its start

@@ -63,6 +63,13 @@ are no wild cards.
   `show docs/reference/classes/Button.cwb`, and more are in `docs/diagrams/` and
   `media/images/`.
 
+* `show path "text" ""` puts a piece of a file on the user's screen, in colour, from the
+  first line that has the text to the next empty line: a function is
+  `show lib/nest/nest.inc "(defun nest-run" ""`. `show path "text" "text"` is up to the
+  line that has the other. `show path` all of a short one. When they ask to see code, or
+  a part of a document, show it so, and do not type it out again: what is shown is as it
+  is in the file. Then say in a few words what there is to say of it.
+
 * `check path`, `brackets path`, `forward path` what is wrong in a source file.
 
 * `tca path` which of a library's functions have a test.

@@ -57,14 +57,6 @@
 ((# (def (penv) '*handler_env* (env))
 		(def *handler_env* 'enums enums)))
 
-(defun handler-func (state)
-	(unless (defq handler (. handlers :find state))
-		(defq module (cat (const (cat *app_root* "handlers/")) (rest state) ".inc"))
-		(with-read-lock module
-			(repl (file-stream module) module))
-		(. handlers :insert state handler))
-	handler)
-
 (defun state-failed (state line)
 	; (state-failed state line) -> state
 	;what comes after a line that went wrong: the rest of its block is gone

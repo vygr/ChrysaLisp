@@ -846,6 +846,15 @@ bits; `(nums-convert src dst [signed])` to and from numbers.
 	time costs more than the sums it saves: in a loop over candidates,
 	work out all of a test and branch once.
 
+*	**A kernel takes as long as its longest thread,** however few it has:
+	cut a long loop into parts, an index each, and have who uses them add them
+	up; `+part` of `lib/language/sizes.inc`, 5 to 13 times as quick. A chain of
+	kernels is one `(gpu-batch)`, never a dispatch each. What the sums of a
+	model should be is its published source, written out plainly and each
+	step held to it, before any is made fast; guesses at why a kernel is slow
+	were wrong three times in one night, 2027-01-02, and each was cheap to try
+	alone, a scratch kernel on a buffer of random bytes.
+
 *	**How a function is found** (`sys/load/class.vp`): `:bind` asks
 	`:search`, which walks the node's function list from its head, a
 	pathname compare each, and loads the file only on a miss; a load is

@@ -1,9 +1,21 @@
-;what is put on a page by a handler, ./handlers/, of Docs and of any app that shows things as it does
+;what is put on a page by a handler, ./handlers/, of Docs and of any app that shows things as it does. The app has
+;handlers, an Emap of those that are loaded, *mem_stream*, :nil, and syntax, a Syntax, as they find them there
 
 (import "gui/lisp.inc")
+(import "service/lock/app.inc")
 
 ;module
 (env-push)
+
+(defun handler-func (state)
+	; (handler-func state) -> handler
+	;what takes the lines of a block of a kind, loaded the first time: (handler state page line) -> state
+	(unless (defq handler (. handlers :find state))
+		(defq module (cat "apps/desktop/docs/handlers/" (rest state) ".inc"))
+		(with-read-lock module
+			(repl (file-stream module) module))
+		(. handlers :insert state handler))
+	handler)
 
 (defun page-add (page view)
 	; (page-add page view) -> page
@@ -18,5 +30,5 @@
 	page)
 
 ;module
-(export-symbols '(page-add))
+(export-symbols '(page-add handler-func))
 (env-pop)

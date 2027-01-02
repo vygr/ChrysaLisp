@@ -841,6 +841,9 @@
 					(sv-emit 'vp-cvt-rf (first a) (defq r (sv-getf)))
 					(sv-puts a) (list r))
 				(a)))
+		((eql op 'bits-float)
+			(sv-emit 'vp-cpy-rf (first a) (defq r (sv-getf)))
+			(sv-puts a) (list r))
 		((eql op 'int)
 			(cond
 				((eql ta :float)
@@ -1052,7 +1055,7 @@
 					(push items (list :vec_end type)))
 				(:t ;the args, as many as the op has, and then the op
 					(defq n (cond
-							((find op '(float int sin cos sqrt abs floor fract exp log tanh asin acos atan length normalize)) 1)
+							((find op '(float int bits-float sin cos sqrt abs floor fract exp log tanh asin acos atan length normalize)) 1)
 							((find op '(clamp mix)) 3)
 							(2))
 						items (map! (# (list :expr %0)) (list args) 0 n))

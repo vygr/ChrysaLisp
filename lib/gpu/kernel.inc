@@ -81,6 +81,22 @@
 	;first, a (shader-gpu-try) each in tasks of their own
 	(if (defq code (shader-gpu-try program)) (apply (const gpu-kernel) code)))
 
+(defun shader-gpu-buffers (program bufs)
+	; (shader-gpu-buffers program (buffer ...)) -> (buffer ...)
+	;those a program is given, in the order its kernel has them, what it reads and then what it writes
+	(defq names (map (const first) (shader-buffers program)))
+	(map (lambda ((name &ignore)) (elem-get bufs (find name names))) (sh-buffer-order program)))
+
+(defun shader-gpu-groups (from to)
+	; (shader-gpu-groups from to) -> (x y z)
+	;the groups of threads that are all of a range
+	(list (/ (+ (- to from) (dec +sh_kernel_threads)) +sh_kernel_threads) 1 1))
+
+(defun shader-gpu-batched (program kernel block from to bufs)
+	; (shader-gpu-batched program kernel block from to (buffer ...)) -> str
+	;the kernel over a range as one of a list for (gpu-batch), all as (shader-gpu-run) has it
+	(gpu-batched kernel (shader-gpu-buffers program bufs) (shader-range program block from to) (shader-gpu-groups from to)))
+
 (defun shader-gpu-dispatch (program kernel block from to bufs)
 	; (shader-gpu-dispatch program kernel block from to (buffer ...)) -> :nil | ticket
 	;the kernel given to the GPU for each index from to to, not waited for:
@@ -90,11 +106,7 @@
 	;for no indices, or a kernel that did not build. block, bufs as
 	;(shader-gpu-run) has them
 	(unless (>= from to)
-		(defq names (map (const first) (shader-buffers program)))
-		(gpu-dispatch kernel
-			(map (lambda ((name &ignore)) (elem-get bufs (find name names))) (sh-buffer-order program))
-			(shader-range program block from to)
-			(list (/ (+ (- to from) (dec +sh_kernel_threads)) +sh_kernel_threads) 1 1))))
+		(gpu-dispatch kernel (shader-gpu-buffers program bufs) (shader-range program block from to) (shader-gpu-groups from to))))
 
 (defun shader-gpu-run (program kernel block from to bufs)
 	; (shader-gpu-run program kernel block from to (buffer ...)) -> :t | :nil

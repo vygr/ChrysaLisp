@@ -111,7 +111,7 @@
 	*sh_ctors* '(vec2 vec3 vec4)
 	*sh_gen1* '(sin cos sqrt floor fract abs exp log tanh asin acos atan)
 	*sh_gen2* '(min max mod)
-	*sh_others* '(not float int pow atan2 clamp mix dot cross length normalize reflect texture elem-get jitter)
+	*sh_others* '(not float int bits-float pow atan2 clamp mix dot cross length normalize reflect texture elem-get jitter)
 	;of ints, and >> keeps the sign, as a GPU's does
 	*sh_bits* '(logand logior logxor << >>)
 	*sh_words* '(defq enums bits definput defconst defglobal defattr definstance defvarying deftexture defbuffer defseen defreversed defexact defun
@@ -353,6 +353,9 @@
 			(and (= n 1) (find a '(:float :int)) :float))
 		((eql op 'int)
 			(and (= n 1) (find a '(:float :int)) :int))
+		;a float of the bits an int has
+		((eql op 'bits-float)
+			(and (= n 1) (eql a :int) :float))
 		((find op *sh_ctors*)
 			(defq d (+ (find op *sh_ctors*) 2)
 				s (reduce (# (if %0 (cond

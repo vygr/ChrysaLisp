@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
 	:width 275
-	:height 293
+	:height 310
 	:background 4294967295
 	:style :plain
 	:grid 32
-	:next_id 20
+	:next_id 21
 	:items
 	((:list 1)
 		((:list 7)
@@ -19,13 +19,13 @@
 					:id
 					2
 					:items
-					((:list 17)
+					((:list 18)
 						((:list 11)
 							:shape
 							:id
 							3
 							:d
-							"M 8 0 L 240.90918 0 A 8 8 0 0 1 248.90918 8 L 248.90918 259 A 8 8 0 0 1 240.90918 267 L 8 267 A 8 8 0 0 1 0 259 L 0 8 A 8 8 0 0 1 8 0 Z"
+							"M 8 0 L 240.90918 0 A 8 8 0 0 1 248.90918 8 L 248.90918 276 A 8 8 0 0 1 240.90918 284 L 8 284 A 8 8 0 0 1 0 276 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -333,13 +333,33 @@
 							:stroke
 							0
 							:text
-							:turn
+							:show_piece
 							:font_size
 							12
 							:pos
 							((:list 2)
 								12.00000
 								253.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							20
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:turn
+							:font_size
+							12
+							:pos
+							((:list 2)
+								12.00000
+								270.00000
 							)
 						)
 					)

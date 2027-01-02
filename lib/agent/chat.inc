@@ -10,6 +10,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "service/net/app.inc")
+(import "service/talker/app.inc")
 (import "././net/http.inc")
 (import "././net/json.inc")
 (import "././net/json_get.inc")
@@ -42,8 +43,12 @@
 	(defmethod :event (text)
 		; (. reply :event str)
 		;one thing it says, JSON
-		(unless (eql text "[DONE]")
-			(defq event (json-to-tre text))
+		(unless (eql text "[DONE]") (. this :heard (json-to-tre text))))
+
+	(defmethod :heard (event)
+		; (. reply :heard event)
+		;one thing it says
+		(when event
 			(if (defq why (pfind event :error)) (def this :why (if (pmap? why) (pfind why :message) (str why))))
 			(if (defq timings (pfind event :timings)) (def this :timings timings))
 			(when (nempty? (defq choices (ifn (pfind event :choices) '())))
@@ -72,9 +77,11 @@
 
 (defun chat-models (url &optional key)
 	; (chat-models url [key]) -> :nil | (str ...)
-	;the names of all a server has, :nil if there is none there or it does not say
-	(if (defq models (pfind (ifn (json-get (cat url "/models") (chat-heads url key)) (pmap)) :data))
-		(filter (const nempty?) (map (# (ifn (pfind %0 :id) "")) models))))
+	;the names of all a server has, :nil if there is none there or it does not say. Of a folder that a model was given out
+	;in, which this machine runs itself, it is that one
+	(if (model-folder url) (if (pii-fstat (cat url "/config.json")) (list (model-named url)))
+		(if (defq models (pfind (ifn (json-get (cat url "/models") (chat-heads url key)) (pmap)) :data))
+		(filter (const nempty?) (map (# (ifn (pfind %0 :id) "")) models)))))
 
 (defun chat-model (url &optional key)
 	; (chat-model url [key]) -> :nil | str
@@ -84,10 +91,12 @@
 (defun chat-state (url)
 	; (chat-state url) -> :nil | str
 	;if the model is in memory, for a server that has a /status with its weights, :nil of any other: "model loaded",
-	;"model loading 42%", "model unloaded", it is loaded again by the next question, or "no server"
-	(defq page (json-get (cat (if (ends-with "/v1" url) (slice url 0 -4) url) "/status"))
+	;"model loading 42%", "model unloaded", it is loaded again by the next question, or "no server". One of this
+	;machine's own says "model reading the talk 42%" too
+	(defq page (unless (model-folder url) (json-get (cat (if (ends-with "/v1" url) (slice url 0 -4) url) "/status")))
 		part (lambda (from &rest keys) (reduce (# (ifn (pfind %0 %1) (pmap))) keys from)))
 	(cond
+		((model-folder url) (talker-state))
 		((not page) (ifn (chat-model url) "no server" :nil))
 		((not (defq weights (pfind page :weights))) :nil)
 		((pfind weights :restoring)
@@ -98,8 +107,18 @@
 		((pfind weights :released) "model unloaded")
 		("model loaded")))
 
-(defun chat-ask (url body chat_told &optional key)
-	; (chat-ask url body lambda [key]) -> reply
+(defun chat-ask-own (folder body chat_told)
+	; (chat-ask-own folder body lambda) -> reply
+	;as (chat-ask), of a model that this machine runs itself
+	(defq chat_stop :nil chat_reply (Chat-reply (lambda (kind said) (if (eql (chat_told kind said) :stop) (setq chat_stop :t))))
+		chat_why (talker-ask folder body (lambda (event)
+			(if event (. chat_reply :heard event) (if (eql (chat_told :wait "") :stop) (setq chat_stop :t)))
+			(if chat_stop :stop))))
+	(and chat_why (not (get :why chat_reply)) (def chat_reply :why chat_why))
+	chat_reply)
+
+(defun chat-ask-server (url body chat_told &optional key)
+	; (chat-ask-server url body lambda [key]) -> reply
 	;a question put, a pmap of the model, the messages and what else there is to say, and its answer, :why in it if
 	;there is none. As it comes it is told, (Chat-reply), and (chat_told :wait "") now and then till it does: if any
 	;of those gives :stop it is left off there
@@ -131,6 +150,11 @@
 				(def chat_reply :why (if chat_stop "stopped" (cat "the talk broke off: " %0))))
 			:t))
 	chat_reply)
+
+(defun chat-ask (url body chat_told &optional key)
+	; (chat-ask url body lambda [key]) -> reply
+	;a question put to a server, or to this machine's own model if url is the folder it is in
+	(if (model-folder url) (chat-ask-own url body chat_told) (chat-ask-server url body chat_told key)))
 
 ;module
 (export-symbols '(chat-state chat-models chat-model chat-ask))

@@ -35,7 +35,7 @@
 	+spv_op_member_decorate 72 +spv_op_vector_shuffle 79
 	+spv_op_composite_construct 80 +spv_op_composite_extract 81
 	+spv_op_composite_insert 82 +spv_op_image_sample_implicit_lod 87
-	+spv_op_convert_f_to_s 110 +spv_op_convert_s_to_f 111 +spv_op_s_negate 126
+	+spv_op_convert_f_to_s 110 +spv_op_convert_s_to_f 111 +spv_op_bitcast 124 +spv_op_s_negate 126
 	+spv_op_f_negate 127 +spv_op_i_add 128 +spv_op_f_add 129 +spv_op_i_sub 130
 	+spv_op_f_sub 131 +spv_op_i_mul 132 +spv_op_f_mul 133 +spv_op_s_div 135
 	+spv_op_f_div 136 +spv_op_f_mod 141 +spv_op_matrix_times_vector 145
@@ -319,6 +319,7 @@
 						((defq i (find a '(<< >>)))
 							(spv-emit :int (elem-get (list +spv_op_shift_left_logical +spv_op_shift_right_arithmetic) i) ia ib))
 						((eql a 'float) (if (eql ta :int) (spv-emit :float +spv_op_convert_s_to_f ia) ia))
+						((eql a 'bits-float) (spv-emit :float +spv_op_bitcast ia))
 						((eql a 'int) (if (eql ta :float) (spv-emit :int +spv_op_convert_f_to_s ia) ia))
 						((find a '(vec2 vec3 vec4))
 							(defq parts (map (lambda (id ty)

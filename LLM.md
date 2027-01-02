@@ -406,6 +406,11 @@ Deep dives into meta-commentary and design philosophy:
     their bodies, race over courses made from a seed, and capture a core in
     teams helped from above.
 
+95. **[A Language Model Of Our Own](docs/ai_digest/language_model.md)** -
+    `lib/language`, a large language model run on the GPU by kernels of our
+    shader language, from the files it was given out in: what it is, what made
+    it quick, and how it was held to what it should be.
+
 ---
 
 ## Reading Paths

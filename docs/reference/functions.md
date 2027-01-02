@@ -977,6 +977,14 @@ the command of each part of a pipe
 (agent-picture? path) -> :nil | :t
 ```
 
+### agent-piece
+
+```code
+(agent-piece line) -> (from to)
+
+what is in quotes in a show: the text its first line has, :nil if none is said, and the one of the line after its last
+```
+
 ### agent-refuses
 
 ```code
@@ -4077,6 +4085,22 @@ a chart's words made to say other words, only if they do
 ```code
 (chat-ask url body lambda [key]) -> reply
 
+a question put to a server, or to this machine's own model if url is the folder it is in
+```
+
+### chat-ask-own
+
+```code
+(chat-ask-own folder body lambda) -> reply
+
+as (chat-ask), of a model that this machine runs itself
+```
+
+### chat-ask-server
+
+```code
+(chat-ask-server url body lambda [key]) -> reply
+
 a question put, a pmap of the model, the messages and what else there is to say, and its answer, :why in it if
 there is none. As it comes it is told, (Chat-reply), and (chat_told :wait "") now and then till it does: if any
 of those gives :stop it is left off there
@@ -4103,7 +4127,8 @@ the name of what a server has, the first of them, :nil if there is no server
 ```code
 (chat-models url [key]) -> :nil | (str ...)
 
-the names of all a server has, :nil if there is none there or it does not say
+the names of all a server has, :nil if there is none there or it does not say. Of a folder that a model was given out
+in, which this machine runs itself, it is that one
 ```
 
 ### chat-state
@@ -7371,6 +7396,22 @@ all of it was read and the file is now as long, so a write the host
 did not take, a full disk say, is :nil
 ```
 
+### file-piece
+
+```code
+(file-piece str from to) -> str
+
+of a text what the file handler of Docs shows of it, no more than so much
+```
+
+### file-rows
+
+```code
+(file-rows str) -> (str ...)
+
+its lines, the empty ones too, which (split) leaves out
+```
+
 ### file-size
 
 ```code
@@ -8500,6 +8541,25 @@ put back on the queue, not counted as tried, and it is started again,
 or let go of if there is no job waiting, (idle)
 ```
 
+### gpu-batch
+
+```code
+(gpu-batch str) -> :nil | ticket
+
+a list of kernels, a (gpu-batched) each, run one after another, each once what was before it is over, and
+given to the GPU as one: a chain of a thousand small ones took 18 us each given by themselves, which is
+mostly of the giving. Waits for them to be built, :nil if one did not, or the host is too old
+```
+
+### gpu-batched
+
+```code
+(gpu-batched kernel (buffer ...) uniforms (x y z)) -> str
+
+a kernel to be run, as (gpu-dispatch) has it, as one of a list for (gpu-batch), which is such strs one after
+another, (cat ...). Its block is the last of it, so what changes from run to run is written there
+```
+
 ### gpu-buffer
 
 ```code
@@ -8988,6 +9048,18 @@ a sight on the view where a way from the eye goes, at times the way in
 front of it, so a way one long ahead, not of length one, keeps it as
 far ahead at the view's edges; pixel how big one is at 1 from the eye;
 files lib/gpu/bolts.inc's, and the mesh its box
+```
+
+### half-full
+
+```code
+a full attention, of all that is kept and these
+```
+
+### half-linear
+
+```code
+a linear attention
 ```
 
 ### handler
@@ -10847,10 +10919,11 @@ a container to be written, (enums +json_item)
 ### json-from-tre
 
 ```code
-(json-from-tre tree) -> str
+(json-from-tre tree [comma colon]) -> str
 
 a tree as JSON: a map of any kind an object, a set, a list or an array of
-numbers an array, and :nil null
+numbers an array, and :nil null. What is between two things, and between a name and what it is, is "," and ":"
+if it is not said
 ```
 
 ### json-get
@@ -11150,6 +11223,14 @@ corners and all; down and back, twice, in VP. In place
 
 lay out the tree. A stack of the forms being laid out, it does not call
 itself
+```
+
+### layer-tensors
+
+```code
+(layer-tensors num) -> ((key name ...) ...)
+
+what a layer is made of, those that take the same numbers as the one matrix
 ```
 
 ### lead-at
@@ -11691,6 +11772,14 @@ the matches of each line, as matches gives them, every line in one call
 
 ```code
 (material-row name) -> (name kind one two grain mirrors rough within slow)
+```
+
+### matrix-at
+
+```code
+(matrix-at key [str]) -> ((param num) ...)
+
+where a matrix is, by the names a kernel has for it
 ```
 
 ### max-length
@@ -12405,6 +12494,12 @@ where it is, 1 and its normal, three to a triangle, counter clockwise
 from outside
 ```
 
+### mixed
+
+```code
+the streams of each token made one
+```
+
 ### mkv-any-codec
 
 ```code
@@ -12783,6 +12878,14 @@ a request, the service started if there is none
 a session gone for good
 ```
 
+### model-folder
+
+```code
+(model-folder url) -> :nil | :t
+
+is it no address of a server but a folder with a model in it, that this machine runs itself
+```
+
 ### model-home
 
 ```code
@@ -12811,6 +12914,15 @@ may a key be sent there: on this machine, or where nobody on the way can read it
 (model-local? url) -> :nil | :t
 
 is a server on this machine, so that nothing of a talk leaves it
+```
+
+### model-named
+
+```code
+(model-named path) -> str
+
+what a model in a folder is called: the last of its path that says so, where models fetched from the web are kept
+by a name of their own, models--who--name/snapshots/hash
 ```
 
 ### model-secrets
@@ -12873,6 +12985,14 @@ a request that has no answer, if there is a service
 an "ask" or an "outputs", and all that is said to it, told as it comes, (model_told kind text), as (chat-ask) has
 it, :stop to leave off. The answer is a pmap: :id of the session, :calls ((id name given) ...), :timings, and :why
 if it did not end of its own accord
+```
+
+### model-wrong
+
+```code
+(model-wrong str) -> :nil | str
+
+why a model can not be run by these, from the text of its config.json
 ```
 
 ### module-cell-text
@@ -16201,6 +16321,12 @@ what the Collide met, by the things it is of, a fixed thing its own
 number, (:fix), as a handler, (:view) and (:keep) say it
 ```
 
+### pieces-told
+
+```code
+the pieces of text round each token, which are in the words' place already
+```
+
 ### pii-fsync
 
 ```code
@@ -17796,6 +17922,14 @@ none: characters joined at the top of the pattern, inside the group of
 the whole, each taken at least once, a run ended by one repeated, a
 class, any, an assert or a group, and none at all if the top is an
 alternative
+```
+
+### rest-at
+
+```code
+(rest-at str str num) -> num
+
+where the first of it from there on ends
 ```
 
 ### restart
@@ -19906,6 +20040,22 @@ An input the two both have, of the one name, is the one uniform, as
 GL links them, and both are given the same precision so that it can.
 ```
 
+### shader-gpu-batched
+
+```code
+(shader-gpu-batched program kernel block from to (buffer ...)) -> str
+
+the kernel over a range as one of a list for (gpu-batch), all as (shader-gpu-run) has it
+```
+
+### shader-gpu-buffers
+
+```code
+(shader-gpu-buffers program (buffer ...)) -> (buffer ...)
+
+those a program is given, in the order its kernel has them, what it reads and then what it writes
+```
+
 ### shader-gpu-code
 
 ```code
@@ -19926,6 +20076,14 @@ of kernels needs a wait only at its end, (gpu-wait), or a read of what
 they wrote. Each ticket is let go of by (gpu-take) once it is done. :nil
 for no indices, or a kernel that did not build. block, bufs as
 (shader-gpu-run) has them
+```
+
+### shader-gpu-groups
+
+```code
+(shader-gpu-groups from to) -> (x y z)
+
+the groups of threads that are all of a range
 ```
 
 ### shader-gpu-kernel
@@ -21074,6 +21232,12 @@ v, the low bits of a number of two's complement, as that number
 (size-said bytes) -> str
 
 so many bytes as a person says them, to a tenth
+```
+
+### sized
+
+```code
+the streams of each token brought to the one size
 ```
 
 ### skin-corner?
@@ -28322,6 +28486,65 @@ the ways of an eye in a view, and how far it sees each side of straight on. As i
 are side by side its lens is less, and so it is further off
 ```
 
+### talk-given
+
+```code
+(talk-given str tools) -> (name json)
+
+what a tool it calls is called and given, from how it was taught to say so. What is not to be a str is said as JSON
+```
+
+### talk-laid
+
+```code
+(talk-laid body) -> (head rest)
+
+a question as it is asked of a server, a pmap of :messages, :tools and :reasoning_effort, laid out as the model was
+taught: each a list of texts, a str, and of the tokens that are no text, a sym. The head is all it is told of
+itself, the same from question to question
+```
+
+### talk-put
+
+```code
+texts next to one another are one, as they are cut into tokens together
+```
+
+### talk-split
+
+```code
+what is between each of a text and the next, and before the first and after the last
+```
+
+### talk-whole
+
+```code
+(talk-whole str) -> num
+
+how much of it is whole characters: what may be the start of one at the end is not
+```
+
+### talker-ask
+
+```code
+(talker-ask folder body lambda) -> :nil | why
+
+a question put to the model of a folder, and each event of its answer told, (talker_told event), or (talker_told :nil)
+now and then. If that gives :stop it is left off. What went wrong but for what the events say
+```
+
+### talker-service
+
+```code
+(talker-service) -> :nil | net_id
+```
+
+### talker-state
+
+```code
+(talker-state) -> str
+```
+
 ### task-away
 
 ```code
@@ -29739,6 +29962,14 @@ a line for a Vdu, a cell a character: a string of plain ASCII as it is, else
 the code of each. A byte that is no part of a character is 0, shown as a dot
 ```
 
+### utf8-code
+
+```code
+(utf8-code str i) -> (code bytes)
+
+the character at i, and how many bytes it is. What is no part of one is a byte by itself
+```
+
 ### utf8-place
 
 ```code
@@ -30581,6 +30812,38 @@ the tests reached from some elements with no character taken, in the
 order they are to be tried, none behind the end of the program, a hit
 ```
 
+### weight-at
+
+```code
+(weight-at key) -> num
+```
+
+### weights-laid
+
+```code
+(weights-laid tensors ((key name ...) ...)) -> (size places copies)
+
+where in a buffer what is wanted goes, and what is to be read for it. A matrix of bytes is known by its key as
+a +matrix of places, and any other tensor by the one place. Several names are laid one after another as the
+rows of one matrix, for what takes them all at once. copies are ((tensor at) ...)
+```
+
+### weights-load
+
+```code
+(weights-load (size places copies)) -> (buffer places)
+
+a buffer of the GPU made and filled
+```
+
+### weights-open
+
+```code
+(weights-open path) -> tensors
+
+where each tensor of all the files of a folder is, by its name
+```
+
 ### wheel-push?
 
 ```code
@@ -30652,6 +30915,36 @@ a word with a capital if what was typed has one
 a word too long for a line, a file path or a link, as the parts that
 do fit. It is cut after a / _ - . or ) where it can be, and where a
 run between two of those is still too long, after any character
+```
+
+### words-kind
+
+```code
+(words-kind str i) -> (kind bytes)
+```
+
+### words-next
+
+```code
+(words-next str i) -> i
+
+where the piece that begins at i ends
+```
+
+### words-run
+
+```code
+(words-run str i kind char_class) -> i
+
+where a run of a kind ends
+```
+
+### words-table
+
+```code
+(words-table path) -> str
+
+the tokens of a vocab.json made what is kept: their bytes one after another, where each is, and the table
 ```
 
 ### words-tables

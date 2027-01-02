@@ -4,9 +4,10 @@ Agent is a helper that is a language model: it answers questions, of the system
 or of anything else, looks at the files of the system to find out, and changes them if
 you say yes to what it shows you. The Terminal has it too, as the command `ask`.
 
-It needs a server of a model, one that answers the chat completions of the web. It
-looks for one on this machine, at `http://127.0.0.1:8000/v1`, till it is told of
-another, Settings below. There is none in the tree.
+It needs a model. Either a server of one, that answers the chat completions of the
+web: it looks for one on this machine, at `http://127.0.0.1:8000/v1`, till it is told
+of another. Or a folder with one in it, that this machine runs itself on its GPU, with
+no server at all. Settings below has both. There is none in the tree.
 
 ## The Window
 
@@ -24,7 +25,9 @@ another, Settings below. There is none in the tree.
 
 * The line under that says what it is at and for how long, and, of a server that
   tells, if the model is in memory: `model unloaded`, which is loaded again by the
-  next question, `model loading 42%`, or `model loaded`.
+  next question, `model loading 42%`, or `model loaded`. A model of this machine's
+  own has to hear all of a talk again if it was let go of since, a minute for a long
+  one, and says `model reading the talk 42%`. A new session has none of that to hear.
 
 * Any of what was said can be selected, by a drag, a double click for a word, three
   for a line and four for a paragraph, and Ctrl C copies it. Lines that were folded
@@ -36,6 +39,10 @@ another, Settings below. There is none in the tree.
   page, one wider than the page in a scroll of its own. It is a `.cwb`, `.svg`, `.png`,
   `.jpg`, `.cpm` or `.tga` of this system. The Terminal has no place for one, so `ask`
   says where it is.
+
+* Ask to see some code, or a part of a document, and it is put there the same way, in
+  colour and as it is in the file, a function or as much as you say. The model does not
+  type it out, so it is quick and there is no slip in it.
 
 * Tab finishes the word or the path before the cursor, as far as there is only one
   way for it to go on. Where there are more the line of status has them, words
@@ -58,6 +65,13 @@ The last button opens a small window of its own, as the file picker is.
 * **server** is the address of any server that has the chat completions of the web,
   on this machine to begin with. An address with no `http://` is taken to be
   `https://`, unless it is this machine.
+
+* A **folder** there, `/a/folder/with/the/model`, is a model that the system runs itself,
+  `docs/ai_digest/language_model.md`: as it was given out, its `config.json`,
+  `vocab.json`, `tokenizer.json` and `.safetensors` files. Only one make of them can be
+  run so yet, and it wants a machine with 64 GB of memory. It is put in memory by the first
+  question, some 9 seconds, and let go of when nothing has been asked for ten minutes. There is
+  not room for it beside a server that has a model in memory, and it says so.
 
 * **model** is which of its models, the first it has if it is left empty. The glass
   asks the server what it has, and a click on one picks it.
@@ -137,6 +151,10 @@ answers.
   own for each question, `child.lisp`, where all that is known of the server is.
   It runs no command: what the model calls goes back to who asked. It goes when
   nothing has been asked for ten minutes.
+
+* `service/talker/` is the service `@Talker`, which has the model of a folder on the
+  GPU, `lib/language/`. `(chat-ask)` of `lib/agent/chat.inc` asks it in place of a
+  server, and is told the same events.
 
 * `service/model/app.inc` is for any app: `(model-turn request told)` is one
   question and its answer, told as it comes, `(model-sessions)`, `(model-talk id)`

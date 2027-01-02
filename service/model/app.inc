@@ -27,6 +27,7 @@
 ;a front says it is there each beat, and is told the service is. Either has gone if it says nothing for the lease
 (defq +agent_made "the change was made, "	;what a talk has of a change to files that was made, then its :sum and its diffs
 	+agent_showed "on the user's screen now: "	;and of pictures that were shown, then their paths
+	+agent_pieced "this piece of it is on the user's screen now: "	;and of a piece of a file, as the file handler of Docs has it
 	+model_beat (* 2 +second) +model_lease (* 10 +second) +model_look (/ +second 10))
 
 (defun model-service ()

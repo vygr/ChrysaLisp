@@ -18,7 +18,7 @@
 					(cond
 						((or stopped (not (mail-validate window))) :stop)
 						((eql kind :change) (answer-wait))
-						((eql kind :picture) :shown)
+						((or (eql kind :picture) (eql kind :piece)) :shown)
 						((mail-poll own) (setq stopped :t) :stop)))
 				(pfind job :session) (pfind job :api_key))
 			why (. agent :say (pfind job :words)))

@@ -284,10 +284,12 @@
 	;a container to be written, (enums +json_item)
 	(list obj kind (json-items obj kind) 0 (list) prefix))
 
-(defun json-from-tre (obj)
-	; (json-from-tre tree) -> str
+(defun json-from-tre (obj &optional comma colon)
+	; (json-from-tre tree [comma colon]) -> str
 	;a tree as JSON: a map of any kind an object, a set, a list or an array of
-	;numbers an array, and :nil null
+	;numbers an array, and :nil null. What is between two things, and between a name and what it is, is "," and ":"
+	;if it is not said
+	(setd comma "," colon ":")
 	(cond
 		((not (defq obj_kind (json-kind obj)))
 			(json-serialize-scalar obj))
@@ -307,21 +309,21 @@
 									k_json (json-escape-str k_clean))
 								(if (defq v_kind (json-kind v))
 									(push stack (json-frame v v_kind k_json))
-									(push parts (cat k_json ":" (json-serialize-scalar v)))))
+									(push parts (cat k_json colon (json-serialize-scalar v)))))
 							(:t (defq v curr)
 								(if (defq v_kind (json-kind v))
 									(push stack (json-frame v v_kind :nil))
 									(push parts (json-serialize-scalar v))))))
 					(:t (pop stack)
 						(defq assembled (cond
-								((eql type :object) (cat "{" (join parts ",") "}"))
-								(:t (cat "[" (join parts ",") "]"))))
+								((eql type :object) (cat "{" (join parts comma) "}"))
+								(:t (cat "[" (join parts comma) "]"))))
 						(cond
 							((empty? stack)
 								(setq root_res assembled))
 							(:t (bind '(& parent_type & & parent_parts &ignore) (last stack))
 								(if (eql parent_type :object)
-									(push parent_parts (cat prefix ":" assembled))
+									(push parent_parts (cat prefix colon assembled))
 									(push parent_parts assembled)))))))
 			root_res)))
 

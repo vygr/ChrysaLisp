@@ -355,6 +355,9 @@ static void notify_thread(SDL_GPUFence *fence, bool own, uint64_t mbox, int64_t 
 	else notify_fence(n);
 }
 
+// the most buffers a kernel reads, and the most it reads and writes
+static const Uint32 max_kernel_buffers = 8;
+
 // a kernel, built on a thread of its own
 
 enum
@@ -487,36 +490,106 @@ static void order_copy(SDL_GPUCommandBuffer *cmd)
 	SDL_EndGPUCopyPass(copy);
 }
 
-// the kernel run over groups of its threads, three numbers of 32 bits, x y
-// z, with buffers, those it reads then those it reads and writes, as its
-// layout has them, and the uniforms of size bytes if it has a block of them.
-// A ticket, 0 while the kernel is still being built, -1 if it did not build
-// or can not be run. Five args, a host call has at most six on every CPU
+// a kernel put in a command buffer, a pass of its own, over groups of its
+// threads, three numbers of 32 bits, x y z, with buffers, those it reads then
+// those it reads and writes, as its layout has them, and the uniforms of size
+// bytes if it has a block of them
 
-void *host_gpu_dispatch(void *handle, void *const *buffers, const void *uniforms, uint64_t size,
-	const uint32_t *groups)
+static void kernel_pass(SDL_GPUCommandBuffer *cmd, Kernel *k, void *const *buffers, const void *uniforms,
+	uint64_t size, const uint32_t *groups)
 {
-	auto k = (Kernel*)handle;
-	auto failed = (void*)-1;
-	if (!k) return failed;
-	auto state = SDL_GetAtomicInt(&k->state);
-	if (state == kernel_building) return nullptr;
-	if (state != kernel_ready) return failed;
 	auto ro = k->info.num_readonly_storage_buffers, rw = k->info.num_readwrite_storage_buffers;
-	if (ro > 8 || rw > 8 || (k->info.num_uniform_buffers && !uniforms)) return failed;
-	SDL_GPUBuffer *reads[8];
-	SDL_GPUStorageBufferReadWriteBinding writes[8] = {};
+	SDL_GPUBuffer *reads[max_kernel_buffers];
+	SDL_GPUStorageBufferReadWriteBinding writes[max_kernel_buffers] = {};
 	for (Uint32 i = 0; i < ro; ++i) reads[i] = ((Buffer*)buffers[i])->buffer;
 	for (Uint32 i = 0; i < rw; ++i) writes[i].buffer = ((Buffer*)buffers[ro + i])->buffer;
-	auto cmd = SDL_AcquireGPUCommandBuffer(device);
-	if (!cmd) return failed;
-	order_copy(cmd);
 	if (k->info.num_uniform_buffers) SDL_PushGPUComputeUniformData(cmd, 0, uniforms, (Uint32)size);
 	auto pass = SDL_BeginGPUComputePass(cmd, nullptr, 0, writes, rw);
 	SDL_BindGPUComputePipeline(pass, k->pipeline);
 	if (ro) SDL_BindGPUComputeStorageBuffers(pass, 0, reads, ro);
 	SDL_DispatchGPUCompute(pass, groups[0], groups[1], groups[2]);
 	SDL_EndGPUComputePass(pass);
+}
+
+// how a kernel is to be run: kernel_ready if it can be, kernel_building if it
+// is still being built, else kernel_failed, as one that takes more buffers than
+// there are
+
+static int kernel_state(Kernel *k)
+{
+	if (!k) return kernel_failed;
+	auto state = SDL_GetAtomicInt(&k->state);
+	if (state == kernel_building) return state;
+	if (state != kernel_ready || k->info.num_readonly_storage_buffers > max_kernel_buffers
+		|| k->info.num_readwrite_storage_buffers > max_kernel_buffers) return kernel_failed;
+	return kernel_ready;
+}
+
+// the kernel run, as (kernel_pass) has it. A ticket, 0 while the kernel is
+// still being built, -1 if it did not build or can not be run. Five args, a
+// host call has at most six on every CPU
+
+void *host_gpu_dispatch(void *handle, void *const *buffers, const void *uniforms, uint64_t size,
+	const uint32_t *groups)
+{
+	auto k = (Kernel*)handle;
+	auto failed = (void*)-1;
+	auto state = kernel_state(k);
+	if (state == kernel_building) return nullptr;
+	if (state != kernel_ready || (k->info.num_uniform_buffers && !uniforms)) return failed;
+	auto cmd = SDL_AcquireGPUCommandBuffer(device);
+	if (!cmd) return failed;
+	order_copy(cmd);
+	kernel_pass(cmd, k, buffers, uniforms, size, groups);
+	auto t = ticket_of(cmd, nullptr, 0);
+	return t ? t : failed;
+}
+
+// one of a list of kernels, its buffers after it, a handle each, then its
+// block of uniforms, and the next of the list size bytes on from it
+
+struct Batched
+{
+	Kernel *kernel;
+	Uint32 size;
+	Uint32 uniforms;
+	Uint32 groups[3];
+	Uint32 buffers;
+};
+
+// a list of kernels run one after another, each once what was before it is
+// over, given to the GPU as the one thing: a command buffer and a fence for
+// each were most of the time of a chain of small ones. A ticket of them all,
+// 0 while any is still being built, none of them run, -1 if one can not be
+
+void *host_gpu_batch(const Uint8 *list, uint64_t size)
+{
+	auto failed = (void*)-1;
+	if (!list || !size) return failed;
+	auto building = false;
+	for (uint64_t at = 0; at < size;)
+	{
+		auto b = (const Batched*)(list + at);
+		if (size - at < sizeof(Batched) || b->size > size - at || (b->size & 7)
+			|| b->size < sizeof(Batched) + b->buffers * sizeof(void*) + (uint64_t)b->uniforms) return failed;
+		auto state = kernel_state(b->kernel);
+		if (state == kernel_building) building = true;
+		else if (state != kernel_ready || (b->kernel->info.num_uniform_buffers && !b->uniforms)
+			|| b->buffers != b->kernel->info.num_readonly_storage_buffers
+				+ b->kernel->info.num_readwrite_storage_buffers) return failed;
+		at += b->size;
+	}
+	if (building) return nullptr;
+	auto cmd = SDL_AcquireGPUCommandBuffer(device);
+	if (!cmd) return failed;
+	order_copy(cmd);
+	for (uint64_t at = 0; at < size;)
+	{
+		auto b = (const Batched*)(list + at);
+		auto buffers = (void *const *)(b + 1);
+		kernel_pass(cmd, b->kernel, buffers, buffers + b->buffers, b->uniforms, b->groups);
+		at += b->size;
+	}
 	auto t = ticket_of(cmd, nullptr, 0);
 	return t ? t : failed;
 }
@@ -1492,6 +1565,7 @@ void (*host_gpu_funcs[]) = {
 	(void*)host_gpu_target_destroy,
 	(void*)host_gpu_draw,
 	(void*)host_gpu_notify,
+	(void*)host_gpu_batch,
 };
 
 #endif

@@ -85,7 +85,8 @@ docs/diagrams/host_layers.cwb
           how new the host is, each call after the first set raising it by
           one: 2 `pii_kill`, 3 `pii_tick`, 4 `pii_rename`, 5 `pii_fsync`, 6
           `pii_post` and `pii_events`, 7 `host_audio_voice` and the audio
-          table as it is. The kernel keeps it as it boots, and
+          table as it is, 8 the buffers of a pixel shader, 9
+          `host_gpu_batch`. The kernel keeps it as it boots, and
           `(host-new? n)` asks it, so an older host is never called past
           the end of its table.
 
@@ -362,6 +363,12 @@ docs/diagrams/host_layers.cwb
           its buffers and uniforms. A ticket, 0 while the kernel is still
           being built, -1 if it did not build. The groups are three numbers
           of 32 bits by a pointer: a host call takes at most six args.
+
+        * `host_gpu_batch`: a list of kernels, each with its buffers and
+          uniforms after it, `+gpu_batched` of `sys/gpu/struct.inc`, run one
+          after another and given to the GPU in one command buffer with one
+          fence. A ticket of them all, 0 while any is still being built and
+          none of them run, -1 if one can not be.
 
         * `host_gpu_pair_create`, `host_gpu_pair_destroy`: a vertex shader
           and a pixel shader that draw triangles, from the code of the two

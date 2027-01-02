@@ -86,9 +86,9 @@
 						(setq from x1 strong (not strong)))
 					(substr part "**"))
 				(cells-add cells (slice part from -1) (if strong +ink_strong ink))))
-		(split (cat line " ") "`"))
-	(pop cells)
-	cells)
+		;a space at each end, as an empty part is no part, and then they are not
+		(split (cat " " line " ") "`"))
+	(slice cells 1 -2))
 
 (defun text-rows (text width)
 	; (text-rows str width) -> (nums ...)
@@ -149,6 +149,7 @@
 					((starts-with +agent_made text) (push parts (list :change (slice text (const (length +agent_made)) -1))))
 					((starts-with +agent_showed text)
 						(each (# (push parts (list :picture %0))) (split (slice text (const (length +agent_showed)) -1) " ")))
+					((starts-with +agent_pieced text) (push parts (list :piece (slice (first (split text "\n")) (const (length +agent_pieced)) -1))))
 					((push parts (list :output text)))))
 				(:t (if (nempty? text) (push parts (list :text text)))
 					(each (lambda (call)

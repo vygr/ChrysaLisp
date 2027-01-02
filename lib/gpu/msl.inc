@@ -57,6 +57,7 @@
 						;a picture is two members, the texture and how it is read
 						((eql a 'texture) (cat (first args) ".sample(" (first args) "s, " (second args) ")"))
 						((eql a 'jitter) "sh_jitter")
+						((eql a 'bits-float) (cat "as_type<float>(" (first args) ")"))
 						((find a '(vec2 vec3 vec4)) (cat (msl-type type) "(" (join args ", ") ")"))
 						((find a '(min max mod clamp mix))
 							;a float that goes with a vector is made a vector

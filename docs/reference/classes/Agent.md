@@ -10,7 +10,8 @@ docs/reference/classes/Agent.cwb
 one that asks the Model service, and has hands: a new session, or one there is by its id, "last" the last spoken in.
 What it does is told as it does it, (agent_told kind text): as (chat-ask) has it, and a command it runs, :command,
 and what came of that, :output. If that gives :stop it leaves off. A change it would make is told as :change, its
-diffs, and is made only if that gives :yes, and a picture to be shown as :picture, its path, that gives :shown if it is
+diffs, and is made only if that gives :yes.
+A picture to be shown is told as :picture, its path, and a piece of a file as :piece, if that gives :shown it was
 ```
 
 ### :call
@@ -40,9 +41,17 @@ something said to it, and all it does about that, :nil if it came to an end of i
 ### :show
 
 ```code
-(. agent :show (path ...)) -> str
+(. agent :show (path ...) from to) -> str
 
-pictures for the user to look at, if who is told has a place for them
+pictures, or a piece of one file, for the user to look at, if who is told has a place for them
+```
+
+### :show_piece
+
+```code
+(. agent :show_piece path from to) -> str
+
+a file, or from the first line with a text to the one with another, to the next empty line if that is ""
 ```
 
 ### :turn

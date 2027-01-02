@@ -59,6 +59,36 @@ static bool host_audio_hidden(void)
 	return false;
 }
 
+// the device, opened as the node starts. The system may refuse it for a
+// moment, macOS does while there is no memory it may lock, so if there is one
+// it is asked for again as a sound is played, a second apart at the least
+
+static Uint64 refused = 0;
+
+static bool device_open(void)
+{
+	SDL_AudioSpec spec = {SDL_AUDIO_F32, MIXER_CHANNELS, MIXER_RATE};
+	stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, mix_callback, nullptr);
+	if (!stream)
+	{
+		// said the once, not for each sound
+		if (!refused) logAudioError("SDL_OpenAudioDeviceStream");
+		refused = SDL_GetTicksNS();
+		return false;
+	}
+	refused = 0;
+	if (host_audio_hidden()) SDL_SetAudioStreamGain(stream, 0.0f);
+	SDL_ResumeAudioStreamDevice(stream);
+	return true;
+}
+
+static bool device_ready(void)
+{
+	if (stream) return true;
+	if (!refused || SDL_GetTicksNS() - refused < SDL_NS_PER_SECOND) return false;
+	return device_open();
+}
+
 int host_audio_init()
 {
 	if (host_audio_hidden()) SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
@@ -67,18 +97,13 @@ int host_audio_init()
 		logAudioError("SDL_Init");
 		return -1;
 	}
-	SDL_AudioSpec spec = {SDL_AUDIO_F32, MIXER_CHANNELS, MIXER_RATE};
 	mixer_reset();
 	aec_far_rate(MIXER_RATE);
-	stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, mix_callback, nullptr);
-	if (!stream)
-	{
-		logAudioError("SDL_OpenAudioDeviceStream");
-		return -1;
-	}
-	if (host_audio_hidden()) SDL_SetAudioStreamGain(stream, 0.0f);
-	SDL_ResumeAudioStreamDevice(stream);
-	return 0;
+	if (device_open()) return 0;
+	// with no device at all there is no audio service
+	int devices = 0;
+	SDL_free(SDL_GetAudioPlaybackDevices(&devices));
+	return devices > 0 ? 0 : -1;
 }
 
 int64_t host_audio_mic_close();
@@ -138,7 +163,7 @@ int64_t host_audio_voice(const void *ask, int64_t size)
 {
 	// what is asked of a voice, or of a stream's level and pan, see
 	// mixer_voice, mixer.h: nothing to say back
-	if (!stream) return -1;
+	if (!device_ready()) return -1;
 	SDL_LockAudioStream(stream);
 	mixer_asked(ask, size);
 	SDL_UnlockAudioStream(stream);
@@ -211,7 +236,7 @@ int64_t host_audio_mic_close()
 
 int64_t host_audio_stream_open(uint64_t rate, uint64_t channels)
 {
-	if (!stream) return 0;
+	if (!device_ready()) return 0;
 	SDL_LockAudioStream(stream);
 	uint32_t handle = mixer_stream_open(rate, channels);
 	SDL_UnlockAudioStream(stream);

@@ -43,7 +43,8 @@
 		"(defun sq :float (:float x) (* x x))"
 		"(defun main :void (:int i)"
 		"	(when (>= i n) (return))"
-		"	(elem-set dst i (+ (* (elem-get src i) scale) (sq (float (logxor i 3)))))"
+		"	(defq part (bits-float (logior (<< (logand i 7) 20) 0x3f800000)))"
+		"	(elem-set dst i (+ (* (elem-get src i) scale) (* (sq (float (logxor i 3))) part)))"
 		"	(defq c (elem-get cols i))"
 		"	(elem-set packed i (logior (<< (logand (>> c 8) 255) 16) (logand c 255) (- c))))"))
 (assert-eq "it is a kernel" :kernel (shader-stage kt_prog))
@@ -59,11 +60,11 @@
 (defun kt-fzeros () (fill (floats) kt_n 0f))
 
 ;what it writes, worked out: in the range and less than n, the src by the
-;scale and the square of the index xor 3, every one a whole number or a
-;half, so the 32 bit float is exact, and the bits of the int
+;scale and the square of the index xor 3 by 1 and an eighth for each of its low three
+;bits, a float put together of its bits, every one a whole number of eighths, so the 32 bit float is exact, and the bits of the int
 (defq kt_cdst (kt-fzeros) kt_cpk (kt-zeros))
 (each! (lambda ()
-		(elem-set kt_cdst (!) (n2f (+ (* (n2d (- (!) 3)) +ramp_step) (n2d (* (logxor (!) 3) (logxor (!) 3))))))
+		(elem-set kt_cdst (!) (n2f (+ (* (n2d (- (!) 3)) +ramp_step) (* (n2d (* (logxor (!) 3) (logxor (!) 3))) (+ 1d (/ (n2d (logand (!) 7)) 8d))))))
 		(defq c (- (* (!) 0x010307) 0x5000))
 		(set-int kt_cpk (* (!) 4) (logior (<< (logand (>> c 8) 255) 16) (logand c 255) (neg c))))
 	'() kt_from (min kt_to 280))
@@ -123,6 +124,17 @@
 		(assert-eq "and the same ints" kt_cpk (gpu-read (third kt_bufs) 0 (* kt_n 4)))
 		(each (const gpu-buffer-free) kt_bufs)
 		(gpu-kernel-free kt_kernel)
+		;a list of them given as one: each has what those before it wrote, however small they are, and its own block
+		(ifn (host-new? +host_can_gpu_batch)
+			(test-skip "a list of kernels at once" "the host is older than it")
+			(defq kt_add (kt-src "(defbuffer b :int :write) (definput :int by 1)" "(defun main :void (:int i) (elem-set b i (+ (* (elem-get b i) 3) by)))")
+				kt_kernel (shader-gpu-kernel kt_add) kt_buf (gpu-buffer 1024))
+			(gpu-write kt_buf 0 (apply (const cat) (map! (# (char (!) 4)) '() 0 256)))
+			(gpu-take (gpu-wait (gpu-batch (apply (const cat) (map (# (shader-gpu-batched kt_add kt_kernel (shader-pack kt_add (list (list 'by %0))) 0 256 (list kt_buf))) '(1 2 3 4))))))
+			(defq kt_got (gpu-read kt_buf 0 1024))
+			(assert-list-eq "a list of kernels is run in its order" '() (filter (# (/= (get-int kt_got (* %0 4)) (+ (* %0 81) 58))) (map! (const !) '() 0 256)))
+			(gpu-buffer-free kt_buf)
+			(gpu-kernel-free kt_kernel))
 		;a trial that runs: a kernel so small that any GPU builds it, one not
 		;met before, as the time is in it, so what is kept is of this trial. The
 		;CPU's way kept for it is of a trial that never began

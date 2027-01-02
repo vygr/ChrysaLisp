@@ -132,6 +132,27 @@
 		(if (gpu-notify k +gpu_tell_kernel (defq mbox (mail-mbox))) (mail-read mbox) (task-sleep 500)))
 	(if (> ticket 0) ticket))
 
+(defun gpu-batched (k buffers uniforms groups)
+	; (gpu-batched kernel (buffer ...) uniforms (x y z)) -> str
+	;a kernel to be run, as (gpu-dispatch) has it, as one of a list for (gpu-batch), which is such strs one after
+	;another, (cat ...). Its block is the last of it, so what changes from run to run is written there
+	(bind '(x y z) groups)
+	(defq len (if uniforms (gpu-bytes uniforms) 0) size (align (+ +gpu_batched_size (* +long_size (length buffers)) len) +long_size))
+	(cat (setf-> (str-alloc +gpu_batched_size)
+			(+gpu_batched_kernel k) (+gpu_batched_size_of size) (+gpu_batched_uniforms len)
+			(+gpu_batched_x x) (+gpu_batched_y y) (+gpu_batched_z z) (+gpu_batched_buffers (length buffers)))
+		(apply (const cat) (map (# (char %0 +long_size)) buffers)) (ifn uniforms "")
+		(slice "\0\0\0\0\0\0\0\0" 0 (- size +gpu_batched_size (* +long_size (length buffers)) len))))
+
+(defun gpu-batch (batch)
+	; (gpu-batch str) -> :nil | ticket
+	;a list of kernels, a (gpu-batched) each, run one after another, each once what was before it is over, and
+	;given to the GPU as one: a chain of a thousand small ones took 18 us each given by themselves, which is
+	;mostly of the giving. Waits for them to be built, :nil if one did not, or the host is too old
+	(when (host-new? +host_can_gpu_batch)
+		(while (= 0 (defq ticket (gpu-call +gpu_batch batch (length batch) 0 0 0 0 0))) (task-sleep 500))
+		(if (> ticket 0) ticket)))
+
 (defun gpu-run (k buffers uniforms groups)
 	; (gpu-run kernel (buffer ...) uniforms (x y z)) -> :t | :nil
 	;(gpu-dispatch) and wait for it to be over
@@ -271,7 +292,7 @@
 
 ;module
 (export-symbols '(gpu-call gpu-format gpu-buffer gpu-buffer-free gpu-bytes gpu-write gpu-read gpu-notify gpu-wait gpu-take
-		gpu-kernel gpu-kernel-free gpu-dispatch gpu-run
+		gpu-kernel gpu-kernel-free gpu-dispatch gpu-batched gpu-batch gpu-run
 		gpu-pair gpu-pair-free gpu-mesh gpu-mesh-free gpu-picture gpu-picture-free
 		gpu-target gpu-target-free gpu-draw-frame gpu-frame-jitter gpu-draw gpu-take-pixels))
 (env-pop)

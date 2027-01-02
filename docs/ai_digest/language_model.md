@@ -1,0 +1,143 @@
+# A Language Model Of Our Own
+
+`lib/language/` runs a large language model on the GPU of this machine, by
+kernels written in the system's own shader language,
+`docs/ai_digest/shader_language.md`. Nothing but ChrysaLisp and the files the
+model was given out in: no server, no library of another's. The Agent can have
+its answers from it, `docs/apps/agent.md`, and so can any app.
+
+It is of one make of model, and says so of any other: 35 billion weights of 8
+bits, 36 GB of them on the GPU, so it is for a machine with 64 GB of memory that
+its GPU shares. On an M4 Max it is loaded in 8.5 seconds, hears 200 tokens a
+second and says 45 to 60.
+
+```vdu
+(import "lib/language/talk.inc")
+(defq talk (Talk "/a/folder/with/the/model"))
+(. talk :load)
+(. talk :ask (pmap :messages (list (pmap :role "user" :content "hi")))
+	(lambda (event) (if event (print event))))
+(. talk :close)
+```
+
+## The Files
+
+* `weights.inc`: where each tensor is in the `.safetensors` files, and a layer
+  of them put in a buffer of the GPU, `(weights-open)` `(weights-laid)`
+  `(weights-load)`.
+
+* `words.inc`: a text as tokens and back, `(Words folder)`.
+
+* `model.inc`: `(Language folder)`, the kernels of each layer in their order,
+  and what is kept from token to token.
+
+* `shaders/`: the kernels. `sizes.inc` has the numbers they and the Lisp both go
+  by.
+
+* `talk.inc`: `(Talk folder)`, a talk laid out as the model was taught one is,
+  heard, and its answer told as it comes, in the events a server of a model
+  sends.
+
+* `service/talker/`: the service `@Talker`, which holds the one model there is
+  memory for.
+
+## What It Is
+
+A token goes through 40 layers as four streams of 2,048 numbers side by side.
+Each half of a layer makes one of the four, as much of each number of each as a
+small gate says, works on that, and adds its answer to each stream as much as
+another gate says.
+
+* Three layers in four have a **linear attention**. What each of its 32 heads
+  knows is a matrix of 128 by 128, its keys by its values. A token lets go of
+  some of it, puts what its key finds there right toward its own value, and asks
+  its query of it. It is the same size however long the talk.
+
+* The fourth has a **full attention**, which looks at the keys and values of the
+  tokens before. Past 2,048 tokens it does not look at all of them: an index of
+  its own, a key for each four tokens, picks the 512 groups that are most for
+  the one that asks.
+
+* After either come the **experts**: 256 small networks, of which the 8 most
+  wanted are run, and one that always is. So of the 35 billion weights some 3
+  billion are used for a token.
+
+* The second layer is told of the **pieces of text** round the token, it and the
+  one before, and the one before that, by a table of 20 GB. Sixteen rows of 128
+  bytes of it are wanted a token, so it is never loaded: they are read from the
+  file, a tenth of a millisecond.
+
+## What Made It Quick
+
+* **A row is cut in parts.** A thread that goes through a row of 2,048 weights
+  does it one after another, and waits for each, so a matrix of 256 rows took as
+  long as one of 8,192. Each part of 256 has a thread of its own and who uses
+  the answer adds the parts up, `+part`: 5 to 13 times as quick for one token.
+
+* **What takes the same numbers is one matrix.** The query, key, value and gates
+  of an attention are laid one after another in the buffer, so they are one
+  kernel and not four.
+
+* **A list of kernels is given at once**, `(gpu-batch)`. A token is some 1,100
+  kernels, most of them small. Given one by one each took 18 microseconds,
+  mostly of the giving; in a list it is 4, and the list is made once and used
+  for every token after.
+
+* **A column of a linear attention is a thread's.** It has nothing to do with
+  the others, so a thread takes it through all the tokens of a prompt by itself,
+  and no token waits for the one before.
+
+* **Nothing is heard twice.** A talk that goes on is heard from where it was. It
+  can not go back a token, as a linear attention knows of all of them together,
+  so what it keeps, 66 MB, is put by after what it is told of itself and after
+  each question, and had back for the longest that a talk begins with. The first
+  of those is kept on disc too, `cache/language/`, as it is the same each time
+  and 3,000 tokens long: the first answer comes in 1.9 seconds where it was 20.
+
+* **A long talk is no slower.** The full attention looks at the 2,052 places the
+  index picked and no others, `shaders/seen.shader`, and each group of tokens is
+  held to the others in parts too. A token takes 20 milliseconds after 3,000
+  tokens and after 16,000.
+
+* **The pieces are read while the GPU is busy.** Those of 64 tokens are 3,000
+  small reads, 0.2 seconds of a file not met before, as long as the GPU is at
+  the 64 before them.
+
+What was tried for a prompt and gave nothing: four rows a thread, and all the
+tokens of a row together before the next. Both were slower. What holds it is the
+sums, some 780 billion weights a second.
+
+## Held To What It Should Be
+
+The sums are those of the published source of the model. They were written out
+once in another language, plainly and with no thought for speed, and each half
+of each layer held to it: after 40 layers the numbers are the same to the fourth
+place, and so are the words. The index was held to it with 3 groups to pick and
+not 512, so that it had something to leave out in a short text. The tokens of
+five files, source, prose and a page of many scripts, are those of the model's
+own tokenizer, and a whole talk with a tool and its answer is laid out as its
+own template has it.
+
+And it was asked what a server of the same model was asked, each to take the
+likeliest token every time. Two of four answers were the same to the byte. The
+other two part at a token where the next best was behind by 0.14 and 0.20 of a
+score near 40: the server works in floats of 16 bits, which there are 0.25
+apart, and this in 32.
+
+No machine is asked to have such a model to run the tests: `tests/lib/language/`
+makes small ones of its own, and runs the kernels on the CPU.
+
+## What It Does Not
+
+* One make of model, of 8 bits. Another is refused by its `config.json`,
+  `(model-wrong)`.
+
+* It sees no pictures. It guesses no tokens ahead, which a server may.
+
+* A talk may be 32,768 tokens long, the second argument of `(Talk)`, 4.7 KB of
+  the GPU's memory a token.
+
+* There is one on a machine at a time, as two are more than its memory, and a
+  Mac that runs out stands still. Who has it is noted, and a second is refused,
+  by `(:load)` itself. The service looks for a server at the usual address too,
+  `(Talk)` by itself does not.

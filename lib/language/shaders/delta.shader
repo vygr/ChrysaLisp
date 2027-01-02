@@ -1,0 +1,43 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; a linear attention: what each head knows is a matrix, its keys by its
+; values. A token lets go of some of it, then what its key finds there is put
+; right toward its value, and its query is asked of it.
+;
+; A column of the matrix has nothing to do with the others, so an index is a
+; column of a head, and goes through all the tokens
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "./parts.shader")
+
+(definput :int tokens 1)
+;the rows' parts, the values, the queries and the keys, and how much is let go of
+(definput :int from 0)
+(definput :int values 0)
+(definput :int units 0)
+(definput :int rate 0)
+(definput :int lean 0)
+(definput :int kept 0)
+(definput :int to 0)
+
+(defun state4 :vec4 (:int at)
+	(vec4 (elem-get state at) (elem-get state (+ at 1)) (elem-get state (+ at 2)) (elem-get state (+ at 3))))
+
+(defun main :void (:int i)
+	(defq head (/ i +head) column (+ kept (* i +head)) key_head (* (/ head 2) +head))
+	(for (t 0 +tokens_most)
+		(when (>= t tokens) (break))
+		(defq rows (+ from (* t +delta_rows 8)) units_at (+ units (* t +heads_wide) key_head)
+			a (+ (parts-sum (+ rows (* (+ +delta_forget head) 8)) 8) (half lean head))
+			soft (if (> a 0.0) (+ a (log (+ 1.0 (exp (- a))))) (log (+ 1.0 (exp a))))
+			keep (exp (- (* (exp (half rate head)) soft)))
+			much (sigmoid (parts-sum (+ rows (* (+ +delta_write head) 8)) 8)) found 0.0 out 0.0)
+		(for (k 0 32) (setq found (+ found (dot (state4 (+ column (* k 4))) (work4 (+ units_at +keys_wide (* k 4)))))))
+		(defq change (* much (- (elem-get work (+ values (* t +streams_wide) +heads_wide i)) (* found keep))))
+		(for (k 0 32)
+			(defq at (+ column (* k 4)) now (+ (* keep (state4 at)) (* change (work4 (+ units_at +keys_wide (* k 4))))))
+			(elem-set state at (:x now))
+			(elem-set state (+ at 1) (:y now))
+			(elem-set state (+ at 2) (:z now))
+			(elem-set state (+ at 3) (:w now))
+			(setq out (+ out (dot now (work4 (+ units_at (* k 4)))))))
+		(elem-set work (+ to (* t +heads_wide) i) out)))

@@ -3657,6 +3657,16 @@ shader pairs, meshes, pictures and targets. A node with no GPU has a
 
 	*	`(gpu-run kernel (buffer ...) uniforms (x y z)) -> :t | :nil`
 
+*	**`gpu-batched` / `gpu-batch`**: A list of kernels given to the GPU as
+	one, each run once what was before it is over: a chain of small ones
+	is 4 us each so, for 18 given by themselves. A list is such strs one
+	after another, and may be given again. `:nil` of a host older than 9.
+	`(shader-gpu-batched)` of `lib/gpu/kernel.inc` is one of a shader.
+
+	*	`(gpu-batched kernel (buffer ...) uniforms (x y z)) -> str`
+
+	*	`(gpu-batch str) -> :nil | ticket`
+
 *	**`gpu-pair` / `gpu-mesh` / `gpu-picture` / `gpu-target`**: A pair of
 	shaders, a mesh, a picture to read from, and a target to draw into, each
 	with a `-free`.
@@ -4759,6 +4769,40 @@ GPU, by gradient or by reinforcement (`lib/nn/`).
 	*	`(nn-view-draw view canvas dt pixels) -> :t | :nil`
 
 Detail: `docs/lisp/nn.md`, `docs/ai_digest/neural_networks.md`.
+
+## Language Models
+
+A large language model run on this machine's GPU, from the files it was given
+out in, by kernels of the shader language (`lib/language/`). One make of
+model, 36 GB.
+
+*	**`Talk`**: One that is talked with, `lib/language/talk.inc`. What it
+	has heard it does not hear again.
+
+	*	`(Talk folder [kept]) -> talk`
+
+	*	`(. talk :load [(said layer layers)]) -> talk`
+
+	*	`(. talk :ask body told) -> talk`, `(told event)` as a server of
+		one would send it, `:stop` to leave off
+
+	*	`(. talk :close)`
+
+*	**`Words`**: Text as tokens and back, `lib/language/words.inc`.
+
+	*	`(. words :ids str) -> (num ...)`, `(. words :text (num ...)) -> str`
+
+*	**`Language`**: The model itself, `lib/language/model.inc`: `(:hear
+	ids)` tokens taken, `(:likely)` what would be next.
+
+*	**`weights-open` / `weights-laid` / `weights-load`**: The tensors of
+	`.safetensors` files, put in a buffer of the GPU,
+	`lib/language/weights.inc`.
+
+*	**`talker-ask` / `talker-state`**: The service that holds one for all
+	of the system, `service/talker/app.inc`.
+
+Detail: `docs/ai_digest/language_model.md`.
 
 ## Streams, Compression, and Archival Formats
 

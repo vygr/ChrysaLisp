@@ -25,7 +25,7 @@
 			(ui-buttons (+sym_laptop) +event_local)
 			(ui-buttons (+sym_done +sym_close) +event_keep))
 		(ui-backdrop _ (:paper :paper_toolbar)))
-	(ui-label _ (:text "server" :font :font_bold))
+	(ui-label _ (:text "server, or the folder a model is in" :font :font_bold))
 	(ui-textfield *url* (:hint_text "http://127.0.0.1:8000/v1" :clear_text ""))
 	(ui-label _ (:text "model" :font :font_bold))
 	(ui-textfield *model* (:hint_text "the first it has" :clear_text ""))
@@ -43,12 +43,13 @@
 	;with no / at its end, and its http:// or https:// if that was left out
 	(defq url (typed *url*))
 	(while (ends-with "/" url) (setq url (most url)))
-	(cond ((empty? url) +model_url) ((found? url "://") url) ((model-local? (defq here (cat "http://" url))) here) ((cat "https://" url))))
+	(cond ((empty? url) +model_url) ((model-folder url) url) ((found? url "://") url) ((model-local? (defq here (cat "http://" url))) here) ((cat "https://" url))))
 
 (defun where-show ()
 	;where what is asked goes, as it is typed
 	(defq url (url-typed))
 	(. *where* :set_text (cond
+		((model-folder url) "Run by this machine itself: nothing you ask leaves it")
 		((model-local? url) "On this machine: nothing you ask leaves it")
 		((not (model-key-goes? url)) (cat "NOT on this machine, and can be read on its way: a key is not sent to " (model-host url)))
 		((cat "NOT on this machine: what you ask and the files it reads go to " (model-host url))))))

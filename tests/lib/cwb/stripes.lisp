@@ -93,7 +93,14 @@
 				(st-pump (lambda () :nil))))
 		(. st_stripes :start)
 		(assert-eq "the children start" :ok
-			(progn (st-pump (lambda () (. st_stripes :ready?))) (if (. st_stripes :ready?) :ok :not)))
+			(progn
+				;one that had not the document in its time, on a machine with much else to do, says so, and is asked
+				;again, as an app does by (:keep)
+				(st-pump (lambda () (. st_stripes :ready?)))
+				(until (. st_stripes :ready?)
+					(. st_stripes :warm)
+					(st-pump (lambda () (. st_stripes :ready?))))
+				:ok))
 		(assert-eq "a frame can not be asked for of a canvas whose pixels are its own" :nil
 			(. st_stripes :frame (Canvas 64 64) 1.0 :grid))
 		(. st_stripes :note)

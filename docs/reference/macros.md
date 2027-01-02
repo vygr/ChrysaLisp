@@ -694,6 +694,14 @@ the high byte first
 (rsome lambda seq ...) -> :nil | form
 ```
 
+### run-kernel
+
+```code
+(run-kernel name num ((param val) ...) [param val] ...)
+
+a kernel over so many, and what it is told
+```
+
 ### set-byte
 
 ```code
@@ -1207,6 +1215,12 @@ an error in the body lets the lock go, then goes on up
 is num one of a group of an (enums), from its _first to its _last, or
 of its run from lo to hi, both in, (<= lo num hi): its constants,
 whole numbers, put in as it expands, not looked up each time it runs
+```
+
+### work-at
+
+```code
+(work-at name) -> num
 ```
 
 ### write-byte

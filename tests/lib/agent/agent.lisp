@@ -17,11 +17,21 @@
 
 ;a picture, if who is told has a place for it
 (defun ag-show (line place)
-	(defq told (list) agent (Agent "" :nil (lambda (kind text) (push told (list kind text)) (and place (eql kind :picture) :shown))))
+	(defq told (list) agent (Agent "" :nil (lambda (kind text) (push told (list kind text)) (and place (find kind '(:picture :piece)) :shown))))
 	(list (. agent :call (list "1" "run" (json-from-tre (pmap :command line)))) told))
 (assert-list-eq "one is shown, and no more is said of it" (list (cat +agent_showed "docs/reference/classes/Button.cwb")
 		'((:command "show ./docs/reference/classes/Button.cwb") (:picture "docs/reference/classes/Button.cwb")))
 	(ag-show "show ./docs/reference/classes/Button.cwb" :t))
 (assert-list-eq "where there is no place for one, and what is no picture or not there" '(:t :t :t)
 	(map (lambda ((line place why)) (found? (first (ag-show line place)) why))
-		'(("show docs/reference/classes/Button.cwb" :nil "no picture can be shown here") ("show LLM.md" :t "LLM.md is no picture") ("show none.cwb" :t "none.cwb is no picture"))))
+		'(("show docs/reference/classes/Button.cwb" :nil "no picture can be shown here") ("show a.cwb LLM.md" :t "a.cwb is no picture") ("show none.cwb" :t "none.cwb is no picture"))))
+;and a piece of a file, by its first line and what ends it
+(defq ag_file (cat "tests/scratch/tmp_agent_" (str (pii-time)) ".inc"))
+(save "(a)\n(defun b (x)\n\tx)\n\n(c {\q})\n(d)\n" ag_file)
+(assert-list-eq "a piece is shown, and the model told what it is" (list (cat +agent_pieced "\q" ag_file "\q \q(defun b\q \q\q\n(defun b (x)\n\tx)") :piece)
+	(list (first (defq ag_shown (ag-show (cat "show " ag_file " \q(defun b\q \q\q") :t))) (first (second (second ag_shown)))))
+(assert-list-eq "to the line that has another text, and to the end of it" '("(c {\q})" "(d)")
+	(map (# (last (split (first (ag-show (cat "show " ag_file %0) :t)) "\n"))) '(" \q(c\q \q(d)\q" " \q(d)\q")))
+(assert-list-eq "a text it has not, and a long one with none said" '(:t :t)
+	(list (found? (first (ag-show (cat "show " ag_file " \q(zz\q") :t)) "there is no") (found? (first (ag-show "show class/lisp/root.inc" :t)) "is long")))
+(pii-remove ag_file)
