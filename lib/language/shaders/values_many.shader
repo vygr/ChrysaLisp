@@ -1,15 +1,14 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; what each query finds, for many tokens that all look at the same places,
-; which are the tokens as they come: a head's queries are the lines, what the
-; values of its key are the rows, and after those how much it looked at in all
+; what each query finds: the queries of a token that share a key are the lines,
+; what the values of that key are the rows, and after those how much it looked at
+; in all
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "./parts.shader")
+(import "./seen.shader")
 
 ;how much each query looks at each place, and the most of each
 (definput :int from 0)
 (definput :int tops 0)
-(definput :int tokens 1)
 (definput :int kept 1)
 (definput :int values 0)
 (definput :int to 0)
@@ -19,33 +18,30 @@
 ;how many blocks there are across the values
 (defconst across (/ (+ +full_out (- +product_rows 1)) +product_rows))
 
-(defun head-of :int (:int block)
-	(mod (/ block across) +full_heads))
-
 (defun query-of :int (:int block line)
-	;one of the queries of all the tokens, -1 none
-	(defq token (+ (* (/ block (* across +full_heads)) +product_lines) line))
-	(if (< token tokens) (+ (* token +full_heads) (head-of block)) -1))
+	(+ (* (/ block across) +full_shared) line))
+
+(defun number-of :int (:int block row)
+	(+ (* (mod block across) +product_rows) row))
 
 (defun left :vec4 (:int block line k)
-	(defq one (query-of block line) much (vec4 0.0))
-	(when (and (>= one 0) (< k kept))
-		(setq much (exp (- (work4 (+ from (* one kept) k)) (vec4 (elem-get work (+ tops one))))))
-		;a place past the last is nothing, whatever is after it
-		(if (>= (+ k 1) kept) (setq (:y much) 0.0))
-		(if (>= (+ k 2) kept) (setq (:z much) 0.0))
-		(if (>= (+ k 3) kept) (setq (:w much) 0.0)))
-	much)
+	(defq one (query-of block line) token (/ one +full_heads))
+	;a place that is of no token is nothing, whatever is there
+	(* (exp (min (- (work4 (+ from (* one kept) k)) (vec4 (elem-get work (+ tops one)))) (vec4 0.0)))
+		(vec4 (held token k) (held token (+ k 1)) (held token (+ k 2)) (held token (+ k 3)))))
+
+(defun value-at :float (:int at token place)
+	(elem-get state (+ at (* (max (seen token place) 0) +full_keys_wide))))
 
 (defun right :vec4 (:int block row k)
-	(defq c (+ (* (mod block across) +product_rows) row) at (+ values (* (/ (head-of block) +full_shared) +full_head) c) out (vec4 1.0))
-	(cond
-		((or (> c +full_head) (>= k kept)) (setq out (vec4 0.0)))
-		((< c +full_head)
-			(setq out (vec4 (elem-get state (+ at (* k +full_keys_wide))) (elem-get state (+ at (* (+ k 1) +full_keys_wide)))
-				(elem-get state (+ at (* (+ k 2) +full_keys_wide))) (elem-get state (+ at (* (+ k 3) +full_keys_wide)))))))
+	(defq c (number-of block row) one (/ block across) token (/ one +full_keys) out (vec4 1.0)
+		at (+ values (* (mod one +full_keys) +full_head) c))
+	(if (< c +full_head) (setq out (vec4 (value-at at token k) (value-at at token (+ k 1)) (value-at at token (+ k 2)) (value-at at token (+ k 3)))))
 	out)
 
+(defun upto :int (:int block)
+	kept)
+
 (defun place :int (:int block line row)
-	(defq one (query-of block line) c (+ (* (mod block across) +product_rows) row))
-	(if (and (>= one 0) (<= c +full_head)) (+ to (* one +full_out) c) -1))
+	(defq c (number-of block row))
+	(if (<= c +full_head) (+ to (* (query-of block line) +full_out) c) -1))

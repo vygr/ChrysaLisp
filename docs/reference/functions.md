@@ -19859,6 +19859,14 @@ for a back end that has not got the vertex stage yet. It has only
 pixel shaders with no varyings and no matrix in them
 ```
 
+### sh-product-block
+
+```code
+(sh-product-block form) -> (lines rows)
+
+how big a block of a (defproduct) is
+```
+
 ### sh-product-bytes-main
 
 ```code

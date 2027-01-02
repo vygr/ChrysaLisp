@@ -893,44 +893,55 @@
 ;four numbers of a line of the one from k on, (right block row k) four of a row of the other, and (place block line row)
 ;where in that buffer the sum over count of them all goes, less than 0 nowhere. (wanted block), if there is one, says if
 ;any of a block goes anywhere, so that one of which none does costs nothing. A block is so many lines by so many
-;rows, and the kernel is run over all the sums of its blocks, +product_size each. Here it is made a main as any other,
-;a sum an index, which every back end takes, and a back end that has a quicker way goes by the three.
+;rows, and the kernel is run over all the sums of its blocks. Here it is made a main as any other, a sum an index, which
+;every back end takes, and a back end that has a quicker way goes by the three. (upto block), if there is one, says how
+;many of the count there are of those two: the rest is nothing, and is not gone through. Its blocks are of +product_few
+;lines by +product_rows, as most often no more lines than that are by the same rows.
 ;
 ;(defproduct work count :bytes lines_in bytes_in) is of a few lines by a matrix of bytes, its blocks +product_few by
-;+product_few, so that there are enough of them for all of a GPU. It says where things are, so that they can be read many
+;+product_few, so that there are enough of them for all of a GPU, and with :many after that it is of many lines, its blocks
+;+product_many of them by +product_rows. It says where things are, so that they can be read many
 ;at a time: (left block line) where in that buffer of floats a line is, all the lines of a block as far apart as its first
 ;two, (right block row) where in that buffer of ints a row's bytes are, four to an int, and what a byte stands for is
 ;(scale block row run) * byte + (bias block row run), by which run of +product_run it is in. All the lines there could be
-;are read, if (place) has a use for them or not
-(defq +product_lines 32 +product_rows 32 +product_size (* +product_lines +product_rows)
-	+product_few 8
+;are read, if (place) has a use for them or not, but with many lines (lines block), if there is one, says how many of a
+;block there are, and those after them cost little
+(defq +product_few 8 +product_many 64 +product_rows 32
 	;a length is a whole number of these
 	+product_run 64)
 
-(defun sh-product-main (buffer wants)
+(defun sh-product-main (buffer wants upto lines rows)
 	;the main of a product that puts its sums in that buffer, of all its blocks or of those wanted, its names ones that a
 	;source is not likely to have
-	(defq line_mask (dec +product_lines) row_mask (dec +product_rows))
+	(defq size (* lines rows) line_mask (dec lines) row_mask (dec rows))
 	`(defun main :void (:int product_i)
-		(defq product_block (/ product_i ,+product_size) product_line (logand (/ product_i ,+product_rows) ,line_mask)
+		(defq product_block (/ product_i ,size) product_line (logand (/ product_i ,rows) ,line_mask)
 			product_row (logand product_i ,row_mask) product_at -1 product_sum 0.0)
 		(when ,(if wants '(wanted product_block) :t) (setq product_at (place product_block product_line product_row)))
 		(when (>= product_at 0)
 			(for (product_k 0 :product_fours)
+				~(if upto '((when (>= (* product_k 4) (upto product_block)) (break))) '())
 				(setq product_sum (+ product_sum (dot (left product_block product_line (* product_k 4)) (right product_block product_row (* product_k 4))))))
 			(elem-set ,buffer product_at product_sum))))
 
 (defun sh-product-bytes? (form)
 	;is that a (defproduct) by a matrix of bytes
-	(and (= (length form) 6) (eql (elem-get form 3) :bytes)))
+	(and (<= 6 (length form) 7) (eql (elem-get form 3) :bytes) (or (= (length form) 6) (eql (last form) :many))))
+
+(defun sh-product-block (form)
+	; (sh-product-block form) -> (lines rows)
+	;how big a block of a (defproduct) is
+	(cond ((not (sh-product-bytes? form)) (list +product_few +product_rows)) ((eql (last form) :many) (list +product_many +product_rows))
+		((list +product_few +product_few))))
 
 (defun sh-product-bytes-main (form wants)
 	;the main of that one
-	(bind '(buffer count & lines_in bytes_in) (slice form 1 -1))
-	(defq size (* +product_few +product_few) mask (dec +product_few))
+	(bind '(buffer count & lines_in bytes_in &ignore) (slice form 1 -1))
+	(bind '(lines rows) (sh-product-block form))
+	(defq size (* lines rows) line_mask (dec lines) row_mask (dec rows))
 	`(defun main :void (:int product_i)
-		(defq product_block (/ product_i ,size) product_line (logand (/ product_i ,+product_few) ,mask)
-			product_row (logand product_i ,mask) product_at -1 product_sum 0.0)
+		(defq product_block (/ product_i ,size) product_line (logand (/ product_i ,rows) ,line_mask)
+			product_row (logand product_i ,row_mask) product_at -1 product_sum 0.0)
 		(when ,(if wants '(wanted product_block) :t) (setq product_at (place product_block product_line product_row)))
 		(when (>= product_at 0)
 			(defq product_x (left product_block product_line) product_b (right product_block product_row))
@@ -954,9 +965,9 @@
 	(when (defq form (some (# (if (list? %0) (if (eql (first %0) 'defproduct) %0))) forms))
 		;it goes before the first of the functions, as they go by the size of its blocks, and may be of an import
 		(defq others (filter (# (nql %0 form)) forms) at (some (# (if (list? %0) (if (eql (first %0) 'defun) (!)))) others))
-		(defq wants (some (# (if (list? %0) (and (eql (first %0) 'defun) (eql (second %0) 'wanted)))) forms))
+		(defq upto (some (# (if (list? %0) (and (eql (first %0) 'defun) (eql (second %0) 'upto)))) forms) wants (some (# (if (list? %0) (and (eql (first %0) 'defun) (eql (second %0) 'wanted)))) forms))
 		(setq forms (cat (slice others 0 at) (list form) (slice others at -1) (list (if (sh-product-bytes? form) (sh-product-bytes-main form wants)
-				(sh-product-main (second form) wants))))))
+				(apply (const sh-product-main) (cat (list (second form) wants upto) (sh-product-block form))))))))
 	(each (lambda (form)
 			;a big one takes a while, the node's other tasks have their turns
 			(task-slice)
@@ -1034,9 +1045,9 @@
 							(sh-err "a product is of a whole number of 64s" form))
 						;the size of a block is there by name
 						(push syms (list :product_fours :int :enum (/ product 4)) (list :product_runs :int :enum (/ product +product_run)) (list (sym "+product_count") :int :enum product)
-							(list (sym "+product_lines") :int :enum (if (sh-product-bytes? form) +product_few +product_lines))
-							(list (sym "+product_rows") :int :enum (if (sh-product-bytes? form) +product_few +product_rows)))
-						(setq product (cat (list product name) (if (sh-product-bytes? form) (list +product_few +product_few (elem-get form 4) (elem-get form 5)) (list +product_lines +product_rows))))))
+							(list (sym "+product_lines") :int :enum (first (sh-product-block form)))
+							(list (sym "+product_rows") :int :enum (second (sh-product-block form))))
+						(setq product (cat (list product name) (sh-product-block form) (if (sh-product-bytes? form) (slice form 4 6) '())))))
 				((eql op 'defbuffer)
 					;an array of a kernel, of 32 bit floats or ints, that it reads,
 					;or reads and writes, given beside the inputs, or of a pixel
@@ -1134,6 +1145,10 @@
 			(if (> (length product) 4)
 				'((left :int (:int :int)) (right :int (:int :int)) (scale :float (:int :int :int)) (bias :float (:int :int :int)) (place :int (:int :int :int)))
 				'((left :vec4 (:int :int :int)) (right :vec4 (:int :int :int)) (place :int (:int :int :int)))))
+		(and (defq f (sh-func 'upto)) (nand (eql (second f) :int) (lmatch? (map (const second) (third f)) '(:int)))
+			(sh-err "a product's (upto block) is an :int" 'upto))
+		(and (defq f (sh-func 'lines)) (nand (eql (second f) :int) (lmatch? (map (const second) (third f)) '(:int)))
+			(sh-err "a product's (lines block) is an :int" 'lines))
 		(and (defq f (sh-func 'wanted)) (nand (eql (second f) :bool) (lmatch? (map (const second) (third f)) '(:int)))
 			(sh-err "a product's (wanted block) is a :bool" 'wanted)))
 	(if head_only

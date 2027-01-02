@@ -1,16 +1,20 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; each pick put in a place of a block of its expert, by how many before it want
-; the same one
+; each want put in its place, by how many before it want the same expert
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./crowd.shader")
 
 (defun main :void (:int i)
-	(defq e (pick-of i) before 0)
-	(for (n 0 +wants_most)
-		(when (>= n i) (break))
-		(if (= (pick-of n) e) (setq before (+ before 1))))
-	(defq block (+ (int (elem-get work (+ crowd +experts e))) (/ before +crowd_lines)))
-	;whose it is, one more as 0 is nobody's
-	(if (= (mod before +crowd_lines) 0) (elem-set work (+ crowd +crowd_whose block) (float (+ e 1))))
-	(elem-set work (+ crowd +crowd_places (* block +crowd_lines) (mod before +crowd_lines)) (float (+ i 1))))
+	(defq e (pick-of i) mine (/ i slice_wants) before 0)
+	(for (s 0 +crowd_slices)
+		(when (>= s mine) (break))
+		(setq before (+ before (filed (* s +experts) e))))
+	(for (n 0 slice_wants)
+		(when (>= (+ (* mine slice_wants) n) i) (break))
+		(if (= (pick-of (+ (* mine slice_wants) n)) e) (setq before (+ before 1))))
+	(defq at (+ (filed +crowd_at e) before) block (+ (filed +crowd_block e) (/ before +crowd_lines)))
+	(when (= (mod before +crowd_lines) 0)
+		(elem-set work (+ crowd +crowd_whose block) (float (+ e 1)))
+		(elem-set work (+ crowd +crowd_first block) (float at)))
+	(elem-set work (+ crowd +crowd_order at) (float i))
+	(elem-set work (+ crowd +crowd_where i) (float at)))

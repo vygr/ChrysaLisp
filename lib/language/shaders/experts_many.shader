@@ -3,7 +3,7 @@
 ; what the gate is to let through, a row's whole sum
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "./crowd.shader")
+(import "./crowd_block.shader")
 
 (definput :int gate_bytes 0)
 (definput :int gate_scales 0)
@@ -11,33 +11,40 @@
 (definput :int up_bytes 0)
 (definput :int up_scales 0)
 (definput :int up_biases 0)
+;the numbers of ./crowd_rows.shader
 (definput :int from 0)
 (definput :int to 0)
 
-(defproduct work +wide)
+(defproduct work +wide :bytes work weights :many)
 
 ;how many blocks there are across the rows of both
 (defconst across (/ (* 2 +expert) +product_rows))
 
-(defun whose :int (:int block)
-	(- (int (elem-get work (+ crowd +crowd_whose (/ block across)))) 1))
+(defun row-of :int (:int block row)
+	(+ (* (mod block across) +product_rows) row))
 
-(defun want-of :int (:int block line)
-	(- (int (elem-get work (+ crowd +crowd_places (* (/ block across) +crowd_lines) line))) 1))
+(defun row-at :int (:int block row)
+	(+ (* (block-whose (/ block across)) +expert) (logand (row-of block row) (- +expert 1))))
 
 (defun wanted :bool (:int block)
-	(>= (whose block) 0))
+	(>= (block-whose (/ block across)) 0))
 
-(defun left :vec4 (:int block line k)
-	(defq want (want-of block line))
-	(if (>= want 0) (work4 (+ from (* (/ want +picked) +wide) k)) (vec4 0.0)))
+(defun lines :int (:int block)
+	(block-lines (/ block across)))
 
-(defun right :vec4 (:int block row k)
-	(defq c (+ (* (mod block across) +product_rows) row) gate (< c +expert)
-		n (+ (* (+ (* (whose block) +expert) (if gate c (- c +expert))) +wide) k) at (/ n +group))
-	(if gate (+ (* (bytes4 (+ gate_bytes (/ n 4))) (half gate_scales at)) (vec4 (half gate_biases at)))
-		(+ (* (bytes4 (+ up_bytes (/ n 4))) (half up_scales at)) (vec4 (half up_biases at)))))
+(defun left :int (:int block line)
+	(+ from (* (+ (block-first (/ block across)) line) +wide)))
+
+(defun right :int (:int block row)
+	(+ (if (< (row-of block row) +expert) gate_bytes up_bytes) (* (row-at block row) (/ +wide 4))))
+
+(defun scale :float (:int block row run)
+	(half (if (< (row-of block row) +expert) gate_scales up_scales) (+ (* (row-at block row) (/ +wide +group)) run)))
+
+(defun bias :float (:int block row run)
+	(half (if (< (row-of block row) +expert) gate_biases up_biases) (+ (* (row-at block row) (/ +wide +group)) run)))
 
 (defun place :int (:int block line row)
-	(defq want (want-of block line))
-	(if (>= want 0) (+ to (* want 2 +expert) (* (mod block across) +product_rows) row) -1))
+	(defq one (/ block across))
+	(if (>= line (block-lines one)) -1
+		(+ to (* (filed +crowd_order (+ (block-first one) line)) 2 +expert) (row-of block row))))

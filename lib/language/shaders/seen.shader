@@ -21,3 +21,7 @@
 				(+ (* (int (elem-get work (+ picks (* token picks_most) (/ place +index_group)))) +index_group) (logand place (- +index_group 1))) -1)
 			(+ (* (- whole picks_most) +index_group) place))))
 	(if (> out last_one) -1 out))
+
+(defun held :float (:int token place)
+	;1 if there is a token at a place, else 0
+	(if (< (seen token place) 0) 0.0 1.0))

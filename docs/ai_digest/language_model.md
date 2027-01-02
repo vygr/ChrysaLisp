@@ -8,7 +8,7 @@ its answers from it, `docs/apps/agent.md`, and so can any app.
 
 It is of one make of model, and says so of any other: 35 billion weights of 8
 bits, 36 GB of them on the GPU, so it is for a machine with 64 GB of memory that
-its GPU shares. On an M4 Max it is loaded in 8.5 seconds, hears 560
+its GPU shares. On an M4 Max it is loaded in 8.5 seconds, hears 840
 tokens a second and says 63, and 80 to 110 with a drafter.
 
 ```vdu
@@ -148,15 +148,33 @@ wrong word.
   tokens and after 16,000.
 
 * **The pieces are read while the GPU is busy**, and the disk is told of them
-  all first, `(pii-ahead)`: those of 256 tokens are 12,000 small reads all over
+  all first, `(pii-ahead)`: those of 512 tokens are 8,000 small reads all over
   20 GB, which an SSD brings side by side if it knows of them. One after another
   they were half of the time a new text took.
 
-* **A prompt is taken 256 tokens at once, as products of two matrices**,
-  `(defproduct)` of the shader language, from 16 tokens up: the numbers of a
-  block of each matrix are unpacked once for all that they meet. What the full
-  attention finds is one too, while all it looks at is 2,048 places: 6
-  milliseconds where it was 174.
+* **A prompt is taken 512 tokens at once, as products of two matrices**,
+  `(defproduct)` of the shader language, from 16 tokens up. 64 tokens by 32 rows
+  are a block, whose bytes are unpacked once for all 64, in memory a group of
+  128 threads shares, and each 32 of those multiply 16 of the tokens. With 32 of
+  them to each there are no registers for it, and it is six times as slow.
+
+* **The tokens that want an expert are had together**, `shaders/crowd.shader`:
+  all that is wanted is put in the order of the experts, by counting, and an
+  expert is a product by those that want it. Of 512 tokens some 16 want each,
+  where of 256 it is 8, and half of a block was nobody's: that is why it is 512.
+
+* **Eight queries of a token look at the same places.** They share a key, so
+  what they find, `shaders/values_many.shader`, is the product of eight lines by
+  the values of those 2,052 places, each of which is then read once for the
+  eight: 0.9 milliseconds for 256 tokens, where it was 19. A text of 4,096
+  tokens was heard at 600 a second, and is at 840.
+
+* **What is good for many tokens is not for a few.** For one to four the same
+  product made speaking a tenth slower, as it is one long wait where there were
+  many short ones side by side. And to ask of each place if it is a token's, in
+  a kernel that only looks for the most of 128 numbers, cost an eighth of all
+  the time there is. So each way has kernels of its own, and both are timed
+  after any change to either.
 
 * **Two to 32 tokens are taken eight at a time** by the GPU's own matrices,
   `shaders/product_few.shader`, a block of 8 rows by 512 of their bytes. For one

@@ -33,3 +33,22 @@
 (defun place :int (:int block line row)
 	(defq token (token-of block line) one (row-of block row))
 	(if (and (< token tokens) (< one rows)) (+ to (* (+ (* token rows) one) cuts) (cut-of block)) -1))
+
+(defun left :int (:int block line)
+	(+ from (* (token-of block line) stride) (* (cut-of block) +product_count)))
+
+(defun part-of :int (:int block row)
+	;which part of which row. Past the last row it is the last, as nothing after it is this matrix's to read
+	(+ (* (min (row-of block row) (- rows 1)) cuts) (cut-of block)))
+
+(defun right :int (:int block row)
+	(+ bytes (* (part-of block row) (/ +product_count 4))))
+
+(defun group-of :int (:int block row run)
+	(+ (* (part-of block row) (/ +product_count +group)) run))
+
+(defun scale :float (:int block row run)
+	(half scales (group-of block row run)))
+
+(defun bias :float (:int block row run)
+	(half biases (group-of block row run)))

@@ -25,7 +25,8 @@
 	(enum rows linear squares norm gather mix add conv unit delta gated pick experts middle down
 		heads scores tops values found agree piece piece_add index_ask index_keys index_scores index_more index_picks keep product
 		crowd_count crowd_start crowd_file experts_many down_many roots values_many
-		halves best blank draft_heads draft_scores draft_values draft_found draft_conv draft_gate draft_chain product_few product_mix experts_few down_few))
+		halves best blank draft_heads draft_scores draft_values draft_found draft_conv draft_gate draft_chain product_few product_mix experts_few down_few product_mix_many crowd_all crowd_rows
+		scores_many tops_many))
 (defq +kernel_files ''("lib/language/shaders/rows.shader" "lib/language/shaders/linear.shader"
 	"lib/language/shaders/squares.shader" "lib/language/shaders/norm.shader" "lib/language/shaders/gather.shader"
 	"lib/language/shaders/mix.shader" "lib/language/shaders/add.shader" "lib/language/shaders/conv.shader"
@@ -45,7 +46,9 @@
 	"lib/language/shaders/draft_scores.shader" "lib/language/shaders/draft_values.shader" "lib/language/shaders/draft_found.shader"
 	"lib/language/shaders/draft_conv.shader" "lib/language/shaders/draft_gate.shader" "lib/language/shaders/draft_chain.shader" "lib/language/shaders/product_few.shader"
 	"lib/language/shaders/product_mix.shader" "lib/language/shaders/experts_few.shader"
-	"lib/language/shaders/down_few.shader"))
+	"lib/language/shaders/down_few.shader" "lib/language/shaders/product_mix_many.shader"
+	"lib/language/shaders/crowd_all.shader" "lib/language/shaders/crowd_rows.shader" "lib/language/shaders/scores_many.shader"
+	"lib/language/shaders/tops_many.shader"))
 
 (defq
 	;the layers, every so many of which has a full attention, and the one that is told of the pieces of text
@@ -168,7 +171,7 @@
 	(defq cuts (/ wide +wide) across (/ (+ rows (dec +product_rows)) +product_rows))
 	(cond
 		((< tokens +product_least) (by-few tokens (matrix-at key) rows wide from stride to))
-		(:t (run-kernel product (* (/ (+ tokens (dec +product_lines)) +product_lines) across cuts +product_size) (matrix-at key)
+		(:t (run-kernel product (* (/ (+ tokens (dec +product_many)) +product_many) across cuts +product_many +product_rows) (matrix-at key)
 				rows rows tokens tokens across across cuts cuts from from stride stride to to)
 			cuts)))
 
@@ -183,8 +186,11 @@
 	(sized tokens (work-at streams) +streams_wide much (work-at norm))
 	(defq parts (multiplied tokens down rows +streams_wide (work-at norm) +streams_wide (work-at parts)))
 	(run-kernel gather (* tokens rows) '() from (work-at parts) parts parts rows rows mixes 1 to (work-at middle))
-	(run-kernel product_mix (* (/ (+ tokens (dec +product_few)) +product_few) +streams_wide +product_few) (matrix-at up)
-		rows +streams_wide tokens tokens across (/ +streams_wide +product_few) from (work-at middle) stride rows to (work-at parts))
+	(if (< tokens +product_least)
+		(run-kernel product_mix (* (/ (+ tokens (dec +product_few)) +product_few) +streams_wide +product_few) (matrix-at up)
+			rows +streams_wide tokens tokens across (/ +streams_wide +product_few) from (work-at middle) stride rows to (work-at parts))
+		(run-kernel product_mix_many (* (/ (+ tokens (dec +product_many)) +product_many) +streams_wide +product_many) (matrix-at up)
+			rows +streams_wide tokens tokens across (/ +streams_wide +product_rows) from (work-at middle) stride rows to (work-at parts)))
 	(run-kernel mix (* tokens +wide) '() gates (work-at parts) from (work-at norm) to (ifn to (work-at one)) apart (ifn apart +wide)))
 
 (defun added (tokens parts)
@@ -227,19 +233,20 @@
 		(defq cuts (/ (+ groups (dec +part)) +part))
 		(run-kernel index_more (* tokens groups cuts) '() from groups_at groups groups parts cuts to more_at)
 		(run-kernel index_picks (* tokens groups) '() from groups_at more more_at parts cuts groups groups picks index_picks to picks_at))
-	(run-kernel scores (* asks all) '() from (work-at asks) past past kept all keys kept to scores_at
-		picks picks_at picks_most (if picking index_picks 0))
-	(run-kernel tops (* asks parts) '() from scores_at kept all parts parts to tops_at)
-	;tokens that all look at the same places have what they find as the one product, and its sums are whole
+	(defq looked (list (list 'past past) (list 'picks picks_at) (list 'picks_most (if picking index_picks 0))))
 	(cond
-		((or picking (< tokens +product_least))
-			(run-kernel values (* asks +full_out parts) '() from scores_at tops tops_at kept all parts parts past past
-				picks picks_at picks_most (if picking index_picks 0) values values to values_at))
-		(:t (defq most_at (+ tops_at (* asks parts)))
-			(run-kernel tops asks '() from tops_at kept parts parts 1 to most_at)
-			(run-kernel values_many (* (/ (+ tokens (dec +product_lines)) +product_lines) +full_heads
-					(/ (+ +full_out (dec +product_rows)) +product_rows) +product_size) '()
-				from scores_at tops most_at tokens tokens kept all values values to values_at)
+		;of a few tokens each query by itself, in so many parts that none is waited for
+		((< tokens +product_least)
+			(run-kernel scores (* asks all) looked from (work-at asks) kept all keys kept to scores_at)
+			(run-kernel tops (* asks parts) '() from scores_at kept all parts parts to tops_at)
+			(run-kernel values (* asks +full_out parts) looked from scores_at tops tops_at kept all parts parts values values to values_at))
+		;and of many the queries of a token that share a key as the one product, as they look at the same places
+		(:t (defq keys_at (* tokens +full_keys) across (/ (+ all (dec +product_rows)) +product_rows) most_at (+ tops_at (* asks parts)))
+			(run-kernel scores_many (* keys_at across +product_few +product_rows) looked across across from (work-at asks) kept all keys kept to scores_at)
+			(run-kernel tops_many (* asks parts) looked from scores_at kept all parts parts to tops_at)
+			(run-kernel tops asks '() from tops_at kept parts to most_at)
+			(run-kernel values_many (* keys_at (/ (+ +full_out (dec +product_rows)) +product_rows) +product_few +product_rows) looked
+				from scores_at tops most_at kept all values values to values_at)
 			(setq parts 1)))
 	(run-kernel found (* tokens +heads_wide) '() from values_at parts parts rows (work-at rows) to (work-at found))
 	(added tokens (multiplied tokens :answer +wide +heads_wide (work-at found) +heads_wide (work-at parts))))
@@ -266,13 +273,16 @@
 				from (work-at taken) picks (work-at picks) to (work-at parts))
 			(added tokens +taken_parts))
 		(:t (defq wants (* tokens +picked) filed (list (list 'crowd crowd_at) (list 'wants wants) (list 'picks (work-at picks))))
-			(run-kernel crowd_count +crowd_size filed)
+			(run-kernel crowd_count (* (/ (+ tokens (dec +crowd_slice)) +crowd_slice) +experts) filed)
+			(run-kernel crowd_all (+ +experts +crowd_blocks) filed)
 			(run-kernel crowd_start +experts filed)
 			(run-kernel crowd_file wants filed)
-			(run-kernel experts_many (* +crowd_blocks 2 +expert +product_lines) (cat filed (matrix-at :gate "gate_") (matrix-at :through "up_"))
-				from (work-at one) to (work-at parts))
-			(run-kernel middle (* tokens +taken +expert) '() from (work-at parts) parts 1 picks (work-at picks) rows (work-at rows) to (work-at taken))
-			(run-kernel down_many (* (+ +crowd_blocks (/ (+ tokens (dec +crowd_lines)) +crowd_lines)) +wide +product_lines)
+			(run-kernel crowd_rows (* wants (/ +wide +run)) filed from (work-at one) to (+ (work-at parts) (* wants 2 +expert)))
+			(run-kernel experts_many (* +crowd_blocks 2 +expert +product_many) (cat filed (matrix-at :gate "gate_") (matrix-at :through "up_"))
+				from (+ (work-at parts) (* wants 2 +expert)) to (work-at parts))
+			(run-kernel middle (* tokens +taken +expert) '() from (work-at parts) parts 1 picks (work-at picks) rows (work-at rows)
+				wants wants where (+ crowd_at +crowd_where) to (work-at taken))
+			(run-kernel down_many (* (+ +crowd_blocks (/ (+ tokens (dec +product_many)) +product_many)) +wide +product_many)
 				(cat filed (matrix-at :back) (matrix-at :shared_back "shared_")) from (work-at taken) to (work-at parts))
 			(added tokens +taken))))
 

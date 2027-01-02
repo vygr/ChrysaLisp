@@ -15,7 +15,7 @@
 	;so many bytes have a scale and a bias of their own, a group
 	+group 64 +group_ints 16
 	;the most parts of a row, the most tokens taken at once, and the most parts of the places a full attention looks at
-	+parts_most 32 +tokens_most 256 +kept_most 16
+	+parts_most 32 +tokens_most 512 +kept_most 16
 	;the streams a token goes through the layers in, how wide each is, and both
 	+streams 4 +wide 2048 +streams_wide 8192
 	;what a mix of the streams is worked out from is so wide, and after it is how much of an answer each takes
@@ -40,9 +40,12 @@
 	+experts 256 +picked 8 +pick_size 16 +taken 9 +expert 512
 	;where the rows are of the one matrix its four are laid as
 	+shared_gate 256 +shared_up 768 +shared_much 1280 +choose_rows 1281
-	;the tokens that want each expert are filed in blocks of so many, as many as a product has lines. The most blocks there
-	;can be, and then where whose each is and the places of each are, after how many want each expert and its first block
-	+wants_most 2048 +crowd_lines 32 +crowd_blocks 320 +crowd_whose 512 +crowd_places 832 +crowd_size 11072
+	;the tokens that want each expert are filed in blocks of so many, as many as a product of many has lines, and counted so
+	;many tokens at a time. The most blocks there can be. A crowd is how many of each slice want each expert, how many of all do, where the
+	;first of an expert's is among all of them in order, its first block, whose each block is and where that one's first is,
+	;which want is at each place in order, and where each want is
+	+crowd_lines 64 +crowd_slice 64 +crowd_slices 8 +crowd_blocks 320 +crowd_all 2048 +crowd_at 2304 +crowd_block 2560 +crowd_whose 2816
+	+crowd_first 3136 +crowd_order 3456 +crowd_where 7552 +crowd_size 11648
 	;what an expert's gate is, a row by itself, is of so many parts, what it gives is of so many, and all of them
 	+gate_parts 8 +expert_parts 2 +taken_parts 18
 	;the pieces of text round a token: a key for each stream, then the value

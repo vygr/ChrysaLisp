@@ -1108,25 +1108,32 @@ only what it is, and the compiler writes the rest:
 (defun right :vec4 (:int block row k) ...)
 (defun place :int (:int block line row) ...)
 (defun wanted :bool (:int block) ...)
+(defun upto :int (:int block) ...)
 ```
 
 * `(defproduct buffer count)`: each sum is of `count` numbers, a whole number of 64s, and
   goes in that buffer.
 
-* A block is 32 lines of the one matrix by 32 rows of the other, `+product_lines` and
-  `+product_rows`. `left` and `right` give four numbers of a line and of a row, from `k` on.
+* A block is 8 lines of the one matrix by 32 rows of the other, `+product_lines` and
+  `+product_rows`. `left` and `right` give four numbers of a line and of a row, from `k`
+  on.
 
 * `place` is where a sum goes, less than 0 nowhere, as at the end of a matrix that is no
   whole number of blocks. `wanted`, if there is one, is of a block none of which goes
   anywhere, and costs nothing.
 
-* It is run over `+product_size` indices a block, by the same calls as any kernel. On
-  Apple's GPUs a block is a group of 128 threads, `(shader-msl-product)`. Everywhere else
-  it is an ordinary kernel, a sum an index.
+* `upto`, if there is one, says how many of the `count` there are for a block. What
+  `left` or `right` give past that is nothing, 0, and it is not gone through.
 
-On an M4 Max, a matrix of 2,048 by 2,048 bytes by 256 vectors is 3.7 thousand billion of
-those sums a second so, and 0.74 a row at a time. `lib/language/shaders/product.shader` is
-one.
+* It is run over its sums, lines by rows, block after block, by the same calls as any
+  kernel. On Apple's GPUs a block is a group of 32 threads, `(shader-msl-product)`.
+  Everywhere else it is an ordinary kernel, a sum an index.
+
+It is for where the two are worked out or had from here and there. What the eight
+queries of a token find in 2,048 places, each 256 numbers wide,
+`lib/language/shaders/values_many.shader`, is 0.9 milliseconds for 256 tokens on an M4
+Max, and was 19 with each number of it by itself. For one to four tokens it is the
+slower way, as a block is as long as the places are many.
 
 **A few lines by a matrix of bytes** is a product of another form, as with few lines it
 is how the bytes are read that takes the time. It says where things are, not what they
@@ -1154,6 +1161,11 @@ are:
 * Eight lines cost what two do. On an M4 Max four lines by 12,352 rows of 2,048 bytes
   are 75 microseconds, where a row's part an index is 100 and to read the bytes alone is
   52.
+
+* With `:many` after the buffers it is of many lines, in blocks of 64 by 32 rows,
+  `+product_many`, and a group of 128 threads that share the bytes: 5.8 thousand billion
+  sums a second, where the few are 2.6. `lines`, if there is one, says how many lines a
+  block has, and each 16 of them that are not there cost little.
 
 A kernel whose index makes one number of little work is mostly the starting of threads:
 eight to an index took a third of the time.

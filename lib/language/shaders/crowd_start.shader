@@ -1,12 +1,15 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; the first block of each expert, after those of the ones before it
+; where the first want of each expert is, and its first block, after those of the
+; experts before it
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./crowd.shader")
 
 (defun main :void (:int i)
-	(defq at 0)
+	(defq at 0 block 0)
 	(for (e 0 +experts)
 		(when (>= e i) (break))
-		(setq at (+ at (/ (+ (int (elem-get work (+ crowd e))) (- +crowd_lines 1)) +crowd_lines))))
-	(elem-set work (+ crowd +experts i) (float at)))
+		(defq all (filed +crowd_all e))
+		(setq at (+ at all) block (+ block (/ (+ all (- +crowd_lines 1)) +crowd_lines))))
+	(elem-set work (+ crowd +crowd_at i) (float at))
+	(elem-set work (+ crowd +crowd_block i) (float block)))

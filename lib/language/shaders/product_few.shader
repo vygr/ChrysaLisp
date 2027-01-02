@@ -3,6 +3,6 @@
 ; +row_part
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "./matrix_few.shader")
+(import "./matrix.shader")
 
 (defproduct work +row_part :bytes work weights)

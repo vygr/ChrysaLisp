@@ -222,8 +222,6 @@
 	(test-skip "min, max and mod of ints on the GPU" "this node has no GPU"))
 (if kt_kernel (gpu-kernel-free kt_kernel))
 
-;a kernel that is a product of two matrices, three blocks of it: of 40 lines, so the second block is part empty, by 32 rows,
-;and the third is nowhere. Each sum is that of Lisp, on the CPU and on the GPU, which has a way of its own for it
 ;the bytes of an int as four numbers, the lowest first, the top one of an int less than 0 too
 (defq kt_unpack (kt-src "(defbuffer ins :int :read) (defbuffer out :float :write)"
 		"(defun main :void (:int i) (when (>= i 2) (return)) (defq four (* (unpack-unorm (elem-get ins i)) 255.0) at (* i 4))"
@@ -238,20 +236,23 @@
 	(test-skip "the bytes of an int on the GPU" "this node has no GPU"))
 (if kt_kernel (gpu-kernel-free kt_kernel))
 
+;a kernel that is a product of two matrices, of 12 lines, so the second block is part empty, by 32 rows, and the third is
+;nowhere. Of the 128 numbers there are 100. Each sum is that of Lisp, on the CPU and on the GPU, which has a way of its own
 (defq kt_product (kt-src "(defbuffer xs :float :read) (defbuffer ys :float :read) (defbuffer out :float :write)"
 		"(definput :int lines 1)"
 		"(defproduct out 128)"
 		"(defun four :vec4 (:int at) (vec4 (elem-get xs at) (elem-get xs (+ at 1)) (elem-get xs (+ at 2)) (elem-get xs (+ at 3))))"
-		"(defun left :vec4 (:int block line k) (defq one (+ (* block +product_lines) line)) (if (< one lines) (four (+ (* one 128) k)) (vec4 0.0)))"
+		"(defun left :vec4 (:int block line k) (defq one (+ (* block +product_lines) line)) (if (and (< one lines) (< k 100)) (four (+ (* one 128) k)) (vec4 0.0)))"
+		"(defun upto :int (:int block) 100)"
 		"(defun right :vec4 (:int block row k) (defq at (+ (* row 128) k)) (vec4 (elem-get ys at) (elem-get ys (+ at 1)) (elem-get ys (+ at 2)) (elem-get ys (+ at 3))))"
 		"(defun place :int (:int block line row) (defq one (+ (* block +product_lines) line)) (if (< one lines) (+ (* one +product_rows) row) -1))")
 	kt_some (lambda (n by) (apply (const floats) (map! (# (/ (n2f (- (% (* (!) by) 2001) 1000)) 1000f)) '() 0 n)))
-	kt_lines 40 kt_xs (kt_some (* kt_lines 128) 7919) kt_ys (kt_some (* +product_rows 128) 6151)
-	kt_want (reduce (lambda (out line) (each! (lambda (i) (push out (nums-dot (slice kt_xs (* line 128) (* (inc line) 128)) (slice kt_ys (* (!) 128) (* (inc (!)) 128)))))
+	kt_lines 12 kt_xs (kt_some (* kt_lines 128) 7919) kt_ys (kt_some (* +product_rows 128) 6151)
+	kt_want (reduce (lambda (out line) (each! (lambda (i) (push out (nums-dot (slice kt_xs (* line 128) (+ (* line 128) 100)) (slice kt_ys (* (!) 128) (+ (* (!) 128) 100)))))
 			(list (map! (const !) '() 0 +product_rows))) out) (map! (const !) '() 0 kt_lines) (floats))
 	kt_way (lambda (kernel)
-		(defq out (fill (floats) (* 96 +product_rows) -7f))
-		(shader-run kt_product (shader-vp-kernel kt_product) kernel (list (list 'lines kt_lines)) 0 (* 3 +product_size) (list kt_xs kt_ys out))
+		(defq out (fill (floats) (* 3 +product_few +product_rows) -7f))
+		(shader-run kt_product (shader-vp-kernel kt_product) kernel (list (list 'lines kt_lines)) 0 (* 3 +product_few +product_rows) (list kt_xs kt_ys out))
 		;how far off any is, and that nothing was put past the last line
 		(list (every (# (< (abs (- %0 %1)) 0.001f)) kt_want out) (some! (# (= %0 -7f)) (list out) :t (length kt_want) -1))))
 (assert-list-eq "a product on the CPU" '(:t :t) (kt_way :nil))
@@ -259,30 +260,36 @@
 	(assert-list-eq "a product on the GPU" '(:t :t) (kt_way kt_kernel))
 	(test-skip "a product on the GPU" "this node has no GPU"))
 (if kt_kernel (gpu-kernel-free kt_kernel))
-;of a few lines by a matrix of bytes: 11 rows of 128, each run of 64 with a scale and a bias of its own
-(defq kt_bytes (kt-src "(defbuffer xs :float :read) (defbuffer ys :int :read) (defbuffer much :float :read) (defbuffer out :float :write)"
-		"(definput :int lines 1)"
-		"(defproduct out 128 :bytes xs ys)"
-		"(defun row-of :int (:int block row) (min (+ (* block +product_rows) row) 10))"
-		"(defun left :int (:int block line) (+ 3 (* line 130)))"
-		"(defun right :int (:int block row) (* (row-of block row) 32))"
-		"(defun scale :float (:int block row run) (elem-get much (+ (* (row-of block row) 4) run)))"
-		"(defun bias :float (:int block row run) (elem-get much (+ (* (row-of block row) 4) run 2)))"
-		"(defun place :int (:int block line row) (if (or (>= line lines) (> (+ (* block +product_rows) row) 10)) -1 (+ (* line 11) (* block +product_rows) row)))")
-	kt_xs (kt_some (+ 3 (* +product_few 130)) 7919) kt_ys (apply (const cat) (map! (# (char (% (* (!) 37) 256))) '() 0 (* 11 128))) kt_much (kt_some (* 11 4) 6151)
+;of 20 lines by a matrix of bytes, 11 rows of 128, each run of 64 with a scale and a bias of its own: in blocks of a few
+;lines, and in the one block of many, where the last of its threads have none
+(defq kt_xs (kt_some (+ 3 (* +product_many 130)) 7919) kt_ys (apply (const cat) (map! (# (char (% (* (!) 37) 256))) '() 0 (* 11 128))) kt_much (kt_some (* 11 4) 6151)
 	kt_want (apply (const cat) (map! (lambda () (defq line (!)) (apply (const floats) (map! (lambda () (defq row (!))
 			(reduce! (lambda (sum x) (defq c (- (!) 3 (* line 130)) at (+ (* row 4) (/ c 64)))
 				(+ sum (* x (+ (* (elem-get kt_much at) (n2f (code kt_ys 1 (+ (* row 128) c)))) (elem-get kt_much (+ at 2))))))
-				(list kt_xs) 0f (+ 3 (* line 130)) (+ 131 (* line 130)))) '() 0 11))) '() 0 3))
-	kt_way (lambda (kernel)
-		(defq out (fill (floats) 40 -7f))
-		(shader-run kt_bytes (shader-vp-kernel kt_bytes) kernel (list (list 'lines 3)) 0 (* 2 +product_few +product_few) (list kt_xs kt_ys kt_much out))
-		(list (every (# (< (abs (- %0 %1)) 0.05f)) kt_want out) (some! (# (= %0 -7f)) (list out) :t 33 -1))))
-(assert-list-eq "a product by bytes on the CPU" '(:t :t) (kt_way :nil))
-(if (defq kt_kernel (shader-gpu-kernel kt_bytes))
-	(assert-list-eq "a product by bytes on the GPU" '(:t :t) (kt_way kt_kernel))
-	(test-skip "a product by bytes on the GPU" "this node has no GPU"))
-(if kt_kernel (gpu-kernel-free kt_kernel))
+				(list kt_xs) 0f (+ 3 (* line 130)) (+ 131 (* line 130)))) '() 0 11))) '() 0 20)))
+(each (lambda ((name form across sums))
+		(defq kt_bytes (kt-src "(defbuffer xs :float :read) (defbuffer ys :int :read) (defbuffer much :float :read) (defbuffer out :float :write)"
+				"(definput :int across 1) (definput :int all 1)" form
+				"(defun first-of :int (:int block) (* (/ block across) +product_lines))"
+				"(defun row-of :int (:int block row) (+ (* (mod block across) +product_rows) row))"
+				"(defun there :int (:int block row) (min (row-of block row) 10))"
+				"(defun left :int (:int block line) (+ 3 (* (+ (first-of block) line) 130)))"
+				"(defun right :int (:int block row) (* (there block row) 32))"
+				"(defun scale :float (:int block row run) (elem-get much (+ (* (there block row) 4) run)))"
+				"(defun bias :float (:int block row run) (elem-get much (+ (* (there block row) 4) run 2)))"
+				"(defun lines :int (:int block) (- all (first-of block)))"
+				"(defun place :int (:int block line row) (if (or (>= line (lines block)) (> (row-of block row) 10)) -1 (+ (* (+ (first-of block) line) 11) (row-of block row))))")
+			kt_bytes_way (lambda (kernel)
+				(defq out (fill (floats) 300 -7f))
+				(shader-run kt_bytes (shader-vp-kernel kt_bytes) kernel (list (list 'across across) (list 'all 20)) 0 sums (list kt_xs kt_ys kt_much out))
+				(list (every (# (< (abs (- %0 %1)) 0.05f)) kt_want out) (some! (# (= %0 -7f)) (list out) :t 220 -1))))
+		(assert-list-eq (cat name ", on the CPU") '(:t :t) (kt_bytes_way :nil))
+		(if (defq kt_kernel (shader-gpu-kernel kt_bytes))
+			(assert-list-eq (cat name ", on the GPU") '(:t :t) (kt_bytes_way kt_kernel))
+			(test-skip (cat name ", on the GPU") "this node has no GPU"))
+		(if kt_kernel (gpu-kernel-free kt_kernel)))
+	(list (list "a few lines by bytes" "(defproduct out 128 :bytes xs ys)" 2 (* 6 +product_few +product_few))
+		(list "many lines by bytes" "(defproduct out 128 :bytes xs ys :many)" 1 (* +product_many +product_rows))))
 (assert-error "a product says how its matrices are had" (kt-src "(defbuffer b :float :write) (defproduct b 64) (defun left :vec4 (:int block line k) (vec4 1.0))") {Shader, })
 
 (undef (env) 'kt-src 'kt-refused 'kt-zeros 'kt-fzeros 'kt_prog 'kt_n 'kt_from 'kt_to 'kt_vals 'kt_src 'kt_cols

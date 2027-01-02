@@ -1,7 +1,8 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; how much each number of each stream counts, by the middle of the mix
+; how much each number of each stream counts, by the middle of the mix, of a few
+; tokens
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(import "./matrix_few.shader")
+(import "./matrix.shader")
 
 (defproduct work +mix :bytes work weights)
