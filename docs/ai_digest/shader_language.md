@@ -1109,6 +1109,7 @@ only what it is, and the compiler writes the rest:
 (defun place :int (:int block line row) ...)
 (defun wanted :bool (:int block) ...)
 (defun upto :int (:int block) ...)
+(defun start :float (:int block line row) ...)
 ```
 
 * `(defproduct buffer count)`: each sum is of `count` numbers, a whole number of 64s, and
@@ -1124,6 +1125,8 @@ only what it is, and the compiler writes the rest:
 
 * `upto`, if there is one, says how many of the `count` there are for a block. What
   `left` or `right` give past that is nothing, 0, and it is not gone through.
+
+* `start`, if there is one, is what a sum begins with, 0 if not.
 
 * It is run over its sums, lines by rows, block after block, by the same calls as any
   kernel. On Apple's GPUs a block is a group of 32 threads, `(shader-msl-product)`.

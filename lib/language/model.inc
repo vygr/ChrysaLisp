@@ -26,7 +26,7 @@
 		heads scores tops values found agree piece piece_add index_ask index_keys index_scores index_more index_picks keep product
 		crowd_count crowd_start crowd_file experts_many down_many roots values_many
 		halves best blank draft_heads draft_scores draft_values draft_found draft_conv draft_gate draft_chain product_few product_mix experts_few down_few product_mix_many crowd_all crowd_rows
-		scores_many tops_many))
+		scores_many tops_many delta_meet delta_gates delta_near delta_solve delta_ask delta_add delta_give))
 (defq +kernel_files ''("lib/language/shaders/rows.shader" "lib/language/shaders/linear.shader"
 	"lib/language/shaders/squares.shader" "lib/language/shaders/norm.shader" "lib/language/shaders/gather.shader"
 	"lib/language/shaders/mix.shader" "lib/language/shaders/add.shader" "lib/language/shaders/conv.shader"
@@ -48,7 +48,10 @@
 	"lib/language/shaders/product_mix.shader" "lib/language/shaders/experts_few.shader"
 	"lib/language/shaders/down_few.shader" "lib/language/shaders/product_mix_many.shader"
 	"lib/language/shaders/crowd_all.shader" "lib/language/shaders/crowd_rows.shader" "lib/language/shaders/scores_many.shader"
-	"lib/language/shaders/tops_many.shader"))
+	"lib/language/shaders/tops_many.shader"
+	"lib/language/shaders/delta_meet.shader" "lib/language/shaders/delta_gates.shader" "lib/language/shaders/delta_near.shader"
+	"lib/language/shaders/delta_solve.shader" "lib/language/shaders/delta_ask.shader" "lib/language/shaders/delta_add.shader"
+	"lib/language/shaders/delta_give.shader"))
 
 (defq
 	;the layers, every so many of which has a full attention, and the one that is told of the pieces of text
@@ -58,9 +61,10 @@
 	;the table of pieces: the rows each of its tensors has, and the bytes of a row and those of its scales. A token
 	;has so many, the first of them of two tokens
 	+piece_shard 1250028 +piece_bytes 128 +piece_halves 4 +pieces 16 +pieces_two 8
-	;what a file stream reads for one asked for less than its buffer, fstream_buf_size of class/fstream/class.inc. As much as
-	;that or more goes to the host as it is, with no copy made
-	+piece_read 4096
+	;what a file stream reads for one asked for less than its buffer: fstream_buf_size of class/fstream/class.inc, in the cell
+	;the heap has for that, all of which it uses. With less told to the disk one read in nine waited for it. As much as that
+	;or more goes to the host as it is, with no copy made
+	+piece_read 6144
 	;what is given to the GPU at once of a prompt, halves of layers, so that the GUI has its turns
 	+halves_once 4
 	;and of a few tokens, as many as there are before the first full attention, whose kernels go by where the talk is
@@ -68,7 +72,9 @@
 	;with fewer tokens than this at once a matrix is done a few tokens at a time, as a product is of 32 at the least
 	+product_least 33
 	;and with fewer than this so few want the same expert that it is no use to file them by it
-	+crowd_least 96
+	+crowd_least 56
+	;and how many are enough for a linear attention to be of so many at a time
+	+delta_least 96
 	;where it is noted who has a model in memory, how many talks are put by, and what is so much less likely than the most is not thought of
 	+language_note "/tmp/chrysalisp_language" +put_most 6 +likely_less 12f
 	;the layers of the big model that the drafter is told of, each a full attention, their streams made one as the layer after
@@ -196,12 +202,37 @@
 (defun added (tokens parts)
 	(run-kernel add (* tokens +streams_wide) '() from (work-at parts) parts parts middle (work-at middle) to (work-at streams)))
 
+(defun told-many (tokens parts given kept)
+	;the same of many tokens, so many at a time: what their keys and queries are to each other, for all of them at once, and
+	;then by turns three products each, on what is kept. There is room for it after what it is given
+	(defq turns (/ (+ tokens (dec +delta_some)) +delta_some) value_heads (/ +heads_wide +head) twice (* 2 +delta_some)
+		keys_all (* turns (/ +keys_wide +head)) heads_all (* turns value_heads) at (+ given (* tokens +delta_rows parts))
+		blocks (# (* (/ %0 +product_few) (/ %1 +product_rows) +product_few +product_rows))
+		rooms (map (lambda ((name size)) (defq was at) (setq at (+ at size)) (list name was))
+			(list (list 'meets (* keys_all +delta_some twice)) (list 'gates (* heads_all +delta_some 4)) (list 'near (* heads_all +delta_some twice))
+				(list 'solved (* heads_all +delta_some +delta_some)) (list 'asked (* +heads_wide twice)) (list 'change (* +heads_wide +delta_some))
+				(list 'heads +kept_delta)))
+		shared (cat (list (list 'tokens tokens) (list 'units (work-at unit))) rooms) heads (second (last rooms)))
+	(run-kernel keep +kept_delta '() back 0 from kept to heads)
+	(run-kernel delta_meet (blocks (* keys_all +delta_some) twice) shared)
+	(run-kernel delta_gates heads_all shared from given parts parts rate (weight-at :rate) lean (weight-at :lean))
+	(run-kernel delta_near (* heads_all +delta_some) shared)
+	(run-kernel delta_solve (* heads_all +delta_some) shared)
+	(each! (lambda ()
+			(defq turn (!))
+			(run-kernel delta_ask (blocks +heads_wide twice) shared turn turn)
+			(run-kernel delta_add (blocks +heads_wide +delta_some) shared turn turn values (work-at conv))
+			(run-kernel delta_give (blocks +heads_wide (+ +delta_some +head)) shared turn turn to (work-at delta))) '() 0 turns)
+	(run-kernel keep +kept_delta '() back 1 from heads to kept))
+
 (defun told-linear (tokens parts given kept)
 	;what a linear attention takes of some tokens, and what it keeps of them. What it is given is at given
 	(run-kernel conv +streams_wide '() tokens tokens from given parts parts taps (weight-at :taps) kept kept to (work-at conv))
 	(run-kernel unit (* tokens +heads_wide) '() from (work-at conv) to (work-at unit))
-	(run-kernel delta +heads_wide '() tokens tokens from given parts parts values (work-at conv) units (work-at unit)
-		rate (weight-at :rate) lean (weight-at :lean) kept (+ kept +kept_back) to (work-at delta)))
+	(if (< tokens +delta_least)
+		(run-kernel delta +heads_wide '() tokens tokens from given parts parts values (work-at conv) units (work-at unit)
+			rate (weight-at :rate) lean (weight-at :lean) kept (+ kept +kept_back) to (work-at delta))
+		(told-many tokens parts given (+ kept +kept_back))))
 
 (defun half-linear (tokens kept given told)
 	;a linear attention

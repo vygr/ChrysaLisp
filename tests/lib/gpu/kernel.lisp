@@ -237,18 +237,20 @@
 (if kt_kernel (gpu-kernel-free kt_kernel))
 
 ;a kernel that is a product of two matrices, of 12 lines, so the second block is part empty, by 32 rows, and the third is
-;nowhere. Of the 128 numbers there are 100. Each sum is that of Lisp, on the CPU and on the GPU, which has a way of its own
+;nowhere. Of the 128 numbers there are 100, and a sum begins with a
+;quarter of its row. Each is that of Lisp, on the CPU and on the GPU, which has a way of its own
 (defq kt_product (kt-src "(defbuffer xs :float :read) (defbuffer ys :float :read) (defbuffer out :float :write)"
 		"(definput :int lines 1)"
 		"(defproduct out 128)"
 		"(defun four :vec4 (:int at) (vec4 (elem-get xs at) (elem-get xs (+ at 1)) (elem-get xs (+ at 2)) (elem-get xs (+ at 3))))"
 		"(defun left :vec4 (:int block line k) (defq one (+ (* block +product_lines) line)) (if (and (< one lines) (< k 100)) (four (+ (* one 128) k)) (vec4 0.0)))"
 		"(defun upto :int (:int block) 100)"
+		"(defun start :float (:int block line row) (* 0.25 (float row)))"
 		"(defun right :vec4 (:int block row k) (defq at (+ (* row 128) k)) (vec4 (elem-get ys at) (elem-get ys (+ at 1)) (elem-get ys (+ at 2)) (elem-get ys (+ at 3))))"
 		"(defun place :int (:int block line row) (defq one (+ (* block +product_lines) line)) (if (< one lines) (+ (* one +product_rows) row) -1))")
 	kt_some (lambda (n by) (apply (const floats) (map! (# (/ (n2f (- (% (* (!) by) 2001) 1000)) 1000f)) '() 0 n)))
 	kt_lines 12 kt_xs (kt_some (* kt_lines 128) 7919) kt_ys (kt_some (* +product_rows 128) 6151)
-	kt_want (reduce (lambda (out line) (each! (lambda (i) (push out (nums-dot (slice kt_xs (* line 128) (+ (* line 128) 100)) (slice kt_ys (* (!) 128) (+ (* (!) 128) 100)))))
+	kt_want (reduce (lambda (out line) (each! (lambda (i) (push out (+ (* 0.25f (n2f (!))) (nums-dot (slice kt_xs (* line 128) (+ (* line 128) 100)) (slice kt_ys (* (!) 128) (+ (* (!) 128) 100))))))
 			(list (map! (const !) '() 0 +product_rows))) out) (map! (const !) '() 0 kt_lines) (floats))
 	kt_way (lambda (kernel)
 		(defq out (fill (floats) (* 3 +product_few +product_rows) -7f))

@@ -7,6 +7,9 @@
 ;assures lib/language/shaders/pick lib/language/shaders/piece lib/language/shaders/piece_add lib/language/shaders/rows
 ;assures lib/language/shaders/product lib/language/shaders/crowd lib/language/shaders/crowd_count
 ;assures lib/language/shaders/crowd_start lib/language/shaders/crowd_file lib/language/shaders/experts_many
+;assures lib/language/shaders/delta_block lib/language/shaders/delta_turn lib/language/shaders/delta_meet
+;assures lib/language/shaders/delta_gates lib/language/shaders/delta_near lib/language/shaders/delta_solve
+;assures lib/language/shaders/delta_ask lib/language/shaders/delta_add lib/language/shaders/delta_give
 ;assures lib/language/shaders/scores_many lib/language/shaders/tops_many lib/language/shaders/crowd_all lib/language/shaders/crowd_rows lib/language/shaders/crowd_block
 ;assures lib/language/shaders/down_many lib/language/shaders/values_many lib/language/shaders/roots
 ;assures lib/language/shaders/matrix lib/language/shaders/product_mix_many lib/language/shaders/product_few lib/language/shaders/product_mix
@@ -70,6 +73,41 @@
 	(elem-set ml_work (+ ml_rows +streams_wide at) 0f)
 	(map! (const n2i) (list ml_work) (+ ml_rows +streams_wide +heads_wide) (+ ml_rows +streams_wide +heads_wide 4))))
 (assert-list-eq "a linear attention finds what it was told" '((1 2 3 4) (0 0 0 0) (1 2 3 4)) (map ml_go '(5 6 5)))
+
+;of many tokens, 64 at a time as products, each column of it has and keeps what it does one token after another: two more than
+;that, so the second lot is mostly none, and of the first columns of the first head and of the fourth, whose keys are others.
+;The keys are partly the same, or they would hardly meet
+(defq ml_tokens 66 ml_turns 2 ml_twice (* 2 +delta_some) ml_few 512 ml_heads '(0 3)
+	ml_same (nums-scale (ml-some ml_few) 0.12f)
+	ml_each (lambda (wide at by) (apply (const cat) (map! (# (cat (ml-none at) (nums-add ml_same (nums-scale (ml-some ml_few) by)) (ml-none (- wide at ml_few)))) '() 0 ml_tokens)))
+	ml_units (nums-add (ml_each +heads_wide 0 0.1f) (ml_each +heads_wide +keys_wide 0.1f)) ml_values (ml_each +streams_wide +heads_wide 1f)
+	;how much is written and let go of are the last of the rows
+	ml_rows (apply (const cat) (map! (# (cat (ml-none +delta_write) (ml-some (- +delta_rows +delta_write)))) '() 0 ml_tokens))
+	ml_in (cat ml_units ml_values ml_rows) ml_from (+ (length ml_units) (length ml_values)) ml_to (length ml_in) ml_at (+ ml_to (* ml_tokens +heads_wide))
+	ml_heads_all (* ml_turns (/ +heads_wide +head)) ml_keys_all (* ml_turns (/ +keys_wide +head))
+	ml_rooms (map (lambda ((name size)) (defq was ml_at) (setq ml_at (+ ml_at size)) (list name was))
+		(list (list 'meets (* ml_keys_all +delta_some ml_twice)) (list 'gates (* ml_heads_all +delta_some 4)) (list 'near (* ml_heads_all +delta_some ml_twice))
+			(list 'solved (* ml_heads_all +delta_some +delta_some)) (list 'asked (* +heads_wide ml_twice)) (list 'change (* +heads_wide +delta_some)) (list 'heads (* 4 +head +head))))
+	ml_had (ml-some (* 4 +head +head)) ml_kept (cat ml_had) ml_rate (cat (char 0x3e003e00 4) (char 0x3f003f00 4) (char 0xbe003e80 4) (char 0x3e803f00 4))
+	ml_once (cat ml_in (ml-none (- ml_at ml_to))) ml_lots (cat ml_in (ml-none (- ml_at ml_to)))
+	ml_told (list (list 'tokens ml_tokens) (list 'from ml_from) (list 'parts 1) (list 'units 0) (list 'values (length ml_units)) (list 'rate 0) (list 'lean 4) (list 'to ml_to))
+	ml_block (* +product_few +product_rows))
+(each (# (apply (const ml-run) (cat (list "delta" (* %0 +head) (+ (* %0 +head) +product_few) ml_once ml_kept ml_rate) ml_told))) ml_heads)
+(each (lambda (one) (elem-set ml_lots (+ (second (last ml_rooms)) (!)) one)) ml_had)
+(each (lambda ((name sizes))
+		(each (lambda (turn) (each (lambda (head) (bind '(from many) (sizes turn head))
+				(apply (const ml-run) (cat (list name from (+ from many) ml_lots ml_kept ml_rate) ml_told ml_rooms))) ml_heads)) '(0 1)))
+	(list (list "delta_meet" (# (list (* (+ (* %0 16) (/ %1 2)) +delta_some ml_twice) (* +delta_some ml_twice))))
+		(list "delta_gates" (# (list (+ (* %0 32) %1) 1)))
+		(list "delta_near" (# (list (* (+ (* %0 32) %1) +delta_some) +delta_some)))
+		(list "delta_solve" (# (list (* (+ (* %0 32) %1) +delta_some) +delta_some)))))
+(each (lambda (turn) (each (lambda ((name across)) (each (lambda (head)
+			(defq from (* head (/ +head +product_few) across ml_block))
+			(apply (const ml-run) (cat (list name from (+ from (* across ml_block)) ml_lots ml_kept ml_rate (list 'turn turn)) ml_told ml_rooms))) ml_heads))
+		(list (list "delta_ask" (/ ml_twice +product_rows)) (list "delta_add" (/ +delta_some +product_rows)) (list "delta_give" (/ (+ +delta_some +head) +product_rows))))) '(0 1))
+(assert-list-eq "a linear attention of many tokens at a time is that of one after another, and keeps the same" '(:t :t) (list
+	(every (lambda (head) (every (lambda (token) (defq at (+ ml_to (* token +heads_wide) (* head +head))) (ml-near? (slice ml_once at (+ at +product_few)) (slice ml_lots at (+ at +product_few)))) '(0 1 40 63 64 65))) ml_heads)
+	(every (lambda (head) (defq at (* head +head +head) many (* +product_few +head) to (+ (second (last ml_rooms)) at)) (ml-near? (slice ml_kept at (+ at many)) (slice ml_lots to (+ to many)))) ml_heads)))
 
 ;who is picked: the most first, and of two alike the one before
 (defq ml_work (ml-none (+ +choose_rows +pick_size)))

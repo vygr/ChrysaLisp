@@ -242,7 +242,7 @@
 	"	for (int n = li; n < LINES * ROWS; n += THREADS)"
 	"	{"
 	"		int at = s.place_(block, n / ROWS, n % ROWS);"
-	"		if (at >= 0) s.BUFFER[at] = left[n];"
+	"		if (at >= 0) s.BUFFER[at] = left[n] + START;"
 	"	}"
 	"}" ""))
 
@@ -339,6 +339,7 @@
 			(list "FLOATS" (if lines_in (msl-name lines_in) "")) (list "BYTES" (if bytes_in (msl-name bytes_in) ""))
 			(list "BUFFER" (msl-name buffer)) (list "WANTED" (if (some (# (eql (first %0) 'wanted)) (shader-funcs program)) "s.wanted_(block)" "true"))
 			(list "THERE" (if (some (# (eql (first %0) 'lines)) (shader-funcs program)) "s.lines_(block)" "LINES"))
+			(list "START" (if (some (# (eql (first %0) 'start)) (shader-funcs program)) "s.start_(block, n / ROWS, n % ROWS)" "0.0f"))
 			(list "UPTO" (if (some (# (eql (first %0) 'upto)) (shader-funcs program)) "s.upto_(block)" "COUNT"))))
 	(push lines (cat "kernel void kernel_main(constant Inputs &inputs [[buffer(0)]]" (msl-buffer-params program 1)
 			", uint3 tg [[threadgroup_position_in_grid]], uint li [[thread_index_in_threadgroup]], uint sg [[simdgroup_index_in_threadgroup]])"))

@@ -29178,6 +29178,14 @@ string is still open
 what a linear attention takes of some tokens, and what it keeps of them. What it is given is at given
 ```
 
+### told-many
+
+```code
+the same of many tokens, so many at a time: what their keys and queries are to each other, for all of them at once, and
+
+then by turns three products each, on what is kept. There is room for it after what it is given
+```
+
 ### tool-arc-points
 
 ```code

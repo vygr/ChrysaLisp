@@ -8,8 +8,8 @@ its answers from it, `docs/apps/agent.md`, and so can any app.
 
 It is of one make of model, and says so of any other: 35 billion weights of 8
 bits, 36 GB of them on the GPU, so it is for a machine with 64 GB of memory that
-its GPU shares. On an M4 Max it is loaded in 8.5 seconds, hears 840
-tokens a second and says 63, and 80 to 110 with a drafter.
+its GPU shares. On an M4 Max it is loaded in 8.5 seconds, hears 1,000 tokens a
+second and says 63, and 80 to 110 with a drafter.
 
 ```vdu
 (import "lib/language/talk.inc")
@@ -131,9 +131,21 @@ wrong word.
   mostly of the giving; in a list it is 4, and the list is made once and used
   for every token after.
 
-* **A column of a linear attention is a thread's.** It has nothing to do with
-  the others, so a thread takes it through all the tokens of a prompt by itself,
-  and no token waits for the one before.
+* **A column of a linear attention is a thread's,** of a few tokens. It has
+  nothing to do with the others, so a thread takes it through all of them by
+  itself.
+
+* **Of many it is 64 tokens at a time, as products**,
+  `shaders/delta_block.shader`. What a token adds goes by what it finds, and
+  that by what the one before added, so they were taken one after another. But a
+  token only makes less of what is there and adds so much of its key, and how
+  much its key meets those of the tokens before it is the same for all 128
+  columns of a head. That is worked out first, for all the 64s at once, as a
+  matrix. What is left is three products for each 64: what the keys and queries
+  find in what is kept, what each token then adds, and what is found and kept
+  after them. Of 512 tokens it was 113 milliseconds of 670 and the whole is 85
+  quicker. 128 at a time is slower, as the matrix takes longer to work out than
+  is saved.
 
 * **Nothing is heard twice.** A talk that goes on is heard from where it was. It
   can not go back a token, as a linear attention knows of all of them together,
@@ -151,6 +163,12 @@ wrong word.
   all first, `(pii-ahead)`: those of 512 tokens are 8,000 small reads all over
   20 GB, which an SSD brings side by side if it knows of them. One after another
   they were half of the time a new text took.
+
+* **The disk is told of all that will be read.** A file stream asks the heap for
+  4,096 bytes and uses the whole cell it is given, some 6,000, and it reads that
+  many. Told of 4,096, one read in nine ran on into a page the disk had not been
+  told of and waited for it: 112 milliseconds for 512 tokens, and now 10. It was
+  found by which places in a page the slow reads began at.
 
 * **A prompt is taken 512 tokens at once, as products of two matrices**,
   `(defproduct)` of the shader language, from 16 tokens up. 64 tokens by 32 rows
@@ -265,6 +283,7 @@ makes small ones of its own, and runs the kernels on the CPU.
 Splash, an inference engine for Apple silicon by Inco AI, runs models of this
 make faster than we do, and its authors say in the open how:
 <https://github.com/incoai/splash>, its `docs/internals.md` and
-`docs/models.md`. Two things here are from reading those: how the drafter is to
-be told of the layers, and that a few rows at once are best done by the GPU's
-own matrices. None of its code is used.
+`docs/models.md`. Three things here are from reading those: how the drafter is
+to be told of the layers, that a few rows at once are best done by the GPU's own
+matrices, and that a linear attention can be taken in blocks. None of its code
+is used.

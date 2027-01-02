@@ -895,7 +895,8 @@
 ;any of a block goes anywhere, so that one of which none does costs nothing. A block is so many lines by so many
 ;rows, and the kernel is run over all the sums of its blocks. Here it is made a main as any other, a sum an index, which
 ;every back end takes, and a back end that has a quicker way goes by the three. (upto block), if there is one, says how
-;many of the count there are of those two: the rest is nothing, and is not gone through. Its blocks are of +product_few
+;many of the count there are of those two: the rest is nothing, and is not gone through. (start block line row), if there is one, is
+;what a sum begins with, a :float. Its blocks are of +product_few
 ;lines by +product_rows, as most often no more lines than that are by the same rows.
 ;
 ;(defproduct work count :bytes lines_in bytes_in) is of a few lines by a matrix of bytes, its blocks +product_few by
@@ -910,7 +911,7 @@
 	;a length is a whole number of these
 	+product_run 64)
 
-(defun sh-product-main (buffer wants upto lines rows)
+(defun sh-product-main (buffer wants upto start lines rows)
 	;the main of a product that puts its sums in that buffer, of all its blocks or of those wanted, its names ones that a
 	;source is not likely to have
 	(defq size (* lines rows) line_mask (dec lines) row_mask (dec rows))
@@ -919,6 +920,7 @@
 			product_row (logand product_i ,row_mask) product_at -1 product_sum 0.0)
 		(when ,(if wants '(wanted product_block) :t) (setq product_at (place product_block product_line product_row)))
 		(when (>= product_at 0)
+			~(if start '((setq product_sum (start product_block product_line product_row))) '())
 			(for (product_k 0 :product_fours)
 				~(if upto '((when (>= (* product_k 4) (upto product_block)) (break))) '())
 				(setq product_sum (+ product_sum (dot (left product_block product_line (* product_k 4)) (right product_block product_row (* product_k 4))))))
@@ -965,9 +967,10 @@
 	(when (defq form (some (# (if (list? %0) (if (eql (first %0) 'defproduct) %0))) forms))
 		;it goes before the first of the functions, as they go by the size of its blocks, and may be of an import
 		(defq others (filter (# (nql %0 form)) forms) at (some (# (if (list? %0) (if (eql (first %0) 'defun) (!)))) others))
-		(defq upto (some (# (if (list? %0) (and (eql (first %0) 'defun) (eql (second %0) 'upto)))) forms) wants (some (# (if (list? %0) (and (eql (first %0) 'defun) (eql (second %0) 'wanted)))) forms))
+		(defq start (some (# (if (list? %0) (and (eql (first %0) 'defun) (eql (second %0) 'start)))) forms)
+			upto (some (# (if (list? %0) (and (eql (first %0) 'defun) (eql (second %0) 'upto)))) forms) wants (some (# (if (list? %0) (and (eql (first %0) 'defun) (eql (second %0) 'wanted)))) forms))
 		(setq forms (cat (slice others 0 at) (list form) (slice others at -1) (list (if (sh-product-bytes? form) (sh-product-bytes-main form wants)
-				(apply (const sh-product-main) (cat (list (second form) wants upto) (sh-product-block form))))))))
+				(apply (const sh-product-main) (cat (list (second form) wants upto start) (sh-product-block form))))))))
 	(each (lambda (form)
 			;a big one takes a while, the node's other tasks have their turns
 			(task-slice)
@@ -1145,6 +1148,8 @@
 			(if (> (length product) 4)
 				'((left :int (:int :int)) (right :int (:int :int)) (scale :float (:int :int :int)) (bias :float (:int :int :int)) (place :int (:int :int :int)))
 				'((left :vec4 (:int :int :int)) (right :vec4 (:int :int :int)) (place :int (:int :int :int)))))
+		(and (defq f (sh-func 'start)) (nand (eql (second f) :float) (lmatch? (map (const second) (third f)) '(:int :int :int)))
+			(sh-err "a product's (start block line row) is a :float" 'start))
 		(and (defq f (sh-func 'upto)) (nand (eql (second f) :int) (lmatch? (map (const second) (third f)) '(:int)))
 			(sh-err "a product's (upto block) is an :int" 'upto))
 		(and (defq f (sh-func 'lines)) (nand (eql (second f) :int) (lmatch? (map (const second) (third f)) '(:int)))

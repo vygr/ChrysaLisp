@@ -25,6 +25,8 @@
 	;where the rows are of the one matrix its four are laid as: query, key and value, the gate, how much is
 	;written and how much is let go of
 	+delta_gate 8192 +delta_write 12288 +delta_forget 12320 +delta_rows 12352
+	;and so many tokens at a time of many, whose work on what it keeps is products
+	+delta_some 64
 	;how many tokens back its convolution sees, and that of the pieces of text
 	+back 3 +piece_back 9 +piece_step 3
 	;a full attention's heads, and of them those that have a key, each so wide, and as much of it as is turned
