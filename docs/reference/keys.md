@@ -1,5 +1,24 @@
 # Key Bindings
 
+## apps/desktop/agent/actions.inc
+
+### *key_map*
+
+```code
++char_lf action-say
++char_cr action-say
++char_backspace action-backspace
++key_up action-line-up
++key_down action-line-down
+```
+
+### *key_map_control*
+
+```code
+(ascii-code "c") action-copy
+(ascii-code "n") action-new
+```
+
 ## apps/desktop/docs/actions.inc
 
 ### *key_map_control*

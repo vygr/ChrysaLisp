@@ -1,0 +1,33 @@
+;module
+(env-push)
+
+(import "./ui.inc")
+
+(defq *event_map* (scatter (Fmap)
+		+event_close action-close
+		+event_min action-minimise
+		+event_max action-maximise
+		+event_layout action-layout
+		+event_new action-new
+		+event_copy action-copy
+		+event_drop action-drop
+		+event_stop action-stop
+		+event_say action-say
+		+event_scroll action-scroll
+		+event_session action-session)
+
+	*key_map* (scatter (Fmap)
+		+char_lf action-say
+		+char_cr action-say
+		+char_backspace action-backspace
+		+key_up action-line-up
+		+key_down action-line-down)
+
+	*key_map_control* (scatter (Fmap)
+		(ascii-code "c") action-copy
+		(ascii-code "n") action-new))
+
+;module
+(export-symbols '(*event_map* *key_map* *key_map_control* config-load config-save sessions-show session-show session-item
+	session-button page-size page-show page-scroll part-add ask-shown ask-ended action-insert action-stop))
+(env-pop)

@@ -27,7 +27,7 @@
 				:apps '("terminal" "services" "netmon"
 					"netmap" "netspeed" "storage" "stores" "keys" "files" "themes" "logout"))
 			'Desktop (scatter (Emap) :collapsed :nil
-				:apps '("docs" "todo" "calculator" "chat" "clock" "eyes" "weather" "crypto" "sunclock" "news" "lexicon" "magnifier"))
+				:apps '("docs" "todo" "agent" "calculator" "chat" "clock" "eyes" "weather" "crypto" "sunclock" "news" "lexicon" "magnifier"))
 			'Tools (scatter (Emap) :collapsed :nil
 				:apps '("edit" "viewer" "hexview" "fonts" "benchmark"))
 			'Media (scatter (Emap) :collapsed :nil

@@ -61,8 +61,9 @@
 		(set this :state state)
 		(list token_list state_list))
 
-	(defmethod :colorise (line)
-		; (. syntax :colorise str) -> array
+	(defmethod :colorise (line &optional whole)
+		; (. syntax :colorise str [whole]) -> array
+		;a cell a byte, or whole, a cell a character, for text that is only read
 		;assign colours
 		(bind '(token_list state_list) (. this :tokenize line))
 		(defq state (cap (length token_list) (list)))
@@ -100,11 +101,11 @@
 			((nempty? state_list)
 				(clear state_list)
 				(each (lambda (token ink)
-						(each (# (push state_list (+ (code %0) ink))) token))
+						(each (# (push state_list (+ (if (num? %0) %0 (code %0)) ink))) (if whole (utf8-cells token) token)))
 					token_list state)
 				;a cell a byte, as the places in a line that is edited are: those
 				;of a character of several are no character each, shown as dots
-				(if (< (bskip +char_class_ascii line 0) (length line))
+				(unless (or whole (= (bskip +char_class_ascii line 0) (length line)))
 					(setq state_list (map (# (if (> (logand %0 0xffffffff) 0x7e) (logand %0 (const (lognot 0xffffffff))) %0)) state_list)))
 				(apply (const nums) state_list))
 			((nums))))

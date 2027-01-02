@@ -1,3 +1,28 @@
+## ask
+```code
+Usage: ask [options] [word] ...
+
+    options:
+        -h --help: this help info.
+        -u --url address: the model's server, default
+            http://127.0.0.1:8000/v1
+        -m --model name: which of its models, default the
+            first it has.
+        -c --carry: carry on with the last there was, not a
+            new one.
+        -l --list: the sessions there are, the last spoken in
+            first.
+        -v --verbose: what it thinks, and what the commands
+            it runs print, as well.
+
+    Ask a language model of this machine something, of
+    the system or of anything else. It may look at the
+    files of the system to find out, and the commands it
+    runs to do so are shown, but it changes nothing.
+
+    eg.
+    ask how do I make a button light up
+```
 ## bench
 ```code
 Usage: bench [options] [path] ...

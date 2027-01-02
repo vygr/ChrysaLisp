@@ -4173,6 +4173,15 @@ substitution.
 
 	*	`(str-only str char_class) -> str`
 
+*	**`Agent`** and **`model-turn` / `model-sessions` / `model-talk` / `model-drop`**:
+	A language model asked, by the service `@Model`, `service/model/app.inc`, and one
+	with the commands that read for its hands, `lib/agent/agent.inc`.
+	`docs/apps/agent.md`.
+
+	*	`(Agent url model told [session]) -> agent`
+
+	*	`(model-turn request told) -> answer`
+
 *	**`utf8-cells`**: A line of text for a `Vdu`, a cell a character, `lib/text/utf8.inc`.
 	A string is UTF-8, its length and its places bytes; plain ASCII is given back
 	as it is.

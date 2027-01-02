@@ -955,6 +955,30 @@ b times x in the field of AES
 (age path) -> 0 | time seconds
 ```
 
+### agent-refuses
+
+```code
+(agent-refuses line) -> :nil | str
+
+why a command line is not run, :nil if it may be
+```
+
+### agent-run
+
+```code
+(agent-run line lambda) -> str
+
+what a command line prints, run to its end, or for as long as it may go on, or till (agent_wait) gives :stop
+```
+
+### agent-words
+
+```code
+(agent-words str) -> (str ...)
+
+the words of a command, but not what is in quotes
+```
+
 ### ahx-audio
 
 ```code
@@ -3951,6 +3975,24 @@ fits, given to charts side by side so they read alike
 (chart-say fig text)
 
 a chart's words made to say other words, only if they do
+```
+
+### chat-ask
+
+```code
+(chat-ask url body lambda) -> reply
+
+a question put, a pmap of the model, the messages and what else there is to say, and its answer, :why in it if
+there is none. As it comes it is told, (Chat-reply), and (chat_told :wait "") now and then till it does: if any
+of those gives :stop it is left off there
+```
+
+### chat-model
+
+```code
+(chat-model url) -> :nil | str
+
+the name of what a server has, the first of them, :nil if there is no server
 ```
 
 ### check-date
@@ -7305,6 +7347,12 @@ the forms of other heads, if given, ("def-class" "defun") say
 
 those of files that have a line that matches, sorted: a farm of the grep
 command, a batch each, (farm-parts), with any more options of it, "-m " say
+```
+
+### find-str
+
+```code
+(find-str str strs) -> :nil | :t
 ```
 
 ### finish
@@ -12575,6 +12623,60 @@ so many frames of a sample's bytes at at made the mixer's, of that kind,
 (mod-widen-kind wide signed) -> kind
 
 the kind of a sample's bytes, (media-widen): 8 or 16 bits, signed or not
+```
+
+### model-ask
+
+```code
+(model-ask request) -> :nil | answer
+
+a request, the service started if there is none
+```
+
+### model-drop
+
+```code
+(model-drop id) -> :nil | why
+
+a session gone for good
+```
+
+### model-service
+
+```code
+(model-service) -> :nil | net_id
+```
+
+### model-sessions
+
+```code
+(model-sessions) -> ((id title when) ...)
+```
+
+### model-talk
+
+```code
+(model-talk id) -> :nil | (message ...)
+
+all that was said in a session, as lib/agent/chat.inc has a talk, :nil if there is none
+```
+
+### model-tell
+
+```code
+(model-tell request)
+
+a request that has no answer, if there is a service
+```
+
+### model-turn
+
+```code
+(model-turn request lambda) -> answer
+
+an "ask" or an "outputs", and all that is said to it, told as it comes, (model_told kind text), as (chat-ask) has
+it, :stop to leave off. The answer is a pmap: :id of the session, :calls ((id name given) ...), :timings, and :why
+if it did not end of its own accord
 ```
 
 ### module-cell-text
@@ -18826,6 +18928,95 @@ no owner of its own, to be closed, told of a theme or a new size
 
 ```code
 (seq? form) -> :t | :nil
+```
+
+### session-answer
+
+```code
+(session-answer session text ((id name given) ...)) -> session
+
+what it said, and the tools it called
+```
+
+### session-drop
+
+```code
+(session-drop home id)
+
+gone for good
+```
+
+### session-file
+
+```code
+(session-file home id) -> path
+```
+
+### session-ids
+
+```code
+(session-ids home) -> (id ...)
+
+those kept there
+```
+
+### session-load
+
+```code
+(session-load home id) -> session
+```
+
+### session-messages
+
+```code
+(session-messages session about) -> (message ...)
+
+all of it as a server is to have it, what it is told of itself first
+```
+
+### session-new
+
+```code
+(session-new id) -> session
+```
+
+### session-outputs
+
+```code
+(session-outputs session ((id text) ...)) -> session
+
+what came of the tools it called, one that is not among them never run
+```
+
+### session-save
+
+```code
+(session-save home session) -> session
+```
+
+### session-trim
+
+```code
+(session-trim session) -> session
+
+what commands printed is let go of once there is too much, all of it at once, as what a server has read of a talk
+it need not read again till some of it is changed, but never that of what was asked last
+```
+
+### session-waits
+
+```code
+(session-waits session) -> (id ...)
+
+the tools it called that have no answer yet: each is to have one before anything else is said
+```
+
+### session-words
+
+```code
+(session-words session words) -> session
+
+something said to it
 ```
 
 ### set-focus-id

@@ -217,7 +217,10 @@
 							resp_body (if (or (eql (to-upper method) "HEAD") (< status 200) (= status 204) (= status 304))
 								"" (if (<= 300 status 399)
 									(http-read-body in resp_headers)
-									(http-read-body in resp_headers dest_stream progress))))
+									;a progress that throws has had enough: the rest is not wanted, so
+									;the connection is closed, and the error goes on
+									(catch (http-read-body in resp_headers dest_stream progress)
+										(progn (http-close conn) :nil)))))
 						(setq res (pmap
 								:status status :reason reason :proto proto
 								:headers resp_headers :body resp_body))

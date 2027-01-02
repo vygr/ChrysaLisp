@@ -13,8 +13,9 @@ default colours and state
 ### :colorise
 
 ```code
-(. syntax :colorise str) -> array
+(. syntax :colorise str [whole]) -> array
 
+a cell a byte, or whole, a cell a character, for text that is only read
 assign colours
 ```
 

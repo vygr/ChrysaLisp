@@ -1,0 +1,53 @@
+(import "lib/task/options.inc")
+(import "lib/agent/agent.inc")
+
+(defq usage `(
+(("-h" "--help")
+"Usage: ask [options] [word] ...
+
+    options:
+        -h --help: this help info.
+        -u --url address: the model's server, default
+            http://127.0.0.1:8000/v1
+        -m --model name: which of its models, default the
+            first it has.
+        -c --carry: carry on with the last there was, not a
+            new one.
+        -l --list: the sessions there are, the last spoken in
+            first.
+        -v --verbose: what it thinks, and what the commands
+            it runs print, as well.
+
+    Ask a language model of this machine something, of
+    the system or of anything else. It may look at the
+    files of the system to find out, and the commands it
+    runs to do so are shown, but it changes nothing.
+
+    eg.
+    ask how do I make a button light up")
+(("-u" "--url") ,(opt-str 'opt_u))
+(("-m" "--model") ,(opt-str 'opt_m))
+(("-c" "--carry") ,(opt-flag 'opt_c))
+(("-l" "--list") ,(opt-flag 'opt_l))
+(("-v" "--verbose") ,(opt-flag 'opt_v))
+))
+
+(defun main ()
+	;initialize pipe details and command args, abort on error
+	(when (and
+			(defq stdio (create-stdio))
+			(defq opt_u "http://127.0.0.1:8000/v1" opt_m :nil opt_c :nil opt_l :nil opt_v :nil args (options stdio usage)))
+		(defq last_kind :nil
+			told (lambda (kind text)
+				(when (and (nql kind :wait) (or opt_v (find kind '(:text :command))))
+					(and last_kind (or (nql kind last_kind) (eql kind :command)) (prin "\n"))
+					(prin (if (eql kind :command) (cat "> " text) text))
+					(stream-flush (io-stream 'stdout))
+					(setq last_kind kind))
+				(task-slice)))
+		(cond
+			(opt_l (each (lambda ((id title &ignore)) (print title)) (model-sessions)))
+			((empty? (rest args)) (print "ask: nothing asked, -h for help"))
+			(:t (defq why (. (Agent opt_u opt_m told (if opt_c "last")) :say (join (rest args) " ")))
+				(print)
+				(if why (print "ask: " why))))))

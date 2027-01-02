@@ -1,0 +1,21 @@
+(report-header "Agent: what is said, in the rows of its page")
+
+(import "apps/desktop/agent/page.inc")
+
+(defq ap_says (# (apply (const cat) (cat (list "") (map (# (if (< (logand %0 0xffffffff) 0x7f) (char (logand %0 0xff)) "^")) %0)))))
+(defun ap-rows (kind text width) (map ap_says (part-rows kind text width)))
+
+(assert-list-eq "folded at the words, a word too long at the edge, and an empty row after" '("one two" "three" "fourfive" "six" "")
+	(ap-rows :text "one two three fourfivesix" 8))
+(assert-list-eq "its marks are not shown, and a list hangs under its words" '("Head" "a code b" "^ one two" "  three" "")
+	(ap-rows :text "## Head\na `code` **b**\n* one two three" 9))
+(assert-list-eq "code is as it is, its marks too, and the lines of ``` are not" '("(a ** b)" "`c" "so" "")
+	(ap-rows :text "```lisp\n(a ** b)\n`c\n```\nso" 20))
+(assert-list-eq "code has inks of its own, the words one" '(:t :nil)
+	(map (lambda (text) (/= 1 (length (reduce (# (if (find (>> %1 32) %0) %0 (push %0 (>> %1 32)))) (first (part-rows :text text 40)) (list))))) '("```\n(defq a 1)\n```" "so it is")))
+(assert-list-eq "of what a command printed the first of it, and how much more" '("  1" "  2" "  3" "  4" "  5" "  6" "  and 2 lines more" "")
+	(ap-rows :output "1\n2\n3\n4\n5\n6\n7\n8" 20))
+(assert-list-eq "a talk in its parts" '((:user "look") (:text "I look") (:command "files x") (:output "x"))
+	(talk-parts (list (pmap :role "user" :content "look")
+		(pmap :role "assistant" :content "I look" :tool_calls (list (pmap :id "1" :function (pmap :name "run" :arguments "{\qcommand\q:\qfiles x\q}"))))
+		(pmap :role "tool" :tool_call_id "1" :content "x"))))

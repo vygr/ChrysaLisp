@@ -344,6 +344,12 @@ Key points:
 	`Button` shows one, its own `:tip_text`, so one given to a spinner is never
 	seen (2027-01-01).
 
+*	**Text that may be more than ASCII goes to a `Vdu` by `(utf8-cells line)`,**
+	`lib/text/utf8.inc`, a cell a character; a string as it is shows a dot for each byte
+	of one. Where its places matter, text that is edited, they are of bytes. A `Vdu`
+	draws its letters and no paper: what is black behind it is a filled flow or a
+	`Backdrop` it is in. `apps/desktop/agent/page.inc` has folding, inks and code.
+
 *	`ui-tool-tips` attaches a list of hover tips to a toolbar or stack. A
 	tip is a hint of one or two words, `"play, Esc"`, never a sentence: what
 	a button does in full is in the app's doc.
