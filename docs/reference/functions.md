@@ -2387,6 +2387,28 @@ the child of a node asked for, and the entry of it made
 open a list, and its frame, how it is to be laid out
 ```
 
+### best-by
+
+```code
+the most of each row in order, in lists one after another, and where the last of those is, one a row
+```
+
+### best-of
+
+```code
+the most likely of all the tokens, for so many rows of how much each is, and where they are. The most of each part is
+
+looked at first: a number less than the last of the best of those is not one of the best of all, which is nearly all
+```
+
+### best-sizes
+
+```code
+(best-sizes num num) -> (num ...)
+
+how many lists are made of so many numbers, the first time of so many each, and then of those lists, till it is the one
+```
+
 ### big?
 
 ```code
@@ -6053,6 +6075,38 @@ places in the world that stay doubles, not a mesh's singles,
 (doubles?? form) -> :t | :nil
 ```
 
+### draft-layer
+
+```code
+a layer of the drafter: a full attention and then a gate, each between two convolutions
+```
+
+### draft-sized
+
+```code
+each token's numbers brought to the one size
+```
+
+### draft-tensors
+
+```code
+(draft-tensors) -> ((key name ...) ...)
+```
+
+### draft-told
+
+```code
+what the big model was at after some of its layers, as the drafter keeps it of each token
+```
+
+### drafter-right
+
+```code
+(drafter-right path) -> :nil | path
+
+the folder of a drafter, if there is one there that these kernels can run
+```
+
 ### drop-selected
 
 ```code
@@ -9061,6 +9115,14 @@ a full attention, of all that is kept and these
 
 ```code
 a linear attention
+```
+
+### halves-by
+
+```code
+(halves-by tokens key first_row rows wide from stride to)
+
+some of the rows of a matrix of halves by the numbers of each token, each answer whole
 ```
 
 ### handler
@@ -12507,7 +12569,7 @@ from outside
 ### mixed
 
 ```code
-the streams of each token made one
+the streams of each token made one, put at to, a token's so far apart
 ```
 
 ### mkv-any-codec
@@ -12958,15 +13020,15 @@ the keys there are, of a server and of the mesh, each as a line of a file has it
 ### model-settings
 
 ```code
-(model-settings) -> (url model key)
+(model-settings) -> (url model key drafter)
 
-the model "" is the first the server has, and the key "" none
+the model "" is the first the server has, the key "" none, and the drafter "" the one beside the model if there is one
 ```
 
 ### model-settings-keep
 
 ```code
-(model-settings-keep url model key)
+(model-settings-keep url model key drafter)
 
 for the eyes of its owner alone, as the keys of the mesh are
 ```
@@ -13712,6 +13774,15 @@ samples it has and where it begins
 the buffers of a kernel or a pixel shader as they come to its
 
 function, from that number on, -> text to go after the other parameters
+```
+
+### msl-four
+
+```code
+(msl-four nodes args) -> :nil | str
+
+four floats of a buffer that are next to one another, as shaders write a vec4 of them, had by the one read: the
+compiler of Metal makes four of them, and where a buffer is read for most of the time that is a twentieth or more
 ```
 
 ### msl-inputs
@@ -29058,6 +29129,12 @@ a line as its tokens, and what each of them is: :text :symbol :keysym
 ended in, :text if it is not given, and the state that comes back is
 what this one ends in, to give with the next: it is not :text when a
 string is still open
+```
+
+### told-linear
+
+```code
+what a linear attention takes of some tokens, and what it keeps of them. What it is given is at given
 ```
 
 ### tool-arc-points

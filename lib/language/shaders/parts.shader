@@ -52,12 +52,18 @@
 	;one over the root of a mean of squares
 	(/ 1.0 (sqrt (+ x 1e-6f))))
 
-(defun turned :float (:float x y :int c :float place)
+(defun turned-by :float (:float x y :int c turns :float place)
 	;a number of a head turned by where its token is, y the other of its pair: a turn of each pair is so much slower
 	;than that of the one before, ten million times in all
-	(defq low (< c +full_turned) j (if low c (- c +full_turned))
-		angle (* place (exp (* (/ (float j) (float +full_turned)) -16.118095651f))))
+	(defq low (< c turns) j (if low c (- c turns))
+		angle (* place (exp (* (/ (float j) (float turns)) -16.118095651f))))
 	(+ (* x (cos angle)) (* (if low (- y) y) (sin angle))))
 
+(defun turned :float (:float x y :int c :float place)
+	(turned-by x y c +full_turned place))
+
+(defun rest-of :int (:int c turns)
+	(if (< c turns) (+ c turns) (- c turns)))
+
 (defun other-of :int (:int c)
-	(if (< c +full_turned) (+ c +full_turned) (- c +full_turned)))
+	(rest-of c +full_turned))

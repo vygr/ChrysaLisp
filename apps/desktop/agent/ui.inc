@@ -181,7 +181,7 @@
 
 (defun settings-took ()
 	;the settings as they are kept, read as it starts and after the window of them has gone
-	(bind '(url model key) (model-settings))
+	(bind '(url model key &ignore) (model-settings))
 	(setq *url* url *model* model *api_key* key *setup* :nil *state_asked* 0
 		*state* (unless (model-local? url) (cat "NOT on this machine: " (model-host url))))
 	(status *said*))

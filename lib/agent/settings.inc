@@ -1,7 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; Which model the user has: the address of its server, or the folder it is in
-; if this machine is to run it itself, the model of it, and the
-; key it asks for, in agent_server.tre of the user's home, that git and the sync leave
+; if this machine is to run it itself, the model of it, the key it asks
+; for, and the folder of a small one that guesses for it, in agent_server.tre of the user's home, that git and the sync leave
 ; out. And what a model is never to be shown: that key and those of the mesh.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -24,15 +24,15 @@
 (defun settings-file () (cat (model-home) +settings_name))
 
 (defun model-settings ()
-	; (model-settings) -> (url model key)
-	;the model "" is the first the server has, and the key "" none
-	(defq kept (config-kept (settings-file) +settings_version (scatter (Emap) :version +settings_version :url +model_url :model "" :key "")))
-	(list (. kept :find :url) (. kept :find :model) (. kept :find :key)))
+	; (model-settings) -> (url model key drafter)
+	;the model "" is the first the server has, the key "" none, and the drafter "" the one beside the model if there is one
+	(defq kept (config-kept (settings-file) +settings_version (scatter (Emap) :version +settings_version :url +model_url :model "" :key "" :drafter "")))
+	(gather kept :url :model :key :drafter))
 
-(defun model-settings-keep (url model key)
-	; (model-settings-keep url model key)
+(defun model-settings-keep (url model key drafter)
+	; (model-settings-keep url model key drafter)
 	;for the eyes of its owner alone, as the keys of the mesh are
-	(config-keep (settings-file) (scatter (Emap) :version +settings_version :url url :model model :key key))
+	(config-keep (settings-file) (scatter (Emap) :version +settings_version :url url :model model :key key :drafter drafter))
 	(pii-chmod (settings-file) +file_mode_own))
 
 (defun model-folder (url)

@@ -5,9 +5,10 @@ docs/reference/classes/Language.cwb
 ```
 
 ```code
-(Language path [num]) -> language
+(Language path [num path]) -> language
 
-a model, by the folder its weights are in, that keeps so many tokens of a talk at the most
+a model, by the folder its weights are in, that keeps so many tokens of a talk at the most, and the folder of a small
+one that guesses for it, else one in a folder draft/ of its own or beside it
 ```
 
 ### :close
@@ -32,6 +33,24 @@ as it is before the first token of a talk
 (. language :go_on nums) -> language
 
 it is as it was when it had heard just these
+```
+
+### :guess
+
+```code
+(. language :guess num num) -> (num ...)
+
+what a small model thinks comes after that token, which is the next but is not heard yet, so many of them. They are
+then heard with it, (:hear), and it is asked what it finds likely after each, (:likely place). Those before the
+first that is not what it was to be are right, and the rest are taken back, (:only)
+```
+
+### :guess_list
+
+```code
+(. language :guess_list num num) -> str
+
+the kernels of a guess of so many tokens after the next one, when it has heard so many
 ```
 
 ### :had_back
@@ -70,18 +89,19 @@ all that is kept of a talk, so it can be had back another day
 ### :kept_runs
 
 ```code
-(. language :kept_runs) -> ((at length) ...)
+(. language :kept_runs) -> ((buffer at length) ...)
 
-where in the state all there is of a talk is, in bytes: what the linear attentions have, and of each full one what
-it has of so many tokens
+where all there is of a talk is, in bytes: what the linear attentions have, and of each full one what it has of so
+many tokens, and the drafter's
 ```
 
 ### :likely
 
 ```code
-(. language :likely) -> ((much id) ...)
+(. language :likely [num]) -> ((much id) ...)
 
-the tokens that are the most likely next, the first of them first, no more than so many
+the tokens that are the most likely next, the first of them first, no more than so many: after the last it heard, or
+after that one of a few that it heard at once
 ```
 
 ### :load
@@ -90,6 +110,39 @@ the tokens that are the most likely next, the first of them first, no more than 
 (. language :load [lambda]) -> language
 
 the weights put on the GPU, a layer at a time, (said layer layers) told of each, and the room it works in
+```
+
+### :next_list
+
+```code
+(. language :next_list num) -> (str ...)
+
+the kernels of this go, which may be made already
+```
+
+### :next_made
+
+```code
+(. language :next_made num) -> language
+
+the kernels of the next go, if it is of so many tokens, made before they are wanted, while the GPU is busy
+```
+
+### :only
+
+```code
+(. language :only (num ...)) -> language
+
+of those it has heard since (:guess) only these, the first of them, are so: the linear attentions are as they were and
+are told of these again. All else that is kept is by where each token is, and is written over
+```
+
+### :piece_places
+
+```code
+(. language :piece_places) -> (((file at stream) ...) ...)
+
+where each part of the table of pieces is, by what it has of a row, its bytes, its scales and its biases
 ```
 
 ### :piece_rows
@@ -115,5 +168,13 @@ back from there. What is fed to it after, (:go_on) has to be told of
 (. language :read_pieces (num ...)) -> this
 
 those rows of the table put where the kernels have them: all their bytes, then the scales and then the biases
+```
+
+### :undone
+
+```code
+(. language :undone) -> language
+
+the last (:only) over, and let go of
 ```
 

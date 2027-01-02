@@ -5,9 +5,9 @@
 ;the settings of the user of the tests, put back after
 (defq se_file (cat (model-home) +settings_name) se_was (load se_file))
 (if se_was (pii-remove se_file))
-(assert-list-eq "this machine, its first model and no key, to begin with" (list +model_url "" "") (model-settings))
-(model-settings-keep "https://a.example/v1" "m" "key-of-a-test-1")
-(assert-list-eq "kept, for its owner alone" (list "https://a.example/v1" "m" "key-of-a-test-1" +file_mode_own)
+(assert-list-eq "this machine, its first model and no key, to begin with" (list +model_url "" "" "") (model-settings))
+(model-settings-keep "https://a.example/v1" "m" "key-of-a-test-1" "/a/draft")
+(assert-list-eq "kept, for its owner alone" (list "https://a.example/v1" "m" "key-of-a-test-1" "/a/draft" +file_mode_own)
 	(cat (model-settings) (list (logand (third (pii-fstat se_file)) +file_mode_perms))))
 (assert-eq "its key is not in what is shown, wherever it is" ":key (a key, not shown), (a key, not shown)" (secrets-hide ":key key-of-a-test-1, key-of-a-test-1"))
 (if se_was (save se_was se_file) (pii-remove se_file))

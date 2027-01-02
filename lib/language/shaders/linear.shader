@@ -27,9 +27,11 @@
 	(vec4 (dot four (work4 x)) (dot four (work4 (+ x stride))) (dot four (work4 (+ x (* 2 stride)))) (dot four (work4 (+ x (* 3 stride))))))
 
 (defun main :void (:int i)
-	;the same part of every row, and then the next, so what is done side by side reads the same of the tokens, and how many
-	;there are is asked the once, not for every four numbers: of a half more speed each
-	(defq parts (/ groups +row_groups) lines (* rows (/ (+ tokens +row_tokens -1) +row_tokens)) part (/ i lines) line (- i (* part lines))
+	;up to four tokens, or a matrix bigger than what the GPU has of its own, go along each row, as the bytes are in memory.
+	;More go through the one part of every row and then the next, as it is the tokens' numbers that are read the most. And how
+	;many tokens there are is asked the once, not for every four numbers
+	(defq parts (/ groups +row_groups) lines (* rows (/ (+ tokens +row_tokens -1) +row_tokens))
+		along (or (<= tokens 4) (> rows +rows_many)) line (if along (/ i parts) (mod i lines)) part (if along (- i (* line parts)) (/ i lines))
 		block (/ line rows) row (- line (* block rows)) at (+ (* row groups) (* part +row_groups)) v (+ bytes (* at +group_ints))
 		x (+ from (* block +row_tokens stride) (* part +row_part)) left (- tokens (* block +row_tokens)) sum 0.0 one (vec4 0.0) two (vec4 0.0))
 	(cond

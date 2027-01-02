@@ -14,7 +14,7 @@
 	;the model goes when nothing was asked for so long
 	+talker_idle (* 600 +second))
 
-(defq *talk* :nil *folder* "" *asked* (list) *state* "model unloaded" *select* :nil *main* :nil *beat* 0)
+(defq *talk* :nil *folder* "" *drafter* "" *asked* (list) *state* "model unloaded" *select* :nil *main* :nil *beat* 0)
 
 (defun talker-tell (one event &optional end why)
 	;what has come, to who asked, numbered
@@ -49,18 +49,19 @@
 
 (defun talker-has (folder)
 	; (talker-has path) -> :nil | why
-	;the model of that folder in memory
+	;the model of that folder in memory, and what guesses for it as the user has it set
+	(defq drafter (elem-get (model-settings) 3))
 	(cond
-		((and *talk* (eql folder *folder*)) :nil)
+		((and *talk* (eql folder *folder*) (eql drafter *drafter*)) :nil)
 		((not (pii-fstat (cat folder "/config.json"))) (cat "there is no model in " folder))
 		((language-taken) "another ChrysaLisp of this machine has a model in memory, and there is not room for two")
 		((eql (chat-state +model_url) "model loaded") (cat "the server at " +model_url " has its model in memory, and there is not room for two. Ask again when it has let go of it"))
 		(:t (talker-close)
-			(setq *state* "model loading 0%" *talk* (Talk folder))
+			(setq *state* "model loading 0%" *talk* (Talk folder :nil (if (nempty? drafter) drafter)))
 			(. *talk* :load (lambda (layer layers)
 				(setq *state* (str "model loading " (/ (* (inc layer) 100) layers) "%"))
 				(talker-tend)))
-			(setq *folder* folder *state* "model loaded")
+			(setq *folder* folder *drafter* drafter *state* "model loaded")
 			:nil)))
 
 (defun talker-answer (one)

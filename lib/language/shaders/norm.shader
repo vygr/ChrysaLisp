@@ -10,10 +10,13 @@
 (definput :int roots 0)
 (definput :int much 0)
 (definput :int to 0)
+;how wide what has a size of its own for each number is, and what is added to that
+(definput :int wide 8192)
+(definput :float plus 1.0)
 
 (defun main :void (:int i)
 	;a run of them to an index, as what one by itself costs is mostly the starting of it
-	(defq at (* i +run) token (/ at +streams_wide) c (- at (* token +streams_wide)) size (elem-get work (+ roots (/ at +wide)))
+	(defq at (* i +run) token (/ at wide) c (- at (* token wide)) size (elem-get work (+ roots (/ at +wide)))
 		x (+ from (* token stride) c))
 	(for (k 0 +run)
-		(elem-set work (+ to at k) (* (elem-get work (+ x k)) size (+ 1.0 (half much (+ c k)))))))
+		(elem-set work (+ to at k) (* (elem-get work (+ x k)) size (+ plus (half much (+ c k)))))))

@@ -23,7 +23,12 @@
 (defq
 	;as much as is kept on disc, the most it says to one question, how likely the next token is to be one of the less
 	;likely, as the model was given out, and how much of all that is likely is thought of
-	+talk_cache (* 768 1024 1024) +says_most 16384 +talk_heat 1f +talk_share 0.95f)
+	+talk_cache (* 768 1024 1024) +says_most 16384 +talk_heat 1f +talk_share 0.95f
+	;how many tokens are guessed at a time: with one more the kernels are in their way for eight, which costs more than it gives
+	+talk_guesses 3
+	;a guess costs as much as so many words by themselves. When of late it gave no more, this many are said with none, and
+	;then it is tried again
+	+talk_worth 2.1f +talk_again 24)
 
 ;what a talk is put by as: what was heard, and when it was last gone on from
 (enums +put 0
@@ -108,10 +113,15 @@
 		(if (> (+ i n) (length bytes)) (setq end i) (++ i)))
 	end)
 
-(defclass Talk (folder &optional kept) :nil
-	; (Talk path [num]) -> talk
-	;one that is talked with: a model, in the folder it was given out in, that keeps so many tokens at the most
-	(def this :words (Words folder) :language (Language folder (ifn kept 32768)) :folder folder :heard (nums) :puts (fill (list) +put_most :nil) :part :nil)
+(defclass Talk (folder &optional kept drafter) :nil
+	; (Talk path [num path]) -> talk
+	;one that is talked with: a model, in the folder it was given out in, that keeps so many tokens at the most, and a small
+	;one that guesses for it
+	(def this :words (Words folder) :language (Language folder (ifn kept 32768) drafter) :folder folder :heard (nums)
+		;the tokens of a guess it has heard, and how many of them are right so far
+		:round '() :right 0
+		;how many words a guess gave of late, and how many are to be said before the next
+		:luck 3f :rest 0 :puts (fill (list) +put_most :nil) :part :nil)
 
 	(defmethod :load (&optional said)
 		; (. talk :load [lambda]) -> talk
@@ -132,6 +142,7 @@
 		; (. talk :hear nums lambda) -> :t | :nil
 		;what it has not heard of these heard, from the longest of what was put by that they begin with. :nil if it was
 		;stopped
+		(. this :settle)
 		(raise :language :heard :puts)
 		(defq begins (# (and (< (length %0) (length ids)) (<= (length %0) (length heard))
 				(eql %0 (slice ids 0 (length %0))) (eql %0 (slice heard 0 (length %0))))) from 0 best :nil)
@@ -182,10 +193,40 @@
 		(. (get :language this) :put_by slot :nil)
 		(elem-set puts slot (list heard (pii-time))))
 
+	(defmethod :settle ()
+		; (. talk :settle) -> talk
+		;what it heard of a guess that was not right taken back
+		(raise :round :right :luck)
+		(when (> (length round) 1)
+			(def this :luck (setq luck (+ (* luck 0.875f) (* (n2f right) 0.125f))))
+			(if (< luck +talk_worth) (def this :rest +talk_again :luck (+ +talk_worth 0.25f))))
+		(if (< right (length round)) (. (get :language this) :only (slice round 0 right)))
+		(def this :round '() :right 0)
+		this)
+
+	(defmethod :say (id)
+		; (. talk :say num) -> talk
+		;the next token heard, which may be already, as the next of a guess. If not it is heard with a new guess of what is
+		;after it
+		(raise :language :heard :round :right)
+		(push heard id)
+		(cond
+			((and (< right (length round)) (= id (elem-get round right))) (def this :right (inc right)))
+			(:t (. this :settle)
+				(defq ids (list id) rest_of (get :rest this))
+				(if (> rest_of 0) (def this :rest (dec rest_of)))
+				(and (get :drafter language) (= rest_of 0) (< (+ (get :count language) +talk_guesses) (get :most language))
+					(setq ids (cat ids (. language :guess id +talk_guesses))))
+				(. language :hear ids)
+				(def this :round ids :right 1)))
+		this)
+
 	(defmethod :pick (heat)
 		; (. talk :pick float) -> num
 		;the next token, by chance as likely as it is thought to be, or the most likely if there is no heat
-		(defq likely (. (get :language this) :likely))
+		;after as much of a guess as is right
+		(raise :right)
+		(defq likely (. (get :language this) :likely (if (> right 0) (dec right))))
 		(cond
 			((<= heat 0f) (second (first likely)))
 			(:t (defq most (first (first likely)) all 0f shares (map (lambda ((much id)) (defq share (exp (/ (- much most) heat))) (setq all (+ all share)) share) likely)
@@ -239,10 +280,10 @@
 								(said (pmap kind text)))))
 					(when going
 						(++ many)
-						(. language :hear (list id))
-						(push (get :heard this) id)
+						(. this :say id)
 						(if (or stopped (>= many most_said)) (setq going :nil))))
 				(defq took (max 1 (- (pii-time) began)))
+				(. this :settle)
 				(told (pmap :choices (list (pmap :delta (pmap) :finish_reason (cond (stopped "stop") ((> calls 0) "tool_calls") ((>= many most_said) "length") ("stop"))))
 					:timings (pmap :predicted_n many :predicted_per_second (/ (* (n2d many) +double_second) (n2d took)))))))
 		this))

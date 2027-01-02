@@ -8,6 +8,9 @@
 ;assures lib/language/shaders/product lib/language/shaders/crowd lib/language/shaders/crowd_count
 ;assures lib/language/shaders/crowd_start lib/language/shaders/crowd_file lib/language/shaders/experts_many
 ;assures lib/language/shaders/down_many lib/language/shaders/values_many lib/language/shaders/roots
+;assures lib/language/shaders/halves lib/language/shaders/best lib/language/shaders/blank lib/language/shaders/draft_heads
+;assures lib/language/shaders/draft_scores lib/language/shaders/draft_values lib/language/shaders/draft_found
+;assures lib/language/shaders/draft_conv lib/language/shaders/draft_gate lib/language/shaders/draft_chain
 ;assures lib/language/shaders/scores lib/language/shaders/seen lib/language/shaders/squares lib/language/shaders/tops lib/language/shaders/unit
 ;assures lib/language/shaders/values
 ;stands on the files of lib/language/shaders .shader
@@ -163,6 +166,43 @@
 							(+ (elem-get ml_alone (+ ml_to one)) (elem-get ml_alone (+ ml_to one 1)))) '() 0 32)
 					(map! (# (elem-get ml_work (+ ml_to (* (+ at (!)) +taken) k))) '() 0 32)))
 			(list (% token +picked) +picked))) '(0 1 2 3 4)))
+
+;the drafter's kernels, each held to the sum it is, done here number by number
+(defq ml_halves (apply (const cat) (map! (# (char (elem-get '(0x3f80 0xbf00 0x4000 0x3e80 0xbf80) (% (* (!) 7) 5)) 2)) '() 0 4096)) ml_real '(1f -0.5f 2f 0.25f -1f)
+	ml_at (# (elem-get ml_real (% (* %0 7) 5))))
+(assert-list-eq "a matrix of halves by one token, four and nine" '(:t :t :t) (map (lambda (tokens)
+		(defq x (ml-some (* tokens 1024)) to (length x) ml_work (cat x (ml-none (* tokens 4))))
+		(ml-run "halves" 0 (* 4 (/ (+ tokens 7) 8)) ml_work (floats 0f) ml_halves (list 'wide 1024) (list 'rows 2) (list 'tokens tokens) (list 'stride 1024) (list 'to to))
+		(ml-close? (map! (lambda () (defq row (% (!) 2) from (* (/ (!) 2) 1024)) (reduce! (lambda (sum much) (+ sum (* much (ml_at (+ (* row 1024) (- (!) from)))))) (list x) 0f from (+ from 1024))) '() 0 (* tokens 2))
+			(ml-whole ml_work 2 (* tokens 2) to))) '(1 4 9)))
+
+;the most likely of two rows of 600, some of them as much as others: in order, the first of those alike first
+(defq ml_row (map! (# (n2f (% (* (!) 7919) 301))) '() 0 1200) ml_lists (+ 1200 (* 2 3 +best_two)) ml_work (cat (apply (const floats) ml_row) (ml-none (* 8 +best_two)))
+	ml_order (lambda (row) (slice (sort (map! (# (list %0 (- (!) (* row 600)))) (list ml_row) (* row 600) (* (inc row) 600)) (lambda ((a i) (b j)) (if (= a b) (- i j) (if (> a b) -1 1)))) 0 +best)))
+(ml-run "blank" 0 (* 8 +best_two) ml_work (floats 0f) "1234" (list 'to 1200))
+(ml-run "best" 0 1200 ml_work (floats 0f) "1234" (list 'count 600) (list 'made 3) (list 'to 1200))
+(ml-run "best" 0 (* 2 3 +best) ml_work (floats 0f) "1234" (list 'from 1200) (list 'count (* 3 +best)) (list 'lists 1) (list 'made 1) (list 'to ml_lists))
+(assert-list-eq "the most likely of a row, in order" (list (ml_order 0) (ml_order 1)) (map (lambda (row) (defq at (+ ml_lists (* row +best_two)))
+	(map! (lambda (much id) (list much (n2i id))) (list (slice ml_work at (+ at +best)) (slice ml_work (+ at +best) (+ at +best_two))) 0 +best)) '(0 1)))
+
+;a token and the one before it in a guess: the first has none
+(defq ml_x (ml-some (* 2 +wide)) ml_says (ml-some (* 2 +draft_sides)) ml_base (apply (const cat) (map! (# (char (elem-get '(0x3f80 0xbf00 0x4000 0x3e80 0xbf80) (% (* (!) 7) 5)) 2)) '() 0 (* 4 +wide)))
+	ml_to (+ (length ml_x) (length ml_says)) ml_work (cat ml_x ml_says (ml-none (* 2 +wide))))
+(ml-run "draft_conv" 0 (* 2 +wide) ml_work (floats 0f) ml_base (list 'says (length ml_x)) (list 'side 1) (list 'rest 0) (list 'to ml_to))
+(assert-true "a token of a guess with the one before" (every (lambda (i)
+	(defq token (/ i +wide) c (% i +wide) says (+ (* token +draft_sides) +draft_side (/ c +draft_group)) base (+ (* 2 +wide) c)
+		want (+ (elem-get ml_x i) (* (elem-get ml_x i) (+ (ml_at base) (elem-get ml_says says)))))
+	(if (> token 0) (setq want (+ want (* (elem-get ml_x c) (+ (ml_at (+ base +wide)) (elem-get ml_says (+ says +draft_groups)))))))
+	(< (abs (- want (elem-get ml_work (+ ml_to i)))) 0.001f)) (list 0 17 2047 2048 3000 4095)))
+
+;a guess of two: each the one that goes best after the one before, which is not always the one most likely by itself
+(defq ml_rows (lambda (fn) (apply (const cat) (map! (# (char (fn (/ (!) +draft_rank) (% (!) +draft_rank)) 2)) '() 0 (* 40 +draft_rank))))
+	;a token goes after the one that is one less, by a number that is theirs alone
+	ml_weights (cat (ml_rows (lambda (id c) (if (= c (% (inc id) 40)) 0x4120 0))) (ml_rows (lambda (id c) (if (= c id) 0x3f80 0))))
+	ml_list (lambda (ids) (cat (apply (const floats) (map! (# (- 9f (n2f (!)))) '() 0 +best)) (apply (const floats) (map! (const n2f) (list (cat ids (map! (const !) '() 20 40))) 0 +best))))
+	ml_work (cat (ml_list '(5 9 8)) (ml_list '(3 2 9)) (fill (floats) (* 2 +draft_rank) 1f) (floats 7f) (ml-none 2)) ml_to (- (length ml_work) 2))
+(ml-run "draft_chain" 0 1 ml_work (floats 0f) ml_weights (list 'places (* 2 +best_two)) (list 'ids (dec ml_to)) (list 'guesses 2) (list 'before 0) (list 'after (* 20 +draft_rank)) (list 'to ml_to))
+(assert-list-eq "guesses that go one after another" '(8 9) (map! (const n2i) (list ml_work) ml_to))
 
 ;what three tokens find in ten places, by each head, and how much they looked at in all
 (defq ml_asks (* 3 +full_heads) ml_work (cat (ml-some (* ml_asks 10)) (ml-none (+ ml_asks (* ml_asks +full_out)))) ml_state (ml-some (* 12 +full_keys_wide)) ml_to (* ml_asks 11))

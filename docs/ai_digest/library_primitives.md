@@ -4785,7 +4785,7 @@ model, 36 GB.
 *	**`Talk`**: One that is talked with, `lib/language/talk.inc`. What it
 	has heard it does not hear again.
 
-	*	`(Talk folder [kept]) -> talk`
+	*	`(Talk folder [kept drafter]) -> talk`
 
 	*	`(. talk :load [(said layer layers)]) -> talk`
 
@@ -4799,7 +4799,9 @@ model, 36 GB.
 	*	`(. words :ids str) -> (num ...)`, `(. words :text (num ...)) -> str`
 
 *	**`Language`**: The model itself, `lib/language/model.inc`: `(:hear
-	ids)` tokens taken, `(:likely)` what would be next.
+	ids)` tokens taken, `(:likely)` what would be next. With a drafter,
+	`(:guess id num)` what may come after one, and `(:only ids)` those of
+	them that were right.
 
 *	**`weights-open` / `weights-laid` / `weights-load`**: The tensors of
 	`.safetensors` files, put in a buffer of the GPU,

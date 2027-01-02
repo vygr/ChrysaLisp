@@ -76,6 +76,10 @@ The last button opens a small window of its own, as the file picker is.
 * **model** is which of its models, the first it has if it is left empty. The glass
   asks the server what it has, and a click on one picks it.
 
+* **folder of a small model that guesses for it** is for a model that the system runs
+  itself: some are given out with one, and it says code and the like half as quickly again
+  with it. Left empty, it is looked for in `draft/` in the model's folder or beside it.
+
 * **key** is for a server that asks for one. It is kept in `agent_server.tre` of your folder,
   that only you may read and that git and the sync leave out. It is sent to this
   machine or over `https://`, never where it could be read on its way.

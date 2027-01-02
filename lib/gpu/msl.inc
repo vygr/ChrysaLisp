@@ -29,6 +29,16 @@
 (defun msl-num (val)
 	(if (eql (first (setq val (str val))) "-") (cat "(" val ")") val))
 
+(defun msl-four (nodes args)
+	; (msl-four nodes args) -> :nil | str
+	;four floats of a buffer that are next to one another, as shaders write a vec4 of them, had by the one read: the
+	;compiler of Metal makes four of them, and where a buffer is read for most of the time that is a twentieth or more
+	(and (= (length args) 4) (every (# (and (eql (second %0) :op) (eql (third %0) 'elem-get) (eql (first %0) :float))) nodes)
+		;the first is a buffer, and where in it in brackets
+		(defq one (first args) from (find "[" one) buffer (slice one 0 from) at (slice one (inc from) -2))
+		(every (# (eql %0 (if (= (!) 0) (cat buffer "[" at "]") (cat buffer "[(" at " + " (str (!)) ")]")))) args)
+		(cat "float4(*(device const packed_float4 *)(" buffer " + " at "))")))
+
 (defun msl-expr (node)
 	(sh-fold node (lambda (node args)
 			(bind '(type tag a &optional b) node)
@@ -60,6 +70,7 @@
 						((and (eql a 'mod) (eql type :int)) (cat "((" (first args) " % " (second args) " + " (second args) ") % " (second args) ")"))
 						((eql a 'bits-float) (cat "as_type<float>(" (first args) ")"))
 						((eql a 'unpack-unorm) (cat "unpack_unorm4x8_to_float(uint(" (first args) "))"))
+						((and (eql a 'vec4) (msl-four b args)))
 						((find a '(vec2 vec3 vec4)) (cat (msl-type type) "(" (join args ", ") ")"))
 						((find a '(min max mod clamp mix))
 							;a float that goes with a vector is made a vector

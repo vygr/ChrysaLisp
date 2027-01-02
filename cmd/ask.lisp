@@ -61,7 +61,7 @@
 			(opt_l (each (lambda ((id title &ignore)) (print title)) (model-sessions)))
 			((empty? (rest args)) (print "ask: nothing asked, -h for help"))
 			(:t ;as the user has it set, unless it is said here, and a key is for the server it is of
-				(bind '(url model key) (model-settings))
+				(bind '(url model key &ignore) (model-settings))
 				(defq why (. (Agent (ifn opt_u url) (ifn opt_m (if opt_u :nil model)) told (if opt_c "last") (if opt_u :nil key)) :say (join (rest args) " ")))
 				(print)
 				(if why (print "ask: " why))))))

@@ -11,7 +11,7 @@
 	;so many numbers that are next to each other are made by one thread, where each is little work
 	+run 8
 	;and where a few tokens are taken at once, so many of them by parts of a row of so many bytes
-	+row_tokens 8 +row_part 512 +row_groups 8
+	+row_tokens 8 +row_part 512 +row_groups 8 +rows_many 65536
 	;so many bytes have a scale and a bias of their own, a group
 	+group 64 +group_ints 16
 	;the most parts of a row, the most tokens taken at once, and the most parts of the places a full attention looks at
@@ -46,4 +46,18 @@
 	;what an expert's gate is, a row by itself, is of so many parts, what it gives is of so many, and all of them
 	+gate_parts 8 +expert_parts 2 +taken_parts 18
 	;the pieces of text round a token: a key for each stream, then the value
-	+piece_value 8192 +piece_rows 10240)
+	+piece_value 8192 +piece_rows 10240
+	;what is the most likely next, so many of them, found from so many lists of as many at a time
+	+best 20 +best_two 40 +best_lists 12
+	;the drafter, a small model that guesses a few tokens: its layers, what it is told of the big one, as wide as so many of
+	;its layers, and the most tokens of a guess with the one it goes on from
+	+draft_layers 5 +draft_wide 10240 +draft_most 8
+	;its heads, and of them those that have a key, each so wide, and as much of it as is turned
+	+draft_heads 16 +draft_keys 2 +draft_shared 8 +draft_head 128 +draft_turned 64 +draft_keys_wide 256 +draft_out 129
+	;where the rows are of the one matrix its three are laid as, and how many places it looks back at
+	+draft_key 2048 +draft_rows 2560 +draft_back 2047
+	;its convolution is of a token and the one before, by groups of so many numbers, once before and once after
+	+draft_groups 128 +draft_group 16 +draft_side 256 +draft_sides 512
+	+draft_gate 6144
+	;each guess is of so many that are likely, by how well one goes after another, each of them so many numbers
+	+draft_choice 16 +draft_rank 256)

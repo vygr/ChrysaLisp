@@ -67,6 +67,43 @@ another gate says.
   bytes of it are wanted a token, so it is never loaded: they are read from the
   file, a tenth of a millisecond.
 
+## A Small Model That Guesses
+
+A model of this make may be given out with a small one, a drafter, of five
+layers and 400 MB. It is told what the big one was at after five of its layers,
+and guesses what comes next. The big one then hears the guesses with the token
+before them, all at once, which takes less than one after another, as its
+weights are read the once for all of them. Each guess that is what the big one
+would have said itself is kept, and at the first that is not the big one has its
+own word for that place already. So a wrong guess costs time and is never a
+wrong word.
+
+```vdu
+(. language :guess id 3)				; -> (num num num), after the token id
+(. language :hear (cat (list id) guesses))
+(. language :likely 0)					; what is likely after id, 1 after the first guess
+(. language :only (list id first_guess))	; the rest were wrong
+```
+
+* **What was heard and is wrong is taken back**, `(:only)`. What a full
+  attention keeps is by where a token is, and is written over. A linear one has
+  mixed them all into what it keeps, so that is put by before each guess, had
+  back, and told again of those that were right, from what each layer was given,
+  which is kept for it: not the whole model again.
+
+* **Three guesses at a time.** Of five tokens or more the kernels go their way
+  for eight, which costs more than a fourth guess gives.
+
+* **How much it gives goes by the text.** On an M4 Max a round of three is 35
+  milliseconds and a token by itself 17, so a round has to give more than two.
+  Code gave 3.4, and 97 tokens a second, a talk thought aloud 2.5 and prose 2.2.
+  Where it gives too little for a while the talk goes on without, `+talk_worth`,
+  and tries again.
+
+* Its folder is the third argument of `(Language)` and `(Talk)`, or `draft/` in
+  the model's own folder or beside it. With none there, or one that is not as
+  these kernels have it, there are no guesses.
+
 ## What Made It Quick
 
 * **A row is cut in parts.** A thread that goes through a row of 2,048 weights
@@ -112,7 +149,19 @@ another gate says.
 
 * **Fewer than 33 tokens are taken eight at a time**, `shaders/linear.shader`, a
   thread a part of a row by all eight, as the reading and the unpacking of a
-  byte is what costs. Eight are 42 milliseconds where one is 19.
+  byte is what costs. Up to four go along each row, as the bytes are in memory:
+  one part of every row and then the next took twice as long for a matrix that
+  is bigger than what the GPU has of its own, and a bench of a small matrix does
+  not show it.
+
+* **The next token's kernels are put in their list while the GPU is at this
+  one**, as they are the same whatever it is, `(:next_made)`. The GPU waited for
+  that, and goes slower for a while after each wait.
+
+* **The most likely tokens are found by the GPU**, `shaders/best.shader`. Each
+  number finds its own place by how many are more, so none waits for another,
+  and nearly all stop at once, as they are less than the last of the best that
+  each part has.
 
 * **The tokens are filed by the experts they want**, `shaders/crowd.shader`, so
   that an expert is a product as well, of the tokens that want it. From 96
