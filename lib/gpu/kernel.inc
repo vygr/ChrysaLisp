@@ -13,14 +13,18 @@
 (import "service/lock/app.inc")
 (import "././files/cache.inc")
 
+(defun sh-matrices? (program)
+	;is this a product that this node's GPU has matrices for: Apple's own have, those of other makers in a Mac have not
+	(and (= (gpu-format) +gpu_code_msl) (eql (str (cpu)) "arm64") (shader-product program)))
+
 (defun shader-gpu-code (program)
 	; (shader-gpu-code program) -> :nil | (code layout)
 	;the kernel's code for this node's GPU, MSL or SPIR-V, and its layout
 	;as (gpu-kernel) takes it, :nil if it has none
-	(defq bufs (shader-buffers program) reads (length (filter (# (eql (third %0) :read)) bufs))
-		layout (list reads (- (length bufs) reads) 1 +sh_kernel_threads 1 1))
+	(defq bufs (shader-buffers program) reads (length (filter (# (eql (third %0) :read)) bufs)) matrices (sh-matrices? program)
+		layout (list reads (- (length bufs) reads) 1 (if matrices +msl_product_threads +sh_kernel_threads) 1 1))
 	(case (gpu-format)
-		(+gpu_code_msl (list (shader-msl-kernel program) layout))
+		(+gpu_code_msl (list (if matrices (shader-msl-product program) (shader-msl-kernel program)) layout))
 		(+gpu_code_spirv (list (shader-spirv-kernel program) layout))))
 
 (defun shader-gpu-kernel (program)
@@ -87,15 +91,16 @@
 	(defq names (map (const first) (shader-buffers program)))
 	(map (lambda ((name &ignore)) (elem-get bufs (find name names))) (sh-buffer-order program)))
 
-(defun shader-gpu-groups (from to)
-	; (shader-gpu-groups from to) -> (x y z)
+(defun shader-gpu-groups (program from to)
+	; (shader-gpu-groups program from to) -> (x y z)
 	;the groups of threads that are all of a range
-	(list (/ (+ (- to from) (dec +sh_kernel_threads)) +sh_kernel_threads) 1 1))
+	(defq size (if (sh-matrices? program) +product_size +sh_kernel_threads))
+	(list (/ (+ (- to from) (dec size)) size) 1 1))
 
 (defun shader-gpu-batched (program kernel block from to bufs)
 	; (shader-gpu-batched program kernel block from to (buffer ...)) -> str
 	;the kernel over a range as one of a list for (gpu-batch), all as (shader-gpu-run) has it
-	(gpu-batched kernel (shader-gpu-buffers program bufs) (shader-range program block from to) (shader-gpu-groups from to)))
+	(gpu-batched kernel (shader-gpu-buffers program bufs) (shader-range program block from to) (shader-gpu-groups program from to)))
 
 (defun shader-gpu-dispatch (program kernel block from to bufs)
 	; (shader-gpu-dispatch program kernel block from to (buffer ...)) -> :nil | ticket
@@ -106,7 +111,7 @@
 	;for no indices, or a kernel that did not build. block, bufs as
 	;(shader-gpu-run) has them
 	(unless (>= from to)
-		(gpu-dispatch kernel (shader-gpu-buffers program bufs) (shader-range program block from to) (shader-gpu-groups from to))))
+		(gpu-dispatch kernel (shader-gpu-buffers program bufs) (shader-range program block from to) (shader-gpu-groups program from to))))
 
 (defun shader-gpu-run (program kernel block from to bufs)
 	; (shader-gpu-run program kernel block from to (buffer ...)) -> :t | :nil

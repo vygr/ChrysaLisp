@@ -28,9 +28,9 @@
 	; (se-made text) -> :nil | str
 	;all of a program read and checked, and put in each language there is
 	;for its kind: :nil, or what was wrong. The field of a mesh has inputs
-	;and no main, that is put round it as it is loaded, so has one here
+	;and no main, that is put round it as it is loaded, so has one here. A product's is made of what it says
 	(task-slice)
-	(unless (some (# (and (list? %0) (eql (first %0) 'defun) (eql (second %0) 'main))) (shader-read (string-stream text)))
+	(unless (some (# (and (list? %0) (or (eql (first %0) 'defproduct) (and (eql (first %0) 'defun) (eql (second %0) 'main))))) (shader-read (string-stream text)))
 		(setq text (cat text "\n" se_main)))
 	(catch (progn
 			(defq program (shader-full (shader-from-text text)) stage (shader-stage program) pair (cond
@@ -38,7 +38,7 @@
 					((eql stage :vertex) (list program se_plain))))
 			(cond
 				(pair (each (# (apply %0 pair)) (list shader-msl-pair shader-glsl-pair shader-spirv-pair)))
-				((eql stage :kernel) (each (# (%0 program)) (list shader-msl-kernel shader-spirv-kernel))))
+				((eql stage :kernel) (each (# (%0 program)) (cat (list shader-msl-kernel shader-spirv-kernel) (if (shader-product program) (list shader-msl-product) '())))))
 			:nil)
 		(str %0)))
 

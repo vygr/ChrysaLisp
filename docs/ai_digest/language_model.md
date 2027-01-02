@@ -8,8 +8,8 @@ its answers from it, `docs/apps/agent.md`, and so can any app.
 
 It is of one make of model, and says so of any other: 35 billion weights of 8
 bits, 36 GB of them on the GPU, so it is for a machine with 64 GB of memory that
-its GPU shares. On an M4 Max it is loaded in 8.5 seconds, hears 200 tokens a
-second and says 45 to 60.
+its GPU shares. On an M4 Max it is loaded in 8.5 seconds, hears 250
+tokens a second, or 550 of a text it has met before, and says 45 to 60.
 
 ```vdu
 (import "lib/language/talk.inc")
@@ -103,9 +103,15 @@ another gate says.
   small reads, 0.2 seconds of a file not met before, as long as the GPU is at
   the 64 before them.
 
-What was tried for a prompt and gave nothing: four rows a thread, and all the
-tokens of a row together before the next. Both were slower. What holds it is the
-sums, some 780 billion weights a second.
+* **A prompt is taken 256 tokens at once, as products of two matrices**,
+  `(defproduct)` of the shader language, from 16 tokens up: the numbers of a
+  block of each matrix are unpacked once for all that they meet. What the full
+  attention finds is one too, while all it looks at is 2,048 places: 6
+  milliseconds where it was 174.
+
+* **The tokens are filed by the experts they want**, `shaders/crowd.shader`, so
+  that an expert is a product as well, of the tokens that want it. From 96
+  tokens up, as with fewer hardly two want the same one.
 
 ## Held To What It Should Be
 
@@ -123,6 +129,12 @@ likeliest token every time. Two of four answers were the same to the byte. The
 other two part at a token where the next best was behind by 0.14 and 0.20 of a
 score near 40: the server works in floats of 16 bits, which there are 0.25
 apart, and this in 32.
+
+Two ways of doing the same sums agree to five parts in a hundred thousand, till
+a token wants two experts, its eighth and its ninth, so nearly alike that the
+last place of a float is between them. Then each way may take the other one, and
+the numbers are a little different from there on. Which it takes says nothing of
+either.
 
 No machine is asked to have such a model to run the tests: `tests/lib/language/`
 makes small ones of its own, and runs the kernels on the CPU.

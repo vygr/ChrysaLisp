@@ -33,7 +33,8 @@
 ;	for each texture read filtered, (deftexture name :mip), seen :t for
 ;	a pixel shader seen through, (defseen), reversed :t for a vertex
 ;	shader whose depth is reversed, (defreversed), and exact :t for a
-;	pixel shader whose colour is a number, (defexact)
+;	pixel shader whose colour is a number, (defexact), and product (count
+;	name) of a kernel that is a product, (shader-product)
 ;
 ;a file with no main is not a shader, it is functions, kind :func. Each
 ;can be made into a native function that Lisp calls, with numbers,
@@ -114,13 +115,13 @@
 	*sh_others* '(not float int bits-float pow atan2 clamp mix dot cross length normalize reflect texture elem-get jitter)
 	;of ints, and >> keeps the sign, as a GPU's does
 	*sh_bits* '(logand logior logxor << >>)
-	*sh_words* '(defq enums bits definput defconst defglobal defattr definstance defvarying deftexture defbuffer defseen defreversed defexact defun
+	*sh_words* '(defq enums bits definput defconst defglobal defattr definstance defvarying deftexture defbuffer defseen defreversed defexact defproduct defun
 		defq setq if when cond progn for break return elem-set))
 
 (enums +program 0
 	(enum inputs consts globals funcs stage key text plan))
 (enums +stage 0
-	(enum kind attrs varyings textures buffers instances mips seen reversed exact))
+	(enum kind attrs varyings textures buffers instances mips seen reversed exact product))
 ;what a name is known as, as a program is read, (sh-find): its type, its
 ;kind, as an expr has it, or :texture or :buffer, then which of those it
 ;is, or of a local yet to have a type its :defq, and a buffer's :read or
@@ -365,7 +366,8 @@
 		((find op *sh_gen1*)
 			(and (= n 1) (sh-float? a) a))
 		((find op *sh_gen2*)
-			(and (= n 2) (sh-float? a) (or (eql a b) (eql b :float)) a))
+			;of ints too, mod with the sign of what it is by, as it is of floats
+			(and (= n 2) (or (and (eql a :int) (eql b :int)) (and (sh-float? a) (or (eql a b) (eql b :float)))) a))
 		((find op '(pow atan2))
 			(and (= n 2) (sh-float? a) (eql a b) a))
 		((eql op 'clamp)
@@ -884,6 +886,29 @@
 				(dir-list folder))
 			:t) 11))
 
+;a kernel that is the product of two matrices, (defproduct work count), says so and not how: (left block line k) gives
+;four numbers of a line of the one from k on, (right block row k) four of a row of the other, and (place block line row)
+;where in that buffer the sum over count of them all goes, less than 0 nowhere. (wanted block), if there is one, says if
+;any of a block goes anywhere, so that one of which none does costs nothing. A block is so many lines by so many
+;rows, and the kernel is run over all the sums of its blocks, +product_size each. Here it is made a main as any other,
+;a sum an index, which every back end takes, and a back end that has a quicker way goes by the three
+(defq +product_lines 32 +product_rows 32 +product_size (* +product_lines +product_rows)
+	+product_line_mask (dec +product_lines) +product_row_mask (dec +product_rows)
+	;a length is a whole number of these
+	+product_run 64)
+
+(defun sh-product-main (buffer wants)
+	;the main of a product that puts its sums in that buffer, of all its blocks or of those wanted, its names ones that a
+	;source is not likely to have
+	`(defun main :void (:int product_i)
+		(defq product_block (/ product_i ,+product_size) product_line (logand (/ product_i ,+product_rows) ,+product_line_mask)
+			product_row (logand product_i ,+product_row_mask) product_at -1 product_sum 0.0)
+		(when ,(if wants '(wanted product_block) :t) (setq product_at (place product_block product_line product_row)))
+		(when (>= product_at 0)
+			(for (product_k 0 :product_fours)
+				(setq product_sum (+ product_sum (dot (left product_block product_line (* product_k 4)) (right product_block product_row (* product_k 4))))))
+			(elem-set ,buffer product_at product_sum))))
+
 (defun shader-compile (forms &optional head_only)
 	; (shader-compile forms [head_only]) -> program
 	;with head_only only what a caller of a ready made function needs is
@@ -891,8 +916,10 @@
 	;function gives and takes. No body is read or checked, and the consts
 	;and globals are :lazy. (shader-full) reads the rest when it is wanted.
 	(defq syms (list) funcs (list) inputs (list) consts (list) globals (list)
-		attrs (list) instances (list) varyings (list) textures (list) mips 0 seen :nil reversed :nil exact :nil buffers (list) sets_varying :nil
+		attrs (list) instances (list) varyings (list) textures (list) mips 0 seen :nil reversed :nil exact :nil product :nil buffers (list) sets_varying :nil
 		const_only :nil ret_type :nil loop_depth 0 lifts 0)
+	(if (defq form (some (# (if (list? %0) (if (eql (first %0) 'defproduct) %0))) forms))
+		(setq forms (cat forms (list (sh-product-main (second form) (some (# (if (list? %0) (and (eql (first %0) 'defun) (eql (second %0) 'wanted)))) forms))))))
 	(each (lambda (form)
 			;a big one takes a while, the node's other tasks have their turns
 			(task-slice)
@@ -959,6 +986,18 @@
 					;a pixel shader whose colour is a number, (shader-exact)
 					(unless (= n 0) (sh-err "wrong number of args" form))
 					(setq exact :t))
+				((eql op 'defproduct)
+					;a kernel that is a product, the buffer its sums go in, and how
+					;many numbers each is of, (shader-product)
+					(unless (= n 2) (sh-err "wrong number of args" form))
+					(if product (sh-err "a kernel is one product" form))
+					(setq product :t)
+					(unless head_only
+						(unless (and (eql (second (defq e (sh-const-int (third form)))) :lit) (> (setq product (third e)) 0) (= (% product +product_run) 0))
+							(sh-err "a product is of a whole number of 64s" form))
+						;the size of a block is there by name
+						(push syms (list :product_fours :int :enum (/ product 4)) (list (sym "+product_lines") :int :enum +product_lines) (list (sym "+product_rows") :int :enum +product_rows))
+						(setq product (list product name))))
 				((eql op 'defbuffer)
 					;an array of a kernel, of 32 bit floats or ints, that it reads,
 					;or reads and writes, given beside the inputs, or of a pixel
@@ -1048,9 +1087,16 @@
 	(and seen (nql kind :pixel) (sh-err "only a pixel shader is seen through" 'defseen))
 	(and reversed (nql kind :vertex) (sh-err "only a vertex shader has its depth reversed" 'defreversed))
 	(and exact (nql kind :pixel) (sh-err "only a pixel shader is exact" 'defexact))
+	(and product (not head_only)
+		(each (lambda (name type)
+				(unless (and (defq f (sh-func name)) (eql (second f) type) (lmatch? (map (const second) (third f)) '(:int :int :int)))
+					(sh-err "a product has (left block line k) and (right block row k), a :vec4, and (place block line row), an :int" name)))
+			'(left right place) '(:vec4 :vec4 :int))
+		(and (defq f (sh-func 'wanted)) (nand (eql (second f) :bool) (lmatch? (map (const second) (third f)) '(:int)))
+			(sh-err "a product's (wanted block) is a :bool" 'wanted)))
 	(if head_only
-		(list inputs :lazy :lazy funcs (list kind attrs varyings textures buffers instance_count mips seen reversed exact) :nil :nil :nil)
-		(list inputs consts globals funcs (list kind attrs varyings textures buffers instance_count mips seen reversed exact) (shader-key (str forms)) :nil :nil)))
+		(list inputs :lazy :lazy funcs (list kind attrs varyings textures buffers instance_count mips seen reversed exact product) :nil :nil :nil)
+		(list inputs consts globals funcs (list kind attrs varyings textures buffers instance_count mips seen reversed exact product) (shader-key (str forms)) :nil :nil)))
 
 (defun shader-read (stream)
 	; (shader-read stream) -> forms
@@ -1070,6 +1116,11 @@
 		;all before its key, which is that of the source it was loaded from
 		(times +program_key (elem-set program (!) (elem-get full (!)))))
 	program)
+
+(defun shader-product (program)
+	; (shader-product program) -> :nil | (num name)
+	;of a kernel that is a product, (defproduct), how many numbers each sum is of, and the buffer they go in
+	(shader-stage-of (shader-full program) +stage_product))
 
 (defun shader-const (program name)
 	; (shader-const program name) -> :nil | num | str

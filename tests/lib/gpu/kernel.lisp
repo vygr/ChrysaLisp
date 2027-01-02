@@ -207,6 +207,46 @@
 		(gpu-buffer-free kt_pbuf)
 		(gpu-kernel-free kt_pkernel)))
 
+;min, max and mod of ints, each way about, on the CPU and on the GPU, which have them each its own way
+(defq kt_ints (kt-src "(defbuffer b :int :write)" "(defun main :void (:int i)"
+		"	(defq x (- (/ i 3) 7) y (if (< (- i (* (/ i 3) 3)) 2) 5 -5))"
+		"	(elem-set b i (+ (* (mod x y) 10000) (* (min x y) 100) (max x y))))")
+	kt_want (map! (lambda () (defq x (- (/ (!) 3) 7) y (if (< (% (!) 3) 2) 5 -5)) (+ (* (% (+ (% x y) y) y) 10000) (* (min x y) 100) (max x y))) '() 0 45)
+	kt_way (lambda (kernel)
+		(defq out (str-alloc (* 45 4)))
+		(shader-run kt_ints (shader-vp-kernel kt_ints) kernel '() 0 45 (list out))
+		(map! (# (get-int out (* (!) 4))) '() 0 45)))
+(assert-list-eq "min, max and mod of ints on the CPU" kt_want (kt_way :nil))
+(if (defq kt_kernel (shader-gpu-kernel kt_ints))
+	(assert-list-eq "and on the GPU" kt_want (kt_way kt_kernel))
+	(test-skip "min, max and mod of ints on the GPU" "this node has no GPU"))
+(if kt_kernel (gpu-kernel-free kt_kernel))
+
+;a kernel that is a product of two matrices, three blocks of it: of 40 lines, so the second block is part empty, by 32 rows,
+;and the third is nowhere. Each sum is that of Lisp, on the CPU and on the GPU, which has a way of its own for it
+(defq kt_product (kt-src "(defbuffer xs :float :read) (defbuffer ys :float :read) (defbuffer out :float :write)"
+		"(definput :int lines 1)"
+		"(defproduct out 128)"
+		"(defun four :vec4 (:int at) (vec4 (elem-get xs at) (elem-get xs (+ at 1)) (elem-get xs (+ at 2)) (elem-get xs (+ at 3))))"
+		"(defun left :vec4 (:int block line k) (defq one (+ (* block +product_lines) line)) (if (< one lines) (four (+ (* one 128) k)) (vec4 0.0)))"
+		"(defun right :vec4 (:int block row k) (defq at (+ (* row 128) k)) (vec4 (elem-get ys at) (elem-get ys (+ at 1)) (elem-get ys (+ at 2)) (elem-get ys (+ at 3))))"
+		"(defun place :int (:int block line row) (defq one (+ (* block +product_lines) line)) (if (< one lines) (+ (* one +product_rows) row) -1))")
+	kt_some (lambda (n by) (apply (const floats) (map! (# (/ (n2f (- (% (* (!) by) 2001) 1000)) 1000f)) '() 0 n)))
+	kt_lines 40 kt_xs (kt_some (* kt_lines 128) 7919) kt_ys (kt_some (* +product_rows 128) 6151)
+	kt_want (reduce (lambda (out line) (each! (lambda (i) (push out (nums-dot (slice kt_xs (* line 128) (* (inc line) 128)) (slice kt_ys (* (!) 128) (* (inc (!)) 128)))))
+			(list (map! (const !) '() 0 +product_rows))) out) (map! (const !) '() 0 kt_lines) (floats))
+	kt_way (lambda (kernel)
+		(defq out (fill (floats) (* 96 +product_rows) -7f))
+		(shader-run kt_product (shader-vp-kernel kt_product) kernel (list (list 'lines kt_lines)) 0 (* 3 +product_size) (list kt_xs kt_ys out))
+		;how far off any is, and that nothing was put past the last line
+		(list (every (# (< (abs (- %0 %1)) 0.001f)) kt_want out) (some! (# (= %0 -7f)) (list out) :t (length kt_want) -1))))
+(assert-list-eq "a product on the CPU" '(:t :t) (kt_way :nil))
+(if (defq kt_kernel (shader-gpu-kernel kt_product))
+	(assert-list-eq "a product on the GPU" '(:t :t) (kt_way kt_kernel))
+	(test-skip "a product on the GPU" "this node has no GPU"))
+(if kt_kernel (gpu-kernel-free kt_kernel))
+(assert-error "a product says how its matrices are had" (kt-src "(defbuffer b :float :write) (defproduct b 64) (defun left :vec4 (:int block line k) (vec4 1.0))") {Shader, })
+
 (undef (env) 'kt-src 'kt-refused 'kt-zeros 'kt-fzeros 'kt_prog 'kt_n 'kt_from 'kt_to 'kt_vals 'kt_src 'kt_cols
 	'kt_cdst 'kt_cpk 'kt_native 'kt_vdst 'kt_vpk 'kt_kernel 'kt_bufs 'kt_new 'kt_at
 	'kt-math)

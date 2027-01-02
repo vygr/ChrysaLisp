@@ -8,6 +8,7 @@
 
 (definput :int tokens 1)
 (definput :int from 0)
+(definput :int parts 8)
 (definput :int taps 0)
 ;where what is kept is in the state
 (definput :int kept 0)
@@ -16,7 +17,7 @@
 (defun was :float (:int c t)
 	;the number as it is of a token, of those before these if it is less than 0
 	(if (< t 0) (elem-get state (+ kept (* c +back) +back t))
-		(parts-sum (+ from (* (+ (* t +delta_rows) c) 8)) 8)))
+		(parts-sum (+ from (* (+ (* t +delta_rows) c) parts)) parts)))
 
 (defun main :void (:int i)
 	(for (t 0 +tokens_most)

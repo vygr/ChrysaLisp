@@ -4137,7 +4137,8 @@ in, which this machine runs itself, it is that one
 (chat-state url) -> :nil | str
 
 if the model is in memory, for a server that has a /status with its weights, :nil of any other: "model loaded",
-"model loading 42%", "model unloaded", it is loaded again by the next question, or "no server"
+"model loading 42%", "model unloaded", it is loaded again by the next question, or "no server". One of this
+machine's own says "model reading the talk 42%" too
 ```
 
 ### check-date
@@ -11216,6 +11217,15 @@ for each place on to its neighbours, the way from it the true distance,
 corners and all; down and back, twice, in VP. In place
 ```
 
+### language-taken
+
+```code
+(language-taken) -> :nil | :t
+
+has another process of this machine a model on the GPU: there is not the memory for two, and the whole machine would
+stand still for want of it. Who has one is noted
+```
+
 ### lay-all
 
 ```code
@@ -13766,6 +13776,15 @@ the other parameters
 
 each material by its name, an emap: :colour (r g b), :seen 0 to 1,
 and :map, the file of its picture, if it has one
+```
+
+### multiplied
+
+```code
+(multiplied tokens key rows wide from stride to) -> num
+
+a matrix, of that many rows and so wide, by the numbers of each token, and how many parts each answer is in, that are
+to be added up by who wants it
 ```
 
 ### name-folder?
@@ -19670,6 +19689,12 @@ taken: the others are taken as the statements are done in turn.
 default, min or max of an input
 ```
 
+### sh-matrices?
+
+```code
+is this a product that this node's GPU has matrices for: Apple's own have, those of other makers in a Mac have not
+```
+
 ### sh-name
 
 ```code
@@ -19726,6 +19751,14 @@ a function's params, each type then the names of that type,
 for a back end that has not got the vertex stage yet. It has only
 
 pixel shaders with no varyings and no matrix in them
+```
+
+### sh-product-main
+
+```code
+the main of a product that puts its sums in that buffer, of all its blocks or of those wanted, its names ones that a
+
+source is not likely to have
 ```
 
 ### sh-range-at
@@ -20081,7 +20114,7 @@ for no indices, or a kernel that did not build. block, bufs as
 ### shader-gpu-groups
 
 ```code
-(shader-gpu-groups from to) -> (x y z)
+(shader-gpu-groups program from to) -> (x y z)
 
 the groups of threads that are all of a range
 ```
@@ -20283,6 +20316,15 @@ whose alpha is under 1 in 255 is not drawn. The color leaves with its
 alpha multiplied in, for a target that is blended that way.
 ```
 
+### shader-msl-product
+
+```code
+(shader-msl-product program) -> str
+
+a kernel that is a product, (defproduct), as Apple's GPUs are quickest at it. The entry point is kernel_main, a group of
++msl_product_threads for each block
+```
+
 ### shader-msl-vertex
 
 ```code
@@ -20348,6 +20390,14 @@ and tile_y, the top left of the tile in the frame, y down as a canvas
 has it, tile_w its width, and tile_top the height of the frame. Its
 one buffer is the tile's pixels, an int each. It is run over as many
 indices as the tile has pixels
+```
+
+### shader-product
+
+```code
+(shader-product program) -> :nil | (num name)
+
+of a kernel that is a product, (defproduct), how many numbers each sum is of, and the buffer they go in
 ```
 
 ### shader-range

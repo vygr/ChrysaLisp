@@ -57,6 +57,7 @@
 						;a picture is two members, the texture and how it is read
 						((eql a 'texture) (cat (first args) ".sample(" (first args) "s, " (second args) ")"))
 						((eql a 'jitter) "sh_jitter")
+						((and (eql a 'mod) (eql type :int)) (cat "((" (first args) " % " (second args) " + " (second args) ") % " (second args) ")"))
 						((eql a 'bits-float) (cat "as_type<float>(" (first args) ")"))
 						((find a '(vec2 vec3 vec4)) (cat (msl-type type) "(" (join args ", ") ")"))
 						((find a '(min max mod clamp mix))
@@ -190,6 +191,69 @@
 	(msl-set-inputs program lines)
 	(msl-set-buffers program lines)
 	(push lines "\ts.shader_init();" "\ts.shader_main(i);" "}" "")
+	(join lines "\n"))
+
+;a product, on a GPU that has Metal's matrices of 8 by 8, Apple's own: a group of four times 32 threads for a block, that
+;has what (left) and (right) give of so many k at a time in the memory it shares, each number worked out the once for all
+;that are multiplied by it. Each 32 threads then have a quarter of the block, two by two of those matrices
+(defq +msl_product_threads 128 +msl_product_body ''(
+	"{"
+	"	uint block = uint(inputs.range_from) / (LINES * ROWS) + tg.x;"
+	"	if (block >= uint(inputs.range_to) / (LINES * ROWS) || !WANTED) return;"
+	"	threadgroup float left[LINES * RUN];"
+	"	threadgroup float right[ROWS * RUN];"
+	"	simdgroup_matrix<float, 8, 8> sums[2][2];"
+	"	for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) sums[i][j] = make_filled_simdgroup_matrix<float, 8, 8>(0.0f);"
+	"	uint row = li >> 2, part = li & 3, line_at = (sg >> 1) * 16, row_at = (sg & 1) * 16;"
+	"	for (uint k = 0; k < COUNT; k += RUN)"
+	"	{"
+	"		threadgroup_barrier(mem_flags::mem_threadgroup);"
+	"		for (uint n = part * (RUN / 4); n < (part + 1) * (RUN / 4); n += 4)"
+	"		{"
+	"			float4 a = s.left_(block, row, k + n), b = s.right_(block, row, k + n);"
+	"			for (uint c = 0; c < 4; c++) { left[row * RUN + n + c] = a[c]; right[row * RUN + n + c] = b[c]; }"
+	"		}"
+	"		threadgroup_barrier(mem_flags::mem_threadgroup);"
+	"		for (uint n = 0; n < RUN; n += 8)"
+	"		{"
+	"			simdgroup_matrix<float, 8, 8> a[2], b[2];"
+	"			for (int i = 0; i < 2; i++)"
+	"			{"
+	"				simdgroup_load(a[i], left + (line_at + i * 8) * RUN + n, RUN);"
+	"				simdgroup_load(b[i], right + (row_at + i * 8) * RUN + n, RUN, ulong2(0), true);"
+	"			}"
+	"			for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) simdgroup_multiply_accumulate(sums[i][j], a[i], b[j], sums[i][j]);"
+	"		}"
+	"	}"
+	"	threadgroup_barrier(mem_flags::mem_threadgroup);"
+	"	for (int i = 0; i < 2; i++) for (int j = 0; j < 2; j++) simdgroup_store(sums[i][j], left + (line_at + i * 8) * ROWS + row_at + j * 8, ROWS);"
+	"	threadgroup_barrier(mem_flags::mem_threadgroup);"
+	"	for (uint n = part * (ROWS / 4); n < (part + 1) * (ROWS / 4); n++)"
+	"	{"
+	"		int at = s.place_(block, row, n);"
+	"		if (at >= 0) s.BUFFER[at] = left[row * ROWS + n];"
+	"	}"
+	"}" ""))
+
+(defun shader-msl-product (program)
+	; (shader-msl-product program) -> str
+	;a kernel that is a product, (defproduct), as Apple's GPUs are quickest at it. The entry point is kernel_main, a group of
+	;+msl_product_threads for each block
+	(unless (shader-product program) (sh-err "not a product" 'main))
+	(bind '(count buffer) (shader-product program))
+	(defq lines (cat *msl_head*))
+	(msl-inputs program lines)
+	(msl-struct program lines)
+	(each (# (push lines (cat "#define " (first %0) " " (str (second %0)))))
+		(list (list "LINES" +product_lines) (list "ROWS" +product_rows) (list "RUN" +product_run) (list "COUNT" count)
+			(list "BUFFER" (msl-name buffer)) (list "WANTED" (if (some (# (eql (first %0) 'wanted)) (shader-funcs program)) "s.wanted_(block)" "true"))))
+	(push lines (cat "kernel void kernel_main(constant Inputs &inputs [[buffer(0)]]" (msl-buffer-params program 1)
+			", uint3 tg [[threadgroup_position_in_grid]], uint li [[thread_index_in_threadgroup]], uint sg [[simdgroup_index_in_threadgroup]])"))
+	(push lines "{" "	Shader s;")
+	(msl-set-inputs program lines)
+	(msl-set-buffers program lines)
+	(push lines "	s.shader_init();")
+	(each! (# (push lines %0)) (list +msl_product_body) 1)
 	(join lines "\n"))
 
 (defun shader-msl-pair (vertex pixel &optional flat)

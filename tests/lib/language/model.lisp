@@ -5,6 +5,9 @@
 ;assures lib/language/shaders/index_scores lib/language/shaders/keep lib/language/shaders/linear
 ;assures lib/language/shaders/middle lib/language/shaders/mix lib/language/shaders/norm lib/language/shaders/parts
 ;assures lib/language/shaders/pick lib/language/shaders/piece lib/language/shaders/piece_add lib/language/shaders/rows
+;assures lib/language/shaders/product lib/language/shaders/crowd lib/language/shaders/crowd_count
+;assures lib/language/shaders/crowd_start lib/language/shaders/crowd_file lib/language/shaders/experts_many
+;assures lib/language/shaders/down_many lib/language/shaders/values_many lib/language/shaders/roots
 ;assures lib/language/shaders/scores lib/language/shaders/seen lib/language/shaders/squares lib/language/shaders/tops lib/language/shaders/unit
 ;assures lib/language/shaders/values
 ;stands on the files of lib/language/shaders .shader
@@ -83,6 +86,83 @@
 	(defq key (slice state (* past +full_keys_wide) (+ (* past +full_keys_wide) one)))
 	(map (lambda (token) (defq at (+ (* 3 +full_rows) (* token +full_heads one))) (nums-dot key (slice work at (+ at one)))) '(1 2))) '(0 7)))
 (assert-true "a query and a key are turned by where their tokens are" (and (ml-near? (first ml_dots) (second ml_dots)) (notany (# (= %0 0f)) (first ml_dots))))
+
+;the kernels that do many tokens at once, each held to the one that does them by themselves
+(defun ml-weights (groups)
+	;so many groups of bytes, then a scale and a bias for each, and where the two are, in ints
+	(list (cat (apply (const cat) (map! (# (char (* (% (* (+ (!) 3) 2654435761) 0x7fffffff) 8589934597) 8)) '() 0 (* groups 8)))
+			(apply (const cat) (map! (# (char (+ 0x3c003c20 (% (!) 50)) 4)) '() 0 (/ groups 2))) (apply (const cat) (map! (# (char (+ 0xbe00be10 (% (* (!) 3) 50)) 4)) '() 0 (/ groups 2))))
+		(* groups 16) (+ (* groups 16) (/ groups 2))))
+(defun ml-close? (a b)
+	;as near as the size of what was added up lets them be
+	(defq size (reduce (# (max %0 (abs %1))) a 1f))
+	(and (= (length a) (length b)) (every (# (< (abs (- %0 %1)) (* size 0.00002f))) a b)))
+(defun ml-whole (room parts many at)
+	;each of so many, its parts added up
+	(map! (lambda () (defq from (+ at (* (!) parts))) (reduce! (const +) (list room) 0f from (+ from parts))) '() 0 many))
+
+;three tokens by 40 rows of 4096, so two blocks across and a row in two parts
+(bind '(ml_bytes ml_scales ml_biases) (ml-weights (* 40 64)))
+(defq ml_x (ml-some (* 3 4096)) ml_to (length ml_x) ml_rest (list (list 'scales ml_scales) (list 'biases ml_biases) (list 'rows 40) (list 'stride 4096) (list 'to ml_to)))
+(defq ml_work (cat ml_x (ml-none (* 3 40 16))))
+(apply (const ml-run) (cat (list "linear" 0 (* 3 40 16) ml_work (floats 0f) ml_bytes (list 'groups 64)) ml_rest))
+(defq ml_want (ml-whole ml_work 16 120 ml_to) ml_work (cat ml_x (ml-none (* 3 40 16))))
+(apply (const ml-run) (cat (list "product" 0 (* 4 +product_size) ml_work (floats 0f) ml_bytes (list 'tokens 3) (list 'across 2) (list 'cuts 2)) ml_rest))
+(assert-true "a matrix by many tokens is that of each by itself" (ml-close? ml_want (ml-whole ml_work 2 120 ml_to)))
+
+;five tokens, with the experts each picks: of the first two experts, and others that are only filed. 40 want the first
+(defq ml_tokens 5 ml_wants (* ml_tokens +picked) ml_picked '(0 1 7 9 20 30 200 255) ml_picks (* ml_tokens +wide)
+	ml_crowd (+ ml_picks (* ml_tokens +pick_size)) ml_to (+ ml_crowd +crowd_size)
+	ml_filed (list (list 'crowd ml_crowd) (list 'wants ml_wants) (list 'picks ml_picks))
+	ml_work (cat (ml-some (* ml_tokens +wide)) (ml-none (- ml_to (* ml_tokens +wide)))))
+(times ml_tokens (defq token (!)) (each (# (elem-set ml_work (+ ml_picks (* token +pick_size) (% (+ (!) token) +picked)) (n2f %0))) ml_picked))
+(each (lambda (name many) (apply (const ml-run) (cat (list name 0 many ml_work (floats 0f) "1234") ml_filed)))
+	'("crowd_count" "crowd_start" "crowd_file") (list +crowd_size +experts ml_wants))
+(assert-list-eq "each that wants an expert is filed with the others that do, the once" (list ml_picked (map (# (find %0 ml_picked)) ml_picked) 40)
+	(list (map! (# (dec (n2i %0))) (list ml_work) (+ ml_crowd +crowd_whose) (+ ml_crowd +crowd_whose 8))
+		(map! (lambda () (defq want (dec (n2i (elem-get ml_work (+ ml_crowd +crowd_places (* (!) +crowd_lines))))) token (/ want +picked)) (% (+ (% want +picked) (- +picked token)) +picked)) '() 0 8)
+		(length (unique (sort (filter (# (> %0 0)) (map! (const n2i) (list ml_work) (+ ml_crowd +crowd_places) ml_to)) (const -))))))
+;the first 32 rows of the first expert, for the five that want it
+(bind '(ml_bytes ml_scales ml_biases) (ml-weights (* +expert 32)))
+(defq ml_gate (map (# (list (sym (cat (first %0) (second %0))) (third %0))) (list (list "gate_" "bytes" 0) (list "gate_" "scales" ml_scales) (list "gate_" "biases" ml_biases)
+			(list "up_" "bytes" 0) (list "up_" "scales" ml_scales) (list "up_" "biases" ml_biases)))
+	ml_rooms (ml-none (* ml_wants 2 +expert 8)) ml_work (cat ml_work ml_rooms) ml_alone (cat ml_work))
+(each (lambda (from)
+		;of its gate, and of what the gate is to let through
+		(apply (const ml-run) (cat (list "experts_many" (* from +product_rows) (+ (* from +product_rows) +product_size) ml_work (floats 0f) ml_bytes (list 'to ml_to)) ml_gate ml_filed)))
+	(list 0 +expert))
+(assert-true "an expert by all that want it is that of each by itself" (every (lambda (token)
+		(every (lambda (from)
+				(defq at (+ (* (+ (* token +picked) (% token +picked)) 2 +expert) from))
+				(apply (const ml-run) (cat (list "experts" (* at 8) (* (+ at 32) 8) ml_alone (floats 0f) ml_bytes (list 'picks ml_picks) (list 'to ml_to)) ml_gate))
+				(ml-close? (ml-whole ml_alone 8 32 (+ ml_to (* at 8))) (slice ml_work (+ ml_to at) (+ ml_to at 32))))
+			(list 0 +expert))) '(0 1 2 3 4)))
+;and the second half of it, and of the one all have, each of which is one of the nine parts of a token's answer
+(defq ml_back (map (# (list (sym (cat (first %0) (second %0))) (third %0))) (list (list "" "bytes" 0) (list "" "scales" ml_scales) (list "" "biases" ml_biases)
+			(list "shared_" "bytes" 0) (list "shared_" "scales" ml_biases) (list "shared_" "biases" ml_scales)))
+	ml_work (cat (slice ml_work 0 ml_to) (ml-some (* ml_tokens +taken +expert)) (ml-none (* ml_tokens +wide +taken_parts))) ml_alone (cat ml_work) ml_from ml_to
+	ml_to (+ ml_to (* ml_tokens +taken +expert)) ml_both (list (list 'from ml_from) (list 'to ml_to)))
+(each (lambda (block)
+		(apply (const ml-run) (cat (list "down_many" block (+ block +product_size) ml_work (floats 0f) ml_bytes) ml_both ml_back ml_filed)))
+	(list 0 (* +crowd_blocks 64 +product_size)))
+(assert-true "what it gives back too, and the one all have" (every (lambda (token)
+		(defq at (* token +wide))
+		(every (lambda (k)
+				;only the first expert and the one all have are there to be read
+				(ml-close? (map! (lambda ()
+							(defq one (+ (* (+ at (!)) +taken_parts) (* k 2)))
+							(apply (const ml-run) (cat (list "down" one (+ one 2) ml_alone (floats 0f) ml_bytes (list 'picks ml_picks)) ml_both ml_back))
+							(+ (elem-get ml_alone (+ ml_to one)) (elem-get ml_alone (+ ml_to one 1)))) '() 0 32)
+					(map! (# (elem-get ml_work (+ ml_to (* (+ at (!)) +taken) k))) '() 0 32)))
+			(list (% token +picked) +picked))) '(0 1 2 3 4)))
+
+;what three tokens find in ten places, by each head, and how much they looked at in all
+(defq ml_asks (* 3 +full_heads) ml_work (cat (ml-some (* ml_asks 10)) (ml-none (+ ml_asks (* ml_asks +full_out)))) ml_state (ml-some (* 12 +full_keys_wide)) ml_to (* ml_asks 11))
+(ml-run "tops" 0 ml_asks ml_work ml_state "1234" (list 'from 0) (list 'kept 10) (list 'to (* ml_asks 10)))
+(defq ml_alone (cat ml_work) ml_tops (list 'tops (* ml_asks 10)))
+(ml-run "values" 0 (* ml_asks +full_out) ml_alone ml_state "1234" (list 'from 0) ml_tops (list 'kept 10) (list 'past 9) (list 'to ml_to))
+(ml-run "values_many" 0 (* +full_heads 9 +product_size) ml_work ml_state "1234" (list 'from 0) ml_tops (list 'tokens 3) (list 'kept 10) (list 'to ml_to))
+(assert-true "what many tokens find is what each does by itself" (ml-close? (slice ml_alone ml_to -1) (slice ml_work ml_to -1)))
 
 (defq ml_shape (reduce (lambda (out (key val)) (pinsert out key val)) (partition +model_shape 2) (pmap))
 	ml_config (lambda (shape bits) (json-from-tre (pmap :text_config shape :quantization (pmap :bits bits :group_size 64)))))

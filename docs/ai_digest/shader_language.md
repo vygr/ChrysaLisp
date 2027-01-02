@@ -411,7 +411,8 @@ name.
 * `sin cos sqrt floor fract abs exp log tanh asin acos atan`, of a float, or of
   each component.
 
-* `min max mod`, of two the same, or of a vector and a float.
+* `min max mod`, of two the same, or of a vector and a float. Of two ints
+  too, and `mod` has the sign of what it is by, as it has of floats.
 
 * `(pow x y)`, `(atan2 y x)`, `(clamp x lo hi)`, `(mix a b t)`. GLSL has
   `atan2` as `atan` of two.
@@ -1090,6 +1091,42 @@ difference, nor did the size of a group.
 A chain of small kernels is given as a list, `(shader-gpu-batched)` and `(gpu-batch)`,
 4 microseconds each where a dispatch of its own is 18. `lib/language/` is made so,
 [`docs/ai_digest/language_model.md`](language_model.md).
+
+### A product of two matrices
+
+Big matrices are what a GPU is quickest at, if the numbers of each are worked out the
+once for all that they are multiplied by. That takes memory a group of threads shares,
+and waits, and on an Apple GPU its 8 by 8 matrices. A kernel that is such a product says
+only what it is, and the compiler writes the rest:
+
+```vdu
+(defproduct work 2048)
+(defun left :vec4 (:int block line k) ...)
+(defun right :vec4 (:int block row k) ...)
+(defun place :int (:int block line row) ...)
+(defun wanted :bool (:int block) ...)
+```
+
+* `(defproduct buffer count)`: each sum is of `count` numbers, a whole number of 64s, and
+  goes in that buffer.
+
+* A block is 32 lines of the one matrix by 32 rows of the other, `+product_lines` and
+  `+product_rows`. `left` and `right` give four numbers of a line and of a row, from `k` on.
+
+* `place` is where a sum goes, less than 0 nowhere, as at the end of a matrix that is no
+  whole number of blocks. `wanted`, if there is one, is of a block none of which goes
+  anywhere, and costs nothing.
+
+* It is run over `+product_size` indices a block, by the same calls as any kernel. On
+  Apple's GPUs a block is a group of 128 threads, `(shader-msl-product)`. Everywhere else
+  it is an ordinary kernel, a sum an index.
+
+On an M4 Max, a matrix of 2,048 by 2,048 bytes by 256 vectors is 3.7 thousand billion of
+those sums a second so, and 0.74 a row at a time. `lib/language/shaders/product.shader` is
+one.
+
+A kernel whose index makes one number of little work is mostly the starting of threads:
+eight to an index took a third of the time.
 
 ### A pixel shader as a kernel
 

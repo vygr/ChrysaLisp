@@ -1,5 +1,5 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; each stream of each token brought to the one size, by what ./squares.shader
+; each stream of each token brought to the one size, by what ./roots.shader
 ; found, and each number of it by a weight
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
@@ -7,11 +7,13 @@
 
 (definput :int from 0)
 (definput :int stride 8192)
-(definput :int squares 0)
+(definput :int roots 0)
 (definput :int much 0)
 (definput :int to 0)
 
 (defun main :void (:int i)
-	(defq token (/ i +streams_wide) c (- i (* token +streams_wide)) stream (/ i +wide))
-	(elem-set work (+ to i) (* (elem-get work (+ from (* token stride) c))
-		(under-root (/ (parts-sum (+ squares (* stream 8)) 8) (float +wide))) (+ 1.0 (half much c)))))
+	;a run of them to an index, as what one by itself costs is mostly the starting of it
+	(defq at (* i +run) token (/ at +streams_wide) c (- at (* token +streams_wide)) size (elem-get work (+ roots (/ at +wide)))
+		x (+ from (* token stride) c))
+	(for (k 0 +run)
+		(elem-set work (+ to at k) (* (elem-get work (+ x k)) size (+ 1.0 (half much (+ c k)))))))

@@ -8,10 +8,12 @@
 	;byte after another, so what a long one costs is the wait for it, however many threads there are.
 	;Who uses what a row gives adds its parts up
 	+part 256 +part_groups 4
+	;so many numbers that are next to each other are made by one thread, where each is little work
+	+run 8
 	;so many bytes have a scale and a bias of their own, a group
 	+group 64 +group_ints 16
 	;the most parts of a row, the most tokens taken at once, and the most parts of the places a full attention looks at
-	+parts_most 32 +tokens_most 64 +kept_most 16
+	+parts_most 32 +tokens_most 256 +kept_most 16
 	;the streams a token goes through the layers in, how wide each is, and both
 	+streams 4 +wide 2048 +streams_wide 8192
 	;what a mix of the streams is worked out from is so wide, and after it is how much of an answer each takes
@@ -28,13 +30,17 @@
 	+full_out 257
 	;where the rows are of the one matrix its four are laid as
 	+full_key 8192 +full_value 8704 +full_index 9216 +full_rows 9856
-	;what an index is asked of, and then what it is asked by, each so wide. What it picks is so many tokens in a
+	;the most places a full attention looks at, as a product has them, which is a whole number of 64s. What an index is
+	;asked of, and then what it is asked by, each so wide. What it picks is so many tokens in a
 	;row, and it picks that many of those at the most
-	+index_heads 4 +index_head 128 +index_wide 640 +index_group 4 +index_picks 512
+	+places_most 2112 +index_heads 4 +index_head 128 +index_wide 640 +index_group 4 +index_picks 512
 	;the experts, how many of them a token has, and the one all have after those, each so wide
 	+experts 256 +picked 8 +pick_size 16 +taken 9 +expert 512
 	;where the rows are of the one matrix its four are laid as
 	+shared_gate 256 +shared_up 768 +shared_much 1280 +choose_rows 1281
+	;the tokens that want each expert are filed in blocks of so many, as many as a product has lines. The most blocks there
+	;can be, and then where whose each is and the places of each are, after how many want each expert and its first block
+	+wants_most 2048 +crowd_lines 32 +crowd_blocks 320 +crowd_whose 512 +crowd_places 832 +crowd_size 11072
 	;what an expert gives is of so many parts, and all of them
 	+expert_parts 2 +taken_parts 18
 	;the pieces of text round a token: a key for each stream, then the value

@@ -23,7 +23,8 @@
 ;the kernels, and the file of each in that order, named in full for the cache of the tests
 (enums +kernel 0
 	(enum rows linear squares norm gather mix add conv unit delta gated pick experts middle down
-		heads scores tops values found agree piece piece_add index_ask index_keys index_scores index_more index_picks keep))
+		heads scores tops values found agree piece piece_add index_ask index_keys index_scores index_more index_picks keep product
+		crowd_count crowd_start crowd_file experts_many down_many roots values_many))
 (defq +kernel_files ''("lib/language/shaders/rows.shader" "lib/language/shaders/linear.shader"
 	"lib/language/shaders/squares.shader" "lib/language/shaders/norm.shader" "lib/language/shaders/gather.shader"
 	"lib/language/shaders/mix.shader" "lib/language/shaders/add.shader" "lib/language/shaders/conv.shader"
@@ -34,7 +35,10 @@
 	"lib/language/shaders/agree.shader" "lib/language/shaders/piece.shader" "lib/language/shaders/piece_add.shader"
 	"lib/language/shaders/index_ask.shader" "lib/language/shaders/index_keys.shader"
 	"lib/language/shaders/index_scores.shader" "lib/language/shaders/index_more.shader" "lib/language/shaders/index_picks.shader"
-	"lib/language/shaders/keep.shader"))
+	"lib/language/shaders/keep.shader" "lib/language/shaders/product.shader"
+	"lib/language/shaders/crowd_count.shader" "lib/language/shaders/crowd_start.shader" "lib/language/shaders/crowd_file.shader"
+	"lib/language/shaders/experts_many.shader" "lib/language/shaders/down_many.shader"
+	"lib/language/shaders/roots.shader" "lib/language/shaders/values_many.shader"))
 
 (defq
 	;the layers, every so many of which has a full attention, and the one that is told of the pieces of text
@@ -46,13 +50,17 @@
 	+piece_shard 1250028 +piece_bytes 128 +piece_halves 4 +pieces 16 +pieces_two 8
 	;what is given to the GPU at once of a prompt, halves of layers, so that the GUI has its turns
 	+halves_once 4
+	;with fewer tokens than this at once each row of a matrix is done by itself, as a product is of 32 at the least
+	+product_least 16
+	;and with fewer than this so few want the same expert that it is no use to file them by it
+	+crowd_least 96
 	;where it is noted who has a model in memory, how many talks are put by, and what is so much less likely than the most is not thought of
 	+language_note "/tmp/chrysalisp_language" +put_most 6 +likely_less 12f +likely_most 20)
 
 ;what is being worked on, each so many numbers for a token, one after another
 (enums +work 0
-	(enum ids streams squares norm middle one rows conv unit delta gated picks taken asks index found with words piece plain parts))
-(defq +work_sizes ''(1 8192 32 8192 260 2048 10240 8192 4096 4096 4096 16 4608 4096 512 4096 8192 2048 8192 8192 98816)
+	(enum ids streams squares norm middle one rows conv unit delta gated picks taken asks index found with words piece plain roots parts))
+(defq +work_sizes ''(1 8192 32 8192 260 2048 10240 8192 4096 4096 4096 16 4608 4096 512 4096 8192 2048 8192 8192 4 65536)
 	;what is kept of a layer of linear attention, and of the pieces of text
 	+kept_back 24576 +kept_delta 524288 +kept_piece 73728)
 
@@ -127,16 +135,30 @@
 	;where a matrix is, by the names a kernel has for it
 	(map (lambda (name at) (list (sym (cat (ifn before "") name)) at)) '("bytes" "scales" "biases") (. tensors_at :find key)))
 
+(defun multiplied (tokens key rows wide from stride to)
+	; (multiplied tokens key rows wide from stride to) -> num
+	;a matrix, of that many rows and so wide, by the numbers of each token, and how many parts each answer is in, that are
+	;to be added up by who wants it
+	(defq cuts (/ wide +wide) parts (/ wide +part) across (/ (+ rows (dec +product_rows)) +product_rows))
+	(cond
+		((< tokens +product_least)
+			(run-kernel linear (* tokens rows parts) (matrix-at key) groups (/ wide +group) rows rows from from stride stride to to)
+			parts)
+		(:t (run-kernel product (* (/ (+ tokens (dec +product_lines)) +product_lines) across cuts +product_size) (matrix-at key)
+				rows rows tokens tokens across across cuts cuts from from stride stride to to)
+			cuts)))
+
 (defun sized (tokens from stride much to)
 	;the streams of each token brought to the one size
 	(run-kernel squares (* tokens +parts_most) '() from from stride stride to (work-at squares))
-	(run-kernel norm (* tokens +streams_wide) '() from from stride stride squares (work-at squares) much (weight-at much) to to))
+	(run-kernel roots (* tokens +streams) '() from (work-at squares) to (work-at roots))
+	(run-kernel norm (/ (* tokens +streams_wide) +run) '() from from stride stride roots (work-at roots) much (weight-at much) to to))
 
 (defun mixed (tokens much down up rows)
 	;the streams of each token made one
 	(sized tokens (work-at streams) +streams_wide much (work-at norm))
-	(run-kernel linear (* tokens rows +parts_most) (matrix-at down) groups 128 rows rows from (work-at norm) stride +streams_wide to (work-at parts))
-	(run-kernel gather (* tokens rows) '() from (work-at parts) parts +parts_most rows rows mixes 1 to (work-at middle))
+	(defq parts (multiplied tokens down rows +streams_wide (work-at norm) +streams_wide (work-at parts)))
+	(run-kernel gather (* tokens rows) '() from (work-at parts) parts parts rows rows mixes 1 to (work-at middle))
 	(run-kernel mix (* tokens +wide) (matrix-at up) middle (work-at middle) stride rows from (work-at norm) to (work-at one)))
 
 (defun added (tokens parts)
@@ -145,14 +167,13 @@
 (defun half-linear (tokens kept)
 	;a linear attention
 	(mixed tokens :much_1 :down_1 :up_1 +mix_rows)
-	(run-kernel linear (* tokens +delta_rows 8) (matrix-at :attend) rows +delta_rows from (work-at one) to (work-at parts))
-	(run-kernel conv +streams_wide '() tokens tokens from (work-at parts) taps (weight-at :taps) kept kept to (work-at conv))
+	(defq parts (multiplied tokens :attend +delta_rows +wide (work-at one) +wide (work-at parts)))
+	(run-kernel conv +streams_wide '() tokens tokens from (work-at parts) parts parts taps (weight-at :taps) kept kept to (work-at conv))
 	(run-kernel unit (* tokens +heads_wide) '() from (work-at conv) to (work-at unit))
-	(run-kernel delta +heads_wide '() tokens tokens from (work-at parts) values (work-at conv) units (work-at unit)
+	(run-kernel delta +heads_wide '() tokens tokens from (work-at parts) parts parts values (work-at conv) units (work-at unit)
 		rate (weight-at :rate) lean (weight-at :lean) kept (+ kept +kept_back) to (work-at delta))
-	(run-kernel gated (* tokens +heads_wide) '() from (work-at delta) much (weight-at :gated_much) rows (work-at parts) to (work-at gated))
-	(run-kernel linear (* tokens +wide 16) (matrix-at :answer) groups 64 from (work-at gated) stride +heads_wide to (work-at parts))
-	(added tokens 16))
+	(run-kernel gated (* tokens +heads_wide) '() from (work-at delta) much (weight-at :gated_much) rows (work-at parts) parts parts to (work-at gated))
+	(added tokens (multiplied tokens :answer +wide +heads_wide (work-at gated) +heads_wide (work-at parts))))
 
 (defun half-full (tokens past kept)
 	;a full attention, of all that is kept and these
@@ -163,8 +184,7 @@
 	;the places that are looked at, each of a token: those of the groups picked, and of the one that is not whole yet
 	(if picking (setq all (* (inc index_picks) +index_group) parts (/ (+ all (dec +part)) +part)))
 	(mixed tokens :much_1 :down_1 :up_1 +mix_rows)
-	(run-kernel linear (* tokens +full_rows 8) (matrix-at :attend) rows +full_rows from (work-at one) to (work-at parts))
-	(run-kernel gather (* tokens +full_rows) '() from (work-at parts) rows +full_rows to (work-at rows))
+	(run-kernel gather (* tokens +full_rows) '() from (work-at parts) parts (multiplied tokens :attend +full_rows +wide (work-at one) +wide (work-at parts)) rows +full_rows to (work-at rows))
 	(run-kernel heads (* tokens (+ +full_heads +full_keys +full_keys) +full_head) '() from (work-at rows) ask_much (weight-at :ask_much)
 		key_much (weight-at :key_much) past past keys kept values values to (work-at asks))
 	(run-kernel index_ask (* tokens +index_wide) '() from (work-at rows) ask_much (weight-at :index_ask) past past kept singles to (work-at index))
@@ -178,28 +198,46 @@
 	(run-kernel scores (* asks all) '() from (work-at asks) past past kept all keys kept to scores_at
 		picks picks_at picks_most (if picking index_picks 0))
 	(run-kernel tops (* asks parts) '() from scores_at kept all parts parts to tops_at)
-	(run-kernel values (* asks +full_out parts) '() from scores_at tops tops_at kept all parts parts past past
-		picks picks_at picks_most (if picking index_picks 0) values values to values_at)
+	;tokens that all look at the same places have what they find as the one product, and its sums are whole
+	(cond
+		((or picking (< tokens +product_least))
+			(run-kernel values (* asks +full_out parts) '() from scores_at tops tops_at kept all parts parts past past
+				picks picks_at picks_most (if picking index_picks 0) values values to values_at))
+		(:t (defq most_at (+ tops_at (* asks parts)))
+			(run-kernel tops asks '() from tops_at kept parts parts 1 to most_at)
+			(run-kernel values_many (* (/ (+ tokens (dec +product_lines)) +product_lines) +full_heads
+					(/ (+ +full_out (dec +product_rows)) +product_rows) +product_size) '()
+				from scores_at tops most_at tokens tokens kept all values values to values_at)
+			(setq parts 1)))
 	(run-kernel found (* tokens +heads_wide) '() from values_at parts parts rows (work-at rows) to (work-at found))
-	(run-kernel linear (* tokens +wide 16) (matrix-at :answer) groups 64 from (work-at found) stride +heads_wide to (work-at parts))
-	(added tokens 16))
+	(added tokens (multiplied tokens :answer +wide +heads_wide (work-at found) +heads_wide (work-at parts))))
 
 (defun half-experts (tokens)
 	(mixed tokens :much_2 :down_2 :up_2 +mix_rows)
-	(run-kernel linear (* tokens +choose_rows 8) (matrix-at :choose) rows +choose_rows from (work-at one) to (work-at parts))
-	(run-kernel gather (* tokens +choose_rows) '() from (work-at parts) rows +choose_rows to (work-at rows))
+	(run-kernel gather (* tokens +choose_rows) '() from (work-at parts) parts (multiplied tokens :choose +choose_rows +wide (work-at one) +wide (work-at parts)) rows +choose_rows to (work-at rows))
 	(run-kernel pick (* tokens +experts) '() from (work-at rows) to (work-at picks))
-	(run-kernel experts (* tokens +picked 2 +expert 8) (cat (matrix-at :gate "gate_") (matrix-at :through "up_"))
-		from (work-at one) picks (work-at picks) to (work-at parts))
-	(run-kernel middle (* tokens +taken +expert) '() from (work-at parts) picks (work-at picks) rows (work-at rows) to (work-at taken))
-	(run-kernel down (* tokens +wide +taken_parts) (cat (matrix-at :back) (matrix-at :shared_back "shared_"))
-		from (work-at taken) picks (work-at picks) to (work-at parts))
-	(added tokens +taken_parts))
+	(cond
+		((< tokens +crowd_least)
+			(run-kernel experts (* tokens +picked 2 +expert 8) (cat (matrix-at :gate "gate_") (matrix-at :through "up_"))
+				from (work-at one) picks (work-at picks) to (work-at parts))
+			(run-kernel middle (* tokens +taken +expert) '() from (work-at parts) picks (work-at picks) rows (work-at rows) to (work-at taken))
+			(run-kernel down (* tokens +wide +taken_parts) (cat (matrix-at :back) (matrix-at :shared_back "shared_"))
+				from (work-at taken) picks (work-at picks) to (work-at parts))
+			(added tokens +taken_parts))
+		(:t (defq wants (* tokens +picked) filed (list (list 'crowd crowd_at) (list 'wants wants) (list 'picks (work-at picks))))
+			(run-kernel crowd_count +crowd_size filed)
+			(run-kernel crowd_start +experts filed)
+			(run-kernel crowd_file wants filed)
+			(run-kernel experts_many (* +crowd_blocks 2 +expert +product_lines) (cat filed (matrix-at :gate "gate_") (matrix-at :through "up_"))
+				from (work-at one) to (work-at parts))
+			(run-kernel middle (* tokens +taken +expert) '() from (work-at parts) parts 1 picks (work-at picks) rows (work-at rows) to (work-at taken))
+			(run-kernel down_many (* (+ +crowd_blocks (/ (+ tokens (dec +crowd_lines)) +crowd_lines)) +wide +product_lines)
+				(cat filed (matrix-at :back) (matrix-at :shared_back "shared_")) from (work-at taken) to (work-at parts))
+			(added tokens +taken))))
 
 (defun pieces-told (tokens kept)
 	;the pieces of text round each token, which are in the words' place already
-	(run-kernel linear (* tokens +piece_rows 8) (matrix-at :piece) rows +piece_rows from (work-at words) to (work-at parts))
-	(run-kernel gather (* tokens +piece_rows) '() from (work-at parts) rows +piece_rows to (work-at rows))
+	(run-kernel gather (* tokens +piece_rows) '() from (work-at parts) parts (multiplied tokens :piece +piece_rows +wide (work-at words) +wide (work-at parts)) rows +piece_rows to (work-at rows))
 	(sized tokens (work-at rows) +piece_rows :piece_key (work-at with))
 	(sized tokens (work-at streams) +streams_wide :piece_ask (work-at norm))
 	(run-kernel agree (* tokens +parts_most) '() from (work-at with) with (work-at norm) to (work-at squares))
@@ -247,9 +285,9 @@
 	(each (lambda (key size)
 			(def this key at)
 			(setq at (+ at size)))
-		'(:scores_at :tops_at :groups_at :more_at :picks_at :values_at :work_size)
+		'(:scores_at :tops_at :groups_at :more_at :picks_at :values_at :crowd_at :work_size)
 		;the parts of all the tokens there are, as they are added up, and the most of each part of those, go in the first too
-		(list (max (* many places) (* +tokens_all +parts_all)) (* many parts) (* +tokens_most groups) (* +tokens_most groups (/ (+ groups (dec +part)) +part)) (* +tokens_most +index_picks) (* many +full_out parts) 0))
+		(list (max (* many places) (* +tokens_all +parts_all)) (* many (inc parts)) (* +tokens_most groups) (* +tokens_most groups (/ (+ groups (dec +part)) +part)) (* +tokens_most +index_picks) (* many +full_out parts) +crowd_size 0))
 
 	(defmethod :load (&optional said)
 		; (. language :load [lambda]) -> language
@@ -339,7 +377,7 @@
 	(defmethod :halves (tokens)
 		; (. language :halves num) -> (str ...)
 		;the kernels of a go of so many tokens: what begins it, two halves for each layer, and what ends it
-		(raise :programs :kernels :places :most :scores_at :tops_at :groups_at :more_at :picks_at :values_at :index_picks :count :layers :ends :kept :work :state :pieces :lists)
+		(raise :programs :kernels :places :most :scores_at :tops_at :groups_at :more_at :picks_at :values_at :crowd_at :index_picks :count :layers :ends :kept :work :state :pieces :lists)
 		;all but the full attentions is the same wherever the talk is
 		(bind '(weights tensors_at) ends)
 		(defq same (. lists :find tokens) halves (list) out :nil buffers (list weights work state)

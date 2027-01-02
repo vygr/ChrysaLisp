@@ -156,7 +156,7 @@
 							:stroke
 							0
 							:text
-							":going"
+							":heard"
 							:font_size
 							12
 							:pos
@@ -176,7 +176,7 @@
 							:stroke
 							0
 							:text
-							":heard"
+							":language"
 							:font_size
 							12
 							:pos
@@ -196,7 +196,7 @@
 							:stroke
 							0
 							:text
-							":language"
+							":part"
 							:font_size
 							12
 							:pos

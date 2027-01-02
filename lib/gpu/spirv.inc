@@ -38,7 +38,7 @@
 	+spv_op_convert_f_to_s 110 +spv_op_convert_s_to_f 111 +spv_op_bitcast 124 +spv_op_s_negate 126
 	+spv_op_f_negate 127 +spv_op_i_add 128 +spv_op_f_add 129 +spv_op_i_sub 130
 	+spv_op_f_sub 131 +spv_op_i_mul 132 +spv_op_f_mul 133 +spv_op_s_div 135
-	+spv_op_f_div 136 +spv_op_f_mod 141 +spv_op_matrix_times_vector 145
+	+spv_op_f_div 136 +spv_op_s_mod 139 +spv_op_f_mod 141 +spv_op_matrix_times_vector 145
 	+spv_op_matrix_times_matrix 146 +spv_op_dot 148 +spv_op_logical_equal 164
 	+spv_op_logical_not_equal 165 +spv_op_logical_or 166
 	+spv_op_logical_and 167 +spv_op_logical_not 168 +spv_op_i_equal 170
@@ -58,7 +58,7 @@
 (defq +spv_ext_f_abs 4 +spv_ext_floor 8 +spv_ext_fract 10 +spv_ext_sin 13
 	+spv_ext_cos 14 +spv_ext_asin 16 +spv_ext_acos 17 +spv_ext_atan 18
 	+spv_ext_tanh 21 +spv_ext_atan2 25 +spv_ext_pow 26 +spv_ext_exp 27
-	+spv_ext_log 28 +spv_ext_sqrt 31 +spv_ext_f_min 37 +spv_ext_f_max 40
+	+spv_ext_log 28 +spv_ext_sqrt 31 +spv_ext_f_min 37 +spv_ext_s_min 39 +spv_ext_s_max 42 +spv_ext_f_max 40
 	+spv_ext_f_clamp 43 +spv_ext_f_mix 46 +spv_ext_length 66 +spv_ext_cross 68
 	+spv_ext_normalize 69 +spv_ext_reflect 71)
 
@@ -333,8 +333,8 @@
 										+spv_ext_floor +spv_ext_fract +spv_ext_f_abs +spv_ext_exp +spv_ext_log
 										+spv_ext_tanh +spv_ext_asin +spv_ext_acos +spv_ext_atan) i) ia))
 						((defq i (find a '(min max)))
-							(spv-ext type (elem-get (list +spv_ext_f_min +spv_ext_f_max) i) ia (spv-splat ib (second types) type)))
-						((eql a 'mod) (spv-emit type +spv_op_f_mod ia (spv-splat ib (second types) type)))
+							(spv-ext type (elem-get (if (eql type :int) (list +spv_ext_s_min +spv_ext_s_max) (list +spv_ext_f_min +spv_ext_f_max)) i) ia (spv-splat ib (second types) type)))
+						((eql a 'mod) (spv-emit type (if (eql type :int) +spv_op_s_mod +spv_op_f_mod) ia (spv-splat ib (second types) type)))
 						((eql a 'pow) (spv-ext type +spv_ext_pow ia ib))
 						((eql a 'atan2) (spv-ext type +spv_ext_atan2 ia ib))
 						((eql a 'clamp) (spv-ext type +spv_ext_f_clamp ia

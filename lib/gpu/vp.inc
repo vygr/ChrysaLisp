@@ -866,6 +866,12 @@
 					(sv-put tmp) a)))
 		((defq i (find op '(min max mod)))
 			(cond
+				((eql (first types) :int)
+					(defq x (first a) by (first b))
+					(cond
+						((< i 2) (sv-emit (if (= i 0) 'vp-min-rr 'vp-max-rr) by x))
+						;what is left over has the sign of what was divided
+						(:t (sv-emit 'vp-rem-rr by x) (sv-emit 'vp-add-rr by x) (sv-emit 'vp-rem-rr by x))))
 				((< i 2)
 					(each (# (sv-emit (if (= i 0) 'vp-min-ff 'vp-max-ff) (sv-src b (!)) %0)) a))
 				(:t (defq tmp (sv-getf))
