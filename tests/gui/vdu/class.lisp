@@ -3,6 +3,7 @@
 (import "gui/vdu/lisp.inc")
 (import "gui/font/struct.inc")
 (import "class/str/struct.inc")
+(import "gui/texture/struct.inc")
 (import "gui/lisp.inc")
 
 ;a piece of memory of a Vdu's size, full of ones and let go of, is what the
@@ -30,4 +31,16 @@
 (assert-list-eq "a new size each time is its size" '(20 21) (getf-> vc_second (+vdu_width 0) (+vdu_height 0)))
 (assert-list-eq "another holds the same textures, and with each new size no more of them" (list (inc (second vc_was)) (inc (second vc_was))) (list vc_both (second (vc-held vc_chars))))
 (setq vc_second :nil)
+
+;a dash, an e acute, lines that meet, one of a face that no font here has, and one of a byte
+(defq vc_wide (list (nums 0x2014 0xe9 (+ 0xe9 (<< 1 31)) 97) (nums 0x251c 0x1f600 0x2014 0x2502) "\xe9"))
+(defq vc_third (vc-vdu 8 4))
+(times 3 (. vc_third :load vc_wide 0 0 -1 -1))
+(defq vc_own (getf vc_third +vdu_wide 0))
+(assert-list-eq "a character past ASCII has its texture made the once, one no font has none" '(0x2014 0xe9 0x251c 0x2502) (getf vc_third +vdu_codes 0))
+(assert-list-eq "a texture for each, those of lines that meet all as wide" (list 4 (getf (third vc_own) +texture_width 0))
+	(list (length vc_own) (getf (last vc_own) +texture_width 0)))
+(def vc_third :font (create-font "fonts/Hack-Regular.ctf" 26)) (. vc_third :layout)
+(assert-true "another font, and those it shows are of that" (> (getf (last (getf vc_third +vdu_wide 0)) +texture_width 0) (getf (last vc_own) +texture_width 0)))
+(setq vc_third :nil)
 (assert-list-eq "gone, all is held as it was" vc_was (vc-held vc_chars))

@@ -4,6 +4,7 @@
 
 (import "lib/files/files.inc")
 (import "lib/files/names.inc")
+(import "lib/text/utf8.inc")
 
 ;the ways a file can be shown small, each (test make). A previewer,
 ;apps/system/files/previewers/, says what it is for as it is read,

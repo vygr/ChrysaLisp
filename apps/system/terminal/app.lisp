@@ -1,6 +1,7 @@
 (import "usr/env.inc")
 (import "gui/lisp.inc")
 (import "lib/text/buffer.inc")
+(import "lib/text/utf8.inc")
 (import "lib/task/pipe.inc")
 
 ;our UI widgets
@@ -40,7 +41,12 @@
 	(bind '(sx sy) (. *edit* :get_scroll))
 	;the masks made again, the edit and all in it to be drawn again
 	(.-> *edit* :underlay :dirty)
-	(.-> *edit* :get_buffer (:vdu_load (. *edit* :get_vdu_text) sx sy)))
+	;the lines in sight a cell a character, the cursor's place in its line too
+	(bind '(cx cy &ignore) (. *edit* :get_cursor))
+	(defq lines (.-> *edit* :get_buffer :get_buffer_lines) vdu (. *edit* :get_vdu_text)
+		line (if (< cy (length lines)) (elem-get lines cy) ""))
+	(. vdu :load (map! (const utf8-cells) (list lines) (min sy (length lines)) (min (length lines) (+ sy (second (. vdu :vdu_size)))))
+		sx 0 (+ (length (utf8-cells (slice line 0 (min cx (length line))))) (max 0 (- cx (length line)))) (- cy sy)))
 
 (defun refresh-sliders ()
 	;set slider values

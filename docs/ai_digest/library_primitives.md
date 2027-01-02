@@ -4173,6 +4173,19 @@ substitution.
 
 	*	`(str-only str char_class) -> str`
 
+*	**`utf8-cells`**: A line of text for a `Vdu`, a cell a character, `lib/text/utf8.inc`.
+	A string is UTF-8, its length and its places bytes; plain ASCII is given back
+	as it is.
+
+	*	`(utf8-cells str) -> str | nums`
+
+*	**`utf8-size` / `utf8-place`**: How many bytes the character at a place is, 0
+	if none starts there, and where so many characters on is.
+
+	*	`(utf8-size str i n) -> 0 | bytes`
+
+	*	`(utf8-place str n [i]) -> i`
+
 *	**`csr-sort` / `csr-floor` / `csr-sort-top` / `csr-sort-bot` /
 	`csr-within`**: Multi-cursor geometric helpers.
 

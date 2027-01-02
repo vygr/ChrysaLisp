@@ -5,6 +5,7 @@
 (include "././region/class.inc")
 (include "././pixmap/class.inc")
 (include "././ctx/class.inc")
+(include "././font/class.inc")
 
 (gen-create :vdu)
 	;outputs
@@ -28,8 +29,8 @@
 	(s-call :vdu :init '(:r0 :r1) '(:r0))
 	;init myself
 	(vp-xor-rr :r2 :r2)
-	(assign '(:r2 :r2 :r2 :r2 :r2 :r2 :r2)
-		'((:r0 +vdu_font) (:r0 +vdu_textures) (:r0 +vdu_chars) (:r0 +vdu_width) (:r0 +vdu_height)
+	(assign '(:r2 :r2 :r2 :r2 :r2 :r2 :r2 :r2 :r2)
+		'((:r0 +vdu_font) (:r0 +vdu_textures) (:r0 +vdu_codes) (:r0 +vdu_wide) (:r0 +vdu_chars) (:r0 +vdu_width) (:r0 +vdu_height)
 			(:r0 +vdu_char_width) (:r0 +vdu_char_height)))
 	;it draws only the lines that are dirty, so keeps no list of draws
 	(assign '((:r0 +view_flags)) '(:r2))
@@ -57,6 +58,10 @@
 	(call :sys_mem :free '((:r0 +vdu_chars)))
 	(assign '((:rsp 0)) '(:r0))
 	(call :list :deref_if '((:r0 +vdu_textures)))
+	(assign '((:rsp 0)) '(:r0))
+	(call :list :deref_if '((:r0 +vdu_wide)))
+	(assign '((:rsp 0)) '(:r0))
+	(call :array :deref_if '((:r0 +vdu_codes)))
 
 	;deinit parent
 	(vp-pop :r0)
@@ -164,11 +169,22 @@
 						(vpif `(,c /= +char_lf) `(,c /= +char_space))
 							(gotoif `(,c < +char_space) 'cntl_char)
 							(vpif `(,c > 0x7e))
+								;one of those it has made for its chars, by their codes
+								(assign `((,this +vdu_codes)) '(:r0))
+								(class/array/get_both :r0 :r1 :r2)
+								(vp-cpy-rr :r1 :r3)
+								(loop-start)
+									(breakif '(:r1 = :r2))
+									(vp-load-rcr :r1 0 :r4)
+									(gotoif `(:r4 = ,c) 'wide_char)
+									(vp-add-cr +long_size :r1)
+								(loop-end)
 							(vp-label 'cntl_char)
 								(assign '(+char_dot) `(,c))
 							(endif)
 							(vp-sub-cr 33 c)
 							(call :list :get_elem `((,this +vdu_textures) ,c) '(& :r0))
+						(vp-label 'char_texture)
 							(call :texture :get_metrics '(:r0) '(:r0 :r1 :r2 :r3))
 							(vpif '(:r1 /= 0))
 								;blit the char texture, in the middle of its cell
@@ -195,6 +211,103 @@
 	(endif)
 
 	(exit :vdu :draw '((:rsp slot_this)))
+	(vp-free slot_size)
+	(vp-ret)
+
+(vp-label 'wide_char)
+	(vp-sub-rr :r3 :r1)
+	(vp-shr-cr (log2 +long_size) :r1)
+	(call :list :get_elem `((,this +vdu_wide) :r1) '(& :r0))
+	(goto 'char_texture)
+
+(def-func-end)
+
+(def-method :vdu :glyphs)
+	;inputs
+	;:r0 = vdu object (ptr)
+	;outputs
+	;:r0 = vdu object (ptr)
+	;trashes
+	;:r1-:r14, :d0-:d15
+	;info
+	;the textures of its chars past those every font has from the start, each
+	;made the first time it is one of them. The GUI, that draws, never makes
+	;one: that may wait, and it must not. A char the font has not is left out,
+	;and is drawn as a dot
+
+	(structure slot 0
+		(ptr this sym texture)
+		(plong iter_begin iter_end)
+		(long utf8)
+		(uint code))
+
+	(vp-alloc slot_size)
+	(entry :vdu :glyphs '(:r0))
+	(assign '(:r0) '((:rsp slot_this)))
+
+	(load-fields :r0 '(+vdu_codes +vdu_chars +vdu_width +vdu_height) '(:r4 :r1 :r2 :r3))
+	(vp-mul-rr :r3 :r2)
+	(vp-shl-cr (log2 +long_size) :r2)
+	(vp-add-rr :r1 :r2)
+	(vpif '(:r4 /= 0) '(:r1 /= :r2))
+		(loop-start)
+			(vp-load-rcr :r1 0 :r3)
+			(vp-and-cr 0x7fffffff :r3)
+			(vpif '(:r3 > 0x7e))
+				(assign '((:r0 +vdu_codes)) '(:r4))
+				(class/array/get_both :r4 :r5 :r6)
+				(loop-start)
+					(breakif '(:r5 = :r6))
+					(vp-load-rcr :r5 0 :r7)
+					(gotoif '(:r7 = :r3) 'had)
+					(vp-add-cr +long_size :r5)
+				(loop-end)
+				(save-fields :rsp '(slot_iter_begin slot_iter_end slot_code) '(:r1 :r2 :r3))
+				;a font gives another char for one it has not
+				(call :font :glyph_data '((:r0 +vdu_font) :r3) '(& :r1))
+				(breakif '(:r1 = 0))
+				(assign '((:r1 +font_path_code) (:rsp slot_code)) '(:r1 :r3))
+				(breakif '(:r1 /= :r3))
+				;its bytes as UTF-8, the last first, 6 bits each, then the
+				;one that says how many, the zeros above it a C string's end
+				(assign '(0 0x20 0xc0) '(:r0 :r4 :r5))
+				(loop-start)
+					(vp-shl-cr 8 :r0)
+					(vp-cpy-rr :r3 :r1)
+					(vp-and-cr 0x3f :r1)
+					(vp-or-cr 0x80 :r1)
+					(vp-or-rr :r1 :r0)
+					(vp-shr-cr 6 :r3)
+					(breakif '(:r3 < :r4))
+					(vp-shr-cr 1 :r4)
+					(vp-shr-cr 1 :r5)
+					(vp-or-cr 0x80 :r5)
+				(loop-end)
+				(vp-shl-cr 8 :r0)
+				(vp-or-rr :r5 :r0)
+				(vp-or-rr :r3 :r0)
+				(assign '(:r0) '((:rsp slot_utf8)))
+				(call :sym :intern_cstr '((& :rsp slot_utf8)) '(:r1))
+				(assign '(:r1) '((:rsp slot_sym)))
+				(assign '((:rsp slot_this)) '(:r0))
+				(call :font :sym_texture '((:r0 +vdu_font) :r1) '(& :r1))
+				(assign '(:r1) '((:rsp slot_texture)))
+				(call :sym :deref '((:rsp slot_sym)))
+				(load-fields :rsp '(slot_this slot_texture) '(:r0 :r1))
+				(breakif '(:r1 = 0))
+				(call :list :push_back '((:r0 +vdu_wide) :r1))
+				(load-fields :rsp '(slot_this slot_code) '(:r0 :r1))
+				(call :array :push_back '((:r0 +vdu_codes) :r1))
+			(else)
+				(goto 'had)
+			(endif)
+			(load-fields :rsp '(slot_this slot_iter_begin slot_iter_end) '(:r0 :r1 :r2))
+		(vp-label 'had)
+			(vp-add-cr +long_size :r1)
+		(loop-until '(:r1 = :r2))
+	(endif)
+
+	(exit :vdu :glyphs '((:rsp slot_this)))
 	(vp-free slot_size)
 	(vp-ret)
 

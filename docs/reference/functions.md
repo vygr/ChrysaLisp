@@ -28888,17 +28888,6 @@ escapes, (escape), and any other byte \xHH
 (tree-type collection) -> type
 ```
 
-### tree-utf8
-
-```code
-(tree-utf8 str i n) -> 0 | bytes
-
-how many bytes the UTF-8 character at i of a str of n is, 0 if none
-starts there: its lead, then those after it, the first in a range of
-its lead's, no overlong form, surrogate or past 0x10FFFF, the rest
-0x80 to 0xBF
-```
-
 ### tri-area
 
 ```code
@@ -29282,6 +29271,43 @@ the folder and the start of a name, a path from / of the host's as it is
 
 ```code
 (usort list [fcmp start end]) -> list
+```
+
+### utf8-cells
+
+```code
+(utf8-cells str) -> str | nums
+
+a line for a Vdu, a cell a character: a string of plain ASCII as it is, else
+the code of each. A byte that is no part of a character is 0, shown as a dot
+```
+
+### utf8-place
+
+```code
+(utf8-place str n [i]) -> i
+
+where in a string n characters from i are past, or its end
+```
+
+### utf8-size
+
+```code
+(utf8-size str i n) -> 0 | bytes
+
+how many bytes the UTF-8 character at i of a str of n is, 0 if none
+starts there: its lead, then those after it, the first in a range of
+its lead's, no overlong form, surrogate or past 0x10FFFF, the rest
+0x80 to 0xBF
+```
+
+### utf8-stand-in
+
+```code
+(utf8-stand-in code) -> :nil | code
+
+what is shown for a character few fonts have that has one near to it, or is a
+space of some other width, :nil for one that only says how others are shown
 ```
 
 ### vec-angle-wrap

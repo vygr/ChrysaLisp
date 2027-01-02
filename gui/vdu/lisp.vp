@@ -39,7 +39,7 @@
 	;:r0 = lisp object (ptr)
 	;:r1 = return value object (ptr)
 	;trashes
-	;:r1-:r8
+	;:r1-:r14, :d0-:d15
 
 	(structure slot 0
 		(ptr this vdu lines)
@@ -93,6 +93,10 @@
 					(vp-add-rr :r0 :r2)
 					(loop-start)
 						(vp-load-rcr-ub :r0 0 :r3)
+						(vpif '(:r3 > 0x7e))
+							;part of a char of more bytes, shown as what is no char
+							(vp-xor-rr :r3 :r3)
+						(endif)
 						(vp-store-rrc :r3 :r1 0)
 						(vp-add-cr +byte_size :r0)
 						(vp-add-cr +long_size :r1)
@@ -151,6 +155,7 @@
 	(endswitch)
 
 (vp-label 'exit)
+	(call :vdu :glyphs '((:rsp slot_vdu)))
 	(load-fields :rsp '(slot_this slot_vdu) '(:r0 :r1))
 	(class/obj/ref :r1 :r2)
 	(exit :vdu :lisp_load '(:r0 :r1))
@@ -204,6 +209,17 @@
 		(vp-mul-cr 9 :r4)
 		(vp-shr-cr 4 :r4)
 		(save-fields :r0 '(+vdu_char_height +vdu_char_width) '(:r3 :r4))
+		;those of its chars that are its own are of the font before
+		(call :list :deref_if '((:r0 +vdu_wide)))
+		(assign '((:rsp slot_vdu)) '(:r0))
+		(call :array :deref_if '((:r0 +vdu_codes)))
+		(call :list :create :nil '(:r0))
+		(assign '((:rsp slot_vdu)) '(:r1))
+		(assign '(:r0) '((:r1 +vdu_wide)))
+		(call :array :create :nil '(:r0))
+		(assign '((:rsp slot_vdu)) '(:r1))
+		(assign '(:r0) '((:r1 +vdu_codes)))
+		(assign '(:r1) '(:r0))
 		;ref char textures
 		(call :list :deref_if '((:r0 +vdu_textures)))
 		(call :font :ascii_textures '((:rsp slot_font)) '(& :r1))
@@ -226,6 +242,7 @@
 		(assign '(:r0) '((:r2 +vdu_chars)))
 		(call :sys_mem :fill `(:r0 :r1 ,+char_space))
 	(endif)
+	(call :vdu :glyphs '((:rsp slot_vdu)))
 	(call :font :deref_if '((:rsp slot_font)))
 	(call :obj :ref '((:rsp slot_vdu)))
 

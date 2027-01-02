@@ -1,5 +1,6 @@
 (include "lib/asm/func.inc")
 (include "class/nums/class.inc")
+(include "sys/str/class.inc")
 (include "class/func/class.inc")
 (include "class/lisp/class.inc")
 
@@ -1148,5 +1149,50 @@
 (vp-label 'error)
 	(jump :lisp :repl_error '(:r1 "(regexp-lines lines meta)" +error_msg_wrong_types))
 	(signature '(:LIST :LIST))
+
+(def-func-end)
+
+(def-func (path-to-absolute "./utf8_codes"))
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r10, :r13, :d0-:d15
+
+	(vp-rdef (utf8 c args this text codes iter end) '(:r0 :r1 :r1 :r13 :r7 :r8 :r9 :r10))
+
+	(entry `(,this ,args))
+
+	(gotoif-lisp-args-sig 'error args 1)
+	(list-bind-args args `(,text) '(:obj))
+
+	;as many codes as there are bytes, at the most
+	(call :nums :create :nil `(,codes))
+	(call :nums :set_cap `(,codes (,text +str_length)) `(,codes) :r2)
+	(assign `((,codes +array_begin) (& ,text +str_data) (,text +str_length)) `(,iter ,utf8 ,end))
+	(vp-add-rr utf8 end)
+	(loop-while `(,utf8 < ,end))
+		(call :sys_str :read_utf8 `(,utf8) `(,utf8 ,c))
+		(vpif `(,utf8 > ,end))
+			;the end came in the middle of it
+			(vp-xor-rr c c)
+		(endif)
+		(vp-store-rrc c iter 0)
+		(vp-add-cr +long_size iter)
+	(loop-end)
+	(assign `((,codes +array_begin)) `(,c))
+	(vp-sub-rr c iter)
+	(vp-shr-cr (log2 +long_size) iter)
+	(assign `(,iter) `((,codes +array_length)))
+
+	(exit `(,this ,codes))
+	(vp-ret)
+
+(vp-label 'error)
+	(jump :lisp :repl_error `(,args "(utf8-codes str)" +error_msg_wrong_types))
+	(signature '(:str))
 
 (def-func-end)

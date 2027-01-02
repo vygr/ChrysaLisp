@@ -5,6 +5,7 @@
 ;the inks are pixels as a pixmap has them, that is all of the GUI wanted here
 (import "gui/pixmap/lisp.inc")
 (import "./tokenize.inc")
+(import "./utf8.inc")
 (import "././consts/colors.inc")
 
 ;module
@@ -101,6 +102,10 @@
 				(each (lambda (token ink)
 						(each (# (push state_list (+ (code %0) ink))) token))
 					token_list state)
+				;a cell a byte, as the places in a line that is edited are: those
+				;of a character of several are no character each, shown as dots
+				(if (< (bskip +char_class_ascii line 0) (length line))
+					(setq state_list (map (# (if (> (logand %0 0xffffffff) 0x7e) (logand %0 (const (lognot 0xffffffff))) %0)) state_list)))
 				(apply (const nums) state_list))
 			((nums))))
 

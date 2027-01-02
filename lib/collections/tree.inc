@@ -27,13 +27,10 @@
 ; one after another, (tree-load-all).
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "././text/utf8.inc")
+
 ;module
 (env-push)
-
-(defq +char_class_ascii (const (cat " !" {""}
-			"#$%&'()*+,-./0123456789:;<=>?@"
-			"ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`"
-			"abcdefghijklmnopqrstuvwxyz{|}~")))
 
 (defun tree-type (collection)
 	; (tree-type collection) -> type
@@ -94,26 +91,6 @@
 	;the hex of the one number of an array, its bits
 	(first (tree-hex array)))
 
-(defun tree-utf8 (s i n)
-	; (tree-utf8 str i n) -> 0 | bytes
-	;how many bytes the UTF-8 character at i of a str of n is, 0 if none
-	;starts there: its lead, then those after it, the first in a range of
-	;its lead's, no overlong form, surrogate or past 0x10FFFF, the rest
-	;0x80 to 0xBF
-	(defq c (code s 1 i) k 0 lo 0x80 hi 0xbf)
-	(cond
-		((<= 0xc2 c 0xdf) (setq k 1))
-		((<= 0xe0 c 0xef) (setq k 2)
-			(cond ((= c 0xe0) (setq lo 0xa0)) ((= c 0xed) (setq hi 0x9f))))
-		((<= 0xf0 c 0xf4) (setq k 3)
-			(cond ((= c 0xf0) (setq lo 0x90)) ((= c 0xf4) (setq hi 0x8f)))))
-	(cond
-		((or (= k 0) (>= (+ i k) n)) 0)
-		((not (<= lo (code s 1 (inc i)) hi)) 0)
-		(:t (defq j 2)
-			(while (and (<= j k) (<= 0x80 (code s 1 (+ i j)) 0xbf)) (++ j))
-			(if (> j k) (inc k) 0))))
-
 (defun tree-text (s)
 	; (tree-text str) -> str
 	;a str as the text inside its quotes, the reader's unescape taking it
@@ -126,7 +103,7 @@
 				(defq c (code esc 1 i))
 				(cond
 					((<= 32 c 126) (push out (elem-get esc i)) (++ i))
-					((> (defq u (if (> c 127) (tree-utf8 esc i n) 0)) 0)
+					((> (defq u (if (> c 127) (utf8-size esc i n) 0)) 0)
 						(push out (slice esc i (+ i u))) (setq i (+ i u)))
 					(:t (push out (cat "\\x" (byte-to-hex-str c))) (++ i))))
 			(apply (const cat) out))))

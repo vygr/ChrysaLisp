@@ -1269,7 +1269,10 @@ are made available via `gui/lisp.inc`.
 
     * `(:load lines offset_x offset_y cursor_x cursor_y)`: Loads an array of
       text lines (can be strings or arrays of character codes with
-      attributes) into the VDU.
+      attributes) into the VDU. A string is a cell a byte, one that is not
+      plain ASCII shown as a dot; text that may have more in it is given by
+      `(utf8-cells line)`, `lib/text/utf8.inc`, a cell a character. Any
+      character the font has is shown, its texture made as it is first loaded.
 
     * `(:layout)`: Configures the VDU based on its font and dimensions.
 

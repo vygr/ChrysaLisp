@@ -286,7 +286,32 @@ based on character boundaries:
   This prevents the 1D slice cavities and overhangs from collapsing, maintaining
   proper legibility in sequences like "RISC-V".
 
-### C. What Is Read Of A Font
+### C. Characters That Meet Their Neighbours
+
+A glyph begins at its own left edge and is as wide as it is drawn, and a `Vdu`
+puts it in the middle of its cell. The lines and blocks from `0x2500` to `0x259f`
+are drawn to join those next to them, so they are kept where they are in their
+cell, and made as wide as one, 9 to 16 of the height. `0x2588` is all of it.
+This is done of a TrueType font, not of an OpenType one.
+
+### D. The Terminal's Font
+
+`fonts/Hack-Regular.ctf` has 1,170 glyphs of the 1,508 in its `.ttf`: Latin,
+Greek and Cyrillic, punctuation, money, arrows, maths, and lines, blocks and
+shapes. Kerning is only ever of ASCII, so more glyphs move none of the rest. It is
+made in one run, 7 seconds on an M4:
+
+```code
+ctf -c -r 33 126 -r 161 383 -r 880 1023 -r 1024 1119 -r 8208 8231
+	-r 8240 8250 -r 8304 8351 -r 8352 8383 -r 8448 8527 -r 8528 8591
+	-r 8592 8703 -r 8704 8959 -r 8960 9215 -r 9472 9727 -r 9728 10175
+	fonts/Hack-Regular.ttf
+```
+
+A glyph's texture is made the first time it is shown, so those not used cost no
+more than their room in the file.
+
+### E. What Is Read Of A Font
 
 A TrueType glyph made of others, an accented letter, is drawn as its parts,
 each moved and scaled as the `glyf` table says, parts of parts too. One that

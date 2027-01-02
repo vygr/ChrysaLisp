@@ -10,7 +10,7 @@
 			;next of each 4
 			(defq width (/ most_w (first (. vdu :char_size)))
 				lines (map (lambda (line)
-					(slice (defq line (cat " " (expand line 4 0))) 0 (min (length line) width))) lines))
+					(slice (defq line (utf8-cells (cat " " (expand line 4 0)))) 0 (min (length line) width))) lines))
 			(def vdu :vdu_width width :vdu_height (length lines))
 			(defq page (preview-page vdu most_w))
 			;it has a size before it is given what it shows, and no cursor

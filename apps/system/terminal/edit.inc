@@ -3,16 +3,13 @@
 ;;;;;;;;;;;;;;;;;
 
 (defun insert-line-wrapped (buffer line wrap_width)
-	(bind '(cx &ignore) (. buffer :get_cursor))
-	(when (> (+ cx (length line)) wrap_width)
-		(.-> buffer
-			(:insert (slice line 0 (setq cx (- wrap_width cx))))
-			(:insert +char_class_lf))
-		(setq line (slice line cx -1)))
-	(when (> (length line) wrap_width)
-		(defq lines (partition line wrap_width) line (pop lines))
-		(each (# (.-> buffer (:insert %0) (:insert +char_class_lf))) lines))
-	(. buffer :insert line))
+	;so many characters to a line, none of them cut
+	(bind '(cx cy &ignore) (. buffer :get_cursor))
+	(defq room (- wrap_width (length (utf8-cells (slice (. buffer :get_text_line cy) 0 cx)))) from 0)
+	(while (< (defq to (utf8-place line room from)) (length line))
+		(.-> buffer (:insert (slice line from to)) (:insert +char_class_lf))
+		(setq from to room wrap_width))
+	(. buffer :insert (slice line from -1)))
 
 (defun wrap-text (text &optional wrap_width)
 	(setd wrap_width +max_int)

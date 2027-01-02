@@ -34,7 +34,11 @@
 	+opt_num_slices 128
 	; divisor for target optical gap from total height
 	+opt_target_gap_divisor 12.0
-	+opt_threshold_divisor 80.0)
+	+opt_threshold_divisor 80.0
+	;the characters that are drawn to meet their neighbours, lines and
+	;blocks, and how wide the cell of a Vdu is to its height, gui/vdu/lisp.vp
+	;the full block is a whole cell, whatever a font draws for it
+	+cell_first 0x2500 +cell_last 0x259f +cell_full 0x2588 +cell_ratio 0.5625d)
 
 ;the scale of a CFF 16.16
 (defq +cff_fixed 65536d)
@@ -712,6 +716,24 @@
 	(scatter (Lmap) :advance 0d :min_x 0d :max_x (* (- max_x min_x) scale_factor)
 		:min_y (* max_y neg_scale_factor) :max_y (* min_y neg_scale_factor) :commands commands))
 
+(defun cell-full (cell ascent descent)
+	; (cell-full cell ascent descent) -> glyph_db
+	;a glyph that is all of a cell
+	(defq top (neg ascent))
+	(scatter (Lmap) :min_x 0d :max_x cell :min_y top :max_y descent :commands (list
+		(list +font_element_move 0d top) (list +font_element_line cell top)
+		(list +font_element_line cell descent) (list +font_element_line 0d descent) (list +font_element_line 0d top))))
+
+(defun glyph-to-cell (glyph_db left advance cell)
+	; (glyph-to-cell glyph_db left advance cell) -> glyph_db
+	;a glyph that meets its neighbours, put back where it is in its cell, as wide as
+	;the cell is: any other begins at its own left edge, and is as wide as it is drawn
+	(defq across (/ cell advance))
+	(each (lambda (command)
+			(each! (# (if (= (logand (!) 1) 1) (elem-set command (!) (* (+ %0 left) across)))) (list command) 1))
+		(. glyph_db :find :commands))
+	(scatter glyph_db :min_x 0d :max_x cell))
+
 ;;;;;;;;;;;;;;;;;;
 ; otf/ttf compiler
 ;;;;;;;;;;;;;;;;;;
@@ -983,6 +1005,11 @@
 	(scatter (Lmap) :advance 0d :min_x min_x :max_x max_x
 		:min_y min_y :max_y max_y :commands commands))
 
+(defun ttf-advance (byte_data tables num_h_metrics g_index)
+	; (ttf-advance byte_data tables num_h_metrics g_index) -> num
+	;how far a glyph moves on, those past the last of the table as it does
+	(get-ushort-be byte_data (+ (first (. tables :find "hmtx")) (* (min g_index (dec num_h_metrics)) +sfnt_metric_size))))
+
 (defun build-page (pstart pend)
 	(defq glyphs (list) c pstart)
 	(while (<= c pend)
@@ -998,7 +1025,15 @@
 								(setq glyph_db (parse-cff-glyph byte_data g_offset g_len scale_factor)))))
 					(:t (bind '(g_offset g_len) (get-ttf-glyph-offset-and-len byte_data tables index_to_loc_format g_index))
 						(and (> g_offset 0) (> g_len 0)
-							(setq glyph_db (parse-ttf-glyph byte_data g_offset g_len scale_factor tables index_to_loc_format)))))
+							(setq glyph_db (parse-ttf-glyph byte_data g_offset g_len scale_factor tables index_to_loc_format))
+							(cond
+								((= c +cell_full)
+									(setq glyph_db (cell-full (* (+ ascent descent) +cell_ratio) ascent descent)))
+								((<= +cell_first c +cell_last)
+									(glyph-to-cell glyph_db
+										(* (n2d (get-short-be byte_data (+ g_offset +sfnt_glyph_x_min))) scale_factor)
+										(* (n2d (ttf-advance byte_data tables num_h_metrics g_index)) scale_factor)
+										(* (+ ascent descent) +cell_ratio)))))))
 				(unless glyph_db
 					(setq glyph_db (scatter (Lmap)
 							:min_x 0d :max_x 0d :min_y 0d :max_y 0d :commands (list))))
