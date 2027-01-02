@@ -267,9 +267,10 @@
 ;threads have none
 (each (lambda ((name form wide all across sums))
 		(defq kt_apart (+ wide 2) kt_groups (/ wide 64) kt_xs (kt_some (+ 3 (* +product_many kt_apart)) 7919)
-			kt_picks (map! (# (% (* (inc (!)) 7) 6)) '() 0 (* 11 kt_groups 2)) kt_much (map (# (elem-get '(1f -0.5f 2f 0.25f -1f 0.75f) %0)) kt_picks)
-			;after the bytes, the scales and then the biases, two to an int, as the top half of a float each
-			kt_ys (cat (apply (const cat) (map! (# (char (% (* (!) 37) 256))) '() 0 (* 11 wide))) (apply (const cat) (map (# (char (elem-get '(0x3f80 0xbf00 0x4000 0x3e80 0xbf80 0x3f40) %0) 2)) kt_picks)))
+			kt_picks (map! (# (% (* (inc (!)) 7) 6)) '() 0 (* 11 kt_groups 2)) kt_much (map (# (* (elem-get '(1f -0.5f 2f 0.25f -1f 0.75f) %0) (if (< (!) (* 11 kt_groups)) (const (/ 1f 256f)) 1f))) kt_picks)
+			;after the bytes, the scales, that bring a byte to about 1 as those of a model do, and then the biases, two to an int, as
+			;the top half of a float each
+			kt_ys (cat (apply (const cat) (map! (# (char (% (* (!) 37) 256))) '() 0 (* 11 wide))) (apply (const cat) (map (# (char (- (elem-get '(0x3f80 0xbf00 0x4000 0x3e80 0xbf80 0x3f40) %0) (if (< (!) (* 11 kt_groups)) 0x400 0)) 2)) kt_picks)))
 			kt_rows (map! (lambda () (defq row (!)) (apply (const floats) (map! (lambda () (defq at (+ (* row kt_groups) (/ (!) 64)))
 					(+ (* (elem-get kt_much at) (n2f (code kt_ys 1 (+ (* row wide) (!))))) (elem-get kt_much (+ at (* 11 kt_groups))))) '() 0 wide))) '() 0 11)
 			kt_want (apply (const cat) (map! (lambda () (defq x (slice kt_xs (+ 3 (* (!) kt_apart)) (+ 3 wide (* (!) kt_apart)))) (apply (const floats) (map (# (nums-dot %0 x)) kt_rows))) '() 0 all))
@@ -297,6 +298,30 @@
 		(list "a few and then one" "(defproduct out 512 :bytes xs ys)" 512 9 2 (* 4 +product_few +product_few))
 		(list "a few and then two" "(defproduct out 1024 :bytes xs ys)" 1024 10 2 (* 4 +product_few +product_few))
 		(list "many lines by bytes" "(defproduct out 128 :bytes xs ys :many)" 128 20 1 (* +product_many +product_rows))))
+;blocks beside each other, whose lines are 5, 20 and 40 by the same 128 rows: a GPU does four of the first as one, and two of
+;the next, and each answer is to be there, where it goes, and nothing else
+(defq kt_beside (kt-src "(defbuffer xs :float :read) (defbuffer ys :int :read) (defbuffer out :float :write) (defproduct out 128 :bytes xs ys :many)"
+		"(defun row-of :int (:int block row) (+ (* (logand block 3) +product_rows) row))"
+		"(defun left :int (:int block line) (* (+ (* (/ block 4) 7) line) 128))"
+		"(defun right :int (:int block row) (* (row-of block row) 32))"
+		"(defun scale :int (:int block row) (+ 8192 (* (row-of block row) 2)))"
+		"(defun bias :int (:int block row) (+ 8448 (* (row-of block row) 2)))"
+		"(defun lines :int (:int block) (if (< block 4) 5 (if (< block 8) 20 40)))"
+		"(defun beside :int (:int block) (logand block 3))"
+		"(defun place :int (:int block line row) (if (>= line (lines block)) -1 (+ (* (+ (* (/ block 4) +product_lines) line) 128) (row-of block row))))")
+	kt_xs (kt_some (* 128 80) 7919) kt_ys (cat (apply (const cat) (map! (# (char (% (+ (* (!) 37) (/ (!) 128)) 256))) '() 0 (* 128 128)))
+		(apply (const cat) (map! (# (char (if (< (!) 256) (if (= (% (!) 3) 0) 0xbb80 0x3b80) 0xbf00) 2)) '() 0 512)))
+	kt_beside_way (lambda (kernel)
+		(defq out (fill (floats) (* 3 +product_many 128) -7f))
+		(shader-run kt_beside (shader-vp-kernel kt_beside) kernel '() 0 (* 12 +product_many +product_rows) (list kt_xs kt_ys out))
+		out)
+	kt_want (kt_beside_way :nil))
+(assert-list-eq "blocks beside each other put as many answers as they have lines" '(5 20 40)
+	(map! (# (/ (length (filter! (# (/= %0 -7f)) kt_want (* (!) +product_many 128) (* (inc (!)) +product_many 128))) 128)) '() 0 3))
+(if (defq kt_kernel (shader-gpu-kernel kt_beside))
+	(assert-true "and the same on the GPU" (every (# (if (= %0 -7f) (= %1 -7f) (< (abs (- %0 %1)) 0.064f))) kt_want (kt_beside_way kt_kernel)))
+	(test-skip "and the same on the GPU" "this node has no GPU"))
+(if kt_kernel (gpu-kernel-free kt_kernel))
 (assert-error "a product says how its matrices are had" (kt-src "(defbuffer b :float :write) (defproduct b 64) (defun left :vec4 (:int block line k) (vec4 1.0))") {Shader, })
 
 ;runs of numbers changed by turns: six of 128, so the last few that go together are not all there, each told by turns what it

@@ -302,42 +302,55 @@
 	"	}"
 	"}" ""))
 
-;and of many lines: four times 32 threads, that have the bytes of +product_rows rows in the memory they share, each worked
-;out the once, and each 32 of them 16 of the lines by all of those. With more lines or rows to each there are no registers
-;for it, and it is five times as slow
+;and of many lines: four times 32 threads, that have the bytes of some rows in the memory they share, each worked out the
+;once, and each 32 of them 16 of the lines by +product_rows of those. With more lines or rows to each there are no
+;registers for it, and it is twice as slow or worse. Where there are no more than 32 lines, or 16, some would have none, and
+;they hold their registers all the same: so of blocks that are beside each other the first does two, or four, and the
+;rest nothing. What they share is small, as a core has room for so much of it and no more: the sums go where the bytes were,
+;and those are worked out half a run at a time. As 16 bit floats they would be half of that, and quicker, and the next word
+;another: what a byte stands for is a small part of its scale times it and its bias
 (defq +msl_many_threads 128 +msl_many_body ''(
 	"{"
 	"	uint block = uint(inputs.range_from) / (LINES * ROWS) + tg.x;"
 	"	if (block >= uint(inputs.range_to) / (LINES * ROWS) || !WANTED) return;"
-	"	threadgroup float right[ROWS * RUN];"
-	"	threadgroup float answers[LINES * ROWS];"
+	"	const int TURN = RUN / 2;"
+	"	int there = THERE, bands = SHARE == 1 || there > LINES / 2 ? 4 : there > LINES / 4 ? 2 : 1, more = 4 / bands;"
+	"	if (int(BESIDE) % more != 0) return;"
+	"	threadgroup float answers[LINES * ROWS > ROWS * SHARE * TURN ? LINES * ROWS : ROWS * SHARE * TURN];"
+	"	threadgroup float *right = answers;"
+	"	int at = int(li) * 8 * more, row = at / TURN, part = at % TURN, band = int(sg) % bands, top = int(sg) / bands * ROWS;"
+	"	int first = s.left_(block, 0), apart = s.left_(block, 1) - first, lines = first + band * 16 * apart;"
+	"	int bytes = s.right_(block, row) + part / 4, scales = s.scale_(block, row), biases = s.bias_(block, row);"
+	"	bool any = band * 16 < there;"
 	"	simdgroup_matrix<float, 8, 8> sums[2][ROWS / 8];"
 	"	for (int i = 0; i < 2; i++) for (int j = 0; j < ROWS / 8; j++) sums[i][j] = make_filled_simdgroup_matrix<float, 8, 8>(0.0f);"
-	"	int row = li >> 2, part = (li & 3) * (RUN / 16), first = s.left_(block, 0), apart = s.left_(block, 1) - first, bytes = s.right_(block, row), scales = s.scale_(block, row), biases = s.bias_(block, row);"
-	"	int lines = first + int(sg) * 16 * apart;"
-	"	bool any = int(sg) * 16 < THERE;"
-	"	for (int k = 0; k < COUNT; k += RUN)"
+	"	for (int k = 0; k < COUNT; k += TURN)"
 	"	{"
-	"		float much = HALF(scales + k / RUN) * 255.0f, lean = HALF(biases + k / RUN);"
-	"		int4 some = int4(*(device const packed_int4 *)(s.BYTES + bytes + k / 4 + part));"
+	"		float much = float(HALF(scales + k / RUN) * 255.0f), lean = float(HALF(biases + k / RUN));"
+	"		int2 some[SHARE];"
+	"		for (int m = 0; m < SHARE; m++) if (m < more) some[m] = int2(*(device const packed_int2 *)(s.BYTES + bytes + k / 4 + m * 2));"
 	"		threadgroup_barrier(mem_flags::mem_threadgroup);"
-	"		for (int n = 0; n < 4; n++)"
-	"			*(threadgroup float4 *)(right + row * RUN + part * 4 + n * 4) = unpack_unorm4x8_to_float(uint(some[n])) * much + lean;"
+	"		for (int m = 0; m < SHARE; m++) if (m < more) for (int n = 0; n < 2; n++)"
+	"			*(threadgroup float4 *)(right + at + m * 8 + n * 4) = unpack_unorm4x8_to_float(uint(some[m][n])) * much + lean;"
 	"		threadgroup_barrier(mem_flags::mem_threadgroup);"
-	"		if (any) for (int n = 0; n < RUN; n += 8)"
+	"		if (any) for (int n = 0; n < TURN; n += 8)"
 	"		{"
-	"			simdgroup_matrix<float, 8, 8> a[2], b[ROWS / 8];"
+	"			simdgroup_matrix<float, 8, 8> a[2];"
+	"			simdgroup_matrix<float, 8, 8> b[ROWS / 8];"
 	"			for (int i = 0; i < 2; i++) simdgroup_load(a[i], s.FLOATS + lines + i * 8 * apart + k + n, apart);"
-	"			for (int j = 0; j < ROWS / 8; j++) simdgroup_load(b[j], right + j * 8 * RUN + n, RUN, ulong2(0), true);"
+	"			for (int j = 0; j < ROWS / 8; j++) simdgroup_load(b[j], right + (top + j * 8) * TURN + n, TURN, ulong2(0), true);"
 	"			for (int i = 0; i < 2; i++) for (int j = 0; j < ROWS / 8; j++) simdgroup_multiply_accumulate(sums[i][j], a[i], b[j], sums[i][j]);"
 	"		}"
 	"	}"
-	"	for (int i = 0; i < 2; i++) for (int j = 0; j < ROWS / 8; j++) simdgroup_store(sums[i][j], answers + (int(sg) * 16 + i * 8) * ROWS + j * 8, ROWS);"
 	"	threadgroup_barrier(mem_flags::mem_threadgroup);"
-	"	for (uint n = li; n < LINES * ROWS; n += THREADS)"
+	"	if (!any) return;"
+	"	threadgroup float *mine = answers + sg * 16 * ROWS;"
+	"	for (int i = 0; i < 2; i++) for (int j = 0; j < ROWS / 8; j++) simdgroup_store(sums[i][j], mine + i * 8 * ROWS + j * 8, ROWS);"
+	"	simdgroup_barrier(mem_flags::mem_threadgroup);"
+	"	for (int n = int(li) & 31; n < 16 * ROWS; n += 32)"
 	"	{"
-	"		int at = s.place_(block, n / ROWS, n % ROWS);"
-	"		if (at >= 0) s.BUFFER[at] = answers[n];"
+	"		int to = s.place_(block, band * 16 + n / ROWS, top + n % ROWS);"
+	"		if (to >= 0) s.BUFFER[to] = mine[n];"
 	"	}"
 	"}" ""))
 
@@ -433,16 +446,17 @@
 	;(msl-product-threads) for each block
 	(unless (shader-product program) (sh-err "not a product" 'main))
 	(bind '(count buffer block_lines block_rows &optional lines_in bytes_in) (shader-product program))
-	(defq lines (cat *msl_head*))
+	(defq lines (cat *msl_head*) has (lambda (name) (some (# (eql (first %0) name)) (shader-funcs program))))
 	(msl-inputs program lines)
 	(msl-struct program lines)
 	(each (# (push lines (cat "#define " (first %0) " " (str (second %0)))))
 		(list (list "LINES" block_lines) (list "ROWS" block_rows) (list "THREADS" (msl-product-threads program)) (list "RUN" +product_run) (list "COUNT" count)
 			(list "FLOATS" (if lines_in (msl-name lines_in) "")) (list "BYTES" (if bytes_in (msl-name bytes_in) ""))
-			(list "BUFFER" (msl-name buffer)) (list "WANTED" (if (some (# (eql (first %0) 'wanted)) (shader-funcs program)) "s.wanted_(block)" "true"))
-			(list "THERE" (if (some (# (eql (first %0) 'lines)) (shader-funcs program)) "s.lines_(block)" "LINES"))
-			(list "START" (if (some (# (eql (first %0) 'start)) (shader-funcs program)) "s.start_(block, line, row)" "0.0f"))
-			(list "UPTO" (if (some (# (eql (first %0) 'upto)) (shader-funcs program)) "s.upto_(block)" "COUNT"))))
+			(list "BUFFER" (msl-name buffer)) (list "WANTED" (if (has 'wanted) "s.wanted_(block)" "true"))
+			(list "THERE" (if (has 'lines) "s.lines_(block)" "LINES"))
+			(list "SHARE" (if (has 'beside) +product_beside 1)) (list "BESIDE" (if (has 'beside) "s.beside_(block)" "0"))
+			(list "START" (if (has 'start) "s.start_(block, line, row)" "0.0f"))
+			(list "UPTO" (if (has 'upto) "s.upto_(block)" "COUNT"))))
 	(push lines (cat "kernel void kernel_main(constant Inputs &inputs [[buffer(0)]]" (msl-buffer-params program 1)
 			", uint3 tg [[threadgroup_position_in_grid]], uint li [[thread_index_in_threadgroup]], uint sg [[simdgroup_index_in_threadgroup]])"))
 	(push lines "{" "	Shader s;")

@@ -213,6 +213,14 @@ wrong word.
   was no more than a few in a hundred again, for 4. Smaller blocks, of 32 tokens and of 16, were fuller and
   slower, 131 and 172 milliseconds for 121, as an expert is read for each.
 
+* **Few want most experts, so most of a block was idle.** Of 182 wanted 110 are
+  by no more than 16 tokens, where a block has 64, and threads with none to do
+  keep others that have off the GPU. Given more rows in place of them,
+  `(beside)` of the shader language, the experts of 512 tokens are 180
+  milliseconds, and were 219. With what the bytes stand for as 16 bit floats it
+  was 167, and after 100 tokens another word came first: the likelihood of the
+  first had gone down by 1.5. By 32 bits no score moves at all.
+
 * **Eight queries of a token look at the same places.** They share a key, so
   what they find, `shaders/values.shader`, is the product of eight lines by
   the values of those 2,052 places, each of which is then read once for the

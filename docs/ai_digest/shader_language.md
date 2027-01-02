@@ -1178,8 +1178,14 @@ are:
 
 * With `:many` after the buffers it is of many lines, in blocks of 64 by 32 rows,
   `+product_many`, and a group of 128 threads that share the bytes: 5.8 thousand billion
-  sums a second, where the few are 3.5. Each 16 of the lines that `lines` says are not
-  there cost little.
+  sums a second, where the few are 3.5.
+
+* `(beside block)`, if there is one, is for blocks most of which have few lines. It says
+  how many blocks there are before this one of the same lines by the rows before its
+  own, which are a whole number of 4 in all, `+product_beside`. A thread with no line to
+  do holds its registers all the same, so that a core has no room for another that has.
+  Of blocks with no more than 16 lines the first then does the rows of four, and with no
+  more than 32 of two, and the rest do nothing.
 
 ### Runs of numbers by turns
 

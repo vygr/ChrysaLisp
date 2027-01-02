@@ -31,6 +31,9 @@
 (defun lines :int (:int block)
 	(if (all-have block) (- (/ wants +picked) (first-token block)) (block-lines (/ block across))))
 
+(defun beside :int (:int block)
+	(mod block across))
+
 (defun left :int (:int block line)
 	(+ from (* (+ (if (all-have block) (+ wants (first-token block)) (block-first (/ block across))) line) +expert)))
 

@@ -32,6 +32,9 @@
 (defun lines :int (:int block)
 	(block-lines (/ block across)))
 
+(defun beside :int (:int block)
+	(mod block across))
+
 (defun left :int (:int block line)
 	(+ from (* (+ (block-first (/ block across)) line) +wide)))
 

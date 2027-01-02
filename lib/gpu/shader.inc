@@ -909,8 +909,10 @@
 ;counted in halves. The rows of a block are as far apart in each as its first two. All the lines and rows there could be are
 ;read, if (place) has a use for them or not. (lines block), if there is one, says how many lines of a block there are: with
 ;many, those after them cost little, and a few that are no more than two, which are then the first two, are done a way of
-;their own that is quicker, in which lines need not be as far apart
-(defq +product_few 8 +product_many 64 +product_rows 32
+;their own that is quicker, in which lines need not be as far apart. With many, (beside block), if there is one, says how
+;many blocks there are before this one of the same lines by the rows before its own, which are a whole number of
+;+product_beside in all: a GPU may then do some of those of few lines as one
+(defq +product_few 8 +product_many 64 +product_rows 32 +product_beside 4
 	;a length is a whole number of these
 	+product_run 64)
 
@@ -1227,6 +1229,8 @@
 			(sh-err "a product's (upto block) is an :int" 'upto))
 		(and (defq f (sh-func 'lines)) (nand (eql (second f) :int) (lmatch? (map (const second) (third f)) '(:int)))
 			(sh-err "a product's (lines block) is an :int" 'lines))
+		(and (defq f (sh-func 'beside)) (nand (eql (second f) :int) (lmatch? (map (const second) (third f)) '(:int)))
+			(sh-err "a product's (beside block) is an :int" 'beside))
 		(and (defq f (sh-func 'wanted)) (nand (eql (second f) :bool) (lmatch? (map (const second) (third f)) '(:int)))
 			(sh-err "a product's (wanted block) is a :bool" 'wanted)))
 	(if head_only
