@@ -238,6 +238,12 @@ Key points:
 	100, `lib/collections/tree.inc`, so an app at 1 writes its `.tre`
 	but never gets it back, and opens at its defaults every time.
 
+*	The name of a new `.tre` in the user's home is one no app has: look in
+	`usr/Guest/` as well as the source, where a name may be put together.
+	The Agent's `model.tre` was another app's, its `:model 5` laid over a
+	model's name: the window failed as it opened, and only on a desktop
+	whose user had run that app, never as Test (2027-01-02).
+
 *	A demo looked at on a hidden desktop starts at the detail the Test
 	user's `usr/Test/<app>.tre` keeps, and a file older than
 	`+config_since` is not read, so it starts at its least: for a look at

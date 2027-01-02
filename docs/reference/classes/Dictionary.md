@@ -29,7 +29,8 @@ how often each word is used in a text, for (:used) to go by. None is put in the 
 ```code
 (. dictionary :extend prefix) -> str
 
-what every word a prefix starts goes on with, as far as they are all the same, "" if there is none
+what every word a prefix starts goes on with, as far as they are all the same, "" if there is none. Of those
+that have been met, (:count_words), if any has: words nobody writes would stop it short
 ```
 
 ### :find_matches
@@ -58,6 +59,14 @@ what every word a prefix starts goes on with, as far as they are all the same, "
 the words of a stream's lines, lib/text/english.txt's, split at
 spaces, of plain letters a to z only, neither shorter than least
 nor longer than most
+```
+
+### :met
+
+```code
+(. dictionary :met) -> (word ...)
+
+every word that has been met, in the dictionary or not, in lower case
 ```
 
 ### :pick

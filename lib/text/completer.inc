@@ -1,7 +1,7 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; What a Tab does to a line being typed. What is before the cursor is filled in
 ; as far as there is only one way for it to go on: a path, if it has a / in it,
-; else a word of a dictionary. Where the ways part the choices are given, the
+; else a word of a dictionary. Where the ways part the choices are given, words the
 ; commonest first, and the next Tabs put each in its place in turn. A word that
 ; no other begins with is taken to be misspelt, and the choices are those near it.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
@@ -41,8 +41,10 @@
 			((and (eql text (get :text this)) (= cursor (get :cursor this)) (nempty? choices))
 				(setq at (% (inc at) (length choices)))
 				(. this :put text from to (elem-get choices at) choices at))
-			((find "/" typed)
-				(. this :put text cursor cursor (url-ext text cursor 1) (list) -1))
+			((and (defq at (rfind "/" typed)) (nempty? (defq part (slice typed at -1)
+						;what begins with a . only if that was typed
+						ways (sort (map (# (cat part %0)) (filter (# (or (nempty? part) (not (starts-with "." %0)))) (url-exts text cursor 1))) (const cmp)))))
+				(. this :put text (+ start at) cursor (slice (first ways) 0 (url-ext-index ways)) (if (> (length ways) 1) ways (list)) -1))
 			(:t ;the word alone, not what is round it
 				(setq from cursor)
 				(while (and (> from start) (not (bfind (elem-get text (dec from)) +char_class_not_whole_word))) (-- from))
@@ -61,7 +63,10 @@
 							((empty? ways) (list text cursor (list) -1))
 							;nothing begins so: the nearest there is
 							((= at 0) (. this :put text from cursor (first ways) ways 0))
-							((. this :put text from cursor (cat word more) (if (> (length ways) 1) ways (list)) -1)))))))))
+							(:t ;if that is a word itself the next Tab goes on from it
+								(if (defq is (find (defq full (cat word more)) ways))
+									(setq at 0 ways (cat (list full) (erase ways is (inc is)))))
+								(. this :put text from cursor full (if (> (length ways) 1) ways (list)) at)))))))))
 
 ;module
 (export-classes '(Completer))

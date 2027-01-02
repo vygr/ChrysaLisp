@@ -4,8 +4,9 @@ Agent is a helper that is a language model: it answers questions, of the system
 or of anything else, looks at the files of the system to find out, and changes them if
 you say yes to what it shows you. The Terminal has it too, as the command `ask`.
 
-It needs a server of a model on this machine, one that answers the chat
-completions of the web, at `http://127.0.0.1:8000/v1`. There is none in the tree.
+It needs a server of a model, one that answers the chat completions of the web. It
+looks for one on this machine, at `http://127.0.0.1:8000/v1`, till it is told of
+another, Settings below. There is none in the tree.
 
 ## The Window
 
@@ -27,11 +28,13 @@ completions of the web, at `http://127.0.0.1:8000/v1`. There is none in the tree
 
 * Any of what was said can be selected, by a drag, a double click for a word, three
   for a line and four for a paragraph, and Ctrl C copies it. Lines that were folded
-  to fit come out whole. With none selected it copies the last answer.
+  to fit come out whole. With none selected it copies the last answer. Ctrl V, or
+  the paste button, puts what was copied in the line you type in, wherever the mouse
+  is, its lines joined into one.
 
 * Tab finishes the word or the path before the cursor, as far as there is only one
-  way for it to go on. Where there are more the line of status has them, the
-  commonest first, and each Tab after that puts the next one in. A word that is
+  way for it to go on. Where there are more the line of status has them, words
+  the commonest first, and each Tab after that puts the next one in. A word that is
   misspelt becomes the nearest to it, by its letters and by its sound, and Tab again
   tries the next.
 
@@ -39,9 +42,33 @@ completions of the web, at `http://127.0.0.1:8000/v1`. There is none in the tree
   asked and a line half typed, kept in `agent.tre` of your home as it goes, not
   only as it is closed.
 
-* The buttons are a new session, a copy, as Ctrl C, delete, which is
+* The buttons are a new session, copy, paste, delete, which is
   pressed twice, and stop, which is Esc too. The tick and the cross are for a
   change to files, below.
+
+## Settings
+
+The last button opens a small window of its own, as the file picker is.
+
+* **server** is the address of any server that has the chat completions of the web,
+  on this machine to begin with. An address with no `http://` is taken to be
+  `https://`, unless it is this machine.
+
+* **model** is which of its models, the first it has if it is left empty. The glass
+  asks the server what it has, and a click on one picks it.
+
+* **key** is for a server that asks for one. It is kept in `agent_server.tre` of your folder,
+  that only you may read and that git and the sync leave out. It is sent to this
+  machine or over `https://`, never where it could be read on its way.
+
+* The laptop puts it all back to this machine. The tick keeps what is there, the
+  cross and Esc leave it as it was.
+
+It says under those where what you ask goes. With a server that is not on this
+machine your questions go to it, and so does what is in the files the helper reads
+for you: the line of status says so for as long as it is set. No model is shown a
+key, of a server or of the mesh: it may not read those files, and one that turns up
+in anything it does read is taken out.
 
 ## The Command
 
@@ -57,7 +84,7 @@ what it thinks and what its commands print as well.
 ## What It May Do
 
 It has one tool, a command line of ChrysaLisp, and of the commands those that
-read: `files`, `grep`, `cat`, `head`, `tail`, `wc`, `diff`, `sort`, `unique`,
+read: `files`, `grep`, `cat`, `head`, `tail`, `wc`, `stat`, `diff`, `sort`, `unique`,
 `slice`, `sed`, `hash`, `dump`, `check`, `brackets`, `forward` and `tca`. Each
 command of a pipe is looked at before any is run, `(agent-refuses)` of
 `lib/agent/agent.inc`, and one that is not of these is not run. What it is told
@@ -110,8 +137,8 @@ answers.
   question and its answer, told as it comes, `(model-sessions)`, `(model-talk id)`
   and `(model-drop id)`.
 
-* `lib/agent/agent.inc` is the helper, `(Agent url model told [session])` and its
-  `(:say words)`, which asks, runs what is called, and goes on till it is done.
+* `lib/agent/agent.inc` is the helper, `(Agent url model told [session
+  key])` and its `(:say words)`, which asks, runs what is called, and goes on till it is done.
   `lib/agent/change.inc` is the edit made to copies, `(change-make)`, and then to
   the files, `(change-do)`, and `lib/agent/run.inc` a command line run while it may
   be told to stop.

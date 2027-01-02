@@ -14,6 +14,7 @@
 
 ```code
 (ascii-code "c") action-copy
+(ascii-code "v") action-paste
 (ascii-code "n") action-new
 ```
 

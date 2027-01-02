@@ -4,10 +4,11 @@ Usage: ask [options] [word] ...
 
     options:
         -h --help: this help info.
-        -u --url address: the model's server, default
+        -u --url address: the model's server, default the one
+            set in the Agent's window, and at first
             http://127.0.0.1:8000/v1
-        -m --model name: which of its models, default the
-            first it has.
+        -m --model name: which of its models, default the one
+            set there, or the first it has.
         -c --carry: carry on with the last there was, not a
             new one.
         -l --list: the sessions there are, the last spoken in
@@ -1663,6 +1664,31 @@ Usage: split [options]
 
     Optionally select a specific element of
     the split.
+```
+## stat
+```code
+Usage: stat [options] [path] ...
+
+    options:
+        -h --help: this help info.
+        -s --size: its size, in bytes.
+        -d --date: when it was written.
+        -a --age: how long ago that was.
+        -m --mode: who may read, write and run it.
+        -b --biggest: the biggest first.
+        -n --newest: the newest first.
+        -t --total: a last line, how many files
+            and how many bytes they are in all.
+
+    If none of -s -d -a -m is given, all but the
+    age.
+
+    If no paths given on command line
+    then paths are read from stdin.
+
+    eg.
+    files obj/ boot_image | stat -s -t
+    files lib/ .inc | stat -a -n | head
 ```
 ## stats
 ```code

@@ -13,6 +13,7 @@
 (import "././net/http.inc")
 (import "././net/json.inc")
 (import "././net/json_get.inc")
+(import "./settings.inc")
 
 ;a tool it calls: the number of the call, what it is called and what it is given, JSON
 (enums +chat_call 0
@@ -64,10 +65,21 @@
 		(each (lambda (field value) (if value (elem-set call field (cat (elem-get call field) value))))
 			(list +chat_call_id +chat_call_name +chat_call_given) (list (pfind bit :id) (pfind said :name) (pfind said :arguments)))))
 
-(defun chat-model (url)
-	; (chat-model url) -> :nil | str
+(defun chat-heads (url key)
+	; (chat-heads url key) -> pmap
+	;what says who asks, if there is a key and it may go there
+	(if (and key (nempty? key) (model-key-goes? url)) (pmap :authorization (cat "Bearer " key)) (pmap)))
+
+(defun chat-models (url &optional key)
+	; (chat-models url [key]) -> :nil | (str ...)
+	;the names of all a server has, :nil if there is none there or it does not say
+	(if (defq models (pfind (ifn (json-get (cat url "/models") (chat-heads url key)) (pmap)) :data))
+		(filter (const nempty?) (map (# (ifn (pfind %0 :id) "")) models))))
+
+(defun chat-model (url &optional key)
+	; (chat-model url [key]) -> :nil | str
 	;the name of what a server has, the first of them, :nil if there is no server
-	(if (defq models (pfind (ifn (json-get (cat url "/models")) (pmap)) :data)) (pfind (first models) :id)))
+	(and (defq models (chat-models url key)) (nempty? models) (first models)))
 
 (defun chat-state (url)
 	; (chat-state url) -> :nil | str
@@ -86,8 +98,8 @@
 		((pfind weights :released) "model unloaded")
 		("model loaded")))
 
-(defun chat-ask (url body chat_told)
-	; (chat-ask url body lambda) -> reply
+(defun chat-ask (url body chat_told &optional key)
+	; (chat-ask url body lambda [key]) -> reply
 	;a question put, a pmap of the model, the messages and what else there is to say, and its answer, :why in it if
 	;there is none. As it comes it is told, (Chat-reply), and (chat_told :wait "") now and then till it does: if any
 	;of those gives :stop it is left off there
@@ -96,7 +108,7 @@
 	(pinsert body :stream :t)
 	(setq chat_reply (Chat-reply (lambda (kind said) (if (eql (chat_told kind said) :stop) (setq chat_stop :t)))))
 	(catch (progn
-			(defq resp (http-request "POST" (cat url "/chat/completions") (pmap :content-type "application/json") (json-from-tre body) chat_out
+			(defq resp (http-request "POST" (cat url "/chat/completions") (pinsert (chat-heads url key) :content-type "application/json") (json-from-tre body) chat_out
 					(lambda (got &ignore)
 						(stream-seek chat_out chat_had +from_start)
 						(while (and (< chat_had got) (defq more (read-blk chat_out (- got chat_had))))
@@ -106,6 +118,8 @@
 						(if (eql (chat_told :wait "") :stop) (setq chat_stop :t))
 						(if chat_stop (throw "Stopped !" :nil)))))
 			(cond
+				;all of it was had, whatever became of the connection after
+				((get :ended chat_reply))
 				((not resp) (def chat_reply :why "no answer from the model's server"))
 				((/= (pfind resp :status) 200)
 					;what is wrong is said in one piece, and no stream of bits
@@ -113,11 +127,12 @@
 					(. chat_reply :event (trim (ifn (read-blk chat_out 65536) "{}")))
 					(unless (get :why chat_reply) (def chat_reply :why (cat "the model's server says " (str (pfind resp :status))))))))
 		(progn
-			(def chat_reply :why (if chat_stop "stopped" (cat "the talk broke off: " %0)))
+			(unless (and (get :ended chat_reply) (not chat_stop))
+				(def chat_reply :why (if chat_stop "stopped" (cat "the talk broke off: " %0))))
 			:t))
 	chat_reply)
 
 ;module
-(export-symbols '(chat-state chat-model chat-ask))
+(export-symbols '(chat-state chat-models chat-model chat-ask))
 (export-classes '(Chat-reply))
 (env-pop)

@@ -41,6 +41,12 @@
 (assert-eq "and made if it is yes" "one\n2\n" (load mo_file))
 (pii-remove mo_file)
 
+;a server asks for a key, and another will not be told how hard to think
+(defq mo_keyed (Agent mo_url :nil mo_tell :nil "k-1"))
+(mo_say mo_keyed "who asks")
+(assert-list-eq "the key goes with what is asked" '((:text "[Bearer k-1]")) mo_told)
+(assert-eq "what it will not be told is left out, and it is asked again" :nil (mo_say mo_keyed "not so hard"))
+
 (defq mo_stop (Agent mo_url :nil (lambda (kind text) (if (eql kind :text) :stop))))
 (assert-eq "told to, it leaves off" "stopped" (mo_say mo_stop "for ever"))
 (assert-eq "no such session" "there is no such session" (. (Agent mo_url :nil mo_tell "../x") :say "a"))

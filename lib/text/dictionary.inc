@@ -2,6 +2,8 @@
 ; dictionary object
 ;;;;;;;;;;;;;;;;;;;
 
+(import "././files/urls.inc")
+
 ;module
 (env-push)
 
@@ -105,14 +107,18 @@
 
 	(defmethod :extend (prefix)
 		; (. dictionary :extend prefix) -> str
-		;what every word a prefix starts goes on with, as far as they are all the same, "" if there is none
-		(defq words (. this :find_matches prefix) size (length prefix) run size)
-		(cond
-			((empty? words) "")
-			(:t ;they are in order, so what the first and the last have alike they all have
-				(defq from (first words) to (last words) end (min (length from) (length to)))
-				(while (and (< run end) (eql (elem-get from run) (elem-get to run))) (++ run))
-				(slice from size run))))
+		;what every word a prefix starts goes on with, as far as they are all the same, "" if there is none. Of those
+		;that have been met, (:count_words), if any has: words nobody writes would stop it short
+		(defq words (. this :find_matches prefix) met (filter (# (> (. this :used %0) 0)) words))
+		(if (nempty? met) (setq words met))
+		(if (empty? words) "" (slice (first words) (length prefix) (url-ext-index words))))
+
+	(defmethod :met ()
+		; (. dictionary :met) -> (word ...)
+		;every word that has been met, in the dictionary or not, in lower case
+		(defq out (list))
+		(. (get :word_used this) :each (lambda (key &ignore) (push out key)))
+		out)
 
 	(defmethod :count_words (stream)
 		; (. dictionary :count_words stream) -> dictionary

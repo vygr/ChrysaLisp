@@ -10,28 +10,32 @@
 (import "service/clipboard/app.inc")
 (import "service/model/app.inc")
 (import "lib/task/away.inc")
+(import "lib/agent/settings.inc")
 (import "lib/text/completer.inc")
 (import "lib/files/files.inc")
 
 ;our UI widgets
 (import "./widgets.inc")
+(import "./settings.inc")
 (import "./page.inc")
 
 (enums +select 0
-	(enum main tip child timer state))
+	(enum main tip child timer state setup))
 
 (enums +ask 0
 	;one question on its way: its number, the child at it, the session it is of, "" a new one's, and if it waits to be
 	;told whether a change is to be made, when it was asked, and what it is at
 	(enum key child session waits began doing))
 
-(defq +config_version 100 +config_file (cat (get :home *env*) "agent.tre") +model_url "http://127.0.0.1:8000/v1"
+(defq +config_version 100 +config_file (cat (get :home *env*) "agent.tre")
 	;how many questions are kept, and the rows that page up and page down go by
 	+history_most 200 +page_step 10
 	;how many seconds between looks at if the model is in memory, and how long one may take
 	+state_every 3 +state_patience (* 5 +second)
 	;what a Tab goes by, made as the first is pressed
 	*completer* :nil
+	;the server of the model there is, which of its models and the key for it, and the window they are set in
+	*url* +model_url *model* "" *api_key* "" *setup* :nil
 	*config* :nil *kept* "" *select* :nil *running* :t
 	;the questions there have been, which is in the line, one past the last of them what is being typed, and that
 	*history* (list) *history_at* 0 *draft* ""
@@ -65,10 +69,13 @@
 
 (defun key-moved? (msg)
 	; (key-moved? msg) -> :nil | :t
-	;up and down an earlier question and a later, page up and down the page, and Tab the word or the path begun
+	;up and down an earlier question and a later, page up and down the page, Tab the word or the path begun,
+	;and what is pasted goes in the line, whatever was clicked last
 	(when (= (getf msg +ev_msg_type) +ev_type_key_down)
 		(defq code (getf msg +ev_msg_key_scode))
 		(cond
+			;a line that is clicked in would take the first line of it alone
+			((and (= code +sc_v) (bits? (getf msg +ev_msg_key_mod) +ev_key_mod_control +ev_key_mod_meta)) (action-paste) :t)
 			((= code +sc_tab) (tab-words) :t)
 			((= code +sc_up) (history-move -1) :t)
 			((= code +sc_down) (history-move 1) :t)
@@ -85,6 +92,7 @@
 	(def *window* :tip_mbox (elem-get *select* +select_tip))
 	(def *sessions* :item_fn (const session-item) :item_h (second (. (session-button " " :nil) :pref_size)))
 	(defq placed (config-load))
+	(settings-took)
 	(mail-timeout (elem-get *select* +select_timer) +second 0)
 	(.-> *window* (:connect +event_layout) (:open (if placed :here)))
 	(page-size)
@@ -105,6 +113,7 @@
 			((= idx +select_state)
 				(setq *state* (first (ifn (away-value *msg*) '(:nil))) *state_asked* 0)
 				(status *said*))
+			((= idx +select_setup) (settings-took))
 			((= idx +select_child) (child-heard (str-tree *msg*)))
 			;Esc leaves off, whatever has the keys
 			((and (= (getf *msg* +ev_msg_type) +ev_type_key_down) (= (getf *msg* +ev_msg_key_scode) +sc_escape)) (action-stop))
@@ -114,5 +123,6 @@
 			((. *window* :dispatch *msg*))
 			((. *window* :event *msg*))))
 	(each (# (mail-send (elem-get %0 +ask_child) "stop")) *asks*)
+	(if *setup* (mail-send *setup* ""))
 	(config-save)
 	(. *window* :close))

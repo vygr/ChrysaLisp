@@ -4061,19 +4061,35 @@ a chart's words made to say other words, only if they do
 ### chat-ask
 
 ```code
-(chat-ask url body lambda) -> reply
+(chat-ask url body lambda [key]) -> reply
 
 a question put, a pmap of the model, the messages and what else there is to say, and its answer, :why in it if
 there is none. As it comes it is told, (Chat-reply), and (chat_told :wait "") now and then till it does: if any
 of those gives :stop it is left off there
 ```
 
+### chat-heads
+
+```code
+(chat-heads url key) -> pmap
+
+what says who asks, if there is a key and it may go there
+```
+
 ### chat-model
 
 ```code
-(chat-model url) -> :nil | str
+(chat-model url [key]) -> :nil | str
 
 the name of what a server has, the first of them, :nil if there is no server
+```
+
+### chat-models
+
+```code
+(chat-models url [key]) -> :nil | (str ...)
+
+the names of all a server has, :nil if there is none there or it does not say
 ```
 
 ### chat-state
@@ -10826,7 +10842,7 @@ numbers an array, and :nil null
 ### json-get
 
 ```code
-(json-get url) -> :nil | value
+(json-get url [headers]) -> :nil | value
 
 an object, a pmap, or an array, a list. :nil if nothing came, or a
 status that is not 200, or it is neither. What comes is from outside:
@@ -10896,6 +10912,15 @@ is it a map or a set of lib/collections, a class, not a pmap
 what JSON says, as a tree, lib/collections/tree.inc, to be used as it is
 or saved by (tree-save): an object a pmap, its keys keywords, an array a
 list, and false and null both :nil
+```
+
+### json-whole
+
+```code
+(json-whole str) -> str
+
+text that is UTF-8 throughout, as JSON must be: itself, or with each byte that is part of no character made one
+that says so. Code printed as text has such bytes, and so has text cut off inside a character
 ```
 
 ### keep-form?
@@ -12744,6 +12769,44 @@ a request, the service started if there is none
 a session gone for good
 ```
 
+### model-home
+
+```code
+(model-home) -> path
+
+the home of the user of this system, as usr/env.inc has it, with no desktop nor its *env*
+```
+
+### model-host
+
+```code
+(model-host url) -> str
+```
+
+### model-key-goes?
+
+```code
+(model-key-goes? url) -> :nil | :t
+
+may a key be sent there: on this machine, or where nobody on the way can read it
+```
+
+### model-local?
+
+```code
+(model-local? url) -> :nil | :t
+
+is a server on this machine, so that nothing of a talk leaves it
+```
+
+### model-secrets
+
+```code
+(model-secrets) -> (str ...)
+
+the keys there are, of a server and of the mesh, each as a line of a file has it
+```
+
 ### model-service
 
 ```code
@@ -12754,6 +12817,22 @@ a session gone for good
 
 ```code
 (model-sessions) -> ((id title when) ...)
+```
+
+### model-settings
+
+```code
+(model-settings) -> (url model key)
+
+the model "" is the first the server has, and the key "" none
+```
+
+### model-settings-keep
+
+```code
+(model-settings-keep url model key)
+
+for the eyes of its owner alone, as the keys of the mesh are
 ```
 
 ### model-talk
@@ -19049,6 +19128,12 @@ the variables a script makes, by (defq), a (bind) and the arguments of a (lambda
 (script-refuses str) -> :nil | str
 
 why a script of edit is not run, :nil if it may be
+```
+
+### secrets-hide
+
+```code
+(secrets-hide text) -> text
 ```
 
 ### seq?
@@ -29537,6 +29622,30 @@ the CPU's let go of, not it, (farm-end) would end both
 
 ```code
 (url-encode str [query_flag]) -> str
+```
+
+### url-ext
+
+```code
+(url-ext url cx [ctx]) -> str
+
+what all of them go on with, as far as they are alike
+```
+
+### url-ext-index
+
+```code
+(url-ext-index urls) -> num
+
+how many characters they all begin with alike, of one or more
+```
+
+### url-exts
+
+```code
+(url-exts url cx [ctx]) -> (str ...)
+
+what each path that begins as the one before cx does goes on with
 ```
 
 ### url-format

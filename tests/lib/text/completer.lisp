@@ -19,3 +19,7 @@
 (assert-list-eq "by sound, and a double left out, before a commoner word" '("phone" "really") (list (first (co-tabs "fone" 4 1)) (first (co-tabs "realy" 5 1))))
 (assert-list-eq "a path, to where its ways part" '("see lib/text/dictionary.inc " "x lib/math/") (list (first (co-tabs "see lib/text/dictio" 19 1)) (first (co-tabs "x lib/mat" 9 1))))
 (assert-list-eq "what is near nothing, or too little of it, is let be" '(("qqqzzz" 6 () -1) ("t" 1 () -1)) (list (co-tabs "qqqzzz" 6 1) (co-tabs "t" 1 1)))
+
+(assert-list-eq "words nobody writes do not stop it, and the next Tab goes on from what it filled in" '(("relay" 5 ("relay" "relieve") 0) "relieve")
+	(list (co-tabs "rel" 3 1) (first (co-tabs "rel" 3 2))))
+(assert-list-eq "where a path parts what there is" '("apps/de" 7 ("demos/" "desktop/") -1) (co-tabs "apps/de" 7 1))

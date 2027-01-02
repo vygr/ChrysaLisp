@@ -26,19 +26,34 @@ are no wild cards.
   .inc` those that begin so too. `files . .md`
   for all of the system, `files -d apps/` the folders.
 
-* `grep -f -n "text" path ...` the lines with a text, with file and line.
-  With no path it reads paths from a pipe: `files lib/ .inc | grep -f -n "text"`.
-  `-w` whole words, `-x` a regular expression, `-C 3` lines about each, `-i` any
-  case.
+* `grep -n "text" path ...` the lines with a text, each after its number, `-C 3`
+  lines about each, `-i` any case, `-w` whole words, `-x` a regular expression.
+
+* `files lib/ .inc | grep -f "text"` which files have it: their names alone, so
+  `grep -n` the ones you want next. `-f -k` how many lines of each have it.
+
+* To count, `grep -k "text"`, one number, how many lines of what comes down the pipe
+  have it. `cat` makes the text of all the files one stream:
+  `files . .inc .lisp .vp | cat | grep -k "(defun "` is how many Lisp functions the
+  whole system has, `"(defmacro "` its macros, `"(defmethod "` its methods, and
+  `-x "[(]def-(method|func) "` the functions written in the assembler. How many files:
+  `files lib/ .inc | grep -k ".inc"`. How many lines in all:
+  `files lib/ .inc | cat | grep -k -x "^"`. `-k` counts, `-c` does not. Never count
+  nor add up by eye.
 
 * `head -c 20 path` the first 20 lines, `-c` counts lines, never characters,
   `tail -c 20 path` the last, `cat path` all of it: a few lines are quick, a whole
   document is slow, so begin with `head` or `grep`.
 
-* `wc path` how many words, lines and paragraphs a file has, `wc -wc`, `-lc` or `-pc`
-  one of them alone. To count anything else pipe it to `wc -lc`: how many files,
-  `files lib/ .inc | wc -lc`, how many places, `grep -f -n "text" path | wc -lc`.
-  Never count by eye.
+* `wc path ...` how many words, lines and paragraphs each file has, `wc -wc`, `-lc` or
+  `-pc` one of them alone. What comes down a pipe to it is paths, not text.
+
+* `stat path ...` how big files are in bytes, when they were written and who may
+  read them, `-s` the size alone, `-d` the date, `-a` how long ago, `-m` who may,
+  `-b` the biggest first, `-n` the newest first, and `-t` a last line of how many
+  they are and how many bytes in all. It takes paths from a pipe, so what all the
+  boot images come to is `files obj/ boot_image | stat -s -t`, and what was changed
+  last `files lib/ .inc | stat -a -n | head`. Never add up sizes by yourself.
 
 * `diff a b`, `sort`, `unique`, `slice`, `sed`, `hash`, `dump`.
 
@@ -63,7 +78,7 @@ answer is cut.
 
 * A class: `docs/reference/classes/Button.md`.
 
-* Any text in the source: `files . .inc .lisp | grep -f -n "text"`.
+* Any text in the source, which is `.inc .lisp .vp`: `files . .inc .lisp .vp | grep -f "text"`, then `grep -n` of those.
 
 Try a shorter word, or another for the same thing, before you look elsewhere.
 
@@ -161,4 +176,4 @@ is told to be drawn again by `:dirty`: `(def (. button :dirty) :highlighted :t)`
 is written in its `widgets.inc` by `ui-` macros, `(ui-button *ok* (:text "OK"))`.
 
 Show code only as you have seen it done in the source: find one that does the same,
-`files apps/ .lisp .inc | grep -f -n "text"`, and say where it is from.
+`files apps/ .lisp .inc | grep -f "text"`, and say where it is from.

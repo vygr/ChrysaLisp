@@ -13,6 +13,7 @@
 
 (import "././task/options.inc")
 (import "./run.inc")
+(import "./settings.inc")
 (import "././task/cmd.inc")
 (import "././text/edit.inc")
 (import "././files/cache.inc")
@@ -84,6 +85,7 @@
 	;a file that may be changed, as it is from the root of the system
 	(while (starts-with "./" path) (setq path (slice path 2 -1)))
 	(unless (or (empty? path) (starts-with "/" path) (find ":" path) (find "\\" path) (ends-with "/" path)
+			(ends-with +settings_name path)
 			(some (# (eql %0 "..")) (split path "/"))
 			(some (# (starts-with %0 (to-lower path))) +change_never))
 		path))

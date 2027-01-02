@@ -2,6 +2,8 @@
 ; JSON Data Interchange
 ;;;;;;;;;;;;;;;;;;;;;;;
 
+(import "././text/utf8.inc")
+
 ;module
 (env-push)
 
@@ -211,9 +213,27 @@
 ;characters (escape) has no name for, or one JSON has not, \v
 (defq +json_odd (char-class (cat (char 0) "-" (char 7) (char 14) "-" (char 31) "\v")))
 
+;what is a character by itself, of any text, and what stands for a byte that is part of none
+(defq +json_ascii (char-class (cat (char 0) "-" (char 127))) +json_lost "\xef\xbf\xbd")
+
+(defun json-whole (s)
+	; (json-whole str) -> str
+	;text that is UTF-8 throughout, as JSON must be: itself, or with each byte that is part of no character made one
+	;that says so. Code printed as text has such bytes, and so has text cut off inside a character
+	(defq i (bskip +json_ascii s 0) end (length s) from 0 out (list))
+	(while (< i end)
+		(task-slice)
+		(cond
+			((> (defq size (utf8-size s i end)) 0) (setq i (+ i size)))
+			(:t (push out (slice s from i) +json_lost)
+				(setq i (inc i) from i)))
+		(setq i (bskip +json_ascii s i)))
+	(if (empty? out) s (apply (const cat) (push out (slice s from -1)))))
+
 (defun json-escape-str (s)
 	; (json-escape-str str) -> str
 	;in its quotes. The odd ones are put in after the rest is escaped
+	(setq s (json-whole s))
 	(if (< (bskipn +json_odd s 0) (length s))
 		(cat "\q" (apply (const cat) (map (# (if (bfind %0 +json_odd)
 				(cat "\\u00" (byte-to-hex-str (code %0)))

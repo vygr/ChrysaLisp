@@ -5,7 +5,7 @@ docs/reference/classes/Agent.cwb
 ```
 
 ```code
-(Agent url model lambda [session]) -> agent
+(Agent url model lambda [session key]) -> agent
 
 one that asks the Model service, and has hands: a new session, or one there is by its id, "last" the last spoken in.
 What it does is told as it does it, (agent_told kind text): as (chat-ask) has it, and a command it runs, :command,

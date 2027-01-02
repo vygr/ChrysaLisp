@@ -106,12 +106,26 @@
 	(++ *ticks*)
 	(when (and (or (ask-shown) (= (% *ticks* +state_every) 0)) (> (- (pii-time) *state_asked*) +state_patience))
 		(setq *state_asked* (pii-time))
-		(task-away "lib/agent/chat.inc" `(list (chat-state ,+model_url)) (elem-get *select* +select_state))))
+		;of one that is not here all there is to say is that it is not
+		(if (model-local? *url*)
+			(task-away "lib/agent/chat.inc" `(list (chat-state ,*url*)) (elem-get *select* +select_state)))))
+
+(defun settings-took ()
+	;the settings as they are kept, read as it starts and after the window of them has gone
+	(bind '(url model key) (model-settings))
+	(setq *url* url *model* model *api_key* key *setup* :nil *state_asked* 0
+		*state* (unless (model-local? url) (cat "NOT on this machine: " (model-host url))))
+	(status *said*))
+
+(defun action-setup ()
+	;one window of them at a time
+	(unless (and *setup* (mail-validate *setup*))
+		(setq *setup* (settings-ask (elem-get *select* +select_setup)))))
 
 (defun yes-show ()
 	;the two buttons for a change are lit while there is one to be said yes or no to
 	(defq waits (and (defq ask (ask-shown)) (elem-get ask +ask_waits)))
-	(. *main_toolbar* :set_states (list :nil :nil :nil :nil waits waits)))
+	(. *main_toolbar* :set_states (list :nil :nil :nil :nil :nil waits waits :nil)))
 
 (defun doing-show ()
 	;what the question of the session shown is at, and for how long it has been asked
@@ -207,6 +221,8 @@
 		'("docs/reference/functions.md" "docs/reference/macros.md"))
 	(each (# (unless (starts-with "." %0) (. words :insert_word %0))) (first (dir-list ".")))
 	(each (# (. words :count_words (file-stream %0))) (files-all "docs/ai_digest" '(".md")))
+	;a name with a - in it that the documents have more than the once is one, the natives are in no list
+	(each (# (and (find "-" %0) (<= (ascii-code "a") (code %0) (ascii-code "z")) (> (. words :used %0) 1) (. words :insert_word %0))) (. words :met))
 	(Completer words))
 
 (defun tab-words ()
@@ -218,7 +234,9 @@
 	(bind '(text cursor choices at) (. *completer* :tab (. *words* :get_text) (get :cursor *words*)))
 	(. *words* :set_text text)
 	(def *words* :cursor cursor :anchor cursor)
-	(status (join (map (# (if (= (!) at) (cat "[" %0 "]") %0)) choices) "   ")))
+	;from the one in the line on, as there may be more than there is room for
+	(defq shown (map (# (cat (if (= (!) at) "[" "") (trim %0) (if (= (!) at) "]" ""))) choices) from (max 0 at))
+	(status (join (cat (slice shown from -1) (slice shown 0 from)) "   ")))
 
 (defun history-add (words)
 	;a question kept, as the Terminal keeps a line: each the once, the last asked last
@@ -291,7 +309,7 @@
 		((ask-shown) (status "it is still answering, Esc to stop it"))
 		((not (task-started? (defq child (open-child "apps/desktop/agent/child.lisp" +kn_call_pin)))) (status "no task could be started"))
 		(:t (mail-send child (tree-str (pmap :key (++ *keys*) :window (hex-encode (elem-get *select* +select_child))
-				:url +model_url :session *session* :words words)))
+				:url *url* :model *model* :api_key *api_key* :session *session* :words words)))
 			(push *asks* (list *keys* child *session* :nil (pii-time) "waiting for the model"))
 			(push *parts* (list :user words))
 			(history-add words)
@@ -299,11 +317,22 @@
 			(. *words* :set_text "")
 			(doing-show))))
 
-;keys typed with the mouse on anything but the line are typed in it all the same
-(defun action-insert (text) (. *words* :set_text (cat (. *words* :get_text) text)))
+;keys typed with the mouse on anything but the line are typed in it all the same, and so is what is pasted
+(defun words-put (text &optional back)
+	;text in the line where its cursor is, in the place of what is selected, or with none of that and back the letter before it
+	(defq line (. *words* :get_text) from (min (get :cursor *words*) (get :anchor *words*)) to (max (get :cursor *words*) (get :anchor *words*)))
+	(and back (= from to) (setq from (max 0 (dec from))))
+	(. *words* :set_text (cat (slice line 0 from) text (slice line to -1)))
+	(def *words* :cursor (defq at (+ from (length text))) :anchor at)
+	(.-> *words* :layout :dirty))
 
-(defun action-backspace ()
-	(if (nempty? (defq words (. *words* :get_text))) (. *words* :set_text (most words))))
+(defun action-insert (text) (words-put text))
+
+(defun action-backspace () (words-put "" :t))
+
+(defun action-paste ()
+	;it is one line, so the lines of what is pasted are joined, and a tab is a space
+	(words-put (join (filter (const nempty?) (map (# (trim %0 " ")) (split (join (split (clip-get-rpc) "\t\r") " ") "\n"))) " ")))
 
 ;;;;;;;;
 ; config

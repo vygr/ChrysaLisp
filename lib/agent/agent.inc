@@ -14,12 +14,13 @@
 (import "././net/json.inc")
 (import "service/model/app.inc")
 (import "./change.inc")
+(import "./settings.inc")
 
 ;module
 (env-push)
 
 (defq +agent_briefing (cat (path-to-file) "briefing.md")
-	+agent_reads ''("files" "grep" "cat" "head" "tail" "wc" "diff" "sort" "unique" "slice" "sed" "hash" "dump" "check" "brackets" "forward" "tca")
+	+agent_reads ''("files" "grep" "cat" "head" "tail" "wc" "stat" "diff" "sort" "unique" "slice" "sed" "hash" "dump" "check" "brackets" "forward" "tca")
 	;how many times it may ask for something of one question, how long a command has, and how much of what it
 	;prints goes back
 	+agent_turns 24 +agent_patience (* 30 +second) +agent_most 16000
@@ -48,13 +49,17 @@
 	(when edits (setq names (most names) stages (most stages)))
 	(cond
 		((some (const empty?) names) "a command is missing")
+		((some (# (or (starts-with "keys/" %0) (find (last (split %0 "/")) (list "mesh_key" +settings_name))))
+				(map (# (if (starts-with "./" %0) (slice %0 2 -1) %0)) (filter (const nempty?) (agent-words line))))
+			"the keys of this machine are not for you")
+		((some (# (and (> (!) 0) (eql %0 "dump"))) names) "dump is the first of a line, and its file is named")
 		((defq other (some (# (unless (find %0 +agent_reads) %0)) names))
 			(cat "there is no " other " for you: only " (join +agent_reads ", ") ", and edit at the end of a line"))
 		;a folder given to one that reads files is nothing to it, and it says nothing of that. What is in quotes is no path
 		((defq folder (some (lambda ((& text))
 				(unless (starts-with "files" text)
 					(some (# (if (ends-with "/" %0) %0)) (agent-words text)))) stages))
-			(cat folder " is a folder, and only files looks in one: files " folder " | grep -f -n \qtext\q"))))
+			(cat folder " is a folder, and only files looks in one: files " folder " | grep -f \qtext\q"))))
 
 (defun agent-run (line agent_wait)
 	; (agent-run line lambda) -> str
@@ -63,17 +68,19 @@
 	(if (> (defq size (length out)) +agent_most)
 		(setq out (slice out 0 +agent_most) over (ifn over (cat "and " (str (- size +agent_most)) " characters more: ask for less"))))
 	(cond
+		;code and the like: none of it is of use to a model, and it would be sent with every question after
+		((find (char 0) out) (cat "(it printed " (str size) " bytes that are not text)"))
 		(over (cat out "\n(" over ")"))
 		((empty? out) "(it printed nothing)")
 		(out)))
 
-(defclass Agent (url model agent_told &optional session) :nil
-	; (Agent url model lambda [session]) -> agent
+(defclass Agent (url model agent_told &optional session key) :nil
+	; (Agent url model lambda [session key]) -> agent
 	;one that asks the Model service, and has hands: a new session, or one there is by its id, "last" the last spoken in.
 	;What it does is told as it does it, (agent_told kind text): as (chat-ask) has it, and a command it runs, :command,
 	;and what came of that, :output. If that gives :stop it leaves off. A change it would make is told as :change, its
 	;diffs, and is made only if that gives :yes
-	(def this :told agent_told :id (ifn session "") :request (pmap :url url :model model :effort "low" :about (load +agent_briefing)
+	(def this :told agent_told :id (ifn session "") :request (pmap :url url :key key :model (and model (nempty? model) model) :effort "low" :about (load +agent_briefing)
 		;the one tool it has
 		:tools (list (pmap :type "function" :function (pmap :name "run"
 			:description "Runs one ChrysaLisp command line and gives back what it prints."
@@ -105,7 +112,9 @@
 						((agent-edits? line)
 							(if (defq why (agent-refuses line :t)) (cat "not run: " why) (. this :change line)))
 						((defq why (agent-refuses line)) (cat "not run: " why))
-						((agent-run line (lambda () ((get :told this) :wait ""))))))
+						((agent-run line (lambda () ((get :told this) :wait "")))))
+					;a server elsewhere would have any key that it was given
+					out (secrets-hide out))
 				;of a change that was made its diffs have been seen
 				((get :told this) :output (if (starts-with +agent_made out) (first (split out "\n")) out))
 				out)))

@@ -1,0 +1,68 @@
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+; Which server of a model the user has: its address, the model of it, and the
+; key it asks for, in agent_server.tre of the user's home, that git and the sync leave
+; out. And what a model is never to be shown: that key and those of the mesh.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(import "././files/config.inc")
+(import "././net/url.inc")
+(import "././text/searching.inc")
+
+;module
+(env-push)
+
+(defq +settings_version 100 +settings_name "agent_server.tre" +model_url "http://127.0.0.1:8000/v1"
+	;what is no shorter than this, in a file of keys, is one
+	+secret_least 8)
+
+(defun model-home ()
+	; (model-home) -> path
+	;the home of the user of this system, as usr/env.inc has it, with no desktop nor its *env*
+	(cat "usr/" (ifn (get '*env_node_user*) (load "usr/current")) "/"))
+
+(defun settings-file () (cat (model-home) +settings_name))
+
+(defun model-settings ()
+	; (model-settings) -> (url model key)
+	;the model "" is the first the server has, and the key "" none
+	(defq kept (config-kept (settings-file) +settings_version (scatter (Emap) :version +settings_version :url +model_url :model "" :key "")))
+	(list (. kept :find :url) (. kept :find :model) (. kept :find :key)))
+
+(defun model-settings-keep (url model key)
+	; (model-settings-keep url model key)
+	;for the eyes of its owner alone, as the keys of the mesh are
+	(config-keep (settings-file) (scatter (Emap) :version +settings_version :url url :model model :key key))
+	(pii-chmod (settings-file) +file_mode_own))
+
+(defun model-host (url)
+	; (model-host url) -> str
+	(ifn (pfind (ifn (url-parse url) (pmap)) :host) ""))
+
+(defun model-local? (url)
+	; (model-local? url) -> :nil | :t
+	;is a server on this machine, so that nothing of a talk leaves it
+	(if (find (model-host url) '("127.0.0.1" "localhost" "::1" "[::1]")) :t))
+
+(defun model-key-goes? (url)
+	; (model-key-goes? url) -> :nil | :t
+	;may a key be sent there: on this machine, or where nobody on the way can read it
+	(or (model-local? url) (starts-with "https://" url)))
+
+(defun model-secrets ()
+	; (model-secrets) -> (str ...)
+	;the keys there are, of a server and of the mesh, each as a line of a file has it
+	(filter (# (>= (length %0) +secret_least)) (cat (list (trim (third (model-settings))))
+			(reduce (lambda (out file) (cat out (map (const trim) (split (ifn (load file) "") (const (char-class "\r\n"))))))
+				(cat '("mesh_key") (map (# (cat "keys/" %0)) (filter (# (not (starts-with "." %0))) (first (dir-list "keys"))))) (list)))))
+
+(defun secrets-hide (text)
+	; (secrets-hide text) -> text
+	(reduce (lambda (text secret)
+			(defq out "" from 0)
+			(each (lambda (((x x1))) (setq out (cat out (slice text from x) "(a key, not shown)") from x1)) (substr text secret))
+			(cat out (slice text from -1)))
+		(model-secrets) text))
+
+;module
+(export-symbols '(+model_url +settings_name model-home model-settings model-settings-keep model-host model-local? model-key-goes? secrets-hide))
+(env-pop)

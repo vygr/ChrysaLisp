@@ -1,0 +1,20 @@
+(report-header "stat: how big files are, how old, and in all")
+
+(import "lib/task/pipe.inc")
+
+(defun st-said (line)
+	(defq said "")
+	(pipe-run line (lambda (text) (setq said (cat said text))))
+	(split said "\n"))
+
+(defq st_at (cat "tests/scratch/tmp_stat_" (str (pii-time)) "_") st_a (cat st_at "a.txt") st_b (cat st_at "b.txt"))
+(save "1234567" st_a)
+(save "123" st_b)
+(pii-chmod st_b +file_mode_own)
+(assert-list-eq "those of a pipe, the biggest first, and what they come to" (list (cat st_a ", 7") (cat st_b ", 3") "total, 2 files, 10 bytes")
+	(st-said (cat "files " st_at " .txt | stat -s -b -t")))
+(assert-list-eq "what its owner alone may do, and that it was just written" (list (cat st_b ", -rw-------") :t)
+	(list (first (st-said (cat "stat -m " st_b))) (ends-with "s" (first (st-said (cat "stat -a " st_b))))))
+(assert-eq "size, date and mode if none is named" (length "7, 2027-01-02 01:48:02, -rw-r--r--") (- (length (first (st-said (cat "stat " st_a)))) (length st_a) 2))
+(assert-list-eq "one that is not there is said to be" (list (cat st_at "c, not there")) (st-said (cat "stat " st_at "c")))
+(each (const pii-remove) (list st_a st_b))

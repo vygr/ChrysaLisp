@@ -13,12 +13,12 @@
 (defun main ()
 	(when (defq msg (child-said))
 		(defq job (str-tree msg) key (pfind job :key) window (hex-decode (pfind job :window)) own (list (task-mbox)) stopped :nil
-			agent (Agent (pfind job :url) :nil (lambda (kind text)
+			agent (Agent (pfind job :url) (pfind job :model) (lambda (kind text)
 					(if (nql kind :wait) (mail-send window (tree-str (pmap :key key :kind kind :text text))))
 					(cond
 						((or stopped (not (mail-validate window))) :stop)
 						((eql kind :change) (answer-wait))
 						((mail-poll own) (setq stopped :t) :stop)))
-				(pfind job :session))
+				(pfind job :session) (pfind job :api_key))
 			why (. agent :say (pfind job :words)))
 		(mail-send window (tree-str (pmap :key key :end :t :why why :session (get :id agent) :timings (get :timings agent))))))

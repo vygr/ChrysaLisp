@@ -38,3 +38,7 @@
 (assert-eq "a set is an array" "[7]" (json-from-tre (. (Fset 1) :insert 7)))
 (assert-eq "an empty map is an empty object" "{}" (json-from-tre (Emap)))
 (assert-eq "nums are an array" "[1,2,3]" (json-from-tre (nums 1 2 3)))
+
+;JSON is UTF-8: what is not is said to be lost, and what is stays as it was
+(assert-list-eq "a byte of no character, one cut short, and whole ones" (list "\qT\xef\xbf\xbd\\u0004x\q" "\qa\xef\xbf\xbd\xef\xbf\xbd\q" "\q\xe2\x80\x94 \xc3\xa9\q")
+	(map (const json-from-tre) (list "T\xcc\x04x" "a\xe2\x80" "\xe2\x80\x94 \xc3\xa9")))

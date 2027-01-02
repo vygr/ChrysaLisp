@@ -16,12 +16,14 @@
 		((starts-with "run " words)
 			(list (ms-bit (pmap :content "I run it")) (ms-bit (pmap :tool_calls (list (pmap :index 0 :id "c1" :function (pmap :name "run"
 				:arguments (json-from-tre (pmap :command (slice words 4 -1))))))) "tool_calls")))
+		((eql words "who asks") (list (ms-bit (pmap :content (cat "[" ms_asks "]")) "stop")))
 		((eql words "for ever") (map! (# (ms-bit (pmap :content "on "))) '() 0 150))
 		(:t (list (ms-bit (pmap :reasoning_content "Hm")) (ms-bit (pmap :content (str (length messages) " heard")) "stop")))))
 
 (defun ms-answer (in out)
-	(defq line (read-line in) size 0)
+	(defq line (read-line in) size 0 ms_asks "")
 	(while (and (defq head (read-line in)) (nempty? (defq head (trim-end head "\r"))))
+		(if (starts-with "authorization:" (to-lower head)) (setq ms_asks (trim (slice head (const (length "authorization:")) -1))))
 		(if (starts-with "content-length:" (to-lower head)) (setq size (str-to-num (trim (slice head (const (length "content-length:")) -1))))))
 	(cond
 		((starts-with "GET" line)
@@ -33,10 +35,13 @@
 			(write-blk out (cat "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: " (str (length body)) "\r\n\r\n" body)))
 		(:t (defq body "")
 			(while (< (length body) size) (setq body (cat body (read-blk in (- size (length body))))))
-			(write-blk out "HTTP/1.1 200 OK\r\nConnection: close\r\nTransfer-Encoding: chunked\r\n\r\n")
+			;one that will not be told how hard to think
+			(defq asked (json-to-tre body) hard (and (pfind asked :reasoning_effort) (eql (pfind (last (pfind asked :messages)) :content) "not so hard")))
+			(write-blk out (cat "HTTP/1.1 " (if hard "400 Bad Request" "200 OK") "\r\nConnection: close\r\nTransfer-Encoding: chunked\r\n\r\n"))
 			(catch (each (lambda (bit)
 						(write-blk out (cat (int-to-hex-str (length bit)) "\r\n" bit "\r\n")) (stream-flush out) (task-sleep 20000))
-					(push (ms-says (pfind (json-to-tre body) :messages)) "data: [DONE]\n\n"))
+					(if hard (list (json-from-tre (pmap :error (pmap :message "no such parameter: reasoning_effort"))))
+						(push (ms-says (pfind asked :messages)) "data: [DONE]\n\n")))
 				:t)
 			(write-blk out "0\r\n\r\n")))
 	(stream-flush out))

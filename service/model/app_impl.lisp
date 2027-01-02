@@ -1,5 +1,6 @@
 (import "./app.inc")
 (import "lib/agent/session.inc")
+(import "lib/agent/settings.inc")
 
 (enums +select 0
 	(enum main child timer))
@@ -16,10 +17,6 @@
 (defq *sessions* (Fmap 11) *turns* (Fmap 11)
 	;the model each server has, by its url, as it was last found, and the url each turn is of
 	*models* (Fmap 1) *urls* (Fmap 11) *numbers* 0 *asked* (pii-time) *select* :nil)
-
-(defun model-home ()
-	;the home of the user of this system, as usr/env.inc has it
-	(cat "usr/" (ifn (get '*env_node_user*) (load "usr/current")) "/"))
 
 (defun model-session (home id)
 	;one that is kept there, :nil if there is none
@@ -63,7 +60,7 @@
 			(. *urls* :insert (cat home id) url)
 			(. *turns* :insert (cat home id) (list (++ *numbers*) child (hex-decode (pfind request :front)) 0 now now))
 			(mail-send child (tree-str (pmap :service (hex-encode (elem-get *select* +select_child)) :id (cat home id)
-				:turn *numbers* :url url :body body)))
+				:turn *numbers* :url url :key (pfind request :key) :body body)))
 			(pmap :id id))))
 
 (defun model-request (request)
