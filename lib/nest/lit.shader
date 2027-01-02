@@ -122,10 +122,12 @@
 (defconst hollow_near 6.0 hollow_far 15.0)
 
 (defun open-over :float (:vec3 p s)
-	(defq wide (nest-off (+ p (* s hollow_far)) hollow_far))
-	(if (>= wide hollow_far) (return 1.0))
-	(- 1.0 (* 0.45 (clamp (- 1.0 (/ (nest-off (+ p (* s hollow_near)) hollow_near) hollow_near)) 0.0 1.0))
-		(* 0.4 (clamp (- 1.0 (/ wide hollow_far)) 0.0 1.0))))
+	(defq shut 0.0)
+	(for (r 0 2)
+		(defq reach (if (= r 0) hollow_far hollow_near) off (nest-off (+ p (* s reach)) reach))
+		(if (and (= r 0) (>= off reach)) (return 1.0))
+		(setq shut (+ shut (* (if (= r 0) 0.4 0.45) (clamp (- 1.0 (/ off reach)) 0.0 1.0)))))
+	(- 1.0 shut))
 
 ;one channel of a pixel, 0 to 1, as the byte it is
 (defun as-byte :int (:float c)
@@ -198,16 +200,16 @@
 ;how much of a light so far off comes to a place, by way of any glass, its
 ;colour that of the glass. Round after round of what is still, if the world goes round
 (defun light-to :vec3 (:vec3 from way :float most)
-	(defq over (nest-over way) round (nest-around) at (nest-home from round) enough (- most 0.001) gone 0.0 near most tint (vec3 1.0))
-	(for (r 0 nest_rounds)
-		(defq leave (nest-leave at over round) left (- most gone) got (light-by +nest_in_still at way over (min leave left) (- enough gone) tint))
-		(setq tint (:xyz got) near (min most (+ gone (:w got))))
+	(defq over (nest-over way) round (nest-around) at (nest-home from round) enough (- most 0.001) gone 0.0 near most tint (vec3 1.0) moves :nil)
+	(for (r 0 nest_rounds_all)
+		(if (= r nest_rounds) (setq moves :t))
+		(defq leave (nest-leave at over round) left (- most gone) got (light-by (if moves +nest_in_moves +nest_in_still) (if moves from at) way over
+			(if moves near (min leave left)) (if moves enough (- enough gone)) tint))
+		(setq tint (:xyz got) near (if moves (min near (:w got)) (min most (+ gone (:w got)))))
 		(if (<= near enough) (return (vec3 0.0)))
-		(if (or (< near most) (>= leave left)) (break))
-		(setq gone (+ gone leave) at (nest-next at way over round leave)))
-	(defq got (light-by +nest_in_moves from way over near enough tint))
-	(setq near (min near (:w got)))
-	(if (<= near enough) (vec3 0.0) (:xyz got)))
+		(if moves (return tint))
+		(if (or (< near most) (>= leave left)) (setq moves :t) (setq gone (+ gone leave) at (nest-next at way over round leave))))
+	tint)
 
 ;how little of the sun is none of it; how soft the edge of a loose box is at most, by how
 ;thick it is, as walls are built of them, and that of what stands still, as good as any
@@ -244,23 +246,23 @@
 
 ;what of the sun, or of a light so wide for each so far off, comes to a place, 0 to 1 of each colour, round after round
 (defun sun-to :vec3 (:vec3 from way :float most wide)
-	(defq over (nest-over way) round (nest-around) at (nest-home from round) gone 0.0
-		got (sun-by (if (> (:y (nest-four (* +nest_in_shades +nest_run_size))) 0.5) +nest_in_shades +nest_in_moves) from way over 0.0 most most wide (vec4 1.0)))
-	(for (r 0 nest_rounds)
-		(if (< (:w got) sun_least) (return (vec3 0.0)))
-		(defq leave (nest-leave at over round) left (- most gone))
-		(setq got (sun-by +nest_in_still at way over gone (min leave left) most wide got))
-		(if (>= leave left) (break))
-		(setq gone (+ gone leave) at (nest-next at way over round leave)))
+	(defq over (nest-over way) round (nest-around) at (nest-home from round) gone 0.0 got (vec4 1.0))
+	(for (r 0 nest_rounds_all)
+		;the first is of what moves, or of what casts its shade for it
+		(defq still (> r 0) leave (nest-leave at over round) left (- most gone))
+		(if (and still (< (:w got) sun_least)) (return (vec3 0.0)))
+		(setq got (sun-by (if still +nest_in_still (if (> (:y (nest-four (* +nest_in_shades +nest_run_size))) 0.5) +nest_in_shades +nest_in_moves))
+			(if still at from) way over gone (if still (min leave left) most) most wide got))
+		(when still
+			(if (>= leave left) (break))
+			(setq gone (+ gone leave) at (nest-next at way over round leave))))
 	(* (:xyz got) (max (:w got) 0.0)))
 
 ;how a place is lit: p the place, a hair out of what it is on, s its way out, and face the way out of
-;what it is on, or in; how open it is as it is in that, and does the sun come in to it. And
-;how much of the sun comes to it, 0 to 1
-(defun lit-at :vec4 (:vec3 p s face :float opened sunny)
-	(defq facing (* sunny (max (dot s sun) 0.0)) open opened bare (vec3 (if (> facing 0.0) 1.0 0.0)))
-	(when (and (> facing 0.0) (and (/= look +vox_look_unshaded) (/= look +vox_look_plain)))
-		(setq bare (sun-to p (normalize sun) shade_far sun_wide)))
+;what it is on, or in; how open it is as it is in that, how much it faces the sun, and what of the sun
+;comes to it. And how much of the sun that is, 0 to 1
+(defun lit-at :vec4 (:vec3 p s face :float opened facing :vec3 bare)
+	(defq open opened)
 	(when (and (/= look +vox_look_unoccluded) (/= look +vox_look_plain))
 		(setq open (* opened (open-over p face))))
 	(vec4 (+ (* light facing bare) (* (mix (* haze 0.55) (mix above haze 0.5) (+ 0.5 (* 0.5 (:y s)))) 0.7 open)) (max (:x bare) (max (:y bare) (:z bare)))))
@@ -268,21 +270,14 @@
 ;the least of a lamp's light that is worth a ray
 (defconst lamp_least 0.04)
 
-;what the craft's own lamp lights a place by, as (lamps-at)
-(defun beam-on :vec3 (:vec3 at s glance tone tint :float gloss)
-	(defq to (- beam_at at) d (max (length to) 0.001) dir (/ to d)
-		fade (max 0.0 (- 1.0 (/ (* d d) (* beam_far beam_far))))
-		strong (* fade (ease (:x beam_cone) (:y beam_cone) (- (dot dir beam_way)))))
-	(if (or (<= (* strong (:x beam)) 0.0) (<= (dot s dir) 0.0)) (return (vec3 0.0)))
-	(defq through (vec3 1.0))
-	(if (/= look +vox_look_unshaded)
-		(setq through (if (> beam_big 0.0) (sun-to at dir (max 0.0 (- d beam_big)) (/ beam_big d)) (light-to at dir (- d 1.0)))))
-	(* strong beam through (given-back dir s glance tone tint gloss)))
+;how strong the eye's own lamp is at a place so far from it, a way to it
+(defun beam-strong :float (:vec3 dir :float d)
+	(* (max 0.0 (- 1.0 (/ (* d d) (* beam_far beam_far)))) (ease (:x beam_cone) (:y beam_cone) (- (dot dir beam_way))) (if (> (:x beam) 0.0) 1.0 0.0)))
 
 ;how bright the air glows round a lamp, a small one less, and how near it is all of that;
 ;how near a lamp nothing is asked to be in its light, as what holds it is there; and the
-;most lamps looked at for a ray, and for a place
-(defconst halo_bright 4.0 halo_near 16.0 lamp_clear 1.0 halos_most 64 lamps_most 24)
+;most lamps looked at for a ray, and for a place, the eye's own among those
+(defconst halo_bright 4.0 halo_near 16.0 lamp_clear 1.0 halos_most 64 lamps_most 25)
 
 ;the first row of the lamps from one on that is a lamp's and met by a ray that goes so far
 ;where that glows, below 0 if there is none. A lamp's box is as big as it lights, so each
@@ -325,23 +320,25 @@
 
 ;what the lamps by a place light it by: its way out, the way it mirrors the eye, its own
 ;colour, that of a glint in it, and how glossy it is. Each that reaches it has a ray of
-;its own
-(defun lamps-at :vec3 (:vec3 at s glance tone tint :float gloss)
+;its own. The first is the eye's own lamp: the way to it, how far, how strong it is, and if it is wide
+;what of it comes to the place, as the sun's does
+(defun lamps-at :vec3 (:vec3 at s glance tone tint :float gloss :vec3 own_dir :float own_d own :vec3 own_through)
 	(defq out (vec3 0.0) reach (float +vox_lamp_reach) row 0 home (nest-home at (nest-around)))
 	(for (n 0 lamps_most)
-		(setq row (nest-touch +nest_in_lamps row home 0.0))
-		(if (< row 0) (break))
-		(defq from (nest-thing-of +nest_in_lamps row) lamp (nest-four from) of (int (:w lamp)) size (elem-get nest_rows (+ from +nest_thing_big))
-			to (- (:xyz lamp) home) d (length to) dir (/ to (max d 0.001)) facing (dot s dir) more (stuff-of of +vox_row_light)
-			;less the further, none at its reach, and what is next to none is none
-			fade (max 0.0 (- 1.0 (/ (* d d) (* reach reach))))
-			strong (- (/ (* 1.4 fade fade (wake-of (elem-get nest_rows (+ from +nest_thing_own)) more) (/ (float (as-byte (:y more))) (float +vox_strong_1))) (+ 0.2 (/ (* d d) 1600.0))) lamp_least))
-		(setq row (+ row 1))
-		(when (and (> strong 0.0) (and (> facing 0.0) (> d size)))
-			(defq through (vec3 1.0))
-			(if (/= look +vox_look_unshaded) (setq through (light-to at dir (- d size lamp_clear))))
-			(if (> (max (:x through) (max (:y through) (:z through))) 0.0)
-				(setq out (+ out (* strong through (:xyz (stuff-of of +vox_row_shade)) (given-back dir s glance tone tint gloss)))))))
+		(defq dir own_dir near (- own_d lamp_clear) strong own colour beam lets own_through asks (<= beam_big 0.0))
+		(when (> n 0)
+			(setq row (nest-touch +nest_in_lamps row home 0.0))
+			(if (< row 0) (break))
+			(defq from (nest-thing-of +nest_in_lamps row) lamp (nest-four from) of (int (:w lamp)) size (elem-get nest_rows (+ from +nest_thing_big))
+				to (- (:xyz lamp) home) d (length to) more (stuff-of of +vox_row_light)
+				;less the further, none at its reach, and what is next to none is none
+				fade (max 0.0 (- 1.0 (/ (* d d) (* reach reach)))))
+			(setq row (+ row 1) dir (/ to (max d 0.001)) near (- d size lamp_clear) colour (:xyz (stuff-of of +vox_row_shade)) lets (vec3 1.0) asks :t
+				strong (if (> d size) (- (/ (* 1.4 fade fade (wake-of (elem-get nest_rows (+ from +nest_thing_own)) more) (/ (float (as-byte (:y more))) (float +vox_strong_1))) (+ 0.2 (/ (* d d) 1600.0))) lamp_least) 0.0)))
+		(when (and (> strong 0.0) (> (dot s dir) 0.0))
+			(if (and asks (/= look +vox_look_unshaded)) (setq lets (light-to at dir near)))
+			(if (> (max (:x lets) (max (:y lets) (:z lets))) 0.0)
+				(setq out (+ out (* strong lets colour (given-back dir s glance tone tint gloss)))))))
 	out)
 
 ;what the air has of what is that far off: next to none for most of the way,
@@ -471,10 +468,10 @@
 ;what is seen by the way in what mirrors only a little: what is there, by its
 ;own colour and what light is all about, with no shadows and no lamps looked for
 (defun glimpse :vec3 (:vec3 from way :float most gone)
-	(defq met (nest-met from way most :nil))
-	(if (< (:y met) 0.0) (return (+ (beyond way) (halos from way most gone))))
+	(defq met (nest-met from way most :nil) none (< (:y met) 0.0) air (beyond way) glows (halos from way (if none most (:x met)) gone))
+	(if none (return (+ air glows)))
 	(defq at (int (:y met)) place (+ from (* way (:x met))) is (nest-stuff place at) of (worked is place) more (stuff-of of +vox_row_light) glow (* (wake-of (own-of is place (elem-get nest_rows (+ at +nest_thing_own))) more) (:z more)))
-	(+ (mix (* (:xyz (stuff-of of +vox_row_shade)) (+ (* 0.6 (mix above haze 0.5)) (* 0.2 light) (* (if (> beam_big 0.0) 0.2 0.0) beam) (* glow 1.3 (bright-of of)))) (beyond way) (mist-at (+ gone (:x met)))) (halos from way (:x met) gone)))
+	(+ (mix (* (:xyz (stuff-of of +vox_row_shade)) (+ (* 0.6 (mix above haze 0.5)) (* 0.2 light) (* (if (> beam_big 0.0) 0.2 0.0) beam) (* glow 1.3 (bright-of of)))) air (mist-at (+ gone (:x met)))) glows))
 
 ;how big a block of a chequer is, and how far apart the lines of what is lined are, and how wide
 (defconst chequer_big 16.0 lined_apart 28.0 lined_wide 2.0)
@@ -620,63 +617,77 @@
 		from (if (/= parallel 0) (+ eye side_on) eye) gone 0.0 seen (vec3 0.0) left (vec3 1.0) mirrored 0)
 	;the ray from the eye, on through any glass, and on from each mirror it
 	;meets: left is how much of what it comes to next is seen
-	(for (b 0 +lit_meets_most)
-		(when (>= b meets_now)
-			(setq seen (+ seen (* left (glimpse from way (- far gone) gone))) left (vec3 0.0))
-			(break))
-		(defq most (- far gone) met (nest-met from way most :nil) none (< (:y met) 0.0) along (if none most (:x met)))
-		(if (/= look +vox_look_plain) (setq seen (+ seen (* left (halos from way along gone)))))
-		(when none
-			(setq seen (+ seen (* left (if (= b 0) (mix (beyond way) (:xyz backdrop) (:w backdrop)) (beyond way)))) left (vec3 0.0))
-			(break))
-		(setq gone (+ gone along))
-		(defq p (+ from (* way along)) at (int (:y met)) turn (nest-four (+ at +nest_thing_turn_w)) is (nest-stuff p at)
-			;a window that is back from its front, or a side of the opening of it
-			face (nest-out p at) sunk (set-back is p face way gone) which (int (+ (:y sunk) 0.5))
-			own (own-of is p (elem-get nest_rows (+ at +nest_thing_own))) of (if (> which 1) (front-wall is) (worked is p)) stuff (stuff-of of +vox_row_shade) more (stuff-of of +vox_row_light) awake (wake-of own more) glow (* awake (:z more)) finish (as-byte (:x more))
-			;a lit window that is out is as any other is
-			tone (if (= of +vox_mat_window_lit) (mix (:xyz (stuff-of +vox_mat_window +vox_row_shade)) (:xyz stuff) awake) (:xyz stuff)) shines (if (= look +vox_look_plain) 0 (as-byte (:w stuff)))
-			mirrors (/ (float (logand shines +vox_shine_low)) (float +vox_shine_low)) gloss (float (>> shines (- +vox_gloss_at +vox_mirrors_at)))
-			;what mirrors most of what is about it is a metal, its colour in it
-			metal (clamp (- (* 5.0 mirrors) 1.75) 0.0 1.0)
-			;of the palette's, which kind it is, else none of them
-			kind (if (>= of +vox_mat_own_first) (as-byte (:w (stuff-of of +vox_row_two))) -1) within_it 0.0
-			s face off (+ clear_of (* clear_more gone)) behind (+ (dot way s) 0.02))
-		;never seen from behind, as an edge of it may be
-		(if (> behind 0.0) (setq s (normalize (- s (* way behind 1.02)))))
-		(when (> which 0)
-			(cond
-				((= which 3) (setq s (vec3 0.0 (if (> (:y way) 0.0) -1.0 1.0) 0.0)))
-				((= which 2) (setq s (if (> (abs (:x face)) (abs (:z face))) (vec3 0.0 0.0 (if (> (:z way) 0.0) -1.0 1.0)) (vec3 (if (> (:x way) 0.0) -1.0 1.0) 0.0 0.0))))))
-		;what is cut is as the facet there is
-		(when (= kind +material_cut)
-			(setq s (quatw-turn turn (material-facet (quatw-back turn s))))
-			(if (> (dot way s) -0.02) (setq s face)))
-		;how much it mirrors, more the flatter it is looked along
-		(defq flat_on (clamp (- (dot way s)) 0.0 1.0)
-			shine (if (= mirrors 0.0) 0.0 (mix mirrors 1.0 (* (min 1.0 (+ 0.5 (* 2.0 mirrors))) (pow (- 1.0 flat_on) 5.0))))
-			mist (mist-at gone))
-		(cond
-			((/= (logand finish +vox_finish_clear) 0)
-				;glass: a glimpse of what it mirrors, more of that the flatter it
-				;is looked along, the sun in it, and on through it, tinted
-				(defq slow (slow-of of) flat (/ (- slow 1.0) (+ slow 1.0)) least (if (> slow 0.0) (* flat flat) 0.04)
-					back (+ least (* (- 1.0 least) (pow (- 1.0 (max 0.02 flat_on)) 5.0))) glance (reflect way s) out_at (+ p (* s off)))
-				(if (and (> (* back (max (:x left) (max (:y left) (:z left)))) 0.03) (/= look +vox_look_plain))
-					(setq seen (+ seen (* left back (glimpse out_at glance (- far gone) gone)))))
-				(if (and (> beam_big 0.0) (> (:x beam) 0.0)) (setq seen (+ seen (* left beam 0.8 (pow (max (dot glance (normalize (- beam_at p))) 0.0) 700.0)))))
-				(setq seen (+ seen (* left light 0.8 (pow (max (dot glance sun) 0.0) 700.0)))
-					left (* left pane_clear (- 1.0 back)))
+	;what is only glimpsed, in the side of glass or at the end of it all, is in a round of its own, so there is one
+	;place that it is asked for: what is owed, where from and which way. A round past the most has only what is beyond
+	(defq owed (vec3 0.0) owed_from from owed_way way owed_gone 0.0 b 0 ends :nil)
+	(for (r 0 +lit_rounds_most)
+		(defq owes (> (max (:x owed) (max (:y owed) (:z owed))) 0.0) past (>= b +lit_meets_most))
+		(if (and (>= b meets_now) (not past)) (setq ends :t))
+		(if (or owes ends)
+			(progn
+				(setq seen (+ seen (* (if owes owed left) (glimpse (if owes owed_from from) (if owes owed_way way) (- far (if owes owed_gone gone)) (if owes owed_gone gone)))))
+				(if owes (setq owed (vec3 0.0))
+					(progn
+						(setq left (vec3 0.0))
+						(break))))
+			(progn
+				(defq most (- far gone) met (vec2 -1.0 -1.0))
+				(if (not past) (setq met (nest-met from way most :nil)))
+				(defq none (< (:y met) 0.0) along (if none most (:x met)) mist (mist-at (+ gone along)) air (vec3 0.0))
+				(if (and (/= look +vox_look_plain) (not past)) (setq seen (+ seen (* left (halos from way along gone)))))
+				(if (or none (> mist 0.001)) (setq air (beyond way)))
+				(when none
+					(setq seen (+ seen (* left (mix air (:xyz backdrop) (if (= b 0) (:w backdrop) 0.0)))) left (vec3 0.0))
+					(break))
+				(setq b (+ b 1))
+				(setq gone (+ gone along))
+				(defq p (+ from (* way along)) at (int (:y met)) turn (nest-four (+ at +nest_thing_turn_w)) is (nest-stuff p at)
+					;a window that is back from its front, or a side of the opening of it
+					face (nest-out p at) sunk (set-back is p face way gone) which (int (+ (:y sunk) 0.5))
+					own (own-of is p (elem-get nest_rows (+ at +nest_thing_own))) of (if (> which 1) (front-wall is) (worked is p)) stuff (stuff-of of +vox_row_shade) more (stuff-of of +vox_row_light) awake (wake-of own more) glow (* awake (:z more)) finish (as-byte (:x more))
+					;a lit window that is out is as any other is
+					tone (if (= of +vox_mat_window_lit) (mix (:xyz (stuff-of +vox_mat_window +vox_row_shade)) (:xyz stuff) awake) (:xyz stuff)) shines (if (= look +vox_look_plain) 0 (as-byte (:w stuff)))
+					mirrors (/ (float (logand shines +vox_shine_low)) (float +vox_shine_low)) gloss (float (>> shines (- +vox_gloss_at +vox_mirrors_at)))
+					;what mirrors most of what is about it is a metal, its colour in it
+					metal (clamp (- (* 5.0 mirrors) 1.75) 0.0 1.0)
+					;of the palette's, which kind it is, else none of them
+					kind (if (>= of +vox_mat_own_first) (as-byte (:w (stuff-of of +vox_row_two))) -1) within_it 0.0
+					s face off (+ clear_of (* clear_more gone)) behind (+ (dot way s) 0.02))
+				;never seen from behind, as an edge of it may be
+				(if (> behind 0.0) (setq s (normalize (- s (* way behind 1.02)))))
+				(when (> which 0)
+					(cond
+						((= which 3) (setq s (vec3 0.0 (if (> (:y way) 0.0) -1.0 1.0) 0.0)))
+						((= which 2) (setq s (if (> (abs (:x face)) (abs (:z face))) (vec3 0.0 0.0 (if (> (:z way) 0.0) -1.0 1.0)) (vec3 (if (> (:x way) 0.0) -1.0 1.0) 0.0 0.0))))))
+				;what is cut is as the facet there is
+				(when (= kind +material_cut)
+					(setq s (quatw-turn turn (material-facet (quatw-back turn s))))
+					(if (> (dot way s) -0.02) (setq s face)))
+				;how much it mirrors, more the flatter it is looked along
+				(defq flat_on (clamp (- (dot way s)) 0.0 1.0)
+					shine (if (= mirrors 0.0) 0.0 (mix mirrors 1.0 (* (min 1.0 (+ 0.5 (* 2.0 mirrors))) (pow (- 1.0 flat_on) 5.0)))))
 				(cond
-					((> slow 0.0)
+					((/= (logand finish +vox_finish_clear) 0)
+						;glass: a glimpse of what it mirrors, more of that the flatter it
+						;is looked along, the sun in it, and on through it, tinted
+						(defq slow (slow-of of) flat (/ (- slow 1.0) (+ slow 1.0)) least (if (> slow 0.0) (* flat flat) 0.04)
+							back (+ least (* (- 1.0 least) (pow (- 1.0 (max 0.02 flat_on)) 5.0))) glance (reflect way s) out_at (+ p (* s off)))
+						(if (and (> (* back (max (:x left) (max (:y left) (:z left)))) 0.03) (/= look +vox_look_plain))
+							(setq owed (* left back) owed_from out_at owed_way glance owed_gone gone))
+						(if (and (> beam_big 0.0) (> (:x beam) 0.0)) (setq seen (+ seen (* left beam 0.8 (pow (max (dot glance (normalize (- beam_at p))) 0.0) 700.0)))))
+						(setq seen (+ seen (* left light 0.8 (pow (max (dot glance sun) 0.0) 700.0)))
+							left (* left pane_clear (- 1.0 back)))
 						;bent as it goes in, on in it, turned back by each side it meets too much along,
-						;and bent as it comes out
-						(defq in_way (:xyz (bent-into way s (/ 1.0 slow))) in_at p thick 0.0 side s out_side s
+						;and bent as it comes out. A pane is gone through the once, as it came
+						(defq solid (> slow 0.0) in_way way in_at p thick 0.0 side s out_side s
 							turned_most (if (= (int (elem-get nest_shapes (+ (int (elem-get nest_rows (+ at +nest_thing_shape))) +nest_shape_by))) +nest_by_steps) (if (< turns_deep solid_turns_felt) turns_deep solid_turns_felt) turns_deep))
+						(if solid (setq in_way (:xyz (bent-into way s (/ 1.0 slow)))) (setq turned_most 1))
 						(for (n 0 +lit_turns_most)
 							(if (>= n turned_most) (break))
 							(defq inside (nest-leaves in_at in_way at))
-							(setq in_at (+ in_at (* in_way inside)) thick (+ thick inside) out_side (nest-out in_at at) side out_side)
+							(setq in_at (+ in_at (* in_way inside)) thick (+ thick inside))
+							(if (not solid) (break))
+							(setq out_side (nest-out in_at at) side out_side)
 							(when (= kind +material_cut)
 								(setq side (quatw-turn turn (material-facet (quatw-back turn side))))
 								(if (< (dot in_way side) 0.02) (setq side out_side)))
@@ -685,88 +696,97 @@
 								(setq in_way (:xyz out_way))
 								(break))
 							(setq in_way (reflect in_way side)))
-						(setq way in_way from (+ in_at (* out_side off)) gone (+ gone thick) left (* left (deep-tint tone (/ thick (elem-get nest_rows (+ at +nest_thing_big)))))))
-					(:t ;from where it is out of that, so that nothing by it is gone past
-						(defq over (+ (nest-leaves p way at) pane_past))
-						(setq left (* left tone) from (+ p (* way over)) gone (+ gone over)))))
-			(:t
-				;what is laid on it: by where it is in the thing, or in the world if it is laid so, as one
-				;wall goes on from another, and which way that faces
-				(defq by_world (> (elem-get nest_rows (+ at +nest_thing_also)) 0.5) lay (if by_world (+ p (* way (:x sunk))) (nest-in p at)))
-				(if (not by_world) (setq s (quatw-back turn s)))
-				(when (/= (logand finish (logior +vox_finish_panels +vox_finish_clad)) 0)
-					(defq in_panel (panelled lay s gone (if (/= (logand finish +vox_finish_clad) 0) clad_big panel_big)))
-					(setq s (:xyz in_panel) tone (* tone (:w in_panel))))
-				(when (/= (logand finish +vox_finish_grained) 0)
-					(defq in_road (grained lay s))
-					(setq s (:xyz in_road) tone (* tone (:w in_road))))
-				(if (= of +vox_mat_water) (setq s (normalize (- s (rippled lay water_clock)))))
-				(when (and (>= of +vox_mat_leafy_first) (<= of +vox_mat_leafy_last))
-					;no two trees have the same patch of it
-					(defq in_leaves (leafed (+ lay (* own leafy_on)) s))
-					(setq s (normalize (- s (* leafy_bend (:xyz in_leaves)))) tone (* tone (mix leafy_deep leafy_high (:w in_leaves)))))
-				(when (= of +vox_mat_tyre)
-					(defq in_rubber (leafed (* lay (/ leafy_big tyre_big)) s))
-					(setq s (normalize (- s (* tyre_bend (:xyz in_rubber)))) tone (* tone (mix tyre_deep tyre_high (:w in_rubber)))))
-				(when (and (>= of +vox_mat_velvet_first) (<= of +vox_mat_velvet_last))
-					(setq s (normalize (- s (* velvet_bend (:xyz (leafed (* lay (/ leafy_big velvet_big)) s))))) tone (* tone (mix velvet_into velvet_along (pow (- 1.0 flat_on) 2.0)))))
-				(when (= kind +material_pearl)
-					(setq tone (* tone (mix (mix pearl_green pearl_rose (ease 0.1 0.5 flat_on)) (vec3 1.0) (ease 0.2 0.6 flat_on)))))
-				(when (= of +vox_mat_pearl)
-					(setq tone (* tone (mix (mix pearl_green pearl_rose (ease 0.05 0.45 flat_on)) (vec3 1.0) (ease 0.35 0.9 flat_on)))))
-				(when (>= kind 0)
-					;out of the one block, whatever its shape
-					(defq worked_as (stuff-of of +vox_row_worked) in_grain (/ lay grain_big)
-						made (material-at kind tone (:xyz (stuff-of of +vox_row_two)) in_grain (/ (float (as-byte (:z worked_as))) (float +material_grain_1)) (:y worked_as) own))
-					(setq tone (:xyz made) within_it (:x worked_as) s (material-worked kind in_grain s)))
-				;wood is of both
-				(defq stony (/= (logand finish +vox_finish_veined) 0) in_courses (/= (logand finish (logior +vox_finish_bricks +vox_finish_slabs)) 0))
-				(cond
-					((and stony in_courses) (setq tone (wooded lay s tone finish)))
-					(stony (setq tone (veined lay s tone)))
-					(in_courses (setq tone (walled lay s tone finish))))
-				(when (= of +vox_mat_chequer)
-					(defq block (floor (/ lay chequer_big)))
-					(if (< (mod (+ (:x block) (:y block) (:z block)) 2.0) 0.5) (setq tone (:xyz (stuff-of +vox_mat_white +vox_row_shade)))))
-				(when (= of +vox_mat_lined)
-					(defq line (mod (+ (abs lay) (* 0.5 lined_apart)) lined_apart))
-					(if (< (min (:x line) (min (:y line) (:z line))) lined_wide) (setq tone (:xyz (stuff-of +vox_mat_white +vox_row_shade)))))
-				;no two stones of a wall are quite alike
-				(if (and (>= of +vox_mat_loose_first) (<= of +vox_mat_loose_last)) (setq tone (* tone (+ 0.78 (* 0.4 (lattice3 (vec3 own 2.0 9.0)))))))
-				(when (and (>= of +vox_mat_domino_first) (and (<= of +vox_mat_domino_last) (> (abs (:x s)) 0.9)))
-					(defq dots (pips lay own))
-					(setq s (normalize (+ s (vec3 0.0 (:x dots) (:y dots)))) tone (mix tone pip_tone (:z dots))))
-				(if (not by_world) (setq s (quatw-turn turn s)))
-				(if (and (>= kind 0) (> (dot way s) -0.02)) (setq s face))
-				(defq out_at (+ p (* (if (> which 0) face s) off)) lit (lit-at out_at s (if (> which 0) face s) (:z sunk) (:w sunk)) tint (mix (vec3 1.0) tone metal) out (* tone (- 1.0 shine) (- 1.0 (* 0.5 within_it)) (:xyz lit)) glance (reflect way s))
-				;the sun itself in it, smaller and brighter the glossier it is
-				(cond
-					((and (>= of +vox_mat_coat_first) (<= of +vox_mat_coat_last))
-						;what its coat mirrors is seen by the ray that goes on
-						(setq out (+ (* out coat_under) (coat-seen tone light (vec3 0.0) (* lay flake_fine) 0.0 (max (dot glance sun) 0.0)
-							(* (:w lit) (max (dot s sun) 0.0)) (- 1.0 (ease (* 0.4 flake_far) flake_far gone))))))
-					((> gloss 0.5)
-						(setq out (+ out (* light tint (:w lit) (* gloss gloss 0.006) (pow (max (dot glance sun) 0.0) (pow 2.0 (+ 1.5 (* 0.5 gloss)))))))))
-				(when (/= look +vox_look_plain)
-					(defq matt (* tone (- 1.0 shine)))
-					(setq out (+ out (lamps-at out_at s glance matt tint gloss) (beam-on out_at s glance matt tint gloss))))
-				;what glows is seen by its own light, and what glows most is white hot
-				;where it is seen straight on
-				(setq out (+ out (* (mix tone (vec3 1.0) (* (ease 0.7 1.0 glow) (pow flat_on 2.0))) glow 1.3 (bright-of of))))
-				(when (> within_it 0.0)
-					;what goes on in it from the sun and comes out here, by how thick it is that way
-					(setq out (+ out (* tone light within_it within_bright (exp (/ (nest-leaves (- p (* face off)) (normalize sun) at) (- (+ within_least (* within_more within_it within_it)))))))))
-				(if (> mist 0.001) (setq out (mix out (beyond way) mist)))
-				(setq seen (+ seen (* left out)) left (* left shine (- 1.0 mist) (mix (vec3 1.0) tone (if (and (>= kind +material_metallic_first) (<= kind +material_metallic_last)) 1.0 (* 0.5 metal))))
-					way glance from out_at mirrored (+ mirrored 1))
-				;what is left is too little to look for, the air there will do
-				(defq still (max (:x left) (max (:y left) (:z left))))
-				(if (< still (if (>= kind 0) faint_own faint)) (break))
-				(when (or (>= mirrored mirrors_deep) (or (< still dim) (> gone mirror_far)))
-					(setq seen (+ seen (* left (glimpse from way (- far gone) gone))) left (vec3 0.0))
-					(break)))))
-	;the last mirror of many has what is beyond in it
-	(if (> (max (:x left) (max (:y left) (:z left))) 0.0) (setq seen (+ seen (* left (beyond way)))))
+						(if solid
+							(setq way in_way from (+ in_at (* out_side off)) gone (+ gone thick) left (* left (deep-tint tone (/ thick (elem-get nest_rows (+ at +nest_thing_big))))))
+							(progn
+								;from where it is out of that, so that nothing by it is gone past
+								(defq over (+ thick pane_past))
+								(setq left (* left tone) from (+ p (* way over)) gone (+ gone over)))))
+					(:t
+						;what is laid on it: by where it is in the thing, or in the world if it is laid so, as one
+						;wall goes on from another, and which way that faces
+						(defq by_world (> (elem-get nest_rows (+ at +nest_thing_also)) 0.5) lay (if by_world (+ p (* way (:x sunk))) (nest-in p at)))
+						(if (not by_world) (setq s (quatw-back turn s)))
+						(when (/= (logand finish (logior +vox_finish_panels +vox_finish_clad)) 0)
+							(defq in_panel (panelled lay s gone (if (/= (logand finish +vox_finish_clad) 0) clad_big panel_big)))
+							(setq s (:xyz in_panel) tone (* tone (:w in_panel))))
+						(when (/= (logand finish +vox_finish_grained) 0)
+							(defq in_road (grained lay s))
+							(setq s (:xyz in_road) tone (* tone (:w in_road))))
+						(if (= of +vox_mat_water) (setq s (normalize (- s (rippled lay water_clock)))))
+						(when (and (>= of +vox_mat_leafy_first) (<= of +vox_mat_leafy_last))
+							;no two trees have the same patch of it
+							(defq in_leaves (leafed (+ lay (* own leafy_on)) s))
+							(setq s (normalize (- s (* leafy_bend (:xyz in_leaves)))) tone (* tone (mix leafy_deep leafy_high (:w in_leaves)))))
+						(when (= of +vox_mat_tyre)
+							(defq in_rubber (leafed (* lay (/ leafy_big tyre_big)) s))
+							(setq s (normalize (- s (* tyre_bend (:xyz in_rubber)))) tone (* tone (mix tyre_deep tyre_high (:w in_rubber)))))
+						(when (and (>= of +vox_mat_velvet_first) (<= of +vox_mat_velvet_last))
+							(setq s (normalize (- s (* velvet_bend (:xyz (leafed (* lay (/ leafy_big velvet_big)) s))))) tone (* tone (mix velvet_into velvet_along (pow (- 1.0 flat_on) 2.0)))))
+						(when (= kind +material_pearl)
+							(setq tone (* tone (mix (mix pearl_green pearl_rose (ease 0.1 0.5 flat_on)) (vec3 1.0) (ease 0.2 0.6 flat_on)))))
+						(when (= of +vox_mat_pearl)
+							(setq tone (* tone (mix (mix pearl_green pearl_rose (ease 0.05 0.45 flat_on)) (vec3 1.0) (ease 0.35 0.9 flat_on)))))
+						(when (>= kind 0)
+							;out of the one block, whatever its shape
+							(defq worked_as (stuff-of of +vox_row_worked) in_grain (/ lay grain_big)
+								made (material-at kind tone (:xyz (stuff-of of +vox_row_two)) in_grain (/ (float (as-byte (:z worked_as))) (float +material_grain_1)) (:y worked_as) own))
+							(setq tone (:xyz made) within_it (:x worked_as) s (material-worked kind in_grain s)))
+						;wood is of both
+						(defq stony (/= (logand finish +vox_finish_veined) 0) in_courses (/= (logand finish (logior +vox_finish_bricks +vox_finish_slabs)) 0))
+						(cond
+							((and stony in_courses) (setq tone (wooded lay s tone finish)))
+							(stony (setq tone (veined lay s tone)))
+							(in_courses (setq tone (walled lay s tone finish))))
+						(when (= of +vox_mat_chequer)
+							(defq block (floor (/ lay chequer_big)))
+							(if (< (mod (+ (:x block) (:y block) (:z block)) 2.0) 0.5) (setq tone (:xyz (stuff-of +vox_mat_white +vox_row_shade)))))
+						(when (= of +vox_mat_lined)
+							(defq line (mod (+ (abs lay) (* 0.5 lined_apart)) lined_apart))
+							(if (< (min (:x line) (min (:y line) (:z line))) lined_wide) (setq tone (:xyz (stuff-of +vox_mat_white +vox_row_shade)))))
+						;no two stones of a wall are quite alike
+						(if (and (>= of +vox_mat_loose_first) (<= of +vox_mat_loose_last)) (setq tone (* tone (+ 0.78 (* 0.4 (lattice3 (vec3 own 2.0 9.0)))))))
+						(when (and (>= of +vox_mat_domino_first) (and (<= of +vox_mat_domino_last) (> (abs (:x s)) 0.9)))
+							(defq dots (pips lay own))
+							(setq s (normalize (+ s (vec3 0.0 (:x dots) (:y dots)))) tone (mix tone pip_tone (:z dots))))
+						(if (not by_world) (setq s (quatw-turn turn s)))
+						(if (and (>= kind 0) (> (dot way s) -0.02)) (setq s face))
+						(defq out_at (+ p (* (if (> which 0) face s) off)) own_to (- beam_at out_at) own_d (max (length own_to) 0.001) own_dir (/ own_to own_d)
+							strong (if (and (/= look +vox_look_plain) (> (dot s own_dir) 0.0)) (beam-strong own_dir own_d) 0.0)
+							facing (* (:w sunk) (max (dot s sun) 0.0)) bare (vec3 (if (> facing 0.0) 1.0 0.0)) own_through (vec3 1.0))
+						;the sun, then the eye's own lamp if it is wide, by the one call
+						(when (and (/= look +vox_look_unshaded) (/= look +vox_look_plain))
+							(for (k 0 2)
+								(defq its_sun (= k 0))
+								(when (if its_sun (> facing 0.0) (and (> strong 0.0) (> beam_big 0.0)))
+									(defq comes (sun-to out_at (if its_sun (normalize sun) own_dir) (if its_sun shade_far (max 0.0 (- own_d beam_big))) (if its_sun sun_wide (/ beam_big own_d))))
+									(if its_sun (setq bare comes) (setq own_through comes)))))
+						(defq lit (lit-at out_at s (if (> which 0) face s) (:z sunk) facing bare) tint (mix (vec3 1.0) tone metal) out (* tone (- 1.0 shine) (- 1.0 (* 0.5 within_it)) (:xyz lit)) glance (reflect way s))
+						;the sun itself in it, smaller and brighter the glossier it is
+						(cond
+							((and (>= of +vox_mat_coat_first) (<= of +vox_mat_coat_last))
+								;what its coat mirrors is seen by the ray that goes on
+								(setq out (+ (* out coat_under) (coat-seen tone light (vec3 0.0) (* lay flake_fine) 0.0 (max (dot glance sun) 0.0)
+									(* (:w lit) (max (dot s sun) 0.0)) (- 1.0 (ease (* 0.4 flake_far) flake_far gone))))))
+							((> gloss 0.5)
+								(setq out (+ out (* light tint (:w lit) (* gloss gloss 0.006) (pow (max (dot glance sun) 0.0) (pow 2.0 (+ 1.5 (* 0.5 gloss)))))))))
+						(when (/= look +vox_look_plain)
+							(defq matt (* tone (- 1.0 shine)))
+							(setq out (+ out (lamps-at out_at s glance matt tint gloss own_dir own_d strong own_through))))
+						;what glows is seen by its own light, and what glows most is white hot
+						;where it is seen straight on
+						(setq out (+ out (* (mix tone (vec3 1.0) (* (ease 0.7 1.0 glow) (pow flat_on 2.0))) glow 1.3 (bright-of of))))
+						(when (> within_it 0.0)
+							;what goes on in it from the sun and comes out here, by how thick it is that way
+							(setq out (+ out (* tone light within_it within_bright (exp (/ (nest-leaves (- p (* face off)) (normalize sun) at) (- (+ within_least (* within_more within_it within_it)))))))))
+						(if (> mist 0.001) (setq out (mix out air mist)))
+						(setq seen (+ seen (* left out)) left (* left shine (- 1.0 mist) (mix (vec3 1.0) tone (if (and (>= kind +material_metallic_first) (<= kind +material_metallic_last)) 1.0 (* 0.5 metal))))
+							way glance from out_at mirrored (+ mirrored 1))
+						;what is left is too little to look for, the air there will do
+						(defq still (max (:x left) (max (:y left) (:z left))))
+						(cond
+							((< still (if (>= kind 0) faint_own faint)) (setq b +lit_meets_most))
+							((or (>= mirrored mirrors_deep) (or (< still dim) (> gone mirror_far))) (setq ends :t))))))))
 	(min seen (vec3 1.0)))
 
 ;a number of a pixel, 0 to 1, as if by chance, and two that go on evenly from it, ray after ray
@@ -781,14 +801,12 @@
 	(abs (dot (- (:xyz (texture frame uv)) here) (vec3 0.3 0.59 0.11))))
 
 (defun main :vec4 (:vec2 frag)
-	(defq seen (vec3 0.0) first 0)
+	(defq seen (vec3 0.0) first 0 before (vec3 0.0) share 0.0 still :nil rays edge_rays)
 	(when (/= drawing +vox_drawn_frame)
 		(defq had (:xyz (texture frame (vec2 (+ 0.5 (* 0.5 (:x screen))) (- 0.5 (* 0.5 (:y screen)))))) rays_had (float still_had))
 		(if (= drawing +vox_drawn_shown) (return (vec4 had 1.0)))
-		(setq seen (seen-at (+ screen (* pixel (- (* 2.0 (pixel-evenly rays_had (pixel-chance frag))) 1.0))) meets_deep))
-		;a little to each side by chance, so that what is less than a step of a byte is not lost
-		(return (vec4 (+ (mix had seen (/ 1.0 (+ (min rays_had still_most) 1.0))) (* 0.0039 (- (pixel-chance (+ frag rays_had)) 0.5))) 1.0)))
-	(when (> edge_rays 0)
+		(setq before had share rays_had still :t rays 0))
+	(when (> rays 0)
 		;the place in a picture of the place on the screen, y down in a picture. What is no
 		;edge is as it was
 		(defq uv (vec2 (+ 0.5 (* 0.5 (:x screen))) (- 0.5 (* 0.5 (:y screen)))) across (vec2 (:x pixel) 0.0) down (vec2 0.0 (:y pixel)))
@@ -796,9 +814,12 @@
 		(if (< (max (max (unlike (- uv across) seen) (unlike (+ uv across) seen)) (max (unlike (- uv down) seen) (unlike (+ uv down) seen))) edge_least)
 			(return (vec4 seen 1.0))))
 	(for (n 0 +lit_rays_most)
-		(if (> n edge_rays) (break))
+		(if (> n rays) (break))
 		(when (>= n first)
-			;the first by the middle, the rest evenly round it
+			;the first by the middle, the rest evenly round it, and of a picture held still the one by chance
 			(defq round (* edge_turn (/ (+ (float n) edge_from) (max 1.0 (float edge_rays)))))
-			(setq seen (+ seen (seen-at (+ screen (* pixel (if (= n 0) 0.0 edge_reach) (vec2 (cos round) (sin round)))) (if (= n 0) meets_deep meets_edge))))))
-	(vec4 (/ seen (float (+ edge_rays 1))) 1.0))
+			(setq seen (+ seen (seen-at (+ screen (* pixel (if still (- (* 2.0 (pixel-evenly share (pixel-chance frag))) 1.0) (* (if (= n 0) 0.0 edge_reach) (vec2 (cos round) (sin round))))))
+				(if (= n 0) meets_deep meets_edge))))))
+	;held still it is the mean of all there were, a little to each side by chance, so that what is less than a step of a byte is not lost
+	(if still (return (vec4 (+ (mix before seen (/ 1.0 (+ (min share still_most) 1.0))) (* 0.0039 (- (pixel-chance (+ frag share)) 0.5))) 1.0)))
+	(vec4 (/ seen (float (+ rays 1))) 1.0))

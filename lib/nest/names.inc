@@ -86,6 +86,8 @@
 	+nest_bands_most 96
 	;rows of a solid that are looked at at the most, for one place
 	+nest_solid_looks 256
+	;and of both, what is put together and what is cut
+	+nest_solid_looks_all 512
 	;how many numbers there is to be room for, for each thing and one more, to put them in an order
 	+nest_room 11
 	;how many planes one part has, those it has no use for so far off that they cut nothing, and how many numbers each is

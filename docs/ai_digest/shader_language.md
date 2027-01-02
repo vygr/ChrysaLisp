@@ -1480,6 +1480,33 @@ pixels looked at are the same bytes the M4 gives. The surface demo in GPU
 mode ran at 2 frames a second, 640 by 480, which fits the 394ms above,
 and that was with nothing else able to draw, see the next section.
 
+### A call is a copy
+
+A GPU's driver puts each function in at every place it is called from, as a macro is, as
+there is no stack worth the name to call with. What a function calls is put in with it, so
+calls multiply on the way down: two on each of four levels are sixteen of the last. The
+frame's shader of Voxel and the games at a table, `lib/nest/lit.shader`, was 74,000 words of
+SPIR-V and 6.9 million so. Metal's compiler bore it. NVIDIA's, on Windows, was never done
+with it, and took a gigabyte of memory a second till there was none.
+
+Marking functions not to be put in, `DontInline`, had it built in three seconds, and the
+GPU was then lost within a few more. So it is for the shader to be written small. What is
+asked twice is asked in one place, in a loop:
+
+```vdu
+(for (r 0 2)
+	(setq best (nest-run-off (if (= r 0) +nest_in_still +nest_in_moves) p best)))
+```
+
+What stands still and what moves, the sun and a wide lamp, what is put together and what is
+cut from it, and every glimpse in a ray's way, were each two calls or three. By one each it
+is 885,000 words, the picture the same but for what a hair's turn of a ray changes, and 3%
+slower over 27 views of Voxel on an M4 Max. One was left as two: a shape of plain parts asked
+by the loop of a solid's was a tenth slower, so it has a call of its own.
+
+`tests/system/shaders` adds it up for every shader of the tree, and one of more than a
+million words fails it. The next biggest are Water's, 650,000.
+
 ## On The GPU, Of A Node
 
 A shader is drawn on the GPU by a task of a node, with the GPU that node has,

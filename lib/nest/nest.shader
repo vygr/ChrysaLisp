@@ -17,6 +17,10 @@
 	;how many rounds of a world that goes round a ray goes through at the most, and by how
 	;little two sides are gone over at the once
 	nest_rounds 8 nest_over_side 0.001
+	;and with one more for what moves. A function that is called from two places is there twice once a GPU has built it, and so
+	;is all that it calls: of a few such on the way down the frame's shader was ninety times its size, and one maker's driver
+	;never built it, and took all the memory there was. So what is asked of both is asked in the one place, in a loop
+	nest_rounds_all 9
 	;how many times over a ray may come out of what is cut from a solid and still be in it
 	nest_cuts 32
 	;how many steps a ray takes at the most through what is glass and hollow
@@ -114,18 +118,19 @@
 			(:t size))
 		span (nest-span q (nest-over v) (- half) half) in (:x span) out (:y span))
 	(if (or (= kind +nest_kind_box) (> in out)) (return span))
+	;a wedge by its slope, and of the rest each its own curve, and all by the one call of it
+	(defq a 0.0 b (* 0.5 (+ (* (:y v) (:z size)) (* (:z v) (:y size)))) c (+ (* (:y q) (:z size)) (* (:z q) (:y size))))
 	(cond
-		((= kind +nest_kind_ball) (nest-curve (dot v v) (dot q v) (- (dot q q) (* (:x size) (:x size))) in out))
-		((= kind +nest_kind_rod) (nest-curve (dot (:xz v) (:xz v)) (dot (:xz q) (:xz v)) (- (dot (:xz q) (:xz q)) (* (:x size) (:x size))) in out))
+		((= kind +nest_kind_ball) (setq a (dot v v) b (dot q v) c (- (dot q q) (* (:x size) (:x size)))))
+		((= kind +nest_kind_rod) (setq a (dot (:xz v) (:xz v)) b (dot (:xz q) (:xz v)) c (- (dot (:xz q) (:xz q)) (* (:x size) (:x size)))))
 		((= kind +nest_kind_cone)
 			;how big round it is where the ray begins, and how much more for so far on
 			(defq lean (/ (- (:z size) (:x size)) (* 2.0 (:y size))) round (+ (* 0.5 (+ (:x size) (:z size))) (* lean (:y q))) more (* lean (:y v)))
-			(nest-curve (- (dot (:xz v) (:xz v)) (* more more)) (- (dot (:xz q) (:xz v)) (* more round)) (- (dot (:xz q) (:xz q)) (* round round)) in out))
+			(setq a (- (dot (:xz v) (:xz v)) (* more more)) b (- (dot (:xz q) (:xz v)) (* more round)) c (- (dot (:xz q) (:xz q)) (* round round))))
 		((= kind +nest_kind_ellipsoid)
 			(defq to (/ q size) by (/ v size))
-			(nest-curve (dot by by) (dot to by) (- (dot to to) 1.0) in out))
-		;a wedge, by its slope
-		(:t (nest-curve 0.0 (* 0.5 (+ (* (:y v) (:z size)) (* (:z v) (:y size)))) (+ (* (:y q) (:z size)) (* (:z q) (:y size))) in out))))
+			(setq a (dot by by) b (dot to by) c (- (dot to to) 1.0))))
+	(nest-curve a b c in out))
 
 ;the nearest a ray is in any part of a shape, no nearer than from, no further than best
 (defun parts-in :float (:vec3 p w :int at :float from best)
@@ -471,17 +476,20 @@
 ;the same of all there is to be seen, what is still, round after round of it if the world
 ;goes round, and what moves, that is there the once, where whoever sends it has it
 (defun nest-met :vec2 (:vec3 from way :float most :bool any)
-	(defq over (nest-over way) round (nest-around) at (nest-home from round) gone 0.0 got (vec2 -1.0 -1.0))
-	(for (r 0 nest_rounds)
-		(defq leave (nest-leave at over round) left (- most gone) met (nest-run-met at way over +nest_in_still (min leave left) any))
-		(when (>= (:y met) 0.0)
-			(setq got (vec2 (+ gone (:x met)) (:y met)))
-			(break))
-		(if (>= leave left) (break))
-		(setq gone (+ gone leave) at (nest-next at way over round leave)))
-	(if (and any (>= (:y got) 0.0)) (return got))
-	(defq more (nest-run-met from way over +nest_in_moves (if (>= (:y got) 0.0) (:x got) most) any))
-	(if (>= (:y more) 0.0) more got))
+	;a round of the loop more is for what moves, so that the one call does for both, nest_rounds_all
+	(defq over (nest-over way) round (nest-around) at (nest-home from round) gone 0.0 got (vec2 -1.0 -1.0) moves :nil)
+	(for (r 0 nest_rounds_all)
+		(if (= r nest_rounds) (setq moves :t))
+		(defq leave (nest-leave at over round) left (- most gone) met (nest-run-met (if moves from at) way over (if moves +nest_in_moves +nest_in_still)
+			(if moves (if (>= (:y got) 0.0) (:x got) most) (min leave left)) any))
+		(if moves (return (if (>= (:y met) 0.0) met got)))
+		(cond
+			((>= (:y met) 0.0)
+				(setq got (vec2 (+ gone (:x met)) (:y met)) moves :t)
+				(if any (return got)))
+			((>= leave left) (setq moves :t))
+			(:t (setq gone (+ gone leave) at (nest-next at way over round leave)))))
+	got)
 
 ;the first row of a run from one on that is a thing's and its box within so far of a
 ;place, below 0 if there is none
@@ -566,7 +574,11 @@
 
 ;and of all there is to be seen
 (defun nest-off :float (:vec3 p :float most)
-	(nest-run-off +nest_in_moves p (nest-run-off +nest_in_still (nest-home p (nest-around)) most)))
+	;what is still, then what moves
+	(defq best most)
+	(for (r 0 2)
+		(setq best (nest-run-off (if (= r 0) +nest_in_still +nest_in_moves) (if (= r 0) (nest-home p (nest-around)) p) best)))
+	best)
 
 ;what a place on a thing is of: what the thing is, or if that is not said what its shape is there
 (defun nest-stuff :int (:vec3 p :int at)

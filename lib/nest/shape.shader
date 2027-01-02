@@ -146,36 +146,6 @@
 (defun box-off :float (:vec3 p lo hi)
 	(length (max (max (- lo p) (- p hi)) (vec3 0.0))))
 
-;how far a place is off a solid, and what that is of there: the nearest of those put
-;together, then what is cut out of that. One is left out only if the place is out of its
-;box, and that is so far off that it changes nothing: as far as what is had, and as much
-;more as they are soft, or for a cut as deep as the place is in what it is cut from
-(defun solid-at :vec2 (:vec3 p :int at)
-	(defq head (shape-four (+ at +nest_shape_size)) adds (int (:x head)) rows (+ adds (int (:y head))) soft (:z head) cut_soft (:w head) row 0 off 100000.0 of 0.0
-		begin (+ at +nest_shape_size +nest_solid_size))
-	(for (n 0 +nest_solid_looks)
-		(if (>= row adds) (break))
-		(defq from (+ begin (* row +nest_size)) lo (shape-four from) hi (shape-four (+ from +nest_hi_x)) away (box-off p (:xyz lo) (:xyz hi)))
-		(cond
-			((and (> away 0.0) (>= away (+ off soft))) (setq row (int (:w lo))))
-			(:t (setq row (+ row 1))
-				(when (> (:w hi) 0.5)
-					(defq got (parts-at p (+ at (int (:w hi)) -1)))
-					(if (< (:x got) off) (setq of (:y got)))
-					(setq off (if (> soft 0.0) (smin off (:x got) soft) (min off (:x got))))))))
-	(setq row adds)
-	(for (n 0 +nest_solid_looks)
-		(if (>= row rows) (break))
-		(defq from (+ begin (* row +nest_size)) lo (shape-four from) hi (shape-four (+ from +nest_hi_x)) away (box-off p (:xyz lo) (:xyz hi)))
-		(cond
-			((and (> away 0.0) (>= away (- cut_soft off))) (setq row (+ adds (int (:w lo)))))
-			(:t (setq row (+ row 1))
-				(when (> (:w hi) 0.5)
-					(defq got (parts-at p (+ at (int (:w hi)) -1)))
-					(if (and (> (- (:x got)) off) (> (:y got) 0.0)) (setq of (:y got)))
-					(setq off (both-off off (- (:x got)) cut_soft))))))
-	(vec2 off of))
-
 ;how far a place is off one that is turned, and what that is of there: near enough by it,
 ;and never further than it is. In it, what is flat over it or under it, where the next band is
 ;not so far out, may be the nearest
@@ -194,8 +164,29 @@
 		(setq below (+ (:z lo) (* all (+ (:w lo) (* all (:x hi))))) from (+ from +nest_band_size)))
 	(vec2 off of))
 
-;how far a place is off a shape, of parts, a solid or one that is turned, and what that is of there
+;how far a place is off a shape, of parts, a solid or one that is turned, and what that is of there. Of a solid it
+;is the nearest of those put together, then what is cut out of that. One is left out only if the place is out of its
+;box, and that is so far off that it changes nothing: as far as what is had, and as much
+;more as they are soft, or for a cut as deep as the place is in what it is cut from. What is put together, what is
+;cut and a shape that is only parts are all asked of in the one place, as nest_rounds_all of ./nest.shader says
 (defun shape-at :vec2 (:vec3 p :int at)
 	(if (= (int (elem-get nest_shapes (+ at +nest_shape_by))) +nest_by_turned) (return (turned-at p at)))
-	(if (< (elem-get nest_shapes (+ at +nest_shape_parts)) 0.5) (return (solid-at p at)))
-	(parts-at p at))
+	(if (>= (elem-get nest_shapes (+ at +nest_shape_parts)) 0.5) (return (parts-at p at)))
+	(defq head (shape-four (+ at +nest_shape_size)) adds (int (:x head)) rows (+ adds (int (:y head)))
+		soft (:z head) cut_soft (:w head) row 0 off 100000.0 of 0.0 begin (+ at +nest_shape_size +nest_solid_size))
+	(for (n 0 +nest_solid_looks_all)
+		(if (>= row rows) (break))
+		(defq cuts (>= row adds) from (+ begin (* row +nest_size)) lo (shape-four from) hi (shape-four (+ from +nest_hi_x)) away (box-off p (:xyz lo) (:xyz hi)))
+		(cond
+			((and (> away 0.0) (>= away (if cuts (- cut_soft off) (+ off soft)))) (setq row (+ (int (:w lo)) (if cuts adds 0))))
+			(:t (setq row (+ row 1))
+				(when (> (:w hi) 0.5)
+					(defq got (parts-at p (+ at (int (:w hi)) -1)))
+					(if cuts
+						(progn
+							(if (and (> (- (:x got)) off) (> (:y got) 0.0)) (setq of (:y got)))
+							(setq off (both-off off (- (:x got)) cut_soft)))
+						(progn
+							(if (< (:x got) off) (setq of (:y got)))
+							(setq off (if (> soft 0.0) (smin off (:x got) soft) (min off (:x got))))))))))
+	(vec2 off of))

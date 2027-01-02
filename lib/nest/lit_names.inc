@@ -7,7 +7,7 @@
 (defq
 	;how many things a ray meets at the most, how many times one in solid glass is turned back in by its sides, the
 	;most rays a pixel has in a frame, and how many frames what is held still is the mean of
-	+lit_meets_most 10 +lit_turns_most 6 +lit_rays_most 4 +lit_still_most 32
+	+lit_meets_most 10 +lit_rounds_most 22 +lit_turns_most 6 +lit_rays_most 4 +lit_still_most 32
 	;all of a byte
 	+vox_byte 0xff
 	;how big round a lamp is, how far off it the air glows, and how far it lights

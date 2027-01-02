@@ -783,6 +783,15 @@ Key points:
 		that was out when the GPU is set aside is drawn again by the CPU
 		at once: an app that draws now and then waits on that one.
 
+	*	**A shader's function is there once for each place it is called from,**
+		and so is all it calls: a driver puts it in, as a macro is, and two
+		calls on each of four levels are sixteen. `lib/nest/lit.shader`, of
+		74,000 words, was 6.9 million so, and NVIDIA's driver never built it
+		and took all the memory there was, 2027-01-02. What is asked twice,
+		of what stands still and of what moves, of the sun and of a lamp, is
+		asked in one place, in a loop of two. `tests/system/shaders` adds it
+		up for every shader and fails one of over a million words.
+
 	*	**No vector picked by an `(if)` in an `(if)` from three
 		constants**, `(if a one (if b two three))` of `(defconst)`s: Metal's own
 		compiler makes it black, with nothing wrong in what it is given. Of two
