@@ -22333,6 +22333,14 @@ a variable of the function, they all go at its start
 the id of a type or a constant, made the first time it is asked for
 ```
 
+### spv-mod
+
+```code
+the mod of two ints, of the sign of what it is by. By sums, as Vulkan says nothing of what
+
+OpSMod gives for a negative: what is left of it, and that and b over again
+```
+
 ### spv-module
 
 ```code

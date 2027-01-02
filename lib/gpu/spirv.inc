@@ -38,7 +38,7 @@
 	+spv_op_convert_f_to_s 110 +spv_op_convert_s_to_f 111 +spv_op_bitcast 124 +spv_op_s_negate 126
 	+spv_op_f_negate 127 +spv_op_i_add 128 +spv_op_f_add 129 +spv_op_i_sub 130
 	+spv_op_f_sub 131 +spv_op_i_mul 132 +spv_op_f_mul 133 +spv_op_s_div 135
-	+spv_op_f_div 136 +spv_op_s_mod 139 +spv_op_f_mod 141 +spv_op_matrix_times_vector 145
+	+spv_op_f_div 136 +spv_op_f_mod 141 +spv_op_matrix_times_vector 145
 	+spv_op_matrix_times_matrix 146 +spv_op_dot 148 +spv_op_logical_equal 164
 	+spv_op_logical_not_equal 165 +spv_op_logical_or 166
 	+spv_op_logical_and 167 +spv_op_logical_not 168 +spv_op_i_equal 170
@@ -245,6 +245,12 @@
 		(apply (const spv-emit) (cat (list to +spv_op_composite_construct) (map! (lambda () id) '() 0 (shader-dim to))))
 		id))
 
+(defun spv-mod (a b)
+	;the mod of two ints, of the sign of what it is by. By sums, as Vulkan says nothing of what
+	;OpSMod gives for a negative: what is left of it, and that and b over again
+	(defq left (lambda (x) (spv-emit :int +spv_op_i_sub x (spv-emit :int +spv_op_i_mul (spv-emit :int +spv_op_s_div x b) b))))
+	(left (spv-emit :int +spv_op_i_add (left a) b)))
+
 (defun spv-fold (type opcode ids types)
 	;an op of two, over more than two
 	(defq acc (spv-splat (first ids) (first types) type))
@@ -335,7 +341,7 @@
 										+spv_ext_tanh +spv_ext_asin +spv_ext_acos +spv_ext_atan) i) ia))
 						((defq i (find a '(min max)))
 							(spv-ext type (elem-get (if (eql type :int) (list +spv_ext_s_min +spv_ext_s_max) (list +spv_ext_f_min +spv_ext_f_max)) i) ia (spv-splat ib (second types) type)))
-						((eql a 'mod) (spv-emit type (if (eql type :int) +spv_op_s_mod +spv_op_f_mod) ia (spv-splat ib (second types) type)))
+						((eql a 'mod) (if (eql type :int) (spv-mod ia ib) (spv-emit type +spv_op_f_mod ia (spv-splat ib (second types) type))))
 						((eql a 'pow) (spv-ext type +spv_ext_pow ia ib))
 						((eql a 'atan2) (spv-ext type +spv_ext_atan2 ia ib))
 						((eql a 'clamp) (spv-ext type +spv_ext_f_clamp ia
