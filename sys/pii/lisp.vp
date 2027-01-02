@@ -262,6 +262,41 @@
 
 (def-func-end)
 
+(def-method :host_os :lisp_ahead)
+	;inputs
+	;:r0 = lisp object (ptr)
+	;:r1 = args list object (ptr)
+	;outputs
+	;:r0 = lisp object (ptr)
+	;:r1 = return value object (ptr)
+	;trashes
+	;:r1-:r6, :r14, :d0-:d15
+	;info
+	;(pii-ahead path spans) -> 0 | -1, parts of a file that are to be read
+	;soon, a nums of where each is and how long
+
+	(entry :host_os :lisp_ahead '(:r0 :r1))
+
+	(gotoif-lisp-args-sig 'error :r1 2)
+
+	(vp-push :r0)
+	(bind '(path spans count) (method-input :host_os :pii_ahead))
+	(list-bind-args :r1 `(,path ,spans) '(:str :nums))
+	(assign `((,spans +array_length) (,spans +array_begin)) `(,count ,spans))
+	(vp-shr-cr 1 count)
+	(call :host_os :pii_ahead `(,path ,spans ,count) '(:r0))
+	(call :num :create '(:r0) '(:r1))
+	(vp-pop :r0)
+
+	(exit :host_os :lisp_ahead '(:r0 :r1))
+	(vp-ret)
+
+(vp-label 'error)
+	(jump :lisp :repl_error '(:r1 "(pii-ahead path spans)" +error_msg_wrong_types))
+	(signature '(:str :nums))
+
+(def-func-end)
+
 (def-method :host_os :lisp_post)
 	;inputs
 	;:r0 = lisp object (ptr)

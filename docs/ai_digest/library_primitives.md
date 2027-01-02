@@ -347,6 +347,12 @@ Platform Implementation Interface.
 
 	*	`(pii-fsync path) -> :t | :nil`
 
+*	**`pii-ahead`**: Parts of a file that are to be read soon, where each is
+	and how long, told to the system, so the disk brings them side by
+	side. They are then read as ever. `:nil` of a host older than 10.
+
+	*	`(pii-ahead path nums) -> :t | :nil`
+
 *	**`node-spawn`**: Starts more nodes on this machine, each linked by
 	shared memory to this node and to each other. Gives their process ids.
 

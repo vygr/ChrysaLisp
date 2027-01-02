@@ -724,6 +724,13 @@ int64_t pii_fsync(const char *path)
 	return ok ? 0 : -1;
 }
 
+int64_t pii_ahead(const char *path, const int64_t *spans, int64_t count)
+{
+	//parts of a file that are to be read soon, each where it is and how long
+	//Windows has no such thing for a file that is read, and it is read as it is
+	return 0;
+}
+
 void (*host_os_funcs[]) = {
 	(void*)exit,
 	(void*)pii_stat,
@@ -761,6 +768,7 @@ void (*host_os_funcs[]) = {
 	(void*)pii_fsync,
 	(void*)pii_post,
 	(void*)pii_events,
+	(void*)pii_ahead,
 };
 
 #endif

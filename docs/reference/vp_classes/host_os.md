@@ -6,6 +6,8 @@ docs/reference/vp_classes/host_os.cwb
 
 ## Lisp Bindings
 
+### (pii-ahead path spans)
+
 ### (pii-alive pid) -> :nil | :t
 
 ### (pii-chmod path mode) -> 0 | -1
@@ -43,6 +45,8 @@ docs/reference/vp_classes/host_os.cwb
 ### (pii-write-char fd char) -> char
 
 ## VP methods
+
+### :ahead -> :nil
 
 ### :alive -> :nil
 
@@ -83,6 +87,23 @@ docs/reference/vp_classes/host_os.cwb
 ### :open_shared -> :nil
 
 ### :pid -> :nil
+
+### :pii_ahead -> sys/pii/ahead
+
+```code
+inputs
+:r0 = c string filename (pubyte)
+:r1 = parts of it, where each is and how long (plong)
+:r2 = how many (ulong)
+outputs
+:r0 = 0 if the file is there, else -1 (long)
+trashes
+:r0, :d0-:d15
+info
+those parts of a file are to be read soon, so the system is told of all
+of them, and has the disk bring them side by side. Only a host that
+says it is new enough has this, 10: (pii-ahead) of sys/lisp.inc asks
+```
 
 ### :pii_alive -> sys/pii/alive
 

@@ -243,6 +243,20 @@
 	;its loop, which mails each. Only a host that says it is new enough
 	;has this, 6, statics_sys_task_tick
 
+(gen-host-call :host_os :pii_ahead :ahead)
+	;inputs
+	;:r0 = c string filename (pubyte)
+	;:r1 = parts of it, where each is and how long (plong)
+	;:r2 = how many (ulong)
+	;outputs
+	;:r0 = 0 if the file is there, else -1 (long)
+	;trashes
+	;:r0, :d0-:d15
+	;info
+	;those parts of a file are to be read soon, so the system is told of all
+	;of them, and has the disk bring them side by side. Only a host that
+	;says it is new enough has this, 10: (pii-ahead) of sys/lisp.inc asks
+
 (gen-host-call :host_os :pii_rand :rand)
 	;inputs
 	;:r0 = data buffer pointer (pubyte)

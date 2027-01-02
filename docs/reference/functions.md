@@ -16346,6 +16346,21 @@ number, (:fix), as a handler, (:view) and (:keep) say it
 the pieces of text round each token, which are in the words' place already
 ```
 
+### pii-ahead
+
+```code
+(pii-ahead path nums) -> :t | :nil
+
+parts of a file that are to be read soon, where each is and how long,
+one after another in the nums: the system has the disk bring them side
+by side, where each read waits for its own. Of many small ones all over
+a big file on an SSD, 28 times as quick. They are read after it as they
+ever are. A file stream asked for less than its buffer, 4096, reads
+all of a buffer, so say that many of such a one. :nil if the path is not there or the host is an older one,
+and nothing is different. Its native is looked up as it is called, as
+(pii-rename)'s is
+```
+
 ### pii-fsync
 
 ```code

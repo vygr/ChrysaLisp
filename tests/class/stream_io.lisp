@@ -89,8 +89,11 @@
 ;a file written made to reach the disk, what it holds kept; a path not
 ;there not synced
 (assert-list-eq "pii-fsync of a file" '(:t "new") (list (pii-fsync io_a) (load io_a)))
+;the parts of a file that are to be read soon, one of them past its end; an older host says :nil and does nothing
+(assert-list-eq "pii-ahead of a file, which is read as ever" (list (host-new? +host_can_ahead) "new") (list (pii-ahead io_a (nums 0 2 1 4096)) (load io_a)))
 (pii-remove io_a)
 (assert-eq "pii-fsync of a path not there" :nil (pii-fsync io_a))
+(assert-eq "pii-ahead of a path not there" :nil (pii-ahead io_a (nums 0 1)))
 
 ; --- print and prin, what they write and what they return ---
 ;the output is captured from a task of its own, so the terminal stays clean

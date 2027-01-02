@@ -48,6 +48,9 @@
 	;the table of pieces: the rows each of its tensors has, and the bytes of a row and those of its scales. A token
 	;has so many, the first of them of two tokens
 	+piece_shard 1250028 +piece_bytes 128 +piece_halves 4 +pieces 16 +pieces_two 8
+	;what a file stream reads for one asked for less than its buffer, fstream_buf_size of class/fstream/class.inc. As much as
+	;that or more goes to the host as it is, with no copy made
+	+piece_read 4096
 	;what is given to the GPU at once of a prompt, halves of layers, so that the GUI has its turns
 	+halves_once 4
 	;with fewer tokens than this at once each row of a matrix is done by itself, as a product is of 32 at the least
@@ -361,16 +364,22 @@
 		; (. language :read_pieces (num ...)) -> this
 		;those rows of the table put where the kernels have them: all their bytes, then the scales and then the biases
 		(raise :tensors :streams)
-		(defq all (map (lambda (name size)
-				(apply (const cat) (map (lambda (row)
+		(defq names '(".weight" ".scales" ".biases") sizes (list +piece_bytes +piece_halves +piece_halves) ahead (Lmap)
+			;where each is: its file, and how far into that
+			places (map (lambda (name size) (map (lambda (row)
 					(bind '(file at &ignore) (. tensors :find (cat "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards."
 						(str (/ row +piece_shard)) name)))
+					(push (ifn (. ahead :find file) (progn (. ahead :insert file (nums)) (. ahead :find file))) (setq at (+ at (* (% row +piece_shard) size))) +piece_read)
+					(list file at)) rows)) names sizes))
+		;they are all over 20 GB, and the disk brings them side by side if it is told of them all first
+		(. ahead :each (const pii-ahead))
+		(defq all (map (lambda (some_of size)
+				(apply (const cat) (map (lambda ((file at))
 					(unless (defq stream (. streams :find file)) (. streams :insert file (setq stream (file-stream file))))
-					(stream-seek stream (+ at (* (% row +piece_shard) size)) +from_start)
+					(stream-seek stream at +from_start)
 					;a file is not waited for by the rest of the node
 					(if (= (% (!) +pieces) 0) (task-slice))
-					(read-blk stream size)) rows)))
-			'(".weight" ".scales" ".biases") (list +piece_bytes +piece_halves +piece_halves)))
+					(read-blk stream size)) some_of))) places sizes))
 		(gpu-write (get :pieces this) 0 (apply (const cat) all))
 		this)
 

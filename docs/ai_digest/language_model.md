@@ -8,8 +8,8 @@ its answers from it, `docs/apps/agent.md`, and so can any app.
 
 It is of one make of model, and says so of any other: 35 billion weights of 8
 bits, 36 GB of them on the GPU, so it is for a machine with 64 GB of memory that
-its GPU shares. On an M4 Max it is loaded in 8.5 seconds, hears 250
-tokens a second, or 550 of a text it has met before, and says 45 to 60.
+its GPU shares. On an M4 Max it is loaded in 8.5 seconds, hears 550
+tokens a second and says 45 to 60.
 
 ```vdu
 (import "lib/language/talk.inc")
@@ -99,9 +99,10 @@ another gate says.
   held to the others in parts too. A token takes 20 milliseconds after 3,000
   tokens and after 16,000.
 
-* **The pieces are read while the GPU is busy.** Those of 64 tokens are 3,000
-  small reads, 0.2 seconds of a file not met before, as long as the GPU is at
-  the 64 before them.
+* **The pieces are read while the GPU is busy**, and the disk is told of them
+  all first, `(pii-ahead)`: those of 256 tokens are 12,000 small reads all over
+  20 GB, which an SSD brings side by side if it knows of them. One after another
+  they were half of the time a new text took.
 
 * **A prompt is taken 256 tokens at once, as products of two matrices**,
   `(defproduct)` of the shader language, from 16 tokens up: the numbers of a

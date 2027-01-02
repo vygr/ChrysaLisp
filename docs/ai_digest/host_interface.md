@@ -86,7 +86,7 @@ docs/diagrams/host_layers.cwb
           one: 2 `pii_kill`, 3 `pii_tick`, 4 `pii_rename`, 5 `pii_fsync`, 6
           `pii_post` and `pii_events`, 7 `host_audio_voice` and the audio
           table as it is, 8 the buffers of a pixel shader, 9
-          `host_gpu_batch`. The kernel keeps it as it boots, and
+          `host_gpu_batch`, 10 `pii_ahead`. The kernel keeps it as it boots, and
           `(host-new? n)` asks it, so an older host is never called past
           the end of its table.
 

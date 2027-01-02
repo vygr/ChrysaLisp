@@ -723,6 +723,19 @@ int64_t pii_fsync(const char *path)
 	return r == -1 ? -1 : 0;
 }
 
+int64_t pii_ahead(const char *path, const int64_t *spans, int64_t count)
+{
+	//parts of a file that are to be read soon, each where it is and how long
+	//the disk is asked for all of them side by side, where a read waits for
+	//its own before the next is asked for
+	int fd = open(path, O_RDONLY);
+	if (fd == -1) return -1;
+	for (int64_t i = 0; i < count; i++)
+		posix_fadvise(fd, (off_t)spans[i * 2], (off_t)spans[i * 2 + 1], POSIX_FADV_WILLNEED);
+	close(fd);
+	return 0;
+}
+
 void (*host_os_funcs[]) = {
 	(void*)exit,
 	(void*)pii_stat,
@@ -760,6 +773,7 @@ void (*host_os_funcs[]) = {
 	(void*)pii_fsync,
 	(void*)pii_post,
 	(void*)pii_events,
+	(void*)pii_ahead,
 };
 
 #endif
