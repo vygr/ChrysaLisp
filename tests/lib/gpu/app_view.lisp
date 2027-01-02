@@ -362,7 +362,7 @@
 		(def *window* :hold_from (- (pii-time) +hold_quiet 1))
 		(setq frames 30 since (- (pii-time) (* 2 +second)))
 		(assert-list-eq "none counted while waiting" '(:nil 0) (list (app-frame-rate (hold-up?)) frames))
-		(assert-eq "what the GPU is building is said while it builds it" "the shaders, 4 to go" (get :hold_what *window*))
+		(assert-eq "what the GPU is building is said while it builds it" "the shaders" (get :hold_what *window*))
 		(assert-true "held for its shaders" (and av_held (hold-on? (const av-making))))
 		(assert-list-eq "all asked for, with the render's own and the mean's, some at a time" '(4 2) (get :got render))
 		(def render :last (- (pii-time) +second 1))

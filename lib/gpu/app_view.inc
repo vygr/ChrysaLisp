@@ -505,7 +505,8 @@
 				;the shaders as the farm makes the rest, the one no wait for the
 				;other
 				((nempty? (defq pairs (ifn (get :hold_pairs *window*) '())))
-					(defq said (cat "the shaders, " (str (length pairs)) " to go"))
+					;not how many: they are built together, so that would stand still till all of them are
+					(defq said "the shaders")
 					(if (> (- now from) +hold_quiet) (hold-say said))
 					;the render is busy till those are built, so nothing asks here: (hold-wait) says it
 					(def *window* :hold_building said :hold_pairs (. render :ready pairs))
@@ -522,10 +523,10 @@
 (defun hold-wait ()
 	; (hold-wait)
 	;the GPU is building the shaders (hold-on?) asked for, and a big one it has not met
-	;is many seconds: said, once they are not soon here, and then for how long it has been,
-	;as it is seen to go on by that alone
+	;is many seconds: said, once they are not soon here, and then for how long it has been so far,
+	;as it is seen to go on by that alone. A driver does not say how long there is still to go
 	(when (and (defq said (get :hold_building *window*)) (> (defq took (- (pii-time) (get :hold_from *window*))) +hold_quiet))
-		(if (> took +hold_long) (setq said (cat said ", the first time only, " (str (/ took +second)) " s")))
+		(if (> took +hold_long) (setq said (cat said ", the first time only, " (str (/ took +second)) " s so far")))
 		(if (nql said (get :hold_what *window*)) (hold-say said))))
 
 (defun app-frame-pace (took)

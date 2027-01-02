@@ -9604,8 +9604,8 @@ is the app's name up, or to be if there is more to make, (hold-open),
 (hold-wait)
 
 the GPU is building the shaders (hold-on?) asked for, and a big one it has not met
-is many seconds: said, once they are not soon here, and then for how long it has been,
-as it is seen to go on by that alone
+is many seconds: said, once they are not soon here, and then for how long it has been so far,
+as it is seen to go on by that alone. A driver does not say how long there is still to go
 ```
 
 ### host-new?
