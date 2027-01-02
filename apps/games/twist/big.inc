@@ -83,8 +83,11 @@
 	; (runs-table nums num ((column ...) ...)) -> nums
 	;a table of so many turns made one of runs of them, a column each
 	(defq ways (/ (length table) count) columns (map! (lambda () (defq at (!)) (map! (# (elem-get table (+ (* (!) count) at))) '() 0 ways)) '() 0 count)
-		made (map (lambda (run) (reduce! (lambda (out column) (defq by (elem-get columns column)) (map (# (elem-get by %0)) out)) (list run) (elem-get columns (first run)) 1)) runs) out (nums))
-	(times ways (defq way (!)) (each (# (push out (elem-get %0 way))) made))
+		made (map (lambda (run) (task-slice) (reduce! (lambda (out column) (defq by (elem-get columns column)) (map (# (elem-get by %0)) out)) (list run) (elem-get columns (first run)) 1)) runs) out (nums))
+	(times ways
+		(defq way (!))
+		(each (# (push out (elem-get %0 way))) made)
+		(if (= (% way +fact_slice) 0) (task-slice)))
 	out)
 
 (defun wide-made (tables facts costs most)
@@ -136,6 +139,7 @@
 		(setf-> sift (+sift_from_at (+ levels_at (* level most +sift_at_size))) (+sift_from_count count) (+sift_to_count 0) (+sift_ends 0)
 			(+sift_to_at (+ levels_at (* (inc level) most +sift_at_size))))
 		(sift-do sift +sift_do_count mem)
+		(task-slice)
 		(buf-set mem (getf sift +sift_set_at) (* (length none) +int_size) none)
 		;the worst that there is room for, and for how many of those. As some are there more than once there may be room
 		;left after it, and then some more that are worse, so that the better are always in before them
@@ -146,10 +150,11 @@
 				(++ worst))
 			(setf-> sift (+sift_worst worst) (+sift_left (- room seen)))
 			(setq count (sift-do sift +sift_do_keep mem) turns_at_it (if (or (= worst (dec +sift_scores_most)) (> (* count 8) (* most 7))) 0 (dec turns_at_it))
-				room (+ room (- most count))))
+				room (+ room (- most count)))
+			;each go over a level is long enough by itself
+			(task-slice))
 		(++ level)
-		(times (min (getf sift +sift_ends) +sift_ends_most) (push out (wide-back wide level (get-long sift (+ +sift_end (* (!) +long_size))))))
-		(task-slice))
+		(times (min (getf sift +sift_ends) +sift_ends_most) (push out (wide-back wide level (get-long sift (+ +sift_end (* (!) +long_size)))))))
 	out)
 
 (defun fact-held (fact by marks)

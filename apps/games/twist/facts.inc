@@ -12,6 +12,10 @@
 (enums +fact 0
 	(enum places worths keys table))
 
+(defq
+	;so many ways of a fact are gone through before the rest of the node has its turn
+	+fact_slice 128)
+
 ;module
 (env-push)
 
@@ -63,7 +67,8 @@
 					(push keys key))
 				(push table number))
 			orders)
-		(if (= (logand (++ at) 0x3ff) 0) (task-slice)))
+		;a move may be a few hundred runs of turns, and each way is tried with all of them
+		(if (= (% (++ at) +fact_slice) 0) (task-slice)))
 	(list places worths keys table))
 
 (defun turns-joined (way turns)
