@@ -60,13 +60,16 @@
 	+piece_read 4096
 	;what is given to the GPU at once of a prompt, halves of layers, so that the GUI has its turns
 	+halves_once 4
+	;and of a few tokens, as many as there are before the first full attention, whose kernels go by where the talk is
+	+halves_few 7
 	;with fewer tokens than this at once a matrix is done a few tokens at a time, as a product is of 32 at the least
 	+product_least 33
 	;and with fewer than this so few want the same expert that it is no use to file them by it
 	+crowd_least 96
 	;where it is noted who has a model in memory, how many talks are put by, and what is so much less likely than the most is not thought of
 	+language_note "/tmp/chrysalisp_language" +put_most 6 +likely_less 12f
-	;the layers of the big model that the drafter is told of, and the token that stands for one to be guessed
+	;the layers of the big model that the drafter is told of, each a full attention, their streams made one as the layer after
+	;it has them, "next_layer_mix", and the token that stands for one to be guessed
 	+told_after ''(19 23 27 31 35) +draft_mask 248077)
 
 ;what is being worked on, each so many numbers for a token, one after another
@@ -194,9 +197,11 @@
 	(run-kernel delta +heads_wide '() tokens tokens from given parts parts values (work-at conv) units (work-at unit)
 		rate (weight-at :rate) lean (weight-at :lean) kept (+ kept +kept_back) to (work-at delta)))
 
-(defun half-linear (tokens kept given)
+(defun half-linear (tokens kept given told)
 	;a linear attention
 	(mixed tokens :much_1 :down_1 :up_1 +mix_rows)
+	;what it has of the layer before is what the drafter is told of that one
+	(if told (run-kernel mix (* tokens +wide) '() gates (work-at parts) from (work-at norm) to (+ (work-at told) (* told +wide)) apart +draft_wide))
 	(defq parts (multiplied tokens :attend +delta_rows +wide (work-at one) +wide given))
 	(told-linear tokens parts given kept)
 	(run-kernel gated (* tokens +heads_wide) '() from (work-at delta) much (weight-at :gated_much) rows given parts parts to (work-at gated))
@@ -421,9 +426,9 @@
 	;one that guesses for it, else one in a folder draft/ of its own or beside it
 	(if (defq wrong (model-wrong (ifn (load (cat folder "/config.json")) "{}"))) (throw "Not a model that can be run !" wrong))
 	(unless (and (/= (gpu-format) +gpu_code_none) (host-new? +host_can_gpu_batch)) (throw "No GPU that can run a model !" folder))
-	(def this :most (align (ifn most 8192) +part) :tensors (weights-open folder) :table :nil
+	(def this :most (align (ifn most 8192) +part) :tensors (weights-open folder) :table :nil :table_halves :nil
 		:programs (map (const shader-load) +kernel_files) :drafter (some (const drafter-right) (cat (if drafter (list drafter) '()) (list (cat folder "/draft") (cat folder "/../draft")))) :draft_weights :nil :draft_state :nil :best_had :nil :rows 1 :undoing :nil :guess_lists :nil :layers (list) :kept (fill (list) +layers 0) :lists (Fmap)
-		:ends :nil :work :nil :state :nil :pieces :nil :by_it :nil :next_at :nil :next_halves :nil)
+		:ends :nil :work :nil :state :nil :pieces :nil :by_it :nil :next_at :nil :next_halves :nil :guessed :nil)
 	(def this :kernels (map (const shader-gpu-kernel) (get :programs this)))
 	;where each thing worked on is, for the most tokens at once, and after them what a full attention works on: how much
 	;each place is for each query, the most of each part of those, what the index has of each group, how many are more, what
@@ -472,6 +477,7 @@
 				(defq said (read-blk stream length))
 				(def this key (map! (# (get-long said (* (!) +long_size))) '() 0 (/ length +long_size))))
 			'("layer_multipliers" "ngram_heads_vocab_sizes" "ngram_heads_offsets") '(:by :over :first_row))
+		(. this :piece_places)
 		(raise :drafter)
 		(when drafter
 			(def this :draft_weights (weights-load (weights-laid (weights-open drafter) (draft-tensors))) :draft_state (gpu-buffer (* +int_size +draft_layers most 2 +draft_keys_wide))))
@@ -485,7 +491,7 @@
 		(each (# (if (defq room (get %0 this)) (gpu-buffer-free room))) '(:work :state :pieces :by_it :draft_state))
 		(each (const gpu-kernel-free) (get :kernels this))
 		(unless (language-taken) (pii-remove +language_note))
-		(def this :layers (list) :ends :nil :work :nil :state :nil :pieces :nil :by_it :nil :draft_weights :nil :draft_state :nil :kernels (list)))
+		(def this :layers (list) :ends :nil :work :nil :state :nil :pieces :nil :by_it :nil :draft_weights :nil :draft_state :nil :kernels (list) :table :nil :table_halves :nil))
 
 	(defmethod :forget ()
 		; (. language :forget) -> language
@@ -515,40 +521,58 @@
 		out)
 
 	(defmethod :piece_places ()
-		; (. language :piece_places) -> (((file at stream) ...) ...)
-		;where each part of the table of pieces is, by what it has of a row, its bytes, its scales and its biases
+		; (. language :piece_places) -> language
+		;where each part of the table of pieces is, (file at stream), and the scales and the biases of all its rows, which are
+		;kept: they are 4 bytes each, in two places of their own, and were two of the three times the disk is gone to for a row
 		(raise :tensors)
-		(map (lambda (name)
-			(defq parts (list) streams (Fmap))
+		(defq streams (Fmap))
+		(bind '(table scales biases) (map (lambda (name)
+			(defq parts (list))
 			(while (defq where (. tensors :find (cat "language_model.model.layers.1.ple.ple_embedding.ngram_embedding.shards." (str (length parts)) name)))
-				(bind '(file at &ignore) where)
+				(bind '(file at size) where)
 				(unless (defq stream (. streams :find file)) (. streams :insert file (setq stream (file-stream file))))
-				(push parts (list file at stream)))
+				(push parts (cond
+					((eql name ".weight") (list file at stream))
+					(:t (stream-seek stream at +from_start)
+						(task-slice)
+						(read-blk stream size)))))
 			parts) '(".weight" ".scales" ".biases")))
-
-	(defmethod :read_pieces (rows)
-		; (. language :read_pieces (num ...)) -> this
-		;those rows of the table put where the kernels have them: all their bytes, then the scales and then the biases
-		(unless (defq places (get :table this)) (def this :table (setq places (. this :piece_places))))
-		(defq sizes (list +piece_bytes +piece_halves +piece_halves) ahead (Lmap) shards (map (# (/ %0 +piece_shard)) rows) in_them (map (# (% %0 +piece_shard)) rows)
-			wheres (map (lambda (parts size) (map (lambda (shard row)
-				(bind '(file at stream) (elem-get parts shard))
-				(push (ifn (. ahead :find file) (progn (. ahead :insert file (nums)) (. ahead :find file))) (setq at (+ at (* row size))) +piece_read)
-				(list stream at)) shards in_them)) places sizes))
-		;they are all over 20 GB, and the disk brings them side by side if it is told of them all first
-		(. ahead :each (const pii-ahead))
-		(gpu-write (get :pieces this) 0 (apply (const cat) (reduce (lambda (out (some_of size))
-			(each (lambda ((stream at))
-				(stream-seek stream at +from_start)
-				;a file is not waited for by the rest of the node
-				(if (= (% (!) (* 8 +pieces)) 0) (task-slice))
-				(push out (read-blk stream size))) some_of)
-			out) (map (const list) wheres sizes) (list))))
+		(def this :table table :table_halves (list scales biases))
 		this)
 
-	(defmethod :halves (tokens)
-		; (. language :halves num) -> (str ...)
-		;the kernels of a go of so many tokens: what begins it, two halves for each layer, and what ends it
+	(defmethod :pieces_ahead (rows)
+		; (. language :pieces_ahead (num ...)) -> language
+		;the disk told of those rows of the table, which it then brings side by side
+		(raise :table)
+		(defq ahead (Lmap))
+		(each (lambda (row)
+			(bind '(file at &ignore) (elem-get table (/ row +piece_shard)))
+			(push (ifn (. ahead :find file) (progn (. ahead :insert file (nums)) (. ahead :find file)))
+				(+ at (* (% row +piece_shard) +piece_bytes)) +piece_read)) rows)
+		(. ahead :each (const pii-ahead))
+		this)
+
+	(defmethod :read_pieces (rows)
+		; (. language :read_pieces (num ...)) -> language
+		;those rows of the table put where the kernels have them: all their bytes, then the scales and then the biases
+		(raise :table :table_halves)
+		(. this :pieces_ahead rows)
+		(gpu-write (get :pieces this) 0 (apply (const cat) (cat
+			(map (lambda (row)
+				(bind '(& at stream) (elem-get table (/ row +piece_shard)))
+				(stream-seek stream (+ at (* (% row +piece_shard) +piece_bytes)) +from_start)
+				;a file is not waited for by the rest of the node
+				(if (= (% (!) (* 8 +pieces)) 0) (task-slice))
+				(read-blk stream +piece_bytes)) rows)
+			(reduce (lambda (out halves)
+				(each (lambda (row) (defq at (* (% row +piece_shard) +piece_halves)) (push out (slice (elem-get halves (/ row +piece_shard)) at (+ at +piece_halves)))) rows)
+				out) table_halves (list)))))
+		this)
+
+	(defmethod :halves (tokens &optional each_half)
+		; (. language :halves num [lambda]) -> (str ...)
+		;the kernels of a go of so many tokens: what begins it, two halves for each layer, and what ends it. (each_half half)
+		;is given each as it is made
 		(raise :programs :kernels :places :most :scores_at :tops_at :groups_at :more_at :picks_at :values_at :crowd_at :best_at :undo_at :index_picks
 			:count :layers :ends :kept :work :state :pieces :lists :drafter :draft_weights :draft_state)
 		;all but the full attentions is the same wherever the talk is
@@ -557,24 +581,19 @@
 			;of a few it is asked what is next of each, as they may be a guess, and what is given to the linear attentions is kept
 			guess (and drafter (<= tokens +draft_most)) rows (if guess tokens 1)
 			keep (lambda (fixed part) (push halves (if (and same fixed) (elem-get same (length halves))
-				(setq out (list)) (part) (apply (const cat) out)))))
+				(setq out (list)) (part) (apply (const cat) out))) (if each_half (each_half (last halves)))))
 		(keep :t (lambda ()
 			(run-kernel rows (* tokens +streams_wide) (matrix-at :words) ids (work-at ids) copies +streams to (work-at streams))
 			(setq buffers (list pieces work state))
 			(defq many (* tokens +pieces) halves_at (/ (* many +piece_bytes) +int_size))
 			(run-kernel rows (* tokens +wide) '() groups 2 scales halves_at biases (+ halves_at many) to (work-at words))))
 		(each (lambda ((weights tensors_at) kept)
-				(defq layer (!) buffers (list weights work state) told (if drafter (find layer +told_after)))
+				(defq layer (!) buffers (list weights work state) told (if drafter (find (dec layer) +told_after)))
 				(keep (not (full? layer)) (lambda ()
 					(if (= layer +piece_layer) (pieces-told tokens (+ kept +kept_back +kept_delta)))
 					(if (full? layer) (half-full tokens count kept)
-						(half-linear tokens kept (if guess (+ undo_at (* layer +draft_most +delta_rows +parts_all)) (work-at parts))))))
-				(keep :t (lambda ()
-					(half-experts tokens)
-					;the streams made one, as at the end, for the drafter
-					(when told
-						(setq weights end_weights tensors_at end_tensors buffers (list weights work state))
-						(mixed tokens :much_1 :down_1 :up_1 +mix (+ (work-at told) (* told +wide)) +draft_wide))))) layers kept)
+						(half-linear tokens kept (if guess (+ undo_at (* layer +draft_most +delta_rows +parts_all)) (work-at parts)) told))))
+				(keep :t (lambda () (half-experts tokens)))) layers kept)
 		(setq buffers (list weights work state))
 		(keep :t (lambda ()
 			(mixed tokens :much_1 :down_1 :up_1 +mix (work-at one) +wide)
@@ -612,21 +631,30 @@
 			(defq some_ids (slice ids from (min (length ids) (+ from +tokens_most))) tokens (length some_ids))
 			(gpu-write work (* +int_size (work-at ids)) (apply (const floats) (map (const n2f) some_ids)))
 			(. this :read_pieces (. this :piece_rows some_ids))
-			(defq halves (. this :next_list tokens) tickets (list))
-			(each (if look
-					(lambda (half) (gpu-take (gpu-wait (gpu-batch half))) (look (!)))
-					(# (push tickets (gpu-batch (apply (const cat) %0)))))
-				(if look halves (partition halves (if (<= tokens +draft_most) (length halves) +halves_once))))
+			(defq tickets (list))
+			(cond
+				((and (get :guessed this) (<= tokens +draft_most) (not look))
+					;how many it is of was not known till now: the GPU has the first layers, whose kernels are always the same, at
+					;once, and those after are made while it is at the ones before them
+					(defq lump (list))
+					(. this :halves tokens (# (when (= (length (push lump %0)) +halves_few) (push tickets (gpu-batch (apply (const cat) lump))) (clear lump))))
+					(if (nempty? lump) (push tickets (gpu-batch (apply (const cat) lump)))))
+				(:t (defq halves (. this :next_list tokens))
+					(each (if look
+							(lambda (half) (gpu-take (gpu-wait (gpu-batch half))) (look (!)))
+							(# (push tickets (gpu-batch (apply (const cat) %0)))))
+						(if look halves (partition halves (if (<= tokens +draft_most) (length halves) +halves_once))))))
 			(def this :count (+ (get :count this) tokens) :rows (if (and (get :drafter this) (<= tokens +draft_most)) tokens 1) :best_had :nil)
 			;what the one token after a one is worked out by is the same whatever it is, so it is made while the GPU is at this
 			(cond
-				((= tokens 1) (. this :next_made 1))
-				((and (get :drafter this) (<= tokens +draft_most))
+				((and (get :guessed this) (<= tokens +draft_most))
 					;and a guess after this one, for each number of these that may be right
+					(defq many (get :guessed this))
 					(def this :guess_lists (reduce! (lambda (made &ignore)
 							(defq heard (- (get :count this) (!)))
-							(. made :insert (+ (* heard +draft_most) (dec tokens)) (. this :guess_list (dec tokens) heard))
-							made) '() (Lmap) 0 tokens))))
+							(. made :insert (+ (* heard +draft_most) many) (. this :guess_list many heard))
+							made) '() (Lmap) 0 tokens)))
+				((= tokens 1) (. this :next_made 1)))
 			(setq from (+ from tokens))
 			(over before)
 			(setq before tickets)
@@ -672,19 +700,24 @@
 		(run-kernel draft_chain 1 '() from lists_at places (work-at taken) ids (work-at ids) guesses many before (weight-at :before) after (weight-at :after) to (work-at picks))
 		(apply (const cat) out))
 
-	(defmethod :guess (id many)
-		; (. language :guess num num) -> (num ...)
+	(defmethod :guess (id many &optional least)
+		; (. language :guess num num [float]) -> (num ...)
 		;what a small model thinks comes after that token, which is the next but is not heard yet, so many of them. They are
 		;then heard with it, (:hear), and it is asked what it finds likely after each, (:likely place). Those before the
-		;first that is not what it was to be are right, and the rest are taken back, (:only)
+		;first that is not what it was to be are right, and the rest are taken back, (:only). With a least it is only those that
+		;are as likely as that to be right, with all before them, as the small model sees it
 		(raise :places :count :before :work)
-		(def this :back_count count :back_before before)
+		(def this :back_count count :back_before before :guessed many)
 		(gpu-write work (* +int_size (work-at ids)) (cat (floats (n2f id)) (fill (floats) many (const (n2f +draft_mask)))))
 		(defq ticket (gpu-batch (ifn (if (defq made (get :guess_lists this)) (. made :find (+ (* count +draft_most) many))) (. this :guess_list many count))))
-		(. this :next_made (inc many))
+		;the pieces of the one that will be heard whatever is guessed are asked for meanwhile
+		(. this :pieces_ahead (. this :piece_rows (list id)))
+		(def this :before before)
 		(gpu-take (gpu-wait ticket))
 		(. this :undone)
-		(map (const n2i) (gpu-read work (* +int_size (work-at picks)) (fill (floats) many 0f))))
+		(defq out (gpu-read work (* +int_size (work-at picks)) (fill (floats) (* 2 many) 0f)) all 1f sure 0)
+		(if least (while (and (< sure many) (>= (setq all (* all (elem-get out (+ many sure)))) least)) (++ sure)) (setq sure many))
+		(map! (const n2i) (list out) 0 sure))
 
 	(defmethod :undone ()
 		; (. language :undone) -> language

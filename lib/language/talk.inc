@@ -24,8 +24,8 @@
 	;as much as is kept on disc, the most it says to one question, how likely the next token is to be one of the less
 	;likely, as the model was given out, and how much of all that is likely is thought of
 	+talk_cache (* 768 1024 1024) +says_most 16384 +talk_heat 1f +talk_share 0.95f
-	;how many tokens are guessed at a time
-	+talk_guesses 3
+	;how many tokens are guessed at a time, and how likely all up to one have to be for it to be heard
+	+talk_guesses 7 +talk_sure 0.3f
 	;a guess costs as much as so many words by themselves. When of late it gave no more, this many are said with none, and
 	;then it is tried again
 	+talk_worth 1.9f +talk_again 24)
@@ -121,7 +121,7 @@
 		;the tokens of a guess it has heard, and how many of them are right so far
 		:round '() :right 0
 		;how many words a guess gave of late, and how many are to be said before the next
-		:luck 3f :rest 0 :puts (fill (list) +put_most :nil) :part :nil)
+		:luck 3f :rest 0 :tried :nil :puts (fill (list) +put_most :nil) :part :nil)
 
 	(defmethod :load (&optional said)
 		; (. talk :load [lambda]) -> talk
@@ -197,7 +197,8 @@
 		; (. talk :settle) -> talk
 		;what it heard of a guess that was not right taken back
 		(raise :round :right :luck)
-		(when (> (length round) 1)
+		;one that was asked for and had nothing it was sure of is a guess that gave no more than the one
+		(when (get :tried this)
 			(def this :luck (setq luck (+ (* luck 0.875f) (* (n2f right) 0.125f))))
 			(if (< luck +talk_worth) (def this :rest +talk_again :luck (+ +talk_worth 0.25f))))
 		(if (< right (length round)) (. (get :language this) :only (slice round 0 right)))
@@ -213,12 +214,12 @@
 		(cond
 			((and (< right (length round)) (= id (elem-get round right))) (def this :right (inc right)))
 			(:t (. this :settle)
-				(defq ids (list id) rest_of (get :rest this))
+				(defq ids (list id) rest_of (get :rest this) tried :nil)
 				(if (> rest_of 0) (def this :rest (dec rest_of)))
 				(and (get :drafter language) (= rest_of 0) (< (+ (get :count language) +talk_guesses) (get :most language))
-					(setq ids (cat ids (. language :guess id +talk_guesses))))
+					(setq tried :t ids (cat ids (. language :guess id +talk_guesses +talk_sure))))
 				(. language :hear ids)
-				(def this :round ids :right 1)))
+				(def this :round ids :right 1 :tried tried)))
 		this)
 
 	(defmethod :pick (heat)

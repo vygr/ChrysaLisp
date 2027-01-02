@@ -38,11 +38,12 @@ it is as it was when it had heard just these
 ### :guess
 
 ```code
-(. language :guess num num) -> (num ...)
+(. language :guess num num [float]) -> (num ...)
 
 what a small model thinks comes after that token, which is the next but is not heard yet, so many of them. They are
 then heard with it, (:hear), and it is asked what it finds likely after each, (:likely place). Those before the
-first that is not what it was to be are right, and the rest are taken back, (:only)
+first that is not what it was to be are right, and the rest are taken back, (:only). With a least it is only those that
+are as likely as that to be right, with all before them, as the small model sees it
 ```
 
 ### :guess_list
@@ -64,9 +65,10 @@ it is as it was when it had heard just these, and (:kept_bytes) was had of it
 ### :halves
 
 ```code
-(. language :halves num) -> (str ...)
+(. language :halves num [lambda]) -> (str ...)
 
-the kernels of a go of so many tokens: what begins it, two halves for each layer, and what ends it
+the kernels of a go of so many tokens: what begins it, two halves for each layer, and what ends it. (each_half half)
+is given each as it is made
 ```
 
 ### :hear
@@ -140,9 +142,10 @@ are told of these again. All else that is kept is by where each token is, and is
 ### :piece_places
 
 ```code
-(. language :piece_places) -> (((file at stream) ...) ...)
+(. language :piece_places) -> language
 
-where each part of the table of pieces is, by what it has of a row, its bytes, its scales and its biases
+where each part of the table of pieces is, (file at stream), and the scales and the biases of all its rows, which are
+kept: they are 4 bytes each, in two places of their own, and were two of the three times the disk is gone to for a row
 ```
 
 ### :piece_rows
@@ -151,6 +154,14 @@ where each part of the table of pieces is, by what it has of a row, its bytes, i
 (. language :piece_rows (num ...)) -> (num ...)
 
 the rows of the table of pieces that are of each token and those before it, a piece not going over an end
+```
+
+### :pieces_ahead
+
+```code
+(. language :pieces_ahead (num ...)) -> language
+
+the disk told of those rows of the table, which it then brings side by side
 ```
 
 ### :put_by
@@ -165,7 +176,7 @@ back from there. What is fed to it after, (:go_on) has to be told of
 ### :read_pieces
 
 ```code
-(. language :read_pieces (num ...)) -> this
+(. language :read_pieces (num ...)) -> language
 
 those rows of the table put where the kernels have them: all their bytes, then the scales and then the biases
 ```

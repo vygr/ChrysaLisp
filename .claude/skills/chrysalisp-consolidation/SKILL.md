@@ -183,6 +183,12 @@ message says.
 
 Traps met:
 
+*	A check against somebody else's program is as good as what is fed to
+	both. All of a small model's guesses were those of its published source,
+	and both had been given the wrong numbers to guess from: it worked, and
+	gave two thirds of what it should (2027-01-02). Where the result is one
+	of quality, hold that too to what others get.
+
 *	`eql` is the bits, `=` the value. A proof of a native is `eql`; a
 	test of a value is `=`, of vectors `(every (const =) a b)`.
 

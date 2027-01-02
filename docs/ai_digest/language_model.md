@@ -9,7 +9,7 @@ its answers from it, `docs/apps/agent.md`, and so can any app.
 It is of one make of model, and says so of any other: 35 billion weights of 8
 bits, 36 GB of them on the GPU, so it is for a machine with 64 GB of memory that
 its GPU shares. On an M4 Max it is loaded in 8.5 seconds, hears 560
-tokens a second and says 60, and up to 110 with a drafter.
+tokens a second and says 63, and 80 to 110 with a drafter.
 
 ```vdu
 (import "lib/language/talk.inc")
@@ -91,14 +91,25 @@ wrong word.
   back, and told again of those that were right, from what each layer was given,
   which is kept for it: not the whole model again.
 
-* **Three guesses at a time,** `+talk_guesses`. Seven are as good for code, and
-  a little worse for prose, as the later ones are right less often.
+* **What the drafter is told matters more than how quick it is.** It is told
+  what the four streams are after five of the layers, made one as the layer
+  after each has them, by that layer's own mixer. Made one by the mixer at the
+  model's end it still guesses, and seems to work, but on whole answers a round
+  of seven gave 2.1 tokens of prose and 3.0 of code, where it now gives 2.7 and
+  4.2. All of its guesses were those of its published source either way, as that
+  had been fed the same: a check against another program is as good as what is
+  given to both.
 
-* **How much it gives goes by the text.** On an M4 Max a round of three is 30
-  milliseconds and a token by itself 16, so a round has to give nearly two. Code
-  gave 3.4, and 112 tokens a second, a talk thought aloud 2.5 and prose 2.2, 70
-  a second. Where it gives too little for a while the talk goes on without,
-  `+talk_worth`, and tries again.
+* **Seven guesses are made and only those it is sure of are heard**,
+  `+talk_guesses` and `+talk_sure`: as many as are all right together three
+  times in ten, as it sees it, which is worth about a tenth over any fixed
+  number. Over nine tenths sure it was right nine times in ten or more, under a
+  half two to six.
+
+* **How much it gives goes by the text.** On an M4 Max whole answers, thought
+  aloud first, go at 83 tokens a second of prose and 108 of code, where they are
+  63 with no drafter. Where it gives too little for a while the talk goes on
+  without, `+talk_worth`, and tries again.
 
 * Its folder is the third argument of `(Language)` and `(Talk)`, or `draft/` in
   the model's own folder or beside it. With none there, or one that is not as
@@ -164,6 +175,19 @@ wrong word.
   of the middle of the real list misleads, as what is round it then overlaps;
   what each adds is seen by taking them off the end.
 
+* **The GPU is not to wait for Lisp.** How many tokens a round hears is known
+  only as the guess is done, and the list of its kernels takes 2 milliseconds to
+  make. So the GPU has the first layers of it at once, which are always the
+  same, and the rest is made while it is at them.
+
+* **Nor for the disk.** Each row of the table of pieces was in three places, its
+  128 bytes, and 4 more of scales and of biases far from them. Those are 1.3 GB
+  in all and are kept in memory, and the pieces of the token that is certain are
+  asked for while the drafter guesses: 7 milliseconds of a round were 2. To tell
+  the system of 200 places and then read them one after another is as quick as
+  16 threads reading at once, 1.2 milliseconds, but a read of more than it was
+  told of waits for the disk each time.
+
 * **The next token's kernels are put in their list while the GPU is at this
   one**, as they are the same whatever it is, `(:next_made)`. The GPU waited for
   that, and goes slower for a while after each wait.
@@ -217,3 +241,12 @@ makes small ones of its own, and runs the kernels on the CPU.
   Mac that runs out stands still. Who has it is noted, and a second is refused,
   by `(:load)` itself. The service looks for a server at the usual address too,
   `(Talk)` by itself does not.
+
+## With Thanks
+
+Splash, an inference engine for Apple silicon by Inco AI, runs models of this
+make faster than we do, and its authors say in the open how:
+<https://github.com/incoai/splash>, its `docs/internals.md` and
+`docs/models.md`. Two things here are from reading those: how the drafter is to
+be told of the layers, and that a few rows at once are best done by the GPU's
+own matrices. None of its code is used.

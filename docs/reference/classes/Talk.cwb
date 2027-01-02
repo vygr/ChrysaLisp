@@ -1,11 +1,11 @@
 ((:Emap 1)
 	:version 1
 	:width 186
-	:height 310
+	:height 327
 	:background 4294967295
 	:style :plain
 	:grid 32
-	:next_id 31
+	:next_id 32
 	:items
 	((:list 1)
 		((:list 7)
@@ -19,13 +19,13 @@
 					:id
 					2
 					:items
-					((:list 28)
+					((:list 29)
 						((:list 11)
 							:shape
 							:id
 							3
 							:d
-							"M 8 0 L 152.09143 0 A 8 8 0 0 1 160.09143 8 L 160.09143 276 A 8 8 0 0 1 152.09143 284 L 8 284 A 8 8 0 0 1 0 276 L 0 8 A 8 8 0 0 1 8 0 Z"
+							"M 8 0 L 152.09143 0 A 8 8 0 0 1 160.09143 8 L 160.09143 293 A 8 8 0 0 1 152.09143 301 L 8 301 A 8 8 0 0 1 0 293 L 0 8 A 8 8 0 0 1 8 0 Z"
 							:fill
 							4294967295
 							:stroke
@@ -241,8 +241,8 @@
 							12
 							:pos
 							((:list 2)
-								83.18945
-								85.00000
+								12.00000
+								170.00000
 							)
 						)
 						((:list 15)
@@ -262,7 +262,7 @@
 							:pos
 							((:list 2)
 								83.18945
-								102.00000
+								85.00000
 							)
 						)
 						((:list 15)
@@ -282,7 +282,7 @@
 							:pos
 							((:list 2)
 								83.18945
-								119.00000
+								102.00000
 							)
 						)
 						((:list 15)
@@ -302,13 +302,33 @@
 							:pos
 							((:list 2)
 								83.18945
-								136.00000
+								119.00000
 							)
 						)
 						((:list 15)
 							:shape
 							:id
 							18
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":tried"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								83.18945
+								136.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							19
 							:kind
 							:text
 							:fill
@@ -328,9 +348,9 @@
 						((:list 13)
 							:shape
 							:id
-							19
+							20
 							:d
-							"M 0 167 L 160.09143 167"
+							"M 0 184 L 160.09143 184"
 							:stroke
 							4282140240
 							:width
@@ -343,7 +363,7 @@
 						((:list 17)
 							:shape
 							:id
-							20
+							21
 							:kind
 							:text
 							:fill
@@ -359,27 +379,7 @@
 							:pos
 							((:list 2)
 								12.00000
-								183.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							21
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:ask
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								202.00000
+								200.00000
 							)
 						)
 						((:list 15)
@@ -393,7 +393,7 @@
 							:stroke
 							0
 							:text
-							:close
+							:ask
 							:font_size
 							12
 							:pos
@@ -413,7 +413,7 @@
 							:stroke
 							0
 							:text
-							:hear
+							:close
 							:font_size
 							12
 							:pos
@@ -433,7 +433,7 @@
 							:stroke
 							0
 							:text
-							:hear_head
+							:hear
 							:font_size
 							12
 							:pos
@@ -453,7 +453,7 @@
 							:stroke
 							0
 							:text
-							:ids
+							:hear_head
 							:font_size
 							12
 							:pos
@@ -473,13 +473,13 @@
 							:stroke
 							0
 							:text
-							:load
+							:ids
 							:font_size
 							12
 							:pos
 							((:list 2)
-								88.95801
-								202.00000
+								12.00000
+								287.00000
 							)
 						)
 						((:list 15)
@@ -493,7 +493,7 @@
 							:stroke
 							0
 							:text
-							:pick
+							:load
 							:font_size
 							12
 							:pos
@@ -513,7 +513,7 @@
 							:stroke
 							0
 							:text
-							:put_by
+							:pick
 							:font_size
 							12
 							:pos
@@ -533,7 +533,7 @@
 							:stroke
 							0
 							:text
-							:say
+							:put_by
 							:font_size
 							12
 							:pos
@@ -553,13 +553,33 @@
 							:stroke
 							0
 							:text
-							:settle
+							:say
 							:font_size
 							12
 							:pos
 							((:list 2)
 								88.95801
 								270.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							31
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:settle
+							:font_size
+							12
+							:pos
+							((:list 2)
+								88.95801
+								287.00000
 							)
 						)
 					)

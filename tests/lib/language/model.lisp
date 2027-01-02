@@ -238,9 +238,11 @@
 	;a token goes after the one that is one less, by a number that is theirs alone
 	ml_weights (cat (ml_rows (lambda (id c) (if (= c (% (inc id) 40)) 0x4120 0))) (ml_rows (lambda (id c) (if (= c id) 0x3f80 0))))
 	ml_list (lambda (ids) (cat (apply (const floats) (map! (# (- 9f (n2f (!)))) '() 0 +best)) (apply (const floats) (map! (const n2f) (list (cat ids (map! (const !) '() 20 40))) 0 +best))))
-	ml_work (cat (ml_list '(5 9 8)) (ml_list '(3 2 9)) (fill (floats) (* 2 +draft_rank) 1f) (floats 7f) (ml-none 2)) ml_to (- (length ml_work) 2))
+	ml_work (cat (ml_list '(5 9 8)) (ml_list '(3 2 9)) (fill (floats) (* 2 +draft_rank) 1f) (floats 7f) (ml-none 4)) ml_to (- (length ml_work) 4))
 (ml-run "draft_chain" 0 1 ml_work (floats 0f) ml_weights (list 'places (* 2 +best_two)) (list 'ids (dec ml_to)) (list 'guesses 2) (list 'before 0) (list 'after (* 20 +draft_rank)) (list 'to ml_to))
-(assert-list-eq "guesses that go one after another" '(8 9) (map! (const n2i) (list ml_work) ml_to))
+(assert-list-eq "guesses that go one after another" '(8 9) (map! (const n2i) (list ml_work) ml_to (+ ml_to 2)))
+;each list is 9 and on down by ones, the one picked 10 more: it is all but e to the -7 or so of all there is
+(assert-true "how sure each guess is" (some! (# (< 0.997f %0 0.9999f)) (list ml_work) :t (+ ml_to 2) -1))
 
 ;what three tokens find in ten places, by each head, and how much they looked at in all
 (defq ml_asks (* 3 +full_heads) ml_work (cat (ml-some (* ml_asks 10)) (ml-none (+ ml_asks (* ml_asks +full_out)))) ml_state (ml-some (* 12 +full_keys_wide)) ml_to (* ml_asks 11))
