@@ -3633,6 +3633,10 @@ shader pairs, meshes, pictures and targets. A node with no GPU has a
 
 	*	`(gpu-read buffer offset len | nums [buf at]) -> :nil | str | nums | buf`
 
+	*	`(gpu-read-ask buffer offset len) -> :nil | ticket` and
+		`(gpu-read-had ticket len | nums [buf at])`, the same in two parts:
+		asked for behind the work it is the end of, and had later
+
 *	**`gpu-wait` / `gpu-take`**: A ticket of a dispatch or a draw waited
 	for, giving way to the node's other tasks, and let go of. Waited for
 	on mail, `(gpu-notify)`, or on a host older than 6 asked every 0.5 ms.

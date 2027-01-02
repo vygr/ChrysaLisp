@@ -11,6 +11,14 @@ a model, by the folder its weights are in, that keeps so many tokens of a talk a
 one that guesses for it, else one in a folder draft/ of its own or beside it
 ```
 
+### :best_ask
+
+```code
+(. language :best_ask) -> :nil | ticket
+
+the lists of what is most likely next. They are made one after another, and the last of them is the one
+```
+
 ### :close
 
 ```code
@@ -181,11 +189,20 @@ back from there. What is fed to it after, (:go_on) has to be told of
 those rows of the table put where the kernels have them: all their bytes, then the scales and then the biases
 ```
 
+### :undo
+
+```code
+(. language :undo [:t | :nil]) -> language
+
+the last (:only) given to the GPU, if it is not yet, and with put what the linear attentions keep put by after that, for
+the next
+```
+
 ### :undone
 
 ```code
 (. language :undone) -> language
 
-the last (:only) over, and let go of
+all that over, and let go of
 ```
 

@@ -265,6 +265,16 @@ How:
 *	**Count as well as time** where the cost is how often: what is worked
 	out again for every place that is the same for the whole grid.
 
+*	**The GPU by itself, seen from outside,** on the M4: `xcrun xctrace record
+	--template 'Metal System Trace' --attach pid --time-limit 1500ms --output
+	x.trace`, then `xctrace export --xpath` of the table `metal-gpu-intervals`,
+	each piece of GPU work with its start, its length and its command buffer.
+	It shows when the GPU has nothing to do, which no timer of ours does, and
+	each kernel's own time when each is given as a list of its own. It gave
+	twice what an hour of peeling a list had, 2027-01-02: that the same list
+	run again and again was of numbers long gone wrong, and that a round had
+	five waits. What is replayed must be real work, each go of its own.
+
 *	**Count the draws of a frame** of a 3D app before anything of it is thought
 	slow, `docs/ai_digest/render_farm.md`, "Count The Draws". Its physics was
 	blamed first in Robots, and rightly, but the next 20 ms were 2,039 draws.

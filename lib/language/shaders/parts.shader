@@ -27,6 +27,11 @@
 (defun work4 :vec4 (:int at)
 	(vec4 (elem-get work at) (elem-get work (+ at 1)) (elem-get work (+ at 2)) (elem-get work (+ at 3))))
 
+(defun halves4 :vec4 (:int at)
+	;four floats kept in their top 16 bits, two to an int, the low one first
+	(defq a (elem-get weights at) b (elem-get weights (+ at 1)))
+	(vec4 (bits-float (<< a 16)) (bits-float (logand a 0xffff0000)) (bits-float (<< b 16)) (bits-float (logand b 0xffff0000))))
+
 (defun bytes4 :vec4 (:int at)
 	(* (unpack-unorm (elem-get weights at)) 255.0))
 

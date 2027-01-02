@@ -10,7 +10,8 @@
 (definput :int to 0)
 
 (defun main :void (:int i)
-	(defq token (/ i +streams_wide) c (- i (* token +streams_wide)) s (/ c +wide) d (- c (* s +wide)))
-	(elem-set work (+ to i) (+ (elem-get work (+ to i))
-		(* (parts-sum (+ from (* (+ (* token +wide) d) parts)) parts)
-			(elem-get work (+ middle (* token +mix_rows) +mix s))))))
+	;an index is a number of the answer, as its parts are added up the once for all the streams
+	(defq token (/ i +wide) c (- i (* token +wide)) sum (parts-sum (+ from (* i parts)) parts))
+	(for (s 0 +streams)
+		(defq at (+ to (* token +streams_wide) (* s +wide) c))
+		(elem-set work at (+ (elem-get work at) (* sum (elem-get work (+ middle (* token +mix_rows) +mix s)))))))

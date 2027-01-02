@@ -11,7 +11,7 @@
 	;so many numbers that are next to each other are made by one thread, where each is little work
 	+run 8
 	;and where a few tokens are taken at once, so many of them by parts of a row of so many bytes
-	+experts_few_least 5 +row_tokens 8 +row_part 512 +row_groups 8
+	+experts_few_least 3 +row_part 512 +row_groups 8
 	;so many bytes have a scale and a bias of their own, a group
 	+group 64 +group_ints 16
 	;the most parts of a row, the most tokens taken at once, and the most parts of the places a full attention looks at
@@ -38,8 +38,9 @@
 	;asked of, and then what it is asked by, each so wide. What it picks is so many tokens in a
 	;row, and it picks that many of those at the most
 	+places_most 2112 +index_heads 4 +index_head 128 +index_wide 640 +index_group 4 +index_picks 512
-	;the experts, how many of them a token has, and the one all have after those, each so wide
-	+experts 256 +picked 8 +pick_size 16 +taken 9 +expert 512
+	;the experts, how many of them a token has, which are said, how much each is wanted and then its share of 1, and the one
+	;all have after those, each so wide
+	+experts 256 +picked 8 +pick_size 24 +pick_shares 16 +taken 9 +expert 512
 	;where the rows are of the one matrix its four are laid as
 	+shared_gate 256 +shared_up 768 +shared_much 1280 +choose_rows 1281
 	;the tokens that want each expert are filed in blocks of so many, as many as a product of many has lines, and counted so

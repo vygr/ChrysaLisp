@@ -87,6 +87,21 @@
 	(gpu-call +gpu_take ticket 0 0 0 0 0 0)
 	ticket)
 
+(defun gpu-read-ask (b offset len)
+	; (gpu-read-ask buffer offset len) -> :nil | ticket
+	;len bytes of the buffer at offset asked for, as they are once what was given before is done, and not waited for: the
+	;GPU goes straight on from the work to this, where a (gpu-read) after a (gpu-wait) is a second trip there and back
+	(if (> (defq ticket (gpu-call +gpu_buffer_read b offset len 0 0 0 0)) 0) ticket))
+
+(defun gpu-read-had (ticket into &optional block at)
+	; (gpu-read-had ticket len | nums [buf at]) -> str | nums | buf
+	;what was asked for, waited for and put where (gpu-read) puts it
+	(defq len (if (num? into) into (gpu-bytes into)) at (ifn at 0))
+	(gpu-wait ticket)
+	(defq data (cond (block) ((num? into) (str-alloc len)) (into)))
+	(gpu-call +gpu_take ticket data len at 0 0 0)
+	data)
+
 (defun gpu-read (b offset into &optional block at)
 	; (gpu-read buffer offset len | nums [buf at]) -> :nil | str | nums | buf
 	;the buffer at offset, once what was given before is done: len bytes as
@@ -94,14 +109,10 @@
 	;its elements have. Given a buf, len bytes go into its block from at
 	;on, with no copy between: the pixels of a frame straight onto a
 	;pixmap that is shared. They must fit, or it throws
-	(defq len (if (num? into) into (gpu-bytes into)) at (ifn at 0))
-	(and block (not (<= 0 at (+ at len) (buf-size block)))
+	(defq len (if (num? into) into (gpu-bytes into)))
+	(and block (not (<= 0 (ifn at 0) (+ (ifn at 0) len) (buf-size block)))
 		(throw "A read past the end of a buf !" (list at len)))
-	(when (> (defq ticket (gpu-call +gpu_buffer_read b offset len 0 0 0 0)) 0)
-		(gpu-wait ticket)
-		(defq data (cond (block) ((num? into) (str-alloc len)) (into)))
-		(gpu-call +gpu_take ticket data len at 0 0 0)
-		data))
+	(if (defq ticket (gpu-read-ask b offset len)) (gpu-read-had ticket into block at)))
 
 (defun gpu-kernel (code layout)
 	; (gpu-kernel code (reads writes uniforms tx ty tz)) -> :nil | kernel
@@ -291,7 +302,7 @@
 	data)
 
 ;module
-(export-symbols '(gpu-call gpu-format gpu-buffer gpu-buffer-free gpu-bytes gpu-write gpu-read gpu-notify gpu-wait gpu-take
+(export-symbols '(gpu-call gpu-format gpu-buffer gpu-buffer-free gpu-bytes gpu-write gpu-read gpu-read-ask gpu-read-had gpu-notify gpu-wait gpu-take
 		gpu-kernel gpu-kernel-free gpu-dispatch gpu-batched gpu-batch gpu-run
 		gpu-pair gpu-pair-free gpu-mesh gpu-mesh-free gpu-picture gpu-picture-free
 		gpu-target gpu-target-free gpu-draw-frame gpu-frame-jitter gpu-draw gpu-take-pixels))

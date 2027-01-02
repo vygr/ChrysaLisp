@@ -8841,6 +8841,23 @@ on, with no copy between: the pixels of a frame straight onto a
 pixmap that is shared. They must fit, or it throws
 ```
 
+### gpu-read-ask
+
+```code
+(gpu-read-ask buffer offset len) -> :nil | ticket
+
+len bytes of the buffer at offset asked for, as they are once what was given before is done, and not waited for: the
+GPU goes straight on from the work to this, where a (gpu-read) after a (gpu-wait) is a second trip there and back
+```
+
+### gpu-read-had
+
+```code
+(gpu-read-had ticket len | nums [buf at]) -> str | nums | buf
+
+what was asked for, waited for and put where (gpu-read) puts it
+```
+
 ### gpu-run
 
 ```code

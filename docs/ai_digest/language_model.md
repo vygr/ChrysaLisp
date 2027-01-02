@@ -9,7 +9,7 @@ its answers from it, `docs/apps/agent.md`, and so can any app.
 It is of one make of model, and says so of any other: 35 billion weights of 8
 bits, 36 GB of them on the GPU, so it is for a machine with 64 GB of memory that
 its GPU shares. On an M4 Max it is loaded in 8.5 seconds, hears 1,000 tokens a
-second and says 63, and 80 to 110 with a drafter.
+second and says 70, and 85 to 125 with a drafter.
 
 ```vdu
 (import "lib/language/talk.inc")
@@ -107,9 +107,15 @@ wrong word.
   half two to six.
 
 * **How much it gives goes by the text.** On an M4 Max whole answers, thought
-  aloud first, go at 83 tokens a second of prose and 108 of code, where they are
-  63 with no drafter. Where it gives too little for a while the talk goes on
+  aloud first, go at 94 tokens a second of prose and 123 of code, where they are
+  70 with no drafter. Where it gives too little for a while the talk goes on
   without, `+talk_worth`, and tries again.
+
+* **A tree of guesses was not worth it here.** Of three texts, at each of 260
+  places what the drafter had first and second was set beside what came next. A
+  second choice heard as well, in place of a last one of the line, gave 0 to 4
+  tokens in a hundred more. Guessing what followed the last time these tokens
+  were said, with no drafter, gave nothing over it.
 
 * Its folder is the third argument of `(Language)` and `(Talk)`, or `draft/` in
   the model's own folder or beside it. With none there, or one that is not as
@@ -202,7 +208,7 @@ wrong word.
 
 * **An expert that several of a few tokens want is read the once**, by the first
   of them for all, `shaders/sharing.shader`: of eight tokens in a row only half
-  of the experts they want are another. Under five it gains nothing.
+  of the experts they want are another. It is worth it from three tokens up.
 
 * **A few rows, tokens or experts to a thread is slower,** each of them tried:
   fewer threads, each of which waits longer. So is half precision no quicker,
@@ -215,6 +221,20 @@ wrong word.
   only as the guess is done, and the list of its kernels takes 2 milliseconds to
   make. So the GPU has the first layers of it at once, which are always the
   same, and the rest is made while it is at them.
+
+* **A round waits for the GPU once.** To say that the GPU is done and give it
+  more takes some 0.3 to 0.6 milliseconds, and a round of a guess, what was
+  heard of it, what is likely and what is taken back had five such waits. What
+  is to be read is now asked for behind the work it is the end of,
+  `(gpu-read-ask)`, so there is the one wait for both. What is taken back, and
+  put by for the next round, goes to the GPU behind the next guess, which has no
+  use for it, and is done while that guess is looked at.
+
+* **Each step of a list costs 1.7 microseconds,** tried in Metal
+  itself: the GPU has the one over before the next begins, whether they share a
+  pass or not. Two that need not wait for each other are 0.8. Nearly all of
+  these must, so to give the GPU its work some other way would gain little, and
+  a longer step in place of two small ones gains more.
 
 * **Nor for the disk.** Each row of the table of pieces was in three places, its
   128 bytes, and 4 more of scales and of biases far from them. Those are 1.3 GB
@@ -236,6 +256,19 @@ wrong word.
 * **The tokens are filed by the experts they want**, `shaders/crowd.shader`, so
   that an expert is a product as well, of the tokens that want it. From 96
   tokens up, as with fewer hardly two want the same one.
+
+* **What four numbers side by side can be read at once is.** The most of a row,
+  and the values a query finds, went by one number after another, as did an
+  answer added to four streams, its parts added up again for each. By fours, and
+  added up the once, a full attention of four tokens is 250 microseconds and was
+  362, and that step of it is 10 and was 81.
+
+* **Time it as it is used.** The same list run again and again was quick in
+  places it is not and slow in others: its numbers were soon none at all, its
+  weights near at hand, its experts always the same. Real tokens, each step a
+  command of its own, seen by the system's own tracer of the GPU,
+  `xctrace record --template 'Metal System Trace'`, showed what took the time
+  and when the GPU had nothing to do.
 
 ## Held To What It Should Be
 
@@ -268,7 +301,7 @@ makes small ones of its own, and runs the kernels on the CPU.
 * One make of model, of 8 bits. Another is refused by its `config.json`,
   `(model-wrong)`.
 
-* It sees no pictures. It guesses no tokens ahead, which a server may.
+* It sees no pictures.
 
 * A talk may be 32,768 tokens long, the second argument of `(Talk)`, 4.7 KB of
   the GPU's memory a token.

@@ -20,11 +20,9 @@
 	(defq one (/ i +expert) c (- i (* one +expert)) token (/ one +taken) k (- one (* token +taken)) out 0.0)
 	(cond
 		((< k +picked)
-			(defq at (+ from (* (+ (* token +picked) k) 2 +expert parts)) much (+ picks (* token +pick_size) +picked)
-				most (elem-get work much) all 0.0)
-			(for (j 0 +picked) (setq all (+ all (exp (- (elem-get work (+ much j)) most)))))
+			(defq at (+ from (* (+ (* token +picked) k) 2 +expert parts)))
 			(setq out (* (silu (parts-sum (+ at (* c parts)) parts)) (parts-sum (+ at (* (+ +expert c) parts)) parts)
-				(/ (exp (- (elem-get work (+ much k)) most)) all))))
+				(elem-get work (+ picks (* token +pick_size) +pick_shares k)))))
 		(:t (defq at (+ rows (* token +choose_rows)))
 			(setq out (* (silu (elem-get work (+ at +shared_gate c))) (elem-get work (+ at +shared_up c))
 				(sigmoid (elem-get work (+ at +shared_much)))))))
