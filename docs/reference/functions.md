@@ -2396,7 +2396,7 @@ the most of each row in order, in lists one after another, and where the last of
 ### best-of
 
 ```code
-the most likely of all the tokens, for so many rows of how much each is, and where they are. The most of each part is
+the most likely of so many tokens, the first there are, for so many rows of how much each is, and where they are. The most of each part is
 
 looked at first: a number less than the last of the best of those is not one of the best of all, which is nearly all
 ```
@@ -8502,6 +8502,12 @@ the weight of the gap before argument j of a form, :nil for never
 gather a list of [key|val|:nil]
 ```
 
+### gathered
+
+```code
+the parts of each answer added up
+```
+
 ### gcm-hash
 
 ```code
@@ -9014,6 +9020,12 @@ less than the distance finds the least; less, a route still, near it
 (graph-unlink g a b [one_way]) -> g
 
 a no longer linked to b, nor b to a unless one way
+```
+
+### guess-key
+
+```code
+what the list of the kernels of a guess is kept by
 ```
 
 ### gui-ask
@@ -11384,6 +11396,12 @@ the nearest n of them, none as many as short
 (lights-vals lights) -> ((name val) ...)
 
 eight lights as the inputs of lights.shader
+```
+
+### likely-all
+
+```code
+how likely each of so many words is, the first there are, after each of a few tokens
 ```
 
 ### limb-reach
@@ -13817,6 +13835,15 @@ compiler of Metal makes four of them, and where a buffer is read for most of the
 the inputs block, packed types and pad words give the std140 offsets.
 
 A matrix is on a 16 byte boundary as it is, and is its columns
+```
+
+### msl-lanes-kernel
+
+```code
+(msl-lanes-kernel) -> str
+
+which two numbers of a matrix each thread has is not in Apple's book, only so on every one of its GPUs so far: each
+thread puts in its two what they are to be, and the matrix is written out, 0 to 63 in order if that is right
 ```
 
 ### msl-name
@@ -19785,6 +19812,12 @@ as the name it is imported under, each @ of it that name
 
 ```code
 how many threads of a kernel are a group, on this node's GPU
+```
+
+### sh-lanes?
+
+```code
+has each thread of this node's GPU the two numbers of a matrix that (shader-msl-product) goes by, tried the once
 ```
 
 ### sh-lift
@@ -31066,6 +31099,12 @@ a turn not running on from the one before: the other way, or bigger
 a frame is whole, and is shown as it was made: one the GPU drew is on
 
 the back canvas, which gives the app's what it has
+```
+
+### whole
+
+```code
+a matrix of +wide by the numbers of each token, each answer whole
 ```
 
 ### window-action

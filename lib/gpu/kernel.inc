@@ -13,9 +13,20 @@
 (import "service/lock/app.inc")
 (import "././files/cache.inc")
 
+(defun sh-lanes? ()
+	;has each thread of this node's GPU the two numbers of a matrix that (shader-msl-product) goes by, tried the once
+	(unless (get '*sh_lanes* *root_env*)
+		(defq size 64 kernel (gpu-kernel (msl-lanes-kernel) (list 0 1 0 +msl_product_threads 1 1)) out (gpu-buffer (* size +int_size))
+			held (and kernel out (gpu-run kernel (list out) "" '(1 1 1))
+				(every (# (= %0 (n2f (!)))) (gpu-read out 0 (fill (floats) size -1f)))))
+		(if kernel (gpu-kernel-free kernel))
+		(if out (gpu-buffer-free out))
+		(def *root_env* '*sh_lanes* (if held :yes :no)))
+	(eql (get '*sh_lanes* *root_env*) :yes))
+
 (defun sh-matrices? (program)
 	;is this a product that this node's GPU has matrices for: Apple's own have, those of other makers in a Mac have not
-	(and (= (gpu-format) +gpu_code_msl) (eql (str (cpu)) "arm64") (shader-product program)))
+	(and (= (gpu-format) +gpu_code_msl) (eql (str (cpu)) "arm64") (shader-product program) (sh-lanes?)))
 
 (defun sh-group-size (program)
 	;how many threads of a kernel are a group, on this node's GPU

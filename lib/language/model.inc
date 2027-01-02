@@ -24,9 +24,9 @@
 (enums +kernel 0
 	(enum rows linear squares norm gather mix add conv unit delta gated pick experts middle down
 		heads scores tops values found agree piece piece_add index_ask index_keys index_scores index_more index_picks keep product
-		crowd_count crowd_start crowd_file experts_many down_many roots values_many
+		crowd_count crowd_start crowd_file experts_many down_many values_many
 		halves best blank draft_heads draft_scores draft_values draft_found draft_conv draft_gate draft_chain product_few product_mix experts_few down_few product_mix_many crowd_all crowd_rows
-		scores_many tops_many delta_meet delta_gates delta_near delta_solve delta_ask delta_add delta_give draft_pairs pick_shares))
+		scores_many tops_many delta_meet delta_gates delta_near delta_solve delta_ask delta_add delta_give draft_pairs pick_shares product_all))
 (defq +kernel_files ''("lib/language/shaders/rows.shader" "lib/language/shaders/linear.shader"
 	"lib/language/shaders/squares.shader" "lib/language/shaders/norm.shader" "lib/language/shaders/gather.shader"
 	"lib/language/shaders/mix.shader" "lib/language/shaders/add.shader" "lib/language/shaders/conv.shader"
@@ -40,7 +40,7 @@
 	"lib/language/shaders/keep.shader" "lib/language/shaders/product.shader"
 	"lib/language/shaders/crowd_count.shader" "lib/language/shaders/crowd_start.shader" "lib/language/shaders/crowd_file.shader"
 	"lib/language/shaders/experts_many.shader" "lib/language/shaders/down_many.shader"
-	"lib/language/shaders/roots.shader" "lib/language/shaders/values_many.shader"
+	"lib/language/shaders/values_many.shader"
 	"lib/language/shaders/halves.shader" "lib/language/shaders/best.shader" "lib/language/shaders/blank.shader"
 	"lib/language/shaders/draft_heads.shader"
 	"lib/language/shaders/draft_scores.shader" "lib/language/shaders/draft_values.shader" "lib/language/shaders/draft_found.shader"
@@ -52,7 +52,7 @@
 	"lib/language/shaders/delta_meet.shader" "lib/language/shaders/delta_gates.shader" "lib/language/shaders/delta_near.shader"
 	"lib/language/shaders/delta_solve.shader" "lib/language/shaders/delta_ask.shader" "lib/language/shaders/delta_add.shader"
 	"lib/language/shaders/delta_give.shader" "lib/language/shaders/draft_pairs.shader"
-	"lib/language/shaders/pick_shares.shader"))
+	"lib/language/shaders/pick_shares.shader" "lib/language/shaders/product_all.shader"))
 
 (defq
 	;the layers, every so many of which has a full attention, and the one that is told of the pieces of text
@@ -72,7 +72,7 @@
 	+halves_few 7
 	;and first those before what asks for the pieces of text, the words and the layers before that one, and then those before the
 	;first full attention, whose kernels are not always the same, so that it has those while others are made
-	+halves_first 3 +halves_next 4
+	+halves_first 3 +halves_next 4 +guess_first 16
 	;with fewer tokens than this at once a matrix is done a few tokens at a time, as a product is of 32 at the least
 	+product_least 33
 	;and with fewer than this so few want the same expert that it is no use to file them by it
@@ -87,8 +87,8 @@
 
 ;what is being worked on, each so many numbers for a token, one after another
 (enums +work 0
-	(enum ids streams squares norm middle one rows conv unit delta gated picks taken asks index found with words piece plain roots told parts))
-(defq +work_sizes ''(1 8192 32 8192 260 2048 10240 8192 4096 4096 4096 24 4608 4096 512 4096 8192 2048 8192 8192 4 10240 65536)
+	(enum ids streams squares norm middle one rows conv unit delta gated picks taken asks index found with words piece plain told parts))
+(defq +work_sizes ''(1 8192 64 8192 260 2048 10240 8192 4096 4096 4096 24 4608 4096 512 4096 8192 2048 8192 8192 10240 65536)
 	;what is kept of a layer of linear attention, and of the pieces of text
 	+kept_back 24576 +kept_delta 524288 +kept_piece 73728)
 
@@ -185,11 +185,25 @@
 				rows rows tokens tokens across across cuts cuts from from stride stride to to)
 			cuts)))
 
+(defun gathered (tokens rows parts from to)
+	;the parts of each answer added up
+	(run-kernel gather (* tokens rows) '() from from parts parts rows rows to to))
+
+(defun whole (tokens key rows from stride to)
+	;a matrix of +wide by the numbers of each token, each answer whole
+	(gathered tokens rows (multiplied tokens key rows +wide from stride (work-at parts)) (work-at parts) to))
+
+(defun likely-all (tokens words from to)
+	;how likely each of so many words is, the first there are, after each of a few tokens
+	(if (> tokens 1)
+		(run-kernel product_all (* (/ (+ tokens (dec +product_few)) +product_few) words +product_few) (matrix-at :all)
+			rows words tokens tokens across (/ words +product_few) from from stride +wide to to)
+		(gathered tokens words (by-few tokens (matrix-at :all) words +wide from +wide scores_at) scores_at to)))
+
 (defun sized (tokens from stride much to)
 	;the streams of each token brought to the one size
-	(run-kernel squares (* tokens +parts_most) '() from from stride stride to (work-at squares))
-	(run-kernel roots (* tokens +streams) '() from (work-at squares) to (work-at roots))
-	(run-kernel norm (/ (* tokens +streams_wide) +run) '() from from stride stride roots (work-at roots) much (weight-at much) to to))
+	(run-kernel squares (* tokens +streams +size_parts) '() from from stride stride to (work-at squares))
+	(run-kernel norm (/ (* tokens +streams_wide) +run) '() from from stride stride squares (work-at squares) much (weight-at much) to to))
 
 (defun mixed (tokens much down up rows &optional to apart)
 	;the streams of each token made one, put at to, a token's so far apart
@@ -257,7 +271,7 @@
 	;the places that are looked at, each of a token: those of the groups picked, and of the one that is not whole yet
 	(if picking (setq all (* (inc index_picks) +index_group) parts (/ (+ all (dec +part)) +part)))
 	(mixed tokens :much_1 :down_1 :up_1 +mix_rows)
-	(run-kernel gather (* tokens +full_rows) '() from (work-at parts) parts (multiplied tokens :attend +full_rows +wide (work-at one) +wide (work-at parts)) rows +full_rows to (work-at rows))
+	(whole tokens :attend +full_rows (work-at one) +wide (work-at rows))
 	(run-kernel heads (* tokens (+ +full_heads +full_keys +full_keys) +full_head) '() from (work-at rows) ask_much (weight-at :ask_much)
 		key_much (weight-at :key_much) past past keys kept values values to (work-at asks))
 	(run-kernel index_ask (* tokens +index_wide) '() from (work-at rows) ask_much (weight-at :index_ask) past past kept singles to (work-at index))
@@ -288,7 +302,7 @@
 
 (defun half-experts (tokens)
 	(mixed tokens :much_2 :down_2 :up_2 +mix_rows)
-	(run-kernel gather (* tokens +choose_rows) '() from (work-at parts) parts (multiplied tokens :choose +choose_rows +wide (work-at one) +wide (work-at parts)) rows +choose_rows to (work-at rows))
+	(whole tokens :choose +choose_rows (work-at one) +wide (work-at rows))
 	(run-kernel pick (* tokens +experts) '() from (work-at rows) to (work-at picks))
 	(run-kernel pick_shares (* tokens +picked) '() picks (work-at picks))
 	(cond
@@ -328,7 +342,7 @@
 
 (defun pieces-told (tokens kept)
 	;the pieces of text round each token, which are in the words' place already
-	(run-kernel gather (* tokens +piece_rows) '() from (work-at parts) parts (multiplied tokens :piece +piece_rows +wide (work-at words) +wide (work-at parts)) rows +piece_rows to (work-at rows))
+	(whole tokens :piece +piece_rows (work-at words) +wide (work-at rows))
 	(sized tokens (work-at rows) +piece_rows :piece_key (work-at with))
 	(sized tokens (work-at streams) +streams_wide :piece_ask (work-at norm))
 	(run-kernel agree (* tokens +parts_most) '() from (work-at with) with (work-at norm) to (work-at squares))
@@ -352,18 +366,22 @@
 			(setq from to to (+ to (* rows made +best_two)) count (* made +best) lists 1 least -1)) (best-sizes count +part))
 	from)
 
-(defun best-of (rows from to)
-	;the most likely of all the tokens, for so many rows of how much each is, and where they are. The most of each part is
+(defun best-of (rows all from to)
+	;the most likely of so many tokens, the first there are, for so many rows of how much each is, and where they are. The most of each part is
 	;looked at first: a number less than the last of the best of those is not one of the best of all, which is nearly all
-	(defq parts (/ +tokens_all +part) heads_at to)
-	(run-kernel tops (* rows parts) '() from from kept +tokens_all parts parts to heads_at)
+	(defq parts (/ all +part) heads_at to)
+	(run-kernel tops (* rows parts) '() from from kept all parts parts to heads_at)
 	(setq to (+ to (* rows parts)))
 	(defq least (best-by rows heads_at parts to -1 0))
-	(best-by rows from +tokens_all (+ least (* rows +best_two)) least +best_two))
+	(best-by rows from all (+ least (* rows +best_two)) least +best_two))
 
 (defq +best_first (best-sizes (/ +tokens_all +part) +part) +best_then (best-sizes +tokens_all +part)
 	;how many numbers of a row all that is, and how far into it, for each row, the last list is
 	+best_all (+ (/ +tokens_all +part) (* +best_two (+ (reduce (const +) +best_first) (reduce (const +) +best_then)))))
+
+(defun guess-key (count many among)
+	;what the list of the kernels of a guess is kept by
+	(+ (* (+ (* count +draft_most) many) +tokens_all) (dec among)))
 
 (defun halves-by (tokens key first_row rows wide from stride to)
 	; (halves-by tokens key first_row rows wide from stride to)
@@ -375,9 +393,8 @@
 
 (defun draft-sized (tokens key from to)
 	;each token's numbers brought to the one size
-	(run-kernel squares (* tokens +gate_parts) '() from from to (work-at squares))
-	(run-kernel roots tokens '() from (work-at squares) to (work-at roots))
-	(run-kernel norm (/ (* tokens +wide) +run) '() from from stride +wide wide +wide plus 0f roots (work-at roots) much (weight-at key) to to))
+	(run-kernel squares (* tokens +size_parts) '() from from to (work-at squares))
+	(run-kernel norm (/ (* tokens +wide) +run) '() from from stride +wide wide +wide plus 0f squares (work-at squares) much (weight-at key) to to))
 
 (defun draft-key (layer what)
 	(sym (str ":" what "_" layer)))
@@ -474,7 +491,7 @@
 	(unless (and (/= (gpu-format) +gpu_code_none) (host-new? +host_can_gpu_batch)) (throw "No GPU that can run a model !" folder))
 	(def this :most (align (ifn most 8192) +part) :tensors (weights-open folder) :table :nil :table_halves :nil
 		:programs (map (const shader-load) +kernel_files) :drafter (some (const drafter-right) (cat (if drafter (list drafter) '()) (list (cat folder "/draft") (cat folder "/../draft")))) :draft_weights :nil :draft_state :nil :best_had :nil :rows 1 :undoing :nil :guess_lists :nil :layers (list) :kept (fill (list) +layers 0) :lists (Fmap)
-		:ends :nil :work :nil :state :nil :pieces :nil :by_it :nil :next_at :nil :next_halves :nil :guessed :nil :undo_next :nil :undoing (list))
+		:ends :nil :work :nil :state :nil :pieces :nil :by_it :nil :next_at :nil :next_halves :nil :guessed :nil :among :nil :undo_next :nil :undoing (list))
 	(def this :kernels (map (const shader-gpu-kernel) (get :programs this)))
 	;where each thing worked on is, for the most tokens at once, and after them what a full attention works on: how much
 	;each place is for each query, the most of each part of those, what the index has of each group, how many are more, what
@@ -648,9 +665,8 @@
 		(keep :t (lambda ()
 			(mixed tokens :much_1 :down_1 :up_1 +mix (work-at one) +wide)
 			;only of the last is it asked what is next, or of each of a guess
-			(by-few rows (matrix-at :all) +tokens_all +wide (+ (work-at one) (* (- tokens rows) +wide)) +wide scores_at)
-			(run-kernel gather (* rows +tokens_all) '() from scores_at parts +parts_all rows +tokens_all to (work-at parts))
-			(best-of rows (work-at parts) best_at)))
+			(likely-all rows +tokens_all (+ (work-at one) (* (- tokens rows) +wide)) (work-at parts))
+			(best-of rows +tokens_all (work-at parts) best_at)))
 		(when drafter
 			(bind '(weights tensors_at) draft_weights)
 			(setq buffers (list weights work draft_state))
@@ -702,10 +718,10 @@
 			(cond
 				((and (get :guessed this) (<= tokens +draft_most))
 					;and a guess after this one, for each number of these that may be right
-					(defq many (get :guessed this))
+					(defq many (get :guessed this) among (get :among this))
 					(def this :guess_lists (reduce! (lambda (made &ignore)
 							(defq heard (- (get :count this) (!)))
-							(. made :insert (+ (* heard +draft_most) many) (. this :guess_list many heard))
+							(. made :insert (guess-key heard many among) (. this :guess_list many heard among))
 							made) '() (Lmap) 0 tokens)))
 				((= tokens 1) (. this :next_made 1)))
 			(setq from (+ from tokens))
@@ -737,9 +753,10 @@
 		(each! (lambda (much id) (if (>= much least) (push out (list much (n2i id))))) (list (slice best_had at (+ at +best)) (slice best_had (+ at +best) (+ at +best_two))))
 		out)
 
-	(defmethod :guess_list (many count)
-		; (. language :guess_list num num) -> str
-		;the kernels of a guess of so many tokens after the next one, when it has heard so many
+	(defmethod :guess_list (many count among)
+		; (. language :guess_list num num num) -> (str str)
+		;the kernels of a guess of so many tokens after the next one, when it has heard so many, each one of so many words. The
+		;first few of them are by themselves, so that the GPU is at those while it is given the rest
 		(raise :programs :kernels :places :most :scores_at :tops_at :values_at :best_at :ends :work :state :draft_weights :draft_state)
 		(bind '(weights tensors_at) ends)
 		(defq out (list) tokens (inc many) buffers (list weights work draft_state))
@@ -751,26 +768,27 @@
 		(halves-by many :places 0 +draft_rank +wide (+ (work-at norm) +wide) +wide (work-at taken))
 		(bind '(weights tensors_at) ends)
 		(setq buffers (list weights work draft_state))
-		(by-few many (matrix-at :all) +tokens_all +wide (+ (work-at norm) +wide) +wide scores_at)
-		(run-kernel gather (* many +tokens_all) '() from scores_at parts +parts_all to (work-at parts))
-		(defq lists_at (best-of many (work-at parts) best_at))
+		(likely-all many among (+ (work-at norm) +wide) (work-at parts))
+		(defq lists_at (best-of many among (work-at parts) best_at))
 		(bind '(weights tensors_at) draft_weights)
 		(setq buffers (list weights work draft_state))
 		(defq pairs_at (+ (work-at picks) +draft_most +draft_most))
 		(run-kernel draft_pairs (* many +draft_choice +draft_choice) '() from lists_at places (work-at taken) ids (work-at ids) before (weight-at :before) after (weight-at :after) to pairs_at)
 		(run-kernel draft_chain 1 '() from lists_at pairs pairs_at guesses many to (work-at picks))
-		(apply (const cat) out))
+		(map (# (apply (const cat) %0)) (list (slice out 0 +guess_first) (slice out +guess_first -1))))
 
-	(defmethod :guess (id many &optional least)
-		; (. language :guess num num [float]) -> (num ...)
+	(defmethod :guess (id many &optional least among)
+		; (. language :guess num num [float | :nil num]) -> (num ...)
 		;what a small model thinks comes after that token, which is the next but is not heard yet, so many of them. They are
 		;then heard with it, (:hear), and it is asked what it finds likely after each, (:likely place). Those before the
 		;first that is not what it was to be are right, and the rest are taken back, (:only). With a least it is only those that
-		;are as likely as that to be right, with all before them, as the small model sees it
+		;are as likely as that to be right, with all before them, as the small model sees it. With among each is one of so many
+		;words, the first there are, a whole number of +part, which takes it less time
 		(raise :places :count :before :work)
-		(def this :back_count count :back_before before :guessed many)
+		(setd among +tokens_all)
+		(def this :back_count count :back_before before :guessed many :among among)
 		(gpu-write work (* +int_size (work-at ids)) (cat (floats (n2f id)) (fill (floats) many (const (n2f +draft_mask)))))
-		(defq ticket (gpu-batch (ifn (if (defq made (get :guess_lists this)) (. made :find (+ (* count +draft_most) many))) (. this :guess_list many count))))
+		(defq tickets (map (const gpu-batch) (ifn (if (defq made (get :guess_lists this)) (. made :find (guess-key count many among))) (. this :guess_list many count among))))
 		(defq asked (gpu-read-ask work (* +int_size (work-at picks)) (* +int_size 2 many)) all 1f sure 0)
 		;the drafter has nothing to do with the linear attentions, so what is taken back of them, and put by, is while what it
 		;guesses is looked at here, and the pieces of it read
@@ -779,7 +797,7 @@
 		(. this :pieces_ahead (. this :piece_rows (list id)))
 		(def this :before before)
 		(defq out (gpu-read-had asked (fill (floats) (* 2 many) 0f)))
-		(gpu-take ticket)
+		(each (const gpu-take) tickets)
 		(if least (while (and (< sure many) (>= (setq all (* all (elem-get out (+ many sure)))) least)) (++ sure)) (setq sure many))
 		(map! (const n2i) (list out) 0 sure))
 

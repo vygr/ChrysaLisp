@@ -1161,13 +1161,18 @@ are:
   All 8 lines are read, if `place` has a use for them or not, so there has to be
   something there.
 
-* Eight lines cost what two do. On an M4 Max four lines by 12,352 rows of 2,048 bytes
-  are 75 microseconds, where a row's part an index is 100 and to read the bytes alone is
-  52.
+* Eight lines cost what two do. On an M4 Max eight lines by 12,288 rows of 2,048 bytes
+  are 57 microseconds, where to read the bytes alone is 50.
+
+* On Apple's GPUs nothing goes by way of the memory the threads share. Each thread has two
+  numbers of an 8 by 8 matrix in its registers, and puts there what it read itself, for
+  this product and for one of numbers. Which two is not in Apple's book, so a node tries
+  it the once, `(sh-lanes?)`, and if it were ever otherwise a product is made as any other
+  kernel.
 
 * With `:many` after the buffers it is of many lines, in blocks of 64 by 32 rows,
   `+product_many`, and a group of 128 threads that share the bytes: 5.8 thousand billion
-  sums a second, where the few are 2.6. `lines`, if there is one, says how many lines a
+  sums a second, where the few are 3.5. `lines`, if there is one, says how many lines a
   block has, and each 16 of them that are not there cost little.
 
 A kernel whose index makes one number of little work is mostly the starting of threads:

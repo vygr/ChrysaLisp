@@ -11,13 +11,13 @@
 ;assures lib/language/shaders/delta_gates lib/language/shaders/delta_near lib/language/shaders/delta_solve
 ;assures lib/language/shaders/delta_ask lib/language/shaders/delta_add lib/language/shaders/delta_give
 ;assures lib/language/shaders/scores_many lib/language/shaders/tops_many lib/language/shaders/crowd_all lib/language/shaders/crowd_rows lib/language/shaders/crowd_block
-;assures lib/language/shaders/down_many lib/language/shaders/values_many lib/language/shaders/roots
+;assures lib/language/shaders/down_many lib/language/shaders/values_many lib/language/shaders/norm
 ;assures lib/language/shaders/matrix lib/language/shaders/product_mix_many lib/language/shaders/product_few lib/language/shaders/product_mix
 ;assures lib/language/shaders/sharing lib/language/shaders/experts_few lib/language/shaders/down_few
 ;assures lib/language/shaders/halves lib/language/shaders/best lib/language/shaders/blank lib/language/shaders/draft_heads
 ;assures lib/language/shaders/draft_scores lib/language/shaders/draft_values lib/language/shaders/draft_found
 ;assures lib/language/shaders/draft_conv lib/language/shaders/draft_gate lib/language/shaders/draft_chain
-;assures lib/language/shaders/draft_pairs lib/language/shaders/pick_shares lib/language/shaders/product_block
+;assures lib/language/shaders/draft_pairs lib/language/shaders/pick_shares lib/language/shaders/product_block lib/language/shaders/product_all
 ;assures lib/language/shaders/scores lib/language/shaders/seen lib/language/shaders/squares lib/language/shaders/tops lib/language/shaders/unit
 ;assures lib/language/shaders/values
 ;stands on the files of lib/language/shaders .shader
@@ -280,6 +280,15 @@
 (ml-run "mix" 0 +wide ml_work (floats 0f) "1234" (list 'gates +streams_wide) (list 'to (* 2 +streams_wide)))
 (assert-true "the streams made one" (ml-close? (slice ml_work (* 2 +streams_wide) -1) (map! (# (/ (+ (* 0.5f %0) (elem-get ml_x (+ (!) +wide))
 	(* 0.5f (elem-get ml_x (+ (!) (* 3 +wide))))) 4f)) (list ml_x) 0 +wide)))
+
+;two streams of the second of two tokens brought to the one size, and weighed, by a half each for the one and the other
+(defq ml_x (ml-some (* 2 +streams_wide)) ml_work (cat ml_x (ml-none (* 2 +streams +size_parts)) (ml-none (* 2 +streams_wide))) ml_to (+ (length ml_x) (* 2 +streams +size_parts))
+	ml_much (apply (const cat) (map! (# (char (elem-get '(0x3f00 0xbf00) (% (!) 2)) 2)) '() 0 +streams_wide)))
+(ml-run "squares" 0 (* 2 +streams +size_parts) ml_work (floats 0f) "1234" (list 'to (length ml_x)))
+(ml-run "norm" 0 (/ (* 2 +streams_wide) +run) ml_work (floats 0f) ml_much (list 'squares (length ml_x)) (list 'to ml_to))
+(assert-true "streams brought to the one size" (every (lambda (stream)
+	(defq at (+ +streams_wide (* stream +wide)) x (slice ml_x at (+ at +wide)) size (sqrt (/ (nums-dot x x) (n2f +wide))))
+	(ml-close? (map! (# (* (/ %0 size) (if (= (% (!) 2) 0) 1.5f 0.5f))) (list x) 0 64) (slice ml_work (+ ml_to at) (+ ml_to at 64)))) '(1 3)))
 
 ;an answer in two parts added to the streams of two tokens, to each as much as its own mix says
 (defq ml_x (ml-some (* 2 +streams_wide)) ml_says (ml-some (* 2 2 +wide)) ml_mix (ml-some (* 2 +mix_rows)) ml_work (cat ml_x ml_says ml_mix))

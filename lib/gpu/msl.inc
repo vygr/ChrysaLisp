@@ -205,80 +205,71 @@
 	(push lines "\ts.shader_init();" "\ts.shader_main(i);" "}" "")
 	(join lines "\n"))
 
-;a product, on a GPU that has Metal's matrices of 8 by 8, Apple's own: the 32 threads that go together are a block, that has
-;what (left) and (right) give of so many k at a time in the memory it shares, each number worked out the once for all that
-;are multiplied by it. Each thread has a row and a part of a line to get. More k at a time, or more rows, and there are no
-;registers for it
-(defq +msl_product_threads 32 +msl_product_body ''(
+;a product, on a GPU that has Metal's matrices of 8 by 8, Apple's own: the 32 threads that go together are a block, and have
+;no need of the memory they share. Each has two numbers of one of these matrices in its registers, side by side in a row,
+;and so can put there what it was given itself. Which column of the matrices is which k is no matter if both have it the
+;same, so it is picked for each thread to have four k that go together of what it asks for, two lines and a row's two
+(defq +msl_product_threads 32 +msl_product_step ''(
+	"	#define STEP(SUMS, ONE, TWO, THREE, FOUR) *(thread float2 *)&p = float2(ONE, TWO); *(thread float2 *)&q = float2(THREE, FOUR); simdgroup_multiply_accumulate(SUMS, p, q, SUMS);"
+	"	int pair = int(li & 1) + int((li >> 3) & 1) * 2, part = int((li >> 1) & 3) + int(li >> 4) * 4;"
+	"	simdgroup_matrix<float, 8, 8> p, q;")
+	+msl_product_body ''(
 	"{"
 	"	uint block = uint(inputs.range_from) / (LINES * ROWS) + tg.x;"
 	"	if (block >= uint(inputs.range_to) / (LINES * ROWS) || !WANTED) return;"
 	"	const int SOME = 32, upto = min(COUNT, UPTO);"
-	"	threadgroup float left[LINES * SOME];"
-	"	threadgroup float right[ROWS * SOME];"
 	"	simdgroup_matrix<float, 8, 8> sums[ROWS / 8];"
-	"	for (int j = 0; j < ROWS / 8; j++) sums[j] = make_filled_simdgroup_matrix<float, 8, 8>(0.0f);"
+	"	for (int j = 0; j < ROWS / 8; j++) *(thread float2 *)&sums[j] = 0.0f;"
 	"	for (int k = 0; k < upto; k += SOME)"
 	"	{"
-	"		threadgroup_barrier(mem_flags::mem_threadgroup);"
-	"		for (int n = li; n < LINES * (SOME / 4); n += THREADS)"
-	"			*(threadgroup float4 *)(left + n * 4) = s.left_(block, n / (SOME / 4), k + n % (SOME / 4) * 4);"
-	"		for (int n = 0; n < SOME; n += 4) *(threadgroup float4 *)(right + li * SOME + n) = s.right_(block, li, k + n);"
-	"		threadgroup_barrier(mem_flags::mem_threadgroup);"
-	"		for (int n = 0; n < SOME; n += 8)"
+	"		float4 a = s.left_(block, pair * 2, k + part * 4), b = s.left_(block, pair * 2 + 1, k + part * 4);"
+	"		for (int j = 0; j < ROWS / 8; j++)"
 	"		{"
-	"			simdgroup_matrix<float, 8, 8> a, b;"
-	"			simdgroup_load(a, left + n, SOME);"
-	"			for (int j = 0; j < ROWS / 8; j++)"
-	"			{"
-	"				simdgroup_load(b, right + j * 8 * SOME + n, SOME, ulong2(0), true);"
-	"				simdgroup_multiply_accumulate(sums[j], a, b, sums[j]);"
-	"			}"
+	"			float4 f = s.right_(block, j * 8 + part, k + pair * 8), g = s.right_(block, j * 8 + part, k + pair * 8 + 4);"
+	"			STEP(sums[j], f.x, g.x, a.x, b.x) STEP(sums[j], f.y, g.y, a.y, b.y) STEP(sums[j], f.z, g.z, a.z, b.z) STEP(sums[j], f.w, g.w, a.w, b.w)"
 	"		}"
 	"	}"
-	"	threadgroup_barrier(mem_flags::mem_threadgroup);"
-	"	for (int j = 0; j < ROWS / 8; j++) simdgroup_store(sums[j], left + j * 8, ROWS);"
-	"	threadgroup_barrier(mem_flags::mem_threadgroup);"
-	"	for (int n = li; n < LINES * ROWS; n += THREADS)"
+	"	for (int j = 0; j < ROWS / 8; j++)"
 	"	{"
-	"		int at = s.place_(block, n / ROWS, n % ROWS);"
-	"		if (at >= 0) s.BUFFER[at] = left[n] + START;"
+	"		float2 out = *(thread float2 *)&sums[j];"
+	"		for (int n = 0; n < 2; n++)"
+	"		{"
+	"			int line = pair * 2 + n, row = j * 8 + part, at = s.place_(block, line, row);"
+	"			if (at >= 0) s.BUFFER[at] = out[n] + START;"
+	"		}"
 	"	}"
 	"}" ""))
 
-;and one by a matrix of bytes, the 32 threads that go together a block: each has 16 of the 64 bytes of a row to get at a
-;time, by the one read, the lines are had from where they are, and all of them multiply. What is asked of the source is asked
-;before anything is written, so that the compiler sees what of it is the same and has it the once
+;and one by a matrix of bytes, the 32 threads that go together a block, with nothing in the memory they share: each thread
+;has two numbers of one of these matrices in its registers, side by side in a row, and so can put there what it read. It
+;reads 16 of the 64 bytes of a row at a time, and 8 numbers of each of two lines. Which column of the matrices is which of
+;the 64 is no matter if both have it the same, and is picked so that each of those is the one read. What is asked of the
+;source is asked before anything is written, so that the compiler sees what of it is the same and has it the once
 (defq +msl_bytes_body ''(
 	"{"
 	"	uint block = uint(inputs.range_from) / (LINES * ROWS) + tg.x;"
 	"	if (block >= uint(inputs.range_to) / (LINES * ROWS) || !WANTED) return;"
-	"	threadgroup float right[ROWS * RUN];"
-	"	simdgroup_matrix<float, 8, 8> sums = make_filled_simdgroup_matrix<float, 8, 8>(0.0f);"
-	"	int row = li >> 2, part = (li & 3) * (RUN / 16), lines = s.left_(block, 0), apart = s.left_(block, 1) - lines, bytes = s.right_(block, row);"
+	"	int first = s.left_(block, 0), apart = s.left_(block, 1) - first, bytes = s.right_(block, part) + pair * 4;"
 	"	float much[COUNT / RUN], lean[COUNT / RUN];"
-	"	for (int g = 0; g < COUNT / RUN; g++) { much[g] = s.scale_(block, row, g) * 255.0f; lean[g] = s.bias_(block, row, g); }"
+	"	for (int g = 0; g < COUNT / RUN; g++) { much[g] = s.scale_(block, part, g) * 255.0f; lean[g] = s.bias_(block, part, g); }"
+	"	simdgroup_matrix<float, 8, 8> sums;"
+	"	*(thread float2 *)&sums = 0.0f;"
 	"	for (int k = 0; k < COUNT; k += RUN)"
 	"	{"
-	"		int4 some = int4(*(device const packed_int4 *)(s.BYTES + bytes + k / 4 + part));"
-	"		for (int n = 0; n < 4; n++)"
-	"			*(threadgroup float4 *)(right + row * RUN + part * 4 + n * 4) = unpack_unorm4x8_to_float(uint(some[n])) * much[k / RUN] + lean[k / RUN];"
-	"		simdgroup_barrier(mem_flags::mem_threadgroup);"
-	"		for (int n = 0; n < RUN; n += 8)"
-	"		{"
-	"			simdgroup_matrix<float, 8, 8> a, b;"
-	"			simdgroup_load(a, right + n, RUN);"
-	"			simdgroup_load(b, s.FLOATS + lines + k + n, apart, ulong2(0), true);"
-	"			simdgroup_multiply_accumulate(sums, a, b, sums);"
-	"		}"
-	"		simdgroup_barrier(mem_flags::mem_threadgroup);"
+	"		device const packed_float4 *x = (device const packed_float4 *)(s.FLOATS + first + pair * 2 * apart + part * 8 + k);"
+	"		device const packed_float4 *y = (device const packed_float4 *)(s.FLOATS + first + (pair * 2 + 1) * apart + part * 8 + k);"
+	"		float4 a0 = float4(x[0]), a1 = float4(x[1]), b0 = float4(y[0]), b1 = float4(y[1]);"
+	"		int4 some = int4(*(device const packed_int4 *)(s.BYTES + bytes + k / 4));"
+	"		float4 f0 = unpack_unorm4x8_to_float(uint(some.x)) * much[k / RUN] + lean[k / RUN], f1 = unpack_unorm4x8_to_float(uint(some.y)) * much[k / RUN] + lean[k / RUN];"
+	"		float4 f2 = unpack_unorm4x8_to_float(uint(some.z)) * much[k / RUN] + lean[k / RUN], f3 = unpack_unorm4x8_to_float(uint(some.w)) * much[k / RUN] + lean[k / RUN];"
+	"		STEP(sums, f0.x, f2.x, a0.x, b0.x) STEP(sums, f0.y, f2.y, a0.y, b0.y) STEP(sums, f0.z, f2.z, a0.z, b0.z) STEP(sums, f0.w, f2.w, a0.w, b0.w)"
+	"		STEP(sums, f1.x, f3.x, a1.x, b1.x) STEP(sums, f1.y, f3.y, a1.y, b1.y) STEP(sums, f1.z, f3.z, a1.z, b1.z) STEP(sums, f1.w, f3.w, a1.w, b1.w)"
 	"	}"
-	"	simdgroup_store(sums, right, LINES);"
-	"	simdgroup_barrier(mem_flags::mem_threadgroup);"
-	"	for (uint n = li; n < LINES * ROWS; n += THREADS)"
+	"	float2 out = *(thread float2 *)&sums;"
+	"	for (int n = 0; n < 2; n++)"
 	"	{"
-	"		int at = s.place_(block, n % LINES, n / LINES);"
-	"		if (at >= 0) s.BUFFER[at] = right[n];"
+	"		int at = s.place_(block, pair * 2 + n, part);"
+	"		if (at >= 0) s.BUFFER[at] = out[n];"
 	"	}"
 	"}" ""))
 
@@ -321,6 +312,13 @@
 	"	}"
 	"}" ""))
 
+(defun msl-lanes-kernel ()
+	; (msl-lanes-kernel) -> str
+	;which two numbers of a matrix each thread has is not in Apple's book, only so on every one of its GPUs so far: each
+	;thread puts in its two what they are to be, and the matrix is written out, 0 to 63 in order if that is right
+	(join (cat *msl_head* '("kernel void kernel_main(device float *out [[buffer(0)]], uint li [[thread_index_in_threadgroup]])" "{")
+		+msl_product_step '("	*(thread float2 *)&p = float2(part * 8 + pair * 2, part * 8 + pair * 2 + 1);" "	simdgroup_store(p, out, 8);" "}" "")) "\n"))
+
 (defun msl-product-threads (program)
 	;how many threads a block of a product is
 	(if (= (third (shader-product program)) +product_many) +msl_many_threads +msl_product_threads))
@@ -339,7 +337,7 @@
 			(list "FLOATS" (if lines_in (msl-name lines_in) "")) (list "BYTES" (if bytes_in (msl-name bytes_in) ""))
 			(list "BUFFER" (msl-name buffer)) (list "WANTED" (if (some (# (eql (first %0) 'wanted)) (shader-funcs program)) "s.wanted_(block)" "true"))
 			(list "THERE" (if (some (# (eql (first %0) 'lines)) (shader-funcs program)) "s.lines_(block)" "LINES"))
-			(list "START" (if (some (# (eql (first %0) 'start)) (shader-funcs program)) "s.start_(block, n / ROWS, n % ROWS)" "0.0f"))
+			(list "START" (if (some (# (eql (first %0) 'start)) (shader-funcs program)) "s.start_(block, line, row)" "0.0f"))
 			(list "UPTO" (if (some (# (eql (first %0) 'upto)) (shader-funcs program)) "s.upto_(block)" "COUNT"))))
 	(push lines (cat "kernel void kernel_main(constant Inputs &inputs [[buffer(0)]]" (msl-buffer-params program 1)
 			", uint3 tg [[threadgroup_position_in_grid]], uint li [[thread_index_in_threadgroup]], uint sg [[simdgroup_index_in_threadgroup]])"))
@@ -347,6 +345,7 @@
 	(msl-set-inputs program lines)
 	(msl-set-buffers program lines)
 	(push lines "	s.shader_init();")
+	(unless (= block_lines +product_many) (each (# (push lines %0)) +msl_product_step))
 	(each! (# (push lines %0)) (list (cond ((= block_lines +product_many) +msl_many_body) (bytes_in +msl_bytes_body) (+msl_product_body))) 1)
 	(join lines "\n"))
 

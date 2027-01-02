@@ -9,7 +9,7 @@ its answers from it, `docs/apps/agent.md`, and so can any app.
 It is of one make of model, and says so of any other: 35 billion weights of 8
 bits, 36 GB of them on the GPU, so it is for a machine with 64 GB of memory that
 its GPU shares. On an M4 Max it is loaded in 8.5 seconds, hears 1,000 tokens a
-second and says 70, and 85 to 125 with a drafter.
+second and says 73, and 90 to 150 with a drafter.
 
 ```vdu
 (import "lib/language/talk.inc")
@@ -107,9 +107,15 @@ wrong word.
   half two to six.
 
 * **How much it gives goes by the text.** On an M4 Max whole answers, thought
-  aloud first, go at 94 tokens a second of prose and 123 of code, where they are
-  70 with no drafter. Where it gives too little for a while the talk goes on
+  aloud first, go at 109 tokens a second of prose and 149 of code, where they
+  are 73 with no drafter. Where it gives too little for a while the talk goes on
   without, `+talk_worth`, and tries again.
+
+* **It picks from the words that are used most** while all the last 32 tokens are
+  of those, `+talk_common`: the first 98,304 of 248,320, which is so in nine
+  rounds of ten, and then it reads two fifths of the matrix of words. In one
+  round of forty of prose that costs it a guess it would have had right, and in
+  the other texts tried never.
 
 * **A tree of guesses was not worth it here.** Of three texts, at each of 260
   places what the drafter had first and second was set beside what came next. A
@@ -209,6 +215,20 @@ wrong word.
 * **An expert that several of a few tokens want is read the once**, by the first
   of them for all, `shaders/sharing.shader`: of eight tokens in a row only half
   of the experts they want are another. It is worth it from three tokens up.
+
+* **The weights go from the memory to the registers and nowhere between.** This
+  was a quarter of the time of a few tokens. The memory gives 510 GB a second and
+  a product of eight tokens read at 320: each weight was unpacked into memory 32
+  threads share, waited for, and had back into the matrices of 8 by 8 that Metal
+  multiplies. But those matrices are in the registers, two numbers of each to a
+  thread, so a thread can put there what it has just read itself. Which column
+  is which does not matter if both matrices have it the same, so it is picked
+  for each thread to have its 16 bytes in one read. Two things undid it on the
+  way: eight steps in a loop, which pick from small arrays by a number, are
+  twice as slow as the eight written out, and rows not cut in parts of 512 were
+  as quick alone and a fifth slower in the real list, but for the matrix of
+  words, which has rows enough. It is how `(defproduct)` is made for Apple's
+  GPUs, so all that is one has it.
 
 * **A few rows, tokens or experts to a thread is slower,** each of them tried:
   fewer threads, each of which waits longer. So is half precision no quicker,
@@ -316,7 +336,8 @@ makes small ones of its own, and runs the kernels on the CPU.
 Splash, an inference engine for Apple silicon by Inco AI, runs models of this
 make faster than we do, and its authors say in the open how:
 <https://github.com/incoai/splash>, its `docs/internals.md` and
-`docs/models.md`. Three things here are from reading those: how the drafter is
+`docs/models.md`. Five things here are from reading those: how the drafter is
 to be told of the layers, that a few rows at once are best done by the GPU's own
-matrices, and that a linear attention can be taken in blocks. None of its code
-is used.
+matrices, and with the weights kept in registers, that a linear attention can be
+taken in blocks, and that the drafter can pick from a part of the words. None of
+its code is used.

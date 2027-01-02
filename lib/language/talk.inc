@@ -25,7 +25,7 @@
 	;likely, as the model was given out, and how much of all that is likely is thought of
 	+talk_cache (* 768 1024 1024) +says_most 16384 +talk_heat 1f +talk_share 0.95f
 	;how many tokens are guessed at a time, and how likely all up to one have to be for it to be heard
-	+talk_guesses 7 +talk_sure 0.3f
+	+talk_guesses 7 +talk_sure 0.3f +talk_common 98304 +talk_lately 32
 	;a guess costs as much as so many words by themselves. When of late it gave no more, this many are said with none, and
 	;then it is tried again
 	+talk_worth 1.9f +talk_again 24)
@@ -217,7 +217,9 @@
 				(defq ids (list id) rest_of (get :rest this) tried :nil)
 				(if (> rest_of 0) (def this :rest (dec rest_of)))
 				(and (get :drafter language) (= rest_of 0) (< (+ (get :count language) +talk_guesses) (get :most language))
-					(setq tried :t ids (cat ids (. language :guess id +talk_guesses +talk_sure))))
+					(setq tried :t ids (cat ids (. language :guess id +talk_guesses +talk_sure
+						;while all that was said of late is of the words that are most used, a guess is
+						(if (some! (# (< %0 +talk_common)) (list heard) :t (max 0 (- (length heard) +talk_lately)) -1) +talk_common)))))
 				(. language :hear ids)
 				(def this :round ids :right 1 :tried tried)))
 		this)

@@ -46,20 +46,22 @@ it is as it was when it had heard just these
 ### :guess
 
 ```code
-(. language :guess num num [float]) -> (num ...)
+(. language :guess num num [float | :nil num]) -> (num ...)
 
 what a small model thinks comes after that token, which is the next but is not heard yet, so many of them. They are
 then heard with it, (:hear), and it is asked what it finds likely after each, (:likely place). Those before the
 first that is not what it was to be are right, and the rest are taken back, (:only). With a least it is only those that
-are as likely as that to be right, with all before them, as the small model sees it
+are as likely as that to be right, with all before them, as the small model sees it. With among each is one of so many
+words, the first there are, a whole number of +part, which takes it less time
 ```
 
 ### :guess_list
 
 ```code
-(. language :guess_list num num) -> str
+(. language :guess_list num num num) -> (str str)
 
-the kernels of a guess of so many tokens after the next one, when it has heard so many
+the kernels of a guess of so many tokens after the next one, when it has heard so many, each one of so many words. The
+first few of them are by themselves, so that the GPU is at those while it is given the rest
 ```
 
 ### :had_back

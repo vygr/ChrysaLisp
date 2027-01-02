@@ -15,7 +15,7 @@
 	;so many bytes have a scale and a bias of their own, a group
 	+group 64 +group_ints 16
 	;the most parts of a row, the most tokens taken at once, and the most parts of the places a full attention looks at
-	+parts_most 32 +tokens_most 512 +kept_most 16
+	+size_parts 16 +parts_most 32 +tokens_most 512 +kept_most 16
 	;the streams a token goes through the layers in, how wide each is, and both
 	+streams 4 +wide 2048 +streams_wide 8192
 	;what a mix of the streams is worked out from is so wide, and after it is how much of an answer each takes
