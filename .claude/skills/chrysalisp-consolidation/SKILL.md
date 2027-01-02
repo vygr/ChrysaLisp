@@ -265,6 +265,15 @@ How:
 	And say which rung of the ladder a figure was taken at: rung 0 is all the
 	sub-frames there are, not none.
 
+*	**A kernel of a GPU is tried by itself, in seconds, not in the app in
+	minutes:** a few lines of Swift that build Metal's text and time a chain
+	of it, on buffers of the real size, as a small one sits in the GPU's
+	cache and hides what reading costs. First of all one that only reads, the
+	floor: near it nothing is to be had, far from it the time is arithmetic
+	or idle cores. Five guesses at the real thing were wrong in a row, and
+	the bench had it in two runs (2027-01-02). In a list of kernels one left
+	out of the middle misleads: take them off the end, one at a time.
+
 *	**Know what a figure stands for.** An app's loop may tick on time
 	while the picture waits elsewhere: a measure of one does not clear
 	the other.

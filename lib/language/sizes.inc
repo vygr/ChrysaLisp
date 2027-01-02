@@ -11,7 +11,7 @@
 	;so many numbers that are next to each other are made by one thread, where each is little work
 	+run 8
 	;and where a few tokens are taken at once, so many of them by parts of a row of so many bytes
-	+row_tokens 8 +row_part 512 +row_groups 8 +rows_many 65536
+	+experts_few_least 5 +row_tokens 8 +row_part 512 +row_groups 8
 	;so many bytes have a scale and a bias of their own, a group
 	+group 64 +group_ints 16
 	;the most parts of a row, the most tokens taken at once, and the most parts of the places a full attention looks at

@@ -24,11 +24,11 @@
 	;as much as is kept on disc, the most it says to one question, how likely the next token is to be one of the less
 	;likely, as the model was given out, and how much of all that is likely is thought of
 	+talk_cache (* 768 1024 1024) +says_most 16384 +talk_heat 1f +talk_share 0.95f
-	;how many tokens are guessed at a time: with one more the kernels are in their way for eight, which costs more than it gives
+	;how many tokens are guessed at a time
 	+talk_guesses 3
 	;a guess costs as much as so many words by themselves. When of late it gave no more, this many are said with none, and
 	;then it is tried again
-	+talk_worth 2.1f +talk_again 24)
+	+talk_worth 1.9f +talk_again 24)
 
 ;what a talk is put by as: what was heard, and when it was last gone on from
 (enums +put 0

@@ -894,22 +894,52 @@
 ;where in that buffer the sum over count of them all goes, less than 0 nowhere. (wanted block), if there is one, says if
 ;any of a block goes anywhere, so that one of which none does costs nothing. A block is so many lines by so many
 ;rows, and the kernel is run over all the sums of its blocks, +product_size each. Here it is made a main as any other,
-;a sum an index, which every back end takes, and a back end that has a quicker way goes by the three
+;a sum an index, which every back end takes, and a back end that has a quicker way goes by the three.
+;
+;(defproduct work count :bytes lines_in bytes_in) is of a few lines by a matrix of bytes, its blocks +product_few by
+;+product_few, so that there are enough of them for all of a GPU. It says where things are, so that they can be read many
+;at a time: (left block line) where in that buffer of floats a line is, all the lines of a block as far apart as its first
+;two, (right block row) where in that buffer of ints a row's bytes are, four to an int, and what a byte stands for is
+;(scale block row run) * byte + (bias block row run), by which run of +product_run it is in. All the lines there could be
+;are read, if (place) has a use for them or not
 (defq +product_lines 32 +product_rows 32 +product_size (* +product_lines +product_rows)
-	+product_line_mask (dec +product_lines) +product_row_mask (dec +product_rows)
+	+product_few 8
 	;a length is a whole number of these
 	+product_run 64)
 
 (defun sh-product-main (buffer wants)
 	;the main of a product that puts its sums in that buffer, of all its blocks or of those wanted, its names ones that a
 	;source is not likely to have
+	(defq line_mask (dec +product_lines) row_mask (dec +product_rows))
 	`(defun main :void (:int product_i)
-		(defq product_block (/ product_i ,+product_size) product_line (logand (/ product_i ,+product_rows) ,+product_line_mask)
-			product_row (logand product_i ,+product_row_mask) product_at -1 product_sum 0.0)
+		(defq product_block (/ product_i ,+product_size) product_line (logand (/ product_i ,+product_rows) ,line_mask)
+			product_row (logand product_i ,row_mask) product_at -1 product_sum 0.0)
 		(when ,(if wants '(wanted product_block) :t) (setq product_at (place product_block product_line product_row)))
 		(when (>= product_at 0)
 			(for (product_k 0 :product_fours)
 				(setq product_sum (+ product_sum (dot (left product_block product_line (* product_k 4)) (right product_block product_row (* product_k 4))))))
+			(elem-set ,buffer product_at product_sum))))
+
+(defun sh-product-bytes? (form)
+	;is that a (defproduct) by a matrix of bytes
+	(and (= (length form) 6) (eql (elem-get form 3) :bytes)))
+
+(defun sh-product-bytes-main (form wants)
+	;the main of that one
+	(bind '(buffer count & lines_in bytes_in) (slice form 1 -1))
+	(defq size (* +product_few +product_few) mask (dec +product_few))
+	`(defun main :void (:int product_i)
+		(defq product_block (/ product_i ,size) product_line (logand (/ product_i ,+product_few) ,mask)
+			product_row (logand product_i ,mask) product_at -1 product_sum 0.0)
+		(when ,(if wants '(wanted product_block) :t) (setq product_at (place product_block product_line product_row)))
+		(when (>= product_at 0)
+			(defq product_x (left product_block product_line) product_b (right product_block product_row))
+			(for (product_g 0 :product_runs)
+				(defq product_much (* (scale product_block product_row product_g) 255.0) product_lean (vec4 (bias product_block product_row product_g)))
+				(for (product_k 0 ,(/ +product_run 4))
+					(defq product_n (+ (* product_g ,(/ +product_run 4)) product_k) product_v (+ product_x (* product_n 4)))
+					(setq product_sum (+ product_sum (dot (+ (* (unpack-unorm (elem-get ,bytes_in (+ product_b product_n))) product_much) product_lean)
+						(vec4 (elem-get ,lines_in product_v) (elem-get ,lines_in (+ product_v 1)) (elem-get ,lines_in (+ product_v 2)) (elem-get ,lines_in (+ product_v 3))))))))
 			(elem-set ,buffer product_at product_sum))))
 
 (defun shader-compile (forms &optional head_only)
@@ -921,8 +951,12 @@
 	(defq syms (list) funcs (list) inputs (list) consts (list) globals (list)
 		attrs (list) instances (list) varyings (list) textures (list) mips 0 seen :nil reversed :nil exact :nil product :nil buffers (list) sets_varying :nil
 		const_only :nil ret_type :nil loop_depth 0 lifts 0)
-	(if (defq form (some (# (if (list? %0) (if (eql (first %0) 'defproduct) %0))) forms))
-		(setq forms (cat forms (list (sh-product-main (second form) (some (# (if (list? %0) (and (eql (first %0) 'defun) (eql (second %0) 'wanted)))) forms))))))
+	(when (defq form (some (# (if (list? %0) (if (eql (first %0) 'defproduct) %0))) forms))
+		;it goes before the first of the functions, as they go by the size of its blocks, and may be of an import
+		(defq others (filter (# (nql %0 form)) forms) at (some (# (if (list? %0) (if (eql (first %0) 'defun) (!)))) others))
+		(defq wants (some (# (if (list? %0) (and (eql (first %0) 'defun) (eql (second %0) 'wanted)))) forms))
+		(setq forms (cat (slice others 0 at) (list form) (slice others at -1) (list (if (sh-product-bytes? form) (sh-product-bytes-main form wants)
+				(sh-product-main (second form) wants))))))
 	(each (lambda (form)
 			;a big one takes a while, the node's other tasks have their turns
 			(task-slice)
@@ -992,15 +1026,17 @@
 				((eql op 'defproduct)
 					;a kernel that is a product, the buffer its sums go in, and how
 					;many numbers each is of, (shader-product)
-					(unless (= n 2) (sh-err "wrong number of args" form))
+					(unless (or (= n 2) (sh-product-bytes? form)) (sh-err "wrong number of args" form))
 					(if product (sh-err "a kernel is one product" form))
 					(setq product :t)
 					(unless head_only
 						(unless (and (eql (second (defq e (sh-const-int (third form)))) :lit) (> (setq product (third e)) 0) (= (% product +product_run) 0))
 							(sh-err "a product is of a whole number of 64s" form))
 						;the size of a block is there by name
-						(push syms (list :product_fours :int :enum (/ product 4)) (list (sym "+product_lines") :int :enum +product_lines) (list (sym "+product_rows") :int :enum +product_rows))
-						(setq product (list product name))))
+						(push syms (list :product_fours :int :enum (/ product 4)) (list :product_runs :int :enum (/ product +product_run)) (list (sym "+product_count") :int :enum product)
+							(list (sym "+product_lines") :int :enum (if (sh-product-bytes? form) +product_few +product_lines))
+							(list (sym "+product_rows") :int :enum (if (sh-product-bytes? form) +product_few +product_rows)))
+						(setq product (cat (list product name) (if (sh-product-bytes? form) (list +product_few +product_few (elem-get form 4) (elem-get form 5)) (list +product_lines +product_rows))))))
 				((eql op 'defbuffer)
 					;an array of a kernel, of 32 bit floats or ints, that it reads,
 					;or reads and writes, given beside the inputs, or of a pixel
@@ -1091,10 +1127,13 @@
 	(and reversed (nql kind :vertex) (sh-err "only a vertex shader has its depth reversed" 'defreversed))
 	(and exact (nql kind :pixel) (sh-err "only a pixel shader is exact" 'defexact))
 	(and product (not head_only)
-		(each (lambda (name type)
-				(unless (and (defq f (sh-func name)) (eql (second f) type) (lmatch? (map (const second) (third f)) '(:int :int :int)))
-					(sh-err "a product has (left block line k) and (right block row k), a :vec4, and (place block line row), an :int" name)))
-			'(left right place) '(:vec4 :vec4 :int))
+		(each (lambda ((name type args))
+				(unless (and (defq f (sh-func name)) (eql (second f) type) (lmatch? (map (const second) (third f)) args))
+					(sh-err (cat "a product has (left block line k) and (right block row k), a :vec4, and (place block line row), an :int, and "
+						"one by bytes (left block line) and (right block row), an :int, and (scale block row run) and (bias block row run), a :float") name)))
+			(if (> (length product) 4)
+				'((left :int (:int :int)) (right :int (:int :int)) (scale :float (:int :int :int)) (bias :float (:int :int :int)) (place :int (:int :int :int)))
+				'((left :vec4 (:int :int :int)) (right :vec4 (:int :int :int)) (place :int (:int :int :int)))))
 		(and (defq f (sh-func 'wanted)) (nand (eql (second f) :bool) (lmatch? (map (const second) (third f)) '(:int)))
 			(sh-err "a product's (wanted block) is a :bool" 'wanted)))
 	(if head_only
@@ -1121,8 +1160,9 @@
 	program)
 
 (defun shader-product (program)
-	; (shader-product program) -> :nil | (num name)
-	;of a kernel that is a product, (defproduct), how many numbers each sum is of, and the buffer they go in
+	; (shader-product program) -> :nil | (num name num num [name name])
+	;of a kernel that is a product, (defproduct), how many numbers each sum is of, the buffer they go in, and the lines and
+	;the rows of a block. Of one by a matrix of bytes the buffers of its lines and its bytes too
 	(shader-stage-of (shader-full program) +stage_product))
 
 (defun shader-const (program name)
@@ -1267,8 +1307,11 @@
 ;a GPU runs a kernel in groups of this many threads. The most a Raspberry
 ;Pi 4's GPU takes, and there the time of a kernel goes as one over it: the
 ;surface shader's frame is 3.8s in groups of 16, 1.2s of 64, 0.57s of 256.
-;On Metal it is all one
-(defq +sh_kernel_threads 256)
+;On Metal a group is all on one core of many, and a kernel of a few thousand
+;indices is not enough groups of 256 for all of them, so it is a few times
+;the 32 its GPUs do at once: a chain of a thousand small kernels is a
+;twentieth quicker so
+(defq +sh_kernel_threads 256 +sh_metal_threads 64)
 
 (defun sh-buffer-order (program)
 	;a program's buffers as a GPU binds them, those it reads then those it

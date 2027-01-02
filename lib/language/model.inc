@@ -25,7 +25,7 @@
 	(enum rows linear squares norm gather mix add conv unit delta gated pick experts middle down
 		heads scores tops values found agree piece piece_add index_ask index_keys index_scores index_more index_picks keep product
 		crowd_count crowd_start crowd_file experts_many down_many roots values_many
-		halves best blank draft_heads draft_scores draft_values draft_found draft_conv draft_gate draft_chain))
+		halves best blank draft_heads draft_scores draft_values draft_found draft_conv draft_gate draft_chain product_few product_mix experts_few down_few))
 (defq +kernel_files ''("lib/language/shaders/rows.shader" "lib/language/shaders/linear.shader"
 	"lib/language/shaders/squares.shader" "lib/language/shaders/norm.shader" "lib/language/shaders/gather.shader"
 	"lib/language/shaders/mix.shader" "lib/language/shaders/add.shader" "lib/language/shaders/conv.shader"
@@ -43,7 +43,9 @@
 	"lib/language/shaders/halves.shader" "lib/language/shaders/best.shader" "lib/language/shaders/blank.shader"
 	"lib/language/shaders/draft_heads.shader"
 	"lib/language/shaders/draft_scores.shader" "lib/language/shaders/draft_values.shader" "lib/language/shaders/draft_found.shader"
-	"lib/language/shaders/draft_conv.shader" "lib/language/shaders/draft_gate.shader" "lib/language/shaders/draft_chain.shader"))
+	"lib/language/shaders/draft_conv.shader" "lib/language/shaders/draft_gate.shader" "lib/language/shaders/draft_chain.shader" "lib/language/shaders/product_few.shader"
+	"lib/language/shaders/product_mix.shader" "lib/language/shaders/experts_few.shader"
+	"lib/language/shaders/down_few.shader"))
 
 (defq
 	;the layers, every so many of which has a full attention, and the one that is told of the pieces of text
@@ -145,16 +147,24 @@
 	;where a matrix is, by the names a kernel has for it
 	(map (lambda (name at) (list (sym (cat (ifn before "") name)) at)) '("bytes" "scales" "biases") (. tensors_at :find key)))
 
+(defun by-few (tokens matrix rows wide from stride to)
+	; (by-few tokens matrix rows wide from stride to) -> num
+	;a matrix, of that many rows and so wide, by the numbers of each of less than +product_least tokens, and how many parts
+	;each answer is in
+	(defq parts (/ wide +row_part))
+	(if (= tokens 1)
+		(run-kernel linear (* rows parts) matrix parts parts from from to to)
+		(defq across (/ (+ rows (dec +product_few)) +product_few))
+		(run-kernel product_few (* (/ (+ tokens (dec +product_few)) +product_few) across parts +product_few +product_few) matrix
+			rows rows tokens tokens across across cuts parts from from stride stride to to))
+	parts)
+
 (defun multiplied (tokens key rows wide from stride to)
 	; (multiplied tokens key rows wide from stride to) -> num
-	;a matrix, of that many rows and so wide, by the numbers of each token, and how many parts each answer is in, that are
-	;to be added up by who wants it
-	(defq cuts (/ wide +wide) parts (/ wide +row_part) across (/ (+ rows (dec +product_rows)) +product_rows))
+	;a matrix by the numbers of each token, and how many parts each answer is in, that are to be added up by who wants it
+	(defq cuts (/ wide +wide) across (/ (+ rows (dec +product_rows)) +product_rows))
 	(cond
-		((< tokens +product_least)
-			(run-kernel linear (* (/ (+ tokens (dec +row_tokens)) +row_tokens) rows parts) (matrix-at key) groups (/ wide +group)
-				rows rows tokens tokens from from stride stride to to)
-			parts)
+		((< tokens +product_least) (by-few tokens (matrix-at key) rows wide from stride to))
 		(:t (run-kernel product (* (/ (+ tokens (dec +product_lines)) +product_lines) across cuts +product_size) (matrix-at key)
 				rows rows tokens tokens across across cuts cuts from from stride stride to to)
 			cuts)))
@@ -170,7 +180,9 @@
 	(sized tokens (work-at streams) +streams_wide much (work-at norm))
 	(defq parts (multiplied tokens down rows +streams_wide (work-at norm) +streams_wide (work-at parts)))
 	(run-kernel gather (* tokens rows) '() from (work-at parts) parts parts rows rows mixes 1 to (work-at middle))
-	(run-kernel mix (* tokens +wide) (matrix-at up) middle (work-at middle) stride rows from (work-at norm) to (ifn to (work-at one)) apart (ifn apart +wide)))
+	(run-kernel product_mix (* (/ (+ tokens (dec +product_few)) +product_few) +streams_wide +product_few) (matrix-at up)
+		rows +streams_wide tokens tokens across (/ +streams_wide +product_few) from (work-at middle) stride rows to (work-at parts))
+	(run-kernel mix (* tokens +wide) '() gates (work-at parts) from (work-at norm) to (ifn to (work-at one)) apart (ifn apart +wide)))
 
 (defun added (tokens parts)
 	(run-kernel add (* tokens +streams_wide) '() from (work-at parts) parts parts middle (work-at middle) to (work-at streams)))
@@ -232,6 +244,15 @@
 	(run-kernel gather (* tokens +choose_rows) '() from (work-at parts) parts (multiplied tokens :choose +choose_rows +wide (work-at one) +wide (work-at parts)) rows +choose_rows to (work-at rows))
 	(run-kernel pick (* tokens +experts) '() from (work-at rows) to (work-at picks))
 	(cond
+		;of fewer tokens too few of the experts they want are the same
+		((<= +experts_few_least tokens (dec +product_least))
+			(run-kernel experts_few (* tokens +picked 2 +expert (/ +wide +row_part) +product_few) (cat (matrix-at :gate "gate_") (matrix-at :through "up_"))
+				from (work-at one) tokens tokens picks (work-at picks) to (work-at parts))
+			(run-kernel middle (* tokens +taken +expert) '() from (work-at parts) parts (/ +wide +row_part) tokens tokens picks (work-at picks)
+				rows (work-at rows) few 1 to (work-at taken))
+			(run-kernel down_few (* tokens +taken +wide +product_few) (cat (matrix-at :back) (matrix-at :shared_back "shared_"))
+				from (work-at taken) tokens tokens picks (work-at picks) to (work-at parts))
+			(added tokens +taken))
 		((< tokens +crowd_least)
 			(run-kernel experts (* tokens +picked 2 +expert +gate_parts) (cat (matrix-at :gate "gate_") (matrix-at :through "up_"))
 				from (work-at one) picks (work-at picks) to (work-at parts))
@@ -558,7 +579,7 @@
 		(keep :t (lambda ()
 			(mixed tokens :much_1 :down_1 :up_1 +mix (work-at one) +wide)
 			;only of the last is it asked what is next, or of each of a guess
-			(run-kernel linear (* +tokens_all +parts_all) (matrix-at :all) rows +tokens_all tokens rows from (+ (work-at one) (* (- tokens rows) +wide)) to scores_at)
+			(by-few rows (matrix-at :all) +tokens_all +wide (+ (work-at one) (* (- tokens rows) +wide)) +wide scores_at)
 			(run-kernel gather (* rows +tokens_all) '() from scores_at parts +parts_all rows +tokens_all to (work-at parts))
 			(best-of rows (work-at parts) best_at)))
 		(when drafter
@@ -643,7 +664,7 @@
 		(halves-by many :places 0 +draft_rank +wide (+ (work-at norm) +wide) +wide (work-at taken))
 		(bind '(weights tensors_at) ends)
 		(setq buffers (list weights work draft_state))
-		(run-kernel linear (* +tokens_all +parts_all) (matrix-at :all) rows +tokens_all tokens many from (+ (work-at norm) +wide) to scores_at)
+		(by-few many (matrix-at :all) +tokens_all +wide (+ (work-at norm) +wide) +wide scores_at)
 		(run-kernel gather (* many +tokens_all) '() from scores_at parts +parts_all to (work-at parts))
 		(defq lists_at (best-of many (work-at parts) best_at))
 		(bind '(weights tensors_at) draft_weights)

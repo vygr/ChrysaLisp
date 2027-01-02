@@ -8,6 +8,8 @@
 ;assures lib/language/shaders/product lib/language/shaders/crowd lib/language/shaders/crowd_count
 ;assures lib/language/shaders/crowd_start lib/language/shaders/crowd_file lib/language/shaders/experts_many
 ;assures lib/language/shaders/down_many lib/language/shaders/values_many lib/language/shaders/roots
+;assures lib/language/shaders/matrix lib/language/shaders/matrix_few lib/language/shaders/product_few lib/language/shaders/product_mix
+;assures lib/language/shaders/sharing lib/language/shaders/experts_few lib/language/shaders/down_few
 ;assures lib/language/shaders/halves lib/language/shaders/best lib/language/shaders/blank lib/language/shaders/draft_heads
 ;assures lib/language/shaders/draft_scores lib/language/shaders/draft_values lib/language/shaders/draft_found
 ;assures lib/language/shaders/draft_conv lib/language/shaders/draft_gate lib/language/shaders/draft_chain
@@ -35,8 +37,10 @@
 	ml_bytes (cat (apply (const cat) (map! (# (char (% (* (!) 37) 256))) '() 0 (* 2 ml_wide))) (ml_halves '(0x3f80 0x4000 0x4040 0x3f00)) (ml_halves '(0x3f00 0xbf80 0 0x3f80))))
 (assert-list-eq "a matrix of bytes by some vectors" '(:t :t :t) (map (lambda (tokens)
 		(defq x (ml-some (* tokens ml_wide)) to (length x) ml_work (cat x (ml-none (* tokens 4))))
-		(ml-run "linear" 0 (* 4 (/ (+ tokens 7) 8)) ml_work (floats 0f) ml_bytes (list 'bytes 0) (list 'scales 512) (list 'biases 528)
-			(list 'groups 16) (list 'rows 2) (list 'tokens tokens) (list 'from 0) (list 'stride ml_wide) (list 'to to))
+		(if (= tokens 1)
+			(ml-run "linear" 0 4 ml_work (floats 0f) ml_bytes (list 'scales 512) (list 'biases 528) (list 'parts 2) (list 'to to))
+			(ml-run "product_few" 0 (* (/ (+ tokens 7) 8) 2 64) ml_work (floats 0f) ml_bytes (list 'scales 512) (list 'biases 528)
+				(list 'rows 2) (list 'tokens tokens) (list 'cuts 2) (list 'stride ml_wide) (list 'to to)))
 		(every (lambda (got want) (< (abs (- got want)) 0.01f))
 			(map! (lambda () (+ (elem-get ml_work (+ to (* (!) 2))) (elem-get ml_work (+ to (* (!) 2) 1)))) '() 0 (* tokens 2))
 			(map! (lambda ()
@@ -116,7 +120,7 @@
 (bind '(ml_bytes ml_scales ml_biases) (ml-weights (* 40 64)))
 (defq ml_x (ml-some (* 3 4096)) ml_to (length ml_x) ml_rest (list (list 'scales ml_scales) (list 'biases ml_biases) (list 'rows 40) (list 'stride 4096) (list 'to ml_to)))
 (defq ml_work (cat ml_x (ml-none (* 3 40 8))))
-(apply (const ml-run) (cat (list "linear" 0 (* 40 8) ml_work (floats 0f) ml_bytes (list 'groups 64) (list 'tokens 3)) ml_rest))
+(apply (const ml-run) (cat (list "product_few" 0 (* 5 8 64) ml_work (floats 0f) ml_bytes (list 'tokens 3) (list 'across 5) (list 'cuts 8)) ml_rest))
 (defq ml_want (ml-whole ml_work 8 120 ml_to) ml_work (cat ml_x (ml-none (* 3 40 16))))
 (apply (const ml-run) (cat (list "product" 0 (* 4 +product_size) ml_work (floats 0f) ml_bytes (list 'tokens 3) (list 'across 2) (list 'cuts 2)) ml_rest))
 (assert-true "a matrix by many tokens is that of each by itself" (ml-close? ml_want (ml-whole ml_work 2 120 ml_to)))
@@ -148,6 +152,15 @@
 				(apply (const ml-run) (cat (list "experts" (* at 8) (* (+ at 32) 8) ml_alone (floats 0f) ml_bytes (list 'picks ml_picks) (list 'to ml_to)) ml_gate))
 				(ml-close? (ml-whole ml_alone 8 32 (+ ml_to (* at 8))) (slice ml_work (+ ml_to at) (+ ml_to at 32))))
 			(list 0 +expert))) '(0 1 2 3 4)))
+;and by the first of a few that want it, for them all
+(defq ml_team (cat ml_work) ml_cuts (/ +wide +row_part))
+(each (lambda (from) (apply (const ml-run) (cat (list "experts_few" (* from ml_cuts +product_few) (* (+ from 32) ml_cuts +product_few) ml_team (floats 0f) ml_bytes
+		(list 'tokens ml_tokens) (list 'picks ml_picks) (list 'to ml_to)) ml_gate))) (list 0 +expert))
+(assert-true "an expert by the first of a few for all of them" (every (lambda (token)
+		(every (lambda (from)
+				(defq at (+ (* (+ (* token +picked) (% token +picked)) 2 +expert) from))
+				(ml-close? (ml-whole ml_team ml_cuts 32 (+ ml_to (* at ml_cuts))) (slice ml_work (+ ml_to at) (+ ml_to at 32))))
+			(list 0 +expert))) '(0 1 2 3 4)))
 ;and the second half of it, and of the one all have, each of which is one of the nine parts of a token's answer
 (defq ml_back (map (# (list (sym (cat (first %0) (second %0))) (third %0))) (list (list "" "bytes" 0) (list "" "scales" ml_scales) (list "" "biases" ml_biases)
 			(list "shared_" "bytes" 0) (list "shared_" "scales" ml_biases) (list "shared_" "biases" ml_scales)))
@@ -166,6 +179,31 @@
 							(+ (elem-get ml_alone (+ ml_to one)) (elem-get ml_alone (+ ml_to one 1)))) '() 0 32)
 					(map! (# (elem-get ml_work (+ ml_to (* (+ at (!)) +taken) k))) '() 0 32)))
 			(list (% token +picked) +picked))) '(0 1 2 3 4)))
+
+;the same by the first of a few, what they are given laid out by who that is, as ./middle.shader has it: here each time the
+;first token, as they all want the same ones
+(defq ml_room (* ml_tokens +product_few +taken +expert) ml_team (cat (slice ml_work 0 ml_from) (ml-none ml_room) (ml-none (* ml_tokens +wide +taken)))
+	ml_spread (lambda (token k) (+ ml_from (* (+ (* token +product_few +taken) k) +expert))))
+(each (lambda (token) (each (lambda (k)
+		(defq at (ml_spread token (if (= k +picked) k (% (+ (- k token) +picked) +picked))) from (+ ml_from (* (+ (* token +taken) k) +expert)))
+		(setq ml_team (cat (slice ml_team 0 at) (slice ml_work from (+ from +expert)) (slice ml_team (+ at +expert) -1)))) (list (% token +picked) +picked))) '(0 1 2 3 4))
+(each (lambda (k) (apply (const ml-run) (cat (list "down_few" (* k +wide +product_few) (* (+ (* k +wide) 32) +product_few) ml_team (floats 0f) ml_bytes
+		(list 'tokens ml_tokens) (list 'picks ml_picks) (list 'from ml_from) (list 'to (+ ml_from ml_room))) ml_back))) (list 0 +picked))
+(assert-true "what they give back by the first of a few" (every (lambda (token) (every (lambda (k)
+		(defq part (lambda (room to) (map! (# (elem-get room (+ to (* (+ (* token +wide) (!)) +taken) k))) '() 0 32)))
+		(ml-close? (part ml_team (+ ml_from ml_room)) (part ml_work ml_to))) (list (% token +picked) +picked))) '(0 1 2 3 4)))
+(defq ml_work (cat (slice ml_work 0 ml_to) (ml-none (+ (* 2 +choose_rows) ml_room))) ml_rows ml_to ml_to (+ ml_to (* 2 +choose_rows)) ml_plain (cat ml_work))
+(each (lambda ((room few)) (ml-run "middle" 0 (* 2 +taken +expert) room (floats 0f) "1234" (list 'from 0) (list 'picks ml_picks) (list 'tokens 2) (list 'rows ml_rows)
+		(list 'few few) (list 'to ml_to))) (list (list ml_plain 0) (list ml_work 1)))
+(assert-true "what is let through, laid out by who was first to want it" (every (lambda (k)
+		(defq from (+ ml_to (* (+ +taken k) +expert)) at (+ ml_to (* (+ (* +product_few +taken) (if (= k +picked) k (% (+ (- k 1) +picked) +picked))) +expert)))
+		(eql (slice ml_plain from (+ from +expert)) (slice ml_work at (+ at +expert)))) (map! (const !) '() 0 +taken)))
+
+;the streams made one: the second counts whole, the third not at all, the others half
+(defq ml_x (ml-some +streams_wide) ml_work (cat ml_x (ml-none +wide) (fill (floats) +wide 50f) (fill (floats) +wide -50f) (ml-none (* 2 +wide))))
+(ml-run "mix" 0 +wide ml_work (floats 0f) "1234" (list 'gates +streams_wide) (list 'to (* 2 +streams_wide)))
+(assert-true "the streams made one" (ml-close? (slice ml_work (* 2 +streams_wide) -1) (map! (# (/ (+ (* 0.5f %0) (elem-get ml_x (+ (!) +wide))
+	(* 0.5f (elem-get ml_x (+ (!) (* 3 +wide))))) 4f)) (list ml_x) 0 +wide)))
 
 ;the drafter's kernels, each held to the sum it is, done here number by number
 (defq ml_halves (apply (const cat) (map! (# (char (elem-get '(0x3f80 0xbf00 0x4000 0x3e80 0xbf80) (% (* (!) 7) 5)) 2)) '() 0 4096)) ml_real '(1f -0.5f 2f 0.25f -1f)

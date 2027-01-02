@@ -259,6 +259,30 @@
 	(assert-list-eq "a product on the GPU" '(:t :t) (kt_way kt_kernel))
 	(test-skip "a product on the GPU" "this node has no GPU"))
 (if kt_kernel (gpu-kernel-free kt_kernel))
+;of a few lines by a matrix of bytes: 11 rows of 128, each run of 64 with a scale and a bias of its own
+(defq kt_bytes (kt-src "(defbuffer xs :float :read) (defbuffer ys :int :read) (defbuffer much :float :read) (defbuffer out :float :write)"
+		"(definput :int lines 1)"
+		"(defproduct out 128 :bytes xs ys)"
+		"(defun row-of :int (:int block row) (min (+ (* block +product_rows) row) 10))"
+		"(defun left :int (:int block line) (+ 3 (* line 130)))"
+		"(defun right :int (:int block row) (* (row-of block row) 32))"
+		"(defun scale :float (:int block row run) (elem-get much (+ (* (row-of block row) 4) run)))"
+		"(defun bias :float (:int block row run) (elem-get much (+ (* (row-of block row) 4) run 2)))"
+		"(defun place :int (:int block line row) (if (or (>= line lines) (> (+ (* block +product_rows) row) 10)) -1 (+ (* line 11) (* block +product_rows) row)))")
+	kt_xs (kt_some (+ 3 (* +product_few 130)) 7919) kt_ys (apply (const cat) (map! (# (char (% (* (!) 37) 256))) '() 0 (* 11 128))) kt_much (kt_some (* 11 4) 6151)
+	kt_want (apply (const cat) (map! (lambda () (defq line (!)) (apply (const floats) (map! (lambda () (defq row (!))
+			(reduce! (lambda (sum x) (defq c (- (!) 3 (* line 130)) at (+ (* row 4) (/ c 64)))
+				(+ sum (* x (+ (* (elem-get kt_much at) (n2f (code kt_ys 1 (+ (* row 128) c)))) (elem-get kt_much (+ at 2))))))
+				(list kt_xs) 0f (+ 3 (* line 130)) (+ 131 (* line 130)))) '() 0 11))) '() 0 3))
+	kt_way (lambda (kernel)
+		(defq out (fill (floats) 40 -7f))
+		(shader-run kt_bytes (shader-vp-kernel kt_bytes) kernel (list (list 'lines 3)) 0 (* 2 +product_few +product_few) (list kt_xs kt_ys kt_much out))
+		(list (every (# (< (abs (- %0 %1)) 0.05f)) kt_want out) (some! (# (= %0 -7f)) (list out) :t 33 -1))))
+(assert-list-eq "a product by bytes on the CPU" '(:t :t) (kt_way :nil))
+(if (defq kt_kernel (shader-gpu-kernel kt_bytes))
+	(assert-list-eq "a product by bytes on the GPU" '(:t :t) (kt_way kt_kernel))
+	(test-skip "a product by bytes on the GPU" "this node has no GPU"))
+(if kt_kernel (gpu-kernel-free kt_kernel))
 (assert-error "a product says how its matrices are had" (kt-src "(defbuffer b :float :write) (defproduct b 64) (defun left :vec4 (:int block line k) (vec4 1.0))") {Shader, })
 
 (undef (env) 'kt-src 'kt-refused 'kt-zeros 'kt-fzeros 'kt_prog 'kt_n 'kt_from 'kt_to 'kt_vals 'kt_src 'kt_cols

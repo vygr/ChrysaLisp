@@ -1054,8 +1054,9 @@ GPU table, see [`docs/ai_digest/host_interface.md`](host_interface.md):
 
 * `(shader-gpu-kernel program) -> :nil | kernel`. MSL text or a SPIR-V
   module, as `(gpu-format)` says, its entry `kernel_main`, in groups of 256
-  threads, `+sh_kernel_threads`. :nil on a node with no GPU. The size of a
-  group is nothing to Metal and a great deal to a Raspberry Pi 4's V3D, whose
+  threads, `+sh_kernel_threads`, or 64 on Metal, `+sh_metal_threads`, where a
+  group is all on one core and a small kernel is to be enough of them for 40.
+  :nil on a node with no GPU. The size of a group is a great deal to a Raspberry Pi 4's V3D, whose
   most it is: the surface shader's frame as a kernel, 640 by 480, is 3.8s
   there in groups of 16, 1.2s in groups of 64 and 0.57s in groups of 256,
   and a kernel that does next to nothing 21ms, 5ms and 3ms. Vulkan promises
@@ -1126,6 +1127,33 @@ only what it is, and the compiler writes the rest:
 On an M4 Max, a matrix of 2,048 by 2,048 bytes by 256 vectors is 3.7 thousand billion of
 those sums a second so, and 0.74 a row at a time. `lib/language/shaders/product.shader` is
 one.
+
+**A few lines by a matrix of bytes** is a product of another form, as with few lines it
+is how the bytes are read that takes the time. It says where things are, not what they
+are:
+
+```vdu
+(defproduct work 512 :bytes work weights)
+(defun left :int (:int block line) ...)
+(defun right :int (:int block row) ...)
+(defun scale :float (:int block row run) ...)
+(defun bias :float (:int block row run) ...)
+(defun place :int (:int block line row) ...)
+```
+
+* After `:bytes` are the buffer of floats the lines are in and that of ints the bytes
+  are in, four to an int. `left` is where a line begins, the lines of a block all as far
+  apart as its first two, and `right` where the bytes of a row do. A byte stands for
+  `scale` times it and `bias`, which each run of 64 has its own of.
+
+* A block is 8 lines by 8 rows, `+product_few` each way, and a group of 32 threads on
+  Apple's GPUs: each reads 16 bytes at once, and the lines are had from where they are.
+  All 8 lines are read, if `place` has a use for them or not, so there has to be
+  something there.
+
+* Eight lines cost what two do. On an M4 Max four lines by 12,352 rows of 2,048 bytes
+  are 75 microseconds, where a row's part an index is 100 and to read the bytes alone is
+  52.
 
 A kernel whose index makes one number of little work is mostly the starting of threads:
 eight to an index took a third of the time.

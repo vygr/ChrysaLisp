@@ -1,16 +1,12 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ; the streams of each token made one: each number of each counts as much as
-; the middle of the mix says it does
+; the middle of the mix says it does, ./product_mix.shader
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./parts.shader")
 
-(definput :int bytes 0)
-(definput :int scales 0)
-(definput :int biases 0)
-;the middle, how far from a token's to the next, and the streams
-(definput :int middle 0)
-(definput :int stride 260)
+;how much each counts, and the streams
+(definput :int gates 0)
 (definput :int from 0)
 (definput :int to 0)
 ;and how far from a token's to the next
@@ -19,8 +15,6 @@
 (defun main :void (:int i)
 	(defq token (/ i +wide) c (- i (* token +wide)) sum 0.0)
 	(for (s 0 +streams)
-		(defq row (+ (* s +wide) c) at (* row +part_groups))
-		(setq sum (+ sum (* (elem-get work (+ from (* token +streams_wide) row))
-			(sigmoid (groups-dot (+ bytes (* at +group_ints)) (+ scales (>> at 1)) (+ biases (>> at 1))
-				(+ middle (* token stride)) +part_groups))))))
+		(defq at (+ (* token +streams_wide) (* s +wide) c))
+		(setq sum (+ sum (* (elem-get work (+ from at)) (sigmoid (elem-get work (+ gates at)))))))
 	(elem-set work (+ to (* token apart) c) (/ sum (float +streams))))

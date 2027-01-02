@@ -247,17 +247,58 @@
 	"	}"
 	"}" ""))
 
+;and one by a matrix of bytes, the 32 threads that go together a block: each has 16 of the 64 bytes of a row to get at a
+;time, by the one read, the lines are had from where they are, and all of them multiply. What is asked of the source is asked
+;before anything is written, so that the compiler sees what of it is the same and has it the once
+(defq +msl_bytes_threads 32 +msl_bytes_body ''(
+	"{"
+	"	uint block = uint(inputs.range_from) / (LINES * ROWS) + tg.x;"
+	"	if (block >= uint(inputs.range_to) / (LINES * ROWS) || !WANTED) return;"
+	"	threadgroup float right[ROWS * RUN];"
+	"	simdgroup_matrix<float, 8, 8> sums = make_filled_simdgroup_matrix<float, 8, 8>(0.0f);"
+	"	int row = li >> 2, part = (li & 3) * (RUN / 16), lines = s.left_(block, 0), apart = s.left_(block, 1) - lines, bytes = s.right_(block, row);"
+	"	float much[COUNT / RUN], lean[COUNT / RUN];"
+	"	for (int g = 0; g < COUNT / RUN; g++) { much[g] = s.scale_(block, row, g) * 255.0f; lean[g] = s.bias_(block, row, g); }"
+	"	for (int k = 0; k < COUNT; k += RUN)"
+	"	{"
+	"		int4 some = int4(*(device const packed_int4 *)(s.BYTES + bytes + k / 4 + part));"
+	"		for (int n = 0; n < 4; n++)"
+	"			*(threadgroup float4 *)(right + row * RUN + part * 4 + n * 4) = unpack_unorm4x8_to_float(uint(some[n])) * much[k / RUN] + lean[k / RUN];"
+	"		simdgroup_barrier(mem_flags::mem_threadgroup);"
+	"		for (int n = 0; n < RUN; n += 8)"
+	"		{"
+	"			simdgroup_matrix<float, 8, 8> a, b;"
+	"			simdgroup_load(a, right + n, RUN);"
+	"			simdgroup_load(b, s.FLOATS + lines + k + n, apart, ulong2(0), true);"
+	"			simdgroup_multiply_accumulate(sums, a, b, sums);"
+	"		}"
+	"		simdgroup_barrier(mem_flags::mem_threadgroup);"
+	"	}"
+	"	simdgroup_store(sums, right, LINES);"
+	"	simdgroup_barrier(mem_flags::mem_threadgroup);"
+	"	for (uint n = li; n < LINES * ROWS; n += THREADS)"
+	"	{"
+	"		int at = s.place_(block, n % LINES, n / LINES);"
+	"		if (at >= 0) s.BUFFER[at] = right[n];"
+	"	}"
+	"}" ""))
+
+(defun msl-product-threads (program)
+	;how many threads a block of a product is
+	(if (> (length (shader-product program)) 4) +msl_bytes_threads +msl_product_threads))
+
 (defun shader-msl-product (program)
 	; (shader-msl-product program) -> str
 	;a kernel that is a product, (defproduct), as Apple's GPUs are quickest at it. The entry point is kernel_main, a group of
-	;+msl_product_threads for each block
+	;(msl-product-threads) for each block
 	(unless (shader-product program) (sh-err "not a product" 'main))
-	(bind '(count buffer) (shader-product program))
+	(bind '(count buffer block_lines block_rows &optional lines_in bytes_in) (shader-product program))
 	(defq lines (cat *msl_head*))
 	(msl-inputs program lines)
 	(msl-struct program lines)
 	(each (# (push lines (cat "#define " (first %0) " " (str (second %0)))))
-		(list (list "LINES" +product_lines) (list "ROWS" +product_rows) (list "RUN" +product_run) (list "COUNT" count)
+		(list (list "LINES" block_lines) (list "ROWS" block_rows) (list "THREADS" (msl-product-threads program)) (list "RUN" +product_run) (list "COUNT" count)
+			(list "FLOATS" (if lines_in (msl-name lines_in) "")) (list "BYTES" (if bytes_in (msl-name bytes_in) ""))
 			(list "BUFFER" (msl-name buffer)) (list "WANTED" (if (some (# (eql (first %0) 'wanted)) (shader-funcs program)) "s.wanted_(block)" "true"))))
 	(push lines (cat "kernel void kernel_main(constant Inputs &inputs [[buffer(0)]]" (msl-buffer-params program 1)
 			", uint3 tg [[threadgroup_position_in_grid]], uint li [[thread_index_in_threadgroup]], uint sg [[simdgroup_index_in_threadgroup]])"))
@@ -265,7 +306,7 @@
 	(msl-set-inputs program lines)
 	(msl-set-buffers program lines)
 	(push lines "	s.shader_init();")
-	(each! (# (push lines %0)) (list +msl_product_body) 1)
+	(each! (# (push lines %0)) (list (if bytes_in +msl_bytes_body +msl_product_body)) 1)
 	(join lines "\n"))
 
 (defun shader-msl-pair (vertex pixel &optional flat)

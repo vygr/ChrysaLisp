@@ -3210,6 +3210,15 @@ even when most are
 initialize :overrides as an empty list for ALL existing method entries
 ```
 
+### by-few
+
+```code
+(by-few tokens matrix rows wide from stride to) -> num
+
+a matrix, of that many rows and so wide, by the numbers of each of less than +product_least tokens, and how many parts
+each answer is in
+```
+
 ### byte-s8
 
 ```code
@@ -13802,6 +13811,12 @@ Its - is _0, not _, and its ? is _1, so a function shadow-at and a local shadow_
 are two names there as well
 ```
 
+### msl-product-threads
+
+```code
+how many threads a block of a product is
+```
+
 ### msl-set-buffers
 
 ```code
@@ -13854,8 +13869,7 @@ and :map, the file of its picture, if it has one
 ```code
 (multiplied tokens key rows wide from stride to) -> num
 
-a matrix, of that many rows and so wide, by the numbers of each token, and how many parts each answer is in, that are
-to be added up by who wants it
+a matrix by the numbers of each token, and how many parts each answer is in, that are to be added up by who wants it
 ```
 
 ### name-folder?
@@ -19750,6 +19764,12 @@ on their way, each importing the next
 as the name it is imported under, each @ of it that name
 ```
 
+### sh-group-size
+
+```code
+how many threads of a kernel are a group, on this node's GPU
+```
+
 ### sh-lift
 
 ```code
@@ -19837,6 +19857,18 @@ a function's params, each type then the names of that type,
 for a back end that has not got the vertex stage yet. It has only
 
 pixel shaders with no varyings and no matrix in them
+```
+
+### sh-product-bytes-main
+
+```code
+the main of that one
+```
+
+### sh-product-bytes?
+
+```code
+is that a (defproduct) by a matrix of bytes
 ```
 
 ### sh-product-main
@@ -20408,7 +20440,7 @@ alpha multiplied in, for a target that is blended that way.
 (shader-msl-product program) -> str
 
 a kernel that is a product, (defproduct), as Apple's GPUs are quickest at it. The entry point is kernel_main, a group of
-+msl_product_threads for each block
+(msl-product-threads) for each block
 ```
 
 ### shader-msl-vertex
@@ -20481,9 +20513,10 @@ indices as the tile has pixels
 ### shader-product
 
 ```code
-(shader-product program) -> :nil | (num name)
+(shader-product program) -> :nil | (num name num num [name name])
 
-of a kernel that is a product, (defproduct), how many numbers each sum is of, and the buffer they go in
+of a kernel that is a product, (defproduct), how many numbers each sum is of, the buffer they go in, and the lines and
+the rows of a block. Of one by a matrix of bytes the buffers of its lines and its bytes too
 ```
 
 ### shader-range

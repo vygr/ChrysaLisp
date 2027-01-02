@@ -8,8 +8,8 @@ its answers from it, `docs/apps/agent.md`, and so can any app.
 
 It is of one make of model, and says so of any other: 35 billion weights of 8
 bits, 36 GB of them on the GPU, so it is for a machine with 64 GB of memory that
-its GPU shares. On an M4 Max it is loaded in 8.5 seconds, hears 550
-tokens a second and says 45 to 60.
+its GPU shares. On an M4 Max it is loaded in 8.5 seconds, hears 560
+tokens a second and says 60, and up to 110 with a drafter.
 
 ```vdu
 (import "lib/language/talk.inc")
@@ -91,14 +91,14 @@ wrong word.
   back, and told again of those that were right, from what each layer was given,
   which is kept for it: not the whole model again.
 
-* **Three guesses at a time.** Of five tokens or more the kernels go their way
-  for eight, which costs more than a fourth guess gives.
+* **Three guesses at a time,** `+talk_guesses`. Seven are as good for code, and
+  a little worse for prose, as the later ones are right less often.
 
-* **How much it gives goes by the text.** On an M4 Max a round of three is 35
-  milliseconds and a token by itself 17, so a round has to give more than two.
-  Code gave 3.4, and 97 tokens a second, a talk thought aloud 2.5 and prose 2.2.
-  Where it gives too little for a while the talk goes on without, `+talk_worth`,
-  and tries again.
+* **How much it gives goes by the text.** On an M4 Max a round of three is 30
+  milliseconds and a token by itself 16, so a round has to give nearly two. Code
+  gave 3.4, and 112 tokens a second, a talk thought aloud 2.5 and prose 2.2, 70
+  a second. Where it gives too little for a while the talk goes on without,
+  `+talk_worth`, and tries again.
 
 * Its folder is the third argument of `(Language)` and `(Talk)`, or `draft/` in
   the model's own folder or beside it. With none there, or one that is not as
@@ -147,12 +147,22 @@ wrong word.
   attention finds is one too, while all it looks at is 2,048 places: 6
   milliseconds where it was 174.
 
-* **Fewer than 33 tokens are taken eight at a time**, `shaders/linear.shader`, a
-  thread a part of a row by all eight, as the reading and the unpacking of a
-  byte is what costs. Up to four go along each row, as the bytes are in memory:
-  one part of every row and then the next took twice as long for a matrix that
-  is bigger than what the GPU has of its own, and a bench of a small matrix does
-  not show it.
+* **Two to 32 tokens are taken eight at a time** by the GPU's own matrices,
+  `shaders/product_few.shader`, a block of 8 rows by 512 of their bytes. For one
+  token the time is that of reading the bytes, for four it was the arithmetic,
+  100 microseconds for the largest matrix of a layer and now 75, and eight cost
+  no more than four.
+
+* **An expert that several of a few tokens want is read the once**, by the first
+  of them for all, `shaders/sharing.shader`: of eight tokens in a row only half
+  of the experts they want are another. Under five it gains nothing.
+
+* **A few rows, tokens or experts to a thread is slower,** each of them tried:
+  fewer threads, each of which waits longer. So is half precision no quicker,
+  nor to ask for more words before the first is used. A kernel is best tried by
+  itself, in a chain of its like on matrices of the real size. To leave one out
+  of the middle of the real list misleads, as what is round it then overlaps;
+  what each adds is seen by taking them off the end.
 
 * **The next token's kernels are put in their list while the GPU is at this
   one**, as they are the same whatever it is, `(:next_made)`. The GPU waited for
