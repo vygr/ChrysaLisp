@@ -17,5 +17,5 @@
 	(for (k 0 32)
 		(defq four (work4 (+ from at (* k 4))))
 		(setq sum (+ sum (dot four four))))
-	(elem-set work (+ to i) (* (elem-get work (+ from i)) (under-root (/ sum (float +head))) (half much (- i at))
+	(elem-set work (+ to (* token +heads_apart) c) (* (elem-get work (+ from i)) (under-root (/ sum (float +head))) (half much (- i at))
 		(sigmoid (parts-sum (+ rows (* (+ (* token +delta_rows) +delta_gate c) parts)) parts)))))

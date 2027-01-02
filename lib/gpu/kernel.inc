@@ -25,7 +25,7 @@
 	(eql (get '*sh_lanes* *root_env*) :yes))
 
 (defun sh-matrices? (program)
-	;is this a product that this node's GPU has matrices for: Apple's own have, those of other makers in a Mac have not
+	;is this a product, or runs of numbers, that this node's GPU has matrices and sums over 32 threads for: Apple's own have, those of other makers in a Mac have not
 	(and (= (gpu-format) +gpu_code_msl) (eql (str (cpu)) "arm64") (shader-product program) (sh-lanes?)))
 
 (defun sh-group-size (program)
@@ -39,7 +39,7 @@
 	(defq bufs (shader-buffers program) reads (length (filter (# (eql (third %0) :read)) bufs)) matrices (sh-matrices? program)
 		layout (list reads (- (length bufs) reads) 1 (sh-group-size program) 1 1))
 	(case (gpu-format)
-		(+gpu_code_msl (list (if matrices (shader-msl-product program) (shader-msl-kernel program)) layout))
+		(+gpu_code_msl (list (cond ((not matrices) (shader-msl-kernel program)) ((sh-turns? (shader-product program)) (shader-msl-turns program)) ((shader-msl-product program))) layout))
 		(+gpu_code_spirv (list (shader-spirv-kernel program) layout))))
 
 (defun shader-gpu-kernel (program)

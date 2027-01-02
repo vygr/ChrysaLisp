@@ -28,4 +28,4 @@
 
 (defun spread :int (:int token one)
 	;where one of what a team wants has its +expert numbers of a token
-	(* (+ (* token team +taken) one) +expert))
+	(+ (* (+ (* token team +taken) one) +expert) (* token +gap)))

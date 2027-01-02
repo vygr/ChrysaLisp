@@ -115,7 +115,7 @@
 	*sh_others* '(not float int bits-float unpack-unorm pow atan2 clamp mix dot cross length normalize reflect texture elem-get jitter)
 	;of ints, and >> keeps the sign, as a GPU's does
 	*sh_bits* '(logand logior logxor << >>)
-	*sh_words* '(defq enums bits definput defconst defglobal defattr definstance defvarying deftexture defbuffer defseen defreversed defexact defproduct defun
+	*sh_words* '(defq enums bits definput defconst defglobal defattr definstance defvarying deftexture defbuffer defseen defreversed defexact defproduct defturns defun
 		defq setq if when cond progn for break return elem-set))
 
 (enums +program 0
@@ -961,6 +961,52 @@
 						(vec4 (elem-get ,lines_in product_v) (elem-get ,lines_in (+ product_v 1)) (elem-get ,lines_in (+ product_v 2)) (elem-get ,lines_in (+ product_v 3))))))))
 			(elem-set ,buffer product_at product_sum))))
 
+;a kernel each of whose indices is a run of numbers that are changed together, (defturns run count) or (defturns run count
+;told): a sum is made over all of them, each is changed by that, and so on by turns. It gives (place i) where in the buffer
+;run its numbers are, (term i t four k by) a :vec2 of what is added up when t turns are done, of four of them from k on,
+;(change i t sum) a :vec2 of what that sum comes to, and (next i t four k by change) what the four are after that turn. If
+;there are, (by i t k) is four numbers that turn t goes by, which are read the once for +turns_team runs, so have to be the
+;same for those, else they are 0, (had i k) is what four are to begin with, else what is there, (kept i) where in run those go as well, (turns i) how
+;many turns there are, else one, and (tell i t) where in the buffer told the first of the sum after t turns goes, less than 0
+;nowhere. Here it is a main as any other, which has the numbers in the buffer from turn to turn. On a GPU that has sums
+;over threads they are in the registers of a few, and no thread waits for the memory but to begin with
+(defq +turns_most 65536 +turns_lanes 32 +turns_team 4
+	+turns_wants (cat "a run of turns has (place i) an :int, (term i t four k by) and (change i t sum) a :vec2, and (next i t four k by change) "
+		"a :vec4, and may have (by i t k) and (had i k) a :vec4, and (kept i), (turns i) and (tell i t) an :int"))
+
+(defun sh-turns-team (count)
+	;how many runs go together there: short ones fill a thread's registers by a few
+	(if (<= count (* +turns_lanes 4)) +turns_team 1))
+
+(defun sh-turns? (product)
+	;is what (shader-product) says of a kernel that is runs of numbers
+	(and (> (length product) 4) (eql (elem-get product 4) :turns)))
+
+(defun sh-turns-main (form has)
+	;the main of that one, of those of its functions that there are, (has name)
+	(bind '(& buffer count &optional told) form)
+	(each (# (unless (has %0) (sh-err +turns_wants %0))) (cat '(place term change next) (if told '(tell) '())))
+	(defq four `(vec4 (elem-get ,buffer turns_x) (elem-get ,buffer (+ turns_x 1)) (elem-get ,buffer (+ turns_x 2)) (elem-get ,buffer (+ turns_x 3)))
+		by (lambda (turn) (if (has 'by) `(by turns_i ,turn (* turns_k 4)) '(vec4 0.0)))
+		sets (lambda (at) `((elem-set ,buffer ,at (:x turns_four)) (elem-set ,buffer (+ ,at 1) (:y turns_four))
+			(elem-set ,buffer (+ ,at 2) (:z turns_four)) (elem-set ,buffer (+ ,at 3) (:w turns_four)))))
+	`(defun main :void (:int turns_i)
+		(defq turns_at (place turns_i) turns_all ,(if (has 'turns) '(turns turns_i) 1) turns_sum (vec2 0.0))
+		(for (turns_k 0 :turns_fours)
+			(defq turns_x (+ turns_at (* turns_k 4)) turns_four ,(if (has 'had) '(had turns_i (* turns_k 4)) four))
+			~(if (has 'had) (sets 'turns_x) '())
+			~(if (has 'kept) (sets '(+ (kept turns_i) (* turns_k 4))) '())
+			(setq turns_sum (+ turns_sum (term turns_i 0 turns_four (* turns_k 4) ,(by 0)))))
+		(for (turns_t 0 ,+turns_most)
+			~(if told `((defq turns_to (tell turns_i turns_t)) (if (>= turns_to 0) (elem-set ,told turns_to (:x turns_sum)))) '())
+			(when (>= turns_t turns_all) (break))
+			(defq turns_change (change turns_i turns_t turns_sum))
+			(setq turns_sum (vec2 0.0))
+			(for (turns_k 0 :turns_fours)
+				(defq turns_x (+ turns_at (* turns_k 4)) turns_four (next turns_i turns_t ,four (* turns_k 4) ,(by 'turns_t) turns_change))
+				~(sets 'turns_x)
+				(setq turns_sum (+ turns_sum (term turns_i (+ turns_t 1) turns_four (* turns_k 4) ,(by '(+ turns_t 1)))))))))
+
 (defun shader-compile (forms &optional head_only)
 	; (shader-compile forms [head_only]) -> program
 	;with head_only only what a caller of a ready made function needs is
@@ -977,6 +1023,10 @@
 			upto (some (# (if (list? %0) (and (eql (first %0) 'defun) (eql (second %0) 'upto)))) forms) wants (some (# (if (list? %0) (and (eql (first %0) 'defun) (eql (second %0) 'wanted)))) forms))
 		(setq forms (cat (slice others 0 at) (list form) (slice others at -1) (list (if (sh-product-bytes? form) (sh-product-bytes-main form wants)
 				(apply (const sh-product-main) (cat (list (second form) wants upto start) (sh-product-block form))))))))
+	(when (defq form (some (# (if (list? %0) (if (eql (first %0) 'defturns) %0))) forms))
+		(defq others (filter (# (nql %0 form)) forms) at (some (# (if (list? %0) (if (eql (first %0) 'defun) (!)))) others))
+		(setq forms (cat (slice others 0 at) (list form) (slice others at -1)
+			(list (sh-turns-main form (lambda (fn) (some (# (if (list? %0) (and (eql (first %0) 'defun) (eql (second %0) fn)))) others)))))))
 	(each (lambda (form)
 			;a big one takes a while, the node's other tasks have their turns
 			(task-slice)
@@ -1057,6 +1107,16 @@
 							(list (sym "+product_lines") :int :enum (first (sh-product-block form)))
 							(list (sym "+product_rows") :int :enum (second (sh-product-block form))))
 						(setq product (cat (list product name) (sh-product-block form) (if (sh-product-bytes? form) (slice form 4 6) '())))))
+				((eql op 'defturns)
+					;a kernel of runs of numbers, (shader-product): how many of them a group of threads has, by one
+					(unless (<= 2 n 3) (sh-err "wrong number of args" form))
+					(if product (sh-err "a kernel is one product" form))
+					(setq product :t)
+					(unless head_only
+						(unless (and (eql (second (defq e (sh-const-int (third form)))) :lit) (> (setq product (third e)) 0) (= (% product (* +turns_lanes 4)) 0))
+							(sh-err "a run is of a whole number of 128s" form))
+						(push syms (list :turns_fours :int :enum (/ product 4)))
+						(setq product (list product name (sh-turns-team product) 1 :turns (if (= n 3) (last form))))))
 				((eql op 'defbuffer)
 					;an array of a kernel, of 32 bit floats or ints, that it reads,
 					;or reads and writes, given beside the inputs, or of a pixel
@@ -1146,7 +1206,14 @@
 	(and seen (nql kind :pixel) (sh-err "only a pixel shader is seen through" 'defseen))
 	(and reversed (nql kind :vertex) (sh-err "only a vertex shader has its depth reversed" 'defreversed))
 	(and exact (nql kind :pixel) (sh-err "only a pixel shader is exact" 'defexact))
-	(and product (not head_only)
+	(and product (not head_only) (sh-turns? product)
+		(each (lambda ((name type args must))
+				(defq f (sh-func name))
+				(if (if f (nand (eql (second f) type) (lmatch? (map (const second) (third f)) args)) must)
+					(sh-err +turns_wants name)))
+			`((place :int (:int) :t) (term :vec2 (:int :int :vec4 :int :vec4) :t) (change :vec2 (:int :int :vec2) :t) (next :vec4 (:int :int :vec4 :int :vec4 :vec2) :t)
+				(by :vec4 (:int :int :int) :nil) (had :vec4 (:int :int) :nil) (kept :int (:int) :nil) (turns :int (:int) :nil) (tell :int (:int :int) ,(last product)))))
+	(and product (not head_only) (not (sh-turns? product))
 		(each (lambda ((name type args))
 				(unless (and (defq f (sh-func name)) (eql (second f) type) (lmatch? (map (const second) (third f)) args))
 					(sh-err (cat "a product has (left block line k) and (right block row k), a :vec4, and (place block line row), an :int, and "
@@ -1188,7 +1255,8 @@
 (defun shader-product (program)
 	; (shader-product program) -> :nil | (num name num num [name name])
 	;of a kernel that is a product, (defproduct), how many numbers each sum is of, the buffer they go in, and the lines and
-	;the rows of a block. Of one by a matrix of bytes the buffers of its lines and its bytes too
+	;the rows of a block. Of one by a matrix of bytes the buffers of its lines and its bytes too. Of one that is runs of numbers,
+	;(defturns), how long one is, its buffer, how many go together, 1, :turns and the buffer of what is told or :nil
 	(shader-stage-of (shader-full program) +stage_product))
 
 (defun shader-const (program name)

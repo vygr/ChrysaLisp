@@ -15,5 +15,5 @@
 	(for (k 0 +kept_most)
 		(when (>= k parts) (break))
 		(setq sum (+ sum (elem-get work (+ at (* c parts) k))) all (+ all (elem-get work (+ at (* +full_head parts) k)))))
-	(elem-set work (+ to i) (* (/ sum all)
+	(elem-set work (+ to i (* token +gap)) (* (/ sum all)
 		(sigmoid (elem-get work (+ rows (* token +full_rows) (* head 2 +full_head) +full_head c))))))

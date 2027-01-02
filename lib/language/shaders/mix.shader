@@ -16,5 +16,5 @@
 	(defq token (/ i +wide) c (- i (* token +wide)) sum 0.0)
 	(for (s 0 +streams)
 		(defq at (+ (* token +streams_wide) (* s +wide) c))
-		(setq sum (+ sum (* (elem-get work (+ from at)) (sigmoid (elem-get work (+ gates at)))))))
+		(setq sum (+ sum (* (elem-get work (+ from at (* token +gap))) (sigmoid (elem-get work (+ gates at)))))))
 	(elem-set work (+ to (* token apart) c) (/ sum (float +streams))))

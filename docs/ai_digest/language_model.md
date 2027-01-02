@@ -9,7 +9,7 @@ its answers from it, `docs/apps/agent.md`, and so can any app.
 It is of one make of model, and says so of any other: 35 billion weights of 8
 bits, 36 GB of them on the GPU, so it is for a machine with 64 GB of memory that
 its GPU shares. On an M4 Max it is loaded in 8.5 seconds, hears 1,000 tokens a
-second and says 75, and 100 to 155 with a drafter.
+second and says 76, and 100 to 160 with a drafter.
 
 ```vdu
 (import "lib/language/talk.inc")
@@ -107,9 +107,11 @@ wrong word.
   half two to six.
 
 * **How much it gives goes by the text.** On an M4 Max whole answers, thought
-  aloud first, go at 114 tokens a second of prose and 156 of code, where they
-  are 75 with no drafter. Where it gives too little for a while the talk goes on
-  without, `+talk_worth`, and tries again.
+  aloud first, go at 125 tokens a second of prose and 162 of code, where they
+  are 76 with no drafter. Where it gives too little for a while the talk goes on
+  without, `+talk_worth`, and tries again. That number is how many words by
+  themselves a round costs, so it goes down as a round gets quicker: left at 1.9
+  where 1.6 was true, it cost a tenth of the speed of prose.
 
 * **It picks from the words that are used most** while all the last 32 tokens are
   of those, `+talk_common`: the first 98,304 of 248,320, which is so in nine
@@ -143,9 +145,22 @@ wrong word.
   mostly of the giving; in a list it is 4, and the list is made once and used
   for every token after.
 
-* **A column of a linear attention is a thread's,** of a few tokens. It has
-  nothing to do with the others, so a thread takes it through all of them by
-  itself.
+* **A column of a linear attention is in the registers of 32 threads,** of a few
+  tokens, `shaders/delta.shader`. It has nothing to do with the others, so a
+  thread once took one through all the tokens by itself, its 128 numbers in
+  memory: 4,096 threads, where the GPU has room for ten times that, each waiting
+  for what it had just written. Now 32 threads have four columns, 16 numbers
+  each, and only sums go between them: 33 microseconds of four tokens are 15,
+  and 54 of eight are 20. It is a run of numbers by turns, `(defturns)` of the
+  shader language. The size that each stream is brought to is another, with the
+  one turn, one step where it was two.
+
+* **Tokens side by side are not a power of two apart.** What a product has as
+  its lines were 2,048 numbers long, one right after the other, and eight such
+  lines are in each other's way in the GPU's cache. With 16 numbers between them,
+  `+gap`, the same product of the largest matrix went from 72 microseconds to 60
+  by itself, and one of eight rows of 8,192 from 16 to 10. In the whole it is
+  less, as not all that was waited for was that.
 
 * **Of many it is 64 tokens at a time, as products**,
   `shaders/delta_block.shader`. What a token adds goes by what it finds, and
@@ -194,17 +209,18 @@ wrong word.
   where of 256 it is 8, and half of a block was nobody's: that is why it is 512.
 
 * **Eight queries of a token look at the same places.** They share a key, so
-  what they find, `shaders/values_many.shader`, is the product of eight lines by
+  what they find, `shaders/values.shader`, is the product of eight lines by
   the values of those 2,052 places, each of which is then read once for the
   eight: 0.9 milliseconds for 256 tokens, where it was 19. A text of 4,096
   tokens was heard at 600 a second, and is at 840.
 
-* **What is good for many tokens is not for a few.** For one to four the same
-  product made speaking a tenth slower, as it is one long wait where there were
-  many short ones side by side. And to ask of each place if it is a token's, in
-  a kernel that only looks for the most of 128 numbers, cost an eighth of all
-  the time there is. So each way has kernels of its own, and both are timed
-  after any change to either.
+* **What is good for many tokens is not for a few, till it is known why.** For
+  one to four the same product made speaking a tenth slower, and for a while
+  there were kernels of their own for few. It was one long wait where there had
+  been many short ones side by side. With the places cut in parts of 512, added
+  up after, and a place with no token given a score so low that nothing has to
+  ask of it again, the one way does for all: level at four tokens, and a quarter
+  off the whole attention at eight. Both are timed after any change to either.
 
 * **Up to 32 tokens are taken eight at a time** by the GPU's own matrices,
   `shaders/product_few.shader`, a block of 8 rows by 512 of their bytes. With few
@@ -217,7 +233,9 @@ wrong word.
   many there are. Of four tokens in a row, five in six of the experts wanted are
   wanted by one or two, so this is for the drafter's rounds as much as for a
   token by itself. With three or four to a row there are no registers for it,
-  and it is half as slow again.
+  and it is half as slow again. Four threads to a row, one for each token, that
+  pass its weights round, are no quicker than the matrices, and nor is what the
+  tokens are kept in halves, so that they fit, but for the largest one.
 
 * **An expert that several of a few tokens want is read the once**, by the first
   of them for all, `shaders/sharing.shader`: of eight tokens in a row only half

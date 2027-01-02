@@ -14,7 +14,7 @@
 (definput :int to 0)
 
 (defun was :float (:int c t)
-	(if (< t 0) (elem-get state (+ kept (* c +piece_back) +piece_back t)) (elem-get work (+ from (* t +streams_wide) c))))
+	(if (< t 0) (elem-get state (+ kept (* c +piece_back) +piece_back t)) (elem-get work (+ from (* t +streams_apart) c))))
 
 (defun main :void (:int i)
 	(for (t 0 +tokens_most)

@@ -9152,9 +9152,9 @@ a linear attention
 ### halves-by
 
 ```code
-(halves-by tokens key first_row rows wide from stride to)
+(halves-by tokens key first_row rows wide from stride to [gap])
 
-some of the rows of a matrix of halves by the numbers of each token, each answer whole
+some of the rows of a matrix of halves by the numbers of each token, each answer whole, the tokens so much further apart
 ```
 
 ### handler
@@ -19842,7 +19842,7 @@ default, min or max of an input
 ### sh-matrices?
 
 ```code
-is this a product that this node's GPU has matrices for: Apple's own have, those of other makers in a Mac have not
+is this a product, or runs of numbers, that this node's GPU has matrices and sums over 32 threads for: Apple's own have, those of other makers in a Mac have not
 ```
 
 ### sh-name
@@ -20013,6 +20013,24 @@ of whoever calls. type, name and expr are the back end's own, of a
 type, a name and an expression. An if and a for have blocks in them:
 what is still to come is a list, the next thing last, a statement and
 how far in it is, or a line that closes what was opened before it
+```
+
+### sh-turns-main
+
+```code
+the main of that one, of those of its functions that there are, (has name)
+```
+
+### sh-turns-team
+
+```code
+how many runs go together there: short ones fill a thread's registers by a few
+```
+
+### sh-turns?
+
+```code
+is what (shader-product) says of a kernel that is runs of numbers
 ```
 
 ### sh-zero
@@ -20495,6 +20513,15 @@ a kernel that is a product, (defproduct), as Apple's GPUs are quickest at it. Th
 (msl-product-threads) for each block
 ```
 
+### shader-msl-turns
+
+```code
+(shader-msl-turns program) -> str
+
+a kernel that is runs of numbers, (defturns), with sums over threads. The entry point is kernel_main, a group of
++turns_lanes for each few runs
+```
+
 ### shader-msl-vertex
 
 ```code
@@ -20568,7 +20595,8 @@ indices as the tile has pixels
 (shader-product program) -> :nil | (num name num num [name name])
 
 of a kernel that is a product, (defproduct), how many numbers each sum is of, the buffer they go in, and the lines and
-the rows of a block. Of one by a matrix of bytes the buffers of its lines and its bytes too
+the rows of a block. Of one by a matrix of bytes the buffers of its lines and its bytes too. Of one that is runs of numbers,
+(defturns), how long one is, its buffer, how many go together, 1, :turns and the buffer of what is told or :nil
 ```
 
 ### shader-range

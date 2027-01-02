@@ -299,6 +299,47 @@
 		(list "many lines by bytes" "(defproduct out 128 :bytes xs ys :many)" 128 20 1 (* +product_many +product_rows))))
 (assert-error "a product says how its matrices are had" (kt-src "(defbuffer b :float :write) (defproduct b 64) (defun left :vec4 (:int block line k) (vec4 1.0))") {Shader, })
 
+;runs of numbers changed by turns: six of 128, so the last few that go together are not all there, each told by turns what it
+;comes to against some numbers, and then moved toward those by as much. What it was at first is kept beside it, and it
+;begins with one more than is there. And one of 512 that is only brought to a size, where it is, with nothing else asked
+(defq kt_many 6 kt_long 128 kt_turns 3 kt_runs (kt_some (* kt_many kt_long) 7919) kt_by (kt_some (* kt_turns kt_long) 6151)
+	kt_told (fill (floats) (* kt_many (inc kt_turns)) 0f)
+	kt_want (apply (const cat) (map! (lambda () (defq run (!) x (nums-add (slice kt_runs (* run kt_long) (* (inc run) kt_long)) (fill (floats) kt_long 1f)))
+		(times (inc kt_turns) (defq turn (!) by (if (< turn kt_turns) (slice kt_by (* turn kt_long) (* (inc turn) kt_long)) (fill (floats) kt_long 0f))
+			much (+ (nums-dot x x) (* (nums-dot x by) (n2f run)) (* 4f (n2f turn))))
+			(elem-set kt_told (+ (* run (inc kt_turns)) turn) much)
+			(if (< turn kt_turns) (setq x (nums-add (nums-scale x 0.5f) (nums-scale by (+ (/ much 1000f) (n2f turn) (* 0.25f (n2f run)))))))) x) '() 0 kt_many))
+	kt_turned (kt-src "(defbuffer bys :float :read) (defbuffer runs :float :write) (defbuffer told :float :write) (definput :int all 1)"
+		"(defturns runs 128 told)"
+		"(defun place :int (:int i) (* i 128))"
+		"(defun kept :int (:int i) (* (+ i 6) 128))"
+		"(defun turns :int (:int i) all)"
+		"(defun four :vec4 (:int at) (vec4 (elem-get runs at) (elem-get runs (+ at 1)) (elem-get runs (+ at 2)) (elem-get runs (+ at 3))))"
+		"(defun had :vec4 (:int i k) (+ (four (+ (* i 128) k)) (vec4 1.0)))"
+		"(defun by :vec4 (:int i t k) (defq at (+ (* t 128) k) out (vec4 0.0)) (if (< t all) (setq out (vec4 (elem-get bys at) (elem-get bys (+ at 1)) (elem-get bys (+ at 2)) (elem-get bys (+ at 3))))) out)"
+		"(defun term :vec2 (:int i t :vec4 x :int k :vec4 b) (vec2 (+ (dot x x) (* (dot x b) (float i)) (* 0.125 (float t))) 1.0))"
+		"(defun change :vec2 (:int i t :vec2 sum) (vec2 (* 16.0 (/ 1.0 (:y sum)) (:x sum) 0.002) (+ (float t) (* 0.25 (float i)))))"
+		"(defun next :vec4 (:int i t :vec4 x :int k :vec4 b :vec2 much) (+ (* x 0.5) (* b (+ (:x much) (:y much)))))"
+		"(defun tell :int (:int i t) (+ (* i 4) t))")
+	kt_sized (kt-src "(defbuffer runs :float :write) (defturns runs 512) (defun place :int (:int i) (* i 512)) (defun kept :int (:int i) (* (+ i 2) 512))"
+		"(defun term :vec2 (:int i t :vec4 x :int k :vec4 b) (vec2 (dot x x) (:x b)))"
+		"(defun change :vec2 (:int i t :vec2 sum) (vec2 (/ 1.0 (sqrt (:x sum))) (:y sum)))"
+		"(defun next :vec4 (:int i t :vec4 x :int k :vec4 b :vec2 much) (+ (* x (:x much)) (vec4 (:y much))))")
+	kt_by_turns (lambda (gpu?)
+		(defq runs (cat kt_runs (fill (floats) (length kt_runs) 0f)) told (fill (floats) (length kt_told) 0f) sized (cat (kt_some 1024 7919) (fill (floats) 1024 0f))
+			near (# (every (lambda (a b) (< (abs (- a b)) 0.002f)) %0 %1)))
+		(each (lambda ((prog vals count bufs)) (defq kernel (if gpu? (shader-gpu-kernel prog)))
+				(shader-run prog (shader-vp-kernel prog) kernel vals 0 count bufs) (if kernel (gpu-kernel-free kernel)))
+			(list (list kt_turned (list (list 'all kt_turns)) kt_many (list kt_by runs told)) (list kt_sized '() 2 (list sized))))
+		(defq was (kt_some 1024 7919))
+		(list (near kt_want runs) (near (nums-add kt_runs (fill (floats) (length kt_runs) 1f)) (slice runs (length kt_runs) -1)) (near kt_told told) (near was (slice sized 1024 -1))
+			(every (# (near (slice sized %0 %1) (nums-scale (defq x (slice was %0 %1)) (/ 1f (sqrt (nums-dot x x)))))) '(0 512) '(512 1024)))))
+(assert-list-eq "runs changed by turns, what they were, what was told and one brought to a size, on the CPU" '(:t :t :t :t :t) (kt_by_turns :nil))
+(if (/= (gpu-format) +gpu_code_none)
+	(assert-list-eq "the same on the GPU" '(:t :t :t :t :t) (kt_by_turns :t))
+	(test-skip "the same on the GPU" "this node has no GPU"))
+(assert-error "runs of turns say what is added up" (kt-src "(defbuffer b :float :write) (defturns b 128) (defun place :int (:int i) i)") {Shader, a run of turns})
+
 (undef (env) 'kt-src 'kt-refused 'kt-zeros 'kt-fzeros 'kt_prog 'kt_n 'kt_from 'kt_to 'kt_vals 'kt_src 'kt_cols
 	'kt_cdst 'kt_cpk 'kt_native 'kt_vdst 'kt_vpk 'kt_kernel 'kt_bufs 'kt_new 'kt_at
 	'kt-math)

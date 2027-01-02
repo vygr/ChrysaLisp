@@ -28,7 +28,7 @@
 	+talk_guesses 7 +talk_sure 0.3f +talk_common 98304 +talk_lately 32
 	;a guess costs as much as so many words by themselves. When of late it gave no more, this many are said with none, and
 	;then it is tried again
-	+talk_worth 1.9f +talk_again 24)
+	+talk_worth 1.6f +talk_again 24)
 
 ;what a talk is put by as: what was heard, and when it was last gone on from
 (enums +put 0

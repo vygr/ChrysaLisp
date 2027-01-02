@@ -341,6 +341,81 @@
 	"	}"
 	"}" ""))
 
+;runs of numbers changed by turns, (defturns): 32 threads have as many as fill their registers, each of them some of each run,
+;and the sums are over the threads. Nothing is read twice, and it is written at the end
+(defq +msl_turns_body ''(
+	"{"
+	"	const int FOURS = COUNT / (LANES * 4);"
+	"	int base = inputs.range_from + int(tg.x) * TEAM, team = min(TEAM, inputs.range_to - base), turns = TURNS, mine = int(li) % TEAM;"
+	"	if (team <= 0) return;"
+	"	float4 x[TEAM][FOURS], by[FOURS];"
+	"	float2 sums[TEAM];"
+	"	for (int f = 0; f < FOURS; f++) { int k = (f * LANES + int(li)) * 4, t = 0; by[f] = BY; }"
+	"	for (int c = 0; c < TEAM; c++)"
+	"	{"
+	"		int i = base + min(c, team - 1), at = s.place_(i);"
+	"		sums[c] = 0.0f;"
+	"		for (int f = 0; f < FOURS; f++)"
+	"		{"
+	"			int k = (f * LANES + int(li)) * 4;"
+	"			x[c][f] = HAD;"
+	"			sums[c] += s.term_(i, 0, x[c][f], k, by[f]);"
+	"		}"
+	"		KEPT"
+	"	}"
+	"	for (int c = 0; c < TEAM; c++) sums[c] = simd_sum(sums[c]);"
+	"	for (int t = 0; t < turns; t++)"
+	"	{"
+	"		TELL"
+	"		float2 change = s.change_(base + min(mine, team - 1), t, sums[mine]), changes[TEAM];"
+	"		for (int c = 0; c < TEAM; c++) changes[c] = simd_broadcast(change, c);"
+	"		float4 was[FOURS];"
+	"		for (int f = 0; f < FOURS; f++) { was[f] = by[f]; int k = (f * LANES + int(li)) * 4; { int t_ = t; int t = t_ + 1; if (MORE) by[f] = BY; } }"
+	"		for (int c = 0; c < TEAM; c++)"
+	"		{"
+	"			int i = base + min(c, team - 1);"
+	"			sums[c] = 0.0f;"
+	"			for (int f = 0; f < FOURS; f++)"
+	"			{"
+	"				int k = (f * LANES + int(li)) * 4;"
+	"				x[c][f] = s.next_(i, t, x[c][f], k, was[f], changes[c]);"
+	"				if (MORE) sums[c] += s.term_(i, t + 1, x[c][f], k, by[f]);"
+	"			}"
+	"		}"
+	"		if (MORE) for (int c = 0; c < TEAM; c++) sums[c] = simd_sum(sums[c]);"
+	"	}"
+	"	{ int t = turns; TELL }"
+	"	for (int c = 0; c < team; c++)"
+	"	{"
+	"		int at = s.place_(base + c);"
+	"		for (int f = 0; f < FOURS; f++) *(device packed_float4 *)(s.BUFFER + at + (f * LANES + int(li)) * 4) = packed_float4(x[c][f]);"
+	"	}"
+	"}" ""))
+
+(defun shader-msl-turns (program)
+	; (shader-msl-turns program) -> str
+	;a kernel that is runs of numbers, (defturns), with sums over threads. The entry point is kernel_main, a group of
+	;+turns_lanes for each few runs
+	(bind '(count buffer team & & told) (shader-product program))
+	(defq lines (cat *msl_head*) has (lambda (name) (some (# (eql (first %0) name)) (shader-funcs program))))
+	(msl-inputs program lines)
+	(msl-struct program lines)
+	(each (# (push lines (cat "#define " (first %0) " " (str (second %0)))))
+		(list (list "COUNT" count) (list "LANES" +turns_lanes) (list "TEAM" team) (list "BUFFER" (msl-name buffer))
+			(list "HAD" (if (has 'had) "s.had_(i, k)" "float4(*(device packed_float4 *)(s.BUFFER + at + k))"))
+			(list "KEPT" (if (has 'kept) "if (c < team) for (int f = 0; f < FOURS; f++) *(device packed_float4 *)(s.BUFFER + s.kept_(i) + (f * LANES + int(li)) * 4) = packed_float4(x[c][f]);" ""))
+			(list "BY" (if (has 'by) "s.by_(base, t, k)" "0.0f"))
+			(list "TURNS" (if (has 'turns) "s.turns_(base)" "1")) (list "MORE" (if told "true" "t + 1 < turns"))
+			(list "TELL" (if told (cat "if (int(li) < team) { int to = s.tell_(base + int(li), t); if (to >= 0) s." (msl-name told) "[to] = sums[li].x; }") ""))))
+	(push lines (cat "kernel void kernel_main(constant Inputs &inputs [[buffer(0)]]" (msl-buffer-params program 1)
+			", uint3 tg [[threadgroup_position_in_grid]], uint li [[thread_index_in_threadgroup]])"))
+	(push lines "{" "	Shader s;")
+	(msl-set-inputs program lines)
+	(msl-set-buffers program lines)
+	(push lines "	s.shader_init();")
+	(each! (# (push lines %0)) (list +msl_turns_body) 1)
+	(join lines "\n"))
+
 (defun msl-lanes-kernel ()
 	; (msl-lanes-kernel) -> str
 	;which two numbers of a matrix each thread has is not in Apple's book, only so on every one of its GPUs so far: each

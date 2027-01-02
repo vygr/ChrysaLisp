@@ -15,13 +15,16 @@
 	;so many bytes have a scale and a bias of their own, a group
 	+group 64 +group_ints 16
 	;the most parts of a row, the most tokens taken at once, and the most parts of the places a full attention looks at
-	+size_parts 16 +parts_most 32 +tokens_most 512 +kept_most 16
+	+parts_most 32 +tokens_most 512 +kept_most 16
 	;the streams a token goes through the layers in, how wide each is, and both
-	+streams 4 +wide 2048 +streams_wide 8192
+	+streams 4 +wide 2048 +streams_wide 8192 +streams_apart 8208
+	;tokens a product has as its lines are this much further apart than they are wide: a power of two apart they are in each
+	;other's way in the GPU's cache, and a product of a few is a sixth slower
+	+gap 16 +wide_apart 2064
 	;what a mix of the streams is worked out from is so wide, and after it is how much of an answer each takes
 	+mix 256 +mix_rows 260
 	;a linear attention's heads, and of them those that have a key, each so wide
-	+heads 32 +key_heads 16 +head 128 +heads_wide 4096 +keys_wide 2048
+	+heads 32 +key_heads 16 +head 128 +heads_wide 4096 +heads_apart 4112 +keys_wide 2048
 	;where the rows are of the one matrix its four are laid as: query, key and value, the gate, how much is
 	;written and how much is let go of
 	+delta_gate 8192 +delta_write 12288 +delta_forget 12320 +delta_rows 12352
@@ -55,13 +58,13 @@
 	+best 20 +best_two 40 +best_lists 12
 	;the drafter, a small model that guesses a few tokens: its layers, what it is told of the big one, as wide as so many of
 	;its layers, and the most tokens of a guess with the one it goes on from
-	+draft_layers 5 +draft_wide 10240 +draft_most 8
+	+draft_layers 5 +draft_wide 10240 +draft_apart 10256 +draft_most 8
 	;its heads, and of them those that have a key, each so wide, and as much of it as is turned
 	+draft_heads 16 +draft_keys 2 +draft_shared 8 +draft_head 128 +draft_turned 64 +draft_keys_wide 256 +draft_out 129
 	;where the rows are of the one matrix its three are laid as, and how many places it looks back at
 	+draft_key 2048 +draft_rows 2560 +draft_back 2047
 	;its convolution is of a token and the one before, by groups of so many numbers, once before and once after
 	+draft_groups 128 +draft_group 16 +draft_side 256 +draft_sides 512
-	+draft_gate 6144
+	+draft_gate 6144 +draft_gate_apart 6160
 	;each guess is of so many that are likely, by how well one goes after another, each of them so many numbers
 	+draft_choice 16 +draft_rank 256)

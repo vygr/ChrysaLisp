@@ -44,7 +44,7 @@
 	(= (first-of (token-of block) (which-of block)) (+ (* (mod (token-of block) team) +taken) (which-of block))))
 
 (defun left :int (:int block line)
-	(+ from (* (line-of block line) +wide) (* (mod block cuts) +row_part)))
+	(+ from (* (line-of block line) +wide_apart) (* (mod block cuts) +row_part)))
 
 (defun part-of :int (:int block row)
 	(+ (* (+ (* (expert-of block) +expert) (logand (row-of block row) (- +expert 1))) cuts) (mod block cuts)))

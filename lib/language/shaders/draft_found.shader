@@ -13,4 +13,4 @@
 	(for (k 0 +kept_most)
 		(when (>= k parts) (break))
 		(setq sum (+ sum (elem-get work (+ at (* c parts) k))) all (+ all (elem-get work (+ at (* +draft_head parts) k)))))
-	(elem-set work (+ to i) (/ sum all)))
+	(elem-set work (+ to i (* (/ i +wide) +gap)) (/ sum all)))

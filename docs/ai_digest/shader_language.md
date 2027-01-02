@@ -1134,9 +1134,9 @@ only what it is, and the compiler writes the rest:
 
 It is for where the two are worked out or had from here and there. What the eight
 queries of a token find in 2,048 places, each 256 numbers wide,
-`lib/language/shaders/values_many.shader`, is 0.9 milliseconds for 256 tokens on an M4
-Max, and was 19 with each number of it by itself. For one to four tokens it is the
-slower way, as a block is as long as the places are many.
+`lib/language/shaders/values.shader`, is 0.9 milliseconds for 256 tokens on an M4
+Max, and was 19 with each number of it by itself. A block is as long as its `count`, so
+where there are few of them a long one is cut in parts that are added up after.
 
 **A few lines by a matrix of bytes** is a product of another form, as with few lines it
 is how the bytes are read that takes the time. It says where things are, not what they
@@ -1180,6 +1180,46 @@ are:
   `+product_many`, and a group of 128 threads that share the bytes: 5.8 thousand billion
   sums a second, where the few are 3.5. Each 16 of the lines that `lines` says are not
   there cost little.
+
+### Runs of numbers by turns
+
+Some work is a sum over a run of numbers and then a change of each of them by that, once
+or again and again: to bring a vector to a size, or a column of what an attention knows
+through the tokens one after another. A thread that does it alone goes back to memory at
+every turn for what it wrote at the last. It is said as what it is:
+
+```vdu
+(defturns run 128 told)
+(defun place :int (:int i) ...)
+(defun term :vec2 (:int i t :vec4 four :int k :vec4 by) ...)
+(defun change :vec2 (:int i t :vec2 sum) ...)
+(defun next :vec4 (:int i t :vec4 four :int k :vec4 by :vec2 change) ...)
+(defun had :vec4 (:int i k) ...)
+(defun kept :int (:int i) ...)
+(defun turns :int (:int i) ...)
+(defun by :vec4 (:int i t k) ...)
+(defun tell :int (:int i t) ...)
+```
+
+* `(defturns buffer count [told])`: an index is a run of `count` numbers, a whole number of
+  128s, which is at `place` in that buffer when it is done.
+
+* When `t` turns are done `term` is what each four numbers from `k` on give, and the sum of
+  those over the run is two numbers. `change` is what comes of it for turn `t`, worked out
+  once, and `next` is what the four are after that turn.
+
+* The rest need not be there. `had` is what four are to begin with, else what is in the
+  buffer, and `kept` where in it those go as well. `turns` is how many there are, else one.
+  `by` is four numbers that a turn goes by, a key say, read once for `+turns_team` runs side
+  by side, so the same for each of those. With a buffer `told`, `tell` is where in it the
+  first of the sum after `t` turns goes, less than 0 nowhere.
+
+* On Apple's GPUs 32 threads have a run, or four of 128, in their registers, and the sums
+  are over the threads, `(shader-msl-turns)`. Everywhere else it is an ordinary kernel, a
+  run an index, which has its numbers in the buffer from turn to turn.
+
+`lib/language/shaders/delta.shader`, 4,096 runs of 128 by eight turns, is 20 microseconds on
+an M4 Max and was 54 with a thread a run.
 
 A kernel whose index makes one number of little work is mostly the starting of threads:
 eight to an index took a third of the time.
