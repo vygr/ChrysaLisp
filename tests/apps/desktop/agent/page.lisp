@@ -3,7 +3,7 @@
 (import "apps/desktop/agent/page.inc")
 
 (defq ap_says (# (apply (const cat) (cat (list "") (map (# (if (< (logand %0 0xffffffff) 0x7f) (char (logand %0 0xff)) "^")) %0)))))
-(defun ap-rows (kind text width) (map ap_says (part-rows kind text width)))
+(defun ap-rows (kind text width) (map (lambda (row) (ap_says (row-drawn row))) (part-rows kind text width)))
 
 (assert-list-eq "folded at the words, a word too long at the edge, and an empty row after" '("one two" "three" "fourfive" "six" "")
 	(ap-rows :text "one two three fourfivesix" 8))
@@ -15,7 +15,14 @@
 	(map (lambda (text) (/= 1 (length (reduce (# (if (find (>> %1 32) %0) %0 (push %0 (>> %1 32)))) (first (part-rows :text text 40)) (list))))) '("```\n(defq a 1)\n```" "so it is")))
 (assert-list-eq "of what a command printed the first of it, and how much more" '("  1" "  2" "  3" "  4" "  5" "  6" "  and 2 lines more" "")
 	(ap-rows :output "1\n2\n3\n4\n5\n6\n7\n8" 20))
+(assert-eq "what a change brings in and takes out are of two inks" :t (apply (const /=) (map! (# (>> (first %0) 32)) (list (part-rows :change "1 file\n< a\n> b" 20)) 1 3)))
+(assert-list-eq "and a long line of one is all there" '("1 file" "> one two" "  three" "") (map (const trim-end) (ap-rows :change "1 file\n> one two three" 10)))
+(assert-list-eq "one that was made is shown as it was" '((:change "1 file\n> b")) (talk-parts (list (pmap :role "tool" :content (cat +agent_made "1 file\n> b")))))
 (assert-list-eq "a talk in its parts" '((:user "look") (:text "I look") (:command "files x") (:output "x"))
 	(talk-parts (list (pmap :role "user" :content "look")
 		(pmap :role "assistant" :content "I look" :tool_calls (list (pmap :id "1" :function (pmap :name "run" :arguments "{\qcommand\q:\qfiles x\q}"))))
 		(pmap :role "tool" :tool_call_id "1" :content "x"))))
+(defq ap_page (part-rows :text "* one two three\n`c` d\u2022 abcdefghijklm" 9))
+(assert-list-eq "a cell is a byte of what the panel has of it" '(t) (usort (map (# (if (= (length (row-says %0)) (length (row-drawn %0))) 't 'f)) ap_page)))
+(assert-list-eq "what was folded is one line again as it is copied, and a place in it is that of its cell" '("\u2022 one two three\nc d\u2022 abcdefghijklm\n" "two three\nc" "ne")
+	(list (rows-copy ap_page 0 0 0 (dec (length ap_page))) (rows-copy ap_page 6 0 1 2) (rows-copy ap_page 3 0 5 0)))

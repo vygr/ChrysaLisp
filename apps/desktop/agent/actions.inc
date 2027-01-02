@@ -12,6 +12,8 @@
 		+event_copy action-copy
 		+event_drop action-drop
 		+event_stop action-stop
+		+event_yes action-yes
+		+event_no action-no
 		+event_say action-say
 		+event_scroll action-scroll
 		+event_session action-session)
@@ -19,15 +21,14 @@
 	*key_map* (scatter (Fmap)
 		+char_lf action-say
 		+char_cr action-say
-		+char_backspace action-backspace
-		+key_up action-line-up
-		+key_down action-line-down)
+		+char_backspace action-backspace)
 
 	*key_map_control* (scatter (Fmap)
 		(ascii-code "c") action-copy
 		(ascii-code "n") action-new))
 
 ;module
+(export-classes '(Page))
 (export-symbols '(*event_map* *key_map* *key_map_control* config-load config-save sessions-show session-show session-item
-	session-button page-size page-show page-scroll part-add ask-shown ask-ended action-insert action-stop))
+	session-button page-size page-show page-scroll history-move tab-words doing-show state-ask status part-add ask-shown ask-ended action-insert action-stop))
 (env-pop)

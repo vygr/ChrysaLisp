@@ -8,8 +8,6 @@
 +char_lf action-say
 +char_cr action-say
 +char_backspace action-backspace
-+key_up action-line-up
-+key_down action-line-down
 ```
 
 ### *key_map_control*

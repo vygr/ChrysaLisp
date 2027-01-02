@@ -5,7 +5,7 @@
 	:background 4294967295
 	:style :plain
 	:grid 32
-	:next_id 21
+	:next_id 27
 	:items
 	((:list 1)
 		((:list 7)
@@ -19,7 +19,7 @@
 					:id
 					2
 					:items
-					((:list 18)
+					((:list 24)
 						((:list 11)
 							:shape
 							:id
@@ -185,12 +185,32 @@
 								119.00000
 							)
 						)
-						((:list 13)
+						((:list 15)
 							:shape
 							:id
 							12
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							":word_used"
+							:font_size
+							12
+							:pos
+							((:list 2)
+								12.00000
+								136.00000
+							)
+						)
+						((:list 13)
+							:shape
+							:id
+							13
 							:d
-							"M 0 133 L 216.87329 133"
+							"M 0 150 L 216.87329 150"
 							:stroke
 							4282140240
 							:width
@@ -203,7 +223,7 @@
 						((:list 17)
 							:shape
 							:id
-							13
+							14
 							:kind
 							:text
 							:fill
@@ -219,27 +239,7 @@
 							:pos
 							((:list 2)
 								12.00000
-								149.00000
-							)
-						)
-						((:list 15)
-							:shape
-							:id
-							14
-							:kind
-							:text
-							:fill
-							4280296488
-							:stroke
-							0
-							:text
-							:find_matches
-							:font_size
-							12
-							:pos
-							((:list 2)
-								12.00000
-								168.00000
+								166.00000
 							)
 						)
 						((:list 15)
@@ -253,7 +253,7 @@
 							:stroke
 							0
 							:text
-							:find_various
+							:commonest
 							:font_size
 							12
 							:pos
@@ -273,7 +273,7 @@
 							:stroke
 							0
 							:text
-							:insert_word
+							:count_words
 							:font_size
 							12
 							:pos
@@ -293,7 +293,7 @@
 							:stroke
 							0
 							:text
-							:load_words
+							:extend
 							:font_size
 							12
 							:pos
@@ -313,7 +313,7 @@
 							:stroke
 							0
 							:text
-							:pick
+							:find_matches
 							:font_size
 							12
 							:pos
@@ -333,7 +333,7 @@
 							:stroke
 							0
 							:text
-							:sort
+							:find_various
 							:font_size
 							12
 							:pos
@@ -353,12 +353,132 @@
 							:stroke
 							0
 							:text
-							:words
+							:insert_word
 							:font_size
 							12
 							:pos
 							((:list 2)
 								12.00000
+								270.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							21
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:load_words
+							:font_size
+							12
+							:pos
+							((:list 2)
+								108.10059
+								185.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							22
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:pick
+							:font_size
+							12
+							:pos
+							((:list 2)
+								108.10059
+								202.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							23
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:sort
+							:font_size
+							12
+							:pos
+							((:list 2)
+								108.10059
+								219.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							24
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:spell
+							:font_size
+							12
+							:pos
+							((:list 2)
+								108.10059
+								236.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							25
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:used
+							:font_size
+							12
+							:pos
+							((:list 2)
+								108.10059
+								253.00000
+							)
+						)
+						((:list 15)
+							:shape
+							:id
+							26
+							:kind
+							:text
+							:fill
+							4280296488
+							:stroke
+							0
+							:text
+							:words
+							:font_size
+							12
+							:pos
+							((:list 2)
+								108.10059
 								270.00000
 							)
 						)

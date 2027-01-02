@@ -26,6 +26,10 @@
 	(. cased :find_various "hel" '("help" "helD" "helD" "old")))
 (assert-list-eq "none of a prefix there is none of" '() (. cased :find_various "zz"))
 
+;what a prefix goes on with for certain, and the likeliest of a misspelt word
+(assert-list-eq "as far as all agree" '("anana" "" "") (list (. dict :extend "b") (. dict :extend "apple") (. dict :extend "z")))
+(assert-list-eq "two letters turned, one missing, one too many, and two away" '(("fig") ("cherry") ("pear") ("banana")) (map (# (. dict :spell %0)) '("fgi" "chery" "peaar" "bnnanna")))
+
 ; --- An empty dictionary ---
 (assert-list-eq "no words" '() (. (Dictionary 7) :words))
 (assert-list-eq "no matches of none" '() (. (Dictionary 7) :find_matches "a"))

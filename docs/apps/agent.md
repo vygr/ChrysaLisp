@@ -1,8 +1,8 @@
 # Agent
 
 Agent is a helper that is a language model: it answers questions, of the system
-or of anything else, and looks at the files of the system to find out. It only
-reads. The Terminal has it too, as the command `ask`.
+or of anything else, looks at the files of the system to find out, and changes them if
+you say yes to what it shows you. The Terminal has it too, as the command `ask`.
 
 It needs a server of a model on this machine, one that answers the chat
 completions of the web, at `http://127.0.0.1:8000/v1`. There is none in the tree.
@@ -18,10 +18,30 @@ completions of the web, at `http://127.0.0.1:8000/v1`. There is none in the tree
 
 * The line at the bottom is typed in wherever the mouse is in the window. Enter
   asks. One question at a time in a session, but another session may be asked
-  something meanwhile.
+  something meanwhile. Up and down go through what you have asked before, kept from
+  one run to the next, and page up, page down and the wheel move the page.
 
-* The buttons are a new session, a copy of its last answer, delete, which is
-  pressed twice, and stop, which is Esc too.
+* The line under that says what it is at and for how long, and, of a server that
+  tells, if the model is in memory: `model unloaded`, which is loaded again by the
+  next question, `model loading 42%`, or `model loaded`.
+
+* Any of what was said can be selected, by a drag, a double click for a word, three
+  for a line and four for a paragraph, and Ctrl C copies it. Lines that were folded
+  to fit come out whole. With none selected it copies the last answer.
+
+* Tab finishes the word or the path before the cursor, as far as there is only one
+  way for it to go on. Where there are more the line of status has them, the
+  commonest first, and each Tab after that puts the next one in. A word that is
+  misspelt becomes the nearest to it, by its letters and by its sound, and Tab again
+  tries the next.
+
+* It opens as it was left: where it was and how big, the session, what you have
+  asked and a line half typed, kept in `agent.tre` of your home as it goes, not
+  only as it is closed.
+
+* The buttons are a new session, a copy, as Ctrl C, delete, which is
+  pressed twice, and stop, which is Esc too. The tick and the cross are for a
+  change to files, below.
 
 ## The Command
 
@@ -42,6 +62,31 @@ read: `files`, `grep`, `cat`, `head`, `tail`, `wc`, `diff`, `sort`, `unique`,
 command of a pipe is looked at before any is run, `(agent-refuses)` of
 `lib/agent/agent.inc`, and one that is not of these is not run. What it is told
 of the system at the start is `lib/agent/briefing.md`.
+
+## Changing Files
+
+It can change files too, as many as it is asked to, but only if you say so. It
+does it with `edit`, and no other way, `docs/ai_digest/edit_command.md`.
+
+* The edit is done to copies, under `cache/agent/`, and what it would change is
+  shown as `diff` has it: what comes in is green, what goes out is red. Enter or
+  the tick makes it, Esc or the cross leaves it. In the Terminal `ask` waits for
+  a `y`.
+
+* One yes is for all of that edit, a file or a thousand. What you were shown is
+  what is written. If one of the files has been changed meanwhile none of them is.
+
+* An edit that would leave the brackets of a source file not matching is not
+  shown to you, it goes back to be done again.
+
+* A script of `edit` is Lisp, so it is read before it is run: only the `edit-`
+  commands, and Lisp of numbers, strings and lists. There is no `while` and no
+  `until`, as one that never ends could not be stopped.
+
+* Nothing under `obj/`, `cache/`, `keys/` or `.git`, and nothing outside the
+  system, can be changed. It deletes no file.
+
+There is no undo but the one `git` gives you, so commit before a big one.
 
 It can be wrong, and says what is wrong as surely as what is right. Look at the
 file and the line it gives.
@@ -67,6 +112,9 @@ answers.
 
 * `lib/agent/agent.inc` is the helper, `(Agent url model told [session])` and its
   `(:say words)`, which asks, runs what is called, and goes on till it is done.
+  `lib/agent/change.inc` is the edit made to copies, `(change-make)`, and then to
+  the files, `(change-do)`, and `lib/agent/run.inc` a command line run while it may
+  be told to stop.
 
 * `apps/desktop/agent/` is the window. It never waits for an answer: a task of
   its own, `child.lisp`, has the agent and mails what it says.

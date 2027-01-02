@@ -21,7 +21,9 @@
     Ask a language model of this machine something, of
     the system or of anything else. It may look at the
     files of the system to find out, and the commands it
-    runs to do so are shown, but it changes nothing.
+    runs to do so are shown. A change to a file it asks
+    for is shown as diff has it, and is made only if you
+    say y.
 
     eg.
     ask how do I make a button light up")
@@ -31,6 +33,14 @@
 (("-l" "--list") ,(opt-flag 'opt_l))
 (("-v" "--verbose") ,(opt-flag 'opt_v))
 ))
+
+(defun ask-change (text)
+	; (ask-change str) -> :yes | :no
+	;a change shown, and made if the line that is typed next begins with a y
+	(prin "\n" text "\nmake this change, y or n ? ")
+	(stream-flush (io-stream 'stdout))
+	(setq last_kind :nil)
+	(if (starts-with "y" (to-lower (trim (ifn (read-line (io-stream 'stdin)) "n")))) :yes :no))
 
 (defun main ()
 	;initialize pipe details and command args, abort on error
@@ -44,7 +54,8 @@
 					(prin (if (eql kind :command) (cat "> " text) text))
 					(stream-flush (io-stream 'stdout))
 					(setq last_kind kind))
-				(task-slice)))
+				(task-slice)
+				(if (eql kind :change) (ask-change text))))
 		(cond
 			(opt_l (each (lambda ((id title &ignore)) (print title)) (model-sessions)))
 			((empty? (rest args)) (print "ask: nothing asked, -h for help"))

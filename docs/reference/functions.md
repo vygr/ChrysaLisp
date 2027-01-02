@@ -955,12 +955,28 @@ b times x in the field of AES
 (age path) -> 0 | time seconds
 ```
 
+### agent-edits?
+
+```code
+(agent-edits? line) -> :nil | :t
+
+does a command line end in an edit
+```
+
+### agent-names
+
+```code
+(agent-names line) -> (str ...)
+
+the command of each part of a pipe
+```
+
 ### agent-refuses
 
 ```code
-(agent-refuses line) -> :nil | str
+(agent-refuses line [edits]) -> :nil | str
 
-why a command line is not run, :nil if it may be
+why a command line is not run, :nil if it may be: of one that edits, what comes before that
 ```
 
 ### agent-run
@@ -3910,6 +3926,71 @@ and Impulse Tracker's: :t while it is off
 (chan-unflag chan key bits)
 ```
 
+### change-broke
+
+```code
+(change-broke files lambda) -> :nil | str
+
+what brackets says of the first copy of a source file whose brackets do not match, if those of the file did, or it is new
+```
+
+### change-do
+
+```code
+(change-do change) -> :nil | why
+
+the copies put in the place of the files, if each is still as it was, or none of them
+```
+
+### change-drop
+
+```code
+(change-drop files)
+
+the copies let go of
+```
+
+### change-line
+
+```code
+(change-line stages) -> (script paths) | str
+
+an edit, the last of a pipe, as (pipe-split) has it: its script and the files named, or why it can not be had
+```
+
+### change-look
+
+```code
+(change-look files mark lambda) -> change | str
+
+what the copies have that the files have not, by diff
+```
+
+### change-make
+
+```code
+(change-make line lambda) -> change | str
+
+what an edit would do, done to copies: a pmap, :files ((path copy was) ...), a file's copy and the hash of what it
+was, :nil for a new one, :sum in a line and :shown, the diffs; or why there is none
+```
+
+### change-path
+
+```code
+(change-path path) -> :nil | path
+
+a file that may be changed, as it is from the root of the system
+```
+
+### change-run
+
+```code
+(change-run line str lambda) -> :nil | str
+
+what a command line prints, all of it, given input to read, :nil if it is left off or takes too long
+```
+
 ### char-beside
 
 ```code
@@ -3993,6 +4074,15 @@ of those gives :stop it is left off there
 (chat-model url) -> :nil | str
 
 the name of what a server has, the first of them, :nil if there is no server
+```
+
+### chat-state
+
+```code
+(chat-state url) -> :nil | str
+
+if the model is in memory, for a server that has a /status with its weights, :nil of any other: "model loaded",
+"model loading 42%", "model unloaded", it is loaded again by the next question, or "no server"
 ```
 
 ### check-date
@@ -11106,6 +11196,19 @@ the first n fields of a line, a space after each, and all that is after
 them as it is, a file's name with any spaces it has. (split) lets go of
 an empty part, so a name with two together came back with one. :nil if
 there are not so many
+```
+
+### line-run
+
+```code
+(line-run line str lambda usec [num]) -> (str [why])
+
+what a command line prints, given input to read and then its end: to its
+end, and why not if it is left off: (line_wait) gave :stop, or it took too
+long, or it has said more than most_out. :t of a pipe's (:read) is the tick
+come, and is asked for first, as a symbol is a str
+input of over some 30 KB is for a command that reads it all before it prints: nothing is read here till all is
+written, and each stream waits for its reader every 32 blocks
 ```
 
 ### lines-matching
@@ -18924,6 +19027,30 @@ view is drawn again, and freed with the frame. It is no window and has
 no owner of its own, to be closed, told of a theme or a new size
 ```
 
+### script-forms
+
+```code
+(script-forms str) -> (form ...)
+
+as edit reads one
+```
+
+### script-own
+
+```code
+(script-own forms) -> (sym ...)
+
+the variables a script makes, by (defq), a (bind) and the arguments of a (lambda)
+```
+
+### script-refuses
+
+```code
+(script-refuses str) -> :nil | str
+
+why a script of edit is not run, :nil if it may be
+```
+
 ### seq?
 
 ```code
@@ -20981,6 +21108,22 @@ a way, of numbers given, made of length 1
 a timeout doubled n times, and no end to the doubling short of a time
 no child takes, so a timeout too short for any machine still comes to
 enough, and a child is never started again for ever
+```
+
+### slips-in
+
+```code
+(slips-in word size over) -> (str ...)
+
+each letter put in a word at each of its places, over the one there, or before it
+```
+
+### slips-sound
+
+```code
+(slips-sound word) -> (str ...)
+
+a word with one of its sounds written the other way
 ```
 
 ### snap
@@ -30368,6 +30511,14 @@ with the app, the login app's of a session of a user say
 
 ```code
 (within-compile-env lambda)
+```
+
+### word-cased
+
+```code
+(word-cased word as) -> str
+
+a word with a capital if what was typed has one
 ```
 
 ### word-parts

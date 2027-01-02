@@ -9,7 +9,8 @@ docs/reference/classes/Agent.cwb
 
 one that asks the Model service, and has hands: a new session, or one there is by its id, "last" the last spoken in.
 What it does is told as it does it, (agent_told kind text): as (chat-ask) has it, and a command it runs, :command,
-and what came of that, :output. If that gives :stop it leaves off
+and what came of that, :output. If that gives :stop it leaves off. A change it would make is told as :change, its
+diffs, and is made only if that gives :yes
 ```
 
 ### :call
@@ -18,6 +19,14 @@ and what came of that, :output. If that gives :stop it leaves off
 (. agent :call (id name given)) -> str
 
 what came of one tool it called
+```
+
+### :change
+
+```code
+(. agent :change line) -> str
+
+an edit: made to copies, shown, and made to the files if that is what is wanted
 ```
 
 ### :say

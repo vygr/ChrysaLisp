@@ -4182,6 +4182,13 @@ substitution.
 
 	*	`(model-turn request told) -> answer`
 
+*	**`Completer`**: What a Tab does to a line being typed: a path, a word of a
+	`Dictionary`, or the nearest to one misspelt. `(. dictionary :extend prefix)`
+	and `(. dictionary :spell word)` are under it, `(:count_words stream)` has the
+	commonest come first. `lib/text/completer.inc`.
+
+	*	`(. completer :tab text cursor) -> (text cursor choices at)`
+
 *	**`utf8-cells`**: A line of text for a `Vdu`, a cell a character, `lib/text/utf8.inc`.
 	A string is UTF-8, its length and its places bytes; plain ASCII is given back
 	as it is.

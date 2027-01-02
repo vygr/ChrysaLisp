@@ -69,6 +69,23 @@
 	;the name of what a server has, the first of them, :nil if there is no server
 	(if (defq models (pfind (ifn (json-get (cat url "/models")) (pmap)) :data)) (pfind (first models) :id)))
 
+(defun chat-state (url)
+	; (chat-state url) -> :nil | str
+	;if the model is in memory, for a server that has a /status with its weights, :nil of any other: "model loaded",
+	;"model loading 42%", "model unloaded", it is loaded again by the next question, or "no server"
+	(defq page (json-get (cat (if (ends-with "/v1" url) (slice url 0 -4) url) "/status"))
+		part (lambda (from &rest keys) (reduce (# (ifn (pfind %0 %1) (pmap))) keys from)))
+	(cond
+		((not page) (ifn (chat-model url) "no server" :nil))
+		((not (defq weights (pfind page :weights))) :nil)
+		((pfind weights :restoring)
+			;how much of them is there, by the memory it has
+			(defq sizes (part page :memory_plan :model :memory) have (ifn (pfind (part page :memory_actual) :current_bytes) 0)
+				all (reduce (# (+ %0 (ifn (pfind sizes %1) 0))) '(:target_weights_bytes :draft_weights_bytes :vision_weights_bytes) 0))
+			(if (> all 0) (str "model loading " (min 99 (/ (* (n2i have) 100) (n2i all))) "%") "model loading"))
+		((pfind weights :released) "model unloaded")
+		("model loaded")))
+
 (defun chat-ask (url body chat_told)
 	; (chat-ask url body lambda) -> reply
 	;a question put, a pmap of the model, the messages and what else there is to say, and its answer, :why in it if
@@ -101,6 +118,6 @@
 	chat_reply)
 
 ;module
-(export-symbols '(chat-model chat-ask))
+(export-symbols '(chat-state chat-model chat-ask))
 (export-classes '(Chat-reply))
 (env-pop)

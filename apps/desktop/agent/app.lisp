@@ -9,22 +9,38 @@
 (import "lib/files/config.inc")
 (import "service/clipboard/app.inc")
 (import "service/model/app.inc")
+(import "lib/task/away.inc")
+(import "lib/text/completer.inc")
+(import "lib/files/files.inc")
 
 ;our UI widgets
 (import "./widgets.inc")
 (import "./page.inc")
 
 (enums +select 0
-	(enum main tip child))
+	(enum main tip child timer state))
 
 (enums +ask 0
-	;one question on its way: its number, the child at it, and the session it is of, "" a new one's
-	(enum key child session))
+	;one question on its way: its number, the child at it, the session it is of, "" a new one's, and if it waits to be
+	;told whether a change is to be made, when it was asked, and what it is at
+	(enum key child session waits began doing))
 
 (defq +config_version 100 +config_file (cat (get :home *env*) "agent.tre") +model_url "http://127.0.0.1:8000/v1"
-	*config* :nil *select* :nil *running* :t
+	;how many questions are kept, and the rows that page up and page down go by
+	+history_most 200 +page_step 10
+	;how many seconds between looks at if the model is in memory, and how long one may take
+	+state_every 3 +state_patience (* 5 +second)
+	;what a Tab goes by, made as the first is pressed
+	*completer* :nil
+	*config* :nil *kept* "" *select* :nil *running* :t
+	;the questions there have been, which is in the line, one past the last of them what is being typed, and that
+	*history* (list) *history_at* 0 *draft* ""
 	;the sessions there are, ((id title when) ...), the one shown, "" a new one, and the questions on their way
 	*known* (list) *session* "" *asks* (list) *keys* 0 *dropping* :nil
+	;what the line of status says, and of the model, when that was last asked, and the seconds gone
+	*said* "" *state* :nil *state_asked* 0 *ticks* 0
+	;the panel of what was said, and if there is a cursor in it, how many rows it has the text of
+	*page* :nil *picking* :nil
 	;what is shown, its parts and the rows of all but the last, which may have more to come, and the first row in sight
 	*parts* (list) *rows* (list) *done* 0 *top* 0 *stale* :nil *follow* :t)
 
@@ -36,18 +52,41 @@
 	(when ask
 		(defq shown (eql ask (ask-shown)))
 		(cond
-			((not (pfind said :end)) (if shown (part-add (pfind said :kind) (pfind said :text))))
+			((not (pfind said :end))
+				(elem-set ask +ask_waits (eql (defq kind (pfind said :kind)) :change))
+				(elem-set ask +ask_doing (case kind (:command "running a command") (:thought "thinking") (:text "answering") (:t "waiting for the model")))
+				(when shown
+					(part-add kind (pfind said :text))
+					(doing-show)))
 			(:t (setq *asks* (filter (# (nql %0 ask)) *asks*))
 				(if shown (setq *session* (pfind said :session)))
 				(sessions-show)
-				(if shown (ask-ended (pfind said :why) (pfind said :timings)))))))
+				(if shown (ask-ended (elem-get ask +ask_began) (pfind said :why) (pfind said :timings)))))))
+
+(defun key-moved? (msg)
+	; (key-moved? msg) -> :nil | :t
+	;up and down an earlier question and a later, page up and down the page, and Tab the word or the path begun
+	(when (= (getf msg +ev_msg_type) +ev_type_key_down)
+		(defq code (getf msg +ev_msg_key_scode))
+		(cond
+			((= code +sc_tab) (tab-words) :t)
+			((= code +sc_up) (history-move -1) :t)
+			((= code +sc_down) (history-move 1) :t)
+			((= code +sc_pageup) (page-scroll (- +page_step)) :t)
+			((= code +sc_pagedown) (page-scroll +page_step) :t))))
 
 (defun main ()
 	(setq *select* (task-mboxes +select_size))
+	;as many cells at the least, and as it would like
+	(def (setq *page* (Page)) :min_width 60 :min_height 16 :want_width 90 :want_height 36 :vdu_width 60 :vdu_height 16
+		:ink +argb_grey14 :font (get :font_terminal *env*))
+	(.-> *page* (:set_select_color +argb_grey5) (:set_ink_color 0))
+	(. *page_flow* :add_back *page*)
 	(def *window* :tip_mbox (elem-get *select* +select_tip))
 	(def *sessions* :item_fn (const session-item) :item_h (second (. (session-button " " :nil) :pref_size)))
-	(config-load)
-	(.-> *window* (:connect +event_layout) :open)
+	(defq placed (config-load))
+	(mail-timeout (elem-get *select* +select_timer) +second 0)
+	(.-> *window* (:connect +event_layout) (:open (if placed :here)))
 	(page-size)
 	(sessions-show)
 	(session-show (if (some (# (eql (first %0) *session*)) *known*) *session* ""))
@@ -57,9 +96,20 @@
 		(defq *msg* (mail-read (elem-get *select* (defq idx (mail-select *select*)))))
 		(cond
 			((= idx +select_tip) (. *window* :tip *msg*))
+			((= idx +select_timer)
+				(mail-timeout (elem-get *select* +select_timer) +second 0)
+				(doing-show)
+				(state-ask)
+				;kept as it goes, as a desktop that is quit closes no window
+				(if (= (% *ticks* +state_every) 0) (config-save)))
+			((= idx +select_state)
+				(setq *state* (first (ifn (away-value *msg*) '(:nil))) *state_asked* 0)
+				(status *said*))
 			((= idx +select_child) (child-heard (str-tree *msg*)))
 			;Esc leaves off, whatever has the keys
 			((and (= (getf *msg* +ev_msg_type) +ev_type_key_down) (= (getf *msg* +ev_msg_key_scode) +sc_escape)) (action-stop))
+			;and the keys that go through what was asked and up and down the page
+			((key-moved? *msg*))
 			((= (getf *msg* +ev_msg_type) +ev_type_wheel) (page-scroll (* -3 (getf *msg* +ev_msg_wheel_y))))
 			((. *window* :dispatch *msg*))
 			((. *window* :event *msg*))))

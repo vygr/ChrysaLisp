@@ -37,7 +37,9 @@ the tools that bridge the families: `docs/ai_digest/core_families.md`.
 	only.** `xxx?` gives the depth in the type chain or `:nil`, and a depth
 	of `0` is true: `(num? 1.5)` is `0`, a fixed being a num. A symbol is a
 	string, `(str? 'a)` is true, `(str?? 'a)` is `:nil`; a map is a list,
-	`(list? (Fmap))` true, `(list?? (Fmap))` `:nil`.
+	`(list? (Fmap))` true, `(list?? (Fmap))` `:nil`. So `:t` is a `str?` too:
+	of what may be `:t` or a text, a `Pipe`'s `(:read)` with a mailbox of its
+	own, ask `(eql said :t)` first.
 
 *	**`=` is not `eql`.** `=`, as `<` and the rest, is of numbers only,
 	any count of them, by value; anything else is `wrong_types`. Of

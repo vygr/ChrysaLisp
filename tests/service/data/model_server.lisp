@@ -13,8 +13,9 @@
 	(cond
 		((eql (pfind said :role) "tool")
 			(list (ms-bit (pmap :content "It printed ")) (ms-bit (pmap :content words) "stop")))
-		((eql words "look")
-			(list (ms-bit (pmap :content "I look")) (ms-bit (pmap :tool_calls (list (pmap :index 0 :id "c1" :function (pmap :name "run" :arguments "{\qcommand\q:\qfiles LLM.md\q}")))) "tool_calls")))
+		((starts-with "run " words)
+			(list (ms-bit (pmap :content "I run it")) (ms-bit (pmap :tool_calls (list (pmap :index 0 :id "c1" :function (pmap :name "run"
+				:arguments (json-from-tre (pmap :command (slice words 4 -1))))))) "tool_calls")))
 		((eql words "for ever") (map! (# (ms-bit (pmap :content "on "))) '() 0 150))
 		(:t (list (ms-bit (pmap :reasoning_content "Hm")) (ms-bit (pmap :content (str (length messages) " heard")) "stop")))))
 
@@ -24,7 +25,11 @@
 		(if (starts-with "content-length:" (to-lower head)) (setq size (str-to-num (trim (slice head (const (length "content-length:")) -1))))))
 	(cond
 		((starts-with "GET" line)
-			(defq body (json-from-tre (pmap :data (list (pmap :id "pretend")))))
+			;its models, or how it is, a quarter of its weights loaded
+			(defq body (json-from-tre (if (starts-with "GET /status" line)
+				(pmap :weights (pmap :released :t :restoring :t) :memory_actual (pmap :current_bytes 25)
+					:memory_plan (pmap :model (pmap :memory (pmap :target_weights_bytes 80 :draft_weights_bytes 20))))
+				(pmap :data (list (pmap :id "pretend"))))))
 			(write-blk out (cat "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: " (str (length body)) "\r\n\r\n" body)))
 		(:t (defq body "")
 			(while (< (length body) size) (setq body (cat body (read-blk in (- size (length body))))))

@@ -124,5 +124,5 @@
 	(if exts (filter (lambda (file) (some (# (ends-with %0 file)) exts)) files) files))
 
 ;module
-(export-symbols '(options options-input options-files opt-flag opt-toggle opt-str opt-num opt-nums opt-pair))
+(export-symbols '(options options-split options-input options-files opt-flag opt-toggle opt-str opt-num opt-nums opt-pair))
 (env-pop)

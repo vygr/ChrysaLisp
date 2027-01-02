@@ -18,7 +18,9 @@ Usage: ask [options] [word] ...
     Ask a language model of this machine something, of
     the system or of anything else. It may look at the
     files of the system to find out, and the commands it
-    runs to do so are shown, but it changes nothing.
+    runs to do so are shown. A change to a file it asks
+    for is shown as diff has it, and is made only if you
+    say y.
 
     eg.
     ask how do I make a button light up
@@ -658,6 +660,7 @@ Usage: files [options] [prefix] [postfix ...]
 	eg.
 	files -a apps/ .lisp
 	files . .inc .lisp .md
+	files lib/math/ve .inc
 ```
 ## fmt
 ```code

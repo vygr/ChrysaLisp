@@ -8,6 +8,30 @@ docs/reference/classes/Dictionary.cwb
 (Dictionary [num_buckets]) -> dictionary
 ```
 
+### :commonest
+
+```code
+(. dictionary :commonest words) -> words
+
+the most used of them first, and of those alike the shorter
+```
+
+### :count_words
+
+```code
+(. dictionary :count_words stream) -> dictionary
+
+how often each word is used in a text, for (:used) to go by. None is put in the dictionary
+```
+
+### :extend
+
+```code
+(. dictionary :extend prefix) -> str
+
+what every word a prefix starts goes on with, as far as they are all the same, "" if there is none
+```
+
 ### :find_matches
 
 ```code
@@ -49,6 +73,24 @@ so the word of a seed's number is the same on every node
 
 ```code
 (. dictionary :sort) -> dictionary
+```
+
+### :spell
+
+```code
+(. dictionary :spell word) -> (word ...)
+
+the words a misspelt one may be, the likeliest first: those one slip away, a sound written another way, two
+letters the wrong way round, one of a double or another left out, one too many, or another, and if there is none those two away. How
+likely is by the slip and by how common the word is
+```
+
+### :used
+
+```code
+(. dictionary :used word) -> num
+
+how common a word is, 0 if it was not met, and one more each time twice as often
 ```
 
 ### :words

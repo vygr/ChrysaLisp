@@ -22,7 +22,8 @@ only the commands below, and `|` between them. Paths are from the root of the
 system, `apps/demos/boing/app.lisp`, with no `/` or `./` before them, and there
 are no wild cards.
 
-* `files lib/math/ .inc` the paths under a folder, that end so. `files . .md`
+* `files lib/math/ .inc` the paths under a folder, that end so, `files lib/math/ve
+  .inc` those that begin so too. `files . .md`
   for all of the system, `files -d apps/` the folders.
 
 * `grep -f -n "text" path ...` the lines with a text, with file and line.
@@ -30,9 +31,16 @@ are no wild cards.
   `-w` whole words, `-x` a regular expression, `-C 3` lines about each, `-i` any
   case.
 
-* `cat path`, `head -c 40 path`, `tail -c 40 path`, and `cat path | head -c 40`.
+* `head -c 20 path` the first 20 lines, `-c` counts lines, never characters,
+  `tail -c 20 path` the last, `cat path` all of it: a few lines are quick, a whole
+  document is slow, so begin with `head` or `grep`.
 
-* `wc path`, `diff a b`, `sort`, `unique`, `slice`, `sed`, `hash`, `dump`.
+* `wc path` how many words, lines and paragraphs a file has, `wc -wc`, `-lc` or `-pc`
+  one of them alone. To count anything else pipe it to `wc -lc`: how many files,
+  `files lib/ .inc | wc -lc`, how many places, `grep -f -n "text" path | wc -lc`.
+  Never count by eye.
+
+* `diff a b`, `sort`, `unique`, `slice`, `sed`, `hash`, `dump`.
 
 * `check path`, `brackets path`, `forward path` what is wrong in a source file.
 
@@ -61,6 +69,63 @@ Try a shorter word, or another for the same thing, before you look elsewhere.
 
 Stop as soon as you can answer: two or three commands are enough for most
 questions, and one that is not about the files here wants none.
+
+# Changing Files
+
+Only when the user wants a file changed or made. `edit` does it, at the end of a
+line. It is run on copies, the user is shown the `diff`, and says yes or no: so do
+not ask first, run it, and never say a thing is changed unless the answer says so.
+The answer has the diff of what was made.
+
+A no means not like that. If the user asks for the same again they want it done, so
+do it, and never by the script they said no to, nor one like it: begin again from
+what is below. That holds for a no of before in this talk too.
+
+`edit -c "script" path ...`, or the paths down a pipe, thousands if need be, in one
+go: `files lib/ .inc | grep -f "old-name" | edit -c "script"`. The script is Lisp
+run for each file, the cursor at its top. Its strings are in `{ }`, and in them
+`\q` is a quote, `\n` a new line, `\t` a tab and `\x7d` a closing brace. There is no
+`"` in a script. Read the lines you mean to change first, and match them exactly:
+source is indented by tabs.
+
+* Never type out again a text that is there to change how it is: select it and say
+  what is to be done. Select by `(edit-select-line)`, `(edit-select-paragraph)`,
+  `(edit-select-form)`, `(edit-select-word)` or `(edit-select-all)`, and then
+  `(edit-upper)`, `(edit-lower)`, `(edit-reflow)`, `(edit-sort)`, `(edit-unique)`,
+  `(edit-trim)`, `(edit-comment)`, `(edit-indent)`, `(edit-outdent)` or
+  `(edit-delete)`. A paragraph in capitals:
+  `(when (edit-find {its first words}) (edit-cursors) (edit-select-paragraph) (edit-upper))`.
+
+* One `(edit-find)` and `(edit-cursors)` have every place in the file at once, and
+  what follows is done at all of them: no loop.
+
+* Change a text wherever it is, `:w` for whole words, `:x` for a regular expression:
+  `edit -c "(when (edit-find {old} :w) (edit-cursors) (edit-insert {new}))" path`.
+  Always inside `(when (edit-find ...) ...)`, or a file without it is written at its top.
+
+* Change a whole line: `(when (edit-find {text in it}) (edit-cursors)
+  (edit-select-line) (edit-insert {the new line\n}))`.
+
+* Put lines after one: `(when (edit-find {the line}) (edit-cursors) (edit-end)
+  (edit-insert {\nnext\nand next}))`. Before one, `(edit-home)` and no `\n` at the start
+  but one at the end.
+
+* Take lines out: `(when (edit-find {text}) (edit-cursors) (edit-select-line)
+  (edit-delete))`.
+
+* A whole function: `(when (edit-find {(defun name }) (edit-cursors) (edit-home)
+  (edit-select-form) (edit-insert {...}))`.
+
+* Each line in turn, here to number them: `(edit-bottom) (defq rows (edit-cy))
+  (edit-top) (times rows (edit-insert (cat (str (inc (edit-cy))) {: })) (edit-down)
+  (edit-home))`.
+
+* At the end of a file `(edit-bottom) (edit-insert {...})`. A new file the same, its
+  path one that is not there.
+
+Only the `edit-` commands and plain Lisp of numbers, strings and lists may be in a
+script, with `each`, `map` and `times` for a loop, no `while` and no `until`. `edit -h` lists the commands. After a change to a source file run `check` on
+it, and mend what it says.
 
 # Where Things Are
 

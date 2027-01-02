@@ -5,9 +5,38 @@
 ;module
 (env-push)
 
+(defq +letters "etaoinshrdlucmwfgypbvkjxqz"
+	;how likely each slip is, in the steps of (:used)
+	+slip_sound 7 +slip_doubled 5 +slip_turned 3 +slip_missing 3 +slip_extra 2 +slip_other 0
+	;what is heard as the same
+	+sounds ''(("f" "ph") ("ph" "f") ("f" "gh") ("k" "c") ("c" "k") ("k" "ck") ("s" "c") ("c" "s") ("j" "g") ("z" "s") ("x" "cks")
+		("ie" "ei") ("ei" "ie") ("er" "re") ("er" "or") ("or" "er") ("er" "ar") ("ur" "er") ("shun" "tion") ("sion" "tion") ("tion" "sion")
+		("ant" "ent") ("ent" "ant") ("ance" "ence") ("ence" "ance") ("able" "ible") ("ible" "able") ("n" "kn") ("r" "wr") ("ee" "ea") ("ea" "ee")
+		("y" "ey") ("i" "y") ("y" "i") ("u" "ou") ("oo" "ou") ("ow" "ou") ("ise" "ice")))
+
+(defun slips-sound (word)
+	; (slips-sound word) -> (str ...)
+	;a word with one of its sounds written the other way
+	(reduce (lambda (out (as to))
+			(each (lambda (((x x1)))
+					(push out (cat (slice word 0 x) to (slice word x1 -1))))
+				(substr word as))
+			out)
+		+sounds (list)))
+
+(defun slips-in (word size over)
+	; (slips-in word size over) -> (str ...)
+	;each letter put in a word at each of its places, over the one there, or before it
+	(defq out (list) at 0)
+	(while (<= at (- size over))
+		(defq before (slice word 0 at) after (slice word (+ at over) -1))
+		(each (# (push out (cat before %0 after))) +letters)
+		(++ at))
+	out)
+
 (defclass Dictionary (&optional num_buckets) :nil
 	; (Dictionary [num_buckets]) -> dictionary
-	(def this :word_set (Fset num_buckets) :word_list (list) :dirty :nil)
+	(def this :word_set (Fset num_buckets) :word_list (list) :dirty :nil :word_used (Fmap num_buckets))
 
 	(defmethod :insert_word (word)
 		; (. dictionary :insert_word word) -> dictionary
@@ -73,6 +102,69 @@
 				(setd j 0 k -1)
 				(slice word_list j k))
 			((list))))
+
+	(defmethod :extend (prefix)
+		; (. dictionary :extend prefix) -> str
+		;what every word a prefix starts goes on with, as far as they are all the same, "" if there is none
+		(defq words (. this :find_matches prefix) size (length prefix) run size)
+		(cond
+			((empty? words) "")
+			(:t ;they are in order, so what the first and the last have alike they all have
+				(defq from (first words) to (last words) end (min (length from) (length to)))
+				(while (and (< run end) (eql (elem-get from run) (elem-get to run))) (++ run))
+				(slice from size run))))
+
+	(defmethod :count_words (stream)
+		; (. dictionary :count_words stream) -> dictionary
+		;how often each word is used in a text, for (:used) to go by. None is put in the dictionary
+		(raise :word_used)
+		(lines! (lambda (line)
+				(task-slice)
+				(each (# (. word_used :update %0 (# (if %0 (inc %0) 1)))) (split (to-lower line) +char_class_not_whole_word))
+				:nil)
+			stream)
+		this)
+
+	(defmethod :used (word)
+		; (. dictionary :used word) -> num
+		;how common a word is, 0 if it was not met, and one more each time twice as often
+		(- 64 (nlz (ifn (. (get :word_used this) :find (to-lower word)) 0))))
+
+	(defmethod :commonest (words)
+		; (. dictionary :commonest words) -> words
+		;the most used of them first, and of those alike the shorter
+		(sort (cat words) (# (defq a (. this :used %0) b (. this :used %1))
+				(if (= a b) (if (= (length %0) (length %1)) (cmp %0 %1) (- (length %0) (length %1))) (- b a)))))
+
+	(defmethod :spell (word)
+		; (. dictionary :spell word) -> (word ...)
+		;the words a misspelt one may be, the likeliest first: those one slip away, a sound written another way, two
+		;letters the wrong way round, one of a double or another left out, one too many, or another, and if there is none those two away. How
+		;likely is by the slip and by how common the word is
+		(raise :word_set)
+		(defq found (list) tried (list word) turns 2)
+		(while (and (> turns 0) (empty? found))
+			(defq slips (Fset 1031))
+			(each (lambda (from)
+					(task-slice)
+					(defq size (length from))
+					(each (lambda ((kind words))
+							(each (lambda (to)
+									(unless (. slips :find to)
+										(. slips :insert to)
+										(if (. word_set :find to) (push found (list to (+ kind (. this :used to)))))))
+								words))
+						(list (list +slip_sound (slips-sound from))
+							(list +slip_doubled (map! (# (cat (slice from 0 (inc (!))) (slice from (!) -1))) '() 0 size))
+							(list +slip_turned (map! (# (cat (slice from 0 (!)) (slice from (inc (!)) (+ (!) 2)) (slice from (!) (inc (!))) (slice from (+ (!) 2) -1)))
+								'() 0 (max 0 (dec size))))
+							(list +slip_missing (slips-in from size 0))
+							(list +slip_extra (map! (# (erase from (!) (inc (!)))) '() 0 size))
+							(list +slip_other (slips-in from size 1)))))
+				tried)
+			(and (> (-- turns) 0) (empty? found)
+				(. slips :each (# (push tried %0)))))
+		(map (const first) (sort found (# (if (= (second %0) (second %1)) (cmp (first %0) (first %1)) (- (second %1) (second %0)))))))
 
 	(defmethod :find_various (prefix &optional context)
 		; (. dictionary :find_various prefix [context]) -> (word ...)
