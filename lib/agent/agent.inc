@@ -21,6 +21,7 @@
 
 (defq +agent_briefing (cat (path-to-file) "briefing.md")
 	+agent_reads ''("files" "grep" "cat" "head" "tail" "wc" "stat" "diff" "sort" "unique" "slice" "sed" "hash" "dump" "check" "brackets" "forward" "tca")
+	+agent_pictures ''(".cwb" ".svg" ".png" ".jpg" ".jpeg" ".cpm" ".tga")
 	;how many times it may ask for something of one question, how long a command has, and how much of what it
 	;prints goes back
 	+agent_turns 24 +agent_patience (* 30 +second) +agent_most 16000
@@ -42,6 +43,18 @@
 	;does a command line end in an edit
 	(eql (last (agent-names line)) "edit"))
 
+(defun agent-picture? (file)
+	; (agent-picture? path) -> :nil | :t
+	(some (# (ends-with %0 file)) +agent_pictures))
+
+(defun agent-shows (line)
+	; (agent-shows line) -> :nil | (path ...)
+	;the pictures a command line would have shown, if it is a show
+	(and (= (length (defq names (agent-names line))) 1) (eql (first names) "show")
+		(reduce (lambda (out word)
+				(if (and (> (!) 0) (nempty? word)) (push out (if (starts-with "./" word) (slice word 2 -1) word)) out))
+			(agent-words line) (list))))
+
 (defun agent-refuses (line &optional edits)
 	; (agent-refuses line [edits]) -> :nil | str
 	;why a command line is not run, :nil if it may be: of one that edits, what comes before that
@@ -54,7 +67,7 @@
 			"the keys of this machine are not for you")
 		((some (# (and (> (!) 0) (eql %0 "dump"))) names) "dump is the first of a line, and its file is named")
 		((defq other (some (# (unless (find %0 +agent_reads) %0)) names))
-			(cat "there is no " other " for you: only " (join +agent_reads ", ") ", and edit at the end of a line"))
+			(cat "there is no " other " for you: only " (join +agent_reads ", ") ", show, and edit at the end of a line"))
 		;a folder given to one that reads files is nothing to it, and it says nothing of that. What is in quotes is no path
 		((defq folder (some (lambda ((& text))
 				(unless (starts-with "files" text)
@@ -79,7 +92,7 @@
 	;one that asks the Model service, and has hands: a new session, or one there is by its id, "last" the last spoken in.
 	;What it does is told as it does it, (agent_told kind text): as (chat-ask) has it, and a command it runs, :command,
 	;and what came of that, :output. If that gives :stop it leaves off. A change it would make is told as :change, its
-	;diffs, and is made only if that gives :yes
+	;diffs, and is made only if that gives :yes, and a picture to be shown as :picture, its path, that gives :shown if it is
 	(def this :told agent_told :id (ifn session "") :request (pmap :url url :key key :model (and model (nempty? model) model) :effort "low" :about (load +agent_briefing)
 		;the one tool it has
 		:tools (list (pmap :type "function" :function (pmap :name "run"
@@ -98,6 +111,16 @@
 			((defq why (change-do change)) (cat "no change was made: " why))
 			((cat +agent_made (pfind change :sum) "\n" (slice (defq shown (pfind change :shown)) 0 (min (length shown) +agent_shown))))))
 
+	(defmethod :show (files)
+		; (. agent :show (path ...)) -> str
+		;pictures for the user to look at, if who is told has a place for them
+		(cond
+			((empty? files) "show takes the paths of pictures")
+			((defq lost (some (# (unless (and (agent-picture? %0) (pii-fstat %0)) %0)) files))
+				(cat lost " is no picture there is: only " (join +agent_pictures ", ")))
+			((notevery (# (eql ((get :told this) :picture %0) :shown)) files) "no picture can be shown here: tell the user its path")
+			((cat +agent_showed (join files " ")))))
+
 	(defmethod :call (call)
 		; (. agent :call (id name given)) -> str
 		;what came of one tool it called
@@ -109,6 +132,7 @@
 			((not (str? line)) "it takes a command, a string")
 			(:t ((get :told this) :command line)
 				(defq out (cond
+						((defq files (agent-shows line)) (. this :show files))
 						((agent-edits? line)
 							(if (defq why (agent-refuses line :t)) (cat "not run: " why) (. this :change line)))
 						((defq why (agent-refuses line)) (cat "not run: " why))
@@ -116,7 +140,8 @@
 					;a server elsewhere would have any key that it was given
 					out (secrets-hide out))
 				;of a change that was made its diffs have been seen
-				((get :told this) :output (if (starts-with +agent_made out) (first (split out "\n")) out))
+				(unless (starts-with +agent_showed out)
+					((get :told this) :output (if (starts-with +agent_made out) (first (split out "\n")) out)))
 				out)))
 
 	(defmethod :turn (&rest more)

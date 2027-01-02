@@ -65,18 +65,6 @@
 		(. handlers :insert state handler))
 	handler)
 
-(defun page-add (page view)
-	; (page-add page view) -> page
-	;put on the page, and if it is wider, in a scroll as wide as the page. It
-	;is on it as it is measured, as what it does not set it finds there
-	(. page :add_child view)
-	(defq width (get :min_width page))
-	(when (> (first (. view :pref_size)) width)
-		(def (defq scroll (Scroll +scroll_flag_horizontal)) :min_width width :fit_height 100)
-		(. page :add_child scroll)
-		(. scroll :add_child view))
-	page)
-
 (defun state-failed (state line)
 	; (state-failed state line) -> state
 	;what comes after a line that went wrong: the rest of its block is gone
@@ -124,6 +112,7 @@
 		(.-> *page_scroll* (:add_child page_flow) :layout)
 		(.-> *doc_flow* :layout :dirty_all)))
 
+(import "./page.inc")
 ;import actions
 (import "./actions.inc")
 

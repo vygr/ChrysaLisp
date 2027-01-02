@@ -57,6 +57,12 @@ are no wild cards.
 
 * `diff a b`, `sort`, `unique`, `slice`, `sed`, `hash`, `dump`.
 
+* `show path` puts a picture on the user's screen, here in the talk: `.cwb` a diagram,
+  `.svg`, `.png`, `.jpg`, `.cpm`, `.tga`. By itself, no pipe. When they ask to see a
+  picture or a diagram find its file and show it, and do not read it. A class has one,
+  `show docs/reference/classes/Button.cwb`, and more are in `docs/diagrams/` and
+  `media/images/`.
+
 * `check path`, `brackets path`, `forward path` what is wrong in a source file.
 
 * `tca path` which of a library's functions have a test.

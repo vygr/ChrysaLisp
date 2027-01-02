@@ -17,7 +17,13 @@
 ;our UI widgets
 (import "./widgets.inc")
 (import "./settings.inc")
+(import "././docs/page.inc")
+(import "././docs/handlers/image.inc")
 (import "./page.inc")
+
+;a picture of the page: which part, the view it is in, how many rows it covers, and the first of them
+(enums +held 0
+	(enum part view rows row))
 
 (enums +select 0
 	(enum main tip child timer state setup))
@@ -32,6 +38,8 @@
 	+history_most 200 +page_step 10
 	;how many seconds between looks at if the model is in memory, and how long one may take
 	+state_every 3 +state_patience (* 5 +second)
+	;what holds the page, and the pictures in it, each a +held
+	*talk* :nil *pictures* (list)
 	;what a Tab goes by, made as the first is pressed
 	*completer* :nil
 	;the server of the model there is, which of its models and the key for it, and the window they are set in
@@ -88,7 +96,7 @@
 	(def (setq *page* (Page)) :min_width 60 :min_height 16 :want_width 90 :want_height 36 :vdu_width 60 :vdu_height 16
 		:ink +argb_grey14 :font (get :font_terminal *env*))
 	(.-> *page* (:set_select_color +argb_grey5) (:set_ink_color 0))
-	(. *page_flow* :add_back *page*)
+	(. *page_flow* :add_back (setq *talk* (Talk *page*)))
 	(def *window* :tip_mbox (elem-get *select* +select_tip))
 	(def *sessions* :item_fn (const session-item) :item_h (second (. (session-button " " :nil) :pref_size)))
 	(defq placed (config-load))
@@ -119,7 +127,6 @@
 			((and (= (getf *msg* +ev_msg_type) +ev_type_key_down) (= (getf *msg* +ev_msg_key_scode) +sc_escape)) (action-stop))
 			;and the keys that go through what was asked and up and down the page
 			((key-moved? *msg*))
-			((= (getf *msg* +ev_msg_type) +ev_type_wheel) (page-scroll (* -3 (getf *msg* +ev_msg_wheel_y))))
 			((. *window* :dispatch *msg*))
 			((. *window* :event *msg*))))
 	(each (# (mail-send (elem-get %0 +ask_child) "stop")) *asks*)

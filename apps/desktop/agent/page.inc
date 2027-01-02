@@ -145,8 +145,11 @@
 			(defq text (ifn (pfind message :content) ""))
 			(case (pfind message :role)
 				("user" (push parts (list :user text)))
-				("tool" (push parts (if (starts-with +agent_made text)
-					(list :change (slice text (const (length +agent_made)) -1)) (list :output text))))
+				("tool" (cond
+					((starts-with +agent_made text) (push parts (list :change (slice text (const (length +agent_made)) -1))))
+					((starts-with +agent_showed text)
+						(each (# (push parts (list :picture %0))) (split (slice text (const (length +agent_showed)) -1) " ")))
+					((push parts (list :output text)))))
 				(:t (if (nempty? text) (push parts (list :text text)))
 					(each (lambda (call)
 							(defq line :nil)

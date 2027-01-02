@@ -32,6 +32,11 @@ another, Settings below. There is none in the tree.
   the paste button, puts what was copied in the line you type in, wherever the mouse
   is, its lines joined into one.
 
+* Ask to see a picture or a diagram and it is put in the talk, as Docs has one on a
+  page, one wider than the page in a scroll of its own. It is a `.cwb`, `.svg`, `.png`,
+  `.jpg`, `.cpm` or `.tga` of this system. The Terminal has no place for one, so `ask`
+  says where it is.
+
 * Tab finishes the word or the path before the cursor, as far as there is only one
   way for it to go on. Where there are more the line of status has them, words
   the commonest first, and each Tab after that puts the next one in. A word that is

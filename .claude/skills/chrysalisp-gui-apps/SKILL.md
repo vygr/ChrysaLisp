@@ -238,6 +238,12 @@ Key points:
 	100, `lib/collections/tree.inc`, so an app at 1 writes its `.tre`
 	but never gets it back, and opens at its defaults every time.
 
+*	A view the mouse goes through, its `+view_flag_solid` off, is not looked
+	in: nothing in it is ever pressed, a slider there is seen and does not
+	slide. Views to lie over another go beside it in one that holds both,
+	the Agent's `Talk`, its `:solid` `:nil` and its `:draw` nothing, as a
+	plain `View` says it hides all that is behind it (2027-01-02).
+
 *	The name of a new `.tre` in the user's home is one no app has: look in
 	`usr/Guest/` as well as the source, where a name may be put together.
 	The Agent's `model.tre` was another app's, its `:model 5` laid over a

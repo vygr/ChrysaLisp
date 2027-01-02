@@ -971,6 +971,12 @@ does a command line end in an edit
 the command of each part of a pipe
 ```
 
+### agent-picture?
+
+```code
+(agent-picture? path) -> :nil | :t
+```
+
 ### agent-refuses
 
 ```code
@@ -985,6 +991,14 @@ why a command line is not run, :nil if it may be: of one that edits, what comes 
 (agent-run line lambda) -> str
 
 what a command line prints, run to its end, or for as long as it may go on, or till (agent_wait) gives :stop
+```
+
+### agent-shows
+
+```code
+(agent-shows line) -> :nil | (path ...)
+
+the pictures a command line would have shown, if it is a show
 ```
 
 ### agent-words

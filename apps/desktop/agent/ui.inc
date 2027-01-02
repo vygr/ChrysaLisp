@@ -2,16 +2,76 @@
 ; the page
 ;;;;;;;;;;;;;
 
+(defclass Talk (page) (View)
+	; (Talk page) -> talk
+	;what holds the page, all of its size, and over it the pictures that are in it, which are put where they are to be.
+	;It is not a layer that the mouse goes through: what is in one of those gets none of it
+	(def this :page page)
+	(. this :add_back page)
+
+	(defmethod :constraint () (. (get :page this) :get_constraint))
+
+	(defmethod :layout ()
+		(bind '(w h) (. this :get_size))
+		(. (get :page this) :change 0 0 w h)
+		(. this :mark_solid))
+
+	(defmethod :mouse_wheel (event)
+		; (. talk :mouse_wheel event) -> talk
+		;of the page, and what a picture in a scroll has no use for
+		(if (/= (defq turn (getf event +ev_msg_wheel_y)) 0) (page-scroll (* -3 turn)))
+		this)
+
+	;what is behind it is seen round its letters
+	(defmethod :solid () :nil)
+
+	(defmethod :draw () this))
+
+(defun picture-held (idx file)
+	; (picture-held idx path) -> (idx holder rows row)
+	;the picture of a part, as Docs has it on a page, so in a scroll if it is wider than that, and how many rows it
+	;covers, none if it can not be read. In the window as it is made, for what it finds there
+	(unless (defq held (some (# (if (= (first %0) idx) %0)) *pictures*))
+		(def (defq holder (Flow)) :flow_flags +flow_down_fill :min_width (first (. *talk* :get_size)))
+		(. *talk* :add_front holder)
+		(catch (handler :image holder file) :t)
+		(defq char_h (second (.-> *page* :get_vdu_text :char_size)))
+		(push *pictures* (setq held (list idx holder (/ (+ (second (. holder :pref_size)) (dec char_h)) char_h) 0))))
+	held)
+
+(defun part-laid (idx before)
+	; (part-laid idx rows) -> rows
+	;a part after the rows before it, a picture as the empty rows that it covers
+	(bind '(kind text) (elem-get *parts* idx))
+	(cond
+		((eql kind :picture)
+			(defq held (picture-held idx text) none (nums))
+			(elem-set held +held_row (length before))
+			(if (= (elem-get held +held_rows) 0) (cat before (part-rows :why (cat text " can not be shown") (get :vdu_width *page*)))
+				(cat before (map! (# none) '() 0 (inc (elem-get held +held_rows))))))
+		((cat before (part-rows kind text (get :vdu_width *page*))))))
+
+(defun pictures-place ()
+	;each over its rows, wherever they are now
+	(bind '(& char_h) (.-> *page* :get_vdu_text :char_size))
+	(each (lambda ((& holder rows row))
+			(bind '(x y w h) (. holder :get_bounds))
+			(bind '(nw nh) (. holder :get_constraint))
+			(defq ny (* (- row *top*) char_h))
+			(unless (and (= y ny) (= w nw) (= h nh)) (. holder :change_dirty 0 ny nw nh)))
+		*pictures*))
+
+(defun pictures-drop ()
+	(each (lambda ((& holder &ignore)) (. holder :sub)) *pictures*)
+	(setq *pictures* (list)))
+
 (defun page-rows ()
 	;every row there is: those of the parts that are whole, kept, and those of the last
-	(defq last_part (dec (length *parts*)) width (get :vdu_width *page*))
+	(defq last_part (dec (length *parts*)))
 	(while (< *done* last_part)
-		(bind '(kind text) (elem-get *parts* *done*))
-		(setq *rows* (cat *rows* (part-rows kind text width)))
+		(setq *rows* (part-laid *done* *rows*))
 		(++ *done*))
-	(if (< last_part 0) *rows*
-		(bind '(kind text) (last *parts*))
-		(cat *rows* (part-rows kind text width))))
+	(if (< last_part 0) *rows* (part-laid last_part *rows*)))
 
 (defun page-text (rows)
 	;the rows as the text of the panel, which a place in it is found by
@@ -30,6 +90,7 @@
 	(def (. *slider* :dirty) :maximum most_top :portion high :value *top*)
 	(.-> *page* :get_vdu_text (:load (map! (const row-drawn) (list rows) *top* (min (length rows) (+ *top* high))) 0 0 -1 -1))
 	(. *page* :set_scroll 0 *top*)
+	(pictures-place)
 	(when *picking*
 		(if (/= (length rows) *picking*) (page-text rows))
 		(.-> *page* :underlay :dirty)))
@@ -50,6 +111,7 @@
 (defun page-clear (parts)
 	;another talk, or the same from its start
 	(page-pick :nil)
+	(pictures-drop)
 	(setq *parts* parts *rows* (list) *done* 0 *follow* :t *stale* :t))
 
 (defun page-size ()
@@ -58,6 +120,7 @@
 	(set *page* :vdu_width (max 8 w) :vdu_height (max 1 h))
 	(. *page* :constrain)
 	(page-pick :nil)
+	(pictures-drop)
 	(setq *rows* (list) *done* 0)
 	(page-show))
 
@@ -71,6 +134,11 @@
 		(page-pick :t)
 		(.super this :mouse_down event)
 		(page-show)
+		this)
+
+	(defmethod :mouse_wheel (event)
+		; (. page :mouse_wheel event) -> page
+		(. (penv this) :mouse_wheel event)
 		this)
 
 	(defmethod :mouse_move (event)
