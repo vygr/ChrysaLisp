@@ -15,7 +15,7 @@
 	;so many bytes have a scale and a bias of their own, a group
 	+group 64 +group_ints 16
 	;the most parts of a row, the most tokens taken at once, and the most parts of the places a full attention looks at
-	+parts_most 32 +tokens_most 512 +kept_most 16
+	+parts_most 32 +tokens_most 1024 +kept_most 16
 	;the streams a token goes through the layers in, how wide each is, and both
 	+streams 4 +wide 2048 +streams_wide 8192 +streams_apart 8208
 	;tokens a product has as its lines are this much further apart than they are wide: a power of two apart they are in each
@@ -50,8 +50,8 @@
 	;many tokens at a time. The most blocks there can be. A crowd is how many of each slice want each expert, how many of all do, where the
 	;first of an expert's is among all of them in order, its first block, whose each block is and where that one's first is,
 	;which want is at each place in order, and where each want is
-	+crowd_lines 64 +crowd_slice 64 +crowd_slices 8 +crowd_blocks 320 +crowd_all 2048 +crowd_at 2304 +crowd_block 2560 +crowd_whose 2816
-	+crowd_first 3136 +crowd_order 3456 +crowd_where 7552 +crowd_size 11648
+	+crowd_lines 64 +crowd_slice 64 +crowd_slices 16 +crowd_blocks 384 +crowd_all 4096 +crowd_at 4352 +crowd_block 4608 +crowd_whose 4864
+	+crowd_first 5248 +crowd_order 5632 +crowd_where 13824 +crowd_size 22016
 	;the pieces of text round a token: a key for each stream, then the value
 	+piece_value 8192 +piece_rows 10240
 	;what is the most likely next, so many of them, found from so many lists of as many at a time

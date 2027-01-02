@@ -8,8 +8,8 @@ its answers from it, `docs/apps/agent.md`, and so can any app.
 
 It is of one make of model, and says so of any other: 35 billion weights of 8
 bits, 36 GB of them on the GPU, so it is for a machine with 64 GB of memory that
-its GPU shares. On an M4 Max it is loaded in 8.5 seconds, hears 1,000 tokens a
-second and says 76, and 100 to 160 with a drafter.
+its GPU shares. On an M4 Max it is loaded in 8.5 seconds, hears 1,000 to
+1,150 tokens a second and says 76, and 100 to 160 with a drafter.
 
 ```vdu
 (import "lib/language/talk.inc")
@@ -197,7 +197,7 @@ wrong word.
   told of and waited for it: 112 milliseconds for 512 tokens, and now 10. It was
   found by which places in a page the slow reads began at.
 
-* **A prompt is taken 512 tokens at once, as products of two matrices**,
+* **A prompt is taken 1,024 tokens at once, as products of two matrices**,
   `(defproduct)` of the shader language, from 16 tokens up. 64 tokens by 32 rows
   are a block, whose bytes are unpacked once for all 64, in memory a group of
   128 threads shares, and each 32 of those multiply 16 of the tokens. With 32 of
@@ -206,7 +206,12 @@ wrong word.
 * **The tokens that want an expert are had together**, `shaders/crowd.shader`:
   all that is wanted is put in the order of the experts, by counting, and an
   expert is a product by those that want it. Of 512 tokens some 16 want each,
-  where of 256 it is 8, and half of a block was nobody's: that is why it is 512.
+  and 182 of a layer's 256 experts are wanted, 17 GB to be read for them all.
+  That is half of what they cost, so the more tokens there are to a read the
+  better: 4,096 tokens were heard at 1,074 a second by 512 at once, and are at
+  1,151 by 1,024. The room it works in is 2 GB for that, and was 1. By 2,048 it
+  was no more than a few in a hundred again, for 4. Smaller blocks, of 32 tokens and of 16, were fuller and
+  slower, 131 and 172 milliseconds for 121, as an expert is read for each.
 
 * **Eight queries of a token look at the same places.** They share a key, so
   what they find, `shaders/values.shader`, is the product of eight lines by
