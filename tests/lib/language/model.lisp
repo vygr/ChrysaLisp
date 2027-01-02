@@ -25,13 +25,21 @@
 (defun ml-none (n) (fill (floats) n 0f))
 (defun ml-near? (a b) (every (# (< (abs (- %0 %1)) 0.0005f)) a b))
 
-;a part of a row, each byte as the scale and the bias of its group have it: two to an int, a float's top half
-(defq ml_bytes (cat (apply (const cat) (map! (# (char (% (* (!) 37) 256))) '() 0 512)) (char 0x40003f80 4) (char 0x3f004040 4) (char 0x40003f80 4) (char 0x3f004040 4)
-		(char 0xbf803f00 4) (char 0x3f800000 4) (char 0xbf803f00 4) (char 0x3f800000 4))
-	ml_x (ml-some 256) ml_work (cat ml_x (ml-none 2)))
-(ml-run "linear" 0 2 ml_work (floats 0f) ml_bytes (list 'bytes 0) (list 'scales 128) (list 'biases 132) (list 'groups 4) (list 'rows 2) (list 'from 0) (list 'to 256))
-(assert-true "a matrix of bytes by a vector" (ml-near? (slice ml_work 256 258)
-	(map (lambda (row) (reduce (lambda (sum x) (defq g (/ (!) 64)) (+ sum (* x (+ (* (elem-get '(1f 2f 3f 0.5f) g) (n2f (code ml_bytes 1 (+ (* row 256) (!))))) (elem-get '(0.5f -1f 0f 1f) g))))) ml_x 0f)) '(0 1))))
+;rows of bytes, each as the scale and the bias of its group have it, a float's top half: two rows of two parts, by 1, 4 and
+;11 tokens, which are the ways it has of doing them
+(defq ml_wide 1024 ml_scales '(1f 2f 3f 0.5f) ml_biases '(0.5f -1f 0f 1f)
+	ml_halves (lambda (tops) (apply (const cat) (map! (# (char (elem-get tops (% (!) 4)) 2)) '() 0 32)))
+	ml_bytes (cat (apply (const cat) (map! (# (char (% (* (!) 37) 256))) '() 0 (* 2 ml_wide))) (ml_halves '(0x3f80 0x4000 0x4040 0x3f00)) (ml_halves '(0x3f00 0xbf80 0 0x3f80))))
+(assert-list-eq "a matrix of bytes by some vectors" '(:t :t :t) (map (lambda (tokens)
+		(defq x (ml-some (* tokens ml_wide)) to (length x) ml_work (cat x (ml-none (* tokens 4))))
+		(ml-run "linear" 0 (* 4 (/ (+ tokens 7) 8)) ml_work (floats 0f) ml_bytes (list 'bytes 0) (list 'scales 512) (list 'biases 528)
+			(list 'groups 16) (list 'rows 2) (list 'tokens tokens) (list 'from 0) (list 'stride ml_wide) (list 'to to))
+		(every (lambda (got want) (< (abs (- got want)) 0.01f))
+			(map! (lambda () (+ (elem-get ml_work (+ to (* (!) 2))) (elem-get ml_work (+ to (* (!) 2) 1)))) '() 0 (* tokens 2))
+			(map! (lambda ()
+				(defq row (% (!) 2) from (* (/ (!) 2) ml_wide))
+				(reduce! (lambda (sum much) (defq c (- (!) from) g (% (/ c 64) 4)) (+ sum (* much (+ (* (elem-get ml_scales g) (n2f (code ml_bytes 1 (+ (* row ml_wide) c)))) (elem-get ml_biases g)))))
+					(list x) 0f from (+ from ml_wide))) '() 0 (* tokens 2)))) '(1 4 11)))
 
 ;what goes through the tokens one after another is the same however many it is given at once, and so is what it keeps
 (defun ml-same (name kept width size &rest vals)
@@ -42,7 +50,7 @@
 	(apply (const ml-run) (cat (list name 0 8 once kept_1 taps (list 'tokens 4) (list 'to to)) vals))
 	(each (lambda (t) (apply (const ml-run) (cat (list name 0 8 each_one kept_2 taps (list 'tokens 1) (list 'from (* t size)) (list 'to (+ to (* t width)))) vals))) '(0 1 2 3))
 	(and (some (# (/= %0 0f)) kept_1) (ml-near? kept_1 kept_2) (ml-near? (slice once to -1) (slice each_one to -1))))
-(assert-true "a convolution of the last tokens" (ml-same "conv" 64 +streams_wide (* +delta_rows 8)))
+(assert-true "a convolution of the last tokens" (ml-same "conv" 64 +streams_wide (* +delta_rows 8) (list 'parts 8)))
 
 ;what is written for a key is what a query like it finds, and one unlike it nothing. It lets go of none of it, and writes all
 (defq ml_rows (* +delta_rows 8) ml_work (ml-none (+ ml_rows +streams_wide +heads_wide +heads_wide)) ml_state (ml-none (* 4 +head)) ml_rate (cat (char 0xc2c8c2c8 4) (char 0 4)))
@@ -50,7 +58,7 @@
 (each (# (elem-set ml_work (+ ml_rows +heads_wide %0) (n2f (+ %0 1)))) '(0 1 2 3))
 (elem-set ml_work (+ ml_rows +streams_wide +keys_wide 5) 1f)
 (defq ml_go (lambda (at) (elem-set ml_work (+ ml_rows +streams_wide at) 1f)
-	(ml-run "delta" 0 4 ml_work ml_state ml_rate (list 'values ml_rows) (list 'units (+ ml_rows +streams_wide)) (list 'rate 0) (list 'lean 1) (list 'to (+ ml_rows +streams_wide +heads_wide)))
+	(ml-run "delta" 0 4 ml_work ml_state ml_rate (list 'parts 8) (list 'values ml_rows) (list 'units (+ ml_rows +streams_wide)) (list 'rate 0) (list 'lean 1) (list 'to (+ ml_rows +streams_wide +heads_wide)))
 	(elem-set ml_work (+ ml_rows +streams_wide at) 0f)
 	(map! (const n2i) (list ml_work) (+ ml_rows +streams_wide +heads_wide) (+ ml_rows +streams_wide +heads_wide 4))))
 (assert-list-eq "a linear attention finds what it was told" '((1 2 3 4) (0 0 0 0) (1 2 3 4)) (map ml_go '(5 6 5)))
@@ -104,9 +112,9 @@
 ;three tokens by 40 rows of 4096, so two blocks across and a row in two parts
 (bind '(ml_bytes ml_scales ml_biases) (ml-weights (* 40 64)))
 (defq ml_x (ml-some (* 3 4096)) ml_to (length ml_x) ml_rest (list (list 'scales ml_scales) (list 'biases ml_biases) (list 'rows 40) (list 'stride 4096) (list 'to ml_to)))
-(defq ml_work (cat ml_x (ml-none (* 3 40 16))))
-(apply (const ml-run) (cat (list "linear" 0 (* 3 40 16) ml_work (floats 0f) ml_bytes (list 'groups 64)) ml_rest))
-(defq ml_want (ml-whole ml_work 16 120 ml_to) ml_work (cat ml_x (ml-none (* 3 40 16))))
+(defq ml_work (cat ml_x (ml-none (* 3 40 8))))
+(apply (const ml-run) (cat (list "linear" 0 (* 40 8) ml_work (floats 0f) ml_bytes (list 'groups 64) (list 'tokens 3)) ml_rest))
+(defq ml_want (ml-whole ml_work 8 120 ml_to) ml_work (cat ml_x (ml-none (* 3 40 16))))
 (apply (const ml-run) (cat (list "product" 0 (* 4 +product_size) ml_work (floats 0f) ml_bytes (list 'tokens 3) (list 'across 2) (list 'cuts 2)) ml_rest))
 (assert-true "a matrix by many tokens is that of each by itself" (ml-close? ml_want (ml-whole ml_work 2 120 ml_to)))
 

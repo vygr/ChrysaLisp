@@ -1,7 +1,8 @@
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
-; a matrix of bytes by a vector, for each of many tokens: an index for each
-; part of each row of each, +part. What a byte stands for is scale * byte +
-; bias, those of its group, +group
+; a matrix of bytes by the vectors of a few tokens: one of the parts of a row,
+; +row_groups of its groups, by up to +row_tokens tokens at once, as it is the
+; reading and the unpacking of the bytes that takes the time. What a byte
+; stands for is scale * byte + bias, those of its group
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
 (import "./parts.shader")
@@ -11,13 +12,42 @@
 (definput :int biases 0)
 (definput :int groups 32)
 (definput :int rows 2048)
+(definput :int tokens 1)
 ;where the vectors are, and how far from one to the next
 (definput :int from 0)
 (definput :int stride 2048)
 (definput :int to 0)
 
+(defun four-of :vec4 (:int v g at k)
+	;four of the numbers of a row, of a group
+	(+ (* (unpack-unorm (elem-get weights (+ v (* g +group_ints) k))) (* (half scales (+ at g)) 255.0)) (vec4 (half biases (+ at g)))))
+
+(defun by-four :vec4 (:vec4 four :int x)
+	;them by those of four tokens
+	(vec4 (dot four (work4 x)) (dot four (work4 (+ x stride))) (dot four (work4 (+ x (* 2 stride)))) (dot four (work4 (+ x (* 3 stride))))))
+
 (defun main :void (:int i)
-	(defq parts (/ groups +part_groups) line (/ i parts) part (- i (* line parts)) token (/ line rows)
-		row (- line (* token rows)) at (+ (* row groups) (* part +part_groups)))
-	(elem-set work (+ to i) (groups-dot (+ bytes (* at +group_ints)) (+ scales (>> at 1)) (+ biases (>> at 1))
-		(+ from (* token stride) (* part +part)) +part_groups)))
+	;the same part of every row, and then the next, so what is done side by side reads the same of the tokens, and how many
+	;there are is asked the once, not for every four numbers: of a half more speed each
+	(defq parts (/ groups +row_groups) lines (* rows (/ (+ tokens +row_tokens -1) +row_tokens)) part (/ i lines) line (- i (* part lines))
+		block (/ line rows) row (- line (* block rows)) at (+ (* row groups) (* part +row_groups)) v (+ bytes (* at +group_ints))
+		x (+ from (* block +row_tokens stride) (* part +row_part)) left (- tokens (* block +row_tokens)) sum 0.0 one (vec4 0.0) two (vec4 0.0))
+	(cond
+		((= left 1)
+			(for (g 0 +row_groups) (for (k 0 +group_ints)
+				(setq sum (+ sum (dot (four-of v g at k) (work4 (+ x (* g +group) (* k 4)))))))))
+		((<= left 4)
+			(for (g 0 +row_groups) (for (k 0 +group_ints)
+				(setq one (+ one (by-four (four-of v g at k) (+ x (* g +group) (* k 4))))))))
+		(:t (for (g 0 +row_groups) (for (k 0 +group_ints)
+				(defq four (four-of v g at k) n (+ x (* g +group) (* k 4)))
+				(setq one (+ one (by-four four n)) two (+ two (by-four four (+ n (* 4 stride)))))))))
+	(defq apart (* rows parts) at_to (+ to (* block +row_tokens apart) (* row parts) part))
+	(elem-set work at_to (if (= left 1) sum (:x one)))
+	(if (> left 1) (elem-set work (+ at_to apart) (:y one)))
+	(if (> left 2) (elem-set work (+ at_to (* 2 apart)) (:z one)))
+	(if (> left 3) (elem-set work (+ at_to (* 3 apart)) (:w one)))
+	(if (> left 4) (elem-set work (+ at_to (* 4 apart)) (:x two)))
+	(if (> left 5) (elem-set work (+ at_to (* 5 apart)) (:y two)))
+	(if (> left 6) (elem-set work (+ at_to (* 6 apart)) (:z two)))
+	(if (> left 7) (elem-set work (+ at_to (* 7 apart)) (:w two))))

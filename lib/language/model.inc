@@ -44,7 +44,7 @@
 	;the layers, every so many of which has a full attention, and the one that is told of the pieces of text
 	+layers 40 +full_every 4 +piece_layer 1
 	;how many tokens there are, and the one that ends a text, which is what is before the first
-	+tokens_all 248320 +likely_parts (/ +tokens_all +part) +parts_all 8 +token_end 248044
+	+tokens_all 248320 +likely_parts (/ +tokens_all +part) +parts_all (/ +wide +row_part) +token_end 248044
 	;the table of pieces: the rows each of its tensors has, and the bytes of a row and those of its scales. A token
 	;has so many, the first of them of two tokens
 	+piece_shard 1250028 +piece_bytes 128 +piece_halves 4 +pieces 16 +pieces_two 8
@@ -53,8 +53,8 @@
 	+piece_read 4096
 	;what is given to the GPU at once of a prompt, halves of layers, so that the GUI has its turns
 	+halves_once 4
-	;with fewer tokens than this at once each row of a matrix is done by itself, as a product is of 32 at the least
-	+product_least 16
+	;with fewer tokens than this at once a matrix is done a few tokens at a time, as a product is of 32 at the least
+	+product_least 33
 	;and with fewer than this so few want the same expert that it is no use to file them by it
 	+crowd_least 96
 	;where it is noted who has a model in memory, how many talks are put by, and what is so much less likely than the most is not thought of
@@ -142,10 +142,11 @@
 	; (multiplied tokens key rows wide from stride to) -> num
 	;a matrix, of that many rows and so wide, by the numbers of each token, and how many parts each answer is in, that are
 	;to be added up by who wants it
-	(defq cuts (/ wide +wide) parts (/ wide +part) across (/ (+ rows (dec +product_rows)) +product_rows))
+	(defq cuts (/ wide +wide) parts (/ wide +row_part) across (/ (+ rows (dec +product_rows)) +product_rows))
 	(cond
 		((< tokens +product_least)
-			(run-kernel linear (* tokens rows parts) (matrix-at key) groups (/ wide +group) rows rows from from stride stride to to)
+			(run-kernel linear (* (/ (+ tokens (dec +row_tokens)) +row_tokens) rows parts) (matrix-at key) groups (/ wide +group)
+				rows rows tokens tokens from from stride stride to to)
 			parts)
 		(:t (run-kernel product (* (/ (+ tokens (dec +product_lines)) +product_lines) across cuts +product_size) (matrix-at key)
 				rows rows tokens tokens across across cuts cuts from from stride stride to to)
@@ -221,9 +222,9 @@
 	(run-kernel pick (* tokens +experts) '() from (work-at rows) to (work-at picks))
 	(cond
 		((< tokens +crowd_least)
-			(run-kernel experts (* tokens +picked 2 +expert 8) (cat (matrix-at :gate "gate_") (matrix-at :through "up_"))
+			(run-kernel experts (* tokens +picked 2 +expert +gate_parts) (cat (matrix-at :gate "gate_") (matrix-at :through "up_"))
 				from (work-at one) picks (work-at picks) to (work-at parts))
-			(run-kernel middle (* tokens +taken +expert) '() from (work-at parts) picks (work-at picks) rows (work-at rows) to (work-at taken))
+			(run-kernel middle (* tokens +taken +expert) '() from (work-at parts) parts +gate_parts picks (work-at picks) rows (work-at rows) to (work-at taken))
 			(run-kernel down (* tokens +wide +taken_parts) (cat (matrix-at :back) (matrix-at :shared_back "shared_"))
 				from (work-at taken) picks (work-at picks) to (work-at parts))
 			(added tokens +taken_parts))
@@ -408,7 +409,7 @@
 			(mixed tokens :much_1 :down_1 :up_1 +mix)
 			;only of the last is it asked what is next
 			(run-kernel linear (* +tokens_all +parts_all) (matrix-at :all) rows +tokens_all from (+ (work-at one) (* (dec tokens) +wide)) to scores_at)
-			(run-kernel gather +tokens_all '() from scores_at rows +tokens_all to (work-at parts))
+			(run-kernel gather +tokens_all '() from scores_at parts +parts_all rows +tokens_all to (work-at parts))
 			(run-kernel tops +likely_parts '() from (work-at parts) kept +tokens_all parts +likely_parts to scores_at)))
 		(unless same (. lists :insert tokens halves))
 		halves)

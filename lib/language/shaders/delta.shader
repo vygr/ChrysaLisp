@@ -12,7 +12,7 @@
 (definput :int tokens 1)
 ;the rows' parts, the values, the queries and the keys, and how much is let go of
 (definput :int from 0)
-(definput :int parts 8)
+(definput :int parts 1)
 (definput :int values 0)
 (definput :int units 0)
 (definput :int rate 0)

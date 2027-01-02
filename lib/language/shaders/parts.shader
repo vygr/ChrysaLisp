@@ -28,9 +28,7 @@
 	(vec4 (elem-get work at) (elem-get work (+ at 1)) (elem-get work (+ at 2)) (elem-get work (+ at 3))))
 
 (defun bytes4 :vec4 (:int at)
-	(defq four (elem-get weights at))
-	(vec4 (float (logand four 0xff)) (float (logand (>> four 8) 0xff))
-		(float (logand (>> four 16) 0xff)) (float (logand (>> four 24) 0xff))))
+	(* (unpack-unorm (elem-get weights at)) 255.0))
 
 (defun groups-dot :float (:int bytes scales biases x count)
 	;so many groups of a row by the numbers at x

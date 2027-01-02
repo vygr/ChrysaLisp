@@ -10,6 +10,8 @@
 	+part 256 +part_groups 4
 	;so many numbers that are next to each other are made by one thread, where each is little work
 	+run 8
+	;and where a few tokens are taken at once, so many of them by parts of a row of so many bytes
+	+row_tokens 8 +row_part 512 +row_groups 8
 	;so many bytes have a scale and a bias of their own, a group
 	+group 64 +group_ints 16
 	;the most parts of a row, the most tokens taken at once, and the most parts of the places a full attention looks at
@@ -41,7 +43,7 @@
 	;the tokens that want each expert are filed in blocks of so many, as many as a product has lines. The most blocks there
 	;can be, and then where whose each is and the places of each are, after how many want each expert and its first block
 	+wants_most 2048 +crowd_lines 32 +crowd_blocks 320 +crowd_whose 512 +crowd_places 832 +crowd_size 11072
-	;what an expert gives is of so many parts, and all of them
-	+expert_parts 2 +taken_parts 18
+	;what an expert's gate is, a row by itself, is of so many parts, what it gives is of so many, and all of them
+	+gate_parts 8 +expert_parts 2 +taken_parts 18
 	;the pieces of text round a token: a key for each stream, then the value
 	+piece_value 8192 +piece_rows 10240)

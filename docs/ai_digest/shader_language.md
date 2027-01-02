@@ -99,7 +99,9 @@ of floats. A `:mat4` is a 4 by 4 matrix, see Vertex Shaders below.
 A number with a decimal point is a float, `2.0`. A number without is an int,
 `2`. They do not mix, `(+ 1 2.0)` is an error, as it is in GLSL. `(float i)`
 and `(int f)` convert, and `(bits-float i)` is the float that has the bits of an int,
-as a half of 16 bits is unpacked.
+as a half of 16 bits is unpacked. `(unpack-unorm i)` is a `:vec4` of its four bytes, the
+lowest first, each 0 to 1: one instruction of a GPU, where a shift and a mask of each are
+eight, and took a matrix of bytes twice as long.
 
 A float may be written with its `f`, as in Lisp, `0.5f`, `3.1415927f`, `1e-6f`,
 and has all the digits of one. `0.5` is a 16.16 fixed to the Lisp reader, which

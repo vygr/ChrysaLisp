@@ -110,6 +110,10 @@ another gate says.
   attention finds is one too, while all it looks at is 2,048 places: 6
   milliseconds where it was 174.
 
+* **Fewer than 33 tokens are taken eight at a time**, `shaders/linear.shader`, a
+  thread a part of a row by all eight, as the reading and the unpacking of a
+  byte is what costs. Eight are 42 milliseconds where one is 19.
+
 * **The tokens are filed by the experts they want**, `shaders/crowd.shader`, so
   that an expert is a product as well, of the tokens that want it. From 96
   tokens up, as with fewer hardly two want the same one.

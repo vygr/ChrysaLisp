@@ -9,7 +9,7 @@
 (definput :int much 0)
 ;the rows' parts
 (definput :int rows 0)
-(definput :int parts 8)
+(definput :int parts 1)
 (definput :int to 0)
 
 (defun main :void (:int i)

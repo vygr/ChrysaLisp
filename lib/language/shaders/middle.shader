@@ -7,7 +7,7 @@
 
 ;the parts of the experts, those picked, and the rows all tokens have
 (definput :int from 0)
-(definput :int parts 8)
+(definput :int parts 1)
 (definput :int picks 0)
 (definput :int rows 0)
 (definput :int to 0)

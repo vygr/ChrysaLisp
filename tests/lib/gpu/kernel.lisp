@@ -224,6 +224,20 @@
 
 ;a kernel that is a product of two matrices, three blocks of it: of 40 lines, so the second block is part empty, by 32 rows,
 ;and the third is nowhere. Each sum is that of Lisp, on the CPU and on the GPU, which has a way of its own for it
+;the bytes of an int as four numbers, the lowest first, the top one of an int less than 0 too
+(defq kt_unpack (kt-src "(defbuffer ins :int :read) (defbuffer out :float :write)"
+		"(defun main :void (:int i) (when (>= i 2) (return)) (defq four (* (unpack-unorm (elem-get ins i)) 255.0) at (* i 4))"
+		"	(elem-set out at (:x four)) (elem-set out (+ at 1) (:y four)) (elem-set out (+ at 2) (:z four)) (elem-set out (+ at 3) (:w four)))")
+	kt_way (lambda (kernel)
+		(defq out (fill (floats) 8 0f))
+		(shader-run kt_unpack (shader-vp-kernel kt_unpack) kernel '() 0 2 (list (cat (char 0x807f0100 4) (char 0xff1020fe 4)) out))
+		(map (# (n2i (+ %0 0.5f))) out)))
+(assert-list-eq "the bytes of an int on the CPU" '(0 1 127 128 254 32 16 255) (kt_way :nil))
+(if (defq kt_kernel (shader-gpu-kernel kt_unpack))
+	(assert-list-eq "the bytes of an int on the GPU" '(0 1 127 128 254 32 16 255) (kt_way kt_kernel))
+	(test-skip "the bytes of an int on the GPU" "this node has no GPU"))
+(if kt_kernel (gpu-kernel-free kt_kernel))
+
 (defq kt_product (kt-src "(defbuffer xs :float :read) (defbuffer ys :float :read) (defbuffer out :float :write)"
 		"(definput :int lines 1)"
 		"(defproduct out 128)"

@@ -844,6 +844,16 @@
 		((eql op 'bits-float)
 			(sv-emit 'vp-cpy-rf (first a) (defq r (sv-getf)))
 			(sv-puts a) (list r))
+		((eql op 'unpack-unorm)
+			(defq part (sv-getr) much (sv-const (const (/ 1d 255d)))
+				regs (map (lambda (shift)
+					(sv-emit 'vp-cpy-rr (first a) part)
+					(sv-emit 'vp-shr-cr shift part)
+					(sv-emit 'vp-and-cr 0xff part)
+					(sv-emit 'vp-cvt-rf part (defq r (sv-getf)))
+					(sv-emit 'vp-mul-ff much r)
+					r) '(0 8 16 24)))
+			(sv-put part) (sv-put much) (sv-puts a) regs)
 		((eql op 'int)
 			(cond
 				((eql ta :float)
@@ -1061,7 +1071,7 @@
 					(push items (list :vec_end type)))
 				(:t ;the args, as many as the op has, and then the op
 					(defq n (cond
-							((find op '(float int bits-float sin cos sqrt abs floor fract exp log tanh asin acos atan length normalize)) 1)
+							((find op '(float int bits-float unpack-unorm sin cos sqrt abs floor fract exp log tanh asin acos atan length normalize)) 1)
 							((find op '(clamp mix)) 3)
 							(2))
 						items (map! (# (list :expr %0)) (list args) 0 n))

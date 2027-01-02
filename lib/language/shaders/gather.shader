@@ -7,7 +7,7 @@
 (import "./parts.shader")
 
 (definput :int from 0)
-(definput :int parts 8)
+(definput :int parts 1)
 (definput :int rows 2048)
 (definput :int mixes 0)
 (definput :int to 0)

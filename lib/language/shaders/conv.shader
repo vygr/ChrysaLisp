@@ -8,7 +8,7 @@
 
 (definput :int tokens 1)
 (definput :int from 0)
-(definput :int parts 8)
+(definput :int parts 1)
 (definput :int taps 0)
 ;where what is kept is in the state
 (definput :int kept 0)

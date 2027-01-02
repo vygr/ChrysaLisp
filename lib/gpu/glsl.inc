@@ -52,6 +52,7 @@
 						((eql a 'jitter) "vec2(0.0)")
 						((and (eql a 'mod) (eql type :int)) (cat "((" (first args) " % " (second args) " + " (second args) ") % " (second args) ")"))
 						((eql a 'bits-float) (cat "intBitsToFloat(" (first args) ")"))
+						((eql a 'unpack-unorm) (cat "unpackUnorm4x8(uint(" (first args) "))"))
 						;atan of two is atan2
 						((eql a 'atan2) (cat "atan(" (join args ", ") ")"))
 						((cat (str a) "(" (join args ", ") ")"))))))))

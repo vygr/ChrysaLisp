@@ -59,6 +59,7 @@
 						((eql a 'jitter) "sh_jitter")
 						((and (eql a 'mod) (eql type :int)) (cat "((" (first args) " % " (second args) " + " (second args) ") % " (second args) ")"))
 						((eql a 'bits-float) (cat "as_type<float>(" (first args) ")"))
+						((eql a 'unpack-unorm) (cat "unpack_unorm4x8_to_float(uint(" (first args) "))"))
 						((find a '(vec2 vec3 vec4)) (cat (msl-type type) "(" (join args ", ") ")"))
 						((find a '(min max mod clamp mix))
 							;a float that goes with a vector is made a vector

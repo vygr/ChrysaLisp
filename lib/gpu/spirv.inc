@@ -59,7 +59,7 @@
 	+spv_ext_cos 14 +spv_ext_asin 16 +spv_ext_acos 17 +spv_ext_atan 18
 	+spv_ext_tanh 21 +spv_ext_atan2 25 +spv_ext_pow 26 +spv_ext_exp 27
 	+spv_ext_log 28 +spv_ext_sqrt 31 +spv_ext_f_min 37 +spv_ext_s_min 39 +spv_ext_s_max 42 +spv_ext_f_max 40
-	+spv_ext_f_clamp 43 +spv_ext_f_mix 46 +spv_ext_length 66 +spv_ext_cross 68
+	+spv_ext_f_clamp 43 +spv_ext_f_mix 46 +spv_ext_unpack_unorm 64 +spv_ext_length 66 +spv_ext_cross 68
 	+spv_ext_normalize 69 +spv_ext_reflect 71)
 
 ;what kind of module it is, the execution model of its entry point, and the
@@ -320,6 +320,7 @@
 							(spv-emit :int (elem-get (list +spv_op_shift_left_logical +spv_op_shift_right_arithmetic) i) ia ib))
 						((eql a 'float) (if (eql ta :int) (spv-emit :float +spv_op_convert_s_to_f ia) ia))
 						((eql a 'bits-float) (spv-emit :float +spv_op_bitcast ia))
+						((eql a 'unpack-unorm) (spv-ext type +spv_ext_unpack_unorm ia))
 						((eql a 'int) (if (eql ta :float) (spv-emit :int +spv_op_convert_f_to_s ia) ia))
 						((find a '(vec2 vec3 vec4))
 							(defq parts (map (lambda (id ty)
